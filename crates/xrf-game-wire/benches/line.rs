@@ -1,5 +1,5 @@
-//! What one exchange over the control endpoint costs in the wire alone: a request read and checked by the game, its
-//! answer written there and read by the bridge.
+//! Cost of the wire in one exchange over the control endpoint: a request read and checked by the game, then its answer
+//! written by the game and read by the bridge.
 
 use std::hint::black_box;
 
@@ -7,10 +7,10 @@ use serde_json::{Value, json};
 use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_game_wire::{GameLine, GameRequest, GameResponse};
 
-/// Rows of the largest answer, as many as a read lists.
+/// Rows of the largest answer, the most one read lists.
 const ROWS: usize = 200;
 
-/// Requests as the bridge writes them: the two an agent sends most, and the one with the most in it.
+/// Lists requests as the bridge writes them: the two most frequent ones and a large one.
 fn list_requests() -> [(&'static str, String); 3] {
   let inputs: Vec<Value> = (0..20)
     .flat_map(|step| {
@@ -38,7 +38,7 @@ fn list_requests() -> [(&'static str, String); 3] {
   ]
 }
 
-/// An answer of `rows` rows, each of an A-Life row's fields.
+/// Creates an answer of `rows` rows with the fields of an A-Life row.
 fn create_response(rows: usize) -> GameResponse {
   let rows: Vec<Value> = (0..rows)
     .map(|row| {

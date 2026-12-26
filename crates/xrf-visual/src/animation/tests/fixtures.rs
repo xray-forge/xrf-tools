@@ -6,7 +6,7 @@ use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionF
 use crate::animation::animation_clip::AnimationClip;
 use crate::animation::bone_key::BoneKey;
 
-/// A quarter turn about the vertical axis.
+/// Returns a quarter turn about the vertical axis.
 pub(crate) fn quarter_turn() -> Quaternion {
   let half: f32 = std::f32::consts::FRAC_PI_4;
 
@@ -39,13 +39,12 @@ pub(crate) fn definition(name: &str, flags: u32) -> SkeletonMotionDefinition {
   }
 }
 
-/// A clip of one bone over `frames` frames, turning a quarter and moving 3 m along x from its first key to its second,
-/// back at its third and on, played on `partition`.
+/// Creates a clip of one bone that alternates between two keys, a quarter turn and 3 m along x apart.
 pub(crate) fn clip(name: &str, frames: u32, partition: Option<u16>) -> AnimationClip {
   clip_flagged(name, (frames, 0), partition)
 }
 
-/// [`clip`] holding at its end.
+/// Creates a [`clip`] that holds at its end.
 pub(crate) fn stopping_clip(name: &str, frames: u32) -> AnimationClip {
   clip_flagged(name, (frames, SkeletonMotionFlag::StopAtEnd.mask()), Some(0))
 }

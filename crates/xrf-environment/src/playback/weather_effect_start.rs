@@ -1,6 +1,6 @@
 use crate::playback::weather_played_keyframe::WeatherPlayedKeyframe;
 
-/// What a weather effect is started from.
+/// The state a weather effect starts from.
 #[derive(Clone, Copy, Debug)]
 pub struct WeatherEffectStart<'a> {
   pub name: &'a str,
@@ -8,10 +8,10 @@ pub struct WeatherEffectStart<'a> {
   pub effect: &'a [WeatherPlayedKeyframe],
   /// The cycle it plays over, sorted by time.
   pub cycle: &'a [WeatherPlayedKeyframe],
-  /// The pair the cycle blends as it starts, `Current[0]` and `Current[1]`.
+  /// The pair the cycle blends at the start, `Current[0]` and `Current[1]`.
   pub current: &'a [WeatherPlayedKeyframe; 2],
-  /// Seconds since midnight it starts at.
+  /// Start time, in seconds since midnight.
   pub time: f32,
-  /// Game seconds a real second, which the lead-in is timed by.
+  /// Game seconds per real second, which sets the length of the lead-in.
   pub factor: f32,
 }

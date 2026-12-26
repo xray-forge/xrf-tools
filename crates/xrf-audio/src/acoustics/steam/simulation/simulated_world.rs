@@ -26,8 +26,8 @@ type DirectSource = Source<Direct>;
 type ReverbSimulator = Simulator<CustomRayTracer, (), Reflections, (), Parametric>;
 type ReverbSource = Source<(), Reflections, (), Parametric>;
 
-/// Steam Audio's scene of a scene's walls and the simulators tracing it: each sound's way to the listener through the
-/// walls, and the listener's reverb from the rays it sends around.
+/// Steam Audio's scene of a level's walls, with one simulator for each sound's occlusion and one for the listener's
+/// reverb.
 ///
 /// The scene is the last field, so the simulators and sources holding it drop first.
 pub(crate) struct SimulatedWorld {
@@ -40,28 +40,29 @@ pub(crate) struct SimulatedWorld {
 }
 
 impl SimulatedWorld {
-  /// Points sampled around each sound: more makes a sound slide into occlusion rather than step.
+  /// Points sampled around each sound; more of them make it slide into occlusion rather than step.
   const OCCLUSION_SAMPLES: u32 = 16;
 
-  /// How big a sound is taken to be for its occlusion, in metres.
+  /// Radius of a sound for its occlusion, in metres.
   const OCCLUSION_RADIUS: f32 = 1.0;
 
-  /// Metres above its placed position a sound's occlusion is traced from. A level places zones and objects by their
-  /// foot, often a little sunk into the ground, where every listener would be occluded; half a metre up clears the
-  /// ground without passing through a ceiling above it.
+  /// Height above its position a sound's occlusion is traced from, in metres.
+  ///
+  /// A level places zones and objects by their foot, often slightly sunk into the ground, which would occlude them for
+  /// every listener. Half a metre clears the ground without passing through a ceiling.
   const OCCLUSION_LIFT: f32 = 0.5;
 
-  /// Walls in the way whose transmission is counted, nearest the listener first.
+  /// Number of walls whose transmission counts, nearest the listener first.
   const TRANSMISSION_RAYS: u32 = 4;
 
-  /// Rays sent from the listener, each reflected at most this many times, to hear its reverb.
+  /// Rays sent from the listener to find its reverb.
   const REVERB_RAYS: u32 = 4096;
   const REVERB_BOUNCES: u32 = 16;
 
   /// Directions sampled for each diffuse reflection of the reverb's rays.
   const REVERB_DIFFUSE_SAMPLES: u32 = 32;
 
-  /// Steam Audio's scene of `mesh`, traced by the mesh's tracer, its reverb traced on `reverb_threads` threads.
+  /// Builds Steam Audio's scene of `mesh`, traced by the mesh's tracer, with the reverb on `reverb_threads` threads.
   pub(crate) fn build(steam: &SteamAudio, mesh: AudioSceneMesh, reverb_threads: u32) -> Result<Self, String> {
     let context = steam.get_context();
     let failed = |what: &str, error: &dyn std::fmt::Display| format!("Steam Audio's {what} is not made: {error}");
@@ -115,7 +116,8 @@ impl SimulatedWorld {
     self.triangles
   }
 
-  /// Each source's way to `listener`, a source the simulator cannot hear left unobstructed.
+  /// Returns the occlusion of each source for `listener`, leaving out a source the simulator refuses, which then plays
+  /// unobstructed.
   pub(crate) fn run_direct(
     &mut self,
     listener: &AudioListener,
@@ -211,7 +213,8 @@ impl SimulatedWorld {
       .collect()
   }
 
-  /// Each band's reverb time around `listener`, none where the simulation fails.
+  /// Returns the reverb time around `listener` in each band, or `None` when the simulation fails or a time is not
+  /// finite.
   pub(crate) fn run_reflections(&mut self, listener: &AudioListener) -> Option<[f32; 3]> {
     let at: CoordinateSystem = SteamSpace::convert_listener(listener);
     let inputs = SimulationInputs {

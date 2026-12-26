@@ -5,7 +5,7 @@ use xrf_world::{WorldSoundAcousticsReport, WorldSoundFinding, WorldSoundReport};
 pub struct LevelSoundReport;
 
 impl LevelSoundReport {
-  /// Adds to `report` how the audio plays each sound, what it refused, and how acoustics run.
+  /// Adds the audio state of each sound, refused sounds and the acoustics state to `report`.
   pub fn join(mut report: WorldSoundReport, heard: AudioSceneReport) -> WorldSoundReport {
     for voice in &mut report.voices {
       if let Some(emitter) = heard.emitters.iter().find(|emitter| emitter.id == voice.id) {

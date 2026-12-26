@@ -1,2 +1,2 @@
-/// A particle emitter in a level's scene, as the handles the world gives out name it: never made.
+/// Marker for handles of particle emitters in a level's scene; it has no values.
 pub enum RenderEmitter {}

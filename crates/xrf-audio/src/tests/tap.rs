@@ -22,14 +22,14 @@ use crate::output::device::stream::output_thread::OutputThread;
 use crate::output::offline::offline_render::OfflineRender;
 use crate::tests::fixtures::{RATE, engine, looped, once, sine};
 
-// The most a click may land from its flash.
+// Largest offset allowed between a click and its flash.
 const PICTURE_FRAME: Duration = Duration::from_nanos(16_666_667);
 
 fn read_all(tap: &mut AudioTap) -> Vec<AudioTapBlock> {
   std::iter::from_fn(|| tap.read().expect("the tap's stream runs")).collect()
 }
 
-// Taps come back through a ring; one past its room is refused rather than lost on the audio thread.
+// A tap over the return ring's room is refused rather than lost on the audio thread.
 #[test]
 fn refuses_a_tap_past_those_the_mixer_can_hand_back() {
   let AudioEngineParts { mut engine, mixer } = engine(4);
@@ -166,7 +166,7 @@ fn places_a_frame_at_the_instant_it_plays() {
   );
 }
 
-// Answers how far from its flash the last anchor places the click's first tapped frame.
+// Returns the offset from its flash of the click's first tapped frame, by the last anchor.
 fn place_click(engine: &mut AudioEngine, meter: &AudioMixerMeter, mut render: impl FnMut()) -> Duration {
   let click: Arc<DecodedSound> = Arc::new(DecodedSound::new(RATE, SoundChannels::Mono, vec![0.5; 480]));
   let deadline: Instant = Instant::now() + Duration::from_secs(5);
@@ -220,7 +220,7 @@ fn place_click(engine: &mut AudioEngine, meter: &AudioMixerMeter, mut render: im
   placed.max(flash).duration_since(placed.min(flash))
 }
 
-// With no device the clock is anchored at the frames rendered and moves only past 5 ms of drift.
+// Without a device the clock is anchored at the frames rendered, and moves only past 5 ms of drift.
 #[test]
 fn places_a_click_at_its_flash_with_no_device() {
   let AudioEngineParts { mut engine, mut mixer } = engine(4);
@@ -254,7 +254,7 @@ fn places_a_click_at_its_flash_with_no_device() {
   assert!(offset < PICTURE_FRAME, "the click lands {offset:?} from its flash");
 }
 
-// On a device the clock is anchored at each buffer it takes, its latency counted.
+// On a device the clock is anchored at each buffer, with its latency.
 #[test]
 fn places_a_click_at_its_flash_on_a_device() {
   let AudioEngineParts { mut engine, mixer } = engine(4);

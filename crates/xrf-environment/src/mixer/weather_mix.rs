@@ -1,15 +1,15 @@
 use crate::weather::WeatherDescriptor;
 
-/// A cycle mixed at one time of day, `CEnvDescriptorMixer` after `lerp`: what the frame is lit and fogged by.
+/// A cycle mixed at one time of day, `CEnvDescriptorMixer` after `lerp`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WeatherMix {
-  /// Seconds since midnight, as asked.
+  /// Seconds since midnight.
   pub time: f32,
-  /// The times of day of the keyframes either side.
+  /// Times of day of the two keyframes mixed, in seconds.
   pub between: [f32; 2],
-  /// How far from the first to the second.
+  /// Position between the two keyframes, from 0 at the first to 1 at the second.
   pub weight: f32,
-  /// How many of the level's modifiers reach the view.
+  /// Number of the level's modifiers that reach the view.
   pub modifiers: u32,
   pub sky_color: [f32; 3],
   /// Radians.
@@ -26,10 +26,10 @@ pub struct WeatherMix {
   pub hemi_color: [f32; 4],
   pub sun_color: [f32; 3],
   pub ambient_color: [f32; 3],
-  /// Normalised, the way sunlight travels, in engine space.
+  /// The direction sunlight travels in engine space, at unit length.
   pub sun_direction: [f32; 3],
   pub water_intensity: f32,
-  /// `sun_shafts_intensity`: how dense the light shafts through the sun's shadow are.
+  /// `sun_shafts_intensity`: density of the light shafts through the sun's shadow.
   pub sun_shafts_intensity: f32,
   pub rain_density: f32,
   pub rain_color: [f32; 3],
@@ -41,7 +41,7 @@ pub struct WeatherMix {
   pub tree_speed: f32,
   pub tree_rotation: f32,
   pub tree_wave: [f32; 3],
-  /// The collection struck with: the first keyframe's before halfway, the second's after.
+  /// The collection bolts come from: the first keyframe's before halfway, the second's from there on.
   pub thunderbolt_collection: Option<String>,
   /// Seconds.
   pub thunderbolt_period: f32,
@@ -50,8 +50,8 @@ pub struct WeatherMix {
 }
 
 impl WeatherMix {
-  /// The mix as one keyframe, which a keyframe set by hand starts from: the heavier keyframe's textures and whatever
-  /// else is not mixed, the sun where it stands.
+  /// Returns the mix as one keyframe, a start for one set by hand. The textures and other values that are not mixed
+  /// come from `heavier`, the keyframe of the greater weight.
   pub fn to_descriptor(&self, heavier: &WeatherDescriptor) -> WeatherDescriptor {
     WeatherDescriptor {
       ambient_color: self.ambient_color,

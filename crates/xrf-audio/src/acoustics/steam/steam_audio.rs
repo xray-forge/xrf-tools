@@ -17,17 +17,19 @@ use crate::acoustics::steam::steam_space::SteamSpace;
 use crate::acoustics::steam::voice_effects::VoiceEffects;
 use crate::mixer::audio_mixer::AudioMixer;
 
-/// Steam Audio, loaded and started: its context, and the head-related transfer function at each rate a mixer asked
-/// for, created once each. Effects are made here off the audio thread and moved onto it with their voice.
+/// Loaded Steam Audio: its context and one head-related transfer function per mixer rate.
+///
+/// Effects are made here off the audio thread and moved onto it with their voice.
 pub(crate) struct SteamAudio {
   context: Context,
-  /// Each rate's transfer function, by the rate.
+  /// Transfer functions by mixer rate.
   hrtfs: Mutex<HashMap<u32, Hrtf>>,
 }
 
 impl SteamAudio {
-  /// Loads the library from `directory` and starts it; answers why it cannot be, including a library of another
-  /// version than this build binds, which the context refuses before anything else of it is called.
+  /// Loads the library from `directory` and creates its context, or returns why it cannot.
+  ///
+  /// The context refuses a library of another version than this build binds before anything else is called.
   pub(crate) fn load(directory: &Path) -> Result<Self, String> {
     SteamLibrary::load(directory)?;
 
@@ -50,7 +52,7 @@ impl SteamAudio {
     &self.context
   }
 
-  /// What every effect processes: one mixer block at a time, at `rate`.
+  /// Returns the audio settings of every effect: one mixer block at a time, at `rate`.
   pub(crate) fn get_audio_settings(rate: u32) -> AudioSettings {
     AudioSettings {
       sampling_rate: rate,
@@ -58,7 +60,7 @@ impl SteamAudio {
     }
   }
 
-  /// The default transfer function at `rate`, created the first time a rate is asked for.
+  /// Returns the default transfer function at `rate`, creating it on first use.
   pub(crate) fn get_hrtf(&self, rate: u32) -> Result<Hrtf, String> {
     let mut hrtfs = self.hrtfs.lock().unwrap_or_else(PoisonError::into_inner);
 
@@ -74,18 +76,18 @@ impl SteamAudio {
     Ok(hrtf)
   }
 
-  /// A spatial voice's effects at `rate`.
+  /// Creates the effects of a spatial voice at `rate`.
   pub(crate) fn create_voice_effects(&self, rate: u32) -> Result<VoiceEffects, String> {
     VoiceEffects::new(&self.context, &Self::get_audio_settings(rate), self.get_hrtf(rate)?)
   }
 
-  /// The listener's reverb at `rate`, rendering as every other made at that rate does.
+  /// Creates the listener's reverb at `rate`; reverbs of one rate all render alike.
   pub(crate) fn create_reverb(&self, rate: u32) -> Result<MixerReverb, String> {
     SteamRandom::restart_for(|| MixerReverb::new(&self.context, &Self::get_audio_settings(rate)))
   }
 
-  /// How much of each band the air lets through between `source` and `listener`, in the game's space, by its default
-  /// model.
+  /// Returns the share of each band the air lets through between `source` and `listener`, both in the game's space, by
+  /// Steam Audio's default model.
   pub(crate) fn get_air_absorption(&self, source: [f32; 3], listener: [f32; 3]) -> [f32; 3] {
     let (source, listener) = (SteamSpace::convert_point(source), SteamSpace::convert_point(listener));
 

@@ -1,4 +1,4 @@
-//! The frame graph: a frame's passes declared with what they read and write, compiled, then executed.
+//! Frame graph: passes declared with their reads and writes, compiled, then executed.
 
 mod access;
 mod builder;

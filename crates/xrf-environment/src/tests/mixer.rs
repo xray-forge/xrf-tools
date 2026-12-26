@@ -5,7 +5,6 @@ use crate::definition::sun::SunPosition;
 use crate::mixer::{WeatherDynamicSun, WeatherMix, WeatherMixPoint, WeatherMixer, WeatherModifier, WeatherSunSource};
 use crate::weather::WeatherDescriptor;
 
-/// A keyframe with some of its keys written otherwise.
 fn keyframe(written: String, overrides: &[(&str, &str)]) -> String {
   written
     .lines()
@@ -119,7 +118,6 @@ pub(super) fn read_cycle(
   )
 }
 
-/// A time of day, seen from the origin.
 fn at(time: f32) -> WeatherMixPoint {
   WeatherMixPoint {
     time,
@@ -265,7 +263,6 @@ fn lerps_the_sun_table_by_the_minute() {
   assert!(direction.iter().zip(expected).all(|(a, b)| (a - b).abs() < 1e-5));
 }
 
-/// Two volumes, one adding to everything and one to the fog alone, overlapping.
 fn modifiers() -> Vec<WeatherModifier> {
   vec![
     WeatherModifier {

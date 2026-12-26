@@ -6,7 +6,7 @@ use crate::graph::record::GraphPassWork;
 use crate::graph::resource::{GraphBuffer, GraphTexture};
 use crate::param::PassParameters;
 
-/// Declares a raster pass: its attachments and accesses, then what it draws.
+/// Builder of a raster pass: its attachments and accesses, then its draws.
 #[must_use = "a pass is declared only by its `record`"]
 pub struct RasterPassBuilder<'g, 'a> {
   graph: &'g mut FrameGraph<'a>,
@@ -25,50 +25,50 @@ impl<'g, 'a> RasterPassBuilder<'g, 'a> {
     }
   }
 
-  /// Adds a colour attachment, in attachment order, which the pass writes.
+  /// Adds the next colour attachment, in attachment order.
   pub fn color(mut self, attachment: GraphColorAttachment) -> Self {
     self.colors.push(attachment);
     self
   }
 
-  /// Sets the depth attachment, written or read-only as its access says.
+  /// Sets the depth attachment, written or read-only.
   pub fn depth(mut self, attachment: GraphDepthAttachment) -> Self {
     self.depth = Some(attachment);
     self
   }
 
-  /// Declares that the pass touches `texture` as `access` says, which orders it against the texture's other passes.
+  /// Declares an access to `texture`; the recording can reach only declared resources.
   pub fn texture(mut self, texture: GraphTexture, access: GraphTextureAccess) -> Self {
     self.declaration.textures.push((texture, access));
     self
   }
 
-  /// Declares that the pass touches `buffer` as `access` says, which orders it against the buffer's other passes.
+  /// Declares an access to `buffer`; the recording can reach only declared resources.
   pub fn buffer(mut self, buffer: GraphBuffer, access: GraphBufferAccess) -> Self {
     self.declaration.buffers.push((buffer, access));
     self
   }
 
-  /// Declares what `parameters` read and write, so the pass may bind them while it records.
+  /// Declares every access of `parameters`, so the recording can bind them.
   pub fn parameters(mut self, parameters: &impl PassParameters) -> Self {
     self.declaration.textures.extend(parameters.list_texture_accesses());
     self.declaration.buffers.extend(parameters.list_buffer_accesses());
     self
   }
 
-  /// Keeps the pass whether or not anything reads what it draws.
+  /// Keeps the pass even when nothing reads its draws, for an effect the graph cannot see.
   pub fn keep(mut self) -> Self {
     self.declaration.is_kept = true;
     self
   }
 
-  /// Tags the pass for whoever reads the graph's report, which carries each tag beside it; the graph reads none.
+  /// Adds a tag to the pass in the graph's report; the graph itself ignores tags.
   pub fn tag(mut self, tag: &'static str) -> Self {
     self.declaration.tags.push(tag);
     self
   }
 
-  /// Adds the pass, drawing with `record` inside the render pass the graph opens on its attachments.
+  /// Adds the pass to the graph; `record` draws inside the render pass the graph opens on its attachments.
   pub fn record(self, record: impl for<'c> FnOnce(&mut RasterContext<'c>) + Send + 'a) {
     self.declaration.declare(
       self.graph,

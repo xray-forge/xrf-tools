@@ -9,7 +9,7 @@ use crate::ngx::{feature::ngx_super_resolution::NgxSuperResolution, sdk::ngx_sdk
 use crate::upscaler::dlss_inputs::DlssInputs;
 use crate::upscaler::dlss_upscaler_settings::DlssUpscalerSettings;
 
-/// One view's DLSS super resolution: what it is made for, and the render sizes it upscales from.
+/// DLSS super resolution of one view.
 pub struct DlssUpscaler {
   settings: DlssUpscalerSettings,
   #[cfg(xrf_dlss_sdk)]
@@ -21,12 +21,12 @@ pub struct DlssUpscaler {
 }
 
 impl DlssUpscaler {
-  /// Whether it is the upscaler of `settings`, rather than another one being needed.
+  /// Returns whether it was created for `settings`; otherwise the view needs a new one.
   pub fn is_fitting(&self, settings: DlssUpscalerSettings) -> bool {
     self.settings == settings
   }
 
-  /// The render sizes it upscales from.
+  /// Returns the render sizes it accepts.
   pub fn get_render_range(&self) -> DlssRenderRange {
     #[cfg(xrf_dlss_sdk)]
     {
@@ -37,13 +37,14 @@ impl DlssUpscaler {
     match self.never {}
   }
 
-  /// Records the upscale of `inputs`: their barriers into `encoder`, and NGX's work into the command buffer answered,
-  /// which is submitted right after `encoder`'s commands and before any recorded after them.
+  /// Records the barriers of `inputs` into `encoder` and returns NGX's work.
+  ///
+  /// Submit the returned buffer right after `encoder`'s commands and before anything recorded later.
   ///
   /// # Errors
   ///
-  /// Returns NGX's error where it refuses the inputs, or one where the GPU never made a texture of theirs, as when it was
-  /// out of memory; `encoder` stands as it was.
+  /// Returns an error when NGX refuses the inputs, or when the GPU never created one of their textures, for example
+  /// when it was out of memory; nothing is then recorded into `encoder`.
   pub fn record(&self, encoder: &mut wgpu::CommandEncoder, inputs: &DlssInputs<'_>) -> XrfResult<wgpu::CommandBuffer> {
     #[cfg(xrf_dlss_sdk)]
     {
@@ -58,8 +59,9 @@ impl DlssUpscaler {
     }
   }
 
-  /// NGX's super resolution of `settings`: reversed depth and motion at the render size, exposed by NGX itself over
-  /// colour of linear light.
+  /// Creates NGX's super resolution for `settings`, with reversed depth and motion at the render size.
+  ///
+  /// NGX applies exposure itself when the colour is linear light.
   #[cfg(xrf_dlss_sdk)]
   pub(crate) fn new(
     (sdk, adapter): (&Arc<Mutex<NgxSdk>>, &wgpu::Adapter),

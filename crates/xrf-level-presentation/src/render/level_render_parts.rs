@@ -5,23 +5,24 @@ use xrf_world::WorldLevelRead;
 
 use crate::render::LevelRenderSource;
 
-/// Mapping from a level's session parts to its renderer scene: the shared scene, parts that restream it, and renderer
-/// parts to reload.
+/// Mapping from a level's session parts to its renderer scene.
 pub struct LevelRenderParts;
 
 impl LevelRenderParts {
   /// Parts whose staleness restreams the scene instead of reloading packages (`SessionChange::is_view_renewed`).
-  /// Texture changes keep the scene; the texture watcher reloads them.
+  ///
+  /// Texture changes keep the scene, since the texture watcher reloads them.
   pub const VIEW_PARTS: &'static [&'static str] = &[LevelGeometryPart::NAME, LevelSurfacesPart::NAME];
 
-  /// Formats the key all sources of a session's level share their scene by.
+  /// Formats the scene key shared by all sources of a session's level.
   pub fn format_scene_key(session_id: SessionId) -> String {
     format!("level {session_id}")
   }
 
-  /// Selects the renderer parts to reload for `stale_parts`: those whose reads name one of them as a dependency, or
-  /// name a part depending on one (`LevelRenderSource::list_dependencies`). Sectors restream instead (`VIEW_PARTS`);
-  /// the map and texture list belong to the page, and the start matters only on first show.
+  /// Selects the renderer parts to reload for `stale_parts`: those whose reads depend on one of them, directly or not.
+  ///
+  /// Sectors restream instead ([`Self::VIEW_PARTS`]). The map, the texture list and the start select nothing, as they
+  /// are no renderer part.
   pub fn select_reload(stale_parts: &[&str]) -> LevelParts {
     LevelPart::ALL
       .into_iter()

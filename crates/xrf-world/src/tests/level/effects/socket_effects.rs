@@ -1,4 +1,4 @@
-//! What plays at a hosted object's sockets: where its emitters and lights stand, in the world and before the eye.
+//! Places of emitters and lights at a hosted object's sockets, in the world and before the eye.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -31,18 +31,13 @@ use crate::tests::level::level_objects::{Streamed, first_person, movable};
 
 const FLAME: &str = "weapons\\flame";
 
-/// The visual the streamed level reads.
 const VISUAL: &str = "crate";
 
-/// Where the object stands in its own space, and the socket from its one bone, which stands at the object's origin.
 const OBJECT: Vec3 = Vec3::new(0.2, -0.1, -0.4);
 const OFFSET: Vec3 = Vec3::new(0.0, 0.05, -0.3);
 
-/// Upper bound for reading one skeleton on the test workers.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// One frame's posts at the socket: the emitter added with whether it is first-person, the one moved, and the light
-/// set, each where it stands in renderer space, and whether the light was taken out.
 #[derive(Debug, Default)]
 struct SocketPosts {
   added: Option<(Mat4, bool)>,
@@ -51,7 +46,6 @@ struct SocketPosts {
   is_light_removed: bool,
 }
 
-/// One skinned object standing with a socket on its bone, and what plays there.
 struct SocketScene {
   streamed: Streamed,
   source: Arc<dyn WorldLevelSource>,
@@ -62,7 +56,6 @@ struct SocketScene {
 }
 
 impl SocketScene {
-  /// The scene of `object`, streamed until it stands and its skeleton is read.
   fn start(object: WorldHostObject) -> Self {
     let bone: OgfSkeletonFixture = OgfSkeletonFixture { bones: 1 };
     let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
@@ -109,7 +102,6 @@ impl SocketScene {
     }
   }
 
-  /// Plays one frame before `camera`, a light at the socket and, when `is_starting`, a flame following it.
   fn advance(&mut self, camera: CameraFrame, is_starting: bool) -> SocketPosts {
     let mut updates: Vec<RenderSceneUpdate> = Vec::new();
     let flame: WorldHostEffect = WorldHostEffect {
@@ -165,7 +157,6 @@ impl SocketScene {
   }
 }
 
-/// A camera at `position` looking along `x` through a right angle, with a first-person lens of `lens` degrees.
 fn stand(position: Vec3, lens: Option<f32>) -> CameraFrame {
   CameraFrame {
     position,
@@ -176,8 +167,8 @@ fn stand(position: Vec3, lens: Option<f32>) -> CameraFrame {
   }
 }
 
-// The renderer draws a first-person emitter's particles through the lens itself, so it is told their true place; a
-// light falls on the world, so it stands where the lens shows the socket. Both are nowhere without the lens.
+// The renderer draws first-person particles through the lens, so their emitter keeps its true place. A light falls on
+// the world, so it is placed where the lens shows the socket. Without the lens neither exists.
 #[test]
 fn stands_a_first_person_socket_s_effect_truly_and_its_light_where_the_lens_shows_it() {
   let mut scene: SocketScene = SocketScene::start(first_person(1, &Arc::from(VISUAL), None));

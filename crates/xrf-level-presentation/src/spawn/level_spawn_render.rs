@@ -6,12 +6,12 @@ use xrf_visual::VisualTransform;
 
 use crate::spawn::LevelSpawnCategory;
 
-/// The spawn objects of a level as the renderer draws them.
+/// Conversion of a level's spawn for the renderer.
 pub(crate) struct LevelSpawnRender;
 
 impl LevelSpawnRender {
-  /// Returns the spawn objects of `spawn` the renderer draws, in spawn order, with each visual listed once and
-  /// detector-hidden artefacts marked from `sections`.
+  /// Returns the drawn objects of `spawn` in spawn order, with each visual listed once and detector-hidden artefacts
+  /// marked from `sections`.
   pub(crate) fn get(spawn: &LevelSpawn, sections: Option<&Ltx>) -> RenderLevelSpawn {
     let mut visuals: Vec<String> = Vec::new();
     let mut indices: HashMap<&str, u32> = HashMap::new();

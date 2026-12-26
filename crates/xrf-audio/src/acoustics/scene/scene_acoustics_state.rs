@@ -5,11 +5,12 @@ use xrf_collections::HashMap;
 use crate::acoustics::scene::scene_geometry_state::SceneGeometryState;
 use crate::acoustics::scene::source_acoustics::SourceAcoustics;
 
-/// What a scene's simulation last heard: each source's way to the listener, the listener's reverb, and its geometry.
+/// Latest result of a scene's simulation: each source's occlusion, the listener's reverb, and the state of the
+/// geometry.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SceneAcousticsState {
   pub(crate) sources: HashMap<u64, SourceAcoustics>,
-  /// Each band's decay time around the listener, in seconds.
+  /// Reverb decay time around the listener in each band, in seconds.
   pub(crate) reverb_times: [f32; 3],
   pub(crate) geometry: SceneGeometryState,
   pub(crate) direct_time: Duration,
@@ -17,7 +18,7 @@ pub(crate) struct SceneAcousticsState {
 }
 
 impl SceneAcousticsState {
-  /// Nothing heard yet, the geometry where `geometry` says.
+  /// Creates a state without sources or reverb.
   pub(crate) fn new(geometry: SceneGeometryState) -> Self {
     Self {
       sources: HashMap::new(),

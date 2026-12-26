@@ -4,16 +4,17 @@ use serde::{Deserialize, Serialize};
 
 use crate::line::game_request_kind::GameRequestKind;
 
-/// Input step an agent plays into the game as the window would deliver it, named by its `type`. Keys use SDL scancode
-/// names (`W`, `Grave` for the console, `Return`, `Left Shift`); buttons are `left`, `right` or `middle`; places are
-/// window coordinates. Steps without waits between them arrive in one frame, where a press and release is no drag, so
-/// `mouse_down`, moves and `mouse_up` need waits, which `drag` and `press` add themselves. An argument the step's type
-/// does not take is refused as the line is read.
+/// Input step played into the game as the window would deliver it, named by its `type`.
+///
+/// Keys are SDL scancode names (`W`, `Grave` for the console, `Return`, `Left Shift`), buttons are `left`, `right` or
+/// `middle`, and positions are window coordinates. Steps without waits between them arrive in one frame, where a press
+/// and release make no drag, so `mouse_down`, moves and `mouse_up` need waits; `drag` and `press` add their own. An
+/// argument the step's type does not take is refused when the line is read.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum GameInput {
-  /// Taps a key long enough for the next tick to take it; later steps run after release. A movement tap moves the actor
-  /// a few centimetres; a walk is `down`, `wait`, `up`.
+  /// Taps a key long enough for the next tick to take it; later steps run after the release. A tap on a movement key
+  /// moves the actor a few centimetres; to walk, use `down`, `wait`, `up`.
   Press {
     /// SDL key name, at most [`GameInput::MOST_KEY_CHARS`] characters.
     key: String,
@@ -34,7 +35,7 @@ pub enum GameInput {
     text: String,
   },
   /// Moves the mouse by `dx` and `dy` counts in one event, which turns a grabbed camera in one frame; use `turn` for
-  /// smooth turns. `x` and `y` together place a free pointer; absent, it stays.
+  /// smooth turns. `x` and `y` together position a free pointer; without them it stays in place.
   Move {
     /// Mouse counts, positive right.
     #[serde(default)]
@@ -49,8 +50,8 @@ pub enum GameInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     y: Option<f32>,
   },
-  /// Turns the camera by `dx` and `dy` mouse counts over `ms` ([`Self::TURN`] by default), one motion per loop tick as
-  /// a hand turns a mouse. The pointer stays; later steps run after the turn. Use it to steer a walk.
+  /// Turns the camera by `dx` and `dy` mouse counts over `ms` ([`Self::TURN`] by default), one motion per loop tick,
+  /// for example to steer a walk. The pointer stays in place; later steps run after the turn.
   Turn {
     /// Mouse counts, positive right.
     #[serde(default)]
@@ -62,7 +63,7 @@ pub enum GameInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     ms: Option<u64>,
   },
-  /// Clicks `button` at `x` and `y`: down and up in one frame.
+  /// Clicks `button` at `x` and `y`, down and up in one frame.
   Click {
     /// Window x.
     x: f32,
@@ -92,8 +93,8 @@ pub enum GameInput {
     #[serde(default)]
     button: Option<String>,
   },
-  /// Drags `button` from `x`, `y` to `to_x`, `to_y` over `ms` ([`Self::DRAG`] by default): press, moves each in its own
-  /// frame, release. Later steps run after release.
+  /// Drags `button` from `x`, `y` to `to_x`, `to_y` over `ms` ([`Self::DRAG`] by default): a press, moves in frames of
+  /// their own, and a release. Later steps run after the release.
   Drag {
     /// Start x.
     x: f32,
@@ -123,23 +124,23 @@ pub enum GameInput {
 }
 
 impl GameInput {
-  /// Maximum mouse counts per `move` or `turn` either way: 250 radians at the default sensitivity.
+  /// Maximum mouse counts of a `move` or `turn` in either direction, 250 radians at the default sensitivity.
   pub const MOST_COUNTS: f32 = 100_000.0;
 
-  /// Maximum place coordinate either way, in pixels.
+  /// Maximum absolute value of a pointer coordinate, in pixels.
   pub const MOST_PLACE: f32 = 100_000.0;
 
-  /// Maximum wheel lines per step either way.
+  /// Maximum wheel lines of one step in either direction.
   pub const MOST_WHEEL_LINES: f32 = 1_000.0;
 
-  /// Maximum `text` length in characters, matching the console line limit.
+  /// Maximum length of `text` in characters, the same as for a console line.
   pub const MOST_TEXT_CHARS: usize = GameRequestKind::MOST_LINE_CHARS;
 
   /// Maximum key name length in characters.
   pub const MOST_KEY_CHARS: usize = 64;
 
-  /// Key hold of a press: four loop ticks at 100 Hz, so a tick falls between down and up despite late delivery (about 8
-  /// ms) or long ticks (up to about 25 ms).
+  /// Time a press holds its key: four loop ticks at 100 Hz, so a tick falls between down and up despite late delivery
+  /// (about 8 ms) or long ticks (up to about 25 ms).
   pub const PRESS: Duration = Duration::from_millis(40);
 
   /// Default turn duration.
@@ -148,15 +149,17 @@ impl GameInput {
   /// Default drag duration.
   pub const DRAG: Duration = Duration::from_millis(300);
 
-  /// Minimum gap between drag events, above the overlay's 8 ms quickest build, so egui sees each event in its
-  /// own build.
+  /// Minimum gap between a drag's events, above the overlay's fastest build interval of 8 ms, so egui sees each event
+  /// in a build of its own. It is also the shortest move of a drag.
   pub const DRAG_STEP: Duration = Duration::from_millis(25);
 
-  /// Maximum summed duration of one request's steps, below the bridge's answer wait (`GameRequest::ANSWER_WAIT`).
+  /// Maximum total duration of one request's steps, below the bridge's answer wait
+  /// ([`GameRequest::ANSWER_WAIT`](crate::GameRequest::ANSWER_WAIT)).
   pub const LONGEST: Duration = Duration::from_secs(20);
 
-  /// Returns why the step cannot be played: counts, places or wheel lines out of bounds or not finite, a pointer place
-  /// with one coordinate, or a key name or text too long. `None` when valid; the game resolves key and button names.
+  /// Returns the reason the step cannot be played: counts, positions or wheel lines out of bounds or not finite, a
+  /// pointer position with one coordinate, or an overlong key name or text. `None` when valid. The game resolves key
+  /// and button names.
   pub fn check(&self) -> Option<String> {
     match self {
       Self::Move { dx, dy, x, y } => Self::check_counts(*dx, *dy).or_else(|| match (x, y) {
@@ -181,8 +184,8 @@ impl GameInput {
     }
   }
 
-  /// Returns how long the step delays later steps: a press its hold, a wait, turn or drag its duration plus a drag's
-  /// edge steps; others zero.
+  /// Returns the time the step delays later steps: the hold of a press, the duration of a wait, turn or drag, plus
+  /// [`Self::DRAG_STEP`] at each end of a drag. Other steps take none.
   pub fn get_length(&self) -> Duration {
     match self {
       Self::Press { .. } => Self::PRESS,
@@ -203,7 +206,7 @@ impl GameInput {
     }
   }
 
-  /// Returns why counts `dx` and `dy` are invalid, if they are.
+  /// Returns the reason the counts `dx` and `dy` are invalid; `None` when valid.
   fn check_counts(dx: f32, dy: f32) -> Option<String> {
     [dx, dy]
       .into_iter()
@@ -216,7 +219,7 @@ impl GameInput {
       })
   }
 
-  /// Returns why `key` is too long, if it is.
+  /// Returns the reason `key` is too long; `None` when it fits.
   fn check_key(key: &str) -> Option<String> {
     let length: usize = key.chars().count();
 
@@ -228,7 +231,7 @@ impl GameInput {
     })
   }
 
-  /// Returns why `text` is too long, if it is.
+  /// Returns the reason `text` is too long; `None` when it fits.
   fn check_text(text: &str) -> Option<String> {
     let length: usize = text.chars().count();
 
@@ -240,7 +243,8 @@ impl GameInput {
     })
   }
 
-  /// Returns why `places` are invalid, if any is not finite or exceeds [`Self::MOST_PLACE`].
+  /// Returns the reason a coordinate of `places` is invalid: not finite or past [`Self::MOST_PLACE`]. `None` when
+  /// valid.
   fn check_places(places: &[f32]) -> Option<String> {
     places
       .iter()

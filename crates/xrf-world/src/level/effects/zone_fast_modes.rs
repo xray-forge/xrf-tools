@@ -12,30 +12,31 @@ use crate::host::zone::world_zone::WorldZone;
 use crate::level::effects::level_object_motions::LevelObjectMotions;
 use crate::level::loading::loader_once::LoaderOnce;
 
-/// Whether each of a level's zones runs fast or slow (`eFastMode`), switched once a frame for the whole level as the
-/// engines switch it in `CCustomZone::shedule_Update`: slow while the driving camera stands farther than the engine's
-/// `FASTMODE_DISTANCE` outside the zone's sphere (`o_switch_2_slow`), fast again once it comes back
-/// (`o_switch_2_fast`). The camera stands for the actor, whom the extended engine measures from where the vanilla
-/// engine takes the camera.
+/// Fast or slow mode of each zone of a level (`eFastMode`), switched once per frame as in
+/// `CCustomZone::shedule_Update`.
 ///
-/// Every zone runs fast from its spawn, as `net_Spawn` switches it, and until the zones are read. Slowed, a torrid zone
-/// puts its idle light out on both engines (`light_in_slow_mode`), and on the extended engine every zone stops its idle
-/// particles and sound (`StopIdleParticles`).
+/// A zone is slow while the driving camera is farther than `FASTMODE_DISTANCE` from its sphere (`o_switch_2_slow`), and
+/// fast again closer (`o_switch_2_fast`). The camera stands in for the actor, from whom the extended engine measures;
+/// the vanilla engine measures from the camera. Every zone is fast from its spawn (`net_Spawn`) and until the zones are
+/// read.
+///
+/// A slow torrid zone turns its idle light off on both engines (`light_in_slow_mode`). On the extended engine every
+/// slow zone also stops its idle particles and sound (`StopIdleParticles`).
 pub(crate) struct ZoneFastModes {
   pending: LoaderOnce<WorldLevelZones>,
   zones: WorldLevelZones,
-  /// The zones running slow, by their spawned objects' ids.
+  /// Spawned object ids of the slow zones.
   slow: HashSet<u16>,
 }
 
 impl ZoneFastModes {
-  /// `FASTMODE_DISTANCE` of the vanilla engine's `CustomZone.cpp`, metres outside a zone's sphere.
+  /// Distance from a zone's sphere in metres, `FASTMODE_DISTANCE` of the vanilla engine's `CustomZone.cpp`.
   const VANILLA_DISTANCE: f32 = 50.0;
 
-  /// `FASTMODE_DISTANCE` of the extended engine's `CustomZone.cpp`, metres outside a zone's sphere.
+  /// Distance from a zone's sphere in metres, `FASTMODE_DISTANCE` of the extended engine's `CustomZone.cpp`.
   const EXTENDED_DISTANCE: f32 = 100.0;
 
-  /// Starts reading the zones of `source` on the workers, every zone fast until they are read.
+  /// Starts reading the zones of `source` on the workers; every zone is fast until they are read.
   pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     Self {
       pending: Self::read(source, workers),
@@ -44,8 +45,7 @@ impl ZoneFastModes {
     }
   }
 
-  /// Reads the zones again from `source`, a next source whose spawn changed; the zones read before switch on until the
-  /// new ones are read.
+  /// Reads the zones again from `source`, whose spawn changed; the old zones keep switching until then.
   pub(crate) fn reload(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) {
     self.pending = Self::read(source, workers);
   }
@@ -66,8 +66,8 @@ impl ZoneFastModes {
     )
   }
 
-  /// Switches each zone by where `eye`, the driving camera, stands in engine space, a zone a motion carries measured
-  /// as `motions` places and turns it this frame.
+  /// Switches each zone by its distance from `eye`, the driving camera in engine space; `motions` place the moving
+  /// zones.
   pub(crate) fn advance(&mut self, eye: Vec3, motions: &mut LevelObjectMotions) {
     if let Some(zones) = self.pending.take() {
       self.zones = zones;
@@ -86,23 +86,23 @@ impl ZoneFastModes {
     }
   }
 
-  /// Whether the zone spawned as object `id` runs slow this frame.
+  /// Returns whether the zone of spawned object `id` is slow this frame.
   pub(crate) fn is_slow(&self, id: u16) -> bool {
     self.slow.contains(&id)
   }
 
-  /// Whether the zone spawned as object `id` has its idle particles and sound stopped this frame: slow, on the extended
-  /// engine.
+  /// Returns whether the zone of spawned object `id` has its idle particles and sound stopped, which only the extended
+  /// engine does for a slow zone.
   pub(crate) fn is_idle_stopped(&self, id: u16) -> bool {
     self.zones.engine == XrayEngine::Extended && self.is_slow(id)
   }
 
-  /// The zones running slow this frame, by their spawned objects' ids.
+  /// Lists the slow zones of this frame by their spawned object ids.
   pub(crate) fn list_slow(&self) -> &HashSet<u16> {
     &self.slow
   }
 
-  /// `FASTMODE_DISTANCE` of the engine's zones.
+  /// Returns the `FASTMODE_DISTANCE` of `engine`.
   fn get_fast_distance(engine: XrayEngine) -> f32 {
     match engine {
       XrayEngine::Vanilla => Self::VANILLA_DISTANCE,
@@ -110,7 +110,7 @@ impl ZoneFastModes {
     }
   }
 
-  /// How a zone stands this frame: as its motion has it, else as it spawned.
+  /// Returns the transform of a zone this frame, from its motion if it has one, else from its spawn.
   fn place(zone: &WorldZone, motions: &mut LevelObjectMotions) -> Mat4 {
     zone
       .motion

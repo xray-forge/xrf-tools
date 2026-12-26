@@ -7,56 +7,57 @@ use crate::surface::{
   XraySurfaceTerrain,
 };
 
-/// How the renderer draws one surface, resolved from the shader name it declares and the textures it dresses with.
+/// Drawing of one surface, resolved from its shader name and textures.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct XraySurfaceDescriptor {
-  /// The shader the surface named, as its level or mesh spells it, or `None` where it named none.
+  /// Shader the surface names, spelled as in its level or mesh; `None` when it names none.
   pub shader: Option<String>,
-  /// The textures the entry dresses with, in the order it names them: the base, then whatever its class binds.
+  /// Textures the surface names, in order: the base first, then those its class binds.
   pub textures: Vec<String>,
-  /// The file the answer was read from: the renderer script a scripted shader is, or else the `shaders.xr` asked for
-  /// its blender. `None` when the surface names no shader, or no root holds a library to ask.
+  /// File the declaration was read from: the renderer script or `shaders.xr`; `None` when the surface names no shader
+  /// or no library was found.
   pub library: Option<XrayAsset>,
   pub declaration: XraySurfaceDeclaration,
-  /// What to draw. Always answerable: a surface nothing could be read for is drawn the way the DX11 renderer draws a
-  /// shader it could not resolve, by `stub_default.s`, which is opaque.
+  /// Draw mode. A surface whose shader could not be resolved is opaque, as the DX11 renderer draws it with
+  /// `stub_default.s`.
   pub draw: XraySurfaceDraw,
-  /// The detail texture modulating its diffuse, `None` for a class the engine never details, a base texture whose
-  /// descriptor associates none, or a blended surface, whose forward pass samples its base alone.
+  /// Detail texture that modulates the diffuse colour.
+  ///
+  /// `None` for a scripted surface, a class the engine never details, a base texture whose descriptor names none, a
+  /// terrain blender that names `$null`, and a blended surface, whose forward pass samples only the base.
   pub detail: Option<XraySurfaceDetail>,
-  /// The four details and mask a terrain class lays over its base instead, `None` for any other class.
+  /// Four details and mask of a terrain class, `None` for any other class.
   pub terrain: Option<XraySurfaceTerrain>,
-  /// The texture files a scripted surface binds by sampler, in every element the renderer compiles for it; none for a
-  /// surface the blender library describes, whose class binds by slot.
+  /// Textures a script binds by sampler, over its base and `l_special` passes; empty for a surface drawn by a blender.
   pub samplers: Vec<XraySurfaceSampler>,
-  /// The bump pair its base texture's descriptor declares, for a class that binds one on a deferred pass.
+  /// Bump pair of the base texture's descriptor, for a class that binds one in a deferred pass.
   pub bump: Option<XrayMaterialBump>,
-  /// The lighting model its base texture's descriptor sets, `m_material`.
+  /// Lighting model of the base texture's descriptor, `m_material`; the default for a scripted surface.
   pub material: f32,
-  /// The cube an environment-mapped class mixes its base toward where its alpha is thin, `oT2_Name`; `None` for a
-  /// class binding none.
+  /// Cube that an environment-mapped class mixes in where the base's alpha is low, `oT2_Name`; `None` for a class
+  /// without one.
   pub environment: Option<String>,
-  /// Whether its base is sampled clamped to the edge rather than wrapped, `Texture clamp`.
+  /// Whether the base texture is sampled clamped rather than wrapped, `Texture clamp`.
   pub is_texture_clamped: bool,
-  /// Whether it also draws into the distortion target, by a script's `l_special` pass marked `distort(true)`.
+  /// Whether the surface also draws into the distortion target, by an `l_special` pass with `distort(true)`.
   pub is_distorting: bool,
-  /// The light it fills where it is self-lit, a script's base pass marked `emissive(true)` with an `l_special` pass to
-  /// fill the light it gathers; `None` for a surface lit as any other.
+  /// Light of a self-lit surface, whose script has `emissive(true)` in the base pass and an `l_special` pass; `None`
+  /// for any other.
   pub emission: Option<XraySurfaceEmission>,
-  /// How a script's base pass draws it unlit, faded by how it faces the eye (`models\xdistort*`); `None` for a surface
-  /// drawn any other way.
+  /// Fade of a surface whose script draws it unlit by its angle to the eye (`models\xdistort*`); `None` for any other.
   pub fade: Option<XraySurfaceFade>,
-  /// Whether it casts no shadow: a script declaring no `l_point`, which the deferred renderers compile its shadow element
-  /// from, leaving it out of every shadow map.
+  /// Whether the surface casts no shadow: its script has no `l_point`, from which the deferred renderers compile the
+  /// shadow element.
   pub is_shadowless: bool,
-  /// `B_TREE`'s `Object LOD`: an object the level stores as a tree, drawn by `tree_s`, which the wind leaves standing.
+  /// Whether this is an object the level stores as a tree, `Object LOD` of `B_TREE`, drawn by `tree_s` and not moved by
+  /// wind.
   pub is_object_lod: bool,
 }
 
 impl XraySurfaceDescriptor {
-  /// A surface drawn opaque and undetailed, for every reason short of a blender that asks for either.
+  /// Creates an opaque surface that binds no more than its base texture.
   pub fn opaque(library: Option<XrayAsset>, declaration: XraySurfaceDeclaration) -> Self {
     Self {
       shader: None,
@@ -79,7 +80,7 @@ impl XraySurfaceDescriptor {
     }
   }
 
-  /// Every texture it is drawn with, each as the surface names it; one named twice is listed twice.
+  /// Returns every texture the surface is drawn with; a texture named twice is listed twice.
   pub fn list_textures(&self) -> Vec<&str> {
     let bumps = self
       .bump
@@ -103,7 +104,7 @@ impl XraySurfaceDescriptor {
       .collect()
   }
 
-  /// The texture its script binds to a sampler of an element, none where it binds none there.
+  /// Finds the texture a script binds to a sampler of an element.
   pub fn find_sampler(&self, element: &str, name: &str) -> Option<&str> {
     self
       .samplers
@@ -113,7 +114,7 @@ impl XraySurfaceDescriptor {
       .filter(|it| !it.is_empty())
   }
 
-  /// The same surface, saying which table entry it answered for.
+  /// Sets the shader name and textures the surface was resolved from.
   pub fn resolved_from(mut self, shader: &str, textures: &[String]) -> Self {
     self.shader = Some(shader.to_owned());
     self.textures = textures.to_vec();

@@ -3,14 +3,14 @@ use syn::{Attribute, Error};
 
 use crate::parameter_binding::{ParameterBinding, require_bare};
 
-/// What a parameters struct's field declares: one binding, or a run of them included as a struct (`#[include]`).
+/// Content of a parameters struct's field: one binding, or a run of them from an `#[include]` struct.
 pub(crate) enum ParameterField {
   Binding(ParameterBinding),
   Included,
 }
 
 impl ParameterField {
-  /// What a field's attributes declare it, a second kind refused rather than dropped unread.
+  /// Reads a field's kind from its attributes, refusing a missing or a second one.
   pub(crate) fn read(attrs: &[Attribute], ident: &Ident) -> syn::Result<Self> {
     let mut field: Option<Self> = None;
 

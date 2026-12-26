@@ -1,23 +1,22 @@
-/// An effect a placed particle system plays: a planted system or a zone plays only its idle one, and a campfire its
-/// disabled and enabling ones besides.
+/// Effect slot of a placed particle system; only a campfire uses more than `Idle`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlacedEffect {
-  /// The planted effect, or a zone's `idle_particles`.
+  /// Effect of a static system, or a zone's `idle_particles`.
   Idle,
-  /// A campfire's `disabled_particles`, played once as it goes out.
+  /// A campfire's `disabled_particles`, played once as it goes out or when it is placed while out.
   Disabled,
-  /// A campfire's `enabling_particles`, played as it is lit until its idle effect takes over.
+  /// A campfire's `enabling_particles`, played while it is lit until the idle effect takes over.
   Enabling,
 }
 
 impl PlacedEffect {
-  /// Every one, in slot order.
+  /// Every slot, in index order.
   pub const ALL: [Self; 3] = [Self::Idle, Self::Disabled, Self::Enabling];
 
-  /// How many there are, which an emitter keeps a slot each for.
+  /// Number of effect slots of an emitter.
   pub const COUNT: usize = Self::ALL.len();
 
-  /// Its slot among a system's, in declaration order.
+  /// Returns the slot's index, in declaration order.
   pub fn get_index(self) -> usize {
     self as usize
   }

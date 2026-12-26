@@ -2,19 +2,19 @@ use serde::{Deserialize, Serialize};
 
 use crate::contract::level::world_surface_span::WorldSurfaceSpan;
 
-/// How much geometry one shader table entry of a viewport's level draws, across the sectors resident.
+/// Geometry drawn by one shader table entry across the resident sectors of a viewport's level.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorldSurfaceGeometry {
   pub shader_id: u16,
-  /// Drawables of the level's visuals naming the entry.
+  /// Drawables of the level's visuals that use the entry.
   pub drawables: u32,
-  /// Triangles drawn at whole detail, a mesh's once for each place it stands in.
+  /// Triangles drawn at full detail, counting a mesh once per place it stands in.
   pub triangles: u32,
-  /// What its base coordinate covers over every draw together.
+  /// Range of the base texture coordinate over all draws together.
   pub span: Option<WorldSurfaceSpan>,
-  /// The narrowest range any single draw covers.
+  /// Narrowest range covered by a single draw.
   pub narrowest: Option<WorldSurfaceSpan>,
 }
 
@@ -29,7 +29,7 @@ impl WorldSurfaceGeometry {
     }
   }
 
-  /// Counts one draw's drawables, triangles and the range its coordinate covers in.
+  /// Adds one draw: its drawables, triangles and texture coordinate range.
   pub fn add(&mut self, drawables: u32, triangles: u32, drawn: Option<WorldSurfaceSpan>) {
     self.merge(&Self {
       shader_id: self.shader_id,
@@ -40,7 +40,7 @@ impl WorldSurfaceGeometry {
     });
   }
 
-  /// Counts what another measure of the same entry counted.
+  /// Adds the counts of another measure of the same entry.
   pub fn merge(&mut self, other: &Self) {
     self.drawables = self.drawables.saturating_add(other.drawables);
     self.triangles = self.triangles.saturating_add(other.triangles);
@@ -54,7 +54,7 @@ impl WorldSurfaceGeometry {
     });
   }
 
-  /// Two spans either measure may lack, combined where both have one, else whichever does.
+  /// Combines two spans when both exist, else returns the one that does.
   fn combine_spans(
     held: Option<WorldSurfaceSpan>,
     drawn: Option<WorldSurfaceSpan>,

@@ -13,14 +13,14 @@ use crate::ngx::sdk::ngx_sdk::NgxSdk;
 use crate::upscaler::dlss_inputs::DlssInputs;
 use crate::upscaler::dlss_upscaler_settings::DlssUpscalerSettings;
 
-/// NGX's super resolution feature for one output, and the render sizes it upscales from.
+/// NGX's super resolution feature for one output, with its render sizes.
 pub(crate) struct NgxSuperResolution {
   feature: NgxFeature,
   pub(crate) render_range: DlssRenderRange,
 }
 
 impl NgxSuperResolution {
-  /// NGX's render preset hints, one a quality, each set to the preset asked before a feature is made.
+  /// Super resolution's render preset hints in NGX, one per quality.
   const PRESET_HINTS: [&'static [u8]; 6] = [
     NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_DLAA,
     NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Quality,
@@ -30,7 +30,7 @@ impl NgxSuperResolution {
     NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_UltraQuality,
   ];
 
-  /// Makes the feature of `settings` with `flags`, on a command buffer submitted at once.
+  /// Creates the feature for `settings` with `flags`, on a command buffer submitted at once.
   pub(crate) fn new(
     sdk: &Arc<Mutex<NgxSdk>>,
     (device, queue): (&wgpu::Device, &wgpu::Queue),
@@ -83,8 +83,10 @@ impl NgxSuperResolution {
     })
   }
 
-  /// Records the upscale of `inputs`: their barriers into `encoder`, NGX's work into the command buffer answered,
-  /// which must be submitted right after `encoder`'s commands. Nothing is recorded where it fails.
+  /// Records the barriers of `inputs` into `encoder` and returns NGX's work, to submit right after `encoder`'s
+  /// commands.
+  ///
+  /// On failure nothing is recorded.
   pub(crate) fn record(
     &self,
     encoder: &mut wgpu::CommandEncoder,
@@ -104,7 +106,7 @@ impl NgxSuperResolution {
     Ok(commands)
   }
 
-  /// NGX's upscale of `inputs` recorded into a Vulkan command buffer.
+  /// Records NGX's upscale of `inputs` into a Vulkan command buffer.
   fn evaluate_vulkan(
     list: ash::vk::CommandBuffer,
     (handle, sdk, adapter): (*mut NVSDK_NGX_Handle, &NgxSdk, &wgpu::Adapter),
@@ -147,7 +149,7 @@ impl NgxSuperResolution {
       InToneMapperType: NVSDK_NGX_ToneMapperType_NVSDK_NGX_TONEMAPPER_STRING,
       InFrameTimeDeltaInMsec: inputs.frame_time.as_secs_f32() * 1000.0,
       InPreExposure: inputs.pre_exposure,
-      // The optional inputs left out: null resources and zero scalars.
+      // Zeroed optional inputs (null resources, zero scalars) are left out.
       ..unsafe { std::mem::zeroed() }
     };
 
@@ -156,7 +158,7 @@ impl NgxSuperResolution {
     Ok(unsafe { NGX_VULKAN_EVALUATE_DLSS_EXT(list, handle, sdk.parameters, &raw mut parameters) })
   }
 
-  /// NGX's upscale of `inputs` recorded into a D3D12 command list.
+  /// Records NGX's upscale of `inputs` into a D3D12 command list.
   #[cfg(windows)]
   fn evaluate_d3d12(
     list: *mut ID3D12GraphicsCommandList,
@@ -193,7 +195,7 @@ impl NgxSuperResolution {
         InToneMapperType: NVSDK_NGX_ToneMapperType_NVSDK_NGX_TONEMAPPER_STRING,
         InFrameTimeDeltaInMsec: inputs.frame_time.as_secs_f32() * 1000.0,
         InPreExposure: inputs.pre_exposure,
-        // The optional inputs left out: null resources and zero scalars.
+        // Zeroed optional inputs (null resources, zero scalars) are left out.
         ..std::mem::zeroed()
       };
 

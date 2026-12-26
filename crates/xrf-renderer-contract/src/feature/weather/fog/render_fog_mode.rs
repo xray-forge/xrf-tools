@@ -1,16 +1,15 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// What fog closes the level in: the weather's distance fog alone, or that fog thickened low down and scattering the
-/// frame's light.
+/// Type of fog.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderFogMode {
-  /// The engine's own: the weather's distance fog.
+  /// The weather's distance fog, as in the engine.
   #[default]
   Distance,
-  /// The distance fog thickened below a height and tinted towards the sun there, with the bright parts of the frame
-  /// blurred into where it lies.
+  /// Distance fog that is thicker below a height, tinted towards the sun, with bright parts of the frame blurred into
+  /// it.
   Height,
 }

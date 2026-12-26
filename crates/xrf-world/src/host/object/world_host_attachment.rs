@@ -2,14 +2,16 @@ use std::sync::Arc;
 
 use crate::host::object::world_object_key::WorldObjectKey;
 
-/// A bone of another hosted object that one object hangs from, as X-Ray hangs a hud item from its hands' anchor bone:
-/// the attached object's transform is then from that bone, and it follows the bone as the parent's cycles pose it.
+/// Bone of another hosted object that an object is attached to, as X-Ray attaches a hud item to the anchor bone of its
+/// hands.
+///
+/// The attached object's transform is relative to that bone and follows it as the parent is posed.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WorldHostAttachment {
   pub parent: WorldObjectKey,
-  /// Bone by name, as the parent's visual names it, matched without case.
+  /// Bone name in the parent's visual, case-insensitive.
   pub bone: Arc<str>,
-  /// Whether its own root bone stands at its place whatever its motions key there, as X-Ray overwrites a hud item's
-  /// root with the identity: every bone below follows the root's place, not its motion.
+  /// Whether the object's root bone ignores its motions, as X-Ray overwrites a hud item's root with the identity. Bones
+  /// below then follow the root's fixed place.
   pub is_root_locked: bool,
 }

@@ -8,8 +8,9 @@ use crate::parameter_binding::read_index;
 use crate::parameter_expansion::ParameterExpansion;
 use crate::parameter_field::ParameterField;
 
-/// Expands `#[derive(IncludedParameters)]`: a run of bindings numbered on from the first index the including field
-/// gives it, each named in WGSL as that field and its own name joined; a struct it includes in turn is named under both.
+/// Expands `#[derive(IncludedParameters)]`: a run of bindings numbered from the first index the including field gives.
+///
+/// Each binding is named in WGSL as the including field's name and its own joined; nested includes join every name.
 pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   let name: &Ident = &input.ident;
   let fields = match &input.data {

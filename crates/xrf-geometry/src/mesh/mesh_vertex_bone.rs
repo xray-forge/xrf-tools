@@ -1,4 +1,4 @@
-/// One bone a skeleton's vertex follows, and how strongly.
+/// One bone a skeleton's vertex follows, with its weight.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MeshVertexBone {
   /// The bone's index in the object's bones.

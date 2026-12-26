@@ -4,8 +4,8 @@ use xrf_setting_schema::SettingSchema;
 use crate::audio_bus::AudioBus;
 use crate::audio_gains::AudioGains;
 
-/// Linear volume per category under the master, from 0 (silent) to 1 (as recorded), held there by its schema (NaN as
-/// silence). Hosts persist it and turn it into mixer gains.
+/// Linear volume per category under the master, from 0 (silent) to 1 (as recorded). The schema clamps to that range and
+/// reads NaN as silence. Hosts persist it and turn it into mixer gains.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
@@ -44,9 +44,8 @@ impl AudioVolumes {
     }
   }
 
-  /// Returns the gains heard while the host is in the background: these, the master at `share` of its volume, from 0
-  /// (silent) to 1 (as in the foreground), as Unreal's unfocused volume multiplier scales it; a share outside them held
-  /// to them and one that is not a number silent, the rule the volumes' schema holds them by.
+  /// Returns the gains while the host is in the background, with the master scaled by `share`, from 0 (silent) to 1 (as
+  /// in the foreground). A share outside that range is clamped, and NaN is silent, as in the volumes' schema.
   pub fn get_background_gains(&self, share: f32) -> AudioGains {
     let gains: AudioGains = self.get_gains();
     let share: f32 = if share.is_nan() { 0.0 } else { share.clamp(0.0, 1.0) };
@@ -59,7 +58,7 @@ impl AudioVolumes {
 }
 
 impl Default for AudioVolumes {
-  /// Every volume full, as the mixer starts.
+  /// Returns every volume at full, as the mixer starts.
   fn default() -> Self {
     Self {
       master: 1.0,

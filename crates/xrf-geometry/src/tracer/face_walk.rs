@@ -6,20 +6,20 @@ use crate::ray::facing::Facing;
 use crate::ray::ray::Ray;
 use crate::tracer::trace_hit::TraceHit;
 
-/// A tracer's walk over the faces under the boxes a ray reaches, and the ray queries of [`crate::Tracer`] answered
-/// from it alike for every tree: each face tested as [`crate::Triangle::cross`] tests it, the nearest hit narrowing the
-/// reach the walk tests boxes within.
+/// A tree's walk over the faces under the boxes a ray reaches, with the ray queries of [`crate::Tracer`] built on it
+/// once for every tree. Each face is tested by [`crate::Triangle::cross`].
 pub(crate) trait FaceWalk {
-  /// Visits each face `ray` crosses from the sides `facing` names, under a box the ray reaches within a reach the
-  /// visitor may shorten, in the tree's order, until the visitor returns true. A hit past the shortened reach may come.
+  /// Visits each face `ray` crosses from the sides `facing` names, in the tree's order, until `visit` returns true.
+  ///
+  /// `visit` may shorten the reach within which boxes are tested; a hit past the shortened reach may still come.
   fn walk(&self, ray: &Ray, facing: Facing, visit: impl FnMut(TraceHit, &mut f32) -> bool);
 
-  /// [`crate::Tracer::try_for_each_hit_facing`].
+  /// Visits as [`crate::Tracer::try_for_each_hit_facing`].
   fn walk_hits(&self, ray: &Ray, facing: Facing, mut visit: impl FnMut(TraceHit) -> ControlFlow<()>) {
     self.walk(ray, facing, |hit, _| visit(hit).is_break());
   }
 
-  /// [`crate::Tracer::get_nearest_hit`]: a nearer hit replaces the kept one and shortens the reach.
+  /// Returns [`crate::Tracer::get_nearest_hit`]: a nearer hit replaces the kept one and shortens the reach.
   fn walk_nearest_hit(&self, ray: &Ray) -> Option<TraceHit> {
     let mut nearest: Option<TraceHit> = None;
 
@@ -35,7 +35,7 @@ pub(crate) trait FaceWalk {
     nearest
   }
 
-  /// [`crate::Tracer::is_blocked`]: the walk ends at the first face met.
+  /// Returns [`crate::Tracer::is_blocked`], ending at the first face met.
   fn walk_is_blocked(&self, ray: &Ray) -> bool {
     let mut is_blocked: bool = false;
 
@@ -47,10 +47,10 @@ pub(crate) trait FaceWalk {
     is_blocked
   }
 
-  /// [`crate::Tracer::get_face_nearest_along`], walked from both ends: a line grazing a face's edge can miss it from
-  /// one end and cross it from the other.
+  /// Returns [`crate::Tracer::get_face_nearest_along`], walking from both ends: a line grazing a face's edge can miss
+  /// it from one end and cross it from the other.
   fn walk_face_nearest_along(&self, point: Vec3, direction: Vec3, reach: f32) -> Option<u32> {
-    // The face the line from the far end crosses nearest the point, by how far off it.
+    // The face crossed nearest the point, on the line from one end.
     let nearest_to_middle = |along: Vec3| {
       let ray: Ray = Ray::new(point - along * reach, along, reach * 2.0);
       let mut nearest: Option<MiddleCrossing> = None;
@@ -76,7 +76,7 @@ pub(crate) trait FaceWalk {
   }
 }
 
-/// A face a line crosses, by how far its crossing lies off the line's middle.
+/// A face a line crosses, with the distance of the crossing from the line's middle.
 #[derive(Clone, Copy, Debug)]
 struct MiddleCrossing {
   off: f32,

@@ -7,22 +7,22 @@ use crate::progressive::progressive_quadric::ProgressiveQuadric;
 use crate::progressive::progressive_shape::ProgressiveShape;
 use crate::progressive::progressive_window::ProgressiveWindow;
 
-/// A mesh made progressive by sliding windows, as xrLC's tools make one (`VIPM_Convert`, after Tom Forsyth's
-/// "Comparison of VIPM Methods", Game Programming Gems 2, 2001).
+/// A mesh made progressive by sliding windows, as in xrLC's tools (`VIPM_Convert`, after Tom Forsyth's "Comparison of
+/// VIPM Methods", Game Programming Gems 2, 2001).
 ///
-/// Edges collapse cheapest first by `ProgressiveQuadric`; a vertex on an open edge never moves. Every state's
-/// triangles are one contiguous run of the index buffer, and its vertices a prefix of the renumbered ones.
+/// Edges collapse cheapest first by `ProgressiveQuadric`; a vertex on an open edge never moves. Every state's triangles
+/// are one contiguous run of the index buffer, and its vertices a prefix of the renumbered ones.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProgressiveMesh {
-  /// Where each vertex goes: its new index, by its old one.
+  /// New index of each vertex, by its old one.
   pub permutation: Vec<u16>,
-  /// The index buffer, every level's run, in new vertex indices.
+  /// Index buffer with every level's run, in new vertex indices.
   pub faces: Vec<[u16; 3]>,
-  /// One window a state, the whole mesh first and then one more for each collapse.
+  /// One window for each state: the whole mesh first, then one after each collapse.
   pub windows: Vec<ProgressiveWindow>,
 }
 
-/// A collapse a pass weighs: its error, the vertex it removes and the one it keeps.
+/// A possible collapse: its error, the vertex it removes and the one it keeps.
 #[derive(Clone, Copy, Debug)]
 struct Candidate {
   error: f32,
@@ -38,19 +38,21 @@ struct NeighbourError {
 }
 
 impl ProgressiveMesh {
-  /// The levels a mesh may reach, xrLC's `VIPM_Convert(25, ...)`.
+  /// Highest level collapses may start, xrLC's `VIPM_Convert(25, ...)`.
   pub(crate) const MAXIMUM_LEVEL: u32 = 25;
 
-  /// How much worse, in mean errors, the best collapse on the current level may be before one starting a new level
-  /// is taken instead.
+  /// Margin, in mean errors, by which the best collapse on the current level may be worse before one starting a new
+  /// level is taken instead.
   pub(crate) const LEVEL_TOLERANCE: f32 = 1.0;
 
-  /// No collapse found yet, `1.0e10f` as the source starts its search.
+  /// Error while no collapse is found, `1.0e10f` in the source.
   const NO_ERROR: f32 = 1.0e10;
 
-  /// The progressive form of `faces` over `points`, or none where it cannot be built: a mesh too large for 16-bit
-  /// indices, two triangles on the same three corners, or windows the layout gets wrong. A mesh with no edge to
-  /// collapse has the one window of the whole mesh.
+  /// Builds the progressive form of `faces` over `points`. A mesh with no edge to collapse has only the window of the
+  /// whole mesh.
+  ///
+  /// Returns `None` for a mesh too large for 16-bit indices, two triangles on the same three corners, or a layout with
+  /// a window past its faces or vertices.
   pub fn build(points: &[ProgressivePoint], faces: &[[u16; 3]]) -> Option<Self> {
     if points.len() >= usize::from(u16::MAX) || faces.len() >= usize::from(u16::MAX) || Self::has_repeat(faces) {
       return None;
@@ -67,13 +69,13 @@ impl ProgressiveMesh {
     Self::lay_out(&shape, &collapses, points.len())
   }
 
-  /// How many collapses the windows step through.
+  /// Returns the number of collapses the windows step through.
   #[cfg(test)]
   pub(crate) fn get_collapse_count(&self) -> usize {
     self.windows.len() - 1
   }
 
-  /// Whether two faces stand on the same three corners in any order (`Object::Valid`).
+  /// Returns whether two faces have the same three corners in any order (`Object::Valid`).
   fn has_repeat(faces: &[[u16; 3]]) -> bool {
     let mut seen: HashSet<[u16; 3]> = HashSet::with_capacity(faces.len());
 
@@ -86,8 +88,8 @@ impl ProgressiveMesh {
     })
   }
 
-  /// Collapses edges until none is allowed or the levels run out (`CalculateAllCollapses`), each vertex's candidate
-  /// errors kept until a collapse changes the triangles around it.
+  /// Collapses edges until none is allowed or the levels run out (`CalculateAllCollapses`). Each vertex's candidate
+  /// errors are kept until a collapse changes the triangles around it.
   fn collapse(shape: &mut ProgressiveShape, points: &[ProgressivePoint]) -> Vec<ProgressiveCollapse> {
     let positions: Vec<[f64; ProgressiveQuadric::DIMENSIONS]> =
       points.iter().map(|point| point.to_quadric_point()).collect();
@@ -162,7 +164,7 @@ impl ProgressiveMesh {
     collapses
   }
 
-  /// The error of moving `vertex` onto each neighbour, none where it stands on an open edge or on no edge at all
+  /// Returns the error of moving `vertex` onto each neighbour, or none where it lies on an open edge or on no edge
   /// (`FindCollapseError`).
   fn get_errors(
     shape: &ProgressiveShape,
@@ -199,11 +201,11 @@ impl ProgressiveMesh {
       .collect()
   }
 
-  /// Whether moving `binned` onto `kept` leaves no two triangles on the same three corners, which would fold the
-  /// surface onto itself.
+  /// Returns whether moving `binned` onto `kept` leaves no two triangles on the same three corners, which would fold
+  /// the surface onto itself.
   fn is_allowed(shape: &ProgressiveShape, binned: u16, kept: u16) -> bool {
     let incident: &[u32] = shape.get_incident(binned);
-    // The corners a triangle at `binned` moves to, none for one the collapse closes.
+    // New corners of a triangle at `binned`, or `None` for one the collapse closes.
     let find_moved = |triangle: u32| -> Option<[u16; 3]> {
       let corners: [u16; 3] = shape.triangles[triangle as usize].corners;
 
@@ -214,7 +216,7 @@ impl ProgressiveMesh {
       corners
     };
 
-    // A fan is a handful of triangles, so each looks back over those before it rather than hashing.
+    // A fan has few triangles, so each is compared with those before it instead of hashed.
     incident.iter().enumerate().all(|(position, triangle)| {
       let Some(moved) = find_moved(*triangle) else {
         return true;
@@ -228,9 +230,10 @@ impl ProgressiveMesh {
     })
   }
 
-  /// Moves `binned` onto `kept` (`Object::CreateEdgeCollapse`): first starting a new level where a triangle at the
-  /// vertex is on the next one, then taking away every triangle at it and making again, on the next level, those
-  /// that did not hold the collapsed edge.
+  /// Moves `binned` onto `kept` (`Object::CreateEdgeCollapse`).
+  ///
+  /// A new level starts first where a triangle at the vertex is already on the next one. Every triangle at the vertex
+  /// is then removed, and those without the collapsed edge are made again on the next level.
   fn collapse_edge(shape: &mut ProgressiveShape, binned: u16, kept: u16, level: &mut u32) -> ProgressiveCollapse {
     let incident: Vec<u32> = shape.get_incident(binned).to_vec();
 
@@ -272,9 +275,11 @@ impl ProgressiveMesh {
     }
   }
 
-  /// The index buffer and windows of the collapses (`CalculateSW`, `ETools/object_sliding.cpp`): the vertices
-  /// renumbered so the last collapse's removed vertex is last, then each level from the coarsest laid out as a run
-  /// every state of it is a window of, each group of triangles in it in vertex cache order.
+  /// Lays out the index buffer and windows of the collapses (`CalculateSW`, `ETools/object_sliding.cpp`).
+  ///
+  /// Vertices are renumbered so that the first collapse's removed vertex is last. Each level, from the coarsest, is one
+  /// run of triangles that holds the window of each of its states, and each group of triangles within it is in vertex
+  /// cache order.
   fn lay_out(shape: &ProgressiveShape, collapses: &[ProgressiveCollapse], vertex_count: usize) -> Option<Self> {
     let count: usize = collapses.len();
     let mut permutation: Vec<Option<u16>> = vec![None; vertex_count];
@@ -310,8 +315,8 @@ impl ProgressiveMesh {
 
     windows[count] = Some(window(0, alive_count, count));
 
-    // A group is ordered over its own vertices numbered from zero, so the order's per-vertex tables are the group's
-    // size, not the mesh's; the order depends on no vertex's number.
+    // A group is ordered over its own vertices numbered from zero, which keeps the order's per-vertex tables small. The
+    // order does not depend on the numbers.
     let mut local: Vec<Option<u16>> = vec![None; vertex_count];
     let mut global: Vec<u16> = Vec::new();
     let mut push = |faces: &mut Vec<[u16; 3]>, group: &[u32]| {
@@ -354,8 +359,8 @@ impl ProgressiveMesh {
         .flat_map(|collapse| collapse.added.iter().copied())
         .collect();
 
-      // The triangles its collapses make, the last collapse's first; a lower level's last collapse leaves its own
-      // out, the state before it being the window the level above already holds.
+      // Triangles made by the level's collapses, the last collapse's first. A lower level's last collapse leaves its
+      // own out, as the level above already holds the state after it.
       let mut offsets: Vec<usize> = vec![0; members.len()];
       let mut offset: usize = faces.len();
 
@@ -368,7 +373,7 @@ impl ProgressiveMesh {
         offsets[position] = offset;
       }
 
-      // Those its collapses leave alone, then those they take away.
+      // Triangles the collapses leave alone, then those they remove.
       let untouched: Vec<u32> = (0..alive.len() as u32)
         .filter(|triangle| alive[*triangle as usize] && !made.contains(triangle))
         .collect();

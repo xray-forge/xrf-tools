@@ -2,21 +2,21 @@ use xrf_math::glam::{Quat, Vec3};
 
 use crate::obstacle::obstacle_place::ObstaclePlace;
 
-/// Where a rigid body stands and how it moves: all a step needs of it, so its owner keeps it and no engine does.
+/// Placement and motion of a rigid body, which is all a step needs of it. The caller keeps it between steps.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RigidBodyState {
-  /// Its own space's origin.
+  /// Origin of the body's own space.
   pub position: Vec3,
   /// Unit rotation.
   pub rotation: Quat,
-  /// Metres a second, of its centre of mass.
+  /// Velocity of the centre of mass, in metres a second.
   pub linear_velocity: Vec3,
-  /// Radians a second about its centre of mass.
+  /// Angular velocity about the centre of mass, in radians a second.
   pub angular_velocity: Vec3,
 }
 
 impl RigidBodyState {
-  /// Where it stands.
+  /// Returns the body's placement.
   pub fn get_place(&self) -> ObstaclePlace {
     ObstaclePlace {
       position: self.position,
@@ -26,7 +26,7 @@ impl RigidBodyState {
 }
 
 impl From<ObstaclePlace> for RigidBodyState {
-  /// A body at rest at `place`.
+  /// Creates the state of a body at rest at `place`.
   fn from(ObstaclePlace { position, rotation }: ObstaclePlace) -> Self {
     Self {
       position,

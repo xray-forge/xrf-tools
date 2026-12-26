@@ -4,15 +4,15 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::ngx::bindings::ID3D12Resource;
 
-/// A texture as NGX reads or writes it on D3D12, as named operations.
+/// Conversion of a texture to the resource NGX takes on D3D12.
 pub(crate) struct NgxD3d12Resource;
 
 impl NgxD3d12Resource {
-  /// A texture view's texture as NGX reads or writes it on D3D12: its resource, which NGX makes its own views of.
+  /// Returns the D3D12 resource of a view's texture; NGX creates its own views of it.
   ///
   /// # Errors
   ///
-  /// Returns an error where the GPU never made the texture, as when it was out of memory.
+  /// Returns an error when the GPU never created the texture, for example when it was out of memory.
   ///
   /// # Safety
   ///

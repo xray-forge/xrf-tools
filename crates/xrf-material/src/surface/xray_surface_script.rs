@@ -14,31 +14,30 @@ use crate::surface::{
 };
 use crate::texture::XrayTextureScope;
 
-/// The renderer shader script a surface's name resolves to, which the engine prefers over the blender library.
+/// Reads the renderer script of a shader name, which the engine prefers over the blender library.
 pub(crate) struct XraySurfaceScript;
 
 impl XraySurfaceScript {
-  /// Where the DX10 and DX11 renderers load their scripts from, `getShaderPath()`'s `r3\` under `$game_shaders$`
-  /// (`xrRender_R2/r2.h`): the renderer the vanilla engine runs by default, and the one a surface is described for.
+  /// Script directory of the DX10 and DX11 renderers, `r3\` of `getShaderPath()` under `$game_shaders$`
+  /// (`xrRender_R2/r2.h`); the vanilla engine runs DX11 by default.
   pub(crate) const SHADER_SCRIPT_DIRECTORY: &'static str = "shaders\\r3";
 
-  /// The positions of `t_base` and `t_second` in a script function's parameters, after the compiler.
+  /// Positions of `t_base` and `t_second` among a script function's parameters; the compiler is the first.
   const FIRST_TEXTURE_PARAMETER: usize = 1;
   const SECOND_TEXTURE_PARAMETER: usize = 2;
 
-  /// The delimiter a shader name separates its directory with, which the undecoration replaces.
+  /// Directory separator in a shader name.
   const NAME_DELIMITER: char = '\\';
 
-  /// What the undecoration replaces it with, so `effects\lightplanes` is looked up as `effects_lightplanes`.
+  /// Character that replaces it in a script's name: `effects\lightplanes` becomes `effects_lightplanes`.
   const NAMESPACE_DELIMITER: char = '_';
 
-  /// The engine's water program (`shaders/r3/water.vs`), and what every variant of it is named behind: vanilla's
-  /// `water_soft`, the extended tree's `water_regular`, `water_studen`, `water_ryaska` and `water_underground`.
+  /// Water program of the engine (`shaders/r3/water.vs`), and the prefix of its variants: `water_soft` in the vanilla
+  /// engine; `water_regular`, `water_studen`, `water_ryaska` and `water_underground` in the extended engine.
   const WATER_PROGRAM: &'static str = "water";
   const WATER_VARIANT_PREFIX: &'static str = "water_";
 
-  /// The logical path of the script a shader of this name would be read from: an `.s` file, the extension `LS_Load`
-  /// filters the directory by.
+  /// Returns the logical path of a shader's script, with the `.s` extension that `LS_Load` filters by.
   pub(crate) fn resolve_logical_path(shader_name: &str) -> String {
     format!(
       "{}\\{}.{}",
@@ -48,8 +47,7 @@ impl XraySurfaceScript {
     )
   }
 
-  /// The script the roots answer a shader of this name with, or `None` for a name with no script or one that does not
-  /// parse.
+  /// Loads the script of a shader name, or returns `None` when there is none or it cannot be parsed.
   pub(crate) fn load(search: &XraySearch, shader_name: &str) -> Option<XraySurfaceScriptFile> {
     let logical_path: String = Self::resolve_logical_path(shader_name);
     let asset: XrayAsset = search.find(&logical_path).ok()??;
@@ -66,7 +64,8 @@ impl XraySurfaceScript {
     })
   }
 
-  /// How a surface drawn by the script `file` holds is drawn, its textures read within `scope`.
+  /// Describes the surface that a script draws with these textures, or returns `None` for a script without a base or
+  /// special pass.
   pub(crate) fn describe(
     search: &XraySearch,
     scope: &XrayTextureScope,
@@ -76,8 +75,8 @@ impl XraySurfaceScript {
     let script: &XrayShaderScript = &file.script;
     let base: Option<&XrayShaderPass> = Self::find_base_pass(script, search, scope, textures);
     let special: Option<&XrayShaderPass> = script.pass_of(XrayShaderPass::SPECIAL_FUNCTION);
-    // `_lua_HasShader`: a script is the shader when it declares either; one with only a special pass draws nothing
-    // into the scene itself.
+    // Either pass makes a script the shader (`_lua_HasShader`); with only a special pass, nothing is drawn into the
+    // scene.
     let pass: &XrayShaderPass = base.or(special)?;
     let state: &XrayShaderPassState = pass.state();
     let samplers: Vec<XraySurfaceSampler> = base
@@ -102,7 +101,7 @@ impl XraySurfaceScript {
       draw: base.map_or(XraySurfaceDraw::Invisible, |base| {
         Self::find_water_draw(base).unwrap_or_else(|| Self::get_draw(base.state()))
       }),
-      // A script binds its own samplers by name, so nothing here is the detail texture the library's classes bind.
+      // A script binds textures by sampler, so it has no detail slot like a class.
       detail: None,
       terrain: None,
       samplers,
@@ -110,8 +109,8 @@ impl XraySurfaceScript {
       material: XrayMaterialDescriptor::DEFAULT_MATERIAL,
       environment: None,
       is_texture_clamped: false,
-      // `r__dsgraph_build`: the special pass goes to the distortion when it says `distort(true)`, and to the light
-      // gathered when the base pass says `emissive(true)`.
+      // `r__dsgraph_build` sends the special pass to the distortion target for `distort(true)`, and to the light buffer
+      // when the base pass has `emissive(true)`.
       is_distorting: special.is_some_and(|pass| pass.state().is_distorting),
       emission: special
         .filter(|_| base.is_some_and(|pass| pass.state().is_emissive))
@@ -122,8 +121,8 @@ impl XraySurfaceScript {
     })
   }
 
-  /// The pass `_lua_Create` compiles the high quality base element from: `normal_hq` where the script declares one and
-  /// the base texture's descriptor names a detail, `normal` otherwise.
+  /// Finds the pass `_lua_Create` compiles as the high quality base element: `normal_hq` when the script has one and
+  /// the base texture's descriptor sets a detail, or else `normal`.
   fn find_base_pass<'a>(
     script: &'a XrayShaderScript,
     search: &XraySearch,
@@ -143,7 +142,7 @@ impl XraySurfaceScript {
     }
   }
 
-  /// The texture files one pass binds, each by its sampler, a parameter read from the surface's textures by position.
+  /// Lists the textures a pass binds to its samplers, with parameters taken from the surface's textures by position.
   fn list_samplers(pass: &XrayShaderPass, textures: &[String]) -> Vec<XraySurfaceSampler> {
     let element: &str = pass.function().unwrap_or_default();
 
@@ -165,7 +164,8 @@ impl XraySurfaceScript {
       .collect()
   }
 
-  /// `_lua_Compile`'s first two texture arguments, by position; the detail texture after them is not resolved.
+  /// Finds the texture passed as a parameter of `_lua_Compile`: only the first two, because the detail texture after
+  /// them is not resolved.
   fn find_parameter_texture(index: usize, textures: &[String]) -> Option<&str> {
     match index {
       Self::FIRST_TEXTURE_PARAMETER | Self::SECOND_TEXTURE_PARAMETER => textures
@@ -176,9 +176,10 @@ impl XraySurfaceScript {
     }
   }
 
-  /// Water, for a pass drawn by a water program, which no blend state tells apart from a plain surface. Soft where
-  /// it blends: `water_soft` is vanilla's one blended program and the only one reading the depth behind it, while
-  /// vanilla's plain `water` draws `blend(false)`.
+  /// Returns the water draw mode of a pass with a water program, whose blend state alone looks like a plain surface's.
+  ///
+  /// It is soft when it blends: `water_soft` is the only water program of the vanilla engine that blends and reads the
+  /// depth behind it, while plain `water` has `blend(false)`.
   fn find_water_draw(pass: &XrayShaderPass) -> Option<XraySurfaceDraw> {
     let program: &str = pass.vertex_shader();
 
@@ -189,14 +190,13 @@ impl XraySurfaceScript {
     )
   }
 
-  /// The pass the script declares, as the draw the renderer compiles from it.
+  /// Returns the draw mode of a pass by its state.
   fn get_draw(state: &XrayShaderPassState) -> XraySurfaceDraw {
     let reference: u8 = state.alpha_reference.unwrap_or(0);
 
     if !state.is_blended {
-      // A reference of zero discards nothing. DX10 and DX11 have no alpha test state at all - the reference is bound
-      // as a shader constant and only a pixel shader calling `clip` acts on it - and a reference of zero would leave
-      // even the D3D9 path with nothing to cut but fully transparent texels.
+      // A reference of zero discards nothing. DX10 and DX11 have no alpha test: the reference is a shader constant that
+      // only a pixel shader with `clip` uses. On D3D9 a test against zero would cut only fully transparent texels.
       return if state.is_alpha_tested && reference > 0 {
         XraySurfaceDraw::AlphaTested { reference }
       } else {
@@ -205,9 +205,9 @@ impl XraySurfaceScript {
     }
 
     match (state.blend_source, state.blend_destination) {
-      // Keeps what is behind and adds nothing of its own.
+      // Keeps the destination and adds nothing.
       (Some(XrayShaderBlendFactor::Zero), Some(XrayShaderBlendFactor::One)) => XraySurfaceDraw::Invisible,
-      // Writes its own colour outright, which is the equation of a pass that is not really blending.
+      // Overwrites the destination, so the pass does not really blend.
       (Some(XrayShaderBlendFactor::One), Some(XrayShaderBlendFactor::Zero)) => XraySurfaceDraw::Opaque,
       (Some(XrayShaderBlendFactor::SourceAlpha), Some(XrayShaderBlendFactor::One)) => XraySurfaceDraw::Added {
         is_weighted: true,
@@ -223,8 +223,7 @@ impl XraySurfaceScript {
       (Some(XrayShaderBlendFactor::DestinationColor), Some(XrayShaderBlendFactor::SourceColor)) => {
         XraySurfaceDraw::Multiplied { is_doubled: true }
       }
-      // Source alpha over its inverse, and everything else a script writes: the ordinary composite, which is the one
-      // answer that is wrong in the fewest ways for an equation this does not name.
+      // Source alpha over its inverse, which is also the closest match for any equation not listed above.
       _ => XraySurfaceDraw::Blended { reference },
     }
   }

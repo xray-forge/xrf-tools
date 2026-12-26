@@ -3,16 +3,16 @@ use crate::param::pass_binding::PassBinding;
 use crate::param::pass_resources::PassResources;
 use crate::shader::ShaderType;
 
-/// A parameter field bound as a storage buffer: an array of `Element`, or one, read or read and written.
+/// Parameter field bound as a storage buffer, holding an array of `Element` or a single one.
 pub trait StorageField {
   type Element: ShaderType;
   const IS_WRITABLE: bool;
-  /// Whether WGSL reads it as `array<Element>` rather than as one `Element`.
+  /// Whether WGSL declares it as `array<Element>` rather than one `Element`.
   const IS_ARRAY: bool = true;
 
   fn get_buffer(&self) -> GraphBuffer;
 
-  /// The bytes of the buffer bound, as offset and size; the whole buffer where none.
+  /// Returns the bound byte range as offset and size, or `None` for the whole buffer.
   fn get_range(&self) -> Option<(u64, u64)> {
     None
   }

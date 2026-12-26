@@ -1,7 +1,7 @@
-//! What packing a level's sector and its grass costs, over a level made here.
+//! Measures packing one sector and the grass of a synthetic level.
 //!
-//! - **Sector.** One outdoor sector the size of marsh's: a hierarchy reaching 10,000 drawable tiles of 16² quads in the
-//!   vertex-lit declaration, 2.9 million vertices in all. A compiled level puts nearly everything in one such sector.
+//! - **Sector.** An outdoor sector the size of marsh's: a hierarchy of 10,000 drawable tiles of 16² quads in the
+//!   vertex-lit declaration, 2.9 million vertices in all.
 //! - **Grass.** A detail grid of 490,000 slots planting a dozen objects on a collision floor of 245,000 faces, about
 //!   Zaton's.
 
@@ -13,13 +13,13 @@ use xrf_level::fixtures::{LevelCollisionFixture, LevelDetailsFixture, LevelFloor
 use xrf_level::{LevelCformGeometry, LevelDetailsFile, LevelGeomSource, LevelSectorComposition};
 use xrf_visual::{DetailsPacker, SectorAttributes, SectorPacker};
 
-/// The sector's tiles.
+/// Tiles of the sector.
 const FLOOR: LevelFloorFixture = LevelFloorFixture { tile: 16, tiles: 100 };
 
-/// The detail grid, its slots two metres a side.
+/// Detail grid of two-metre slots.
 const DETAILS: LevelDetailsFixture = LevelDetailsFixture { side: 700 };
 
-/// The collision floor under the whole detail grid, four metres a cell.
+/// Collision floor under the whole detail grid, in four-metre cells.
 const COLLISION: LevelCollisionFixture = LevelCollisionFixture {
   cells: DETAILS.side / 2,
   cell_size: 4.0,

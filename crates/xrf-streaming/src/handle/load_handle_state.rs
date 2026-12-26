@@ -4,23 +4,23 @@ use std::sync::{Arc, Weak};
 use crate::dispatch::load_queue::LoadQueue;
 use crate::handle::streaming_priority::StreamingPriority;
 
-/// What the loads of one handle share with it: its priority, or its parent's where it sets none, and whether it was
-/// released, alone or with its parent. A change reaches the queue, which keys its loads again before it hands over the
-/// next.
+/// State the loads of one handle share with it: its priority and whether it was released.
+///
+/// A change requests that the queue key its loads again before the next handover.
 pub(crate) struct LoadHandleState {
   parent: Option<Arc<Self>>,
-  /// Its own priority as `StreamingPriority as u8`; any other value follows its parent's.
+  /// Own priority as `StreamingPriority as u8`; any other value follows the parent's.
   priority: AtomicU8,
   is_released: AtomicBool,
-  /// The queue its loads wait in; none for the workers' own, which never changes.
+  /// Queue holding the handle's loads; empty for the workers' own handle, which never changes.
   queue: Weak<LoadQueue>,
 }
 
 impl LoadHandleState {
   const INHERITED: u8 = u8::MAX;
 
-  /// The workers' own, which loads submitted under no handle take: the highest priority, as a level shown has, since
-  /// those loads serve the levels shown, and never released.
+  /// Creates the workers' own handle for loads submitted under no other: `Highest` priority, as a shown level has, and
+  /// never released.
   pub(crate) fn root() -> Self {
     Self {
       parent: None,
@@ -30,7 +30,7 @@ impl LoadHandleState {
     }
   }
 
-  /// A handle within `parent`, following its priority until one is set, whose loads wait in `queue`.
+  /// Creates a handle nested in `parent`, following its priority until one is set, whose loads wait in `queue`.
   pub(crate) fn within(parent: Arc<Self>, queue: Weak<LoadQueue>) -> Self {
     Self {
       parent: Some(parent),
@@ -40,8 +40,9 @@ impl LoadHandleState {
     }
   }
 
-  /// Its own priority, else its parent's; the lowest once released, so the launched loads it still runs, which other
-  /// handles' loads may read, wait behind every handle still held.
+  /// Returns its own priority, else its parent's.
+  ///
+  /// Once released it is `Lowest`, so the launched loads it still runs wait behind every handle still held.
   pub(crate) fn get_priority(&self) -> StreamingPriority {
     if self.is_released() {
       return StreamingPriority::Lowest;
@@ -56,7 +57,7 @@ impl LoadHandleState {
     }
   }
 
-  /// Whether it, or a handle it sits within, was released.
+  /// Returns whether the handle or one it is nested in was released.
   pub(crate) fn is_released(&self) -> bool {
     self.is_released.load(Ordering::Acquire) || self.parent.as_ref().is_some_and(|parent| parent.is_released())
   }

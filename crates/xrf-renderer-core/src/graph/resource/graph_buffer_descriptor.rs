@@ -1,4 +1,4 @@
-/// What a graph buffer is: its size. Its usage is not stated; the graph gathers it from the accesses.
+/// Label and size of a graph buffer; the graph gathers its usage from the accesses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct GraphBufferDescriptor {
   pub label: &'static str,

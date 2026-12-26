@@ -1,13 +1,13 @@
 use xrf_math::glam::Vec3;
 
-/// A shot pushing the grass ahead of its muzzle, as a firearm's adds a grass bender (`CWeapon::FireTrace`,
-/// `IGame_Persistent::GrassBendersAddShot`), in renderer space.
+/// Shot pushing the grass ahead of its muzzle, in renderer space (`CWeapon::FireTrace`,
+/// `IGame_Persistent::GrassBendersAddShot`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WorldHostGrassShot {
-  /// The weapon's, a second shot of one strengthening the push its first began.
+  /// Key of the weapon; its next shot strengthens the push the previous one began.
   pub key: u64,
-  /// A metre and a half along the shot from where it was fired.
+  /// Point 1.5 metres along the shot from where it was fired.
   pub position: Vec3,
-  /// The way it flies, a unit vector.
+  /// Flight direction, a unit vector.
   pub direction: Vec3,
 }

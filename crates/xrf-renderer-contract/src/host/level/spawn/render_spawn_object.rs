@@ -1,14 +1,14 @@
 use crate::host::level::spawn::render_spawn_group::RenderSpawnGroup;
 
-/// One object of a level's spawn the viewer draws: the visual it stands as, where, and the group showing it.
+/// Spawned object of a level that the viewer draws.
 #[derive(Clone, Copy, Debug)]
 pub struct RenderSpawnObject {
-  /// Its index among the level's spawned objects, which a pick names it by.
+  /// Index among the level's spawned objects, which a pick returns.
   pub index: u32,
-  /// Its category, whether a new game releases it, and whether a detector must reveal it, which a view shows it by.
+  /// Visibility group of the object.
   pub group: RenderSpawnGroup,
-  /// Its visual, by its index among [`crate::RenderLevelSpawn::visuals`].
+  /// Index of its visual in [`crate::RenderLevelSpawn::visuals`].
   pub visual: u32,
-  /// Its `XFORM` in renderer space, sixteen floats column by column.
+  /// `XFORM` of the object in renderer space, as sixteen floats column by column.
   pub transform: [f32; 16],
 }

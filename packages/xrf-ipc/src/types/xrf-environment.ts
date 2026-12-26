@@ -1,6 +1,6 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/** Metres a second a unit of the extended engine's `wind_velocity` stands for. */
+/** Metres a second for one unit of the extended engine's `wind_velocity`. */
 export const WEATHER_EXTENDED_WIND_SPEED: number = 0.02;
 
 /** One problem with a game's environment configs, placed at the file, section and key it is about. */
@@ -15,15 +15,15 @@ export type EnvironmentFinding = {
   message: string;
 };
 
-/** What kind of problem a finding reports. */
+/** Kind of problem a finding reports. */
 export enum EEnvironmentRule {
   /** The engine refuses to load it, or loads it as something other than what is written. */
   ENGINE = "engine",
   /** A section names another the engine cannot find. */
   REFERENCE = "reference",
   /**
-   * The engine loads it, but against a convention strong enough to be a mistake: the engine's own `! Invalid`
-   * warnings, a value it clamps, a list it pairs item by item written unevenly.
+   * The engine loads it, but it is likely a mistake: a value the engine clamps or warns about with `! Invalid`, or
+   * uneven lists that it pairs item by item. Problems in a definition the engine never loads count here too.
    */
   CONVENTION = "convention",
 }
@@ -32,38 +32,40 @@ export enum EEnvironmentRule {
 export type EnvironmentRule = `${EEnvironmentRule}`;
 
 /**
- * The cycles a level can be lit under, as its game's weather script chooses between them: the `weathers` key of its
- * `game.ltx` section, a condlist, read against `dynamic_weather_graphs.ltx`.
+ * The cycles a level can play: the `weathers` condlist of its `game.ltx` section, resolved against
+ * `dynamic_weather_graphs.ltx` as the game's weather script does.
  */
 export type LevelWeather = {
   level: string;
   /** The `weathers` key as written, `[default]` where the level writes none. */
   key: string;
-  /** Every cycle the key can play, in the order its branches and graphs list them; the first is where a viewer starts. */
+  /** Every cycle the key can play, in the order its branches and graphs list them. */
   options: Array<LevelWeatherOption>;
 };
 
-/** One cycle a level can be lit under, and what in its weather picks it. */
+/** One cycle a level can play, with the graph and state that pick it. */
 export type LevelWeatherOption = {
   /** The cycle, under `environment\weathers`. */
   cycle: string;
-  /** The graph that plays it, or `atmosfear`; none for a cycle the level names itself. */
+  /** The graph that plays it, or `atmosfear`; `None` for a cycle the level names itself. */
   graph: string | null;
-  /** The graph's or Atmosfear's state that plays it, `clear` or `rain`. */
+  /** The state of the graph or of Atmosfear that plays it, such as `clear` or `rain`. */
   state: string | null;
 };
 
-/** Where the sun stands at one hour of the extended engine's sun table, in degrees, named as the table names them. */
+/** The sun's position at one hour of the extended engine's sun table, in degrees, under the table's own names. */
 export type SunPosition = {
-  /** `sun_altitude`, which `setHP` makes the heading. */
+  /** `sun_altitude`, which `setHP` takes as the heading. */
   altitude: number | null;
-  /** `sun_longitude`, which `setHP` makes the pitch. */
+  /** `sun_longitude`, which `setHP` takes as the pitch. */
   longitude: number | null;
 };
 
 /**
- * A `thunderbolt_collections.ltx` section, `SThunderboltCollection`: the bolts a keyframe strikes with, one of which
- * the engine picks at random each strike. Each line's key names a bolt; its value is not read.
+ * Section of `thunderbolt_collections.ltx` (`SThunderboltCollection`): the bolts of a keyframe, one picked at random
+ * for each strike.
+ *
+ * The key of each line names a bolt; its value is not read.
  */
 export type ThunderboltCollection = {
   name: string;
@@ -73,20 +75,20 @@ export type ThunderboltCollection = {
   thunderbolts: Array<string>;
 };
 
-/** Which cycle or effect: the list the engine keeps it in, and its name there. */
+/** A cycle or effect by its kind and name. */
 export type WeatherCycleId = {
   kind: WeatherCycleKind;
   /** The file's name without its extension. */
   name: string;
 };
 
-/** Which list the engine keeps a cycle in. */
+/** The list the engine keeps a cycle in. */
 export enum EWeatherCycleKind {
-  /** A day, under `environment\weathers`, which `set_weather` plays: `load_weathers`. */
+  /** Day under `environment\weathers`, played by `set_weather` (`load_weathers`). */
   CYCLE = "cycle",
   /**
-   * An effect, under `environment\weather_effects`, which `start_weather_fx` plays over a cycle, bracketed by the
-   * engine with keyframes of its own at midnight either end: `load_weather_effects`.
+   * Effect under `environment\weather_effects`, played over a cycle by `start_weather_fx` (`load_weather_effects`).
+   * The engine adds a keyframe of its own at midnight on either end.
    */
   EFFECT = "effect",
 }
@@ -95,8 +97,8 @@ export enum EWeatherCycleKind {
 export type WeatherCycleKind = `${EWeatherCycleKind}`;
 
 /**
- * One keyframe as the engine holds it once loaded, `CEnvDescriptor` after `load`: angles in radians, the clouds'
- * colour scaled by its multiplier, the sun's direction built, every key the section leaves out at its default.
+ * One keyframe as the engine holds it after `CEnvDescriptor::load`: angles in radians, the clouds' colour scaled by
+ * its multiplier, the sun's direction computed, and a default for every key the section leaves out.
  */
 export type WeatherDescriptor = {
   /** Seconds since midnight, `exec_time`. */
@@ -116,7 +118,7 @@ export type WeatherDescriptor = {
   fogColor: [number | null, number | null, number | null];
   fogDensity: number | null;
   fogDistance: number | null;
-  /** Clamped to a unit. */
+  /** Clamped to 0 to 1. */
   rainDensity: number | null;
   rainColor: [number | null, number | null, number | null];
   /** Metres a second. */
@@ -126,19 +128,21 @@ export type WeatherDescriptor = {
   hemiColor: [number | null, number | null, number | null, number | null];
   sunColor: [number | null, number | null, number | null];
   ambientColor: [number | null, number | null, number | null];
-  /** The ambient's section, none where not named. */
+  /** The ambient's section, if the keyframe names one. */
   ambient: string | null;
-  /** The lens flare's section, none where not named. */
+  /** The lens flare's section, if the keyframe names one. */
   sun: string | null;
-  /** The sun's direction as the keyframe stands it; none on an engine that stands it by its sun table. */
+  /** The sun's direction from the keyframe's angles; `None` on the extended engine where the keyframe writes none. */
   sunDirection: [number | null, number | null, number | null] | null;
   /**
-   * Whether the vanilla engine reads the keyframe's sun from `sun_dir` rather than the two angles, which clears the
-   * descriptor's `use_dynamic_sun_dir`. Only the weather editor's save reads that flag back; the mixer stands its sun
-   * by `openxray.ltx`'s `dynamic_sun_dir` whatever the keyframes write.
+   * Whether the vanilla engine reads the sun from `sun_dir` instead of the two angles, which clears the descriptor's
+   * `use_dynamic_sun_dir`.
+   *
+   * Only the weather editor's save reads that flag. The mixer follows `openxray.ltx`'s `dynamic_sun_dir` whatever the
+   * keyframes write.
    */
   isSunFixed: boolean;
-  /** Radians, what the vanilla engine turns its computed sun by. */
+  /** Radians by which the vanilla engine turns its astronomical sun. */
   sunAzimuth: number | null;
   sunShaftsIntensity: number | null;
   waterIntensity: number | null;
@@ -146,7 +150,7 @@ export type WeatherDescriptor = {
   treeSpeed: number | null;
   treeRotation: number | null;
   treeWave: [number | null, number | null, number | null];
-  /** The collection's section, none where not named. */
+  /** The collection's section, if the keyframe names one. */
   thunderboltCollection: string | null;
   /** Seconds, zero without a collection. */
   thunderboltPeriod: number | null;

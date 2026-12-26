@@ -1,18 +1,17 @@
-/// The boxes a [`WalkStack`] holds in place.
+/// Number of entries a [`WalkStack`] holds in place.
 const HELD: usize = 64;
 
-/// The boxes a walk is still to come to, the last one added first. A walk rarely waits on more than [`HELD`], which
-/// are held in place, so it allocates nothing, where a list allocated for each ray cost a quarter as much again as the
-/// walk; a deeper tree's go to a list.
+/// A stack of the boxes a walk still has to visit. The first [`HELD`] are held in place, which few walks exceed, and
+/// the rest go to a list. Allocating a list for each ray made the walk take 1.25 times as long.
 pub(crate) struct WalkStack<T> {
   held: [T; HELD],
   held_count: usize,
-  /// Those added while every place was taken.
+  /// Entries added while every place was taken.
   spilled: Vec<T>,
 }
 
 impl<T: Copy> WalkStack<T> {
-  /// A stack of `first` alone.
+  /// Creates a stack holding only `first`.
   #[inline]
   pub(crate) fn new(first: T) -> Self {
     Self {

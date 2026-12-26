@@ -1,8 +1,9 @@
 use serde::Serialize;
 use xrf_math::{Aabb, Sphere, Vector3d};
 
-/// A visual's extent in renderer space, as a box and a sphere; `convert_declared_bounds` brings an OGF header's engine
-/// space bounds here.
+/// Extent of a visual in renderer space, as a box and a sphere.
+///
+/// Use `convert_declared_bounds` for the engine-space bounds of an OGF header.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -12,7 +13,7 @@ pub struct VisualBounds {
 }
 
 impl VisualBounds {
-  /// Extent of the positions a set of indices actually reaches, or `None` when it reaches none.
+  /// Returns the extent of the positions that `indices` reach, or `None` when they reach none.
   pub(crate) fn from_indexed_positions(positions: &[Vector3d], indices: &[u16]) -> Option<Self> {
     Self::from_positions(
       indices
@@ -21,20 +22,19 @@ impl VisualBounds {
     )
   }
 
-  /// Extent of already converted positions, or `None` when there are none.
+  /// Returns the extent of positions already in renderer space, or `None` when there are none.
   pub(crate) fn from_positions(positions: impl Iterator<Item = Vector3d> + Clone) -> Option<Self> {
     Aabb::from_points(positions.clone()).map(|bounding_box: Aabb| Self::from_box_and_positions(bounding_box, positions))
   }
 
-  /// Merge two extents, taking the union of the boxes and re-deriving the sphere from it.
+  /// Merges two extents: the union of the boxes and a sphere around both spheres.
   pub(crate) fn merge(self, other: Self) -> Self {
     let bounding_box: Aabb = Aabb {
       min: self.bounding_box.min.min(&other.bounding_box.min),
       max: self.bounding_box.max.max(&other.bounding_box.max),
     };
 
-    // Each sphere already reaches every vertex of its own submesh, so a sphere centred on the merged
-    // box and grown to cover both spheres covers every vertex of both without keeping the positions.
+    // Each sphere holds every vertex of its own submesh, so one grown to cover both holds the vertices of both.
     let center: Vector3d = bounding_box.get_center();
     let radius: f32 = center.distance(&self.bounding_sphere.center) + self.bounding_sphere.radius;
     let other_radius: f32 = center.distance(&other.bounding_sphere.center) + other.bounding_sphere.radius;
@@ -48,7 +48,8 @@ impl VisualBounds {
     }
   }
 
-  /// The box and the sphere about its middle reaching the farthest position, which is tighter than the box's own.
+  /// Creates an extent whose sphere is centred on the box and reaches the farthest position, tighter than the box's
+  /// own.
   fn from_box_and_positions(bounding_box: Aabb, positions: impl Iterator<Item = Vector3d>) -> Self {
     let center: Vector3d = bounding_box.get_center();
     let radius: f32 = positions.map(|position| center.distance(&position)).fold(0.0, f32::max);

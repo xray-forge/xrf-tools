@@ -7,10 +7,9 @@ use crate::decode::stream::stream_control::StreamControl;
 use crate::decode::stream::stream_shared::StreamShared;
 use crate::voice::cursor::stereo_frame::StereoFrame;
 
-/// The audio thread's end of a stream: frames its decoder thread has ready, in the sound's own channels, taken without
-/// a lock.
+/// Audio thread's end of a stream, which takes decoded frames in the sound's own channels without a lock.
 ///
-/// Dropping it tells the decoder thread to stop; it must be dropped off the audio thread, as the mixer hands it back.
+/// Dropping it stops the decoder thread. It must be dropped off the audio thread, so the mixer hands it back.
 #[derive(Debug)]
 pub struct StreamReader {
   samples: Consumer<f32>,
@@ -27,7 +26,7 @@ impl StreamReader {
     }
   }
 
-  /// A handle the control side keeps to loop the stream or read why it failed.
+  /// Returns a handle for the control side to loop the stream or read why it failed.
   pub fn get_control(&self) -> StreamControl {
     StreamControl::new(Arc::clone(&self.shared))
   }
@@ -40,7 +39,7 @@ impl StreamReader {
     self.shared.format.frames_count
   }
 
-  /// The source frame the stream started at.
+  /// Returns the source frame the stream started at.
   pub(crate) fn get_start_frame(&self) -> u64 {
     self.start_frame
   }
@@ -49,7 +48,7 @@ impl StreamReader {
     self.shared.format.channels
   }
 
-  /// The next frame, or `None` when the decoder thread has not produced it yet or the stream ended.
+  /// Takes the next frame, or returns `None` when it is not decoded yet or the stream ended.
   pub(crate) fn pop_frame(&mut self) -> Option<StereoFrame> {
     if self.samples.slots() < self.get_channels().get_count() {
       return None;
@@ -64,7 +63,7 @@ impl StreamReader {
     Some(StereoFrame { left, right })
   }
 
-  /// Whether no frame will follow: the decoder thread ended and every frame it pushed was taken.
+  /// Returns whether no frame will follow: decoding ended and every frame was taken.
   pub(crate) fn is_drained(&self) -> bool {
     self.shared.is_ended() && self.samples.slots() < self.get_channels().get_count()
   }

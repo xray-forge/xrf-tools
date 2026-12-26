@@ -2,26 +2,26 @@ use serde::Serialize;
 
 use crate::data::visual::geometry::visual_section::VisualSection;
 
-/// One detail model of a level's library, packed for the renderer to plant.
+/// One packed detail model of a level's library.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DetailsModel {
-  /// The texture it is dressed with, as the library names it; its surface is described beside it.
+  /// Texture named by the library.
   pub texture: String,
-  /// Whether the wind moves it: no `DO_NO_WAVING` flag.
+  /// Whether the wind moves the model: the `DO_NO_WAVING` flag is not set.
   pub is_waving: bool,
-  /// The scale range it is planted at, before the engine narrows it to half the least and nine tenths the most.
+  /// Planting scale range as stored; the engine narrows it to half the minimum and 0.9 of the maximum.
   pub min_scale: f32,
   pub max_scale: f32,
-  /// Its bounding box's height, which a waving vertex's share of the sway is measured against.
+  /// Height of the bounding box, which a waving vertex's height is divided by.
   pub height: f32,
-  /// The radius of the sphere around its bounding box, which its distance cull is measured by.
+  /// Radius of the sphere around the bounding box, used for the distance cull.
   pub radius: f32,
-  /// Three floats a vertex, in renderer space.
+  /// Three floats per vertex, in renderer space.
   pub positions: VisualSection,
-  /// Two floats a vertex.
+  /// Two floats per vertex.
   pub uvs: VisualSection,
-  /// Sixteen-bit indices, wound for renderer space.
+  /// 16-bit indices in renderer winding.
   pub indices: VisualSection,
 }

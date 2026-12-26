@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-/// What a caller asks of an open transport, as [`crate::AudioTransport`]'s methods do.
+/// Command to an open transport, matching the methods of [`crate::AudioTransport`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AudioTransportCommand {
   Play,

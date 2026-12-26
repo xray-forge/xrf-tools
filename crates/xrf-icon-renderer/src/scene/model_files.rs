@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_vfs::{XrayInputRecord, XrayRoots, XraySearch, XrayVfsHost};
 
-/// The files models are drawn from: a tree's roots, as they stood when opened.
+/// File tree that models are read from, as it was when opened.
 #[derive(Clone)]
 pub struct ModelFiles {
   vfs: Arc<XrayVfsHost>,
@@ -25,8 +25,8 @@ impl ModelFiles {
     })
   }
 
-  /// The same, whose search records every input read through it into `record`, so a write made from what was read
-  /// can be refused where any of it has moved.
+  /// Records every input read through the search into `record`, so that a write based on them can be refused when one
+  /// has changed.
   pub fn with_recording(mut self, record: &XrayInputRecord) -> Self {
     self.search = self.search.with_recording(record);
 

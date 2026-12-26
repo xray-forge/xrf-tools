@@ -1,15 +1,15 @@
 use serde::{Deserialize, Serialize};
 
-/// The mouse buttons a drag holds, by their `PointerEvent` roles: a left-handed mouse swaps the two sides.
+/// Mouse buttons held during a drag, by their `PointerEvent` roles, which a left-handed mouse swaps.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorldInputButtons {
-  /// The main button, usually the left.
+  /// Main button, usually the left.
   pub main: bool,
-  /// The secondary button, usually the right.
+  /// Secondary button, usually the right.
   pub secondary: bool,
-  /// The auxiliary button, usually the wheel's press.
+  /// Auxiliary button, usually the wheel press.
   pub auxiliary: bool,
 }
 

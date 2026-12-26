@@ -1,7 +1,6 @@
 use crate::graph::resource::GraphBufferDescriptor;
 
-/// What the graph holds of one buffer: its descriptor, whether it comes from outside the frame, and the usage its
-/// accesses add up to.
+/// Declared buffer: its descriptor, whether it is imported, and the usage gathered from its accesses.
 #[derive(Clone, Debug)]
 pub(crate) struct GraphBufferRecord {
   pub descriptor: GraphBufferDescriptor,

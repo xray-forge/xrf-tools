@@ -2,19 +2,20 @@ use serde::{Deserialize, Serialize};
 use xrf_renderer_core::GraphCompileOptions;
 use xrf_setting_schema::SettingSchema;
 
-/// Which of the frame graph's mechanisms every frame compiles with, each to be turned off alone, or all for serial
-/// mode, to bisect a difference in a capture.
+/// Optimizations of the frame graph, all on by default.
+///
+/// Turning one or all of them off helps to find which one causes a difference in a capture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderGraphSettings {
-  /// Drops passes whose effects nothing reads.
+  /// Whether passes whose results nothing reads are dropped.
   pub is_culling: bool,
-  /// Lets transients whose lifetimes do not overlap share one texture or buffer.
+  /// Whether transients whose lifetimes do not overlap share one texture or buffer.
   pub is_pooling: bool,
-  /// Draws consecutive raster passes into the same attachments in one render pass.
+  /// Whether consecutive raster passes into the same attachments become one render pass.
   pub is_merging: bool,
-  /// Records each encode group into an encoder of its own, in parallel; off, the whole frame is one.
+  /// Whether encode groups are recorded in parallel, each into its own encoder; when off, the whole frame uses one.
   pub is_grouping: bool,
 }
 
@@ -30,7 +31,7 @@ impl Default for RenderGraphSettings {
 }
 
 impl RenderGraphSettings {
-  /// The compile options they ask for.
+  /// Returns the matching compile options of the graph.
   pub fn to_options(self) -> GraphCompileOptions {
     GraphCompileOptions {
       is_culling: self.is_culling,

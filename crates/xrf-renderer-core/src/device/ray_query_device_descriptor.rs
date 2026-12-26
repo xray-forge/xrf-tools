@@ -2,8 +2,8 @@ use std::path::Path;
 
 use crate::device::render_gpu::RenderGpu;
 
-/// What a [`crate::RayQueryDevice`] is started with: DXC's `dxcompiler.dll`, which lets it trace on D3D12, the GPU to
-/// trace on (the high-performance one without it), and the instance flags.
+/// Options of a [`crate::RayQueryDevice`]: the path of DXC's `dxcompiler.dll`, which enables D3D12, the GPU to trace
+/// on, by default the high-performance one, and the instance flags.
 #[derive(Clone, Copy, Debug)]
 pub struct RayQueryDeviceDescriptor<'a> {
   pub dxc: Option<&'a Path>,

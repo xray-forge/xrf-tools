@@ -1,29 +1,20 @@
 use crate::data::visual::geometry::visual_clusters::VisualClusters;
 use crate::pack::buffer::visual_buffer_builder::VisualBufferBuilder;
 
-/// The clusters of one geometry under construction, cut from each run of its indices that is drawn: every packer's
-/// one way of cutting them, so every static draw culls the same.
+/// Clusters of one geometry under construction, cut the same way for every packer.
 #[derive(Debug, Default)]
 pub struct VisualClusterTable {
   ranges: Vec<u32>,
   spheres: Vec<f32>,
-  /// The positions one cluster reaches, kept between clusters so cutting one allocates nothing.
+  /// Scratch buffer for the positions of one cluster, reused to avoid allocating.
   points: Vec<[f32; 3]>,
 }
 
 impl VisualClusterTable {
-  /// Cuts a run of indices into clusters of consecutive triangles.
+  /// Cuts the run of `count` indices at `start` into clusters of consecutive triangles.
   ///
-  /// # Arguments
-  ///
-  /// * `indices` - Every index of the geometry, which the run's start counts in.
-  /// * `positions` - Every vertex's position, which the indices name.
-  /// * `start` - The run's first index, on a triangle.
-  /// * `count` - Indices in it, whole triangles.
-  /// * `drawable` - The drawable it is of, or [`VisualClusters::NO_DRAWABLE`].
-  ///
-  /// A consumer finds a run's clusters by its start: the cluster starting there, and those after it that each start
-  /// where the one before ends.
+  /// The run must hold whole triangles and start on one. `drawable` is its index in the level's visuals, or
+  /// [`VisualClusters::NO_DRAWABLE`]. [`VisualClusters::find_run`] finds the clusters again by the run's start.
   pub fn push_run(&mut self, indices: &[u32], positions: &[[f32; 3]], start: u32, count: u32, drawable: u32) {
     let per_cluster: u32 = VisualClusters::MAX_TRIANGLES * 3;
     let mut at: u32 = start;
@@ -42,22 +33,22 @@ impl VisualClusterTable {
     }
   }
 
-  /// Clusters cut so far.
+  /// Returns the number of clusters.
   pub fn get_count(&self) -> u32 {
     self.get_ranges().len() as u32
   }
 
-  /// Each cluster cut so far, laid out as [`VisualClusters::ranges`] says.
+  /// Returns the range of each cluster, laid out as in [`VisualClusters::ranges`].
   pub fn get_ranges(&self) -> &[[u32; VisualClusters::RANGE_WORDS]] {
     self.ranges.as_chunks().0
   }
 
-  /// Each cluster's sphere, its centre then its radius, in the order of [`Self::get_ranges`].
+  /// Returns the sphere of each cluster, centre then radius, in the same order as [`Self::get_ranges`].
   pub fn get_spheres(&self) -> &[[f32; VisualClusters::SPHERE_FLOATS]] {
     self.spheres.as_chunks().0
   }
 
-  /// Writes the table into the buffer and says where it landed.
+  /// Writes the table into the buffer and returns its sections.
   pub fn write_into(&self, builder: &mut VisualBufferBuilder) -> VisualClusters {
     VisualClusters {
       ranges: builder.push_u32_section(&self.ranges),
@@ -65,8 +56,9 @@ impl VisualClusterTable {
     }
   }
 
-  /// The smaller of two spheres holding a cluster's points: about the centre of the box they span, and Ritter's, grown
-  /// from the two farthest apart; nought for a cluster reaching none.
+  /// Returns the smaller of two spheres holding the points, or zeros for no points.
+  ///
+  /// One is centred on the points' box; the other is Ritter's.
   fn get_sphere(points: &[[f32; 3]]) -> [f32; 4] {
     let Some(first) = points.first() else {
       return [0.0; 4];
@@ -93,8 +85,8 @@ impl VisualClusterTable {
     }
   }
 
-  /// Ritter's sphere: from the point farthest from the first to the point farthest from that, grown over every point
-  /// left outside it.
+  /// Returns Ritter's sphere: it spans the point farthest from the first and the point farthest from that, then grows
+  /// over every point left outside.
   fn get_ritter(points: &[[f32; 3]]) -> ([f32; 3], f32) {
     let far: [f32; 3] = Self::get_farthest(points, points[0]);
     let other: [f32; 3] = Self::get_farthest(points, far);
@@ -113,11 +105,11 @@ impl VisualClusterTable {
       }
     }
 
-    // Grown in float steps, it may fall short of a point by a rounding: it is made to reach all of them.
+    // Rounding while growing can leave a point just outside, so the radius is measured again.
     (centre, Self::get_reach(points, centre).max(radius))
   }
 
-  /// The point farthest from `from`, the last of several as far, each point's distance taken once.
+  /// Returns the point farthest from `from`, the last one on a tie.
   fn get_farthest(points: &[[f32; 3]], from: [f32; 3]) -> [f32; 3] {
     let mut farthest: Option<([f32; 3], f32)> = None;
 
@@ -132,7 +124,7 @@ impl VisualClusterTable {
     farthest.map_or(from, |(point, _)| point)
   }
 
-  /// How far the farthest point stands from a centre.
+  /// Returns the distance from `centre` to the farthest point.
   fn get_reach(points: &[[f32; 3]], centre: [f32; 3]) -> f32 {
     points
       .iter()

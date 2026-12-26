@@ -1,8 +1,8 @@
-/// A sequence a viewport draws this frame at its own times, which the scene's sound follows from the sequence's start.
+/// State of a sequence capture in a viewport's frame; the scene's sound follows the sequence from its start.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RenderViewSequenceCapture {
-  /// Its first frame.
+  /// First frame of the sequence.
   Starting,
-  /// A later frame, or the held time while frames come back.
+  /// Later frame, or a frame drawn while the clock is held for read-back.
   Drawing,
 }

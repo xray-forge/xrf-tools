@@ -2,16 +2,17 @@ use std::f32::consts::PI;
 
 use crate::pack::visual::visual_mesh::VisualMesh;
 
-/// Which axis a box face runs across, which down, and which it faces along; the signs it runs with; and its width,
-/// height and the distance to it, signed for the side it faces.
+/// Layout of a box face: the axes it runs across, runs down and faces; the signs of the first two; and its width,
+/// height and the signed box size along the third.
 type BoxFace = ([usize; 3], [f32; 2], [f32; 3]);
 
-/// Bodies built rather than read, which a texture is laid on to be looked at.
+/// Builds simple shapes for previewing a texture.
 pub struct VisualShape;
 
 impl VisualShape {
-  /// A box about the origin, a mesh a face in the order `+x`, `-x`, `+y`, `-y`, `+z`, `-z`, each face's uvs running
-  /// from its top left corner as X-Ray stores rows.
+  /// Creates a box around the origin, one mesh per face in the order `+x`, `-x`, `+y`, `-y`, `+z`, `-z`.
+  ///
+  /// The uvs of each face start at its top left corner, as X-Ray stores texture rows.
   pub fn create_box(width: f32, height: f32, depth: f32) -> [VisualMesh; 6] {
     let faces: [BoxFace; 6] = [
       ([2, 1, 0], [-1.0, -1.0], [depth, height, width]),
@@ -49,8 +50,9 @@ impl VisualShape {
     )
   }
 
-  /// A sphere about the origin, `width_segments` around and `height_segments` from pole to pole, its uvs wrapping
-  /// once around and once down; none for fewer than 3 around or 2 down, or more vertices than a 16-bit index reaches.
+  /// Creates a sphere around the origin whose uvs wrap once around and once from pole to pole.
+  ///
+  /// Returns `None` for fewer than 3 segments around or 2 down, or for more vertices than 16-bit indices address.
   pub fn create_sphere(radius: f32, width_segments: u16, height_segments: u16) -> Option<VisualMesh> {
     let vertices: usize = (usize::from(width_segments) + 1) * (usize::from(height_segments) + 1);
 
@@ -64,7 +66,7 @@ impl VisualShape {
 
     for row in 0..=height_segments {
       let v: f32 = f32::from(row) / f32::from(height_segments);
-      // The poles' uvs shift half a segment, so each pole triangle samples the middle of its own column.
+      // Uvs at the poles shift by half a segment, so each pole triangle samples the middle of its column.
       let offset: f32 = match row {
         0 => 0.5 / width,
         _ if row == height_segments => -0.5 / width,

@@ -6,10 +6,11 @@ use crate::graph::pool::transient_buffer_key::TransientBufferKey;
 use crate::graph::pool::transient_texture_key::TransientTextureKey;
 use crate::graph::resource::GraphTextureDescriptor;
 
-/// The textures and buffers frame graphs draw their transients from, kept across frames by key. A buffer left unused for
-/// longer than the pool's patience is freed; a texture so left is kept while all such take no more than the pool's idle
-/// bytes, the longest unused freed first. What only some views draw, as water or glass in sight, so finds its textures
-/// again rather than making them, over a millisecond each at 4K, on the frame it comes into view.
+/// Textures and buffers behind transients, kept across frames by key.
+///
+/// A buffer unused for longer than the idle frames is freed. A texture then only counts as idle, and is freed when the
+/// idle ones exceed the idle bytes, the longest unused first. Content only some views draw, such as water or glass,
+/// therefore finds its textures again; creating one takes over a millisecond at 4K.
 pub struct TransientPool {
   textures: HashMap<TransientTextureKey, Vec<PooledTexture>>,
   buffers: HashMap<TransientBufferKey, Vec<PooledBuffer>>,
@@ -25,10 +26,9 @@ impl Default for TransientPool {
 }
 
 impl TransientPool {
-  /// Frames an unused buffer is kept for before it is freed, and an unused texture before it counts as idle.
+  /// Frames an unused buffer is kept, and an unused texture is kept before it counts as idle.
   pub const MAX_IDLE_FRAMES: u64 = 30;
-  /// Bytes the idle textures take at most: past what a 4K view leaves idle with no water, glass, distortion or lamp in
-  /// sight.
+  /// Maximum bytes of idle textures, more than a 4K view leaves idle with no water, glass, distortion or lamp in sight.
   pub const MAX_IDLE_BYTES: u64 = 384 << 20;
 
   pub fn new() -> Self {
@@ -51,18 +51,17 @@ impl TransientPool {
     self
   }
 
-  /// Textures held, of every key.
+  /// Returns the number of textures held.
   pub fn get_texture_count(&self) -> usize {
     self.textures.values().map(Vec::len).sum()
   }
 
-  /// Buffers held, of every key.
+  /// Returns the number of buffers held.
   pub fn get_buffer_count(&self) -> usize {
     self.buffers.values().map(Vec::len).sum()
   }
 
-  /// Starts a frame: frees the buffers the frames before it left unused for too long, and the longest unused textures
-  /// past the idle bytes.
+  /// Starts a frame, freeing the buffers unused for too long and the idle textures over the byte limit.
   pub(crate) fn begin_frame(&mut self) {
     self.frame += 1;
 
@@ -77,8 +76,9 @@ impl TransientPool {
     self.buffers.retain(|_, entries| !entries.is_empty());
   }
 
-  /// Frees idle textures, the longest unused first, until the rest take no more than `max_bytes`; nought frees them all,
-  /// for a GPU short of memory.
+  /// Frees idle textures, the longest unused first, until the rest take at most `max_bytes`.
+  ///
+  /// Zero frees them all, for a GPU short of memory.
   pub fn trim_idle(&mut self, max_bytes: u64) {
     let (frame, patience) = (self.frame, self.max_idle_frames);
     let is_idle = |entry: &PooledTexture| frame - entry.last_frame > patience;
@@ -91,7 +91,7 @@ impl TransientPool {
       .sum();
 
     while bytes > max_bytes {
-      // A frame takes a key's textures from the first on, so its last is the longest unused.
+      // A frame uses a key's textures from the first on, so the last is the longest unused.
       let Some(freed) = self
         .textures
         .values_mut()
@@ -108,7 +108,7 @@ impl TransientPool {
     self.textures.retain(|_, entries| !entries.is_empty());
   }
 
-  /// Frees what the current frame did not reserve.
+  /// Frees everything the current frame did not reserve.
   pub(crate) fn forget_unused(&mut self) {
     let frame: u64 = self.frame;
 
@@ -124,13 +124,13 @@ impl TransientPool {
     self.buffers.retain(|_, entries| !entries.is_empty());
   }
 
-  /// Frees every texture and buffer, for a renderer drawing no frames.
+  /// Frees every texture and buffer, for a renderer that draws no frames.
   pub(crate) fn clear(&mut self) {
     self.textures.clear();
     self.buffers.clear();
   }
 
-  /// Makes sure `count` textures of a key exist, each marked used this frame.
+  /// Ensures `count` textures of a key exist and marks them used this frame.
   pub(crate) fn reserve_textures(&mut self, device: &wgpu::Device, key: TransientTextureKey, count: usize) {
     let frame: u64 = self.frame;
     let entries: &mut Vec<PooledTexture> = self.textures.entry(key).or_default();
@@ -168,7 +168,7 @@ impl TransientPool {
     }
   }
 
-  /// Makes sure `count` buffers of a key exist, each marked used this frame.
+  /// Ensures `count` buffers of a key exist and marks them used this frame.
   pub(crate) fn reserve_buffers(&mut self, device: &wgpu::Device, key: TransientBufferKey, count: usize) {
     let frame: u64 = self.frame;
     let entries: &mut Vec<PooledBuffer> = self.buffers.entry(key).or_default();

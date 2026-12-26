@@ -7,32 +7,32 @@ use crate::simplify::surface::simplified_surface::SimplifiedSurface;
 use crate::simplify::surface::surface_edge::SurfaceEdge;
 use crate::simplify::surface::surface_point::SurfacePoint;
 
-/// One collapse as it is planned: the faces left around the point it keeps, and which of them stands in for each vertex
-/// lost. A value plans collapse after collapse, keeping its buffers.
+/// A planned collapse: the faces left around the kept point, and the face that stands in for each lost vertex. One
+/// value plans collapse after collapse, reusing its buffers.
 #[derive(Default)]
 pub(crate) struct SurfaceCollapse {
   points: PointMove,
   /// The edges at the lost point.
   edges: Vec<SurfaceEdge>,
-  /// The faces between the two points, which go.
+  /// The faces between the two points, which the collapse removes.
   dropped: Vec<u32>,
-  /// The vertices the dropped faces have at either point.
+  /// Vertices of the dropped faces at the two points.
   reached: Vec<ReachedVertex>,
-  /// The faces around the kept point afterwards, the `moved` ones that stood around the lost one first.
+  /// The faces around the kept point after the collapse, the first `moved` of them from around the lost point.
   faces: Vec<PlannedFace>,
   moved: usize,
-  /// The vertices lost, at the point or before, each with the face that stands in for it.
+  /// The vertices lost at the point, now or before, each with the face that stands in for it.
   stand_ins: Vec<StandIn>,
 }
 
-/// A dropped face's vertex at the lost point, and the one at the kept point it reaches.
+/// A dropped face's vertex at the lost point, and its vertex at the kept point.
 #[derive(Clone, Copy)]
 struct ReachedVertex {
   from: u16,
   onto: u16,
 }
 
-/// A face as the collapse leaves it.
+/// A face after the collapse.
 #[derive(Clone, Copy)]
 struct PlannedFace {
   face: u32,
@@ -47,11 +47,11 @@ struct StandIn {
 }
 
 impl SurfaceCollapse {
-  /// The cosine of the widest turn a face may take in one collapse.
+  /// Cosine of the widest angle a face may turn by in one collapse.
   const WIDEST_TURN: f32 = 0.25;
 
-  /// Plans moving one of `points` of `surface` onto the other, and says whether the surface allows it and keeps every
-  /// vertex lost around them within `tolerance`.
+  /// Plans moving the lost one of `points` onto the kept one. Returns whether the surface allows it and every vertex
+  /// lost around them stays within `tolerance`.
   pub(crate) fn plan(
     &mut self,
     surface: &SimplifiedSurface<'_>,
@@ -68,7 +68,7 @@ impl SurfaceCollapse {
       && self.is_rim_kept(surface, tolerance)
   }
 
-  /// Makes the collapse planned on `surface`, the one it was planned over.
+  /// Applies the planned collapse to `surface`, the one it was planned over.
   pub(crate) fn apply(&self, surface: &mut SimplifiedSurface<'_>) {
     for face in &self.dropped {
       surface.remove_face(*face);
@@ -85,9 +85,9 @@ impl SurfaceCollapse {
     surface.clear_point(self.points.lost);
   }
 
-  /// Whether the surface keeps its shape: a point on an open edge moves only along it, and no fold lands on another and
-  /// no hole closes, as each neighbour the two points share belongs to a face between them (Dey et al., "Topology
-  /// Preserving Edge Contraction", 1999).
+  /// Returns whether the surface keeps its topology: a point on an open edge moves only along it, and no fold lands on
+  /// another and no hole closes, as each neighbour the two points share belongs to a face between them (Dey et al.,
+  /// "Topology Preserving Edge Contraction", 1999).
   fn is_sound(&self, surface: &SimplifiedSurface<'_>) -> bool {
     let Some(along) = self.edges.iter().find(|edge| edge.neighbour == self.points.kept) else {
       return false;
@@ -111,7 +111,7 @@ impl SurfaceCollapse {
         .all(is_between)
   }
 
-  /// Plans the faces around the kept point, and says whether every one moved there finds its vertex, still covers an
+  /// Plans the faces around the kept point. Returns whether each moved face finds its vertex there, still covers an
   /// area and does not turn over.
   fn plan_faces(&mut self, surface: &SimplifiedSurface<'_>) -> bool {
     self.dropped.clear();
@@ -154,8 +154,11 @@ impl SurfaceCollapse {
     true
   }
 
-  /// `corners` with the one at the lost point put to a vertex at the kept one: the one its own faces reach, or where a
-  /// crease parts it from those, the one nearest its normal of those the texture goes on to.
+  /// Moves the one of `corners` at the lost point to a vertex at the kept one: the vertex its own faces reach, or
+  /// [`Self::find_across_crease`] where a crease separates it from those.
+  ///
+  /// Returns `None` where there is no such vertex, or where the face loses its area or turns past
+  /// [`Self::WIDEST_TURN`].
   fn move_corners(&self, surface: &SimplifiedSurface<'_>, corners: [u16; 3]) -> Option<[u16; 3]> {
     let from: u16 = corners
       .into_iter()
@@ -177,7 +180,8 @@ impl SurfaceCollapse {
     (after != Vec3::ZERO && before.dot(after) >= before.length() * after.length() * Self::WIDEST_TURN).then_some(moved)
   }
 
-  /// The vertex at the kept point the texture leads `from` to past a crease, of several the nearest in its normal.
+  /// Finds the vertex at the kept point that the texture continues to from `from` across a crease, the one with the
+  /// nearest normal of several.
   fn find_across_crease(&self, surface: &SimplifiedSurface<'_>, from: u16) -> Option<u16> {
     let vertex: &MeshVertex = surface.get_vertex(from);
     let normal: Vec3 = Vec3::from(vertex.normal);
@@ -208,8 +212,8 @@ impl SurfaceCollapse {
     best.map(|(_, onto)| onto)
   }
 
-  /// Whether the texture goes on from one of two vertices at one point to the other, neither mirrored against the other,
-  /// and both follow the same bones: they may part only in their normals and what those turn.
+  /// Returns whether the texture continues between two vertices at one point: equal coordinates and bones, and neither
+  /// mirrored against the other. Only the normals, and the tangents turned by them, may differ.
   fn is_one_texture(first: &MeshVertex, second: &MeshVertex) -> bool {
     first.texture_coordinate == second.texture_coordinate
       && first.bones == second.bones
@@ -217,8 +221,8 @@ impl SurfaceCollapse {
       && first.binormal.dot(&second.binormal) >= 0.0
   }
 
-  /// Finds each vertex lost around the two points the planned face it strays least from, and says whether each has one
-  /// within `tolerance`.
+  /// Finds the planned face nearest in deviation to each vertex lost around the lost point. Returns whether each has
+  /// one within `tolerance`.
   fn plan_stand_ins(&mut self, surface: &SimplifiedSurface<'_>, tolerance: &LevelTolerance) -> bool {
     self.stand_ins.clear();
 
@@ -241,7 +245,7 @@ impl SurfaceCollapse {
     true
   }
 
-  /// The planned face the lost `vertex` strays least from, or none where it strays past `tolerance` from all.
+  /// Finds the planned face the lost `vertex` deviates least from, or `None` where all exceed `tolerance`.
   fn find_stand_in(&self, surface: &SimplifiedSurface<'_>, vertex: u16, tolerance: &LevelTolerance) -> Option<u32> {
     let lost: &MeshVertex = surface.get_vertex(vertex);
     let place: Vec3 = Vec3::from(lost.position);
@@ -253,7 +257,7 @@ impl SurfaceCollapse {
       let corners: [&MeshVertex; 3] = corners.map(|corner| surface.get_vertex(corner));
       let nearest: SurfacePoint = SurfacePoint::nearest(corners.map(|corner| Vec3::from(corner.position)), place);
 
-      // A sliver too thin to divide by has no such point.
+      // A sliver too thin to divide by has no finite nearest point.
       if !nearest.position.is_finite() || nearest.position.distance(place) > least * tolerance.distance {
         continue;
       }
@@ -269,7 +273,8 @@ impl SurfaceCollapse {
     best
   }
 
-  /// Whether each vertex lost from an open edge stays within `tolerance` of an open edge left around the kept point.
+  /// Returns whether each vertex lost from an open edge stays within `tolerance` of an open edge left around the kept
+  /// point.
   fn is_rim_kept(&self, surface: &SimplifiedSurface<'_>, tolerance: &LevelTolerance) -> bool {
     if !self.edges.iter().any(|edge| edge.is_open) {
       return true;
@@ -287,7 +292,7 @@ impl SurfaceCollapse {
       })
   }
 
-  /// Whether an open edge of the planned faces passes within `distance` of `place`.
+  /// Returns whether an open edge of the planned faces passes within `distance` of `place`.
   fn is_near_rim(&self, surface: &SimplifiedSurface<'_>, place: Vec3, distance: f32) -> bool {
     let planned = || {
       self

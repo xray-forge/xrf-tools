@@ -1,2 +1,2 @@
-/// A spawned model of a level's scene, as the handles the world gives out name it: never made.
+/// Marker for handles of spawned models in a level's scene; it has no values.
 pub enum RenderModel {}

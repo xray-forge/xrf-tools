@@ -2,15 +2,15 @@ use serde::Serialize;
 
 use crate::material::XrayDetailUsage;
 
-/// The detail texture a descriptor names, and whether the engine applies it.
+/// Detail texture a descriptor names, and its use by the engine.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct XrayMaterialDetail {
-  /// Detail texture path without extension, engine-style, verbatim from the chunk.
+  /// Engine path of the detail texture, without extension, as stored in the chunk.
   pub name: String,
   pub scale: f32,
-  /// `None` when the name is authored but neither detail flag is set, which the engine treats as no association
-  /// (`TextureDescrManager.cpp`). Reported rather than dropped, because dead authoring is a thing to fix.
+  /// Use of the detail, or `None` when neither detail flag is set and the engine ignores the name
+  /// (`TextureDescrManager.cpp`).
   pub usage: Option<XrayDetailUsage>,
 }

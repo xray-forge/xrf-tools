@@ -16,7 +16,7 @@ use crate::scene::host::audio_asset_source::AudioAssetSource;
 use crate::scene::host::audio_scene_geometry::AudioSceneGeometry;
 use crate::scene::report::audio_scene_report::AudioSceneReport;
 
-/// What an [`crate::AudioServer`] sends its control thread; a request with an `answer` is waited on.
+/// Request from an [`crate::AudioServer`] to its control thread; the sender waits on one with an `answer`.
 pub(crate) enum ControlRequest {
   SetGains(AudioGains),
   OpenTransport {
@@ -32,11 +32,11 @@ pub(crate) enum ControlRequest {
     id: AudioTransportId,
     answer: SyncSender<Option<AudioTransportState>>,
   },
-  /// Sends the transport's state again on the next tick, whether or not it changed.
+  /// Sends the transport's state on the next tick, whether or not it changed.
   ResendTransport(AudioTransportId),
   CloseTransport(AudioTransportId),
-  /// Plays a scene whose frames come through `consumer`, its sounds read from `assets`, shaped by `geometry` where the
-  /// host has it.
+  /// Plays a scene from the frames of `consumer`, with sounds from `assets` and walls from `geometry` when the host has
+  /// it.
   OpenScene {
     consumer: AudioSceneConsumer,
     assets: Arc<dyn AudioAssetSource>,
@@ -44,7 +44,7 @@ pub(crate) enum ControlRequest {
   },
   /// Places sounds for headphones or speakers from the next tick.
   SetSpatialization(AudioSpatialization),
-  /// How the scene the host names `scene` plays, none for a scene not open.
+  /// Reports the host's scene `scene`, or `None` when it is not open.
   DescribeScene {
     scene: u32,
     answer: SyncSender<Option<AudioSceneReport>>,

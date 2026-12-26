@@ -3,7 +3,7 @@ use crate::graph::execute::graph_resources::GraphResources;
 use crate::graph::resource::{GraphBuffer, GraphTexture};
 use crate::param::{BindGroupCache, PassParameters, PassResources};
 
-/// The resources one pass may reach: the frame's, narrowed in debug builds to those the pass declared.
+/// Resources one pass can reach; debug builds assert that the pass declared each it uses.
 pub(crate) struct GraphPassScope<'c> {
   pub name: &'static str,
   pub device: &'c wgpu::Device,
@@ -36,7 +36,7 @@ impl<'c> GraphPassScope<'c> {
     self.resources.get_buffer(buffer)
   }
 
-  /// The bind group of `parameters`, from the cache, and its dynamic offsets.
+  /// Returns the cached bind group of `parameters` and its dynamic offsets.
   pub(crate) fn get_bind_group<P: PassParameters>(&self, parameters: &P) -> (wgpu::BindGroup, Vec<u32>) {
     (
       self.cache.get_bind_group(self.device, parameters, self),

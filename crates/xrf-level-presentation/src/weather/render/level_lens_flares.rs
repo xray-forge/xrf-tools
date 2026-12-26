@@ -6,8 +6,9 @@ use xrf_renderer_contract::{RenderFlare, RenderLensFlare, RenderSunSprite};
 pub(crate) struct LevelLensFlares;
 
 impl LevelLensFlares {
-  /// Reads a lens flare as `CLensFlareDescriptor` does. The vanilla engine takes the sprite from `source`, overridden
-  /// by `sun` when written; missing radius, opacity or position read as zero.
+  /// Reads a lens flare as `CLensFlareDescriptor` does; a missing flare radius, opacity or position reads as zero.
+  ///
+  /// The vanilla engine takes the sprite from `source` unless `sun` is written.
   pub(crate) fn read_flare(sun: &LensFlare, engine: XrayEngine) -> RenderLensFlare {
     let sprite_keys: [[LensFlareKey; 4]; 2] = [
       [
@@ -31,7 +32,7 @@ impl LevelLensFlares {
         is_colorless: sun.get_flag(colorless, engine),
       })
     };
-    // `sun` written after `source` replaces it whole, its switch too.
+    // A written `sun` replaces `source` whole, including its switch.
     let sprite: Option<RenderSunSprite> = if is_sourced && !sun.has(LensFlareKey::Sun) {
       read(sprite_keys[0])
     } else {

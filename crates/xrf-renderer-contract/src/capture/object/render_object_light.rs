@@ -1,20 +1,20 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// A studio light on a captured object, standing about its picture rather than the object, so turning the object keeps
-/// the light where it was: so far away it lights the whole object alike.
+/// Studio light of an object picture, distant enough to light the whole object evenly.
+///
+/// It is placed relative to the picture, so it stays in place when the object turns.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderObjectLight {
-  /// Degrees counter-clockwise around the picture the light stands at, zero its right, ninety its top.
+  /// Direction of the light around the picture in degrees counter-clockwise: 0 is right, 90 is top.
   #[setting(min = -180, max = 180)]
   pub angle: f32,
-  /// Degrees towards the viewer it is raised from the picture's plane: ninety from the viewer's eye, below zero from
-  /// behind the object.
+  /// Elevation from the picture's plane in degrees: 90 lights from the viewer, negative values from behind the object.
   #[setting(min = -90, max = 90)]
   pub elevation: f32,
-  /// Zero for a light switched off.
+  /// Brightness of the light; 0 switches it off.
   #[setting(min = 0, max = 12)]
   pub intensity: f32,
   #[setting(list, min = 0, max = 1)]

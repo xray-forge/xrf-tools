@@ -5,32 +5,26 @@ use crate::feature::tracing::render_reflection_mode::RenderReflectionMode;
 use crate::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
 use crate::feature::tracing::render_trace_size::RenderTraceSize;
 
-/// What the frame reflects, in three parts: the surfaces' screen-space reflections (the ground, puddles, wet and glossy
-/// surfaces), the refractive water's own reflection of the screen (rivers and lakes), and the ray trace both take what
-/// the screen misses from.
+/// Settings of reflections: on glossy surfaces, on refractive water, and the ray tracing that both fall back to.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderReflectionSettings {
-  // The renderer's own bounds: a surface's specular share of what it reflects is its material's by the intensity,
-  // one as a dielectric reflects, so four shows a wet road's trees four times as strong; past two hundred metres a ray
-  // leaves the frame long before its steps reach; the rain wets the ground for them out to the reach, a kilometre at
-  // most.
-  /// The surfaces' reflections: the engine's sky cube alone, or traced over the screen.
+  /// Reflections of the surfaces (ground, puddles, wet and glossy ones): the engine's sky cube or a screen-space trace.
   pub mode: RenderReflectionMode,
-  /// What scales the specular's share of what a surface reflects, one as its material reflects.
+  /// Multiplier of the surfaces' reflections; 1 follows the material.
   #[setting(min = 0, max = 4)]
   pub intensity: f32,
-  /// Metres a reflection ray goes at most, the surfaces' and the water's traces alike.
+  /// Longest reflection ray in metres, for the surfaces and the water; past 200 a ray leaves the frame before its end.
   #[setting(min = 5, max = 200)]
   pub distance: f32,
-  /// Metres out to which the rain wets the ground's gloss for the rays to trace, fading over the last fifth; the
-  /// engine alone wets it over 25 m.
+  /// Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth; the
+  /// engine wets 25 metres.
   #[setting(min = 25, max = 1000, integer)]
   pub reach: f32,
-  /// The size the surfaces' rays are traced at.
+  /// Resolution the surfaces' rays are traced at.
   pub trace_size: RenderTraceSize,
-  /// Cells of the depth pyramid a surface's ray crosses at most, half of them for a rough one.
+  /// Most cells of the depth pyramid a surface's ray crosses; a rough surface's ray crosses half as many.
   #[setting(
     min = RenderReflectionSettings::STEPS_RANGE.0,
     max = RenderReflectionSettings::STEPS_RANGE.1,
@@ -38,27 +32,27 @@ pub struct RenderReflectionSettings {
     wasted_above = 96
   )]
   pub steps: u32,
-  /// How fine the reflection probe a ray meeting nothing on the screen reads is.
+  /// Resolution of the reflection probe, read by rays that hit nothing on screen.
   pub probe: RenderReflectionProbeResolution,
-  /// How far the sky's highlights are scaled at its white as light for the traced reflections, one as the engine's sky
-  /// picture shows them.
+  /// Brightness of the sky's highlights in traced reflections; 1 matches the engine's sky picture.
   #[setting(min = 0.5, max = 3)]
   pub sky_gain: f32,
-  /// The roughness past which a surface is not traced and reflects the prefiltered sky alone, the traced reflection
-  /// fading into it over the last third: 0.6 by default, 0.4 as Unreal's Lumen traces.
+  /// Highest roughness that is traced, fading over the last third into the prefiltered sky that rougher surfaces
+  /// reflect.
   #[setting(min = 0.2, max = 1, recommended = [0.4, 0.7])]
   pub trace_roughness: f32,
-  /// Whether a dry level's surfaces are traced where they show little of what they reflect, a dielectric's 4%; off,
-  /// they reflect the prefiltered sky alone until the rain wets them, and only metal and glass-like surfaces trace.
+  /// Whether dry surfaces that reflect only a dielectric's 4% are traced.
+  ///
+  /// When off they reflect the prefiltered sky until rain wets them, and only metal and glass-like surfaces are traced.
   pub is_dry_traced: bool,
-  /// Whether each quad of traced pixels takes rays by what it shows, as Battlefield V's and AMD's SSSR's budgets do:
-  /// every pixel where a bright, sharp reflection or a puddle stands, two where it is dim or blurred, one where both or
-  /// rough, the rest filled from their neighbours; off, every traced pixel walks its own ray.
+  /// Whether each 2 by 2 block of traced pixels gets rays by what it shows, as in Battlefield V and AMD's SSSR.
+  ///
+  /// Bright, sharp reflections and puddles trace every pixel, dim or blurred ones two, and ones that are both, or
+  /// rough, one. The rest are filled from their neighbours. When off, every pixel traces its own ray.
   pub is_ray_budgeted: bool,
-  /// Whether the refractive water reflects the screen; off, it reflects the sky cube alone and keeps the rest of its
-  /// look.
+  /// Whether refractive water reflects the screen; when off it reflects the sky cube only.
   pub is_water_reflected: bool,
-  /// Steps the water's reflection marches over the screen.
+  /// Steps of the water's march over the screen.
   #[setting(
     min = RenderReflectionSettings::WATER_STEPS_RANGE.0,
     max = RenderReflectionSettings::WATER_STEPS_RANGE.1,
@@ -66,28 +60,28 @@ pub struct RenderReflectionSettings {
     wasted_above = 24
   )]
   pub water_steps: u32,
-  /// Whether a ray the screen does not answer is traced against the level's static geometry by hardware ray query,
-  /// its hit lit, in place of the sky: the surfaces' while they are drawn, the water's while it reflects; a device
-  /// without ray queries reflects the sky.
+  /// Whether rays that miss on screen are traced against the level's static geometry by hardware ray query.
+  ///
+  /// A hit is lit and replaces the sky. It covers the surfaces and the water while each reflects; a device without ray
+  /// queries reflects the sky.
   pub is_traced: bool,
-  /// Frames a pixel the screen does not answer waits between its traced rays, the last answer held between. Every
-  /// interval trades how soon a reflection refreshes against the rays traced a frame, none advised over another.
+  /// Frames between traced rays of a pixel that misses on screen; the last result is kept in between.
+  ///
+  /// A higher interval costs less but refreshes reflections later.
   #[setting(min = 1, max = RenderReflectionSettings::TRACE_INTERVAL_MOST)]
   pub trace_interval: u32,
-  /// Whether, while traced, the water traces every pixel every frame, hitting grass cards within their reach, with the
-  /// screen answering only plants beyond them.
+  /// Whether the water traces every pixel every frame while `is_traced` is on, with grass cards within their reach.
   ///
-  /// This reflects what the screen cannot show (a cable's lit side, a pipe's underside, reed blades) at a ray per water
-  /// pixel per frame plus a frame-sized request list. Off, the screen answers first and the trace takes its misses on
-  /// its turns.
+  /// It reflects things the screen cannot show, such as the underside of a pipe, for one ray per water pixel and a
+  /// frame-sized request list. When off, the screen is used first and only its misses are traced, every
+  /// `trace_interval` frames.
   pub is_water_fully_traced: bool,
 }
 
 impl Default for RenderReflectionSettings {
-  /// The engine's own: the surfaces reflect the cube alone and the water the screen. For when the surfaces are traced,
-  /// rays of 150 metres at half size over 96 cells at full strength over ground wet to 300 metres, budgeted, the sky's
-  /// highlights a quarter brighter as their light; the water marches 16 steps; a missed pixel is traced every other
-  /// frame, and the water, once traced, traces fully.
+  /// Returns the engine's reflections: surfaces reflect the cube only, and refractive water reflects the screen.
+  ///
+  /// The surfaces' trace has settings for when it is drawn.
   fn default() -> Self {
     Self {
       mode: RenderReflectionMode::CubeMap,
@@ -111,19 +105,20 @@ impl Default for RenderReflectionSettings {
 }
 
 impl RenderReflectionSettings {
-  /// The surfaces' walk, by default, and the most and least it may be.
+  /// Default of `steps`, and its allowed range below.
   pub const STEPS: u32 = 96;
   pub const STEPS_RANGE: (u32, u32) = (16, 128);
-  /// The water's march, by default, and the most and least it may be.
+  /// Default of `water_steps`, and its allowed range below.
   pub const WATER_STEPS: u32 = 16;
   pub const WATER_STEPS_RANGE: (u32, u32) = (8, 32);
-  /// Frames between a missed pixel's traced rays, by default, and the most it may be.
+  /// Default of `trace_interval`, and its maximum below.
   pub const TRACE_INTERVAL: u32 = 2;
   pub const TRACE_INTERVAL_MOST: u32 = 8;
-  /// The roughness past which a surface is not traced, by default.
+  /// Default of `trace_roughness`.
   pub const TRACE_ROUGHNESS: f32 = 0.6;
 
-  /// Whether the surfaces' reflections are traced at all: in screen space, and their intensity and distance above none.
+  /// Returns whether the surfaces' reflections are traced: the mode is on, and the intensity and distance are above
+  /// zero.
   pub fn is_drawn(&self) -> bool {
     self.mode == RenderReflectionMode::ScreenSpace && self.intensity > 0.0 && self.distance > 0.0
   }

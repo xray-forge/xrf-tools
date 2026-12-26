@@ -2,12 +2,13 @@ use std::hash::{Hash, Hasher};
 
 use crate::graph::resource::GraphTexture;
 
-/// The one mip of one layer of a texture a render pass draws into: two targets are equal where they are the same texels,
-/// whether or not each names them.
+/// Mip and layer of a texture that a render pass draws into.
+///
+/// Two targets are equal when they are the same texels, whether or not each names them.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct GraphTarget {
   pub texture: GraphTexture,
-  /// The mip and the layer named; none names the first, which only a texture of one allows.
+  /// Named mip and layer; `None` means the first and is allowed only when the texture has one.
   pub mip_level: Option<u32>,
   pub array_layer: Option<u32>,
 }

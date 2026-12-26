@@ -1,7 +1,6 @@
 use std::ops::Range;
 
-/// Writes waiting for the next upload, by byte offset; coalesced into contiguous runs, so a scene's many small changes
-/// go up as few writes.
+/// Queued writes by byte offset, coalesced into contiguous runs for the upload.
 #[derive(Default)]
 pub struct SpanWrites {
   entries: Vec<(u64, Range<usize>)>,
@@ -21,7 +20,7 @@ impl SpanWrites {
     self.entries.push((offset, start..self.data.len()));
   }
 
-  /// The writes as runs of contiguous bytes, in offset order, emptying them; a later write to the same bytes wins.
+  /// Takes the writes as runs of contiguous bytes in offset order; a later write to the same bytes wins.
   pub fn take_runs(&mut self) -> Vec<(u64, Vec<u8>)> {
     let entries: Vec<(u64, Range<usize>)> = std::mem::take(&mut self.entries);
     let data: Vec<u8> = std::mem::take(&mut self.data);
@@ -46,7 +45,7 @@ impl SpanWrites {
       .map(|(start, end)| (*start, vec![0; (end - start) as usize]))
       .collect();
 
-    // In push order, so a later write wins wherever two overlap, whichever starts first.
+    // Applied in push order, so the later of two overlapping writes wins whichever starts first.
     for (offset, range) in entries {
       let (start, run) = &mut runs[extents.partition_point(|(start, _)| *start <= offset) - 1];
       let at: usize = (offset - *start) as usize;

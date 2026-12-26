@@ -2,16 +2,15 @@ use serde::{Deserialize, Serialize};
 
 use crate::description::game_launch_option_description::GameLaunchOptionDescription;
 
-/// One verb of the game's command line (`start`, `verify`), the word after the program's name, as its parser knows it
-/// and its help shows it.
+/// Verb of the game's command line (`start`, `verify`), the word after the program's name.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GameLaunchVerbDescription {
-  /// The verb as written (`export-shaders`).
+  /// Verb as written (`export-shaders`).
   pub name: String,
-  /// What it runs, as its help says it.
+  /// Purpose of the verb, as its help states it.
   pub about: String,
-  /// Its positional arguments in the order written, each in an option's shape, named by its own name (`spawn`).
+  /// Positional arguments in written order, each under its own name (`spawn`).
   pub arguments: Vec<GameLaunchOptionDescription>,
-  /// Its options, `--help` among them.
+  /// Options of the verb, `--help` included.
   pub options: Vec<GameLaunchOptionDescription>,
 }

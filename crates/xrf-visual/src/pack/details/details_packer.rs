@@ -14,8 +14,10 @@ use crate::pack::details::details_package::DetailsPackage;
 use crate::pack::details::details_slot_box::DetailsSlotBox;
 use crate::pack::visual_conversion::{convert_vector, reverse_triangle_winding};
 
-/// Packs a level's grass: its detail models, and each planted slot with the collision triangles its planting is cast
-/// down onto, binned once by the box query `CDetailManager::cache_Decompress` makes for it.
+/// Packs a level's grass: its detail models and planted slots.
+///
+/// Each slot lists the collision triangles its planting is cast down onto, chosen by the box query of
+/// `CDetailManager::cache_Decompress`.
 pub struct DetailsPacker<'a> {
   details: &'a LevelDetailsFile,
   collision: &'a LevelCformGeometry,
@@ -23,22 +25,20 @@ pub struct DetailsPacker<'a> {
 }
 
 impl<'a> DetailsPacker<'a> {
-  /// `u32` words a packed slot record takes: its stored words, then its bin's first entry and length.
+  /// `u32` words per packed slot: its stored words, then the first entry and length of its bin.
   const SLOT_WORDS: usize = LevelDetailsSlot::WORDS + 2;
 
-  /// Metres a triangle's footprint is widened by on each side before it is walked over the grid, covering the room the
-  /// slot boxes grow by.
+  /// Margin added to each side of a triangle's footprint, in metres, to cover the growth of the slot boxes.
   const FOOTPRINT_MARGIN: f32 = 0.01;
 
-  /// Triangles one job tests: enough that a level's half million make a few hundred jobs.
+  /// Triangles per job, which splits a level's half a million into a few hundred jobs.
   const BIN_BLOCK: usize = 4096;
 
-  /// The number of a triangle not packed yet.
+  /// Marker of a triangle that is not packed yet.
   const UNPACKED: u32 = u32::MAX;
 
-  /// # Arguments
-  ///
-  /// * `is_passable` - Whether a game material, by its id, lets a planting fall through it (`flPassable`).
+  /// Creates a packer; `is_passable` returns whether plantings fall through a game material, given its id
+  /// (`flPassable`).
   pub fn new(
     details: &'a LevelDetailsFile,
     collision: &'a LevelCformGeometry,
@@ -51,7 +51,7 @@ impl<'a> DetailsPacker<'a> {
     }
   }
 
-  /// The grass as the renderer plants it: every model, and each planted slot with the ground its planting falls on.
+  /// Packs every model, and each planted slot with the triangles under it.
   pub fn pack(&self) -> DetailsPackage {
     let header: &LevelDetailsHeader = &self.details.header;
     let DetailsBins { starts, mut faces } = self.bin();
@@ -61,7 +61,7 @@ impl<'a> DetailsPacker<'a> {
     let mut records: Vec<u32> = Vec::new();
     let mut grid: Vec<u32> = vec![0; starts.len() - 1];
 
-    // Each bin's faces become the packed triangles they are, numbered as they are first met.
+    // Replaces each face of a bin by its packed triangle, numbered in order of first use.
     for face in &mut faces {
       let number: &mut u32 = &mut numbers[*face as usize];
 
@@ -80,7 +80,7 @@ impl<'a> DetailsPacker<'a> {
         continue;
       }
 
-      // A cell holding a bin is a cell `bin` found a stored slot for; skipping one would misalign every later record.
+      // A cell with a bin always has a stored slot; skipping one would misalign every later record.
       let stored: Option<&[u32; LevelDetailsSlot::WORDS]> = self.details.get_stored_slot(cell);
 
       debug_assert!(stored.is_some(), "a binned cell {cell} holds a slot");
@@ -130,9 +130,9 @@ impl<'a> DetailsPacker<'a> {
     }
   }
 
-  /// Each cell's triangles, found by walking every solid triangle over the cells its footprint covers rather than
-  /// every cell over every triangle. Blocks of triangles are tested on the job pool; their hits fill the bins in
-  /// triangle order, so a cell lists its triangles as one walk would.
+  /// Finds the triangles of each cell by walking every solid triangle over the cells of its footprint.
+  ///
+  /// Blocks of triangles are tested on the job pool. Each cell still lists its triangles in triangle order.
   fn bin(&self) -> DetailsBins {
     let boxes: Vec<Option<DetailsSlotBox>> = self.list_planted_boxes();
     let hits: Vec<Vec<DetailsSlotHit>> = self
@@ -146,7 +146,7 @@ impl<'a> DetailsPacker<'a> {
     DetailsBins::of(boxes.len(), &hits)
   }
 
-  /// Each planted cell each of `faces`, the first numbered `first`, overlaps, in order.
+  /// Returns the planted cells that each of `faces` overlaps, in order; `first` is the index of the first face.
   fn list_hits(&self, boxes: &[Option<DetailsSlotBox>], first: usize, faces: &[LevelCformFace]) -> Vec<DetailsSlotHit> {
     let header: &LevelDetailsHeader = &self.details.header;
     let size_x: i64 = i64::from(header.size_x);
@@ -185,7 +185,7 @@ impl<'a> DetailsPacker<'a> {
     hits
   }
 
-  /// Each cell's slot box, decoded once however many triangles cross it, or `None` for a cell planting nothing.
+  /// Returns the slot box of each cell, or `None` for a cell that plants nothing.
   fn list_planted_boxes(&self) -> Vec<Option<DetailsSlotBox>> {
     let header: &LevelDetailsHeader = &self.details.header;
     let size_x: usize = header.size_x as usize;
@@ -196,7 +196,7 @@ impl<'a> DetailsPacker<'a> {
       .enumerate()
       .map(|(cell, slot)| {
         slot.is_planted().then(|| {
-          // `CDetailManager::QueryDB` read backwards: a cell's world slot.
+          // Inverse of `CDetailManager::QueryDB`: the world slot of a cell.
           let column: i64 = i64::try_from(cell % size_x).expect("a column lies within the grid");
           let row: i64 = i64::try_from(cell / size_x).expect("a row lies within the grid");
           let x: i32 = (column - i64::from(header.offset_x)) as i32;
@@ -208,19 +208,21 @@ impl<'a> DetailsPacker<'a> {
       .collect()
   }
 
-  /// The grid cells along one axis a span of finite values touches, with the room the slot boxes grow by, cut to the
-  /// grid: empty for a span wholly outside it.
+  /// Returns the grid cells along one axis that a triangle touches with its margin, clamped to the grid; empty outside
+  /// it.
+  ///
+  /// The values must be finite.
   fn get_cell_span(values: [f32; 3], offset: i32, size: u32) -> RangeInclusive<i64> {
     let minimum: f32 = values[0].min(values[1]).min(values[2]);
     let maximum: f32 = values[0].max(values[1]).max(values[2]);
-    // Saturating casts, so a span reaching past `i64` still cuts to the grid.
+    // Saturating casts, so a span beyond `i64` is still clamped to the grid.
     let to_cell = |value: f32| ((value / DETAIL_SLOT_METERS).floor() as i64).saturating_add(i64::from(offset));
 
     to_cell(minimum - Self::FOOTPRINT_MARGIN).max(0)
       ..=to_cell(maximum + Self::FOOTPRINT_MARGIN).min(i64::from(size) - 1)
   }
 
-  /// A face's corners in the engine's space and winding, which the slot boxes are measured in.
+  /// Returns a face's corners in engine space and winding, as the slot boxes need them.
   fn to_engine_triangle(&self, face: &LevelCformFace) -> [[f32; 3]; 3] {
     self
       .collision
@@ -228,7 +230,7 @@ impl<'a> DetailsPacker<'a> {
       .map(|corner| [corner.x, corner.y, corner.z])
   }
 
-  /// A face's corners in renderer space, wound for it, which is what the planting casts its rays onto.
+  /// Returns a face's corners in renderer space and winding, as the planting rays need them.
   fn to_renderer_triangle(&self, face: u32) -> [[f32; 3]; 3] {
     let mut corners: [[f32; 3]; 3] = self
       .collision
@@ -278,21 +280,21 @@ impl<'a> DetailsPacker<'a> {
   }
 }
 
-/// A planted cell a collision triangle overlaps, found by a job and binned in triangle order.
+/// Overlap of a planted cell and a collision triangle.
 struct DetailsSlotHit {
   cell: usize,
   face: u32,
 }
 
-/// The collision triangles overlapping each cell, every cell's end to end in one run.
+/// Collision triangles of every cell, stored in one run.
 struct DetailsBins {
-  /// Where each cell's triangles start in `faces`, then where the last cell's end.
+  /// Start of each cell's triangles in `faces`, followed by the end of the last cell's.
   starts: Vec<u32>,
   faces: Vec<u32>,
 }
 
 impl DetailsBins {
-  /// The hits of every block sorted by cell, those of one cell kept in the order they were found.
+  /// Groups the hits of every block by cell, keeping their order within a cell.
   fn of(cells: usize, blocks: &[Vec<DetailsSlotHit>]) -> Self {
     let mut starts: Vec<u32> = vec![0; cells + 1];
 

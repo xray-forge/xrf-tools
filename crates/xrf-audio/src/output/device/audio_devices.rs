@@ -4,11 +4,11 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::output::device::audio_device_description::AudioDeviceDescription;
 
-/// The system's output devices.
+/// Output devices of the system.
 pub struct AudioDevices;
 
 impl AudioDevices {
-  /// Every output device the system offers now, the default one marked.
+  /// Returns the output devices the system offers now, with the default one marked.
   ///
   /// # Errors
   ///
@@ -35,7 +35,7 @@ impl AudioDevices {
     )
   }
 
-  /// The device with `id`, if the system offers it now.
+  /// Returns the device with `id`, or `None` when the system does not offer it now.
   pub(crate) fn find(host: &Host, id: &str) -> Option<Device> {
     host
       .output_devices()

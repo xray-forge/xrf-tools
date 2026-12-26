@@ -1,17 +1,18 @@
-/// How an audio engine is sized.
+/// Sizes of an audio engine.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct AudioEngineSettings {
-  /// Voices that can play at once: the mixer's pool, preallocated.
+  /// Voices that can play at once, preallocated as the mixer's pool.
   pub voices_count: usize,
   /// Voices the World and Ambience buses may hold together, at most the pool. The rest is kept for Music and Previews,
-  /// so a full scene, or two fading into each other, never refuses a track or a preview.
+  /// so a full scene never refuses a track or a preview.
   pub world_voices_count: usize,
   /// Commands the control side can send before the audio thread takes them.
   pub commands_count: usize,
 }
 
 impl Default for AudioEngineSettings {
-  /// Extended's 1024 targets, its console's maximum, for the world and ambience, plus 32 kept for previews and music.
+  /// Returns 1024 voices for the world and ambience, the console maximum of Extended's targets, and 32 kept for music
+  /// and previews.
   fn default() -> Self {
     Self {
       voices_count: 1056,

@@ -1,4 +1,4 @@
-//! Thunder: the collections a keyframe strikes with, their bolts, and where every bolt is struck from.
+//! Thunder: the collections a keyframe strikes with, their bolts, and the settings for where bolts strike.
 
 pub(crate) mod thunderbolt;
 pub(crate) mod thunderbolt_collection;

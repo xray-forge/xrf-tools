@@ -1,4 +1,4 @@
-//! Resolution of a visual's own references, against small trees built in the test.
+//! Tests of resolving a visual's references against small trees.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -33,7 +33,6 @@ fn submesh(index: u32, texture: Option<&str>) -> VisualSubmesh {
   }
 }
 
-/// An extent no assertion here reads, since resolution never looks at geometry.
 fn bounds() -> VisualBounds {
   VisualBounds {
     bounding_box: Aabb::of_point(&Vector3d::ZERO),
@@ -61,7 +60,6 @@ fn description(submeshes: Vec<VisualSubmesh>, motion_refs: Vec<String>) -> Visua
   }
 }
 
-/// One mounted tree and a search naming it, which is the smallest useful search order.
 fn search_over(vfs: impl Into<Arc<XrayVfs>>, id: XrayMountId) -> XraySearch {
   XraySearch::new(vfs).with_search_path("tree", XrayLookupScope::only([id]))
 }
@@ -189,7 +187,7 @@ fn one_rejected_reference_does_not_cost_the_model_its_other_assets() {
     .mount_directory("", tree("rejected", &["textures/wpn/wpn_ak74.dds"]))
     .expect("tree mounts");
 
-  // Engine text is untrusted, and a traversal is what a logical path refuses.
+  // A logical path refuses to climb out of its root.
   let dependencies: VisualDependencies = VisualDependencies::resolve(
     &description(
       vec![submesh(0, Some("..\\..\\outside")), submesh(1, Some("wpn\\wpn_ak74"))],

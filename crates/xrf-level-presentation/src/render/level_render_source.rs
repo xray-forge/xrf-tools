@@ -51,26 +51,30 @@ struct DrawnSurfaces {
   textures: Arc<Vec<LevelTextureReference>>,
 }
 
-/// Open level for the world and native renderer: sectors packed on loader request, textures read from the open's roots.
-/// `LevelRenderParts` maps its session parts to the scene.
+/// Open level drawn by the native renderer and played by the world, reading through the roots it was opened with.
+///
+/// [`LevelRenderParts`] maps its session parts to the scene.
 pub struct LevelRenderSource {
   level: Arc<SessionSnapshot<SelectedLevel>>,
   host: Arc<XrayVfsHost>,
   /// Shader table surfaces of the drawn snapshot.
   surfaces: Arc<Vec<XraySurfaceDescriptor>>,
-  /// Texture resolutions: surface textures at open, light projectors once read, others on request. Shared by the
-  /// session's later sources.
+  /// Texture resolutions, shared by the session's later sources.
+  ///
+  /// Surface textures are resolved at open, those of lights, details, models and particles once read, others on
+  /// request.
   textures: Arc<TextureResolver>,
   /// Textures the game loads one step coarser, from the sections read at open.
   reduced: XrayReducedTextures,
   audio: LevelAudio,
-  /// The snapshot's parts built as its loads' inputs.
+  /// Launched builds of the snapshot's parts.
   inputs: LevelInputs,
 }
 
 impl LevelRenderSource {
-  /// Vertex attributes a level surface is drawn with, including the tangent frame, whose fourth bytes hold the base
-  /// coordinate's low bytes, and water's vertex colour.
+  /// Vertex attributes of a level surface, including water's vertex colour and the tangent frame.
+  ///
+  /// The fourth bytes of the tangent and binormal hold the base coordinate's low bytes.
   const DRAWN_ATTRIBUTES: SectorAttributes = SectorAttributes {
     binormals: true,
     colors: true,
@@ -100,8 +104,9 @@ impl LevelRenderSource {
     }
   }
 
-  /// Returns the level's surfaces and textures from its parts, resolving any a commit dropped; empty when the roots
-  /// cannot be searched, which draws surfaces flat.
+  /// Returns the level's surfaces and textures from its parts, resolving any that were dropped.
+  ///
+  /// They are empty when the roots cannot be searched, which draws every surface flat.
   fn find_surfaces(level: &SessionSnapshot<SelectedLevel>, host: &XrayVfsHost) -> DrawnSurfaces {
     if let (Some(surfaces), Some(textures)) = (LevelSurfacesPart::find(level), LevelTexturesPart::find(level)) {
       return DrawnSurfaces { surfaces, textures };
@@ -123,7 +128,7 @@ impl LevelRenderSource {
     }
   }
 
-  /// Returns the reduced textures from already-held sections, so texture loads never wait on configs.
+  /// Returns the reduced textures when the sections are already held, so texture loads never wait for configs.
   fn find_reduced(level: &SessionSnapshot<SelectedLevel>) -> Option<XrayReducedTextures> {
     LevelSectionsPart::find(level)
       .as_ref()
@@ -131,8 +136,9 @@ impl LevelRenderSource {
       .map(|section| XrayReducedTextures::new(section.iter().map(|(key, _)| key)))
   }
 
-  /// Returns a source drawing `next`, a later snapshot sharing value and surfaces, keeping resolved and reduced
-  /// textures until `next` has its own sections.
+  /// Returns a source drawing `next`, a later snapshot of the same level, that shares the resolved textures.
+  ///
+  /// Surfaces and reduced textures carry over until `next` holds its own.
   pub fn follow(&self, next: Arc<SessionSnapshot<SelectedLevel>>) -> Self {
     Self {
       reduced: Self::find_reduced(&next).unwrap_or_else(|| self.reduced.clone()),
@@ -150,20 +156,20 @@ impl LevelRenderSource {
     &self.level
   }
 
-  /// Returns whether it shares `other`'s texture resolver, as a following source does.
+  /// Returns whether both sources share one texture resolver.
   #[cfg(any(test, feature = "fixtures"))]
   pub fn shares_textures_with(&self, other: &Self) -> bool {
     Arc::ptr_eq(&self.textures, &other.textures)
   }
 
-  /// Returns a search over the open's roots for renderer reads.
+  /// Returns a search over the level's roots.
   fn search(&self) -> XrfResult<XraySearch> {
     self.host.search(&self.level.roots)
   }
 
-  /// The parts each read names as dependencies, those its loads read: a load waits for the pooled ones, each built
-  /// ahead of it as its input (`launch_inputs`), a reload runs again the reads naming a stale part
-  /// (`LevelRenderParts::select_reload`), and a test panics where a read reads a part it does not name.
+  /// Lists the session parts `read` depends on; reading any other part panics in a test.
+  ///
+  /// The pooled ones are built ahead of its loads, and a stale one reruns the read (`LevelRenderParts::select_reload`).
   pub(crate) fn list_dependencies(read: WorldLevelRead) -> &'static [SessionPartId] {
     match read {
       WorldLevelRead::Sectors => &const { [SessionPartId::of::<LevelGeometryPart>()] },
@@ -192,7 +198,7 @@ impl LevelRenderSource {
           ]
         }
       }
-      // The level objects and the sound emitters placed among them.
+      // Sound emitters are placed among the level objects.
       WorldLevelRead::Helpers | WorldLevelRead::Sounds => {
         &const {
           [
@@ -222,7 +228,7 @@ impl LevelRenderSource {
     }
   }
 
-  /// Runs `read` through `search` as `kind` declares (`list_dependencies`).
+  /// Runs `read` through `search`, limited to the parts `kind` depends on (`list_dependencies`).
   fn read_declared<T>(&self, kind: WorldLevelRead, search: &XraySearch, read: impl FnOnce(&XraySearch) -> T) -> T {
     self
       .level
@@ -230,13 +236,14 @@ impl LevelRenderSource {
       .read_declared(kind.get_name(), Self::list_dependencies(kind), search, read)
   }
 
-  /// Runs `read` through a search over the open's roots as `kind` declares (`list_dependencies`).
+  /// Runs `read` through a new search, limited to the parts `kind` depends on (`list_dependencies`).
   fn read_as<T>(&self, kind: WorldLevelRead, read: impl FnOnce(&XraySearch) -> XrfResult<T>) -> XrfResult<T> {
     self.read_declared(kind, &self.search()?, read)
   }
 
-  /// Launches the build of each part a read of `parts` waits for, after the builds its own reads wait for; where the
-  /// roots cannot be searched a build builds nothing, leaving the failure to the loads that read the part.
+  /// Launches the builds a read of `parts` waits for, each after the builds of its own dependencies.
+  ///
+  /// Nothing is built when the roots cannot be searched; the loads that read the part report the failure.
   fn launch_parts(&self, workers: &LoadWorkers, parts: &[SessionPartId]) -> Vec<LoadNode<()>> {
     LevelInputBuild::list_for(parts)
       .into_iter()
@@ -300,13 +307,12 @@ impl RenderLevelSource for LevelRenderSource {
 }
 
 impl WorldLevelSource for LevelRenderSource {
-  /// Returns the session scene key: all sources of one opening share a scene, and reopening restreams it.
+  /// Returns the session's scene key; reopening the level gives a new one and restreams the scene.
   fn get_scene_key(&self) -> Option<String> {
     Some(LevelRenderParts::format_scene_key(self.level.session_id))
   }
 
-  /// The parts several loads, or the jobs of one, read: the geometry every sector packs from, the spawn and what it
-  /// names, its visuals, the environment, the collision form and the hemi estimator built on it.
+  /// Launches the builds of the pooled parts `read` depends on, as inputs of its loads.
   fn launch_inputs(&self, workers: &LoadWorkers, read: WorldLevelRead) -> Vec<LoadNode<()>> {
     self.launch_parts(workers, Self::list_dependencies(read))
   }
@@ -342,7 +348,7 @@ impl WorldLevelSource for LevelRenderSource {
     ))
   }
 
-  /// Releases the level's geometry, which only sectors are packed from.
+  /// Releases the level's geometry, which only sector packing reads.
   fn finish_packing(&self) {
     LevelGeometryPart::release(&self.level);
   }
@@ -370,7 +376,7 @@ impl WorldLevelSource for LevelRenderSource {
     self.read_as(WorldLevelRead::Weather, |search| {
       let environment: Arc<LevelEnvironment> = LevelEnvironmentPart::get(level, search)?;
 
-      // The sound files are read beside the weather's own record, which keeps the level's weather files alone.
+      // Sound files are recorded in their own part, so the weather part records only weather files.
       Ok(LevelSoundFilesPart::with_files(level, search, |files| {
         LevelWeatherPart::record(level, search, |search| {
           LevelWorldWeather::read(level, &environment, search, files)
@@ -429,7 +435,7 @@ impl WorldLevelSource for LevelRenderSource {
   /// Reads the level object helpers, sound emitter spheres included.
   fn read_helpers(&self) -> XrfResult<RenderLevelHelpers> {
     self.read_as(WorldLevelRead::Helpers, |search| {
-      // The objects the page lists, in its order: each helper is named by its object's place among them.
+      // Each helper takes its object's index in this listing as its id.
       let objects: LevelObjectsDescription = LevelObjectsDescription::read(&self.level, search)?;
       let emitters: LevelSoundEmitters = LevelSoundFilesPart::with_files(&self.level, search, |files| {
         LevelSoundEmitters::read(&self.level, search, Some(&objects), files)
@@ -478,7 +484,7 @@ impl WorldLevelSource for LevelRenderSource {
     })
   }
 
-  /// Returns the level's hemi estimator; failures are reported where it is built.
+  /// Returns the level's hemi estimator; the part that builds it logs a failure.
   fn read_hemi(&self) -> Option<Arc<HemiEstimator>> {
     let search: XraySearch = self
       .search()
@@ -515,7 +521,7 @@ impl WorldLevelSource for LevelRenderSource {
     }
   }
 
-  /// Opens a sound scene on the audio control thread, reading sounds from the open's roots and shaped by the collision
+  /// Opens a sound scene on the audio control thread, with sounds from the level's roots and walls from its collision
   /// form.
   fn open_sound(&self, workers: &LoadWorkers) -> Option<Box<dyn WorldSoundSink>> {
     let assets: Arc<dyn AudioAssetSource> = Arc::new(LevelSoundAssets::new(
@@ -567,12 +573,12 @@ impl WorldLevelSource for LevelRenderSource {
 }
 
 impl LevelRenderSource {
-  /// Reads a batch of spawned visuals standing as `pose` says.
+  /// Reads a batch of spawned visuals, baked or skinned as `pose` says.
   fn read_models(&self, names: &[String], pose: SpawnModelPose<'_>) -> XrfResult<RenderSpawnModels> {
     let level: &SessionSnapshot<SelectedLevel> = &self.level;
     let search: XraySearch = self.search()?;
     let mut failures: Vec<RenderLoadFailure> = Vec::new();
-    // A visual that cannot be read is reported by the reader, and left out.
+    // A visual that cannot be read is left out and returned among the failures.
     let read: Vec<NamedSpawnVisual<'_>> = self.read_declared(WorldLevelRead::Models, &search, |search| {
       LevelSpawnVisualsPart::with_reader(level, search, |visuals| {
         names
@@ -617,7 +623,7 @@ impl LevelRenderSource {
 
           RenderSpawnModel {
             name: (*name).to_owned(),
-            // Its skin kept where the renderer poses it, and baked into its rest pose where it does not.
+            // The renderer poses a skinned package; one without a skeleton is baked into its rest pose.
             package: if skeleton.is_some() {
               VisualPackage {
                 description: visual.package.description.clone(),

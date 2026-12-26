@@ -5,15 +5,16 @@ use xrf_audio_scene::AudioSceneFrame;
 use crate::host::sound::sink::world_sound_frame::WorldSoundFrame;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 
-/// How often a scene's sound is sent at most: the audio follows its own clock between frames, so a faster frame rate
-/// gains nothing.
+/// Shortest time between two sound frames; the audio follows its own clock between them, so a higher rate gains
+/// nothing.
 const INTERVAL: Duration = Duration::from_nanos(1_000_000_000 / 60);
 
-/// Where a scene's sound frames leave the world for its sink, at most every [`INTERVAL`] of the audio's clock, which
-/// runs on while the level's is held, reusing the frames the sink hands back.
+/// Sender of a scene's sound frames to its sink, at most one per [`INTERVAL`] of the audio's clock.
+///
+/// That clock runs on while the level's is held. Frames the sink returns are reused.
 pub(crate) struct SoundOutlet {
   sink: Box<dyn WorldSoundSink>,
-  /// Frames to fill before the sink has handed any back.
+  /// Frames returned by the sink, ready for reuse.
   #[expect(
     clippy::vec_box,
     reason = "boxed as the audio's rings carry them, so a frame moves between threads by its pointer"
@@ -31,17 +32,17 @@ impl SoundOutlet {
     }
   }
 
-  /// Whether a frame is due at `now`, the audio's clock.
+  /// Returns whether a frame is due at `now` on the audio's clock.
   pub(crate) fn is_due(&self, now: Duration) -> bool {
     self.sent_at.is_none_or(|at| now < at || now - at >= INTERVAL)
   }
 
-  /// Sends the next frame whenever it comes, as on the scene's first.
+  /// Makes the next frame due at once, as on the scene's first.
   pub(crate) fn restart(&mut self) {
     self.sent_at = None;
   }
 
-  /// Sends a frame `fill` fills at `now`, out of those handed back where there are any, emptied of what they held.
+  /// Sends a frame at `now` filled by `fill`, reusing a returned frame, emptied, when there is one.
   pub(crate) fn send(&mut self, now: Duration, fill: impl FnOnce(&mut WorldSoundFrame)) {
     while let Some(spent) = self.sink.take_spent() {
       self.spare.push(spent);

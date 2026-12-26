@@ -1,5 +1,5 @@
-//! What one triangle costs, the unit every tracer query and every face check repeats: a ray crossing tested from the
-//! front or from either side, a normal, and the area a build refuses a face by.
+//! Benchmarks of one triangle's tests: a ray crossing from the front or from either side, a normal, and the area a
+//! build refuses a face by.
 
 use std::hint::black_box;
 

@@ -1,4 +1,4 @@
-//! Rays as the engine's collision queries take them, and the line test a straight walk across the ground makes.
+//! Rays as the engine's collision queries take them, and the line test of a straight walk across the ground.
 
 pub(crate) mod box2_pick;
 pub(crate) mod facing;

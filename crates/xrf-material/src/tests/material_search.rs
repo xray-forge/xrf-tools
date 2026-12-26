@@ -1,4 +1,4 @@
-//! The tree, search and names every test in this module shares.
+//! Tree, search and names shared by the tests.
 
 use std::sync::Arc;
 
@@ -13,7 +13,6 @@ pub(crate) const BASE: &str = "act\\act_stalker";
 pub(crate) const BUMP: &str = "act\\act_stalker_bump";
 pub(crate) const COMPANION: &str = "act\\act_stalker_bump#";
 
-/// One mounted tree and a search naming it.
 pub(crate) fn search_over(vfs: impl Into<Arc<XrayVfs>>, id: XrayMountId) -> XraySearch {
   XraySearch::new(vfs).with_search_path("tree", XrayLookupScope::only([id]))
 }
@@ -29,7 +28,6 @@ pub(crate) fn used_bump() -> ThmFixture {
   ThmFixture::image().with_bump(ThmBumpMode::Use, BUMP)
 }
 
-/// The references the renderer will try to bind, bump then companion, when the declaration is one it reads.
 pub(crate) fn bump_pair(descriptor: &XrayMaterialDescriptor) -> Option<[&str; 2]> {
   descriptor
     .bump

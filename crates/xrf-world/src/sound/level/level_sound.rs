@@ -37,41 +37,40 @@ use crate::sound::schedule::zone_states::ZoneStates;
 use crate::sound::weather::ambient_channels::AmbientChannels;
 use crate::sound::weather::rain_sound::RainSound;
 
-/// A level's sound: its own static sounds, music and zones, and the weather's channels, rain,
-/// thunder and ambient-effect sounds, sent to the host's audio at most sixty times a second.
+/// Sound of a level: its static sounds, music and zones, and the channels, rain, thunder and ambient effects of its
+/// weather.
 ///
-/// Its schedules start at the first frame it plays. A sequence's first frame starts every schedule afresh, so sequences
-/// from one time play alike; the live view then plays on from where the sequence leaves them, the level's clock alone
-/// going back ([`SoundTime`]).
+/// Frames go to the host's audio at most sixty times a second. Schedules start at the first frame played. A sequence's
+/// first frame restarts every schedule, so sequences from one time sound alike, and the live view plays on from where
+/// the sequence ends ([`SoundTime`]).
 ///
-/// While its host holds it, as a paused game does, the level's clock stands still: schedules wait, and what plays falls
-/// silent at the point it reached, going on from there once let go (`pause_emitters`). The audio hears the frames'
-/// clock ([`SoundClock`]), on which every emitter's times are sent.
+/// While the host holds the sound, as a paused game does, schedules wait and playing sounds fall silent in place, then
+/// continue (`pause_emitters`). Emitter times are sent on the frames' clock ([`SoundClock`]), which never stops.
 pub(crate) struct LevelSound {
   pending: LoaderOnce<WorldLevelSounds>,
-  /// The level's own sounds as read, which a schedule starting afresh plays from again.
+  /// Level's own sounds as read, kept to restart the schedules.
   read: Option<WorldLevelSounds>,
-  /// The level's own sounds once read.
+  /// Schedules of the level's own sounds, once read.
   level: Option<LevelSounds>,
-  /// Whether the last frame was a sequence's.
+  /// Whether the last frame belonged to a sequence.
   is_capturing_sequence: bool,
   channels: AmbientChannels,
   rain: RainSound,
-  /// Each ambient effect's sound last played, which the same effect started again plays over.
+  /// Emitter last started for each ambient effect, which the same effect replaces when it starts again.
   effects: HashMap<String, u64>,
   emitters: SoundEmitters,
   outlet: LevelSoundOutlet,
-  /// The time it plays in, and the listener, as of the last frame.
+  /// Sound's time and the listener, as of the last frame.
   time: SoundTime,
   listener: AudioListener,
-  /// The viewport the listener last followed, and its camera's jumps then; none before the first frame.
+  /// Viewport the listener last followed, and the jumps of its camera then; `None` before the first frame.
   heard: Option<RenderViewportId>,
   heard_jumps: CameraJumps,
   is_audible: bool,
   game_time: u32,
-  /// Host one-shot sounds queued since the last frame, played at the host's clock.
+  /// Host one-shot sounds queued since the last frame.
   one_shots: Receiver<QueuedOneShotSound>,
-  /// Sender host one-shot sounds are queued on, given to each one-shot sound player.
+  /// Sender given to each one-shot sound player.
   one_shot_queue: Sender<QueuedOneShotSound>,
 }
 
@@ -83,7 +82,7 @@ struct LevelSounds {
 }
 
 impl LevelSounds {
-  /// The schedules of the level's sounds as read, from their start.
+  /// Creates the schedules of the level's sounds, from their start.
   fn new(sounds: &WorldLevelSounds) -> Self {
     Self {
       engine: sounds.engine,
@@ -119,27 +118,30 @@ impl LevelSound {
     }
   }
 
-  /// Opens the place the level's sound plays from `source`, the level's current source, the first time a viewport
-  /// shows the level.
+  /// Opens the sink of the level's sound from `source`, the level's current source, when a viewport first shows the
+  /// level.
   pub(crate) fn open_outlet(&mut self, source: &Arc<dyn WorldLevelSource>) {
     self.outlet.open(source);
   }
 
-  /// Opens a host one-shot sound player whose sounds start the frame after playing, with sounds read from `source`.
+  /// Opens a host one-shot sound player that reads from `source`; its sounds start on the frame after they are played.
   pub(crate) fn open_one_shot_sounds(&self, source: &Arc<dyn WorldLevelSource>) -> WorldOneShotSounds {
     WorldOneShotSounds::new(Arc::clone(source), self.one_shot_queue.clone())
   }
 
-  /// Reads the level's own sounds again from `source`, a next source of the same level whose spawn or helpers changed.
-  /// What plays meanwhile plays on; once read, every schedule starts afresh, so emitters follow the new helpers.
+  /// Reads the level's own sounds again from `source`, a newer source of the same level whose spawn or helpers changed.
+  ///
+  /// Current sounds play on until then; every schedule then restarts, so emitters follow the new helpers.
   pub(crate) fn reload(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) {
-    // todo: Reopen the sink where the level's collision changed, so the acoustics' walls follow it; they stay as the
-    // level opened, since a new sink builds Steam Audio's scene afresh, seconds on a large level.
+    // todo: Reopen the sink when the level's collision changes, so the acoustics' walls follow it. They stay as first
+    // opened, since a new sink rebuilds Steam Audio's scene, which takes seconds on a large level.
     self.pending = Self::read_sounds(source, workers);
   }
 
-  /// Plays on to `clock` as `context` gives the frame, starting `effect`'s sound if any, and sends the scene's frame
-  /// when one is due on the audio's clock, which runs on while its host holds the level's.
+  /// Advances the sound to `clock` under `context`, starts `effect`'s sound if any, and sends the scene's frame when
+  /// due.
+  ///
+  /// A frame is due on the audio's clock, which runs on while the host holds the level's.
   pub(crate) fn advance(
     &mut self,
     clock: SoundClock,
@@ -165,7 +167,7 @@ impl LevelSound {
 
     self.is_capturing_sequence = context.sequence.is_some();
     self.follow_listener(context, delta);
-    // Held, nothing is heard, as the report tells.
+    // A held scene is not heard, and the report says so.
     self.is_audible = context.is_audible && !context.is_held;
     self.game_time = context.game_time;
 
@@ -214,9 +216,10 @@ impl LevelSound {
     );
   }
 
-  /// Falls silent where it stands while no viewport hears its scene, as a level kept resident with none showing it:
-  /// once a frame is due on the audio's clock, one goes unheard, and nothing more until a viewport hears it again. Its
-  /// schedules stand still meanwhile.
+  /// Silences the scene while no viewport shows it, by sending one unheard frame once due and then nothing until a
+  /// viewport hears it again.
+  ///
+  /// The schedules wait meanwhile.
   pub(crate) fn fall_silent(&mut self, clock: SoundClock, scene: RenderSceneId, weather: Option<&WorldLevelWeather>) {
     if !self.is_audible {
       return;
@@ -237,7 +240,8 @@ impl LevelSound {
     );
   }
 
-  /// The engine its sounds play by: the level's, else its weather's, else vanilla's while neither is read.
+  /// Returns the engine whose rules the sounds follow: the level's, else its weather's, else vanilla while neither is
+  /// read.
   fn get_engine(&self, weather: Option<&WorldLevelWeather>) -> XrayEngine {
     match (&self.level, weather) {
       (Some(level), _) => level.engine,
@@ -246,13 +250,12 @@ impl LevelSound {
     }
   }
 
-  /// Whether the host opened a place for the scene's sound to play, so a sequence of it has sound to take; none before
-  /// a viewport first shows the level.
+  /// Returns whether the host opened a sink for the scene's sound; false before a viewport first shows the level.
   pub(crate) fn has_outlet(&self) -> bool {
     self.outlet.is_open()
   }
 
-  /// What the scene plays as the world schedules it; the host's audio fills how each is heard.
+  /// Reports the sounds as the world schedules them; the host's audio adds how each is heard.
   pub(crate) fn report(&self, weather: Option<&WorldLevelWeather>) -> WorldSoundReport {
     let listener: Vec3 = Vec3::from(self.listener.position);
 
@@ -293,8 +296,8 @@ impl LevelSound {
     }
   }
 
-  /// Does what a viewer asks of the music at the last frame's time, answering whether it could; none can before the
-  /// level's sounds are read.
+  /// Applies a music command at the last frame's time and returns whether it could; it cannot before the sounds are
+  /// read.
   pub(crate) fn command_music(&mut self, command: &WorldMusicCommand) -> bool {
     self
       .level
@@ -302,7 +305,7 @@ impl LevelSound {
       .is_some_and(|level| level.music.command(&mut self.emitters, command, self.time.get_now()))
   }
 
-  /// The level objects whose sounds play at the last frame, by the ids their helpers carry, ascending, each once.
+  /// Lists the helper ids of the level objects whose sounds played in the last frame, ascending and unique.
   pub(crate) fn list_sounding(&self) -> Vec<u32> {
     let mut objects: Vec<u32> = self
       .emitters
@@ -315,7 +318,7 @@ impl LevelSound {
     objects
   }
 
-  /// The level's own sounds read on a worker from `source`, none where they cannot be.
+  /// Reads the level's own sounds from `source` on a worker; `None` when they cannot be read.
   fn read_sounds(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<WorldLevelSounds> {
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
@@ -332,7 +335,7 @@ impl LevelSound {
     )
   }
 
-  /// Takes the level's sounds once read; sounds read again on a reload start every schedule afresh at `now`.
+  /// Takes the level's sounds once read; sounds read again by a reload restart every schedule at `now`.
   fn take_read(&mut self, now: Duration) {
     if let Some(sounds) = self.pending.take() {
       log::info!(
@@ -354,8 +357,8 @@ impl LevelSound {
     }
   }
 
-  /// Starts every schedule afresh at `now`, as the first frame it plays does, letting go of whatever plays; a track
-  /// played by hand plays again from its start.
+  /// Restarts every schedule at `now` as on the first frame, and drops the playing sounds; a track chosen by hand plays
+  /// again from its start.
   fn restart(&mut self, now: Duration) {
     let chosen: Option<String> = self
       .level
@@ -380,10 +383,11 @@ impl LevelSound {
     }
   }
 
-  /// Moves the listener to the context's camera, with its velocity since the last frame: none on the first frame,
-  /// where the camera jumped since, or where another viewport is heard, which no Doppler shift follows. Its up is made
-  /// square to where it looks, so a pitched camera still hears left from right; looking along the context's up, it
-  /// keeps its last up.
+  /// Moves the listener to the context's camera, with its velocity since the last frame.
+  ///
+  /// The velocity is zero on the first frame, after a camera jump and after a change of viewport, so none causes a
+  /// Doppler shift. The up vector is made square to the view, so a pitched camera still tells left from right; when
+  /// looking straight along it, the last one is kept.
   fn follow_listener(&mut self, context: &SoundUpdateContext<'_>, delta: Duration) {
     let before: Vec3 = Vec3::from(self.listener.position);
     let seconds: f32 = delta.as_secs_f32();
@@ -412,8 +416,7 @@ impl LevelSound {
     };
   }
 
-  /// Plays each strike's sound, delayed by its distance, dated as long before `now` as its stamp
-  /// precedes the frame's.
+  /// Plays the sound of each strike, delayed by its distance and dated by how long before the frame it struck.
   fn thunder(&mut self, weather: &WorldLevelWeather, context: &SoundUpdateContext<'_>, now: Duration) {
     for strike in context.thunder {
       let Some(sound) = weather.thunder_sounds.get(&strike.bolt) else {
@@ -436,7 +439,7 @@ impl LevelSound {
     }
   }
 
-  /// Starts the host one-shot sounds queued since the last frame at `now`; missing files play nothing.
+  /// Starts at `now` the host one-shot sounds queued since the last frame; missing files play nothing.
   fn play_one_shots(&mut self, engine: XrayEngine, now: Duration) {
     for QueuedOneShotSound { one_shot, sound } in self.one_shots.try_iter() {
       self.emitters.play(
@@ -450,7 +453,7 @@ impl LevelSound {
     }
   }
 
-  /// `eff->sound.play_at_pos`: the effect's own sound, started over where it still plays.
+  /// Plays an ambient effect's own sound (`eff->sound.play_at_pos`), restarting it if it still plays.
   fn play_effect(&mut self, engine: XrayEngine, effect: EffectSound<'_>, now: Duration) {
     if let Some(previous) = self.effects.remove(effect.effect) {
       self.emitters.stop(previous);
@@ -468,8 +471,9 @@ impl LevelSound {
     }
   }
 
-  /// Sends the audio the scene's frame under `header` when one is due on the audio's clock, under the voice rules of
-  /// `engine`: silent while held, every emitter's times on the audio's clock. Answers whether it went.
+  /// Sends the scene's frame under `header` when one is due on the audio's clock, and returns whether it was sent.
+  ///
+  /// Voices follow the rules of `engine`, a held scene is silent, and emitter times are on the audio's clock.
   fn send(&mut self, header: SoundFrameHeader, engine: XrayEngine) -> bool {
     let time: SoundTime = self.time;
     let clock: Duration = time.get_audio();
@@ -505,8 +509,8 @@ impl LevelSound {
     true
   }
 
-  /// The sounds the scene would play whose files are missing: its static sounds, its music, its zones', the channels of
-  /// the ambient playing, and the rain.
+  /// Lists the scene's sounds with missing files: static sounds, music, zones, the current ambient's channels, and
+  /// rain.
   fn list_missing(&self, weather: Option<&WorldLevelWeather>) -> Vec<WorldSoundFinding> {
     let mut findings: Vec<WorldSoundFinding> = Vec::new();
     let mut check = |sound: &WorldSound, kind: WorldSoundKind| {
@@ -524,7 +528,7 @@ impl LevelSound {
         check(&record.sound, WorldSoundKind::Static);
       }
 
-      // Vanilla plays a track's two halves where its stereo file is missing, so then the halves may be missing.
+      // Vanilla plays a track's halves when its stereo file is missing, so the halves are checked instead.
       for track in level.music.iter_tracks() {
         match &track.halves {
           Some(halves) if level.engine != XrayEngine::Extended => {
@@ -562,7 +566,7 @@ impl LevelSound {
       }
     }
 
-    // A missing file is named once, however many sounds name it.
+    // List a missing file once, however many sounds use it.
     findings.sort_by(|a, b| a.sound.cmp(&b.sound));
     findings.dedup_by(|a, b| a.sound == b.sound);
     findings

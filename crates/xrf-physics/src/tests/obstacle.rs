@@ -13,10 +13,8 @@ use crate::tests::fixtures::walk;
 use crate::tests::form::Form;
 use crate::world::physics_world::PhysicsWorld;
 
-/// Walking speed along +Z, metres a second.
 const AHEAD: Vec3 = Vec3::new(0.0, 0.0, 3.0);
 
-/// A box standing on the floor, `size` across, its own origin at its foot.
 fn crate_of(size: Vec3) -> ObstacleShape {
   ObstacleShape::new(&[ObstaclePart::Box {
     center: Vec3::new(0.0, size.y / 2.0, 0.0),
@@ -26,7 +24,6 @@ fn crate_of(size: Vec3) -> ObstacleShape {
   .expect("a crate")
 }
 
-/// Where its origin stands, unturned.
 fn at(position: Vec3) -> ObstaclePlace {
   ObstaclePlace {
     position,
@@ -34,7 +31,6 @@ fn at(position: Vec3) -> ObstaclePlace {
   }
 }
 
-/// A floor and a character standing at its origin.
 fn floor_with_character() -> (PhysicsWorld, CharacterControllerId) {
   let mut world: PhysicsWorld = Form::default().add_floor().build();
   let character: CharacterControllerId = world

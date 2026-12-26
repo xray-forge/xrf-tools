@@ -2,7 +2,7 @@ use crate::pipeline::pipeline_constants::PipelineConstants;
 use crate::pipeline::shader_permutation::ShaderPermutation;
 use crate::pipeline::vertex_layout::VertexLayout;
 
-/// Everything a render pipeline is made from, and the key the pipeline cache keeps it by.
+/// Full description of a render pipeline, used as its key in the pipeline cache.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct RenderPipelineDescription {
   pub label: &'static str,
@@ -11,9 +11,9 @@ pub struct RenderPipelineDescription {
   /// `None` for a depth-only pipeline.
   pub fragment_entry: Option<&'static str>,
   pub constants: PipelineConstants,
-  /// Its bind group layouts by index, a gap where a slot binds nothing, compared by identity.
+  /// Bind group layouts by index, `None` for an unused slot, compared by identity.
   pub bind_group_layouts: Vec<Option<wgpu::BindGroupLayout>>,
-  /// Bytes of immediates its layout holds, none for most.
+  /// Bytes of immediates in the pipeline layout, zero for most.
   pub immediate_size: u32,
   pub vertex_layouts: Vec<VertexLayout>,
   pub primitive: wgpu::PrimitiveState,
@@ -23,7 +23,7 @@ pub struct RenderPipelineDescription {
 }
 
 impl RenderPipelineDescription {
-  /// A pipeline of one vertex entry point and no targets yet.
+  /// Creates a description with one vertex entry point and no targets.
   pub fn new(label: &'static str, module: &'static str, vertex_entry: &'static str) -> Self {
     Self {
       label,
@@ -51,13 +51,13 @@ impl RenderPipelineDescription {
     self
   }
 
-  /// Its bind group layouts by index, a gap where a slot binds nothing.
+  /// Sets the bind group layouts by index, `None` for an unused slot.
   pub fn with_bind_group_layouts(mut self, layouts: &[Option<&wgpu::BindGroupLayout>]) -> Self {
     self.bind_group_layouts = layouts.iter().map(|layout| layout.cloned()).collect();
     self
   }
 
-  /// Its layout holding `bytes` of immediates, which a draw sets with `set_immediates`.
+  /// Sets the bytes of immediates, which a draw writes with `set_immediates`.
   pub fn with_immediate_size(mut self, bytes: u32) -> Self {
     self.immediate_size = bytes;
     self
@@ -78,7 +78,7 @@ impl RenderPipelineDescription {
     self
   }
 
-  /// Its color targets in attachment order, a gap where a slot draws nothing.
+  /// Sets the colour targets in attachment order, `None` for a slot nothing draws into.
   pub fn with_targets(mut self, targets: Vec<Option<wgpu::ColorTargetState>>) -> Self {
     self.targets = targets;
     self

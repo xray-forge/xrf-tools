@@ -4,37 +4,37 @@ use xrf_setting_schema::SettingSchema;
 use crate::feature::weather::fog::render_fog_colour::RenderFogColour;
 use crate::feature::weather::fog::render_fog_mode::RenderFogMode;
 
-/// How the fog is drawn beyond the weather's own keys, and the height fog's strengths.
+/// Settings of the fog beyond the weather's own keys, most of them for the height fog.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderFogSettings {
-  // The height fog's own menu bounds.
   pub mode: RenderFogMode,
-  /// Metres either side of the world's zero height over which the height fog rises from none, above, to whole, below.
+  /// Distance above and below the world's zero height over which the height fog grows from none to full, in metres.
   #[setting(min = 1, max = 20)]
   pub height: f32,
-  /// How much thicker the distance fog grows where the height fog is whole: one doubles it.
+  /// Extra thickness of the distance fog where the height fog is full; 1 doubles it.
   #[setting(min = 0, max = 5)]
   pub density: f32,
-  /// How far the height fog takes the sun's colour where the view faces the sun.
+  /// Strength of the sun's colour in the height fog when looking towards the sun.
   #[setting(min = 0, max = 1)]
   pub sun_color: f32,
-  /// How readily the bright parts of the frame are blurred into the fog: none blurs nothing.
+  /// Strength at which bright parts of the frame blur into the height fog; 0 for none.
   #[setting(min = 0, max = 1)]
   pub scattering: f32,
-  /// The fog's share past which fogged surfaces fade into the sky behind them, whole where the fog is: none fades them
-  /// by the fog's square from the first, as the engine does, which shows the sky through the middle distance.
-  // The renderer's own: the fog's share past which far surfaces fade into the sky, none for the engine's square.
+  /// Fog share at which fogged surfaces start to fade into the sky, reaching it at full fog; height fog only.
+  ///
+  /// At 0 they fade by the square of the fog, as in the engine, which shows the sky through the middle distance.
   #[setting(min = 0, max = 0.95)]
   pub sky_fade: f32,
-  /// What colour the fog takes at the anchored light levels.
+  /// Colour of the fog at the anchored light level.
   pub colour: RenderFogColour,
 }
 
 impl Default for RenderFogSettings {
-  /// The engine's own fog, with the height fog's strengths but no scattering, which haloes what stands in fog, and at
-  /// the anchored light levels half the weather's colour and half the sky's.
+  /// Returns the engine's distance fog, with settings for the height fog.
+  ///
+  /// Scattering is off, as it draws halos around things that stand in fog.
   fn default() -> Self {
     Self {
       mode: RenderFogMode::Distance,
@@ -53,7 +53,7 @@ impl RenderFogSettings {
     self.mode == RenderFogMode::Height
   }
 
-  /// Whether the frame's light is scattered into the fog: a height fog, and its scattering above none.
+  /// Returns whether bright parts of the frame blur into the fog, which needs height fog.
   pub fn is_scattered(&self) -> bool {
     self.is_height_fog() && self.scattering > 0.0
   }

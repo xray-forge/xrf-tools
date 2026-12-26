@@ -3,19 +3,20 @@ use xrf_renderer_contract::{AmbientGust, RenderMotionPose};
 
 use crate::level::ambient::started_effect::StartedEffect;
 
-/// What a frame of a level's effects gives its scene besides its posts: the wind the ambient effects blow, how much of
-/// each campfire's idle light shows by its id, which zones run slow by their ids, and where each object motion has its
-/// object in engine space and how fast it moves, by the motion's name.
+/// Result of a frame of a level's effects besides its scene updates.
+///
+/// It holds the wind, the share of each campfire's idle light by campfire id, the ids of the slowed zones, and the pose
+/// and speed of each object motion by name, in engine space.
 #[derive(Default)]
 pub(crate) struct EffectsFrame {
   pub gust: AmbientGust,
   pub campfire_shares: HashMap<u16, f32>,
   pub slow_zones: HashSet<u16>,
   pub motions: HashMap<String, RenderMotionPose>,
-  /// The camera's smoothed hemi, none where the level has no estimator.
+  /// Smoothed hemi at the camera; `None` when the level has no estimator.
   pub camera_hemi: Option<f32>,
-  /// How open to the sky the camera stands for the rain's loop, none where the level has no estimator.
+  /// Openness to the sky at the camera for the rain loop; `None` when the level has no estimator.
   pub open_sky: Option<f32>,
-  /// The ambient effect started this frame.
+  /// Ambient effect started this frame.
   pub started_effect: Option<StartedEffect>,
 }

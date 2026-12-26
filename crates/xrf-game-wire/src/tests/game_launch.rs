@@ -4,12 +4,10 @@ use crate::launch::game_launch::GameLaunch;
 use crate::launch::game_launch_mode::GameLaunchMode;
 use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 
-/// Parses `arguments` as a start, which must succeed.
 fn launch(arguments: Value) -> GameLaunch {
   GameLaunch::of(&arguments).expect("the arguments read")
 }
 
-/// Returns why `arguments` are refused when parsed or checked, before any start.
 fn refuse(arguments: Value) -> String {
   match GameLaunch::of(&arguments) {
     Ok(launch) => launch.check().unwrap_or_else(|| panic!("{arguments} is taken")),
@@ -100,8 +98,6 @@ fn makes_each_typed_field_the_option_it_names() {
   );
 }
 
-/// A difficulty is `start`'s last value, after the seed where one is given; any other verb's is the option of its
-/// name, for the game to refuse.
 #[test]
 fn writes_a_starts_difficulty_after_its_seed_in_the_consoles_order() {
   for (arguments, values) in [
@@ -533,7 +529,7 @@ fn writes_the_runs_level_only_where_asked_and_no_development_option_by_default()
     "the level is written on a windowed line alone"
   );
 
-  // The menu, a load and a replay write no development option an agent did not ask for.
+  // No development option is written unless the agent asked for it.
   for arguments in [
     json!({ "root": "r" }),
     json!({ "root": "r", "load": "q.xrfgs" }),
@@ -555,7 +551,6 @@ fn writes_the_runs_level_only_where_asked_and_no_development_option_by_default()
   );
 }
 
-/// Returns a headless verify of `a.jsonl` with `arguments` beside it, as the bridge builds one.
 fn headless(arguments: Value) -> GameLaunch {
   let mut line: Value = json!({ "root": "r", "replay": "a.jsonl" });
 

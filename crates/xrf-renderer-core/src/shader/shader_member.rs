@@ -1,4 +1,4 @@
-/// One member of a shared struct as WGSL lays it out.
+/// Member of a shared struct as WGSL lays it out.
 #[derive(Clone, Copy, Debug)]
 pub struct ShaderMember {
   pub name: &'static str,

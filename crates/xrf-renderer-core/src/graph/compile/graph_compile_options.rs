@@ -1,13 +1,13 @@
-/// Which of the graph's mechanisms a compile applies; each can be turned off alone to bisect a difference in a capture.
+/// Compile steps that can be turned off one at a time, to bisect a difference in a capture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GraphCompileOptions {
-  /// Drops passes whose effects nothing reads.
+  /// Whether passes whose effects nothing reads are dropped.
   pub is_culling: bool,
-  /// Lets transients whose lifetimes do not overlap share one texture or buffer.
+  /// Whether transients whose lifetimes do not overlap share one texture or buffer.
   pub is_pooling: bool,
-  /// Draws consecutive raster passes into the same attachments in one render pass.
+  /// Whether consecutive raster passes into the same attachments share one render pass.
   pub is_merging: bool,
-  /// Records each encode group into an encoder of its own; off, the whole frame is one.
+  /// Whether each encode group gets its own encoder rather than one for the whole frame.
   pub is_grouping: bool,
 }
 
@@ -23,8 +23,7 @@ impl Default for GraphCompileOptions {
 }
 
 impl GraphCompileOptions {
-  /// Every mechanism off: each pass declared runs, in its own render or compute pass, its transients apart, in one
-  /// encoder.
+  /// Creates options with every step off: all declared passes run unmerged, with separate transients, in one encoder.
   pub fn serial() -> Self {
     Self {
       is_culling: false,

@@ -5,41 +5,42 @@ use xrf_renderer_contract::{AmbientGust, WindNoise};
 
 use crate::host::world_ambient_effect::WorldAmbientEffect;
 
-/// `MAX_NOISE_FREQ`: the noise's frequency at a gust factor of one.
+/// Noise frequency at a gust factor of one, `MAX_NOISE_FREQ`.
 const MAX_NOISE_FREQUENCY: f32 = 0.03;
 
-/// What the noise's tables are filled from on every level open.
+/// Seed of the noise tables, the same on every level open.
 const NOISE_SEED: u64 = 0x0057_1AD5;
 
-/// What the extended engine's `RainPerlin` is filled from, a noise of its own beside the wind's, and the frequency
-/// `CEffect_Rain::Prepare` reads it at.
+/// Seed of the extended engine's `RainPerlin`, separate from the wind's noise, and the frequency at which
+/// `CEffect_Rain::Prepare` reads it.
 const RAIN_NOISE_SEED: u64 = 0x0057_2A19;
 const RAIN_NOISE_FREQUENCY: f32 = 0.3;
 
-/// `EPS`: how near the blast's two directions may come before their turn is taken in a straight line.
+/// Smallest difference between two directions that is turned along an arc instead of a straight line, `EPS`.
 const NEAR_TURN: f32 = 0.00001;
 
-/// The wind as `CEnvironment::OnFrame` and `CGamePersistent::WeathersUpdate` drive it between them: the strength the
-/// noise gives at the playing effect's gust factor, then, over that, the blast rising from what the strength was to the
-/// effect's own while its direction turns, falling back to nothing once its life is up, and nothing after the fall,
-/// until the next effect starts. Beside it, the gust of the extended engine's rain, which no effect drives.
+/// Wind driven as `CEnvironment::OnFrame` and `CGamePersistent::WeathersUpdate` drive it together.
+///
+/// Noise at the playing effect's gust factor gives a base strength. The effect's blast then rises from the current
+/// strength to its own while its direction turns, and falls to zero once the effect's life is up. The rain gust of the
+/// extended engine is kept here too, but no effect drives it.
 pub(crate) struct AmbientWind {
   noise: WindNoise,
   rain_noise: WindNoise,
   gust: AmbientGust,
-  /// `wind_gust_factor`.
+  /// Gust factor of the playing effect, `wind_gust_factor`.
   gust_factor: f32,
-  /// `ambient_effect_wind_start`, `_in_time`, `_end` and `_out_time`, on the engine's clock.
+  /// Blast times on the engine's clock: `ambient_effect_wind_start`, `_in_time`, `_end` and `_out_time`.
   start: Duration,
   rise_end: Duration,
   end: Duration,
   fall_end: Duration,
-  /// `ambient_effect_wind_on`: rising or blowing, before the effect's life is up.
+  /// Whether the blast is rising or blowing, before the effect's life is up; `ambient_effect_wind_on`.
   is_on: bool,
-  /// `wind_blast_strength_start_value` and `_stop_value`: the strengths the blast moves between.
+  /// Strengths the blast moves between, `wind_blast_strength_start_value` and `_stop_value`.
   start_strength: f32,
   stop_strength: f32,
-  /// `wind_blast_start_time` and `wind_blast_stop_time`: the directions the blast turns between, as quaternions of no
+  /// Directions the blast turns between, `wind_blast_start_time` and `wind_blast_stop_time`, as quaternions of zero
   /// angle.
   start_direction: Vec4,
   stop_direction: Vec4,
@@ -70,8 +71,8 @@ impl AmbientWind {
     self.gust
   }
 
-  /// `CEnvironment::OnFrame`: the strength the noise gives at the gust factor of the moment; and the rain's gust, its
-  /// own noise doubled (`CEffect_Rain::Prepare`).
+  /// Updates the wind strength from the noise at the current gust factor (`CEnvironment::OnFrame`), and the rain gust
+  /// from its own noise, doubled (`CEffect_Rain::Prepare`).
   pub(crate) fn blow(&mut self, time: Duration) {
     let noise: f32 = self.noise.read(time, self.gust_factor * MAX_NOISE_FREQUENCY);
 
@@ -79,8 +80,10 @@ impl AmbientWind {
     self.gust.rain = self.rain_noise.read(time, RAIN_NOISE_FREQUENCY) * 2.0;
   }
 
-  /// An effect starts: its gusts, and its blast rising from the strength of the moment and turning from the blast's
-  /// direction, or from its own where the wind was still.
+  /// Starts the gusts and the blast of an effect.
+  ///
+  /// The blast rises from the current strength and turns from the current direction, or starts in its own when the wind
+  /// was still.
   pub(crate) fn start(&mut self, effect: &WorldAmbientEffect, time: Duration) {
     let blast = &effect.wind_blast;
     let life: Duration = effect.life_time;
@@ -103,12 +106,12 @@ impl AmbientWind {
     self.stop_direction = toward;
   }
 
-  /// The effect is stopped, or the camera indoors: no more gusts.
+  /// Stops the gusts, when the effect is stopped or the camera is indoors.
   pub(crate) fn calm(&mut self) {
     self.gust_factor = 0.0;
   }
 
-  /// The blast while it rises, over the noise.
+  /// Applies the rising blast over the noise.
   pub(crate) fn rise(&mut self, time: Duration) {
     if !self.is_on || time < self.start || time > self.rise_end {
       return;
@@ -120,7 +123,7 @@ impl AmbientWind {
     self.gust.strength = self.get_strength(t);
   }
 
-  /// The blast once the effect's life is up: falling from where it stands to nothing, and nothing once it has fallen.
+  /// Applies the falling blast after the effect's life is up; zero once it has fallen.
   pub(crate) fn fall(&mut self, time: Duration) {
     if self.is_on && time >= self.end {
       self.start_strength = self.gust.strength;
@@ -139,12 +142,12 @@ impl AmbientWind {
     }
   }
 
-  /// The blast's strength a share `t` of the way between its two.
+  /// Returns the blast strength at share `t` between its two values.
   fn get_strength(&self, t: f32) -> f32 {
     self.start_strength + t * (self.stop_strength - self.start_strength)
   }
 
-  /// How far a moment stands between two, none where they are one.
+  /// Returns the progress of `time` between two moments, or zero when they are equal.
   fn get_progress(time: Duration, from: Duration, to: Duration) -> f32 {
     if to != from {
       time.saturating_sub(from).as_secs_f32() / to.saturating_sub(from).as_secs_f32()
@@ -153,7 +156,7 @@ impl AmbientWind {
     }
   }
 
-  /// `Fquaternion::slerp`: the shorter way round, straight where the two nearly meet.
+  /// Interpolates along the shorter arc, in a straight line when the two nearly meet, as `Fquaternion::slerp`.
   fn slerp(from: Vec4, to: Vec4, t: f32) -> Vec4 {
     let cosine: f32 = from.dot(to);
     let (cosine, sign) = if cosine < 0.0 { (-cosine, -1.0) } else { (cosine, 1.0) };

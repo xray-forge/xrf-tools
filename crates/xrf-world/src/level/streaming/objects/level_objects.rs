@@ -34,18 +34,19 @@ use crate::level::streaming::objects::wanted_object::WantedObject;
 use crate::level::streaming::objects::wanted_objects::WantedObjects;
 use crate::level::streaming::spawn_filter::SpawnFilter;
 
-/// Scene objects by key from one origin: the level's spawn, read once, or a host's provider, read each frame. Each
-/// visual and pose is read once and posted as a model. An object is placed once its model is in, its lighting settled
-/// and its group shown, and removed when unwanted or hidden. Every object but a first-person one gets estimated
-/// lighting, a movable one's estimated again once it moves away and blended toward.
+/// Scene objects by key from one origin: the level's spawn, read once, or a host's provider, read each frame.
+///
+/// Each visual and pose is read once and posted as a model. An object is placed once its model is posted, its lighting
+/// is settled and its group is shown, and removed when unwanted or hidden. All but first-person objects get estimated
+/// lighting; a movable one is estimated again after moving away and blends to the result.
 pub(crate) struct LevelObjects {
   source: Arc<dyn WorldLevelSource>,
   workers: LoadWorkers,
   origin: ObjectOrigin,
   wanted: WantedObjects,
-  /// Buffer the next wanted list is merged into and swapped with, so merges stop allocating once grown.
+  /// Buffer the next wanted list is merged into, then swapped, so merges stop allocating once it has grown.
   merged: WantedObjects,
-  /// The models wanted objects stand as, and those kept a while longer.
+  /// Models of the wanted objects, and unused ones kept for a while.
   models: ObjectModels,
   estimates: ObjectEstimates,
   object_handles: ProxyAllocator<RenderObject>,
@@ -53,17 +54,16 @@ pub(crate) struct LevelObjects {
   hidden_groups: HiddenSpawnGroups,
   /// Individually hidden objects by pick name, ascending.
   hidden_objects: Vec<u32>,
-  /// Whether a change may place or remove an object, so a pass over the wanted list is due.
+  /// Whether a change may place or remove an object, so the wanted list needs a pass.
   is_unsettled: bool,
   blend: LightingBlend,
-  /// Whether a viewport shows its scene; a scene none shows reads nothing from its host, its objects standing as they
-  /// were.
+  /// Whether a viewport shows the scene; otherwise the host is not read and its objects stay as they were.
   is_shown: bool,
 }
 
 impl LevelObjects {
-  /// Starts the objects of the level `source` reads, its spawn read from the first frame unless a host provides them
-  /// before it.
+  /// Creates the objects of the level `source`; the spawn is read from the first frame unless a host provides objects
+  /// first.
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     Self {
       origin: ObjectOrigin::Unread,
@@ -82,7 +82,7 @@ impl LevelObjects {
     }
   }
 
-  /// Reads the level's spawned objects on the workers, ahead of their other loads: every object's model waits for it.
+  /// Reads the spawn on the workers before their other loads, since every object's model waits for it.
   fn read_spawn(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> ObjectOrigin {
     let (sender, receiver) = LoaderReceiver::channel();
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
@@ -104,9 +104,10 @@ impl LevelObjects {
     ObjectOrigin::Spawn(Some(receiver))
   }
 
-  /// Places what `provider` returns from the next frame instead of the current objects. Over the level's spawn every
-  /// model is dropped and read again as the provider names it; over another provider its first frame is merged as any,
-  /// so the objects it lists again keep their models and the rest go.
+  /// Places the objects of `provider` from the next frame instead of the current ones.
+  ///
+  /// Replacing the level's spawn drops every model. Replacing another provider merges the new objects as in any frame,
+  /// so those listed again keep their models.
   pub(crate) fn set_provider(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -124,8 +125,8 @@ impl LevelObjects {
     };
   }
 
-  /// Reloads every model and object position from `source`, a newer source of the same level: current objects go with
-  /// the next posts, and the spawn or provider is read again in full.
+  /// Reloads every model and object from `source`, a newer source of the same level; current objects are removed with
+  /// the next updates.
   pub(crate) fn reload(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -146,7 +147,7 @@ impl LevelObjects {
     };
   }
 
-  /// Removes every model and its objects from the scene, and forgets what was wanted and read.
+  /// Removes every model and object from the scene, and forgets what was wanted and read.
   fn clear(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) {
     for object in self.wanted.iter_mut() {
       if let Some(handle) = object.standing.take() {
@@ -160,9 +161,10 @@ impl LevelObjects {
     self.models.clear(updates, &self.source, &self.workers);
   }
 
-  /// Returns whether the origin answered, every visual was read or failed, and every object's first lighting estimate
-  /// is in; a movable object estimated again keeps it done. A host unread while no viewport shows the scene owes
-  /// nothing but the models read ahead of it, so a level kept loaded stands ready on what it holds.
+  /// Returns whether the origin has replied, every visual was read or failed, and every object has its first lighting
+  /// estimate; a repeated estimate does not count.
+  ///
+  /// While no viewport shows the scene, a host is not read, so only the preloaded models count.
   pub(crate) fn is_done(&self) -> bool {
     let is_read: bool = match &self.origin {
       ObjectOrigin::Unread => false,
@@ -178,7 +180,7 @@ impl LevelObjects {
         .all(|object| !matches!(object.lighting, ObjectLighting::Estimating(_)))
   }
 
-  /// Returns how many models were posted or failed, and how many were asked for so far.
+  /// Returns the number of models posted or failed, and the number requested so far.
   pub(crate) fn count_models(&self) -> (u32, u32) {
     self.models.count()
   }
@@ -199,7 +201,7 @@ impl LevelObjects {
     self.models.list_failures()
   }
 
-  /// Forgets each model the scene refused, with its objects, and records it as failed so no object uses it again.
+  /// Drops each model the scene refused with its objects, and records it as failed so no object uses it again.
   pub(crate) fn forget_failed_models(&mut self, animation: &mut LevelAnimation, failures: Vec<RenderModelFailure>) {
     for failure in failures {
       let Some(name) = self.models.refuse(failure) else {
@@ -214,8 +216,10 @@ impl LevelObjects {
     }
   }
 
-  /// Posts this frame's changes, `step` after the last: the origin's current wants, a few finished models, estimated
-  /// lighting and the blend toward it, and objects placed or removed per these and `hidden`.
+  /// Posts this frame's changes: new wants of the origin, a few finished models, lighting, and objects placed or
+  /// removed.
+  ///
+  /// `step` is the time since the last frame, and `hidden` filters the objects.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -253,8 +257,10 @@ impl LevelObjects {
     self.attach_objects(animation);
   }
 
-  /// Takes the spawn once read, or reads the provider's frame once, merging changed objects, then applies its movable
-  /// transforms and cues its cycles. All transform updates post in one batch.
+  /// Takes the spawn once read, or reads the provider's frame: merges changed objects, applies transforms and cues
+  /// cycles.
+  ///
+  /// All transform updates are posted in one batch.
   fn read_origin(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation, now: Instant) {
     let mut updated: Vec<StaticObjectTransform> = Vec::new();
 
@@ -294,8 +300,7 @@ impl LevelObjects {
     }
   }
 
-  /// Cues this frame's provider cycles on the animated objects standing; unknown keys and objects not standing are
-  /// ignored.
+  /// Cues this frame's provider cycles on the placed animated objects; other keys are ignored.
   fn cue_cycles(&mut self, animation: &mut LevelAnimation) {
     let Self { origin, wanted, .. } = self;
     let ObjectOrigin::Host { frame, .. } = origin else {
@@ -309,8 +314,7 @@ impl LevelObjects {
     }
   }
 
-  /// Stands the bones this frame's provider gives on the animated objects standing; unknown keys and objects not
-  /// standing are ignored.
+  /// Applies this frame's provider bones to the placed animated objects; other keys are ignored.
   fn stand_poses(&mut self, animation: &mut LevelAnimation) {
     let Self { origin, wanted, .. } = self;
     let ObjectOrigin::Host { frame, .. } = origin else {
@@ -324,7 +328,7 @@ impl LevelObjects {
     }
   }
 
-  /// What bends the grass this frame; nothing from the level's spawn.
+  /// Returns the provider's grass benders and shots this frame; empty for the level's spawn.
   pub(crate) fn list_grass(&self) -> HostedGrass<'_> {
     match &self.origin {
       ObjectOrigin::Host { frame, .. } => HostedGrass {
@@ -335,7 +339,7 @@ impl LevelObjects {
     }
   }
 
-  /// What the provider plays at its objects' sockets this frame; nothing from the level's spawn.
+  /// Returns the provider's socket effects and lights this frame; empty for the level's spawn.
   pub(crate) fn list_sockets(&self) -> HostedSockets<'_> {
     match &self.origin {
       ObjectOrigin::Host { frame, .. } => HostedSockets {
@@ -346,7 +350,7 @@ impl LevelObjects {
     }
   }
 
-  /// Hangs each standing attached object from its parent's bone, at its offset this frame.
+  /// Attaches each placed attached object to its parent's bone, at its offset this frame.
   fn attach_objects(&self, animation: &mut LevelAnimation) {
     for object in self.wanted.iter() {
       let (Some(handle), Some(attachment)) = (object.standing, object.attachment.as_ref()) else {
@@ -359,8 +363,8 @@ impl LevelObjects {
     }
   }
 
-  /// Applies this frame's provider transforms to movable objects, placed or not, and requests the lighting of those far
-  /// from where it was estimated; static objects and unknown keys are ignored.
+  /// Applies this frame's provider transforms to movable objects, placed or not, and requests new lighting for those
+  /// far from their last estimate; static objects and unknown keys are ignored.
   fn apply_transforms(&mut self, updated: &mut Vec<StaticObjectTransform>) {
     let Self {
       origin,
@@ -382,7 +386,7 @@ impl LevelObjects {
     }
   }
 
-  /// Wants every spawn object, keyed by index, and reads its visuals in order.
+  /// Adds every spawn object to the wanted list, keyed by index, and reads its visuals in order.
   fn want_spawn(&mut self, spawn: RenderLevelSpawn) {
     let names: Vec<WorldObjectModel> = Self::name_spawn_models(&spawn);
 
@@ -405,13 +409,14 @@ impl LevelObjects {
     self.is_unsettled = true;
   }
 
-  /// Reads `models` ahead of the host naming the objects that stand as them, at the detail the host's own read takes;
-  /// one already read that no object stands as waits a whole [`ObjectModels::UNUSED_GRACE`] again.
+  /// Reads `models` before the host lists the objects that use them, at the detail of the host's own reads.
+  ///
+  /// An unused model already read gets a full [`ObjectModels::UNUSED_GRACE`] again.
   pub(crate) fn preload_models(&mut self, models: &[WorldObjectModel]) {
     self.is_unsettled |= self.models.preload(models);
   }
 
-  /// The model of each of the spawn's visuals, in its order: a spawned object poses by its visual's own `idle`.
+  /// Returns the model of each spawn visual in order; a spawned object is posed by its visual's own `idle`.
   fn name_spawn_models(spawn: &RenderLevelSpawn) -> Vec<WorldObjectModel> {
     spawn
       .visuals
@@ -424,8 +429,10 @@ impl LevelObjects {
       .collect()
   }
 
-  /// Merges the provider's objects into the wanted list in one ascending walk: missing keys are removed, new ones
-  /// wanted and read, transform-only changes of movable objects go to `updated`, and other changes re-place the object.
+  /// Merges the provider's objects into the wanted list in one ascending walk.
+  ///
+  /// Missing keys are removed and new ones are wanted and read. A movable object that only moved goes to `updated`; any
+  /// other change re-places the object.
   fn merge(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -497,8 +504,7 @@ impl LevelObjects {
     std::mem::swap(wanted, merged);
   }
 
-  /// Drops a placed object's handle and stops posing it when the scene removes it implicitly, with its model or never
-  /// having taken it.
+  /// Drops a placed object's handle and pose when the scene removes it with its model or never took it.
   fn let_go(
     handles: &mut ProxyAllocator<RenderObject>,
     animation: &mut LevelAnimation,
@@ -508,7 +514,7 @@ impl LevelObjects {
     handles.free(handle);
   }
 
-  /// Drops a placed object and tells the scene to remove it.
+  /// Removes a placed object from the scene.
   fn take_out(
     handles: &mut ProxyAllocator<RenderObject>,
     animation: &mut LevelAnimation,
@@ -519,14 +525,15 @@ impl LevelObjects {
     updates.push(RenderSceneUpdate::RemoveObject(handle));
   }
 
-  /// Says whether a viewport shows its scene, which alone reads its host's objects and lets go of unused models; one
-  /// becoming shown settles again, finding the models read ahead that no object took.
+  /// Sets whether a viewport shows the scene, which allows host reads and the release of unused models.
+  ///
+  /// Becoming shown makes the objects settle again, which finds the preloaded models no object took.
   pub(crate) fn set_shown(&mut self, is_shown: bool) {
     self.is_unsettled |= is_shown && !self.is_shown;
     self.is_shown = is_shown;
   }
 
-  /// Says whether the host covers the picture, which raises how many models a frame posts.
+  /// Sets whether the host covers the picture, which raises the number of models posted per frame.
   pub(crate) fn set_covered(&mut self, is_covered: bool) {
     self.models.set_covered(is_covered);
   }
@@ -537,8 +544,10 @@ impl LevelObjects {
   }
 
   /// Places each wanted object whose model, lighting, group and parent are ready, removes newly hidden ones, and
-  /// requests lighting for objects waiting only on it; a first-person object is lit by no estimate. Settles again next
-  /// frame when an attached object still waits on its parent and this pass placed any object, which may be that parent.
+  /// requests lighting for objects waiting only on it.
+  ///
+  /// First-person objects need no estimate. The pass repeats next frame when an attached object still waits for its
+  /// parent and this pass placed any object, which may be that parent.
   fn settle(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) {
     let Self {
       wanted,

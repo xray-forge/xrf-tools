@@ -1,4 +1,4 @@
-//! The field types a pass's parameters bind buffers through, each knowing its WGSL type and its graph access.
+//! Field types that bind buffers in pass parameters, each with its WGSL type and graph access.
 
 mod storage_array;
 mod storage_array_mut;

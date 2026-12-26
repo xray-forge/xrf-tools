@@ -96,7 +96,6 @@ fn draws_each_emitters_spheres_at_its_place_named_as_its_object() {
   assert!(helpers.iter().all(|helper| helper.motion.is_none()));
 }
 
-// A torrid zone's spheres ride its motion, as its sound does.
 #[test]
 fn carries_a_torrid_zones_spheres_along_its_motion() {
   let emitters: LevelSoundEmitters = LevelSoundEmitters {

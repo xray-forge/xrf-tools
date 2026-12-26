@@ -7,16 +7,17 @@ use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::pack::visual::visual_package::VisualPackage;
 use crate::pack::visual::visual_poser::VisualPoser;
 
-/// How far a packed visual reaches as it is drawn, rather than as its file declares.
+/// Measures the extent of a packed visual as drawn, not as its file declares.
 pub struct VisualExtent;
 
 impl VisualExtent {
-  /// The share of a vertex's skin a hidden bone must hold for the vertex to go with it.
+  /// Skin weight on hidden bones above which a vertex is hidden.
   const HIDDEN_SHARE: f32 = 0.5;
 
-  /// The sphere around what the visual draws at its finest level standing in `pose`, or as stored without one; what
-  /// hangs from a bone of `hidden_bones`, each bone's descendants listed among them, is left out. None where nothing is
-  /// drawn.
+  /// Returns the sphere around the visual's finest detail level in `pose`, or as stored without a pose; `None` when
+  /// nothing is drawn.
+  ///
+  /// Geometry on `hidden_bones` is left out. The list must include the descendants of each hidden bone.
   pub fn measure(package: &VisualPackage, pose: Option<&VisualRestPose>, hidden_bones: &[u32]) -> Option<Sphere> {
     let posed: Option<VisualPackage> = pose.map(|pose| VisualPoser::pose(package, Some(pose)));
     let stood: &VisualPackage = posed.as_ref().unwrap_or(package);
@@ -39,8 +40,7 @@ impl VisualExtent {
     })
   }
 
-  /// The corners of the triangles a submesh draws, where `stood` holds them as `posed`; a triangle any corner of which
-  /// is hidden is none, since it collapses with it.
+  /// Returns the posed corners of the triangles a submesh draws, without triangles that have a hidden corner.
   fn list_drawn_points(
     package: &VisualPackage,
     stored: &VisualGeometry,
@@ -74,7 +74,7 @@ impl VisualExtent {
       .collect()
   }
 
-  /// Whether each vertex of a submesh hangs from a hidden bone; empty where none can.
+  /// Returns whether each vertex of a submesh is hidden, or an empty list when none can be.
   fn list_hidden_vertices(package: &VisualPackage, geometry: &VisualGeometry, hidden_bones: &[u32]) -> Vec<bool> {
     let Some(skin) = geometry.skin.as_ref().filter(|_| !hidden_bones.is_empty()) else {
       return Vec::new();

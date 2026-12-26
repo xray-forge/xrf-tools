@@ -8,21 +8,23 @@ use crate::param::pass_binding::PassBinding;
 use crate::param::pass_parameters::PassParameters;
 use crate::param::pass_resources::PassResources;
 
-/// The layouts of pass parameters, one per struct, and the bind groups made from them, kept across frames by the
-/// identity of what they bind; a group unused for longer than the cache's patience is dropped.
+/// Layouts of pass parameters, one per struct, and their bind groups, kept across frames by the identity of the
+/// resources they bind.
 ///
-/// Passes recording a frame look groups up under a read lock by a hash of their bindings, so a group found clones
-/// nothing from them (such as a bindless array's every view).
+/// A pooled transient therefore finds the same bind group every frame. A group unused for longer than the idle limit is
+/// dropped.
+///
+/// Passes recording in parallel look groups up under a read lock by a hash of their bindings, so a hit clones none of
+/// them, such as every view of a bindless array.
 pub struct BindGroupCache {
   layouts: RwLock<HashMap<&'static str, wgpu::BindGroupLayout>>,
-  /// Groups by `BindGroupKey::hash_of`, those sharing a hash together.
+  /// Groups by `BindGroupKey::hash_of`; groups with the same hash share a bucket.
   groups: RwLock<HashMap<u64, Vec<CachedGroup>>>,
   frame: AtomicU64,
   max_idle_frames: u64,
 }
 
-/// A cached bind group, its key, and the last frame that bound it, atomic so a found group is marked under the read
-/// lock.
+/// Cached bind group and the last frame that bound it, atomic so a hit is marked under the read lock.
 struct CachedGroup {
   key: BindGroupKey,
   group: wgpu::BindGroup,
@@ -36,9 +38,11 @@ impl Default for BindGroupCache {
 }
 
 impl BindGroupCache {
-  /// Frames an unused bind group is kept for before it is dropped: past the longest a pass recurs at, so a pass run
-  /// every so many frames finds its group again rather than making it on the frame it runs. Longer than the transient
-  /// pool's, as a group is small; it keeps what it binds alive no longer than this.
+  /// Frames an unused bind group is kept.
+  ///
+  /// This is longer than any pass's repeat interval, so a pass run every few frames finds its group again. It exceeds
+  /// [`TransientPool::MAX_IDLE_FRAMES`](crate::TransientPool::MAX_IDLE_FRAMES) because a group is small, though it
+  /// keeps its resources alive as long.
   pub const MAX_IDLE_FRAMES: u64 = 120;
 
   pub fn new() -> Self {
@@ -65,7 +69,7 @@ impl BindGroupCache {
       .sum()
   }
 
-  /// The layout of `P`'s bind group, made once; a pipeline built for `P` takes this one, so its bind groups match.
+  /// Returns the layout of `P`'s bind group, created once; pipelines for `P` use it so their bind groups match.
   pub fn get_layout<P: PassParameters>(&self, device: &wgpu::Device) -> wgpu::BindGroupLayout {
     if let Some(layout) = self
       .layouts
@@ -85,7 +89,7 @@ impl BindGroupCache {
       .clone()
   }
 
-  /// The bind group binding what `parameters` name this frame: the cached one where it binds the same resources.
+  /// Returns the bind group for `parameters` this frame, reusing the cached one that binds the same resources.
   pub fn get_bind_group<'r, P: PassParameters>(
     &self,
     device: &wgpu::Device,
@@ -110,7 +114,7 @@ impl BindGroupCache {
     let mut groups = self.groups.write().unwrap_or_else(PoisonError::into_inner);
     let bucket: &mut Vec<CachedGroup> = groups.entry(hash).or_default();
 
-    // Another recorder may have made it between the locks.
+    // Another recorder may have created it between the locks.
     if let Some(cached) = bucket.iter_mut().find(|cached| cached.key.is_of(&layout, &bindings)) {
       *cached.last_frame.get_mut() = frame;
 
@@ -162,7 +166,7 @@ impl BindGroupCache {
     bucket?.iter().find(|cached| cached.key.is_of(layout, bindings))
   }
 
-  /// Drops every bind group but keeps the layouts, for a renderer drawing no frames.
+  /// Drops every bind group but keeps the layouts, for a renderer that draws no frames.
   pub(crate) fn clear_groups(&self) {
     self.groups.write().unwrap_or_else(PoisonError::into_inner).clear();
   }
@@ -174,7 +178,7 @@ impl BindGroupCache {
     self.retain(|last_frame| last_frame == frame);
   }
 
-  /// Keeps the groups whose last frame `is_kept` passes, dropping emptied buckets.
+  /// Keeps the groups whose last frame satisfies `is_kept`, dropping emptied buckets.
   fn retain(&self, is_kept: impl Fn(u64) -> bool) {
     self
       .groups
@@ -187,7 +191,7 @@ impl BindGroupCache {
       });
   }
 
-  /// Starts a frame: drops the bind groups the frames before it left unused for too long.
+  /// Starts a frame, dropping the bind groups unused for too long.
   pub(crate) fn begin_frame(&self) {
     let frame: u64 = self.frame.fetch_add(1, Ordering::Relaxed) + 1;
     let patience: u64 = self.max_idle_frames;

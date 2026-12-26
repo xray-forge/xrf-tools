@@ -1,23 +1,24 @@
 use serde::Serialize;
 
-/// The light a self-lit surface's special pass fills where it stands, which every light then adds to: a script whose
-/// base pass says `emissive(true)` and whose `l_special` pass begins one of the engine's emissive programs.
+/// Light that a self-lit surface writes into the light buffer, before the lights are added.
+///
+/// Its script has `emissive(true)` in the base pass and one of the engine's emissive programs in `l_special`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum XraySurfaceEmission {
-  /// `accum_emissive.ps`, `models\selflight`'s: sixteen in every channel, its specular too, which washes its albedo
-  /// white wherever the colour is not already one of its own.
+  /// `accum_emissive.ps` of `models\selflight`: 16 in every channel, specular included, which washes out all but pure
+  /// colours to white.
   Bright,
-  /// `accum_emissivel.ps`, `models\selflightl`'s: one in colour and none in specular, which shows its albedo as it is.
+  /// `accum_emissivel.ps` of `models\selflightl`: 1 in colour and 0 in specular, which shows the albedo unchanged.
   Dim,
 }
 
 impl XraySurfaceEmission {
-  /// The pixel program that fills a dim surface's light; any other a self-lit script names fills a bright one.
+  /// Pixel program of a dim surface; any other program in a self-lit script makes a bright one.
   const DIM_PROGRAM: &'static str = "accum_emissivel";
 
-  /// What a self-lit script's special pass fills, by the pixel program it begins.
+  /// Returns the emission of a self-lit script, by the pixel program of its special pass.
   pub(crate) fn of_program(pixel_program: &str) -> Self {
     if pixel_program.eq_ignore_ascii_case(Self::DIM_PROGRAM) {
       Self::Dim
@@ -26,7 +27,7 @@ impl XraySurfaceEmission {
     }
   }
 
-  /// The light it fills in each colour channel.
+  /// Returns the light written into each colour channel.
   pub const fn get_light(self) -> f32 {
     match self {
       Self::Bright => 16.0,

@@ -1,11 +1,11 @@
-//! The arithmetic of WGSL's layout rules, in constants, for what `#[derive(ShaderStruct)]` generates.
+//! Constant arithmetic of WGSL's layout rules, used by the code `#[derive(ShaderStruct)]` generates.
 
-/// `offset` rounded up to the next multiple of `align`.
+/// Rounds `offset` up to the next multiple of `align`.
 pub const fn round_up(align: u64, offset: u64) -> u64 {
   offset.div_ceil(align) * align
 }
 
-/// The largest of `values`.
+/// Returns the largest of `values`.
 pub const fn max_of(values: &[u64]) -> u64 {
   let mut largest: u64 = 0;
   let mut index: usize = 0;

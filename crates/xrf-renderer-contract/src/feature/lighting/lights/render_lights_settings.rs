@@ -5,32 +5,31 @@ use crate::feature::lighting::lights::render_light_shadow_filter::RenderLightSha
 use crate::feature::lighting::model::render_light_falloff::RenderLightFalloff;
 use crate::feature::weather::render_light_shafts::RenderLightShafts;
 
-/// The level's local lights: binned into clusters of the view, and accumulated after the sun in one pass.
+/// Settings of the level's local lights, which are binned into clusters of the view and drawn in one pass after the
+/// sun.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderLightsSettings {
   pub is_enabled: bool,
-  /// Whether the level file's own lights are drawn too, which the engine does only with `r2_allow_r1_lights`.
+  /// Whether the level file's own lights are drawn too; the engine draws them only with `r2_allow_r1_lights`.
   pub is_level_lights: bool,
-  /// Whether a light the engine shadows casts its shadows.
+  /// Whether lights that cast shadows in the engine cast them here.
   pub is_shadowed: bool,
   pub shadow_filter: RenderLightShadowFilter,
-  /// Whether shadowed lights draw their shafts (`r2_volumetric_lights`), as the view's engine gives them out.
+  /// Whether shadowed lights draw light shafts (`r2_volumetric_lights`).
   pub is_volumetric: bool,
-  /// Which shadowed lights draw shafts.
+  /// Shadowed lights that draw shafts.
   pub shafts: RenderLightShafts,
-  /// What every lamp's shafts are scaled by, the engine's slices and the froxel volumetric light's scattering alike.
-  // The renderer's own: from none to four times the game's.
+  /// Strength of every lamp's shafts, in both volumetric modes; 1 is the game's.
   #[setting(min = 0, max = 4)]
   pub shaft_strength: f32,
-  /// How the lamps fall off at the anchored light level (`RenderViewOptions::is_falloff_inverse_square`).
+  /// Falloff of lamps at the anchored light level only (`RenderViewOptions::is_falloff_inverse_square`).
   pub falloff: RenderLightFalloff,
 }
 
 impl Default for RenderLightsSettings {
-  /// The engine's own: every spawned light with its shafts as the engine gives them, at its strength, and none of the
-  /// level file's; at the anchored light level falling off as light does in the world.
+  /// Returns the engine's lights: every spawned one with its shafts, and none of the level file's.
   fn default() -> Self {
     Self {
       is_enabled: true,

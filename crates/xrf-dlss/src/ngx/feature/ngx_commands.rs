@@ -1,7 +1,7 @@
 #[cfg(windows)]
 use crate::ngx::bindings::ID3D12GraphicsCommandList;
 
-/// The command list NGX records into, of the device's API.
+/// Command list NGX records into, of the device's API.
 #[derive(Clone, Copy)]
 pub(crate) enum NgxCommands {
   Vulkan(ash::vk::CommandBuffer),

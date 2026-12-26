@@ -1,11 +1,11 @@
 use xrf_collections::HashMap;
 use xrf_math::{EPS_L, Vector3d};
 
-/// Points welded within [`EPS_L`] on every axis, as the editor's `VCPacked::add_vert` welds a part's points: a point
-/// takes the index of one already held near it, else is held as a new one.
+/// Welds points within [`EPS_L`] on every axis, as the editor's `VCPacked::add_vert` does: a point takes the index of a
+/// held point near it, or is held as a new one.
 ///
-/// Where several held points stand within reach, the one taken is the first found scanning its own and the 26 adjacent
-/// cells, [`EPS_L`] wide, in `x`, `y`, `z` order from the lowest, not necessarily the first held.
+/// Of several held points within reach, it takes the first found while scanning its own and the 26 adjacent cells,
+/// [`EPS_L`] wide, in `x`, `y`, `z` order from the lowest. That is not always the first held.
 #[derive(Clone, Debug, Default)]
 pub struct PointWelder {
   points: Vec<Vector3d>,
@@ -13,7 +13,7 @@ pub struct PointWelder {
 }
 
 impl PointWelder {
-  /// The index `point` welds to, holding it as a new point where none held is within reach.
+  /// Returns the index `point` welds to, holding it as a new point where none is within reach.
   pub fn weld(&mut self, point: &Vector3d) -> u32 {
     let cell = |value: f32| (f64::from(value) / f64::from(EPS_L)).floor() as i64;
     let home: [i64; 3] = [cell(point.x), cell(point.y), cell(point.z)];
@@ -44,7 +44,7 @@ impl PointWelder {
     index
   }
 
-  /// The points held, by index.
+  /// Returns the held points, by index.
   pub fn get_points(&self) -> &[Vector3d] {
     &self.points
   }

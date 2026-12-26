@@ -1,19 +1,18 @@
 use xrf_audio_scene::AudioListener;
 use xrf_math::glam::Vec3;
 
-/// Where a mono source is heard between the two outputs, by how far to the listener's right it stands: equal power, so
-/// a source ahead plays at a half's power in each, as a stereo device's default panning places it. A stereo source is
-/// not placed.
+/// Equal-power panning of a mono source by its side of the listener. A source ahead plays at half power in each output,
+/// as a stereo device's default panning places it. A stereo source is not panned.
 pub(crate) struct ListenerPan;
 
 impl ListenerPan {
-  /// Each output's gain at a centred source, `cos(π/4)`.
+  /// Gain of each output for a centred source, `cos(π/4)`.
   const CENTRE: f32 = std::f32::consts::FRAC_1_SQRT_2;
 
-  /// The left and right gains of a mono source at `position`, from the listener for a 2D one; one at the listener
-  /// itself is centred.
+  /// Returns the left and right gains of a mono source at `position`, which is relative to the listener for a 2D one. A
+  /// source at the listener is centred.
   pub(crate) fn of(listener: &AudioListener, position: [f32; 3], is_2d: bool) -> [f32; 2] {
-    // A 2D source's position is from the listener as it faces: right along `x`, ahead along `z`.
+    // A 2D source's position is in the listener's own axes: right along `x`, ahead along `z`.
     let (across, ahead): (f32, f32) = if is_2d {
       (position[0], position[2])
     } else {
@@ -27,7 +26,7 @@ impl ListenerPan {
     Self::place(across, across.hypot(ahead))
   }
 
-  /// The gains of a source `across` metres right of `level` metres away on the listener's plane.
+  /// Returns the gains of a source `level` metres away on the listener's plane and `across` metres to the right.
   fn place(across: f32, level: f32) -> [f32; 2] {
     if level <= f32::EPSILON {
       return [Self::CENTRE, Self::CENTRE];

@@ -1,4 +1,4 @@
-/// One mixer block of sound for each ear, as an effect renders it.
+/// One mixer block of sound for each ear.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct StereoBuffers<'a> {
   pub(crate) left: &'a [f32],

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Which picture a viewport shows: its finished frame, or one of the targets the frame was built from.
+/// Picture a viewport shows: the finished frame, or an intermediate target or measurement of it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -8,109 +8,121 @@ pub enum RenderDebugView {
   /// The finished frame.
   #[default]
   Final,
-  /// The G-buffer's albedo, raw.
+  /// Albedo of the G-buffer, unlit.
   Albedo,
-  /// The gloss the albedo target carries in its alpha.
+  /// Gloss, stored in the albedo target's alpha.
   Gloss,
-  /// The view space normal, remapped to colour.
+  /// View-space normal, remapped to colour.
   Normal,
-  /// The baked hemisphere occlusion.
+  /// Baked hemisphere occlusion.
   Hemi,
-  /// The baked sun occlusion.
+  /// Baked sun occlusion.
   Sun,
-  /// The lighting model slice the G-buffer keeps (`material_slice`).
+  /// Lighting model slice stored in the G-buffer (`material_slice`).
   Material,
-  /// View distance, logarithmic: near dark, far light.
+  /// View distance on a logarithmic scale, dark near and light far.
   Depth,
-  /// What the sun and the lights accumulated.
+  /// Accumulated light of the sun and the lamps.
   Light,
-  /// The screen's occlusion, white where it is off.
+  /// Ambient occlusion, white where it is off.
   AmbientOcclusion,
-  /// How far each surface moved on the screen since the last frame: red across, green down, grey still.
+  /// Screen motion of each surface since the last frame: red across, green down, grey when still.
   MotionVectors,
-  /// The indirect light as it would light a white surface, black where it is not gathered.
+  /// Indirect light as it would light a white surface, black where it is not gathered.
   IndirectLight,
-  /// The screen-space reflections as traced: what a ray met in its colour, deep blue where it met nothing and the cube
-  /// stands, black where nothing is traced.
+  /// Screen-space reflections as traced: the reflected colour, deep blue where a ray missed and the cube is used, black
+  /// where nothing is traced.
   Reflections,
-  /// How each reflection ray ended, one colour a reason (`common/reflection_end.wgsl`); black where nothing is traced.
+  /// Reason each reflection ray ended, one colour each (`common/reflection_end.wgsl`), black where nothing is traced.
   ReflectionEnds,
-  /// How far parallax moved each surface's texture: across in red and down in green about a half, out to the march's
-  /// reach, over full blue; a half in both where a surface takes parallax but stands past its reach; every other
-  /// surface a dim grey of its own brightness.
+  /// Texture shift from parallax: across in red and down in green around 0.5, scaled to the march's reach, with full
+  /// blue.
+  ///
+  /// Both are 0.5 on a parallax surface past its range. Other surfaces are a dim grey of their own brightness.
   Parallax,
-  /// Which surfaces are normal mapped: a normal-mapped one's normal in its own tangent space as a normal map colours
-  /// it, lavender where flat, a terrain's by its four details' normal maps; a surface without one red by its
-  /// brightness.
+  /// Normal-mapped surfaces, coloured by their tangent-space normal as a normal map is, so flat is lavender.
+  ///
+  /// Terrain uses the normal maps of its four details. Surfaces without one are red by their brightness.
   NormalMaps,
-  /// The height maps parallax reads: a terrain's details' weighed by its mask, an installation's own or derived from
-  /// their normal maps, and a steep surface's, grey from black low to white high; every other surface a dim blue.
+  /// Height maps read by parallax, from black for low to white for high; other surfaces are dim blue.
+  ///
+  /// Terrain shows its details' heights weighted by its mask, stored or derived from their normal maps.
   HeightMaps,
-  /// The scene's luminance in stops about middle grey, one colour a stop: blues below, grey at middle grey, green to
-  /// red above, white six stops over and black six under.
+  /// Scene luminance in stops around middle grey, one colour a stop.
+  ///
+  /// Middle grey is grey, below it is blue and above it green to red, with white at six stops over and black at six
+  /// under.
   Luminance,
-  /// The albedo's luminance read as linear light: grey within the plausible 0.03 to 0.9, blue below, red above.
+  /// Albedo luminance in linear light: grey in the plausible range of 0.03 to 0.9, blue below, red above.
   AlbedoRange,
-  /// How many of the static scene's surfaces were drawn over each pixel, hidden or not: black none, then blue through
-  /// green and yellow to red at eight.
+  /// Number of static surfaces drawn over each pixel, hidden ones included: black for none, then blue, green, yellow
+  /// and red at eight.
   Overdraw,
-  /// How many times the G-buffer shades each 2 by 2 quad of pixels the static scene or the grass shows, once a triangle
-  /// seen in it: blue once, green twice, yellow three times, red four, black where neither is drawn. A quad of four
-  /// lanes shades a triangle's pixels and its helpers beside them, so the more triangles a quad sees, the more lanes
-  /// shade nothing kept. Black where the device cannot name a pixel's triangle.
+  /// Times the G-buffer shades each 2 by 2 quad of pixels, once per triangle seen in it, for static surfaces and grass.
+  ///
+  /// Blue is once, green twice, yellow three times and red four. A quad shades helper pixels too, so more triangles
+  /// waste more work. Black means nothing is drawn there, or the device cannot identify a pixel's triangle.
   QuadOverdraw,
-  /// Which of the sun's cascades shades each pixel, a tint a cascade from the nearest, darker where it shadows, grey
-  /// past them all; striped within the reach the grass's cards cast their shadows to.
+  /// Sun cascade that shades each pixel: one tint a cascade, darker in shadow, grey past the last.
+  ///
+  /// Stripes mark the range in which grass cards cast shadows.
   Cascades,
-  /// How many lights the cluster each pixel falls in lists: black none, then blue through green and yellow to red at
-  /// sixteen.
+  /// Number of lights in the cluster of each pixel: black for none, then blue, green, yellow and red at sixteen.
   LightsPerCluster,
-  /// The mip a surface's base texture is read at: green its own size, blue where it is magnified, yellow to red as
-  /// smaller mips are read; grey where a surface has no base texture.
+  /// Mip at which each surface's base texture is read: green for full size, blue when magnified, yellow to red for
+  /// smaller mips.
+  ///
+  /// Surfaces without a base texture are grey.
   SampledMip,
-  /// The specular the sun and the lights accumulated, kept apart from their diffuse in the light target's alpha.
+  /// Accumulated specular of the sun and the lamps, stored in the light target's alpha.
   Specular,
-  /// The detail slots' stored sun (`c_dir`) over their ground and tufts, sixteen greys from black to white with slot
-  /// edges darkened; dim albedo grey over empty slots, above their heights or elsewhere.
+  /// Sun stored in the detail slots (`c_dir`), on their ground and tufts, in sixteen greys with darkened slot edges.
+  ///
+  /// Empty slots and everything above a slot's height show dim albedo grey.
   DetailSun,
-  /// The detail slots' stored hemisphere (`c_hemi`), shown as `DetailSun`.
+  /// Hemisphere light stored in the detail slots (`c_hemi`), shown like `DetailSun`.
   DetailHemi,
-  /// The detail slots' stored lamp light (`c_r`, `c_g`, `c_b`) as one colour, shown as `DetailSun`.
+  /// Lamp light stored in the detail slots (`c_r`, `c_g`, `c_b`) as one colour, shown like `DetailSun`.
   DetailLight,
-  /// Each AI map node's standing cover over its cell: the mean of its four directions in sixteen greys, black covered
-  /// to white open, cell edges darkened; dim albedo grey off the map or above a node.
+  /// Standing cover of each AI map node: the mean of its four directions in sixteen greys, from black covered to white
+  /// open.
+  ///
+  /// Cell edges are darkened. Points off the map or above a node show dim albedo grey.
   AiHighCover,
-  /// Each AI map node's crouching cover, shown as `AiHighCover`.
+  /// Crouching cover of each AI map node, shown like `AiHighCover`.
   AiLowCover,
-  /// How many neighbours each AI map node lacks, shown as `AiHighCover`: green for none, then yellow, orange, red and
-  /// dark red for one to four.
+  /// Missing neighbours of each AI map node, shown like `AiHighCover`: green for none, then yellow, orange, red and
+  /// dark red for four.
   AiLinks,
-  /// The kind of surface the G-buffer's flags tell at each pixel, the first that holds: grass light green, leaves and
-  /// the impostors standing for trees deep green, both dimmer where not lit as foliage, self-lit yellow, terrain brown,
-  /// a steep surface parallax marched blue; every other surface a dim grey of its albedo, black where nothing is drawn.
+  /// Kind of surface stored in the G-buffer's flags, the first that matches at each pixel.
+  ///
+  /// Grass is light green, leaves and tree impostors are deep green, both dimmer where not lit as foliage. Self-lit
+  /// surfaces are yellow, terrain is brown and steep parallax blue. Others are a dim grey of their albedo, and black
+  /// means nothing is drawn.
   GBufferFlags,
-  /// FSR's masks at each pixel's drawn texel: how reactive it is (moving apart from what it lands on, or a plant the
-  /// wind moved) in red, how disoccluded in green, how far its shading changed in blue.
+  /// Masks of FSR: reactivity in red (motion apart from the background, or a plant moved by wind), disocclusion in
+  /// green, and shading change in blue.
   FsrMasks,
-  /// How far FSR trusts each pixel's history, from black for none to white; red where it starts afresh.
+  /// Trust of FSR in each pixel's history, from black for none to white for full, and red where the history restarts.
   FsrHistoryTrust,
-  /// FSR's thin-feature locks: each pixel's lock in green, full where it holds the history against clamping; red
-  /// where a new lock was found this frame.
+  /// Thin-feature locks of FSR: lock strength in green, full where it protects the history from clamping, and new locks
+  /// in red.
   FsrLocks,
-  /// How strongly FSR finds each pixel's luma flickering back to an earlier frame's, which lets its history hold.
+  /// Strength at which FSR finds a pixel's luma flickering back to an earlier frame's, which protects its history.
   FsrLumaInstability,
-  /// How much of each pixel FSR takes from this frame rather than its history, from black for none to white for all,
-  /// as its square root so a frame's usual small share reads.
+  /// Share of each pixel that FSR takes from the current frame, from black for none to white for all.
+  ///
+  /// It is shown as a square root, which makes the usual small shares visible.
   FsrFrameShare,
 }
 
 impl RenderDebugView {
-  /// The number the present shader tells it by.
+  /// Returns the view's number in the present shader.
   pub fn get_index(self) -> u32 {
     self as u32
   }
 
-  /// Whether it shows FSR's own targets, which FSR resolves for whatever antialiasing the view asks for.
+  /// Returns whether the view shows FSR's own targets, which makes FSR run whatever antialiasing is set.
   pub fn is_fsr(self) -> bool {
     matches!(
       self,

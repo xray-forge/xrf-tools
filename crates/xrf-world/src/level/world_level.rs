@@ -41,15 +41,15 @@ use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::weather::rain_frame::RainFrame;
 
-/// A level as the world plays it, shared by every viewport showing it: its streaming, animation, effects, weather,
-/// sound, and what bends its grass. Every load it reads goes under its own handle, which sets how soon they run and
-/// drops those not started once the level goes.
+/// Level as the world plays it, shared by every viewport showing it: streaming, animation, effects, weather, sound and
+/// grass benders.
 ///
-/// It owns the level's clock ([`LevelClock`]), begun at its first frame (`RenderSceneFrame::opened`) and held by its
-/// driver's pauses (`RenderSceneFrame::level_time`) so effects, sound and picture keep one time from the preload on, and
-/// the `EngineClock` its effects and particles step by. Its sound starts once the scene stands ready, as the game starts
-/// a level's sound after loading; a sequence is heard either way, starting its schedules afresh, and what plays at its
-/// end plays on.
+/// Its loads run under one handle, which sets their priority and drops those not started when the level goes. It owns
+/// the level's clock ([`LevelClock`]), which keeps effects, sound and picture on one time from the first frame on, and
+/// the `EngineClock` for effects and particles.
+///
+/// Sound starts once the scene is ready, as the game starts a level's sound after loading. A sequence is heard
+/// regardless; it restarts the sound schedules, and what plays at its end plays on.
 pub(crate) struct WorldLevel {
   streaming: LevelStreaming,
   animation: LevelAnimation,
@@ -58,20 +58,19 @@ pub(crate) struct WorldLevel {
   sound: LevelSound,
   grass_benders: LevelGrassBenders,
   clock: LevelClock,
-  /// The engine's clock its effects and its scene's particles step by, which never jumps as the level's clock may.
+  /// Engine clock of the effects and particles, which never jumps as the level's clock may.
   engine_clock: EngineClock,
-  /// Whether the level's scene has been ready, as it told the world.
+  /// Whether the level's scene has been ready, as the scene reported.
   has_been_ready: bool,
-  /// What a reload took out of the scene, posted ahead of the next frame's own.
+  /// Removals caused by a reload, posted before the next frame's own updates.
   queued: Vec<RenderSceneUpdate>,
-  /// The workers its loads go under its handle through.
+  /// Workers that run the loads under the level's handle.
   workers: LoadWorkers,
   handle: LoadHandle,
 }
 
 impl WorldLevel {
-  /// Starts reading the level from `source` under a handle of its own within `workers`' one, its loads at `priority`
-  /// from the first.
+  /// Starts reading the level from `source` at `priority`, under a new handle within that of `workers`.
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers, priority: StreamingPriority) -> Self {
     let handle: LoadHandle = workers.create_handle();
     let workers: LoadWorkers = workers.with_handle(&handle);
@@ -94,12 +93,12 @@ impl WorldLevel {
     }
   }
 
-  /// Runs its loads at `priority` against other levels' from the next one handed to the pool.
+  /// Sets the priority of the loads against those of other levels, from the next one handed to the pool.
   pub(crate) fn set_priority(&self, priority: StreamingPriority) {
     self.handle.set_priority(priority);
   }
 
-  /// Reads what every weather of the level plays with on the workers.
+  /// Reads the level's weather data on the workers.
   fn read_weather(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderSlot<Arc<WorldLevelWeather>> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
@@ -121,19 +120,18 @@ impl WorldLevel {
     self.streaming.get_source()
   }
 
-  /// What every weather of the level plays with, once read; none while it is read, again on a reload too, or where it
-  /// cannot be.
+  /// Returns the level's weather data; `None` while it is read or reloaded, or if it cannot be.
   pub(crate) fn get_weather(&mut self) -> Option<&Arc<WorldLevelWeather>> {
     self.weather.poll()
   }
 
-  /// Plays on from `source`, a next source of the same level, reading again what `reload` names from it: what that
-  /// replaces leaves the scene with the next frame's posts, and everything else stays as it is drawn. The clock runs
-  /// on.
+  /// Switches to `source`, a newer source of the same level, and reads again the parts `reload` names.
+  ///
+  /// Replaced parts leave the scene with the next frame's updates; everything else stays drawn, and the clock runs on.
   pub(crate) fn reload(&mut self, source: Arc<dyn WorldLevelSource>, reload: LevelParts) {
     let workers: &LoadWorkers = &self.workers;
 
-    // The camera's hemi estimator traces the collision form the particles collide with, so it is read again with them.
+    // The camera's hemi estimator traces the same collision form as the particles, so it is reloaded with them.
     if reload.contains(LevelPart::Particles) {
       self.effects.reload(&mut self.queued, &source, workers);
       self.effects.reload_hemi(&source, workers);
@@ -145,12 +143,12 @@ impl WorldLevel {
 
     self.effects.follow_motions(&source, reload);
 
-    // The zones are the spawn's.
+    // Zones come from the spawn.
     if reload.contains(LevelPart::Spawn) {
       self.effects.reload_zones(&source, workers);
     }
 
-    // The level's sounds name their level objects by helper index, so new helpers mean reading the sounds again.
+    // Sounds refer to level objects by helper index, so new helpers need the sounds read again.
     if reload.contains(LevelPart::Helpers) {
       self.sound.reload(&source, workers);
     }
@@ -160,14 +158,14 @@ impl WorldLevel {
       .follow(&mut self.queued, &mut self.animation, source, reload, workers);
   }
 
-  /// Places what `provider` returns instead of the level's spawn; current objects go with the next posts.
+  /// Places the objects of `provider` instead of the level's spawn; current objects are removed with the next updates.
   pub(crate) fn set_provider(&mut self, provider: Arc<dyn WorldObjectProvider>) {
     self
       .streaming
       .set_provider(&mut self.queued, &mut self.animation, provider);
   }
 
-  /// Reads `models` ahead of the objects that will stand as them, an animated one's skeleton too
+  /// Reads `models`, with the skeletons of animated ones, before the objects that use them arrive
   /// (`World::preload_models`).
   pub(crate) fn preload_models(&mut self, models: &[WorldObjectModel]) {
     self.streaming.preload_models(models);
@@ -183,24 +181,25 @@ impl WorldLevel {
     self.animation.set_pose(pose);
   }
 
-  /// Plays an ambient effect on the next frame, ending the one playing, without waiting.
+  /// Plays an ambient effect on the next frame without waiting, ending the current one.
   pub(crate) fn play_ambient_now(&mut self) {
     self.effects.play_ambient_now();
   }
 
-  /// Where the weather's ambient effects stand, none until the particles are read.
+  /// Reports the weather's ambient effects; `None` until the particles are read.
   pub(crate) fn report_ambient(&self) -> Option<WorldAmbientReport> {
     self.effects.report_ambient()
   }
 
-  /// Whether everything it opens with was resident at least once, as its scene told.
+  /// Returns whether everything the level opens with was resident at least once, as its scene reported.
   pub(crate) fn has_been_ready(&self) -> bool {
     self.has_been_ready
   }
 
-  /// Takes what the level's scene told of the last frame, whether or not a viewport drives it now: the sectors and the
-  /// spawned models it could not take in of the posts before, the effects it finished, whether it was ready, and
-  /// whether its skeletons are drawn; whether it was evicted is the world's to read.
+  /// Applies the scene's report on the last frame, whether or not a viewport drives the level now.
+  ///
+  /// It covers the sectors and models the scene refused, finished effects, readiness, and whether skeletons are drawn.
+  /// The world itself reads whether the scene was evicted.
   pub(crate) fn take_feedback(
     &mut self,
     RenderSceneFeedback {
@@ -220,11 +219,12 @@ impl WorldLevel {
     self.animation.set_skeleton_drawn(is_skeleton_drawn);
   }
 
-  /// The level's scene frame at `now` on the frames' clock, as its driving viewport gives it: its host's objects are
-  /// read at `now`, and everything living in it runs by the level's clock, which holds as `played`, the time its
-  /// driver's world plays at, does, and stands at `now` while a viewport draws a sequence of it. The first such frame
-  /// opens the place its sound plays; the sound plays on as `sound` gives it, once the scene stands ready or a sequence
-  /// draws it, its schedules by the level's clock and its audio by the frames'.
+  /// Advances the level to the frame at `now` as its driving viewport asks, and returns the scene's updates.
+  ///
+  /// The host's objects are read at `now`. Everything else runs by the level's clock, which follows `played`, the
+  /// driver's play time, or `now` while a viewport draws a sequence. The first such frame opens the sound sink. Sound
+  /// plays once the scene is ready or a sequence is drawn, with its schedules on the level's clock and its audio on the
+  /// frames' clock.
   pub(crate) fn advance(
     &mut self,
     now: Instant,
@@ -272,7 +272,7 @@ impl WorldLevel {
       &mut places,
     );
 
-    // A sequence's first frame starts the ambient effects afresh, as it starts the sound's schedules.
+    // The first frame of a sequence restarts the ambient effects, as it does the sound schedules.
     if sound.sequence == Some(RenderViewSequenceCapture::Starting) {
       self.effects.restart_ambient(&mut updates);
     }
@@ -317,7 +317,7 @@ impl WorldLevel {
       ..*sound
     };
 
-    // The audio's mixer runs on through a pause, so the sound hears how far the frames have run past the level's clock.
+    // The audio mixer runs on through a pause, so the sound needs the lead of the frames' clock over the level's.
     let sound_clock: SoundClock = SoundClock {
       level: clock.level,
       behind: clock.behind,
@@ -350,17 +350,18 @@ impl WorldLevel {
       is_detector_hidden_lit,
       motions: effects.motions,
       camera_hemi: effects.camera_hemi,
-      // The level objects whose sounds play at this frame, by the ids their helpers carry, ascending.
+      // Helper ids of the level objects whose sounds play this frame, ascending.
       sounding: self.sound.list_sounding(),
       grass_benders,
       is_covered,
     }
   }
 
-  /// The frame of the level's scene `scene` at `now` while it is resident and no viewport shows it: its parts stream
-  /// in, its spawn filtered by `toggles`, and its particles are placed, so it stands loaded once shown; its host's
-  /// objects stand as they were and nothing in it plays, a sound that played falls silent where it stands, and a level
-  /// no viewport has shown opens no sound. Its clock runs from its first frame either way, and on once shown.
+  /// Advances the level's `scene` to the frame at `now` while it is resident and no viewport shows it.
+  ///
+  /// Parts stream in, with the spawn filtered by `toggles`, and particles are placed, so the level is loaded when
+  /// shown. Hosted objects stay as they were, nothing plays, and playing sounds fall silent in place. A level never
+  /// shown opens no sound. The clock runs as usual.
   pub(crate) fn advance_resident(
     &mut self,
     now: Instant,
@@ -417,29 +418,29 @@ impl WorldLevel {
     }
   }
 
-  /// Opens host one-shot sounds for the level, reading through its current source.
+  /// Opens host one-shot sounds for the level, read through its current source.
   pub(crate) fn open_one_shot_sounds(&self) -> WorldOneShotSounds {
     self.sound.open_one_shot_sounds(self.get_source())
   }
 
-  /// Does what a viewer asks of the level's music, answering whether it could.
+  /// Applies a command to the level's music and returns whether it could.
   pub(crate) fn command_music(&mut self, command: &WorldMusicCommand) -> bool {
     self.sound.command_music(command)
   }
 
-  /// Whether the host opened an outlet for the level's sound.
+  /// Returns whether the host opened a sink for the level's sound.
   pub(crate) fn has_sound(&self) -> bool {
     self.sound.has_outlet()
   }
 
-  /// What the level's sound plays as the world schedules it.
+  /// Reports the sound the world has scheduled for the level.
   pub(crate) fn report_sound(&mut self) -> WorldSoundReport {
     let weather: Option<Arc<WorldLevelWeather>> = self.weather.poll().cloned();
 
     self.sound.report(weather.as_deref())
   }
 
-  /// How far the level is streamed into its scene, its particles read among its parts.
+  /// Returns the streaming progress of the level, with its particles counted among the parts.
   fn get_progress(&self) -> RenderStreamingProgress {
     let streamed: RenderStreamingProgress = self.streaming.get_progress();
 

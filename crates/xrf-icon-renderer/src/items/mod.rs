@@ -1,4 +1,4 @@
-//! The items of a tree, how each is drawn from its model, and writing that into its configs.
+//! Items of a tree with their icon settings, and writing those settings into the configs.
 
 mod item_icon_settings;
 mod item_render_change;

@@ -5,15 +5,15 @@ use crate::host::level::helpers::render_level_helpers::RenderLevelHelpers;
 use crate::host::level::particles::render_particle_definitions::RenderParticleDefinitions;
 use crate::host::level::render_level_details::RenderLevelDetails;
 
-/// A part of a level the world read whole, posted to its scene in place of any read before.
+/// Part of a level that the world has read completely; it replaces the one the scene holds.
 pub enum RenderLevelPart {
   Lights(LightsDescription),
-  /// The level's grass; none for a level without a detail library.
+  /// Grass, or `None` for a level without a detail library.
   Grass(Option<RenderLevelDetails>),
-  /// The level objects the viewer draws helpers for.
+  /// Helpers of the level's objects.
   Helpers(RenderLevelHelpers),
-  /// What the level's particles are made from; the world places their emitters itself.
+  /// Definitions of the level's particles; the world places the emitters separately.
   Particles(RenderParticleDefinitions),
-  /// The level's AI map for the debug views; none for a level without one.
+  /// AI map of the debug views, or `None` for a level without one.
   AiMap(Option<RenderLevelAiMap>),
 }

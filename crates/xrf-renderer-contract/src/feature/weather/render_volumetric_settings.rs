@@ -3,27 +3,25 @@ use xrf_setting_schema::SettingSchema;
 
 use crate::feature::weather::render_volumetric_mode::RenderVolumetricMode;
 
-/// How the light the air scatters is drawn, and the froxel volume's strengths.
+/// Rendering method of scattered light and the settings of the froxel volume.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderVolumetricSettings {
-  // The renderer's own bounds: up to four times the designed scattering, a phase function short of a beam, and
-  // from a nearby grid to 300 m.
   pub mode: RenderVolumetricMode,
-  /// How strongly the froxel volume scatters, one as designed.
+  /// Scattering strength of the froxel volume; 1 is the designed strength.
   #[setting(min = 0, max = 4)]
   pub intensity: f32,
-  /// How far the scattered light leans towards where it was going, from none (every way alike) to nearly all.
+  /// Preference for scattering forwards: 0 scatters evenly in all directions, 0.9 almost only ahead.
   #[setting(min = 0, max = 0.9)]
   pub anisotropy: f32,
-  /// Metres along the view the froxel volume reaches.
+  /// Depth of the froxel volume along the view, in metres.
   #[setting(min = 25, max = 300)]
   pub distance: f32,
 }
 
 impl Default for RenderVolumetricSettings {
-  /// The engine's shafts, with the froxel volume at its designed strength and a quarter's lean for when it is drawn.
+  /// Returns the engine's shafts, with settings for the froxel volume.
   fn default() -> Self {
     Self {
       mode: RenderVolumetricMode::Shafts,

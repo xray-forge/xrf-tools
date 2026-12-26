@@ -1,7 +1,6 @@
 # xrf-streaming
 
-Runs background loads on one shared worker pool, ordered by priority. The renderer, the world, the level presentation,
-the editor, the CLI and the game all load through it.
+Runs background loads on one shared worker pool, ordered by priority.
 
 | Type                 | Role                                                                                        |
 | -------------------- | ------------------------------------------------------------------------------------------- |
@@ -60,13 +59,12 @@ Dropping a `LoadHandle` releases its loads:
 
 - Submitted loads (`LoadWorkers::submit`) are dropped unrun, whether still queued or handed to the pool but not started.
 - Launched loads (`LoadWorkers::launch`) still run, at `Lowest`, because other handles' loads may read their nodes.
-- Nothing is dropped under the queue lock, since dropping a load can queue another.
 
 Loads still queued when the last `LoadWorkers` clone drops never run.
 
 ## Nodes
 
-A `LoadNode` settles once: with the load's result, or with nothing when the load never ran or ended without answering.
+A `LoadNode` settles once: with the load's result, or with nothing when the load never ran or ended without a result.
 Loads that take it as an input run either way and read what it holds.
 
 `LoadWorkers::after` runs a continuation when its prerequisites settle, inside the load that settled the last one. It

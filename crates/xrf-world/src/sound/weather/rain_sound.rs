@@ -9,20 +9,23 @@ use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::weather::rain_frame::RainFrame;
 
-/// `CEffect_Rain`'s loop, `ambient\rain`: started once the rain's factor rises above `EPS_L`, stopped at once when it
-/// falls back, played at the level's origin over a range, its volume the factor eased by how open the camera stands.
+/// Rain loop `ambient\rain`, played as in `CEffect_Rain`.
 ///
-/// The vanilla engine's factor is the rain's density, its volume at least a tenth of it; the extended engine's is half
-/// density and half the wind (only while it rains), its volume held within a tenth and one, and its range halved.
+/// It starts once the rain factor rises above `EPS_L` and stops at once when it falls back. It plays at the level's
+/// origin over a range, and its volume is the factor scaled by the smoothed openness at the camera.
+///
+/// On the vanilla engine the factor is the rain density, raised to at least 0.1 for the volume. On the extended engine
+/// it is half density and half wind (only while it rains), the volume is kept between 0.1 and 1, and the range is
+/// halved.
 #[derive(Default)]
 pub(crate) struct RainSound {
   emitter: Option<u64>,
-  /// `hemi_factor`, eased toward the camera's hemi each frame.
+  /// Openness at the camera, eased towards its hemi each frame, `hemi_factor`.
   hemi: f32,
 }
 
 impl RainSound {
-  /// Plays on a frame `delta` long to `now`, the sound's time.
+  /// Advances the loop by a frame of `delta` to `now` in the sound's time.
   pub(crate) fn update(
     &mut self,
     emitters: &mut SoundEmitters,

@@ -1,6 +1,6 @@
 use crate::shader::shader_struct::ShaderStruct;
 
-/// The WGSL declarations a shader is given, each once, a struct after the structs it holds.
+/// WGSL struct declarations of a shader, each once, a struct after those it contains.
 #[derive(Default)]
 pub struct ShaderDeclarations {
   names: Vec<String>,
@@ -12,17 +12,18 @@ impl ShaderDeclarations {
     Self::default()
   }
 
-  /// Adds a type and everything it holds.
+  /// Adds a type and every struct it contains.
   pub fn declare<T: crate::shader::shader_type::ShaderType>(&mut self) -> &mut Self {
     T::declare(self);
     self
   }
 
-  /// Adds a struct's own declaration, once; its members' are added first by its `ShaderType::declare`.
+  /// Adds a struct's own declaration once; its `ShaderType::declare` adds the members' first.
   ///
   /// # Panics
   ///
-  /// Panics on a struct declared otherwise under a name already added: the shader would read one laid out as the other.
+  /// Panics when a different struct already has the same WGSL name, because the shader would read one laid out as the
+  /// other.
   pub fn declare_struct<T: ShaderStruct>(&mut self) {
     let name: String = T::get_wgsl_name();
     let text: String = T::get_wgsl_declaration();
@@ -36,7 +37,7 @@ impl ShaderDeclarations {
     }
   }
 
-  /// The declarations as one WGSL text, in the order they were added.
+  /// Returns the declarations as one WGSL text, in the order they were added.
   pub fn to_wgsl(&self) -> String {
     self.texts.join("\n")
   }

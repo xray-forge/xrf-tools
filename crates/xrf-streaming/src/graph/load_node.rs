@@ -4,9 +4,9 @@ use crate::graph::load_cell::LoadCell;
 use crate::graph::load_prerequisite::LoadPrerequisite;
 use crate::graph::pending_load::PendingLoad;
 
-/// A load launched on the workers (`LoadWorkers::launch`): what it read once it settles, shared by every clone, the
-/// loads that take it as an input reading it as they run. It settles once, with a value, or with none where its work
-/// ended without answering or was never run.
+/// Result of a launched load, shared by every clone and readable by the loads that take it as an input.
+///
+/// It settles once: with a value, or with none when the work never ran or ended without one.
 pub struct LoadNode<T> {
   cell: Arc<LoadCell<T>>,
 }
@@ -16,27 +16,26 @@ impl<T> LoadNode<T> {
     Self { cell }
   }
 
-  /// What it reads, as logs name it.
+  /// Returns the name of the loaded thing for logs.
   pub fn get_what(&self) -> &'static str {
     self.cell.get_what()
   }
 
-  /// What it read, once it settled with a value; none before, and none where it ended without answering.
+  /// Returns the value; `None` while pending and when the load settled with nothing.
   pub fn get(&self) -> Option<&T> {
     self.cell.get()
   }
 
-  /// Whether it has yet to settle.
+  /// Returns whether the load has yet to settle.
   pub fn is_pending(&self) -> bool {
     !self.cell.is_settled()
   }
 
-  /// What it read, moved out where this is its last handle; none where it settled with nothing. It hands itself back
-  /// while another handle reads it, as its producer does for a moment after settling.
+  /// Moves the value out when this is the last handle; `None` when the load settled with nothing.
   ///
   /// # Errors
   ///
-  /// Returns the node where another handle holds it.
+  /// Returns the node back while another handle holds it, as its producer does for a moment after settling.
   pub fn into_value(self) -> Result<Option<T>, Self> {
     Arc::try_unwrap(self.cell)
       .map(|cell| cell.into_value())
@@ -58,7 +57,7 @@ impl<T: Send + Sync> LoadPrerequisite for LoadNode<T> {
   }
 }
 
-/// Loads taken together as one input, settled once every one has; at once where there are none.
+/// Loads taken together as one input, settled once all of them are; an empty list is settled at once.
 impl<T: Send + Sync> LoadPrerequisite for Vec<LoadNode<T>> {
   fn when_settled(&self, continuation: Box<dyn FnOnce() + Send>) {
     if self.is_empty() {

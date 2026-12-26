@@ -1,4 +1,4 @@
-//! How a pass uses the resources it names: the accesses it declares and the attachments it draws into.
+//! Declared uses of a pass's resources: accesses and attachments.
 
 mod graph_buffer_access;
 mod graph_color_attachment;

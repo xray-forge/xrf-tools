@@ -1,14 +1,14 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
-/// A step waiting on its prerequisites: counted down as each settles, run by the thread that settles the last.
+/// Step waiting on its prerequisites, run by the thread that settles the last one.
 pub(crate) struct PendingLoad {
   remaining: AtomicUsize,
   step: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl PendingLoad {
-  /// A step waiting on `prerequisites` loads, at least one.
+  /// Creates a step waiting on `prerequisites` loads, at least one.
   pub(crate) fn new(prerequisites: usize, step: Box<dyn FnOnce() + Send>) -> Self {
     Self {
       remaining: AtomicUsize::new(prerequisites),
@@ -16,7 +16,7 @@ impl PendingLoad {
     }
   }
 
-  /// Counts one prerequisite settled, running the step once the last has.
+  /// Counts one prerequisite as settled and runs the step after the last.
   pub(crate) fn settle_one(&self) {
     if self.remaining.fetch_sub(1, Ordering::AcqRel) != 1 {
       return;

@@ -170,8 +170,9 @@ impl LevelObjectsDescription {
     );
   }
 
-  /// Finds a box from its eight engine-space corners: the two shortest edges from a corner and the most perpendicular
-  /// third. `None` when the corners span no box.
+  /// Finds a box from its eight engine-space corners, or returns `None` when they span none.
+  ///
+  /// The edges are the two shortest spans from one corner and the span most perpendicular to them.
   fn find_corner_box(corners: &[Vector3d]) -> Option<CornerBox> {
     let points: Vec<Vec3> = corners
       .iter()
@@ -236,7 +237,7 @@ impl LevelObjectsDescription {
   }
 }
 
-/// Companion file record as a level object: file and index, kind and name, placement and space, and file data.
+/// Companion file record to be listed as a level object.
 struct PlacementRecord {
   file: LevelPlacementFile,
   index: usize,
@@ -266,7 +267,7 @@ impl From<PlacementRecord> for LevelObject {
   }
 }
 
-/// Placement `XFORM` in renderer space and the shapes it covers there; none at a point.
+/// Placement `XFORM` in renderer space and the shapes it covers; none for a point.
 struct PlacementSpace {
   transform: VisualTransform,
   shapes: Vec<LevelObjectShape>,
@@ -295,7 +296,7 @@ struct SoundEnvironmentPair {
 }
 
 impl SoundEnvironmentPair {
-  /// Reads the environments of box `index` in `file`: its first face's front and back, as the editor writes them.
+  /// Reads the environments of box `index` in `file` from the front and back of its first face.
   fn of(file: &LevelSndEnvFile, index: usize) -> Self {
     let face = file.faces.get(index * LevelObjectsDescription::SOUND_BOX_FACES);
     let name = |name: Option<&str>| name.unwrap_or("unnamed").to_owned();

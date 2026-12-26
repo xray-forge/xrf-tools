@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// RTAO's trace: the rays each point casts a frame.
+/// Rays RTAO casts from each point every frame.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
@@ -16,13 +16,13 @@ pub struct RenderAmbientOcclusionRtaoSettings {
 }
 
 impl Default for RenderAmbientOcclusionRtaoSettings {
-  /// Four rays a point, accumulated over VBAO's frames.
+  /// Returns four rays a point, accumulated over as many frames as VBAO.
   fn default() -> Self {
     Self { rays: 4 }
   }
 }
 
 impl RenderAmbientOcclusionRtaoSettings {
-  /// The least and most rays a point casts.
+  /// Allowed range of `rays`.
   pub const RAYS_RANGE: (u32, u32) = (1, 8);
 }

@@ -13,43 +13,45 @@ use crate::weather::thunder::strike_thunder::StrikeThunder;
 use crate::weather::thunder::thunder_flash::ThunderFlash;
 use crate::weather::thunder::thunder_play::ThunderPlay;
 
-/// `EPS_L`: real seconds a strike followed at once waits after the last one ends.
+/// Real seconds between a strike and an immediate second one, `EPS_L`.
 const SECOND_DELAY: f32 = EPS_L;
 
-/// The longest real step a strike takes at once, so a view shown again after a while does not skip one.
+/// Longest real step of a strike, so a view shown again after a while does not skip one.
 const LONGEST_STEP: Duration = Duration::from_secs(1);
 
-/// A strike under way, in engine space.
+/// Strike in progress, in engine space.
 struct Strike {
   name: String,
   bolt: RenderThunderbolt,
-  /// Real seconds it lasts, and has lasted.
+  /// Total and elapsed duration, in real seconds.
   life: f32,
   time: f32,
-  /// `current_xform`'s rows: its axes scaled by its length.
+  /// Rows of `current_xform`: the axes scaled by the bolt's length.
   axes: [Vec3; 3],
-  /// Where it strikes from, its top.
+  /// Top of the bolt, where it strikes from.
   position: Vec3,
-  /// `lightning_center`, halfway down it.
+  /// Middle of the bolt, `lightning_center`.
   center: Vec3,
-  /// `lightning_size`, its length down to the ground.
+  /// Length of the bolt down to the ground, `lightning_size`.
   size: f32,
-  /// From it towards the view.
+  /// Direction from the bolt to the view.
   direction: Vec3,
 }
 
-/// `CEffect_Thunderbolt`: a strike every period while the weather names a collection, a random bolt of it each time,
-/// across the sky from the sun, at the far plane, down to the ground; and, while it strikes, the colour it lights the
-/// frame with. It runs on real time, as the engine's global time does, so bolts strike on a paused clock too.
+/// Thunder of the weather, as `CEffect_Thunderbolt` plays it.
+///
+/// While the weather names a collection, a random bolt of it strikes every period, across the sky from the sun at the
+/// far plane, down to the ground. It runs on real time like the engine's global time, so bolts strike on a paused clock
+/// too.
 pub(crate) struct WeatherThunder {
   random: WeatherRandom,
-  /// Whether the weather struck last frame, `bEnabled`.
+  /// Whether thunder was active last frame, `bEnabled`.
   is_enabled: bool,
-  /// When the next strike is due, on the real clock it runs on.
+  /// Time of the next strike, on the thunder's real clock.
   next: Duration,
   strike: Option<Strike>,
   advanced_at: Option<Duration>,
-  /// The strikes that thundered and were not taken yet.
+  /// Strikes with thunder that were not taken yet.
   thunders: Vec<StrikeThunder>,
 }
 
@@ -65,12 +67,12 @@ impl WeatherThunder {
     }
   }
 
-  /// Takes the strikes that thundered since the last take.
+  /// Takes the strikes that thundered since the last call.
   pub(crate) fn take_thunders(&mut self) -> std::vec::Drain<'_, StrikeThunder> {
     self.thunders.drain(..)
   }
 
-  /// Forgets any strike and when the next was due, as a weather taken afresh does.
+  /// Clears the strike in progress and the schedule, for a new weather.
   pub(crate) fn reset(&mut self) {
     self.is_enabled = false;
     self.strike = None;
@@ -78,9 +80,10 @@ impl WeatherThunder {
     self.thunders.clear();
   }
 
-  /// `OnFrame`: schedules a strike as the weather starts to name a collection while `play` lets it strike, strikes
-  /// when one is due, and plays the strike under way. `now` is its real clock and `view` in engine space; none while no
-  /// strike is under way.
+  /// Schedules strikes while the weather names a collection and `play` allows them, starts a due one, and advances the
+  /// one in progress (`OnFrame`).
+  ///
+  /// `now` is on the thunder's real clock and `view` in engine space. Returns `None` when no strike is in progress.
   pub(crate) fn advance(
     &mut self,
     thunder: &RenderThunder,
@@ -111,7 +114,7 @@ impl WeatherThunder {
     }
 
     let strike: &mut Strike = self.strike.as_mut()?;
-    // The engine goes idle before it steps the time, and lights this frame all the same.
+    // The engine ends the strike before it steps the time, but still lights this frame.
     let is_over: bool = strike.time > strike.life;
 
     strike.time += step;
@@ -125,7 +128,7 @@ impl WeatherThunder {
     Some(flash)
   }
 
-  /// `Bolt`: where the strike stands and how long it lasts, and when the next is due.
+  /// Starts a strike: sets its place and duration, and the time of the next one (`Bolt`).
   fn bolt(
     &mut self,
     palette: &[(&String, &RenderThunderbolt)],
@@ -157,12 +160,12 @@ impl WeatherThunder {
       random.between(0.0, TAU),
       random.between(-settings.tilt, settings.tilt),
     );
-    // `setXYZi`, which is `setHPB(-y, -x, -z)`; the light falls down the matrix's second axis.
+    // `setXYZi` is `setHPB(-y, -x, -z)`; the light falls along the matrix's second axis.
     let [i, j, k] = Self::get_rotation_rows(-deviation.y, -deviation.x, -deviation.z);
     let down: Vec3 = -j;
     let size: f32 = Self::get_ground_distance(position, down, far * 2.0);
 
-    // A strike followed at once by a second is silent; any other thunders.
+    // A strike followed at once by a second one is silent; any other thunders.
     if random.next_fraction() < settings.second_probability {
       self.next = Self::get_moment(now, lasting + SECOND_DELAY);
     } else {
@@ -195,7 +198,7 @@ impl WeatherThunder {
     };
     let phase: f32 = (1.5 * progress).clamp(0.0, 1.0);
     let bolt: &RenderThunderbolt = &strike.bolt;
-    // `CalculateRGB` with the frame rate set to the frame count: the whole animation over the strike's life.
+    // `CalculateRGB` with the frame rate set to the frame count plays the whole animation over the strike's life.
     let color: Vec3 = bolt
       .color
       .and_then(|index| thunder.animators.get(index))
@@ -205,7 +208,7 @@ impl WeatherThunder {
           (progress.rem_euclid(1.0) * animator.frame_count as f32).floor(),
         )
       });
-    // The top glow's opacity lights both, as `dxThunderboltRender` has it.
+    // The top glow's opacity applies to both glows, as in `dxThunderboltRender`.
     let opacity: f32 = bolt.top.opacity * phase;
     let [i, j, k] = strike.axes;
     let size: f32 = strike.size;
@@ -215,7 +218,7 @@ impl WeatherThunder {
       direction: EngineSpace::mirror(strike.direction),
       strike: RenderThunderboltStrike {
         bolt: strike.name.clone(),
-        // The model's `z` is negated into renderer space as its mesh is, so its third axis turns about too.
+        // The model's `z` is negated into renderer space with its mesh, so its third axis flips as well.
         axes: [EngineSpace::mirror(i), EngineSpace::mirror(j), -EngineSpace::mirror(k)],
         position: EngineSpace::mirror(strike.position),
         shift: if phase > 0.5 {
@@ -237,7 +240,7 @@ impl WeatherThunder {
     }
   }
 
-  /// The moment `seconds` from `now`, which a negative count puts before it; a count that is no number never comes.
+  /// Returns the time `seconds` after `now`, or before it when negative; a value that is not a number never comes.
   fn get_moment(now: Duration, seconds: f32) -> Duration {
     if seconds.is_nan() {
       Duration::MAX
@@ -248,7 +251,7 @@ impl WeatherThunder {
     }
   }
 
-  /// The bolts of the collection the weather names now that the game has; none for no collection.
+  /// Lists the bolts the game has of the collection the weather names; empty without a collection.
   fn list_palette<'a>(thunder: &'a RenderThunder, mix: &WeatherMix) -> Vec<(&'a String, &'a RenderThunderbolt)> {
     mix
       .thunderbolt_collection
@@ -262,12 +265,12 @@ impl WeatherThunder {
       })
   }
 
-  /// `Fvector::setHP`: the direction a heading and a pitch point along, in engine space.
+  /// Returns the direction of a heading and a pitch in engine space, `Fvector::setHP`.
   fn get_direction(heading: f32, pitch: f32) -> Vec3 {
     Vec3::new(-pitch.cos() * heading.sin(), pitch.sin(), pitch.cos() * heading.cos())
   }
 
-  /// `Fvector::getHP`'s heading: a direction straight up or down has none, and reads as zero.
+  /// Returns the heading of a direction, as `Fvector::getHP`; zero when it points straight up or down.
   fn get_heading(direction: Vec3) -> f32 {
     if direction.x.abs() < EPS_S && direction.z.abs() < EPS_S {
       0.0
@@ -276,7 +279,7 @@ impl WeatherThunder {
     }
   }
 
-  /// `Fmatrix::setHPB`'s first three rows.
+  /// Returns the first three rows of `Fmatrix::setHPB`.
   fn get_rotation_rows(h: f32, p: f32, b: f32) -> [Vec3; 3] {
     let (sh, ch, sp, cp, sb, cb) = (h.sin(), h.cos(), p.sin(), p.cos(), b.sin(), b.cos());
     let (cc, cs, sc, ss) = (ch * cb, ch * sb, sh * cb, sh * sb);
@@ -288,8 +291,9 @@ impl WeatherThunder {
     ]
   }
 
-  /// `RayPick` where the level's own geometry is not at hand: how far down the bolt reaches the ground plane, `y = 0`,
-  /// within a range, or the range where it never does.
+  /// Returns the distance along the bolt to the ground plane `y = 0`, or `range` when it is not reached within it.
+  ///
+  /// It replaces `RayPick`, since the level's geometry is not available here.
   fn get_ground_distance(from: Vec3, down: Vec3, range: f32) -> f32 {
     if down.y.abs() < 1e-6 {
       return range;

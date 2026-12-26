@@ -1,7 +1,7 @@
-//! Descriptor files and trees for tests, with the shapes this crate pins itself against.
+//! Descriptor files and gamedata trees for tests.
 //!
-//! Shared with dependants through the `fixtures` feature so the sweep and the viewer are tested against one definition
-//! of each declaration state rather than two hand-rolled byte layouts that can drift.
+//! The `fixtures` feature shares them with dependent crates, so every crate tests against the same definition of each
+//! declaration state.
 
 pub(crate) mod fixture_tree;
 pub(crate) mod thm_fixture;

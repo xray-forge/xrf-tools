@@ -8,12 +8,11 @@ use xrf_vfs::{XrayInputAnswer, XrayRoots, XraySearch, XrayVfsHost};
 
 use crate::sound::LevelSoundFiles;
 
-/// Sound source of a shown level: its roots, read through the shared VFS host.
+/// Sound source of a shown level, reading its roots through the shared VFS host.
 pub(crate) struct LevelSoundAssets {
   host: Arc<XrayVfsHost>,
   roots: XrayRoots,
-  /// Key separating its sounds from other roots': the roots alone, since sounds come from the shared tree only, so the
-  /// levels over one tree share them.
+  /// Key of the roots the sounds come from, shared by every level opened over them.
   scope: String,
 }
 
@@ -28,8 +27,9 @@ impl AudioAssetSource for LevelSoundAssets {
     &self.scope
   }
 
-  /// Returns a hash of the file's current source and revision, which changes on edit, add or remove. `None` when the
-  /// roots cannot be searched or the reference is not a path.
+  /// Returns a hash of the file's current source and revision, which changes on edit, add or remove.
+  ///
+  /// `None` means the roots cannot be searched or the reference is not a path.
   fn get_sound_version(&self, reference: &str) -> Option<u64> {
     let search: XraySearch = self
       .host

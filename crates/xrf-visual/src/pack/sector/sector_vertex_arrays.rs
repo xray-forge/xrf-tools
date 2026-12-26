@@ -10,12 +10,11 @@ use crate::pack::buffer::visual_buffer_builder::VisualBufferBuilder;
 use crate::pack::buffer::visual_cluster_table::VisualClusterTable;
 use crate::pack::visual_conversion::convert_vector;
 
-/// The attribute arrays of a sector under construction, one entry per packed vertex: positions decoded into renderer
-/// space, everything else as xrLC wrote it.
+/// Vertex arrays of a sector under construction: positions in renderer space, everything else as xrLC wrote it.
 #[derive(Debug)]
 pub(crate) struct SectorVertexArrays {
   attributes: SectorAttributes,
-  /// Shorts a base coordinate takes a vertex, which every declaration packed here has to share.
+  /// Shorts per base coordinate, the same for every declaration packed here.
   uv_components: u32,
   positions: Vec<f32>,
   normals: Vec<u8>,
@@ -27,17 +26,17 @@ pub(crate) struct SectorVertexArrays {
 }
 
 impl SectorVertexArrays {
-  /// Shorts a baked base coordinate takes a vertex.
+  /// Shorts per baked base coordinate.
   pub(crate) const BAKED_UV_COMPONENTS: u32 = LevelVertexLayout::BASE_COORDINATE_SHORTS as u32;
 
-  /// What a vertex whose declaration carries no such direction packs: as near no direction as a byte comes, and
-  /// nothing riding in the fourth byte, which is exact for a coordinate's low byte.
+  /// Direction of a vertex whose declaration has none: as close to a zero vector as bytes allow, with a zero fourth
+  /// byte.
   const NEUTRAL_DIRECTION: [u8; 4] = [128, 128, 128, 0];
 
-  /// What a vertex whose declaration carries no colour packs: no baked light, and the sun unoccluded.
+  /// Colour of a vertex whose declaration has none: no baked light and full sun.
   const NEUTRAL_COLOR: [u8; 4] = [0, 0, 0, 255];
 
-  /// What a vertex whose declaration carries no lightmap coordinate packs.
+  /// Lightmap coordinate of a vertex whose declaration has none.
   const NEUTRAL_LIGHTMAP: [i16; 2] = [0, 0];
 
   pub(crate) fn new(attributes: SectorAttributes, uv_components: u32) -> Self {
@@ -54,24 +53,25 @@ impl SectorVertexArrays {
     }
   }
 
-  /// Shorts a base coordinate of this declaration takes a vertex.
+  /// Returns the number of shorts per base coordinate in a declaration.
   pub(crate) const fn uv_components_of(layout: &LevelVertexLayout) -> u32 {
     layout.get_texture_coordinate_shorts() as u32
   }
 
-  /// Vertices packed so far, which is the base the next range is rebased onto.
+  /// Returns the number of packed vertices, which is the first index of the next range.
   pub(crate) fn get_vertex_count(&self) -> u32 {
     (self.positions.len() / 3) as u32
   }
 
-  /// Appends a range of stored vertices: positions converted into renderer space, the rest copied as they are but
-  /// for each direction's z, whose byte is negated with it. `255 - b` is exact: `(255 - b) / 127.5 - 1` is
-  /// `-(b / 127.5 - 1)`.
+  /// Appends a range of stored vertices, converted to renderer space.
+  ///
+  /// Positions are decoded. Directions keep their bytes except z, which becomes `255 - b`; that negates it exactly,
+  /// since `(255 - b) / 127.5 - 1` is `-(b / 127.5 - 1)`.
   ///
   /// # Errors
   ///
-  /// Returns an error, packing nothing, when the range stores its base coordinate in another width than the arrays
-  /// do: a tree's four shorts cannot share one array with a baked surface's two.
+  /// Returns an error, packing nothing, when the range has another number of shorts per base coordinate than the
+  /// arrays.
   pub(crate) fn push(&mut self, payload: &LevelVertexPayload) -> XrfResult {
     let layout: &LevelVertexLayout = payload.get_layout();
     let uv_components: usize = self.uv_components as usize;
@@ -87,8 +87,8 @@ impl SectorVertexArrays {
       )));
     }
 
-    // One array at a time, each sized once: per-vertex attribute choice and growth cost 0.33 of packing a terrain
-    // sector of millions of vertices.
+    // Filled one array at a time, each reserved once: choosing attributes per vertex and growing the arrays took 0.33
+    // of the time to pack a terrain sector of millions of vertices.
     let count: usize = payload.len();
 
     self.positions.reserve(count * 3);
@@ -142,12 +142,12 @@ impl SectorVertexArrays {
     Ok(())
   }
 
-  /// Every packed position, three floats in renderer space.
+  /// Returns every packed position in renderer space.
   pub(crate) fn get_positions(&self) -> &[[f32; 3]] {
     self.positions.as_chunks::<3>().0
   }
 
-  /// The extent the packed positions span, or `None` when nothing was packed.
+  /// Returns the extent of the packed positions, or `None` when there are none.
   pub(crate) fn get_bounds(&self) -> Option<VisualBounds> {
     VisualBounds::from_positions(self.positions.as_chunks::<3>().0.iter().map(|[x, y, z]| Vector3d {
       x: *x,
@@ -156,7 +156,7 @@ impl SectorVertexArrays {
     }))
   }
 
-  /// The extent the positions a run of indices reaches, or `None` when it reaches none.
+  /// Returns the extent of the positions that `indices` reach, or `None` when they reach none.
   pub(crate) fn get_indexed_bounds(&self, indices: &[u32]) -> Option<VisualBounds> {
     let positions: &[[f32; 3]] = self.positions.as_chunks::<3>().0;
 
@@ -168,7 +168,7 @@ impl SectorVertexArrays {
     )
   }
 
-  /// Writes every declared array and the indices into the buffer, and says where each landed.
+  /// Writes the arrays and the indices into the buffer and returns their sections.
   pub(crate) fn write_into(
     &self,
     indices: &[u32],
@@ -198,8 +198,7 @@ impl SectorVertexArrays {
     declared.then(|| builder.push_u8_section(values))
   }
 
-  /// One direction of every vertex, four bytes each with its z negated into renderer space, or the neutral one where a
-  /// vertex carries none.
+  /// Appends one direction of every vertex, four bytes each with z negated, or the neutral one where a vertex has none.
   fn push_directions(
     values: &mut Vec<u8>,
     payload: &LevelVertexPayload,

@@ -1,4 +1,4 @@
-//! What decides a model's icon beside the model itself: how it is turned, and how it is lit.
+//! Settings that decide a model's icon: its view, its look and its quality.
 
 #[cfg(feature = "typescript-bindings")]
 mod icon_constants;

@@ -3,30 +3,30 @@ use xrf_vfs::{XrayAssetType, XrayLogicalPath, XrayResolution, XraySearch};
 
 use crate::material::XrayBumpNaming;
 
-/// Where the renderer looks for a texture and its descriptor: the shared tree, and inside a level its own directory,
-/// the engine's `$level$` (`IGame_Persistent::Level_Set`).
+/// Places the renderer looks for a texture and its descriptor: the shared tree, and inside a level also its own
+/// directory, the engine's `$level$` (`IGame_Persistent::Level_Set`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct XrayTextureScope {
   level: Option<XrayLogicalPath>,
 }
 
 impl XrayTextureScope {
-  /// Outside any level: the shared tree alone, which is what every viewer but the level's sees.
+  /// Creates the scope outside any level, the shared tree alone.
   pub fn shared() -> Self {
     Self { level: None }
   }
 
-  /// Inside the level whose own files are addressed under `directory`.
+  /// Creates the scope of the level whose files are under `directory`.
   pub fn of_level(directory: XrayLogicalPath) -> Self {
     Self { level: Some(directory) }
   }
 
-  /// The level whose own files it reads first, by their directory; none outside a level.
+  /// Returns the directory of the level, or `None` outside a level.
   pub fn get_level(&self) -> Option<&XrayLogicalPath> {
     self.level.as_ref()
   }
 
-  /// Locates a texture as `texture_load` does: beside the level first, then the shared tree (`Texture.cpp`).
+  /// Resolves a texture as `texture_load` does: in the level first, then in the shared tree (`Texture.cpp`).
   pub fn resolve_texture(&self, search: &XraySearch, reference: &str) -> XrfResult<XrayResolution> {
     match self.find_beside_level(search, XrayAssetType::Dds, reference) {
       Some(beside) => Ok(beside),
@@ -34,8 +34,8 @@ impl XrayTextureScope {
     }
   }
 
-  /// The logical path a texture reference lands on as [`Self::resolve_texture`] locates it; none where it resolves to
-  /// nothing, or the reference is one the search refuses, which reads as absent rather than failing the caller.
+  /// Returns the logical path of a texture found by [`Self::resolve_texture`], or `None` when it is missing or the
+  /// search rejects the reference.
   pub fn locate_texture(&self, search: &XraySearch, reference: &str) -> Option<String> {
     self
       .resolve_texture(search, reference)
@@ -44,8 +44,9 @@ impl XrayTextureScope {
       .map(|asset| asset.get_logical_path().as_str().to_owned())
   }
 
-  /// Locates one input of a bump pair as `texture_load` does, `fallback` in its place where it finds none: as any
-  /// texture, save that a `_bump` name the shared tree lacks is the dummy however many copies the level holds.
+  /// Resolves one texture of a bump pair as `texture_load` does, with `fallback` in its place when it is missing.
+  ///
+  /// A `_bump` name that the shared tree lacks gets the dummy, even when the level has a copy.
   pub(crate) fn resolve_bump_input(
     &self,
     search: &XraySearch,
@@ -65,8 +66,8 @@ impl XrayTextureScope {
     )
   }
 
-  /// The file of one kind a reference names beside the level, `None` outside a level, for a reference no path can
-  /// name, or where the level holds no such file.
+  /// Finds a file of the level by its reference; `None` outside a level, for an invalid reference, or when the level
+  /// has no such file.
   pub(crate) fn find_beside_level(
     &self,
     search: &XraySearch,

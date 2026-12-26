@@ -1,8 +1,7 @@
 //! `ShaderType` for the types WGSL lays out as Rust does: scalars, glam's vectors and matrices, and arrays.
 //!
-//! A Rust array is a WGSL `array`, never a vector: `[u32; 4]` is `array<u32, 4>`, `UVec4` is `vec4<u32>`. glam's `Mat3`
-//! is three packed columns where WGSL pads each to sixteen bytes, so only `Mat3A` maps to `mat3x3<f32>`; `Vec3A`,
-//! sixteen bytes where WGSL's `vec3` is twelve, maps to nothing.
+//! glam's `Mat3` has three packed columns where WGSL pads each to sixteen bytes, so only `Mat3A` maps to `mat3x3<f32>`.
+//! `Vec3A` takes sixteen bytes where WGSL's `vec3` takes twelve, so it maps to nothing.
 
 use xrf_math::glam;
 

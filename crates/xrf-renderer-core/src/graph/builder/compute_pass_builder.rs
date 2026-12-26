@@ -6,7 +6,7 @@ use crate::graph::record::GraphPassWork;
 use crate::graph::resource::{GraphBuffer, GraphTexture};
 use crate::param::PassParameters;
 
-/// Declares a compute pass: its accesses, then what it dispatches.
+/// Builder of a compute pass: its accesses, then its dispatches.
 #[must_use = "a pass is declared only by its `record`"]
 pub struct ComputePassBuilder<'g, 'a> {
   graph: &'g mut FrameGraph<'a>,
@@ -21,38 +21,38 @@ impl<'g, 'a> ComputePassBuilder<'g, 'a> {
     }
   }
 
-  /// Declares that the pass touches `texture` as `access` says, which orders it against the texture's other passes.
+  /// Declares an access to `texture`; the recording can reach only declared resources.
   pub fn texture(mut self, texture: GraphTexture, access: GraphTextureAccess) -> Self {
     self.declaration.textures.push((texture, access));
     self
   }
 
-  /// Declares that the pass touches `buffer` as `access` says, which orders it against the buffer's other passes.
+  /// Declares an access to `buffer`; the recording can reach only declared resources.
   pub fn buffer(mut self, buffer: GraphBuffer, access: GraphBufferAccess) -> Self {
     self.declaration.buffers.push((buffer, access));
     self
   }
 
-  /// Declares what `parameters` read and write, so the pass may bind them while it records.
+  /// Declares every access of `parameters`, so the recording can bind them.
   pub fn parameters(mut self, parameters: &impl PassParameters) -> Self {
     self.declaration.textures.extend(parameters.list_texture_accesses());
     self.declaration.buffers.extend(parameters.list_buffer_accesses());
     self
   }
 
-  /// Keeps the pass whether or not anything reads what it writes.
+  /// Keeps the pass even when nothing reads its writes, for an effect the graph cannot see.
   pub fn keep(mut self) -> Self {
     self.declaration.is_kept = true;
     self
   }
 
-  /// Tags the pass for whoever reads the graph's report, which carries each tag beside it; the graph reads none.
+  /// Adds a tag to the pass in the graph's report; the graph itself ignores tags.
   pub fn tag(mut self, tag: &'static str) -> Self {
     self.declaration.tags.push(tag);
     self
   }
 
-  /// Adds the pass, dispatching with `record` inside the compute pass the graph opens.
+  /// Adds the pass to the graph; `record` dispatches inside the compute pass the graph opens.
   pub fn record(self, record: impl for<'c> FnOnce(&mut ComputeContext<'c>) + Send + 'a) {
     self.declaration.declare(
       self.graph,

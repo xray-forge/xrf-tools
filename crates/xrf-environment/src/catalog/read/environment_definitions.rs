@@ -8,7 +8,7 @@ use crate::definition::thunderbolt::{Thunderbolt, ThunderboltCollection};
 use crate::section::finding::{EnvironmentFinding, EnvironmentRule};
 use crate::weather::{WeatherCycle, WeatherKey};
 
-/// The definitions a catalog read, and which of them the engine actually loads.
+/// The definitions a catalog read, and the cycles that decide which of them the engine loads.
 pub(crate) struct EnvironmentDefinitions<'a> {
   pub cycles: Vec<&'a WeatherCycle>,
   pub suns: &'a [LensFlare],
@@ -21,7 +21,7 @@ pub(crate) struct EnvironmentDefinitions<'a> {
 }
 
 impl EnvironmentDefinitions<'_> {
-  /// Turns a finding in a definition nothing names into a convention, saying so.
+  /// Demotes each finding in a definition the engine never loads to a convention, and says so in its message.
   pub(crate) fn demote_unloaded(&self, engine: XrayEngine, findings: &mut [EnvironmentFinding]) {
     let defined: HashSet<(&str, &str)> = self.list_defined();
     let loaded: HashSet<(&str, &str)> = self.list_loaded(engine);
@@ -41,7 +41,7 @@ impl EnvironmentDefinitions<'_> {
     }
   }
 
-  /// Every definition section, by the config and name it was read from.
+  /// Lists every definition section by its config and name.
   fn list_defined(&self) -> HashSet<(&str, &str)> {
     let mut defined: HashSet<(&str, &str)> = HashSet::new();
 
@@ -55,7 +55,7 @@ impl EnvironmentDefinitions<'_> {
     defined
   }
 
-  /// Every definition the engine loads: what the keyframes name, and what that names in turn.
+  /// Lists every definition the engine loads: those the keyframes name, and those they name in turn.
   fn list_loaded(&self, engine: XrayEngine) -> HashSet<(&str, &str)> {
     let mut suns: HashSet<&str> = HashSet::new();
     let mut collection_names: HashSet<&str> = HashSet::new();
@@ -115,7 +115,7 @@ impl EnvironmentDefinitions<'_> {
     loaded
   }
 
-  /// Where each definition of a list was read from: its config, and its name.
+  /// Returns the config and name of each definition.
   fn place<'d, T: EnvironmentNamed + 'd>(
     definitions: impl IntoIterator<Item = &'d T>,
   ) -> impl Iterator<Item = (&'d str, &'d str)> {

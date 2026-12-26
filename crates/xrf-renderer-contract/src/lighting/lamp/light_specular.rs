@@ -1,11 +1,13 @@
 use xrf_math::glam::Vec3;
 
-/// `u_diffuse2s`'s gloss factor (`r2_types.h`).
+/// Gloss factor of `u_diffuse2s` (`r2_types.h`).
 const GLOSS_FACTOR: f32 = 4.0;
 
-/// What a light of a colour contributes to specular, `u_diffuse2s` of it: its mean, softened below one. Where it is
-/// linear (`is_linear`, the physical levels' decoded light: `RenderViewOptions::is_specular_linear`) its mean alone, so
-/// its specular follows it as its diffuse does.
+/// Returns a light's specular strength from its colour, as `u_diffuse2s` computes it: the mean, raised by a power below
+/// one.
+///
+/// With `is_linear` it is the plain mean, so specular scales with the light as diffuse does
+/// (`RenderViewOptions::is_specular_linear`).
 pub fn get_light_specular(color: Vec3, is_linear: bool) -> f32 {
   let mean: f32 = color.element_sum() / 3.0;
 

@@ -3,18 +3,20 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use crate::voice::shared::spatial_parameter_block::SpatialParameterBlock;
 use crate::voice::shared::voice_spatial_parameters::VoiceSpatialParameters;
 
-/// A voice's continuous controls, in a block per slot that the control side writes and the audio thread reads once a
-/// block. Unlike a command, a write never waits on the audio thread and is never refused, and writes between two
-/// blocks coalesce into the last.
+/// Continuous controls of a voice, one block per slot, written by the control side and read by the audio thread once a
+/// block.
+///
+/// Unlike a command, a write never waits and is never refused; of several writes between two blocks, the last one
+/// counts.
 #[derive(Debug)]
 pub(crate) struct VoiceParameters {
   /// Linear gain, as `f32` bits, zero or above.
   gain: AtomicU32,
   /// Playback speed, as `f32` bits, above zero.
   rate: AtomicU32,
-  /// Linear gains of the left and right outputs, as `f32` bits, zero or above: where a dry spatial voice is heard.
+  /// Linear gains of the left and right outputs, as `f32` bits, zero or above; they place a dry spatial voice.
   pan: [AtomicU32; 2],
-  /// How a voice the acoustics place is heard.
+  /// Acoustics parameters of a spatial voice.
   spatial: SpatialParameterBlock,
 }
 
@@ -23,7 +25,7 @@ impl VoiceParameters {
     f32::from_bits(self.gain.load(Ordering::Relaxed))
   }
 
-  /// Sets the gain; one below zero or not a number is silence.
+  /// Sets the gain; a negative or non-finite one is silence.
   pub(crate) fn set_gain(&self, gain: f32) {
     self.gain.store(Self::sanitize_gain(gain).to_bits(), Ordering::Relaxed);
   }
@@ -32,14 +34,14 @@ impl VoiceParameters {
     f32::from_bits(self.rate.load(Ordering::Relaxed))
   }
 
-  /// Sets the playback speed, as [`Self::sanitize_rate`] takes it.
+  /// Sets the playback speed, corrected by [`Self::sanitize_rate`].
   pub(crate) fn set_rate(&self, rate: f32) {
     self.rate.store(Self::sanitize_rate(rate).to_bits(), Ordering::Relaxed);
   }
 
-  /// The speed a voice plays `rate` at: one that is not a number above zero is the source's own, since zero or less
-  /// would never reach the end. A scene reckons its emitters' places by the same rule, so its clock and their voices
-  /// agree.
+  /// Returns `rate`, or 1 when it is not a finite number above zero, since such a voice would never reach its end.
+  ///
+  /// A scene computes its emitters' positions by the same rule, so its clock and their voices agree.
   pub(crate) fn sanitize_rate(rate: f32) -> f32 {
     if rate.is_finite() && rate > 0.0 { rate } else { 1.0 }
   }
@@ -51,7 +53,7 @@ impl VoiceParameters {
       .map(|gain| f32::from_bits(gain.load(Ordering::Relaxed)))
   }
 
-  /// Sets the left and right gains; one below zero or not a number is silence on that side.
+  /// Sets the left and right gains; a negative or non-finite one is silence on that side.
   pub(crate) fn set_pan(&self, pan: [f32; 2]) {
     for (gain, value) in self.pan.iter().zip(pan) {
       gain.store(Self::sanitize_gain(value).to_bits(), Ordering::Relaxed);

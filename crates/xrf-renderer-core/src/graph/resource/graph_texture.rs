@@ -1,4 +1,4 @@
-/// A texture a frame graph knows: one it makes for the frame or one imported from outside it.
+/// Handle of a frame graph's texture, transient or imported.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct GraphTexture {
   pub(crate) index: u32,

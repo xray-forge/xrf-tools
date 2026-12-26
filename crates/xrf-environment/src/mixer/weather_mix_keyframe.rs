@@ -1,6 +1,6 @@
 use crate::weather::WeatherDescriptor;
 
-/// A keyframe as a mix weighs it: where it stands in the day, which an effect moves off its own time.
+/// A keyframe and its time of day in a mix; an effect moves it off its own time.
 #[derive(Clone, Copy, Debug)]
 pub struct WeatherMixKeyframe<'a> {
   /// Seconds since midnight.
@@ -9,7 +9,7 @@ pub struct WeatherMixKeyframe<'a> {
 }
 
 impl<'a> WeatherMixKeyframe<'a> {
-  /// A keyframe at its own time.
+  /// Creates a keyframe at its own time.
   pub fn of(descriptor: &'a WeatherDescriptor) -> Self {
     Self {
       time: descriptor.time as f32,

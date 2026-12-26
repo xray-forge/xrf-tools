@@ -1,17 +1,17 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// What a view's light is computed in.
+/// Space a view computes its light in.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderColorSpace {
-  /// The engine's own: textures, the weather's colours and the lamps lit together as the display-encoded values they
-  /// are stored as, as every X-Ray renderer lights them.
+  /// Display-encoded values, as every X-Ray renderer lights: textures, weather colours and lamps are used as stored.
   #[default]
   Gamma,
-  /// Linear light: colours authored as display values decoded before they are lit (textures and the irradiance cubes by
-  /// the sRGB display's 2.2 power, the weather's and the lamps' colours by their hue alone, keeping the strength the
-  /// game balanced them at), the scene held as linear light, and the frame shown through a display transform.
+  /// Linear light: colours are decoded before lighting, and the frame is shown through a display transform.
+  ///
+  /// Textures and irradiance cubes are decoded by a 2.2 power. Weather and lamp colours are decoded in hue only, so
+  /// they keep the strength the game balanced them at.
   Linear,
 }

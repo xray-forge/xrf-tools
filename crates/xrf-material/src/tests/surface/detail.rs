@@ -1,4 +1,4 @@
-//! The detail texture a surface modulates its diffuse with, by the class it compiles as and the pass it takes.
+//! Tests of a surface's detail texture, by class and pass.
 
 use xrf_shaders::fixtures::ShaderBlenderFixture;
 use xrf_shaders::{ShaderBlender, ShaderBlenderClass};
@@ -12,7 +12,6 @@ use crate::tests::surface::surface_search::describe_dressed;
 const DETAIL: &str = "detail\\detail_grnd_grass";
 const DECLARED: &str = "detail\\detail_grnd_earth";
 
-/// A tree whose library defines `blenders` and whose base texture declares a located pair and a diffuse detail.
 fn detailed_tree(case: &str, blenders: &[ShaderBlenderFixture]) -> FixtureTree {
   FixtureTree::new(case)
     .with_shader_library(blenders)
@@ -25,12 +24,10 @@ fn detailed_tree(case: &str, blenders: &[ShaderBlenderFixture]) -> FixtureTree {
     )
 }
 
-/// Describes `shader` dressed with the base texture alone.
 fn describe(tree: &FixtureTree, shader: &str) -> XraySurfaceDescriptor {
   describe_dressed(tree, shader, &[BASE])
 }
 
-/// The detail a surface binds, by name and tiling.
 fn detail_of(descriptor: &XraySurfaceDescriptor) -> Option<(&str, f32)> {
   descriptor
     .detail
@@ -38,7 +35,6 @@ fn detail_of(descriptor: &XraySurfaceDescriptor) -> Option<(&str, f32)> {
     .map(|detail| (detail.reference.as_str(), detail.scale))
 }
 
-/// The terrain class `B_LmBmmD` naming `detail` under its own marker.
 fn lightmapped_terrain(name: &str, detail: &str) -> ShaderBlenderFixture {
   let mut fixture: ShaderBlenderFixture = ShaderBlenderFixture::level_detailed(name, detail);
 
@@ -46,8 +42,7 @@ fn lightmapped_terrain(name: &str, detail: &str) -> ShaderBlenderFixture {
   fixture
 }
 
-// `canBeDetailed` answers `TRUE` for every class `uber_deffer` compiles with a detail slot: a model is detailed as a
-// level's own geometry is.
+// `canBeDetailed` is `TRUE` for every class `uber_deffer` compiles with a detail slot, models included.
 #[test]
 fn every_detailed_class_binds_the_detail_its_base_associates() {
   let tree: FixtureTree = detailed_tree(
@@ -80,8 +75,7 @@ fn a_class_that_cannot_be_detailed_binds_none() {
   assert_eq!(describe(&tree, "models\\weapons").detail, None);
 }
 
-// The forward passes a blended surface takes, `model_def_lq` and its kin, sample the base alone: neither the pair nor
-// the detail its descriptor names reaches the screen.
+// The forward passes of a blended surface, such as `model_def_lq`, sample only the base.
 #[test]
 fn a_blended_surface_binds_neither_its_pair_nor_its_detail() {
   let tree: FixtureTree = detailed_tree(
@@ -102,14 +96,14 @@ fn a_blended_surface_binds_neither_its_pair_nor_its_detail() {
     assert_eq!(descriptor.detail, None, "{shader}");
   }
 
-  // The same class cut out of the g-buffer binds both.
+  // The same class drawn in the g-buffer binds both.
   let deferred: XraySurfaceDescriptor = describe(&tree, "def_shaders\\def_aref");
 
   assert!(deferred.bump.is_some());
   assert_eq!(detail_of(&deferred), Some((DETAIL, 4.0)));
 }
 
-// `CBlender_BmmD` hands `uber_deffer` its own `oT2_Name`, tiled as the base texture's descriptor says.
+// `CBlender_BmmD` passes its own `oT2_Name` to `uber_deffer`, tiled by the base texture's descriptor.
 #[test]
 fn a_terrain_binds_the_detail_it_names_in_place_of_the_association() {
   let tree: FixtureTree = detailed_tree(
@@ -124,7 +118,7 @@ fn a_terrain_binds_the_detail_it_names_in_place_of_the_association() {
   assert_eq!(detail_of(&describe(&tree, "levels\\earth_lm")), Some((DECLARED, 4.0)));
 }
 
-// `oT2_Name[0] ? oT2_Name : 0`: an empty name falls back to the association, and `$null` is a name that binds nothing.
+// `oT2_Name[0] ? oT2_Name : 0`: an empty name falls back to the descriptor's, and `$null` binds nothing.
 #[test]
 fn a_terrain_naming_no_detail_falls_back_and_one_naming_null_binds_none() {
   let tree: FixtureTree = detailed_tree(
@@ -139,7 +133,6 @@ fn a_terrain_naming_no_detail_falls_back_and_one_naming_null_binds_none() {
   assert_eq!(describe(&tree, "levels\\null").detail, None);
 }
 
-/// An `r3` script in the DX10 dialect with a detailed variant of its base pass, as `def_shaders_def_vertex.s` ships.
 const DETAILED_SCRIPT: &str = r#"
 function normal (shader, t_base, t_second, t_detail)
   shader:begin ("deffer_base_flat","deffer_base_flat")
@@ -154,7 +147,7 @@ end
 "#;
 
 // `_lua_Create` compiles the high quality element from `normal_hq` when `C.bDetail`, which the base texture's
-// descriptor decides.
+// descriptor sets.
 #[test]
 fn a_script_compiles_its_detailed_pass_for_a_base_texture_that_associates_a_detail() {
   let detailed: FixtureTree =

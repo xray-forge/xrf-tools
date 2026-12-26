@@ -1,14 +1,14 @@
 use xrf_math::glam::Vec3;
 
-/// A level face a ray crossed, from [`crate::PhysicsWorld::cast_level_ray`].
+/// Level face crossed by a ray, from [`crate::PhysicsWorld::cast_level_ray`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LevelRayHit {
-  /// Distance from the ray's origin, metres.
+  /// Distance from the ray's origin, in metres.
   pub distance: f32,
-  /// Where the ray crossed the face.
+  /// Point where the ray crosses the face.
   pub point: Vec3,
-  /// The face's front normal, unit length; it points along the ray where the ray crossed the face from behind.
+  /// Unit normal of the face's front; it points along the ray when the ray crosses the face from behind.
   pub normal: Vec3,
-  /// The face's game material id.
+  /// Game material id of the face.
   pub material: u16,
 }

@@ -3,14 +3,12 @@ use xrf_error::XrfResult;
 use crate::pipeline::pipeline_cache::PipelineCache;
 use crate::pipeline::pipeline_set::PipelineSet;
 
-/// The pipelines a pass makes on its first draw, then held as a `PipelineSet` is: made again once the cache is
-/// invalidated past them.
+/// Pipelines made on a pass's first draw, then remade as a [`PipelineSet`] is.
 ///
-/// A refused first ask is not tried again before the cache changes, so a shader that does not build is not compiled
-/// every frame.
+/// A refused first attempt is not repeated until the cache changes, so a broken shader is not compiled every frame.
 pub struct LazyPipeline<T> {
   set: Option<PipelineSet<T>>,
-  /// The cache's generation a first ask was refused in, none once one is made.
+  /// Cache generation in which the first attempt was refused; `None` once the pipelines are made.
   refused: Option<u64>,
 }
 
@@ -24,12 +22,12 @@ impl<T> Default for LazyPipeline<T> {
 }
 
 impl<T> LazyPipeline<T> {
-  /// Makes the pipelines with `make` where none were made yet, or again where `cache` was invalidated since.
+  /// Makes the pipelines with `make` on the first call, and again once `cache` has been invalidated.
   ///
   /// # Errors
   ///
-  /// Returns `make`'s error once a cache generation: after a refused first ask, later asks return `Ok` with nothing
-  /// made until the cache changes. A refused remake keeps the pipelines last made.
+  /// Returns `make`'s error once per cache generation; later calls return `Ok` with nothing made, or with the last
+  /// pipelines kept when a remake was refused.
   pub fn ask(&mut self, cache: &PipelineCache, make: impl FnOnce() -> XrfResult<T>) -> XrfResult {
     if let Some(set) = &mut self.set {
       return set.refresh(cache, make);
@@ -56,7 +54,7 @@ impl<T> LazyPipeline<T> {
     }
   }
 
-  /// The pipelines made, none before an ask made them.
+  /// Returns the pipelines, or `None` before a successful `ask`.
   pub fn get(&self) -> Option<&T> {
     self.set.as_deref()
   }

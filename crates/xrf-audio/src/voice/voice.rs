@@ -14,11 +14,11 @@ use crate::voice::shared::voice_spatial_parameters::VoiceSpatialParameters;
 use crate::voice::voice_source::VoiceSource;
 use crate::voice::voice_spatial::VoiceSpatial;
 
-/// A sound playing on the audio thread, built and boxed on the control thread so the audio thread frees nothing.
+/// Sound playing on the audio thread, built, boxed and freed on the control side.
 ///
-/// Each block renders its source, resampled, in the source's own channels, then writes that to its bus: through the
-/// acoustics' effects, with a share to the listener's reverb, for a spatial voice, or by its two pan gains for a dry
-/// one. A voice settled at silence only moves on through its source.
+/// Each block renders the source, resampled, in its own channels, then adds it to the bus. A spatial voice goes through
+/// the acoustics' effects, with a share to the listener's reverb; a dry one takes its two pan gains. A voice settled at
+/// silence only advances through its source.
 #[derive(Debug)]
 pub(crate) struct Voice {
   pub(crate) id: AudioVoiceId,
@@ -26,29 +26,29 @@ pub(crate) struct Voice {
   cursor: VoiceCursor,
   /// Follows the slot's [`VoiceParameters`].
   gain: GainRamp,
-  /// The left and right outputs' gains, following the slot's [`VoiceParameters`].
+  /// Gains of the left and right outputs, following the slot's [`VoiceParameters`].
   pan: [GainRamp; 2],
-  /// Brings a resumed voice in and a paused or stopped one out without a click.
+  /// Fade in of a resumed voice and fade out of a paused or stopped one.
   fade: GainRamp,
   /// Playback speed, above zero, 1 at the source's own rate, following the slot's [`VoiceParameters`].
   rate: f32,
   motion: VoiceMotion,
-  /// The acoustics' effects of a spatial voice.
+  /// Acoustics effects of a spatial voice.
   spatial: Option<Box<VoiceSpatial>>,
-  /// How the effects hear it, following the slot's [`VoiceParameters`].
+  /// Parameters of those effects, following the slot's [`VoiceParameters`].
   spatial_parameters: VoiceSpatialParameters,
-  /// The mixer frame its first frame plays at, until the mixer takes it up; none plays it from the block it is taken
-  /// up in.
+  /// Mixer frame at which the first frame plays, until the mixer takes the voice up; `None` plays from that block's
+  /// start.
   at: Option<u64>,
-  /// Frames of silence left before its first frame, rendered as nothing.
+  /// Frames of silence left before the first frame.
   delay: u32,
 }
 
-/// Whether a voice moves through its source, and where a fade is taking it.
+/// Motion of a voice through its source, with the purpose of its fade.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum VoiceMotion {
   Playing,
-  /// Fading out, to hold its place once silent.
+  /// Fading out, to hold its position once silent.
   Pausing,
   Paused,
   /// Fading out, to end once silent.
@@ -56,8 +56,8 @@ enum VoiceMotion {
 }
 
 impl Voice {
-  /// A voice at its slot's parameters, which the mixer applies as it takes the voice up, placed through `spatial`
-  /// where the acoustics run.
+  /// Creates a voice, placed through `spatial` when the acoustics run. The mixer applies its slot's parameters when it
+  /// takes the voice up.
   pub(crate) fn new(id: AudioVoiceId, source: VoiceSource, bus: AudioBus, spatial: Option<Box<VoiceSpatial>>) -> Self {
     Self {
       id,
@@ -75,13 +75,13 @@ impl Voice {
     }
   }
 
-  /// The voice with its first frame playing at mixer frame `at`, none for the block the mixer takes it up in.
+  /// Sets the mixer frame at which the first frame plays; `None` starts with the block the mixer takes the voice up in.
   pub(crate) fn starting_at(self, at: Option<u64>) -> Self {
     Self { at, ..self }
   }
 
-  /// Rebuilds a spatial voice's effects for the mixer's new `rate`; keeps the old effects when `acoustics` cannot make
-  /// new ones.
+  /// Rebuilds a spatial voice's effects for the mixer's new `rate`, or keeps the old ones when `acoustics` cannot make
+  /// them.
   pub(crate) fn follow_rate(&mut self, acoustics: &AudioAcoustics, rate: u32) {
     if self.spatial.is_some()
       && let Some(spatial) = VoiceSpatial::for_acoustics(acoustics, rate)
@@ -95,8 +95,8 @@ impl Voice {
     self.spatial.as_deref()
   }
 
-  /// Lines the voice up with the mixer's clock as the mixer takes it up for the block at mixer frame `block`: a start
-  /// still ahead waits as silence, and one already past skips through its source so it plays where its clock says.
+  /// Aligns the voice to the mixer's clock when it is taken up for the block at mixer frame `block`. A start still
+  /// ahead waits in silence, and one already past skips that far into the source.
   pub(crate) fn take_up(&mut self, block: u64, output_rate: u32) {
     let Some(at) = self.at.take() else {
       return;
@@ -123,7 +123,7 @@ impl Voice {
     self.cursor.get_frame()
   }
 
-  /// Moves towards the slot's parameters, a new gain over `frames` frames.
+  /// Applies the slot's parameters, ramping gains over `frames` frames.
   pub(crate) fn follow(&mut self, parameters: &VoiceParameters, frames: u32) {
     let gain: f32 = parameters.get_gain();
 
@@ -163,15 +163,16 @@ impl Voice {
     self.fade.set_target(0.0, frames);
   }
 
-  /// Adds the voice's next frames to the stereo pairs of `out` at `output_rate`, and its reverb share to `reverb`, one
-  /// sample a frame, rendering its source into `block`, scratch of at least two samples a frame. `out` is a whole mixer
-  /// block. Answers `false` once it has played out or faded out after a stop, when the mixer retires it.
+  /// Adds one mixer block of the voice to the stereo pairs of `out`, and its mono reverb send to `reverb`. Returns
+  /// `false` once the voice has played out, or faded out after a stop, and must be retired.
+  ///
+  /// `block` is scratch space for the source, at least two samples a frame.
   pub(crate) fn mix(&mut self, out: &mut [f32], reverb: &mut [f32], block: &mut [f32], output_rate: u32) -> bool {
     if self.motion == VoiceMotion::Paused {
       return true;
     }
 
-    // Stopped before it was heard, it has nothing to fade.
+    // A voice stopped before it was heard has nothing to fade.
     if self.delay > 0 && self.motion == VoiceMotion::Stopping {
       return false;
     }
@@ -193,7 +194,7 @@ impl Voice {
       let channels: usize = self.cursor.get_channels().get_count();
       let block: &mut [f32] = &mut block[..frames * channels];
 
-      // The source writes every frame from its start on; only those it waits through are silence here.
+      // The source fills every frame after the wait, so only the wait is cleared here.
       block[..waited * channels].fill(0.0);
 
       let is_playing: bool = self.cursor.render(&mut block[waited * channels..], step);
@@ -218,18 +219,19 @@ impl Voice {
     is_playing
   }
 
-  /// Source frames an output frame at `output_rate` moves on by.
+  /// Returns the source frames that one output frame at `output_rate` advances.
   fn get_step(&self, output_rate: u32) -> f64 {
     f64::from(self.cursor.get_sample_rate()) * f64::from(self.rate) / f64::from(output_rate)
   }
 
-  /// Whether nothing of it is heard until its gain changes: settled at silence, or a dry one on both sides.
+  /// Returns whether the voice stays silent until its gains change: its gain is zero, or a dry voice has both sides at
+  /// zero.
   fn is_silent(&self) -> bool {
     self.gain.is_silent() || (self.spatial.is_none() && self.pan.iter().all(GainRamp::is_silent))
   }
 
-  /// Adds `block`, frames of `channels`, to the stereo pairs of `out` through the acoustics' effects, at the voice's
-  /// gain and fade, and its share to `reverb`: a spatial sound is mono, a stereo one heard as both channels averaged.
+  /// Adds `block`, frames of `channels`, to the stereo pairs of `out` through the acoustics' effects at the voice's
+  /// gain and fade, and its send to `reverb`. A stereo source is averaged to mono first.
   fn write_spatial(&mut self, block: &mut [f32], channels: usize, out: &mut [f32], reverb: &mut [f32]) {
     let Some(spatial) = self.spatial.as_deref_mut() else {
       return;
@@ -237,7 +239,7 @@ impl Voice {
     let frames: usize = out.len() / 2;
 
     if channels == 2 {
-      // Each frame lands at or before where it was read, so averaging in place reads every pair before it is written.
+      // Averaging in place is safe: each frame is written at or before the pair it was read from.
       for frame in 0..frames {
         block[frame] = f32::midpoint(block[frame * 2], block[frame * 2 + 1]);
       }
@@ -264,19 +266,18 @@ impl Voice {
     }
   }
 
-  /// Adds `block`, frames of `channels`, to the stereo pairs of `out` at the voice's gain, pan and fade: a mono source
-  /// is heard in both through the pan's two gains.
+  /// Adds `block`, frames of `channels`, to the stereo pairs of `out` at the voice's gain, pan and fade. A mono source
+  /// goes to both outputs.
   ///
-  /// - What: eight frames are taken at once, with the gains of those eight. `interleave` lays the left and right gains
-  ///   in pairs as `out` holds its samples, and a mono source's samples twice over, so one multiplication serves both.
-  /// - Why: every voice heard without the acoustics' effects passes here each block. Its gains change on every control
-  ///   tick while the listener moves, so moving gains matter as much as settled ones. A plain loop is left one frame at
-  ///   a time where a program is linked for size, as ours are.
-  /// - Gain: a voice at the output's own rate takes 0.5 of the time with its gains settled and 0.4 with them moving, on
-  ///   an M3 Pro. Settled gains give the same bits.
+  /// Eight frames are taken at once. `interleave` lays out the gains in left and right pairs, as `out` holds its
+  /// samples, and doubles a mono source's samples, so one multiplication serves both. A plain loop is not vectorized in
+  /// a program linked for size, as ours are.
+  ///
+  /// At the output's own rate a voice takes 0.5 of the time with settled gains, with the same bits, and 0.4 with moving
+  /// ones, which every control tick causes while the listener moves (measured on an M3 Pro).
   #[inline(always)]
   fn write_output<S: Simd>(&mut self, simd: S, block: &[f32], channels: usize, out: &mut [f32]) {
-    // Settled, as a voice is while nothing moves, every frame takes the same two gains.
+    // With settled gains every frame takes the same two.
     let is_settled: bool =
       self.gain.is_settled() && self.fade.is_settled() && self.pan.iter().all(GainRamp::is_settled);
     let mut gains: [f32x8<S>; 2] = self.next_gains(simd);
@@ -308,7 +309,7 @@ impl Voice {
     }
   }
 
-  /// The next eight frames' left and right gains, in pairs as a bus holds its samples.
+  /// Returns the left and right gains of the next eight frames, in pairs as a bus holds its samples.
   #[inline(always)]
   fn next_gains<S: Simd>(&mut self, simd: S) -> [f32x8<S>; 2] {
     let scale: f32x8<S> = self.gain.next_eight(simd) * self.fade.next_eight(simd);

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::weather::weather_cycle_kind::WeatherCycleKind;
 
-/// Which cycle or effect: the list the engine keeps it in, and its name there.
+/// A cycle or effect by its kind and name.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Hash, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

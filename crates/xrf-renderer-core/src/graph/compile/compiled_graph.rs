@@ -17,8 +17,8 @@ use crate::graph::report::GraphReport;
 use crate::graph::resource::{GraphBuffer, GraphTexture};
 use crate::graph::timing::GroupStamps;
 
-/// A frame graph ready to execute: its surviving passes in order, the render passes they share, the encode groups they
-/// are recorded in, and the slot each transient takes in the pool.
+/// Frame graph ready to execute: the surviving passes in order, their merged render passes, the encode groups, and the
+/// pool slot of each transient.
 pub struct CompiledGraph<'a> {
   pub(crate) textures: Vec<GraphTextureRecord>,
   pub(crate) buffers: Vec<GraphBufferRecord>,
@@ -30,19 +30,19 @@ pub struct CompiledGraph<'a> {
 }
 
 impl CompiledGraph<'_> {
-  /// The surviving passes' names, in the order they run.
+  /// Returns the names of the surviving passes, in running order.
   pub fn list_pass_names(&self) -> Vec<&'static str> {
     self.passes.iter().map(|pass| pass.pass.name).collect()
   }
 
-  /// The culled passes' names, in the order they were declared.
+  /// Returns the names of the culled passes, in declaration order.
   pub fn get_culled(&self) -> &[&'static str] {
     &self.culled
   }
 
-  /// Render passes the raster passes share.
+  /// Returns the number of render passes the raster passes merge into.
   pub fn get_render_pass_count(&self) -> usize {
-    // Numbered as they open, so the last raster pass draws in the last of them.
+    // Render passes are numbered in order, so the last raster pass has the highest index.
     self
       .passes
       .iter()
@@ -55,30 +55,31 @@ impl CompiledGraph<'_> {
     &self.groups
   }
 
-  /// Where a transient texture lives; `None` for an import or a texture no surviving pass names.
+  /// Returns the pool slot of a transient texture, or `None` for an import or a texture no surviving pass uses.
   pub fn get_texture_slot(&self, texture: GraphTexture) -> Option<&TransientSlot<TransientTextureKey>> {
     self.texture_slots[texture.get_index()].as_ref()
   }
 
-  /// Where a transient buffer lives; `None` for an import or a buffer no surviving pass names.
+  /// Returns the pool slot of a transient buffer, or `None` for an import or a buffer no surviving pass uses.
   pub fn get_buffer_slot(&self, buffer: GraphBuffer) -> Option<&TransientSlot<TransientBufferKey>> {
     self.buffer_slots[buffer.get_index()].as_ref()
   }
 
-  /// What the compile made of the graph, for a person or a tool to read.
+  /// Returns a serializable report of the compiled graph.
   pub fn describe(&self) -> GraphReport {
     GraphReport::of(self)
   }
 
-  /// Records the frame: uploads what was pushed to the runtime's ring, draws the transients from its pool, resolves the
-  /// imports from their bindings, and records each encode group into command buffers of its own, returned in order for
-  /// one submit with those its passes handed over, with what each group cost the CPU. While the runtime's timer is
-  /// timing, it stamps each pass or render pass; call its `request` after the submit.
+  /// Records the frame and returns its command buffers, in order for one submit, with the CPU cost of each group.
+  ///
+  /// The runtime's upload ring is flushed first, so uniforms bind from the buffer they are in. Transients come from the
+  /// pool, imports from `bindings`, and encode groups record in parallel. When the runtime's timer is on, call
+  /// [`GraphTimer::request`](crate::GraphTimer::request) after the submit.
   ///
   /// # Errors
   ///
-  /// Returns an error for an import a surviving pass names that is not bound, or bound to a resource of another size,
-  /// format or too little usage; and for a frame dropped whole where wgpu refused any of its groups.
+  /// Returns an error when an import of a surviving pass is unbound, or bound to a resource of another size, format or
+  /// mip count or with too little usage, and drops the whole frame when wgpu refuses any group.
   pub fn execute(
     self,
     (device, queue): (&wgpu::Device, &wgpu::Queue),
@@ -93,7 +94,7 @@ impl CompiledGraph<'_> {
       timer,
     } = runtime;
 
-    // The frame's uniforms go up first, so the buffer they are bound from is the one they lie in.
+    // Flushing may replace the ring's buffer, so it comes before anything resolves that buffer.
     {
       xrf_profiler::scope!("flush uploads");
 
@@ -154,8 +155,8 @@ impl CompiledGraph<'_> {
       .collect();
     let errors: Vec<String> = recorded.iter().filter_map(RecordedGroup::describe_error).collect();
 
-    // A frame any group of which wgpu refused is dropped whole: what the others drew is of a frame never finished, and
-    // the stamps it recorded are never submitted, so the timer takes none of them.
+    // One refused group drops the whole frame, because the others drew parts of an unfinished one. Its stamps are never
+    // submitted, so the timer takes none.
     if !errors.is_empty() {
       return Err(XrfError::invalid(format!(
         "The frame was dropped: {}",
@@ -184,7 +185,7 @@ impl CompiledGraph<'_> {
     })
   }
 
-  /// What a group is timed by: its passes, each run of them sharing a render pass counted once.
+  /// Counts the timed passes of a group, each merged render pass once.
   fn count_timed(passes: &[CompiledPass<'_>]) -> u32 {
     passes
       .iter()
@@ -195,7 +196,7 @@ impl CompiledGraph<'_> {
       .count() as u32
   }
 
-  /// Resources of each key the pool holds at once for the frame.
+  /// Counts the resources of each key the frame needs from the pool.
   fn count_slots<K: Copy + Eq + Hash>(slots: &[Option<TransientSlot<K>>]) -> HashMap<K, usize> {
     let mut counts: HashMap<K, usize> = HashMap::new();
 

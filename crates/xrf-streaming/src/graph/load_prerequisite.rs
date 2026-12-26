@@ -1,7 +1,7 @@
-/// A load others take as an input: they are queued only once it settled, read or not, so none waits for it inside the
-/// pool (`LoadWorkers::launch`).
+/// Input of a load, which is queued only once every input settled, with a value or without.
 pub trait LoadPrerequisite: Send + Sync {
-  /// Runs `continuation` once the load settled: at once where it has, else on the thread that settles it. A
-  /// continuation only queues or counts, never reads or waits, as it runs inside the load that settles.
+  /// Runs `continuation` at once when settled, else later on the thread that settles the load.
+  ///
+  /// A continuation runs inside the settling load, so it may only queue or count, never read or wait.
   fn when_settled(&self, continuation: Box<dyn FnOnce() + Send>);
 }

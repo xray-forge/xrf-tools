@@ -1,7 +1,6 @@
 use crate::feature::weather::fog::render_fog_mode::RenderFogMode;
 use crate::feature::weather::fog::render_fog_settings::RenderFogSettings;
 
-// The height fog, scattering as the pack ships it.
 fn scattered_height_fog() -> RenderFogSettings {
   RenderFogSettings {
     mode: RenderFogMode::Height,

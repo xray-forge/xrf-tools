@@ -1,20 +1,19 @@
 use crate::pack::buffer::visual_index_fault::VisualIndexFault;
 
-/// A run of a mesh's indices one draw reads, checked before any of it reaches a GPU: every packer's one way of reading
-/// a window, so none draws past its indices or a vertex it was not given.
+/// Run of a mesh's indices that one draw reads, checked before it reaches a GPU.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct VisualIndexWindow {
-  /// Where in the mesh's indices it starts, on a triangle.
+  /// First index, on a triangle.
   pub(crate) offset: u32,
-  /// Indices it reads, whole triangles.
+  /// Number of indices, in whole triangles.
   pub(crate) count: u32,
 }
 
 impl VisualIndexWindow {
-  /// Indices a triangle takes.
+  /// Indices per triangle.
   const TRIANGLE: u32 = 3;
 
-  /// One of the engine's slide windows: `triangles` triangles from `offset`.
+  /// Creates a window from one of the engine's slide windows.
   pub(crate) const fn of_triangles(offset: u32, triangles: u16) -> Self {
     Self {
       count: triangles as u32 * Self::TRIANGLE,
@@ -22,7 +21,7 @@ impl VisualIndexWindow {
     }
   }
 
-  /// Every whole triangle of a mesh of `index_count` indices.
+  /// Creates a window over every whole triangle of a mesh of `index_count` indices.
   pub(crate) const fn whole(index_count: u32) -> Self {
     Self {
       count: index_count / Self::TRIANGLE * Self::TRIANGLE,
@@ -30,13 +29,13 @@ impl VisualIndexWindow {
     }
   }
 
-  /// Checks it starts on a triangle and lies within `available` indices.
+  /// Checks that the window starts on a triangle and lies within `available` indices.
   pub(crate) const fn check(self, available: u32) -> Result<(), VisualIndexFault> {
     if !self.offset.is_multiple_of(Self::TRIANGLE) {
       return Err(VisualIndexFault::Misaligned { offset: self.offset });
     }
 
-    // Widened, so a window from the file cannot wrap its way back inside.
+    // Added in 64 bits, so a window from a damaged file cannot wrap back inside.
     if self.offset as u64 + self.count as u64 > available as u64 {
       return Err(VisualIndexFault::Outside {
         available,
@@ -48,7 +47,7 @@ impl VisualIndexWindow {
     Ok(())
   }
 
-  /// Where it starts among indices stored from `base`, which is what a buffer is asked to read from.
+  /// Returns the window's first index in a buffer where the mesh's indices start at `base`.
   pub(crate) const fn start_at(self, base: u32) -> Result<u32, VisualIndexFault> {
     match base.checked_add(self.offset) {
       Some(start) => Ok(start),
@@ -59,7 +58,7 @@ impl VisualIndexWindow {
     }
   }
 
-  /// Its indices out of a mesh's own, checked against them and against the `vertex_count` vertices they name.
+  /// Returns the window's slice of a mesh's indices after checking its bounds and the vertices it names.
   pub(crate) fn select(self, indices: &[u16], vertex_count: u32) -> Result<&[u16], VisualIndexFault> {
     self.check(u32::try_from(indices.len()).unwrap_or(u32::MAX))?;
 
@@ -70,7 +69,7 @@ impl VisualIndexWindow {
     Ok(selected)
   }
 
-  /// Checks every index names one of `vertex_count` vertices.
+  /// Checks that every index is below `vertex_count`.
   pub(crate) fn check_vertices(indices: &[u16], vertex_count: u32) -> Result<(), VisualIndexFault> {
     match indices.iter().find(|index| u32::from(**index) >= vertex_count) {
       Some(index) => Err(VisualIndexFault::Stray {

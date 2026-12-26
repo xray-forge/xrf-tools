@@ -12,7 +12,6 @@ use crate::parts::{LevelHemiPart, LevelParticlesPart};
 use crate::render::LevelRenderParts;
 use crate::sound::LevelSoundFilesPart;
 
-/// Collects `parts` into a set.
 fn parts(parts: &[LevelPart]) -> LevelParts {
   parts.iter().copied().collect()
 }

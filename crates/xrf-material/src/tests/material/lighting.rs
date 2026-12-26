@@ -1,4 +1,4 @@
-//! The lighting model a descriptor sets, `m_material`.
+//! Tests of the lighting model, `m_material`.
 
 use xrf_thm::{ThmMaterial, ThmTextureType};
 

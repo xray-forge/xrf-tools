@@ -4,13 +4,15 @@ use crate::shader::shader_address_space::ShaderAddressSpace;
 use crate::shader::shader_declarations::ShaderDeclarations;
 use crate::shader::shader_struct::ShaderStruct;
 
-/// Checks a shared struct against a second, independent reading of WGSL: naga parses the declaration the derive wrote,
-/// lays it out itself, and validates it bound in its address space.
+/// Independent check of a shared struct, for tests: naga parses the derived declaration, lays it out itself, and
+/// validates it bound in its address space.
 pub struct ShaderLayoutVerifier;
 
 impl ShaderLayoutVerifier {
-  /// Passes when naga places every member where the derive did, makes the struct the same size, and accepts it bound in
+  /// Checks that naga gives every member the derive's offset, the struct the same size, and accepts it bound in
   /// `space`.
+  ///
+  /// An array of scalars, for example, passes in storage and fails as a uniform.
   ///
   /// # Errors
   ///

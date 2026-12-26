@@ -1,13 +1,14 @@
 use xrf_audio_scene::AudioSceneFrame;
 
-/// A scene's sound at a moment of its level's clock, on its way to the host. Frames come from a pool the sink hands
-/// back, so a warm world allocates none.
+/// Sound of a scene at one moment of its level's clock, sent to the host.
+///
+/// Frames come from a pool that the sink refills, so a warm world allocates none.
 #[derive(Clone, Debug, Default)]
 pub struct WorldSoundFrame {
-  /// The audio's frame, its `scene` the scene's `RenderSceneId` and its `time` the level's clock. Only the scene the
-  /// listener's viewport shows is heard; every other plays on silent.
+  /// Audio frame, with the scene's `RenderSceneId` as its `scene` and the level's clock as its `time`. Only the
+  /// listener's scene is heard; the others play on silently.
   pub sound: Box<AudioSceneFrame>,
-  /// Whether a sequence draws the frame at a time of its own. A sequence's frames play from their own start, the same
-  /// each time a sequence from that time is drawn.
+  /// Whether a sequence draws the frame at its own time. Such frames play from the sequence's start, identically on
+  /// every draw from that time.
   pub is_sequence: bool,
 }

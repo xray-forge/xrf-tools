@@ -3,29 +3,28 @@ use std::cmp::Ordering;
 use crate::mesh::mesh::Mesh;
 use crate::mesh::mesh_vertex::MeshVertex;
 
-/// Orders a child's triangles for the GPU's post-transform vertex cache, and its vertices by first use, where the
-/// Actor Editor's export took D3DX's closed `D3DXOptimizeFaces` and `D3DXOptimizeVertices` (`MakeStripify`).
+/// Orders a child's triangles for the GPU's post-transform vertex cache, and its vertices by first use.
 ///
-/// The triangles follow Tom Forsyth's "Linear-Speed Vertex Cache Optimisation" (2006), which reaches the cache
+/// The Actor Editor's export uses D3DX's closed `D3DXOptimizeFaces` and `D3DXOptimizeVertices` (`MakeStripify`). The
+/// triangles here follow Tom Forsyth's "Linear-Speed Vertex Cache Optimisation" (2006), which reaches the cache
 /// efficiency of D3DX's order on vanilla models and gives one order for one input.
 pub struct VertexCacheOrder;
 
 impl VertexCacheOrder {
-  /// The modelled LRU cache's size, Forsyth's general choice, larger than the hardware FIFOs the order is measured on.
+  /// Size of the modelled LRU cache, Forsyth's general choice, larger than hardware FIFO caches.
   const CACHE_SIZE: usize = 32;
 
-  /// How fast a vertex's score falls with its age in the cache.
+  /// Power by which a vertex's score falls with its age in the cache.
   const CACHE_DECAY_POWER: f32 = 1.5;
 
-  /// The score of the last triangle's vertices, kept below that of the next ones so the order does not double back.
+  /// Score of the last triangle's vertices, kept below that of the next ones so that the order does not double back.
   const LAST_TRIANGLE_SCORE: f32 = 0.75;
 
-  /// The boost for a vertex few triangles still need, so the order finishes off a region before leaving it.
+  /// Scale of the boost for a vertex few triangles still need, so that the order finishes a region before leaving it.
   const VALENCE_BOOST_SCALE: f32 = 2.0;
   const VALENCE_BOOST_POWER: f32 = 0.5;
 
-  /// One child, its faces reordered for the cache and its vertices renumbered in the order the faces first use them,
-  /// so the GPU fetches them in sequence.
+  /// Reorders a child's faces for the cache, and renumbers its vertices in the order the faces first use them.
   pub fn apply(Mesh { vertices, faces }: Mesh<u16>) -> Mesh<u16> {
     let renumber = |position: usize| -> u16 {
       u16::try_from(position).expect("a child's vertices fit the 16-bit indices its faces use")
@@ -44,7 +43,7 @@ impl VertexCacheOrder {
       }
     }
 
-    // A vertex no face uses keeps a place after the used ones.
+    // Vertices no face uses go after the used ones.
     for (vertex, slot) in new_index.iter_mut().enumerate() {
       if slot.is_none() {
         *slot = Some(renumber(order.len()));
@@ -66,13 +65,13 @@ impl VertexCacheOrder {
     }
   }
 
-  /// The faces in cache order.
+  /// Returns the faces in cache order.
   pub(crate) fn order_faces(faces: &[[u16; 3]], vertex_count: usize) -> Vec<[u16; 3]> {
     if faces.len() <= 1 {
       return faces.to_vec();
     }
 
-    // Each vertex's triangles, the ones not yet emitted kept at the front of its run.
+    // Each vertex's triangles, with those not yet emitted at the front of its run.
     let mut remaining: Vec<usize> = vec![0; vertex_count];
 
     for vertex in faces.iter().flatten() {
@@ -121,7 +120,7 @@ impl VertexCacheOrder {
       ordered.push(face);
       is_emitted[triangle] = true;
 
-      // The triangle leaves each of its vertices' runs of triangles still to go.
+      // Removes the triangle from its vertices' runs of those not yet emitted.
       for vertex in face.map(usize::from) {
         let run: &mut [usize] = &mut adjacency[offsets[vertex]..offsets[vertex] + remaining[vertex]];
 
@@ -133,7 +132,7 @@ impl VertexCacheOrder {
         }
       }
 
-      // The triangle's vertices go to the front of the cache, the rest move back, and those past its end fall out.
+      // Moves the triangle's vertices to the front of the cache; the rest move back, and those past its end drop out.
       next.clear();
 
       for vertex in face.map(usize::from) {
@@ -149,7 +148,7 @@ impl VertexCacheOrder {
         vertex_score[*vertex] = scores.get(cache_position[*vertex], remaining[*vertex]);
       }
 
-      // The next triangle is the best one around the cache, those just pushed out of it rescored too.
+      // The next triangle is the best one around the cache, with those just pushed out of it rescored too.
       best = None;
 
       let mut best_score: f32 = f32::MIN;
@@ -171,7 +170,7 @@ impl VertexCacheOrder {
       next.truncate(Self::CACHE_SIZE);
       std::mem::swap(&mut cache, &mut next);
 
-      // A region finished, so the next starts at the best triangle anywhere.
+      // A region is finished, so the next starts at the best triangle anywhere.
       if best.is_none() {
         best = starts.find(&triangle_score, &is_emitted);
       }
@@ -180,8 +179,8 @@ impl VertexCacheOrder {
     ordered
   }
 
-  /// How recently the cache took a vertex: the last triangle's three alike, those before falling off with age, one out
-  /// of the cache nothing.
+  /// Returns the score of a vertex's place in the cache: one value for the last triangle's three, falling with age for
+  /// the rest, and zero outside the cache.
   fn cache_score(cache_position: Option<usize>) -> f32 {
     match cache_position {
       None => 0.0,
@@ -194,23 +193,23 @@ impl VertexCacheOrder {
     }
   }
 
-  /// The boost of a vertex `remaining` triangles still need.
+  /// Returns the boost of a vertex that `remaining` triangles still need.
   fn valence_score(remaining: usize) -> f32 {
     Self::VALENCE_BOOST_SCALE * (remaining as f32).powf(-Self::VALENCE_BOOST_POWER)
   }
 }
 
-/// Where the order goes on once a region is finished: the best triangle still to go, by score and then the first.
+/// Finds the triangle a new region starts from: the best one not yet emitted, by score, then the first.
 ///
-/// A mesh of many regions, as foliage is, would be searched whole for each. Only the triangles around the cache are
-/// rescored, so the rest are sorted once, when the first region ends, and walked from the best.
+/// Only triangles around the cache are rescored, so the rest are sorted once, when the first region ends, and walked
+/// from the best. This keeps a mesh of many regions, such as foliage, from being searched whole for each.
 struct RegionStarts {
-  /// The triangles never rescored when the first region ended, the best first.
+  /// Triangles not rescored when the first region ended, best first.
   sorted: Vec<usize>,
   is_sorted: bool,
-  /// How many of `sorted` are behind.
+  /// Number of leading `sorted` triangles already emitted or rescored.
   passed: usize,
-  /// The rescored triangles, those already emitted dropped as they are met.
+  /// Rescored triangles; those already emitted are removed on each search.
   rescored: Vec<usize>,
   is_rescored: Vec<bool>,
 }
@@ -233,7 +232,7 @@ impl RegionStarts {
     }
   }
 
-  /// The best triangle not yet emitted, or none when all are.
+  /// Returns the best triangle not yet emitted, or `None` when all are.
   fn find(&mut self, triangle_score: &[f32], is_emitted: &[bool]) -> Option<usize> {
     let is_untouched = |triangle: &usize| !is_emitted[*triangle] && !self.is_rescored[*triangle];
 
@@ -261,7 +260,7 @@ impl RegionStarts {
     triangles.max_by(|first, second| Self::compare(triangle_score, *first, *second))
   }
 
-  /// Which of two triangles is better, the greater: by score, the first of equals.
+  /// Compares two triangles by score; of equals, the first is the greater.
   fn compare(triangle_score: &[f32], first: usize, second: usize) -> Ordering {
     triangle_score[first]
       .total_cmp(&triangle_score[second])
@@ -269,13 +268,12 @@ impl RegionStarts {
   }
 }
 
-/// A vertex's score: how recently the cache took it ([`VertexCacheOrder::cache_score`]) and how few triangles still
-/// need it ([`VertexCacheOrder::valence_score`]), summed, or -1 for one no triangle needs. Both terms are worked out
-/// once for every cache position and every count a vertex may reach, so scoring a vertex is two lookups and a sum.
+/// Vertex scores: the sum of [`VertexCacheOrder::cache_score`] and [`VertexCacheOrder::valence_score`], or -1 for a
+/// vertex no triangle needs. Both terms are computed once, for every cache position and triangle count.
 struct VertexScores {
   /// By cache position.
   cache: [f32; VertexCacheOrder::CACHE_SIZE],
-  /// By triangles still to go, from one.
+  /// By number of triangles still needing the vertex.
   valence: Vec<f32>,
 }
 

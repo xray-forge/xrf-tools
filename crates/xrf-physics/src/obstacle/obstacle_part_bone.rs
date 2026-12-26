@@ -4,15 +4,15 @@ use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 use crate::obstacle::obstacle_part::ObstaclePart;
 
 impl ObstaclePart {
-  /// Least half size of a part, in metres: a flat box or bound stands as a sheet this thick rather than nothing.
+  /// Smallest half extent of a box, in metres; a flat box is thickened to it.
   pub const LEAST_HALF: f32 = 0.005;
 
-  /// Most a bone's turned box may stretch or shrink an axis and still stand as that box.
+  /// Largest difference from 1 allowed in the scale a bone gives its box on each axis.
   const SCALE_TOLERANCE: f32 = 1e-3;
 
-  /// The part a bone's `shape` gives in the space its bone stands in at `bind`, as X-Ray's shells take their elements
-  /// from bones; `None` for a bone without one or marked `sfNoPhysics`, one of no size, or a box its bone turns out of
-  /// shape.
+  /// Returns the part for a bone's `shape`, moved by the bone's `bind` transform, as X-Ray's shells take their elements
+  /// from bones. It is `None` for a bone with no shape, marked `sfNoPhysics` or of no size, and for a box that `bind`
+  /// scales or shears.
   pub fn of_bone(shape: &SkeletonBoneShape, bind: &Mat4) -> Option<Self> {
     if shape.flags & SkeletonBoneShape::NO_PHYSICS_FLAG != 0 {
       return None;
@@ -53,7 +53,7 @@ impl ObstaclePart {
           radius: cylinder.radius,
         })
       }
-      // `build_FromKinematics` builds no element for a bone of no other shape.
+      // `build_FromKinematics` builds no element for any other shape.
       SkeletonBoneShapeKind::None | SkeletonBoneShapeKind::Unknown(_) => None,
     }
   }

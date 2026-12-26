@@ -2,24 +2,24 @@ use std::fmt::{Debug, Formatter, Result};
 
 use crate::host::level::part::level_part::LevelPart;
 
-/// A set of a level's parts: those a reload reads again, or those its progress counts finished.
+/// Set of a level's parts, such as those to reload or those already finished.
 #[derive(Clone, Copy, Default, Eq, PartialEq)]
 pub struct LevelParts {
   bits: u16,
 }
 
 impl LevelParts {
-  /// No part.
+  /// Empty set.
   pub const NONE: Self = Self { bits: 0 };
 
-  /// The same with `part` too.
+  /// Returns the set with `part` added.
   pub fn with(self, part: LevelPart) -> Self {
     Self {
       bits: self.bits | part.get_bit(),
     }
   }
 
-  /// The same with `part` too where `is_in` says so.
+  /// Returns the set with `part` added when `is_in` is true.
   pub fn with_if(self, part: LevelPart, is_in: bool) -> Self {
     if is_in { self.with(part) } else { self }
   }
@@ -28,7 +28,7 @@ impl LevelParts {
     self.bits & part.get_bit() != 0
   }
 
-  /// Whether every part of `parts` is in it.
+  /// Returns whether the set holds every one of `parts`.
   pub fn contains_all(self, parts: &[LevelPart]) -> bool {
     parts.iter().all(|part| self.contains(*part))
   }
@@ -37,7 +37,7 @@ impl LevelParts {
     self.bits == 0
   }
 
-  /// Its parts, in declaration order.
+  /// Returns the parts of the set, in declaration order.
   pub fn iter(self) -> impl Iterator<Item = LevelPart> {
     LevelPart::ALL.into_iter().filter(move |part| self.contains(*part))
   }
@@ -49,7 +49,7 @@ impl FromIterator<LevelPart> for LevelParts {
   }
 }
 
-/// Its parts by name, as a log reads them.
+/// Writes the names of the parts.
 impl Debug for LevelParts {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> Result {
     formatter

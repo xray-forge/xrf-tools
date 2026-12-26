@@ -1,9 +1,8 @@
-/// One of the parallel arrays a span buffer holds: element `i` of every lane belongs to the same item, so one range
-/// addresses them all.
+/// One of a span buffer's parallel arrays: element `i` of every lane belongs to the same item.
 #[derive(Clone, Copy, Debug)]
 pub struct SpanLane {
   pub label: &'static str,
-  /// Bytes an element of this lane takes.
+  /// Bytes per element.
   pub stride: u64,
 }
 

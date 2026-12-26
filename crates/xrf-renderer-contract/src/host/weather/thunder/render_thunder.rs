@@ -5,14 +5,14 @@ use crate::host::weather::thunder::render_thunder_settings::RenderThunderSetting
 use crate::host::weather::thunder::render_thunderbolt::RenderThunderbolt;
 use crate::host::weather::thunder::render_thunderbolt_model::RenderThunderboltModel;
 
-/// What a level's weather strikes with (`CEffect_Thunderbolt`): its collections, their bolts, and where bolts strike.
+/// Thunderbolts of a level's weather (`CEffect_Thunderbolt`): collections, bolts and strike settings.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RenderThunder {
-  /// Where bolts strike, or none for a game that says nowhere, which strikes nothing.
+  /// Strike settings, or `None` when the game has none, in which case nothing strikes.
   pub settings: Option<RenderThunderSettings>,
-  /// Every collection by name, its bolts by name in the order written.
+  /// Names of each collection's bolts, in file order, by collection name.
   pub collections: HashMap<String, Vec<String>>,
-  /// Every bolt a collection names that the game has, by name.
+  /// Bolts that a collection names and the game has, by name.
   pub bolts: HashMap<String, RenderThunderbolt>,
   pub models: Vec<RenderThunderboltModel>,
   pub animators: Vec<LightAnimatorDescription>,

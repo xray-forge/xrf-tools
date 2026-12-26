@@ -4,23 +4,23 @@ use xrf_level::{LevelSectorComposition, LevelVisual, LevelVisualsChunk};
 use crate::data::visual::bounds::visual_bounds::VisualBounds;
 use crate::pack::visual_conversion::convert_declared_bounds;
 
-/// What one sector is and where it sits, before any of its geometry is read.
+/// Identity and extent of one sector, taken from its visual headers without reading geometry.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SectorOutline {
-  /// The sector, by its index in the sectors chunk.
+  /// Index of the sector in the sectors chunk.
   pub sector: u32,
-  /// The visual the sector names, which is the root its drawables are reached through.
+  /// Root visual of the sector.
   pub root: u32,
-  /// Drawables the root reaches, which is what packing the sector would pack.
+  /// Number of drawables the root reaches.
   pub drawables: u32,
-  /// Extent the sector declares, absent when it reaches no drawable.
+  /// Declared extent of the sector; absent when it reaches no drawable.
   pub bounds: Option<VisualBounds>,
 }
 
 impl SectorOutline {
-  /// Walks one sector and takes the extent its drawables declare.
+  /// Walks one sector and merges the extents its drawables declare.
   pub fn of(visuals: &LevelVisualsChunk, sector: u32, root: u32) -> Self {
     let composition: LevelSectorComposition = LevelSectorComposition::of(visuals, root);
 
@@ -37,7 +37,7 @@ impl SectorOutline {
     }
   }
 
-  /// The extent every sector together covers, which is the level's own, or `None` when none declares one.
+  /// Returns the merged extent of all sectors, which is the level's, or `None` when none declares one.
   pub fn merge_bounds(outlines: &[Self]) -> Option<VisualBounds> {
     outlines
       .iter()

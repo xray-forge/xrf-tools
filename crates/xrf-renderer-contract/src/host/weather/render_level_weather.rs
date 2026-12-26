@@ -5,15 +5,15 @@ use crate::host::weather::render_rain::RenderRain;
 use crate::host::weather::render_wet_surfaces::RenderWetSurfaces;
 use crate::host::weather::thunder::render_thunder::RenderThunder;
 
-/// What the renderer draws any weather of an open level with, whatever cycle it plays.
+/// Assets shared by every weather cycle of an open level.
 #[derive(Clone, Debug, Default)]
 pub struct RenderLevelWeather {
-  /// What its rain is drawn with, none for a level drawing no rain.
+  /// Rain, or `None` for a level that draws none.
   pub rain: Option<RenderRain>,
-  /// What its rain wets surfaces with.
+  /// Textures of surfaces wet with rain.
   pub wet: Option<RenderWetSurfaces>,
-  /// What its weather strikes with.
+  /// Thunderbolts.
   pub thunder: Option<RenderThunder>,
-  /// Every lens flare a keyframe may name by `sun`, by its section's name.
+  /// Lens flares by section name, which a keyframe selects by `sun`.
   pub suns: HashMap<String, RenderLensFlare>,
 }

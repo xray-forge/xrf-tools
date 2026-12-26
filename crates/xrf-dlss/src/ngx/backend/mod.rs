@@ -1,4 +1,4 @@
-//! The graphics APIs NGX runs on: which one a device is, its textures as NGX names them, and Vulkan's extensions.
+//! Graphics APIs NGX runs on: detecting a device's API, passing textures to NGX, and Vulkan's extensions.
 
 pub(crate) mod ngx_api;
 #[cfg(windows)]

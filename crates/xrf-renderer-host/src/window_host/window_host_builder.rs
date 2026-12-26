@@ -13,19 +13,19 @@ use crate::window_host::macos_window_host::MacosWindowHost;
 #[cfg(windows)]
 use crate::window_host::win32_window_host::Win32WindowHost;
 
-/// Builds the platform's viewport host from a native window handle.
+/// Builder of the platform's window host from a native window handle.
 pub struct WindowHostBuilder {
   handle: NonZeroIsize,
   is_low_latency: bool,
 }
 
 impl WindowHostBuilder {
-  /// Creates a builder for the native window `handle`: its `HWND` on Windows, its `NSWindow` on macOS.
+  /// Creates a builder for a native window: `handle` is its `HWND` on Windows, or its `NSWindow` on macOS.
   ///
   /// # Safety
   ///
-  /// `handle` names a live window of this process, kept alive until the render thread handled the detach of every
-  /// viewport drawn into the built host.
+  /// `handle` must name a live window of this process, kept alive until the render thread has handled the detach of
+  /// every viewport drawn into the built host.
   pub unsafe fn new(handle: NonZeroIsize) -> Self {
     Self {
       handle,
@@ -33,7 +33,7 @@ impl WindowHostBuilder {
     }
   }
 
-  /// Has the built host's frames wait for the window's image before they read their cameras
+  /// Returns the builder with frames that wait for the window's image before they read their cameras
   /// (`RenderWindowHost::is_low_latency`).
   pub fn with_low_latency(self) -> Self {
     Self {
@@ -46,7 +46,7 @@ impl WindowHostBuilder {
   ///
   /// # Errors
   ///
-  /// Never on Windows; the signature is shared across platforms.
+  /// Never returns an error on Windows; the signature is shared across platforms.
   #[cfg(windows)]
   pub fn build(self) -> Result<Arc<dyn RenderWindowHost>, String> {
     Ok(Arc::new(Win32WindowHost::new(self.handle, self.is_low_latency)))
@@ -56,17 +56,17 @@ impl WindowHostBuilder {
   ///
   /// # Errors
   ///
-  /// Returns why the window cannot be drawn in, as `MacosWindowHost::attach` does.
+  /// Returns an error off the main thread, or for a window without a content view.
   #[cfg(target_os = "macos")]
   pub fn build(self) -> Result<Arc<dyn RenderWindowHost>, String> {
     Ok(Arc::new(MacosWindowHost::attach(self.handle, self.is_low_latency)?))
   }
 
-  /// Returns no host, since this platform has no native viewports.
+  /// Fails, since this platform has no native viewports.
   ///
   /// # Errors
   ///
-  /// Always.
+  /// Always returns an error.
   #[cfg(not(any(windows, target_os = "macos")))]
   pub fn build(self) -> Result<Arc<dyn RenderWindowHost>, String> {
     // todo: Host native viewports on Linux, from a window's X11 or Wayland handles.

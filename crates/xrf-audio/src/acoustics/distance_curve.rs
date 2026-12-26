@@ -1,13 +1,15 @@
-/// A spatial sound's gain over distance, wet or dry: full up to its minimum distance, then inverse-distance, eased to
-/// silence over the outer half of its range so a sound leaving it fades rather than drops out.
+/// Gain of a spatial sound over distance, wet or dry.
+///
+/// It is full up to the minimum distance, then falls as the inverse of distance, and eases to silence over the outer
+/// half of the range.
 pub(crate) struct DistanceCurve;
 
 impl DistanceCurve {
-  /// The share of a sound's range, from its maximum distance in, over which it eases to silence. Half, as a fifth
-  /// would drop a clearly heard sound to nothing within a few metres, which a moving one crosses in a moment.
+  /// Share of the range, measured from the maximum distance in, over which a sound eases to silence. A fifth is too
+  /// short: a moving sound would drop from clearly heard to silent within a few metres.
   const TAPER: f32 = 0.5;
 
-  /// The gain at `distance` metres of a sound heard fully up to `min_distance` and not at all past `max_distance`.
+  /// Returns the gain at `distance` metres: full up to `min_distance`, zero from `max_distance` on.
   pub(crate) fn get_attenuation(min_distance: f32, max_distance: f32, distance: f32) -> f32 {
     let min_distance: f32 = min_distance.max(0.01);
     let max_distance: f32 = max_distance.max(min_distance);

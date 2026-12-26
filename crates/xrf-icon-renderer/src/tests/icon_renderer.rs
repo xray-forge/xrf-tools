@@ -15,7 +15,8 @@ use crate::scene::{IconModel, ModelFiles, SceneModel};
 use crate::settings::{IconPreset, IconQuality, IconSettings, IconView};
 use crate::tests::fixtures::board;
 
-// The first icon is asked of a renderer that has drawn nothing yet, and each after it before the model is shown.
+// The renderer has drawn nothing when the first icon is requested, and each later one is requested before its model is
+// shown.
 #[test]
 fn draws_models_one_after_another_with_no_window() {
   let directory: PathBuf = GeneratedResources::create_dir("icon-renderer/empty-tree").expect("the directory is made");
@@ -54,7 +55,7 @@ fn draws_models_one_after_another_with_no_window() {
   assert_eq!(first.get_pixel(50, 25)[3], 255, "the board stands in the middle");
   assert_eq!(first.get_pixel(2, 25)[3], 0, "and nothing beside it");
 
-  // Framed alike whatever its size, so the same board drawn twice as large is the same picture.
+  // Framing follows the size, so the same board twice as large gives the same picture.
   let second: RgbaImage = draw(2.0).expect("a second model");
 
   assert_eq!(second.dimensions(), first.dimensions());

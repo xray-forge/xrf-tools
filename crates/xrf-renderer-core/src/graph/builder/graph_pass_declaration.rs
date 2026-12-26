@@ -4,7 +4,7 @@ use crate::graph::graph_owner::GraphOwner;
 use crate::graph::record::{GraphPass, GraphPassWork};
 use crate::graph::resource::{GraphBuffer, GraphTexture};
 
-/// What every pass builder gathers before the pass is recorded: its name, the accesses it declares and its tags.
+/// Name, accesses and tags every pass builder gathers before the pass is recorded.
 pub(crate) struct GraphPassDeclaration {
   pub name: &'static str,
   pub textures: Vec<(GraphTexture, GraphTextureAccess)>,
@@ -24,7 +24,7 @@ impl GraphPassDeclaration {
     }
   }
 
-  /// Adds the pass to the graph, recording what it does.
+  /// Adds the pass to the graph with its recorded `work`.
   pub(super) fn declare<'a>(self, graph: &mut FrameGraph<'a>, work: GraphPassWork<'a>) {
     let group: usize = graph.groups.len() - 1;
     let owner: GraphOwner = graph.owner;

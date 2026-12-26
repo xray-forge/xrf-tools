@@ -4,35 +4,37 @@ use crate::data::lights::light_kind::LightKind;
 use crate::data::lights::light_source::LightSource;
 use crate::data::lights::light_volumetric::LightVolumetric;
 
-/// One light of a level, in renderer space, as the engine would light with it.
+/// One light of a level, in renderer space.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LightDescription {
   pub kind: LightKind,
   pub position: Vector3d,
-  /// Where a spot points: its bone's third axis.
+  /// Direction of a spot: the third axis of its bone.
   pub direction: Vector3d,
-  /// Its bone's first axis, which turns a spot's projector about its direction.
+  /// First axis of the bone, which orients a spot's projector around its direction.
   pub right: Vector3d,
-  /// Raw, times the lamp's brightness, as the engine hands it to the shaders.
+  /// Raw colour times the lamp's brightness, as the engine passes it to the shaders.
   pub color: [f32; 3],
   pub range: f32,
-  /// How far the range strays each frame, either way, at random: a zone's `idle_light_range_delta`.
+  /// Largest random change of the range each frame, either way: a zone's `idle_light_range_delta`.
   pub range_jitter: f32,
-  /// A spot's whole cone, in radians.
+  /// Full cone angle of a spot, in radians.
   pub cone: f32,
-  /// Where a spot's projection starts: the lamp's virtual size.
+  /// Near plane of a spot's projection: the lamp's virtual size.
   pub near: f32,
-  /// A spot's projector, by its index among the description's projectors.
+  /// Projector of a spot, as an index into the description's projectors.
   pub projector: Option<u32>,
-  /// The animation replacing its colour, by its index among the description's animators.
+  /// Animation replacing the colour, as an index into the description's animators.
   pub animator: Option<u32>,
-  /// What an animated colour, each channel in `[0, 255]`, is multiplied by.
+  /// Factor for the animated colour, whose channels are in `[0, 255]`.
   pub animator_scale: f32,
-  /// Whether it casts shadows, which also has it fade and drop out with distance as the engine's shadowed lights do.
+  /// Whether the light casts shadows; the engine also fades shadowed lights out with distance.
   pub is_shadowed: bool,
   /// Light source with its source-specific data.
   pub source: LightSource,
-  /// What its owner sets of its shafts; None for a light whose owner never does (the level file's own lights, a zone's
-  /// idle light that does not ask for them), which even the extended engine's forcing leaves without.
+  /// Light shaft settings, or `None` for a light whose owner never sets them: a level file light, or a zone's idle
+  /// light that does not ask for shafts.
+  ///
+  /// Even the extended engine, which forces shafts, draws none for such a light.
   pub volumetric: Option<LightVolumetric>,
 }

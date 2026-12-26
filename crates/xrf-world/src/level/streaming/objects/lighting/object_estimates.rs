@@ -17,27 +17,28 @@ use crate::level::streaming::objects::models::object_model::ObjectModel;
 use crate::level::streaming::objects::models::object_models::ObjectModels;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 
-/// Estimates object lighting on the workers, for spawned and hosted objects alike: reads the level's estimator once
-/// (`CROS_impl`), then runs each frame's requests in one job. Requests wait for the estimator here, on the render
-/// thread, so no worker sleeps on the level's collision while it builds.
+/// Estimator of object lighting on the workers, for spawned and hosted objects (`CROS_impl`).
+///
+/// The level's estimator is read once, then each frame's requests run in one job. Requests wait for the estimator on
+/// the render thread, so no worker blocks while the level's collision is built.
 pub(crate) struct ObjectEstimates {
   workers: LoadWorkers,
   /// Pending estimator read, taken once.
   reading: LoaderOnce<Arc<HemiEstimator>>,
-  /// Level estimator once read; `None` when unreadable or the source has no level, leaving objects to `fallback`.
+  /// Level estimator once read; `None` when it is unreadable or the source has no level, so `fallback` applies.
   estimator: Option<Arc<HemiEstimator>>,
-  /// The source's lighting for objects no level estimator lights ([`WorldLevelSource::get_fallback_hemisphere`]).
+  /// Lighting of objects when there is no level estimator ([`WorldLevelSource::get_fallback_hemisphere`]).
   fallback: Option<StaticObjectHemisphere>,
   /// Requests since the last job started.
   requests: Vec<EstimateRequest>,
   sender: Sender<Vec<ObjectEstimate>>,
   receiver: LoaderReceiver<Vec<ObjectEstimate>>,
-  /// Requests made so far, which numbers the next.
+  /// Requests made so far, which gives the next one its number.
   requested: u32,
 }
 
 impl ObjectEstimates {
-  /// How far a movable object moves from where its lighting was estimated before it is estimated again, in metres.
+  /// Distance in metres a movable object moves from its last estimate before it is estimated again.
   const RELIGHT_DISTANCE: f32 = 1.0;
 
   /// Starts reading the level estimator from `source` on the workers.
@@ -62,8 +63,8 @@ impl ObjectEstimates {
     }
   }
 
-  /// Requests the lighting of `object` where it stands now, with its model's `sphere`, answered by a later
-  /// [`Self::take`] under the number returned.
+  /// Requests the lighting of `object` at its current place with its model's `sphere`, and returns the request number
+  /// that a later [`Self::take`] reports.
   pub(crate) fn request(&mut self, object: &mut WantedObject, sphere: Vec4) -> u32 {
     self.requested += 1;
     self.requests.push(EstimateRequest {
@@ -77,8 +78,8 @@ impl ObjectEstimates {
     self.requested
   }
 
-  /// Forgets the requests not started and the answers on their way, keeping the estimator: the objects they were for
-  /// are gone, and a key can name another object from now on.
+  /// Drops the pending requests and results but keeps the estimator, since their keys may name other objects from now
+  /// on.
   pub(crate) fn clear(&mut self) {
     let (sender, receiver) = LoaderReceiver::channel();
 
@@ -87,9 +88,11 @@ impl ObjectEstimates {
     self.receiver = receiver;
   }
 
-  /// Requests a settled object's lighting again once it stands `RELIGHT_DISTANCE` or more from where it was last
-  /// estimated, one request at a time; its drawn lighting stays until the answer. A first-person object takes none,
-  /// nor one whose model is not in the scene.
+  /// Requests new lighting for a settled object that moved `RELIGHT_DISTANCE` or more from its last estimate, one
+  /// request at a time.
+  ///
+  /// The drawn lighting stays until the result arrives. A first-person object, or one whose model is not in the scene,
+  /// is skipped.
   pub(crate) fn relight(&mut self, object: &mut WantedObject, models: &ObjectModels) {
     let distance: f32 = object.place.transform.w_axis.truncate().distance(object.estimated_at);
 
@@ -108,9 +111,10 @@ impl ObjectEstimates {
     self.requested
   }
 
-  /// Takes estimates finished since the last call, then starts one job for new requests once the estimator is read, so
-  /// a request is answered on a later frame than it was made. Without an estimator, answers each request at once with
-  /// the fallback.
+  /// Takes the estimates finished since the last call, then starts one job for the new requests once the estimator is
+  /// read.
+  ///
+  /// Results therefore arrive on a later frame. Without an estimator, every request gets the fallback at once.
   pub(crate) fn take(&mut self) -> Vec<ObjectEstimate> {
     if let Some(estimator) = self.reading.take() {
       self.estimator = Some(estimator);
@@ -149,8 +153,7 @@ impl ObjectEstimates {
     taken
   }
 
-  /// Estimates lighting at the sphere `request` places, at its engine-space centre and placed radius, in renderer
-  /// space.
+  /// Estimates lighting at the sphere of `request` with its placed centre and radius; the result is in renderer space.
   fn estimate(estimator: &HemiEstimator, request: &EstimateRequest) -> StaticObjectHemisphere {
     let centre: Vec3 = EngineSpace::mirror(request.transform.transform_point3(request.sphere.truncate()));
     let scale: f32 = request

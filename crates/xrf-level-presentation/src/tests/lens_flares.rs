@@ -67,7 +67,7 @@ fn reads_the_sprite_flares_and_gradient_a_section_draws() {
   assert_eq!((flare.rise_time, flare.down_time), (30.0, 20.0));
 }
 
-// The engine reads `atof` of an item it does not find, a zero.
+// The engine reads `atof` of a missing item, which gives zero.
 #[test]
 fn reads_a_flare_short_of_its_lists_as_zero() {
   let flare = LevelLensFlares::read_flare(
@@ -86,8 +86,6 @@ fn reads_a_flare_short_of_its_lists_as_zero() {
   assert!(flare.sprite.is_none());
 }
 
-// The vanilla engine reads Shadow of Chernobyl's `source` first; a `sun` written after it replaces it whole, its switch
-// too.
 #[test]
 fn takes_the_sprite_from_source_unless_sun_is_written_over_it() {
   let mut sourced = vec![

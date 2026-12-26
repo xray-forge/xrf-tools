@@ -1,7 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-/// One resource a frame made for itself, as the frame graph placed it: its label, the pooled texture or buffer of its
-/// kind it shares, the passes it lives between, and its bytes.
+/// Transient resource of a frame, as the frame graph placed it.
+///
+/// `ordinal` is the pooled texture or buffer of its kind that it shares, and `first` and `last` are the passes it lives
+/// between.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

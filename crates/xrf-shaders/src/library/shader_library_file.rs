@@ -7,7 +7,10 @@ use xrf_fs::{File, open_file};
 
 use crate::library::ShaderBlender;
 
-/// The compiled blender library, `shaders.xr`.
+/// Compiled blender library, `shaders.xr`.
+///
+/// Reading refuses a library without its blenders chunk, a blender the engine never loads, a name defined twice, and a
+/// blender that is not read whole.
 #[derive(Debug, Default)]
 pub struct ShaderLibraryFile {
   blenders: HashMap<String, ShaderBlender>,
@@ -24,7 +27,7 @@ impl ShaderLibraryFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived library arrives: a volume holds no file to open.
+  /// Reads the library from bytes, for one stored in an archive.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
@@ -36,7 +39,7 @@ impl ShaderLibraryFile {
     Self::read_blenders(&mut blenders)
   }
 
-  /// The blender a shader name resolves to, or `None` for a name the library does not define.
+  /// Finds a blender by its exact shader name.
   pub fn find_blender(&self, name: &str) -> Option<&ShaderBlender> {
     self.blenders.get(name)
   }
@@ -53,16 +56,16 @@ impl ShaderLibraryFile {
     self.blenders.values()
   }
 
-  /// Reads every blender chunk, refusing a library that defines one name twice.
+  /// Reads every blender chunk, refusing a name defined twice.
   ///
-  /// The engine and the SDK both open blender chunks by id, 0 upwards, until one is missing
-  /// (`CResourceManager::OnDeviceCreate`, `CSHEngineTools::Load`), so a chunk past a gap or repeating an id holds a
-  /// blender neither loads. Such a chunk is refused rather than answered for a name the game cannot resolve.
+  /// The engine and the SDK open blender chunks by ID, from 0 up, until one is missing
+  /// (`CResourceManager::OnDeviceCreate`, `CSHEngineTools::Load`). A chunk after a gap or with a repeated ID is never
+  /// loaded, so it is refused.
   fn read_blenders<D: ChunkDataSource>(blenders: &mut ChunkReader<D>) -> XrfResult<Self> {
     let mut chunks: Vec<ChunkReader<D>> = blenders.read_children()?;
     let mut library: HashMap<String, ShaderBlender> = HashMap::with_capacity(chunks.len());
 
-    // Stable, so of two chunks sharing an id the first in the file comes first, as the engine finds it.
+    // Stable, so of two chunks with one ID the first in the file stays first, the one the engine finds.
     chunks.sort_by_key(|chunk| chunk.id);
 
     for (expected, mut chunk) in (0u32..).zip(chunks) {

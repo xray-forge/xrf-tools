@@ -1,20 +1,21 @@
 use crate::camera::camera_jump::CameraJump;
 
-/// The jumps a viewport's camera has made since the viewport was made: every one, and the cuts of them, with the number
-/// its host gave the latest cut it declared.
+/// Counts of the jumps a viewport's camera has made since the viewport was created.
 ///
-/// Each reader keeps the counts it last saw and asks what changed since (`find_since`), so a reader that skips frames
-/// still hears every jump made while it did.
+/// A reader keeps the counts it last saw and compares them through [`Self::find_since`], so it misses no jump when it
+/// skips frames.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
 pub struct CameraJumps {
   pub count: u64,
   pub cuts: u64,
-  /// The host's own number for the latest cut it declared (`WorldHostView::cut`), by which the view tells back the cut
-  /// it drew whole (`RenderSettleReport`): 0 for a camera whose driver numbers none. Cuts the renderer counts or
-  /// guesses alone carry no number, so nothing waits on them.
+  /// Host's own number of the latest cut it declared (`WorldHostView::cut`), or 0 when the host numbers none.
+  ///
+  /// The view reports it in `RenderSettleReport` once it has drawn that cut completely. Cuts the renderer detects
+  /// itself carry no number.
   pub declared: u64,
-  /// Whether what drives the camera declares every jump it makes, so a frame with none declared only moved, however
-  /// far or fast; where not, a reader may take a move past any camera's travel for a cut nobody declared.
+  /// Whether the camera's driver declares every jump.
+  ///
+  /// When false, a reader may take a move too large for any camera as an undeclared cut.
   pub is_complete: bool,
 }
 
@@ -28,7 +29,7 @@ impl CameraJumps {
     }
   }
 
-  /// The strongest jump made since `before` was read: a cut where any was, else a snap, none where it never jumped.
+  /// Returns the strongest jump made since `before` was read, or `None` when there was none.
   pub fn find_since(&self, before: &Self) -> Option<CameraJump> {
     if self.cuts != before.cuts {
       Some(CameraJump::Cut)

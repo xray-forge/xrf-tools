@@ -3,48 +3,46 @@ use xrf_setting_schema::SettingSchema;
 
 use crate::feature::scene::render_parallax_mode::RenderParallaxMode;
 
-/// How the level's surfaces are displaced by their height.
+/// Settings of parallax, the depth that surfaces show from their height maps.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderParallaxSettings {
-  // The renderer's own bounds: the third-party pack's menu bounds, its height doubled.
   pub mode: RenderParallaxMode,
-  /// `r2_steep_parallax`: the engines' steep parallax on a level surface whose texture asks for it.
+  /// `r2_steep_parallax`: whether level surfaces whose texture asks for it draw steep parallax.
   pub is_steep: bool,
-  /// Steps an occlusion march takes at most, looking along a surface; three looking straight down at it.
+  /// Most steps of an occlusion march, taken at grazing angles; looking straight down takes three.
   #[setting(min = 1, max = 64, recommended = [8, 32])]
   pub steps: u32,
-  /// Metres within which the parallax occlusion is marched, faded over the last fifth of them.
+  /// Distance to which parallax occlusion is drawn on terrain, in metres, fading over the last fifth.
   #[setting(min = 0, max = 100)]
   pub range: f32,
-  /// How deep the parallax occlusion reaches, in the detail's texture coordinates.
+  /// Depth of parallax occlusion on terrain, in the detail's texture coordinates.
   #[setting(min = 0, max = 0.2)]
   pub height: f32,
-  /// Whether an occlusion march settles where it crossed the surface by halving its last step three times.
+  /// Whether a march is refined by halving its last step three times.
   pub is_refined: bool,
-  /// How much of the sun the parallax occlusion's own relief keeps from its hollows: none to all.
+  /// Strength of the shadow the relief casts into its own hollows, from 0 for none to 1 for full.
   #[setting(min = 0, max = 1)]
   pub shadow: f32,
-  /// How far a terrain's layers blend by height, the one standing highest showing through: none, the mask alone, to
-  /// all.
+  /// Strength of blending terrain layers by height, so the highest shows through; 0 blends by the terrain mask alone.
   #[setting(min = 0, max = 1)]
   pub blending: f32,
-  /// How much the parallax occlusion darkens the low ground of its relief: none to its whole share.
+  /// Darkness of the hollows in the relief; 1 is the designed strength, 0 for none.
   #[setting(min = 0, max = 2)]
   pub cavity: f32,
-  /// How deep the parallax occlusion reaches on a level surface whose texture asks for parallax, in its own texture
-  /// coordinates, and the metres within which it is marched there.
+  /// Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates.
   #[setting(min = 0, max = 0.1)]
   pub surface_height: f32,
+  /// Distance to which parallax occlusion is drawn on those surfaces, in metres.
   #[setting(min = 0, max = 100)]
   pub surface_range: f32,
 }
 
 impl Default for RenderParallaxSettings {
-  /// The engines' own, steep as the extended engine's high and extreme presets set `r2_steep_parallax`, with the
-  /// occlusion parallax's strengths for when it is drawn: eight steps within 60 m, 0.02 of the detail deep, refined,
-  /// self-shadowed, its layers half blended by height.
+  /// Returns the engines' steep parallax, on as in the extended engine's high and extreme presets.
+  ///
+  /// Parallax occlusion has settings for when it is drawn.
   fn default() -> Self {
     Self {
       mode: RenderParallaxMode::Steep,
@@ -63,7 +61,7 @@ impl Default for RenderParallaxSettings {
 }
 
 impl RenderParallaxSettings {
-  /// Whether the parallax occlusion is marched.
+  /// Returns whether parallax occlusion is drawn: the mode is on, and its range, height and steps are above zero.
   pub fn is_occlusion(&self) -> bool {
     self.mode == RenderParallaxMode::Occlusion && self.range > 0.0 && self.height > 0.0 && self.steps > 0
   }

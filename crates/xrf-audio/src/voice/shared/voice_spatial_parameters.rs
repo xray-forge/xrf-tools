@@ -1,25 +1,24 @@
-/// How a spatial voice is heard through the acoustics as of the control side's last tick.
+/// Acoustics parameters of a spatial voice as of the control side's last tick.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct VoiceSpatialParameters {
-  /// Unit vector from the listener to the sound, in the listener's own space as Steam Audio takes it: `x` right, `y`
-  /// up, `-z` ahead.
+  /// Unit vector from the listener to the sound in Steam Audio's listener space: `x` right, `y` up, `-z` ahead.
   pub(crate) direction: [f32; 3],
-  /// The distance curve's gain, from 0 to 1.
+  /// Gain of the distance curve, from 0 to 1.
   pub(crate) attenuation: f32,
-  /// What the air lets through in each band, from 0 to 1.
+  /// Share the air lets through in each band, from 0 to 1.
   pub(crate) air_absorption: [f32; 3],
-  /// The share of the sound reaching the listener unobstructed, from 0 (wholly behind walls) to 1.
+  /// Share of the sound that reaches the listener unobstructed, from 0 (wholly behind walls) to 1.
   pub(crate) occlusion: f32,
-  /// What the walls in the way let through in each band, from 0 to 1.
+  /// Share the walls in the way let through in each band, from 0 to 1.
   pub(crate) transmission: [f32; 3],
-  /// How much of it the listener's reverb hears, from 0.
+  /// Gain of the send to the listener's reverb, from 0.
   pub(crate) reverb_send: f32,
-  /// Whether it reaches the ears through the HRTF rather than panned.
+  /// Whether the voice is rendered through the HRTF rather than panned.
   pub(crate) is_binaural: bool,
 }
 
 impl Default for VoiceSpatialParameters {
-  /// Ahead, at full volume, unobstructed and dry.
+  /// Returns a sound straight ahead at full volume, unobstructed and without reverb.
   fn default() -> Self {
     Self {
       direction: [0.0, 0.0, -1.0],

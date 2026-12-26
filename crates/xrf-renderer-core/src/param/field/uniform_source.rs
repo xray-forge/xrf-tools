@@ -1,11 +1,11 @@
 use crate::alloc::UploadSlice;
 use crate::graph::GraphBuffer;
 
-/// Where a uniform's value lies.
+/// Location of a uniform's value.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum UniformSource {
-  /// At a slice of the frame's upload ring, which the graph does not track: nothing writes it once it is flushed.
+  /// Slice of the frame's upload ring, untracked by the graph because nothing writes it after the flush.
   Upload(UploadSlice),
-  /// At the head of a buffer the graph tracks.
+  /// Start of a buffer the graph tracks.
   Buffer(GraphBuffer),
 }

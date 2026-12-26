@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-/// What of a viewport's scene samples a texture.
+/// Part of a viewport's scene that samples a texture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderTextureGroup {
-  /// The static surfaces: the level's geometry and what stands on it.
+  /// Static surfaces: the level's geometry and the objects on it.
   #[default]
   Surfaces,
-  /// The grass's tufts, and none of the surfaces.
+  /// Grass only, and none of the surfaces.
   Grass,
 }

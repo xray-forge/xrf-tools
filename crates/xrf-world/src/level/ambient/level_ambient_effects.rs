@@ -15,33 +15,34 @@ use crate::level::ambient::ambient_systems::AmbientSystems;
 use crate::level::ambient::ambient_wind::AmbientWind;
 use crate::level::ambient::started_effect::StartedEffect;
 
-/// What the schedule's numbers are drawn from on every level open, so a driven capture plays the same effects.
+/// Seed of the schedule's random draws, the same on every level open so a driven capture repeats the same effects.
 const SEED: u64 = 0x5EED_AB1E;
 
-/// The seeds the played effects' own simulations take, one after another, clear of the placed systems' seeds.
+/// First seed of the played effects' simulations, clear of the placed systems' seeds.
 const FIRST_EFFECT_SEED: i32 = 1 << 24;
 
-/// The weather's ambient effects, as `CGamePersistent::WeathersUpdate` plays them near the camera: one at a time,
-/// outdoors, an ambient's effect picked at random once the wait drawn at the last one's start has passed, standing
-/// where the camera stood plus its offset, stopped once its life time is up or the camera goes indoors, and gone once
-/// its particles have died; and the wind each effect brings. The scene plays each effect at an emitter of its own and
-/// tells when its particles have died.
+/// Ambient effects of the weather near the camera and the wind they bring, as `CGamePersistent::WeathersUpdate` plays
+/// them.
+///
+/// One effect plays at a time, and only outdoors. It is picked at random from the ambient once the wait drawn at the
+/// last start has passed, and placed at the camera plus its offset. It stops when its life time is up or the camera
+/// goes indoors, and leaves the scene once its particles have died.
 pub(crate) struct LevelAmbientEffects {
   random: WeatherRandom,
-  /// `ambient_effect_next_time` and `ambient_effect_stop_time`, on the engine's clock.
+  /// Times on the engine's clock, `ambient_effect_next_time` and `ambient_effect_stop_time`.
   next_time: Duration,
   stop_time: Duration,
-  /// `ambient_particles`.
+  /// Playing effect, `ambient_particles`.
   playing: Option<PlayingEffect>,
   played: i32,
-  /// Whether the next update is to play an effect at once, whatever plays or is waited for.
+  /// Whether the next update plays an effect at once, whatever is playing or due.
   is_forced: bool,
   wind: AmbientWind,
-  /// The effect started since the last take.
+  /// Effect started since the last take.
   started: Option<StartedEffect>,
 }
 
-/// The effect playing: its emitter, the names it is reported by, and whether it was stopped.
+/// Playing effect: its emitter, the names it is reported by, and whether it was stopped.
 struct PlayingEffect {
   emitter: ProxyHandle<RenderEmitter>,
   name: String,
@@ -65,8 +66,9 @@ impl Default for LevelAmbientEffects {
 }
 
 impl LevelAmbientEffects {
-  /// Moves the ambient effects and their wind on a frame in the engine's order, posting what the scene plays.
-  /// `outdoors` is the camera's position in engine space, none while indoors; `now` is the engine's clock.
+  /// Advances the ambient effects and their wind by a frame in the engine's order, posting scene updates.
+  ///
+  /// `outdoors` is the camera's position in engine space, `None` while indoors; `now` is on the engine's clock.
   pub(crate) fn update(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -100,7 +102,7 @@ impl LevelAmbientEffects {
     self.wind.rise(now);
 
     if outdoors.is_none() || now >= self.stop_time {
-      // `Stop()`, deferred: it emits no more, and what it emitted lives on.
+      // Deferred `Stop()`: no new particles, while the emitted ones live on.
       if let Some(playing) = &mut self.playing
         && !playing.is_stopping
       {
@@ -118,29 +120,29 @@ impl LevelAmbientEffects {
     self.wind.fall(now);
   }
 
-  /// The wind as it blows this frame.
+  /// Returns the wind of this frame.
   pub(crate) fn get_gust(&self) -> AmbientGust {
     self.wind.get_gust()
   }
 
-  /// The effect started since the last take.
+  /// Takes the effect started since the last call.
   pub(crate) fn take_started(&mut self) -> Option<StartedEffect> {
     self.started.take()
   }
 
-  /// Ends what plays at once and plays an effect on the next update, outdoors, without waiting.
+  /// Ends the current effect and plays another on the next update when outdoors, without waiting.
   pub(crate) fn play_now(&mut self) {
     self.is_forced = true;
   }
 
-  /// Starts afresh, as at the level's first frame: what plays leaves the scene, the next effect is due at once, and the
-  /// random draws and the wind start over.
+  /// Resets to the level's first frame: removes the playing effect, makes the next one due at once, and restarts the
+  /// random draws and the wind.
   pub(crate) fn restart(&mut self, updates: &mut Vec<RenderSceneUpdate>, emitters: &mut ProxyAllocator<RenderEmitter>) {
     self.release(updates, emitters);
     *self = Self::default();
   }
 
-  /// Where they stand at `now` on the engine's clock. `is_indoors` is left false for the camera's estimate to fill.
+  /// Reports the state at `now` on the engine's clock; `is_indoors` is left false for the camera's estimate to fill.
   pub(crate) fn report(&self, now: Duration) -> WorldAmbientReport {
     WorldAmbientReport {
       effect: self.playing.as_ref().map(|playing| WorldAmbientEffectReport {
@@ -158,7 +160,7 @@ impl LevelAmbientEffects {
     }
   }
 
-  /// Takes the effect playing out of the scene, its particles with it.
+  /// Removes the playing effect and its particles from the scene.
   pub(crate) fn release(&mut self, updates: &mut Vec<RenderSceneUpdate>, emitters: &mut ProxyAllocator<RenderEmitter>) {
     if let Some(playing) = self.playing.take() {
       emitters.free(playing.emitter);
@@ -166,8 +168,10 @@ impl LevelAmbientEffects {
     }
   }
 
-  /// Plays an effect of the ambient the frame plays, `get_rnd_effect`, and draws when the next may start,
-  /// `get_rnd_effect_time`, the camera standing at `eye`; an ambient without effects plays none and draws nothing.
+  /// Plays a random effect of the frame's ambient (`get_rnd_effect`) near `eye`, and draws the next start
+  /// (`get_rnd_effect_time`).
+  ///
+  /// An ambient without effects plays none and draws nothing.
   fn start(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -176,8 +180,8 @@ impl LevelAmbientEffects {
     eye: Vec3,
     now: Duration,
   ) {
-    // `Current[data_set]`, drawn only when the keyframes' ambients differ and only here, where it is read, so that the
-    // run of numbers does not depend on the frame rate.
+    // `Current[data_set]`, drawn only when the keyframes' ambients differ and only here where it is read, so the random
+    // sequence does not depend on the frame rate.
     let name: Option<&str> = if frame.ambients.is_settled() {
       frame.ambients.names[0].as_deref()
     } else {
@@ -212,7 +216,7 @@ impl LevelAmbientEffects {
       position: eye + offset,
     });
 
-    // `CParticlesObject::Create`, then `play_at_pos`; an effect the library lacks plays nothing.
+    // `CParticlesObject::Create`, then `play_at_pos`; an effect missing from the library plays nothing.
     let library: &ParticleLibrary = systems.library;
 
     if library.get_effect(&effect.particles).is_none() && library.get_group(&effect.particles).is_none() {
@@ -252,12 +256,12 @@ impl LevelAmbientEffects {
     });
   }
 
-  /// `Random.randI(count)`.
+  /// Draws an index below `count`, `Random.randI(count)`.
   fn draw_index(&mut self, count: usize) -> usize {
     ((self.random.next_fraction() * count as f32) as usize).min(count - 1)
   }
 
-  /// `Random.randI(min, max)` over the ambient's period, in whole milliseconds.
+  /// Draws a wait within the ambient's period in whole milliseconds, `Random.randI(min, max)`.
   fn draw_period(&mut self, ambient: &WorldAmbient) -> Duration {
     let least: u64 = ambient.least_period.as_millis() as u64;
     let most: u64 = ambient.most_period.as_millis() as u64;
@@ -265,7 +269,7 @@ impl LevelAmbientEffects {
     Duration::from_millis(least + ((most.saturating_sub(least)) as f32 * self.random.next_fraction()) as u64)
   }
 
-  /// The effect's offset, which the extended engine moves half a metre to five aside on each level axis, either way.
+  /// Returns the effect's offset, which the extended engine moves 0.5 to 5 metres either way on each horizontal axis.
   fn draw_offset(&mut self, effect: &WorldAmbientEffect, engine: XrayEngine) -> Vec3 {
     let mut offset: Vec3 = Vec3::from(effect.offset);
 
@@ -277,7 +281,7 @@ impl LevelAmbientEffects {
     offset
   }
 
-  /// `Random.randF(0.5f, 5.f) * (Random.randF(0.f, 1.f) < 0.5f ? -1.f : 1.f)`.
+  /// Draws the sideways move: `Random.randF(0.5f, 5.f) * (Random.randF(0.f, 1.f) < 0.5f ? -1.f : 1.f)`.
   fn draw_aside(&mut self) -> f32 {
     let distance: f32 = self.random.between(0.5, 5.0);
 

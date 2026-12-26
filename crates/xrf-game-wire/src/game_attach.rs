@@ -2,19 +2,19 @@ use serde::{Deserialize, Serialize};
 
 use crate::description::game_description_digest::GameDescriptionDigest;
 
-/// Attach details a `--listen` game writes to `attach.json` in its directory while running: loopback port, the token a
-/// connection must send first, the game process, the digest of its description and the run's level.
+/// Details a bridge needs to attach to a running game. A game started with `--listen` writes them to `attach.json` in
+/// its directory.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct GameAttach {
   /// Loopback port the game listens on.
   pub port: u16,
-  /// Per-run token.
+  /// Per-run token, which a connection must send first.
   pub token: String,
   /// Game process id.
   pub process: u32,
-  /// The digest of the description the game answers `describe` with, as its `ready` event carries it.
+  /// Digest of the description the game answers `describe` with, as in its `ready` event.
   pub description_digest: GameDescriptionDigest,
-  /// Whether the run is a development one, as its `ready` event says.
+  /// Whether this is a development run, as in the `ready` event.
   #[serde(rename = "development")]
   pub is_development: bool,
 }

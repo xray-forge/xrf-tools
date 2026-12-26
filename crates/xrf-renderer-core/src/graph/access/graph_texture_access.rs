@@ -1,4 +1,4 @@
-/// How a pass uses a texture other than as an attachment.
+/// Declared use of a texture by a pass, other than as an attachment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum GraphTextureAccess {
   /// Sampled or loaded in a shader.
@@ -22,7 +22,7 @@ impl GraphTextureAccess {
     )
   }
 
-  /// The usage a texture accessed so needs.
+  /// Returns the texture usage this access needs.
   pub fn get_usage(self) -> wgpu::TextureUsages {
     match self {
       Self::Sampled => wgpu::TextureUsages::TEXTURE_BINDING,

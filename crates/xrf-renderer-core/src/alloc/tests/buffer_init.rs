@@ -24,7 +24,7 @@ fn pads_the_contents_it_writes_to_whole_words() {
   assert!(scopes.pop().is_none());
 }
 
-/// A size no device makes stands in for one it has no memory for: either leaves the buffer invalid.
+/// A size no device can make stands in for running out of memory: both leave the buffer invalid.
 #[test]
 fn a_buffer_the_gpu_refuses_is_reported_and_never_ends_the_process() {
   let Some((device, _)) = create_device() else {

@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use crate::graph::record::GraphPassWork;
 
-/// What kind of pass a report names; a bridge is an encoder pass the graph cannot check.
+/// Kind of a reported pass; a bridge is an encoder pass whose accesses the graph cannot check.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum GraphPassKind {

@@ -1,8 +1,8 @@
 use audionimbus::{CoordinateSystem, Point, Vector3};
 use xrf_audio_scene::AudioListener;
 
-/// The game's left-handed space (`x` right, `y` up, `z` ahead) in Steam Audio's right-handed one, whose listener looks
-/// along `-z`: flipping `z` maps one onto the other.
+/// Conversion from the game's left-handed space (`x` right, `y` up, `z` ahead) to Steam Audio's right-handed one, whose
+/// listener looks along `-z`, by flipping `z`.
 pub(crate) struct SteamSpace;
 
 impl SteamSpace {
@@ -10,7 +10,7 @@ impl SteamSpace {
     Point::new(x, y, -z)
   }
 
-  /// The listener's position and axes.
+  /// Converts the listener's position and axes.
   pub(crate) fn convert_listener(listener: &AudioListener) -> CoordinateSystem {
     let [ux, uy, uz] = listener.up;
     let [fx, fy, fz] = listener.forward;
@@ -25,7 +25,7 @@ impl SteamSpace {
     }
   }
 
-  /// A source at `position`, its axes Steam Audio's own.
+  /// Converts a source at `position`, with Steam Audio's own axes.
   pub(crate) fn convert_source(position: [f32; 3]) -> CoordinateSystem {
     CoordinateSystem {
       origin: Self::convert_point(position),

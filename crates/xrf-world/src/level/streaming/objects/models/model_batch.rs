@@ -1,9 +1,9 @@
 use crate::level::streaming::objects::models::model_load::ModelLoad;
 
-/// Result of one visual batch: packed models, empty where the batch could not be read.
+/// Result of one visual batch; empty when the batch could not be read.
 #[derive(Default)]
 pub(crate) struct ModelBatch {
-  /// Visuals it was asked for, some of which may have answered no model.
+  /// Number of visuals requested, some of which may have given no model.
   pub asked: u32,
   pub models: Vec<ModelLoad>,
 }

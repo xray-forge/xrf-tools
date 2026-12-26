@@ -17,8 +17,9 @@ use crate::surface::{
 };
 use crate::texture::XrayTextureScope;
 
-/// Answers how a surface is drawn from the shader name it declares and the textures it dresses with. It reads the
-/// shader library when opened, and each renderer script the first time a surface names it.
+/// Resolves surfaces from their shader names and textures.
+///
+/// The shader library is read when the resolver is opened, and each renderer script when a surface first names it.
 pub struct XraySurfaceResolver {
   search: XraySearch,
   scope: XrayTextureScope,
@@ -27,12 +28,13 @@ pub struct XraySurfaceResolver {
 }
 
 impl XraySurfaceResolver {
-  /// Where the engine loads the blender library from: the game data root, beside `gamemtl.xr`
+  /// Path of the blender library: the root of the game data, beside `gamemtl.xr`
   /// (`Layers/xrRender/ResourceManager_Loader.cpp`).
   pub const SHADER_LIBRARY_LOGICAL_PATH: &'static str = XrayAssetType::SHADER_LIBRARY_PATH;
 
-  /// Locates and reads the shader library once, recording why it could not rather than failing, for surfaces whose
-  /// textures are read within `scope`.
+  /// Opens a resolver that reads textures within `scope`.
+  ///
+  /// A shader library that is missing or cannot be read is reported by each surface that needs it.
   pub fn open(search: &XraySearch, scope: XrayTextureScope) -> Self {
     let Some(asset) = search.find(Self::SHADER_LIBRARY_LOGICAL_PATH).ok().flatten() else {
       return Self {
@@ -57,7 +59,7 @@ impl XraySurfaceResolver {
     }
   }
 
-  /// How the renderer draws a surface naming this shader and dressed with these textures.
+  /// Describes the surface with this shader and these textures.
   pub fn describe(&self, shader_name: &str, textures: &[String]) -> XraySurfaceDescriptor {
     if shader_name.is_empty() {
       return XraySurfaceDescriptor::opaque(None, XraySurfaceDeclaration::Undeclared);
@@ -68,11 +70,10 @@ impl XraySurfaceResolver {
       .resolved_from(shader_name, textures)
   }
 
-  /// The same answer, before it is told which name it answered for.
+  /// Describes a surface without recording its shader name and textures.
   fn describe_named(&self, shader_name: &str, textures: &[String]) -> XraySurfaceDescriptor {
-    // Before the library, because that is the order the engine asks in: a shader with a renderer script **is** that
-    // script, and what `shaders.xr` calls its class never reaches the screen. Reading the class alone drew X-Ray's
-    // additive glows and its wall marks as opaque black.
+    // The engine looks for a script first, and one replaces the library's class: by class alone, glows and wall marks
+    // would be opaque black.
     if let Some(scripted) = self
       .scripts
       .get(&self.search, shader_name)
@@ -98,7 +99,7 @@ impl XraySurfaceResolver {
     self.describe_blender(asset, blender, textures)
   }
 
-  /// What one blender declares, and what the deferred renderer compiles from it.
+  /// Describes the surface the deferred renderer compiles from a blender.
   fn describe_blender(&self, asset: &XrayAsset, blender: &ShaderBlender, textures: &[String]) -> XraySurfaceDescriptor {
     let class: String = blender.class.tag();
     let Some(rule) = XraySurfaceRule::of(blender.class) else {
@@ -108,7 +109,6 @@ impl XraySurfaceResolver {
     let alpha: XraySurfaceAlpha = rule.read(blender);
     let draw: XraySurfaceDraw = rule.draw(blender, alpha);
     let is_deferred: bool = XraySurfaceRule::is_deferred(draw);
-    // The base texture's descriptor, which says the detail, the bump pair and the lighting model all at once.
     let base: Option<XrayMaterialDescriptor> = blender
       .base_texture(textures)
       .map(|base| XrayMaterialResolver::describe_texture(&self.search, &self.scope, base));
@@ -148,8 +148,9 @@ impl XraySurfaceResolver {
     }
   }
 
-  /// The detail texture the blender's class binds, laid out at the tiling its base texture's descriptor sets, with the
-  /// bump pair its own descriptor names where its usage bumps a surface bumped itself.
+  /// Returns the detail texture of a blender's class, with the tiling from the base texture's descriptor.
+  ///
+  /// The detail has a bump pair when its usage includes bump and the surface itself has one.
   fn describe_detail(
     &self,
     blender: &ShaderBlender,
@@ -162,7 +163,7 @@ impl XraySurfaceResolver {
       .as_ref()
       .filter(|_| descriptor.is_detail_associated())?;
     let reference: String = rule.reference(blender, &associated.name)?.to_owned();
-    // `r2_detail_bump` is on by default, which leaves a bumping usage bumping (`Blender_Recorder.cpp`).
+    // `r2_detail_bump`, which can turn this off, is on by default (`Blender_Recorder.cpp`).
     let is_detail_bumped: bool = is_bumped
       && matches!(
         associated.usage,
@@ -186,7 +187,7 @@ impl XraySurfaceResolver {
   }
 }
 
-/// The shader library as one open found it: absent, unreadable, or read.
+/// Shader library as the resolver found it.
 enum XraySurfaceSource {
   Absent,
   Unreadable {

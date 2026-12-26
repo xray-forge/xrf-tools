@@ -5,22 +5,22 @@ use crate::dispatch::load_priority::LoadPriority;
 use crate::handle::load_handle_state::LoadHandleState;
 use crate::handle::streaming_priority::StreamingPriority;
 
-/// One load waiting in the workers' queue, ordered to come out of a max-heap first by its handle's priority as last
-/// keyed, then its class, then the order it was submitted in.
+/// Load waiting in the queue, ordered for a max-heap by handle priority, then class, then submission order.
 pub(crate) struct QueuedLoad {
   pub handle: Arc<LoadHandleState>,
-  /// Its handle's priority when the queue last keyed it.
+  /// Handle priority when the queue last keyed the load.
   pub streaming: StreamingPriority,
   pub priority: LoadPriority,
-  /// Whether its handle's release drops it: a submitted load's, never a launched one's, whose node others may read.
+  /// Whether releasing the handle drops the load: true when submitted, false when launched, as others may read its
+  /// node.
   pub is_droppable: bool,
-  /// Its place among every load submitted.
+  /// Position among all submitted loads.
   pub sequence: u64,
   pub work: Box<dyn FnOnce() + Send>,
 }
 
 impl QueuedLoad {
-  /// Whether it is dropped unrun: its own handle's alone, and that handle released.
+  /// Returns whether the load is dropped unrun, being droppable and its handle released.
   pub(crate) fn is_dropped(&self) -> bool {
     self.is_droppable && self.handle.is_released()
   }

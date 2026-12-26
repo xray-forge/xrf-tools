@@ -2,13 +2,13 @@ use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 use crate::mixer::tap::audio_tap_end::AudioTapEnd;
 
-/// What a tap's two ends share: the rate its blocks are at, the blocks the reader had no room for, and the rate the
-/// mixer went on at where the stream ended for it, written by the audio thread without a lock.
+/// State shared by a tap's two ends, written by the audio thread without a lock: the rate of its blocks, the number
+/// dropped, and the mixer's new rate once the stream ended.
 #[derive(Debug, Default)]
 pub(crate) struct TapShared {
   rate: AtomicU32,
   dropped: AtomicU64,
-  /// Zero while the stream runs.
+  /// New rate of the mixer when it ended the stream; zero while the stream runs.
   ended_at_rate: AtomicU32,
 }
 
@@ -29,7 +29,7 @@ impl TapShared {
     self.dropped.fetch_add(1, Ordering::Relaxed);
   }
 
-  /// Why the stream ended, after every block before it was pushed.
+  /// Returns why the stream ended; every block before that has been pushed.
   pub(crate) fn get_end(&self) -> Option<AudioTapEnd> {
     match self.ended_at_rate.load(Ordering::Acquire) {
       0 => None,
@@ -40,7 +40,7 @@ impl TapShared {
     }
   }
 
-  /// Ends the stream for the mixer going on at `rate`.
+  /// Ends the stream because the mixer continues at `rate`.
   pub(crate) fn end_at_rate(&self, rate: u32) {
     self.ended_at_rate.store(rate.max(1), Ordering::Release);
   }

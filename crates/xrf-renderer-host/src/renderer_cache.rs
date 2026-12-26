@@ -1,3 +1,5 @@
-/// The application cache client the renderer's derived data is kept in, by every host: the `AppCacheStore` of this name
-/// is the `DerivedDataCache` a host hands the renderer (`RenderQueue::with_derived_data_cache`).
+/// Name of the application cache client that keeps the renderer's derived data, the same for every host.
+///
+/// A host passes the `AppCacheStore` of this name to the renderer as its `DerivedDataCache`
+/// (`RenderQueue::with_derived_data_cache`).
 pub const RENDERER_CACHE_CLIENT: &str = "renderer";

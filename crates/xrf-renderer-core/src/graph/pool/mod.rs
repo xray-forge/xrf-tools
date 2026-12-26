@@ -1,4 +1,4 @@
-//! The textures and buffers transients are drawn from, kept across frames by what makes them interchangeable.
+//! Pooled textures and buffers behind transients, kept across frames by interchangeable key.
 
 mod attachment_view_cache;
 mod pooled_buffer;

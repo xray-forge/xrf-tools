@@ -11,8 +11,8 @@ use xrf_world::{WorldLevelSounds, WorldMusicTrack};
 use crate::objects::LevelObjectsDescription;
 use crate::sound::{LevelMusicParameters, LevelSoundEmitters, LevelSoundFiles, LevelSoundFilesPart};
 
-/// Level sounds independent of weather (`CLevelSoundManager::Load`, `CCustomZone::Load`): emitters and the
-/// `music_tracks` its `game.ltx` section names.
+/// Sounds of a level that do not depend on weather: its emitters (`CCustomZone::Load`) and music tracks
+/// (`CLevelSoundManager::Load`).
 pub(crate) struct LevelWorldSounds;
 
 impl LevelWorldSounds {

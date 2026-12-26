@@ -1,11 +1,11 @@
 use xrf_renderer_contract::RenderSceneId;
 
-/// One scene the world plays, as the choice of the room heard sees it.
+/// Scene considered for the listener's room.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ListenerRoomCandidate {
   pub scene: RenderSceneId,
-  /// Whether the listening viewport shows it.
+  /// Whether the listening viewport shows the scene.
   pub is_listened: bool,
-  /// Whether a viewport draws a sequence of it, which hears it at the sequence's times.
+  /// Whether a viewport draws a sequence of the scene, and so hears it at the sequence's times.
   pub is_capturing_sequence: bool,
 }

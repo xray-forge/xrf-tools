@@ -1,4 +1,4 @@
-//! The scenes the viewports show: one a level opening, shared by every viewport showing it, driven by the first.
+//! Scenes shown by viewports: one per open level, shared by its viewports and driven by the first.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -25,7 +25,6 @@ fn source(key: Option<&str>) -> Arc<dyn WorldLevelSource> {
   })
 }
 
-/// Each scene the world plays this frame, by the viewport driving it.
 fn list_drivers(world: &mut World) -> HashMap<RenderSceneId, Option<RenderViewportId>> {
   world
     .advance_scenes(Instant::now(), HashMap::new())
@@ -73,7 +72,7 @@ fn viewports_showing_one_opening_share_its_scene_driven_by_the_first() {
   assert_eq!(drivers.len(), 1);
   assert_eq!(drivers.values().next(), Some(&Some(first)));
 
-  // The first goes: the second drives the same scene on.
+  // When the first leaves, the second drives the same scene.
   world.detach(first);
 
   let after: HashMap<RenderSceneId, Option<RenderViewportId>> = list_drivers(&mut world);
@@ -81,7 +80,7 @@ fn viewports_showing_one_opening_share_its_scene_driven_by_the_first() {
   assert_eq!(after.keys().collect::<Vec<_>>(), drivers.keys().collect::<Vec<_>>());
   assert_eq!(after.values().next(), Some(&Some(second)));
 
-  // The last goes, and the scene with it.
+  // When the last leaves, the scene goes too.
   world.detach(second);
   assert!(list_drivers(&mut world).is_empty());
 }
@@ -112,7 +111,7 @@ fn viewports_sharing_a_scene_read_its_weather_once() {
     std::thread::sleep(Duration::from_millis(2));
   }
 
-  // Given time to read again, neither viewport does: the weather is the scene's.
+  // After time for another read, neither viewport has read the weather again, since it belongs to the scene.
   std::thread::sleep(Duration::from_millis(100));
   list_drivers(&mut world);
 
@@ -155,8 +154,7 @@ fn showing_another_level_leaves_the_last_scene() {
   assert!(list_drivers(&mut world).is_empty());
 }
 
-// Shown its own level again, a viewport keeps the scene as it is drawn and reads nothing again; a level no key names
-// streams anew.
+// A level without a key always streams anew.
 #[test]
 fn showing_the_shown_level_again_keeps_its_scene() {
   let mut world: World = World::new(create_workers());
@@ -181,7 +179,7 @@ fn showing_the_shown_level_again_keeps_its_scene() {
   }
 
   assert_eq!(world.show_level(viewport, Some(counted(Some("zaton")))), shown);
-  // Given time to read again, the kept scene does not: its weather and spawn were read once.
+  // After time for another read, the kept scene has read its weather and spawn only once.
   std::thread::sleep(Duration::from_millis(100));
   list_drivers(&mut world);
   assert_eq!(reads.count()[1..3], [1, 1]);
@@ -200,7 +198,7 @@ fn restarting_the_scenes_streams_each_again_under_its_id_and_driver() {
 
   let before: HashMap<RenderSceneId, RenderSceneFrame> = world.advance_scenes(Instant::now(), HashMap::new());
 
-  // So the restarted streaming's start is later than the first's on any clock.
+  // Makes the restarted streaming start later than the first on any clock.
   std::thread::sleep(Duration::from_millis(1));
   world.restart_scenes();
 
@@ -219,7 +217,7 @@ fn starts_nothing_for_a_viewport_not_attached_or_detached_since() {
   let mut world: World = World::new(create_workers());
   let viewport: RenderViewportId = RenderViewportId(1);
 
-  // A late show for a viewport never attached, or detached since, starts no scene nothing would let go.
+  // A viewport never attached, or already detached, must not start a scene that nothing would release.
   assert_eq!(world.show_level(viewport, Some(source(Some("zaton")))), None);
 
   world.attach(viewport, Box::new(SilentSink));
@@ -236,12 +234,12 @@ fn a_resident_level_streams_with_no_viewport_until_let_go() {
 
   world.attach(viewport, Box::new(SilentSink));
 
-  // Loaded with no viewport showing it, it streams on, driven by none.
+  // A level loaded without a viewport streams without a driver.
   let resident: RenderSceneId = world.load_level(source(Some("jupiter")), None);
 
   assert_eq!(list_drivers(&mut world), HashMap::from_iter([(resident, None)]));
 
-  // A viewport showing the level shows that scene, and leaving it keeps it loaded.
+  // A viewport showing the level shares that scene, and leaving keeps it loaded.
   assert_eq!(
     world.show_level(viewport, Some(source(Some("jupiter")))),
     Some(resident)
@@ -255,14 +253,12 @@ fn a_resident_level_streams_with_no_viewport_until_let_go() {
 
   assert_eq!(list_drivers(&mut world), HashMap::from_iter([(resident, None)]));
 
-  // Let go, it goes, as a shown scene goes with its last viewport.
+  // Unloaded before it was ready, the scene is dropped.
   world.unload_level(resident);
 
   assert!(list_drivers(&mut world).is_empty());
 }
 
-/// A level preloaded behind a game that had paused, then shown, paused and left resident again: its clock runs on through
-/// all of it, held by the pause it was shown through alone.
 #[test]
 fn a_preloaded_levels_clock_runs_on_as_it_is_shown_by_a_viewport_that_paused_before() {
   let mut world: World = World::new(create_workers());
@@ -276,7 +272,7 @@ fn a_preloaded_levels_clock_runs_on_as_it_is_shown_by_a_viewport_that_paused_bef
   let start: Instant = Instant::now();
   let options: RenderViewOptions = RenderViewOptions::default();
   let mut frame: u32 = 0;
-  // Plays `seconds`, the host paused where `is_paused`, and answers how long each scene has played.
+  // Returns the play time of each scene after `seconds`, with the host paused when `is_paused` is set.
   let mut play = |world: &mut World, seconds: u32, is_paused: bool| -> HashMap<RenderSceneId, Duration> {
     let mut times: HashMap<RenderSceneId, Duration> = HashMap::new();
 
@@ -316,7 +312,7 @@ fn a_preloaded_levels_clock_runs_on_as_it_is_shown_by_a_viewport_that_paused_bef
   let preloaded: RenderSceneId = world.load_level(source(Some("jupiter")), None);
   let first: Duration = Duration::from_millis(100);
 
-  // Its first frame stands at nought.
+  // The level's first frame is at zero.
   assert_eq!(play(&mut world, 3, false)[&preloaded] + first, Duration::from_secs(3));
 
   world.show_level(viewport, Some(source(Some("jupiter"))));
@@ -329,8 +325,6 @@ fn a_preloaded_levels_clock_runs_on_as_it_is_shown_by_a_viewport_that_paused_bef
   assert_eq!(play(&mut world, 1, false)[&preloaded] + first, Duration::from_secs(6));
 }
 
-/// Tells the world that every scene it keeps was ready, and that `evicted` was let go, answering
-/// whether each scene it keeps is released.
 fn tell_ready(world: &mut World, evicted: Option<RenderSceneId>) -> HashMap<RenderSceneId, bool> {
   let ids: Vec<RenderSceneId> = world
     .advance_scenes(Instant::now(), HashMap::new())
@@ -356,7 +350,6 @@ fn tell_ready(world: &mut World, evicted: Option<RenderSceneId>) -> HashMap<Rend
     .collect()
 }
 
-// A level let go once ready is kept released for a viewport asking for it again, until the renderer evicts it.
 #[test]
 fn keeps_a_ready_level_let_go_released_until_evicted() {
   let mut world: World = World::new(create_workers());
@@ -394,8 +387,7 @@ fn keeps_a_ready_level_let_go_released_until_evicted() {
   assert!(list_drivers(&mut world).is_empty(), "evicted");
 }
 
-// No source asks for a scene of no key again, so one let go is not kept however whole it stands: a host showing model
-// after model holds the last one alone.
+// No source can ask for a scene without a key again, so a host showing model after model holds only the last one.
 #[test]
 fn drops_a_ready_scene_of_no_key_once_let_go() {
   let mut world: World = World::new(create_workers());

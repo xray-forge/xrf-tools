@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// What one pass, or one render pass of merged passes, cost on the GPU: mean milliseconds over the frames timed.
+/// Mean GPU milliseconds per timed frame of one pass, or of one merged render pass.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GraphPassTime {

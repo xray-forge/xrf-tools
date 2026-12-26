@@ -5,26 +5,25 @@ use crate::feature::image::resolve::render_dlss_preset::RenderDlssPreset;
 use crate::feature::image::resolve::render_ray_reconstruction_preset::RenderRayReconstructionPreset;
 use crate::view::output::render_scale::RenderScale;
 
-/// What the scene is drawn at, a share of the viewport upscaled to it, how sharply the upscaled frame is finished,
-/// which model DLSS upscales with, whether DLSS reconstructs rays as it upscales, and with which model.
+/// Drawing size of the scene, its upscaling to the viewport, and the DLSS models.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderUpscalingSettings {
   pub scale: RenderScale,
-  /// RCAS's sharpness while upscaled or resolved temporally, from none to its most.
+  /// RCAS sharpening of an upscaled or temporally resolved frame, from 0 for none to 1 for the most.
   #[setting(min = 0, max = 1, recommended = [0, 0.5])]
   pub sharpening: f32,
   pub dlss_preset: RenderDlssPreset,
-  /// DLSS ray reconstruction in super resolution's place: one network denoising and upscaling the frame over its
-  /// surfaces' guides, where the GPU has it and the scene holds linear light.
+  /// Whether DLSS ray reconstruction replaces super resolution, denoising and upscaling the frame in one network.
+  ///
+  /// It needs a GPU that supports it and a scene in linear light.
   pub is_ray_reconstructed: bool,
   pub ray_reconstruction_preset: RenderRayReconstructionPreset,
 }
 
 impl Default for RenderUpscalingSettings {
-  /// Drawn at the viewport's size; sharpened a tenth once upscaled; DLSS's models NVIDIA's pick, reconstructing no
-  /// rays.
+  /// Returns drawing at the viewport's size, light sharpening and NVIDIA's model choices, without ray reconstruction.
   fn default() -> Self {
     Self {
       scale: RenderScale::Native,
@@ -37,7 +36,7 @@ impl Default for RenderUpscalingSettings {
 }
 
 impl RenderUpscalingSettings {
-  /// RCAS's `con`: FSR's remap of a sharpness to stops, `(1 - sharpening) * 2`, as `exp2(-stops)`.
+  /// Returns RCAS's `con` constant, `exp2(-stops)` with FSR's `stops = (1 - sharpening) * 2`.
   pub fn get_sharpness(&self) -> f32 {
     (-(1.0 - self.sharpening.clamp(0.0, 1.0)) * 2.0).exp2()
   }

@@ -14,11 +14,11 @@ use crate::graph::pool::{TransientBufferKey, TransientTextureKey};
 use crate::graph::record::{GraphBufferRecord, GraphPass, GraphPassWork, GraphTextureRecord};
 use crate::graph::resource::{GraphBuffer, GraphTexture, GraphTextureDescriptor};
 
-/// Turns a declared frame graph into one ready to execute.
+/// Compiles a declared frame graph into one ready to execute.
 pub(crate) struct GraphCompiler;
 
 impl GraphCompiler {
-  /// Compiles `graph` by `options`, consuming it: the work behind `FrameGraph::compile`.
+  /// Compiles `graph` by `options`, as `FrameGraph::compile` does.
   ///
   /// # Errors
   ///
@@ -106,8 +106,10 @@ impl GraphCompiler {
     })
   }
 
-  /// A raster pass draws into attachments of one size it neither writes otherwise nor names twice, each naming its mip
-  /// and its layer where its texture has several.
+  /// Refuses a raster pass without attachments, with attachments of different sizes, or with one named twice, missing
+  /// from its texture, or also accessed by the pass.
+  ///
+  /// Sampling a read-only depth is the one access allowed.
   fn validate_pass(pass: &GraphPass<'_>, textures: &[GraphTextureRecord]) -> XrfResult {
     let GraphPassWork::Raster { colors, depth, .. } = &pass.work else {
       return Ok(());
@@ -124,7 +126,7 @@ impl GraphCompiler {
       Self::validate_target(pass, target, &textures[target.texture.get_index()].descriptor)?;
     }
 
-    // A pass may also sample a depth it does not write, and no other attachment.
+    // The one attachment the pass may also sample: a depth it does not write.
     let sampleable: Option<GraphTarget> = depth
       .as_ref()
       .filter(|depth| depth.is_read_only)
@@ -187,8 +189,10 @@ impl GraphCompiler {
     Ok(())
   }
 
-  /// Which passes survive: walking back from the last, a pass lives when it is kept, is a bridge, writes an import, or
-  /// writes something a living pass after it reads.
+  /// Returns whether each pass survives.
+  ///
+  /// Walking back from the last, a pass survives when it is kept, is a bridge, writes an import, or writes something a
+  /// later surviving pass reads.
   fn cull(passes: &[GraphPass<'_>], textures: &[GraphTextureRecord], buffers: &[GraphBufferRecord]) -> Vec<bool> {
     let mut needed_textures: Vec<bool> = vec![false; textures.len()];
     let mut needed_buffers: Vec<bool> = vec![false; buffers.len()];
@@ -221,10 +225,10 @@ impl GraphCompiler {
     alive
   }
 
-  /// Refuses a target on a texture of several mips or layers, `descriptor`'s, that does not name which.
+  /// Refuses a target that leaves the mip or layer of a multi-mip or multi-layer texture unnamed.
   ///
-  /// The graph never knows which part an imported view shows, so an unnamed target would be drawn into the first mip
-  /// and layer while a pass reading the view sees its own.
+  /// The graph cannot see which part an imported view shows, so an unnamed target would draw into the first mip and
+  /// layer while a pass reading the view sees another.
   fn validate_target(pass: &GraphPass<'_>, target: GraphTarget, descriptor: &GraphTextureDescriptor) -> XrfResult {
     let layers: u32 = match descriptor.dimension {
       wgpu::TextureDimension::D3 => 1,
@@ -247,8 +251,9 @@ impl GraphCompiler {
     }
   }
 
-  /// No surviving pass reads a transient that no pass before it has written. Its own write does not count: the graph
-  /// does not know which of the two it does first.
+  /// Refuses a pass that reads a transient no earlier pass has written.
+  ///
+  /// The pass's own write does not count, because the graph does not know whether it reads or writes first.
   fn validate_order(
     passes: &[GraphPass<'_>],
     textures: &[GraphTextureRecord],
@@ -292,8 +297,8 @@ impl GraphCompiler {
     Ok(())
   }
 
-  /// Each surviving pass's position, or the last of its render pass: what its slots are held until, since the passes
-  /// of one render pass have no barrier between them.
+  /// Returns the position until which each surviving pass holds its slots: its own, or the last of its render pass,
+  /// which has no barriers inside.
   fn list_freed(render_passes: &[Option<usize>]) -> Vec<usize> {
     let mut freed: Vec<usize> = (0..render_passes.len()).collect();
 
@@ -306,8 +311,10 @@ impl GraphCompiler {
     freed
   }
 
-  /// Gives every transient a surviving pass names a slot of its key: pooled, the first held by none past the render
-  /// pass of its last user (`freed`) before its own first; otherwise one of its own.
+  /// Assigns every transient of a surviving pass a slot of its key.
+  ///
+  /// With pooling, a transient takes the first slot free before its first use; `freed` gives when each user releases
+  /// its slots. Without pooling, every transient gets its own slot.
   fn assign_slots<K: Copy + Eq + Hash>(
     passes: &[GraphPass<'_>],
     freed: &[usize],
@@ -360,9 +367,10 @@ impl GraphCompiler {
     slots
   }
 
-  /// Gives each raster pass the render pass it draws in, numbered as they open: the one before it in the same group
-  /// when it targets the same attachments, loads them rather than clearing, does not sample one of them, and shares no
-  /// other resource with a pass of that render pass that either writes, as nothing stands between their draws.
+  /// Assigns each raster pass the index of its render pass.
+  ///
+  /// A pass joins the render pass before it in the same group when it targets and loads the same attachments, samples
+  /// none of them, and shares no other resource that either side writes, since there is no barrier between their draws.
   fn merge(passes: &[GraphPass<'_>], is_merging: bool) -> Vec<Option<usize>> {
     let mut render_passes: Vec<Option<usize>> = vec![None; passes.len()];
     let mut count: usize = 0;
@@ -413,8 +421,8 @@ impl GraphCompiler {
     first.group == next.group && is_same_colors && is_same_depth && !is_sampling_target && !is_racing
   }
 
-  /// Whether a later pass touches a texture or a buffer, besides the attachments they share, that the earlier writes or
-  /// that it writes while the earlier touches it: in one render pass the later draw would race the earlier.
+  /// Returns whether both passes access one texture or buffer, attachments aside, and either writes it, so their draws
+  /// would race in one render pass.
   fn is_racing(earlier: &GraphPass<'_>, later: &GraphPass<'_>) -> bool {
     let is_texture_racing: bool = earlier.textures.iter().any(|(texture, access)| {
       later
@@ -432,7 +440,7 @@ impl GraphCompiler {
     is_texture_racing || is_buffer_racing
   }
 
-  /// Cuts the surviving passes into encode groups: runs of one declared group, or the whole frame as one.
+  /// Splits the surviving passes into encode groups by declared group, or returns the whole frame as one.
   fn group(passes: &[GraphPass<'_>], names: &[&'static str], is_grouping: bool) -> Vec<EncodeGroup> {
     if passes.is_empty() {
       return Vec::new();

@@ -1,5 +1,5 @@
-//! What an environment read checks once everything is read: that each name a section writes names a definition the
-//! engine finds, taken from `system.ltx` where the vanilla engine would.
+//! Checks that each name a section writes is a definition the engine finds, taking it from `system.ltx` where the
+//! vanilla engine would.
 
 use xrf_engine_target::XrayEngine;
 use xrf_error::XrfResult;
@@ -16,8 +16,8 @@ use crate::section::key::EnvironmentKey;
 use crate::weather::{WeatherCycle, WeatherKey};
 
 impl EnvironmentReadPass<'_> {
-  /// Checks the sun, collection and ambient a keyframe names, taking a sun or collection the vanilla engine would
-  /// find in `system.ltx` from there.
+  /// Checks the sun, collection and ambient each keyframe names. A sun or collection that the vanilla engine would find
+  /// in `system.ltx` is added from there.
   pub(super) fn resolve_keyframe_references(
     &mut self,
     cycle: &WeatherCycle,
@@ -52,8 +52,8 @@ impl EnvironmentReadPass<'_> {
     Ok(())
   }
 
-  /// Checks each collection's bolts: in `thunderbolts.ltx` for a collection of `thunderbolt_collections.ltx`, in
-  /// `system.ltx` for one the vanilla engine took from there.
+  /// Checks each collection's bolts: in `thunderbolts.ltx`, or in `system.ltx` for a collection the vanilla engine took
+  /// from there.
   pub(super) fn resolve_collection_references(
     &mut self,
     collections: &[ThunderboltCollection],
@@ -123,13 +123,13 @@ impl EnvironmentReadPass<'_> {
     }
   }
 
-  /// On the vanilla engine, a sun `system.ltx` holds in place of `suns.ltx`, added to the suns; whether one was found.
+  /// Adds a sun missing from `suns.ltx` from `system.ltx`, on the vanilla engine, and returns whether it was found.
   pub(super) fn take_system_sun(&mut self, name: &str, suns: &mut Vec<LensFlare>) -> XrfResult<bool> {
     self.take_system_section(name, "Sun", suns, LensFlareKey::read)
   }
 
-  /// On the vanilla engine, a collection `system.ltx` holds in place of `thunderbolt_collections.ltx`; whether one
-  /// was found.
+  /// Adds a collection missing from `thunderbolt_collections.ltx` from `system.ltx`, on the vanilla engine, and returns
+  /// whether it was found.
   pub(super) fn take_system_collection(
     &mut self,
     name: &str,
@@ -138,7 +138,7 @@ impl EnvironmentReadPass<'_> {
     self.take_system_section(name, "Thunderbolt collection", collections, ThunderboltCollection::read)
   }
 
-  /// Reads one `system.ltx` section into a list, on the vanilla engine only, unless it is there already.
+  /// Reads one `system.ltx` section into a list, on the vanilla engine only, unless the list already has it.
   pub(super) fn take_system_section<T>(
     &mut self,
     name: &str,

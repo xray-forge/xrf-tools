@@ -9,7 +9,6 @@ use xrf_spawn::{AlifeObject, AlifeObjectInherited, ClsId};
 
 use crate::spawn::LevelSpawnRender;
 
-/// Creates a plain item whose section would hide it if it were an artefact.
 fn new_item(name: &str, section: &str) -> AlifeObject {
   new_object(
     name,
@@ -36,7 +35,6 @@ af_rank = 0
   .expect("the sections to parse and inherit")
 }
 
-/// Creates a spawn with a ranked artefact, a junk one, an item of the ranked section, and a released ranked artefact.
 fn new_spawn() -> LevelSpawn {
   LevelSpawn {
     arrivals: Vec::new(),

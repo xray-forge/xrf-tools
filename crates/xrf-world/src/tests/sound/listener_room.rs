@@ -1,4 +1,4 @@
-//! The mixer has one reverb: only one scene's room may set it.
+//! The mixer has one reverb, so only one scene's room may set it.
 
 use xrf_renderer_contract::RenderSceneId;
 
@@ -13,7 +13,7 @@ fn candidate(scene: u32, is_listened: bool, is_capturing_sequence: bool) -> List
   }
 }
 
-// While a viewport records a sequence of another level, both are heard: the listened one keeps the room.
+// Both scenes are heard while a viewport records a sequence of another level.
 #[test]
 fn keeps_the_listened_scenes_room_while_another_captures() {
   assert_eq!(

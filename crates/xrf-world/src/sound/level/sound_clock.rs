@@ -1,19 +1,19 @@
 use std::time::Duration;
 
-/// The two clocks a level's sound is told in a frame. What it plays goes on with the level's clock, which its host's
-/// pause holds and a sequence sets (`SoundTime`); the audio's mixer never stops, so the audio's clock is the frames'
-/// own, the level's plus every pause since, and each sound is sent dated on it, so what a pause held goes on from where
-/// it stood.
+/// Clocks of a level's sound in one frame.
+///
+/// Schedules follow the level's clock (`SoundTime`), which a pause holds and a sequence sets. The audio mixer never
+/// stops, so sounds are sent dated on the audio's clock, which is the frames' own.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct SoundClock {
-  /// The level's clock, standing still while its host pauses and moving by a paused step.
+  /// Level's clock, held while its host pauses, except for paused steps.
   pub level: Duration,
-  /// How far the frames' clock has run past the level's: every pause it was driven through, less its steps.
+  /// Lead of the frames' clock over the level's: every pause the level was driven through, less the steps within it.
   pub behind: Duration,
 }
 
 impl SoundClock {
-  /// Returns the audio's clock: the level's, plus every pause since.
+  /// Returns the audio's clock: the level's plus `behind`.
   pub(crate) fn get_audio(&self) -> Duration {
     self.level + self.behind
   }

@@ -7,52 +7,53 @@ use crate::line::arguments::game_capture_mode::GameCaptureMode;
 use crate::line::arguments::game_input::GameInput;
 use crate::line::arguments::wait::game_wait_request::GameWaitRequest;
 
-/// Game request, named by the line's `kind`. [`Self::check`] holds every state-free bound and runs in both bridge and
-/// game, so both refuse the same requests in the same words. Limits refuse rather than clamp, and numbers must be
-/// finite, since an infinite `f32` serializes as JSON `null`. A read's or a command's name and values are the game's to
-/// judge, by what it describes: the check holds only their shape.
+/// Request to the game, named by the line's `kind`.
+///
+/// [`Self::check`] holds every bound that needs no game state. The bridge and the game both run it, so they refuse the
+/// same requests in the same words. A value past a limit is refused, not clamped, and numbers must be finite, since an
+/// infinite `f32` serializes as JSON `null`. For a read or a command only the shape is checked here; the game checks
+/// the name and the values against its description.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum GameRequestKind {
-  /// Reads what `name`, a read the game describes (`GameDescription::reads`), answers as JSON, with `values`. The game
-  /// refuses a name it describes no read by and values the read's signature refuses, in the console's words.
+  /// Runs the read `name` of the game's description ([`GameDescription::reads`](crate::GameDescription::reads)) with
+  /// `values` and answers its JSON. The game refuses an unknown name and invalid values in the console's words.
   Read {
-    /// The read's name (`alife`).
+    /// Name of the read (`alife`).
     name: String,
-    /// Its arguments by name, a JSON object the game reads against the read's signature.
+    /// JSON object of the arguments by name, which the game checks against the read's signature.
     values: Value,
   },
-  /// Runs `name`, a command the game describes as exposed to agents as a call of its own (an `exposure` in its
-  /// `GameDescription`), with `values`, answered with the console's lines once the command answers, as a console line
-  /// is, and its typed answer where it declares one (`GameConsoleResult`). The game refuses a name it offers no tool by
-  /// and values its signature refuses, in the console's words.
+  /// Runs the command `name`, which the game's description exposes to agents (`exposure`), with `values`. Once the
+  /// command finishes, the answer has the console's lines and the typed answer if it declares one
+  /// ([`GameConsoleResult`](crate::GameConsoleResult)). The game refuses a name it does not expose and invalid values
+  /// in the console's words.
   Command {
-    /// The command's whole name, as a line starts with it (`camera pose`).
+    /// Full name of the command, as a line starts with it (`camera pose`).
     name: String,
-    /// Its arguments by name, a JSON object the game reads against the command's signature.
+    /// JSON object of the arguments by name, which the game checks against the command's signature.
     values: Value,
   },
-  /// Answers the game's description of the interfaces it holds (`GameDescription`), the one `xrf-game help --json`
-  /// prints, whose digest its `ready` event and attach file carry, with the run's level beside it
-  /// (`GameDescribeResult`).
+  /// Answers the game's description, the one `xrf-game help --json` prints, with the run's level beside it
+  /// ([`GameDescribeResult`](crate::GameDescribeResult)).
   Describe,
-  /// Plays `inputs` in order after earlier ones; answered after the last step, including its wait.
+  /// Plays `inputs` in order after any earlier ones; answered once the last step has ended.
   Input {
-    /// Steps, in order.
+    /// Steps in the order played.
     inputs: Vec<GameInput>,
   },
-  /// Runs `line` in the game console, answered with the console's lines.
+  /// Runs `line` in the game console and answers the console's lines.
   Console {
     /// Console line, at most [`GameRequestKind::MOST_LINE_CHARS`] characters.
     line: String,
   },
-  /// Waits for a goal, answered when met or failed: at timeout, or at once when the loop is stopped or stands still
-  /// short of a tick or time goal.
+  /// Waits for a goal and is answered when it is met or fails. It fails at its timeout, or at once when the loop has
+  /// stopped, or is paused short of a tick or time goal.
   Wait(GameWaitRequest),
-  /// Writes the view's next frame as a PNG in the game captures directory, in `mode` (presented frame by default).
-  /// Answered once written, with path, size and metadata.
+  /// Writes the view's next frame in `mode` as a PNG in the game's captures directory. Answered once written, with the
+  /// path, size and metadata.
   Capture {
-    /// Capture content.
+    /// Content of the capture, the presented frame by default.
     #[serde(default)]
     mode: GameCaptureMode,
   },
@@ -61,12 +62,12 @@ pub enum GameRequestKind {
 }
 
 impl GameRequestKind {
-  /// Maximum console line length in characters, refused before it crosses the bridge.
+  /// Maximum length of a console line in characters. It also bounds a call's name and its values written as JSON.
   pub const MOST_LINE_CHARS: usize = 32_768;
 
-  /// Returns why the request cannot be taken: a read's or a command's shape (`check_call`), input step
-  /// (`GameInput::check`) or total input past [`GameInput::LONGEST`], console line, or wait (`GameWaitRequest::check`).
-  /// `None` when valid.
+  /// Returns the reason the request cannot be taken: a read or command of a wrong shape, an invalid input step
+  /// ([`GameInput::check`]) or total input above [`GameInput::LONGEST`], an overlong console line, or an invalid wait
+  /// ([`GameWaitRequest::check`]). `None` when valid.
   pub fn check(&self) -> Option<String> {
     match self {
       Self::Read { name, values } => Self::check_call("read", name, values),
@@ -78,7 +79,7 @@ impl GameRequestKind {
     }
   }
 
-  /// Returns why console `line` exceeds [`Self::MOST_LINE_CHARS`], if it does; shared by `console` and wait requests.
+  /// Returns the reason console `line` is longer than [`Self::MOST_LINE_CHARS`]; `None` when it fits.
   pub fn check_line(line: &str) -> Option<String> {
     let length: usize = line.chars().count();
 
@@ -90,9 +91,9 @@ impl GameRequestKind {
     })
   }
 
-  /// Returns why the shape of a `kind` request, calling `name` with `values`, cannot be taken: a blank name, a name or
-  /// values written past [`Self::MOST_LINE_CHARS`], as a console line is held, or values that are no object. Whether
-  /// the game offers the name and takes its values is the game's to say.
+  /// Returns the reason the shape of a `kind` request for `name` with `values` cannot be taken: a blank name, a name or
+  /// written values longer than [`Self::MOST_LINE_CHARS`], or values that are not an object. `None` when valid. The
+  /// game checks whether it has the name and takes the values.
   fn check_call(kind: &str, name: &str, values: &Value) -> Option<String> {
     if name.trim().is_empty() {
       return Some(format!("a {kind} request names the {kind} it runs"));
@@ -116,7 +117,8 @@ impl GameRequestKind {
     })
   }
 
-  /// Returns why `inputs` cannot be played, if a step is invalid or all exceed [`GameInput::LONGEST`].
+  /// Returns the reason `inputs` cannot be played: an invalid step, or a total above [`GameInput::LONGEST`]. `None`
+  /// when valid.
   fn check_inputs(inputs: &[GameInput]) -> Option<String> {
     if let Some(reason) = inputs.iter().find_map(GameInput::check) {
       return Some(reason);

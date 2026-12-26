@@ -1,14 +1,15 @@
 use crate::shader::ShaderType;
 
-/// The layout entries `#[derive(PassParameters)]` builds, one kind of binding each. A binding is visible to every
-/// stage, except a writable one, which a vertex shader may not hold.
+/// Layout entries for each kind of binding that `#[derive(PassParameters)]` accepts.
+///
+/// A binding is visible to every stage, except that WebGPU keeps writable ones out of vertex shaders.
 pub struct PassBindingLayout;
 
 impl PassBindingLayout {
   const EVERY_STAGE: wgpu::ShaderStages = wgpu::ShaderStages::VERTEX_FRAGMENT.union(wgpu::ShaderStages::COMPUTE);
   const WRITABLE_STAGES: wgpu::ShaderStages = wgpu::ShaderStages::FRAGMENT.union(wgpu::ShaderStages::COMPUTE);
 
-  /// A uniform read at a dynamic offset into its upload ring.
+  /// Returns a uniform read at a dynamic offset.
   pub fn uniform<T: ShaderType>(binding: u32) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
       binding,
@@ -22,8 +23,7 @@ impl PassBindingLayout {
     }
   }
 
-  /// A storage buffer at `binding`: read-only, visible to every stage; writable, to the fragment and compute stages
-  /// alone, as WebGPU allows.
+  /// Returns a storage buffer; a writable one is visible only to the fragment and compute stages.
   pub fn storage(binding: u32, is_writable: bool) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
       binding,
@@ -39,7 +39,7 @@ impl PassBindingLayout {
     }
   }
 
-  /// A sampled texture at `binding`, visible to every stage.
+  /// Returns a sampled texture.
   pub fn texture(
     binding: u32,
     sample_type: wgpu::TextureSampleType,
@@ -57,7 +57,7 @@ impl PassBindingLayout {
     }
   }
 
-  /// A binding array of `count` sampled textures alike.
+  /// Returns a binding array of `count` sampled textures of one type.
   pub fn texture_array(
     binding: u32,
     sample_type: wgpu::TextureSampleType,
@@ -70,8 +70,7 @@ impl PassBindingLayout {
     }
   }
 
-  /// A storage texture at `binding`: read-only, visible to every stage; writable, to the fragment and compute stages
-  /// alone, as WebGPU allows.
+  /// Returns a storage texture; a writable one is visible only to the fragment and compute stages.
   pub fn storage_texture(
     binding: u32,
     access: wgpu::StorageTextureAccess,
@@ -91,7 +90,7 @@ impl PassBindingLayout {
     }
   }
 
-  /// A sampler at `binding`, visible to every stage.
+  /// Returns a sampler.
   pub fn sampler(binding: u32, ty: wgpu::SamplerBindingType) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
       binding,
@@ -101,7 +100,7 @@ impl PassBindingLayout {
     }
   }
 
-  /// A top-level acceleration structure rays are traced against, which a vertex shader may not hold.
+  /// Returns a top-level acceleration structure, visible only to the fragment and compute stages.
   pub fn acceleration_structure(binding: u32) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
       binding,

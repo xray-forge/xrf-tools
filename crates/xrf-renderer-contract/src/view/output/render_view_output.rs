@@ -3,19 +3,20 @@ use xrf_setting_schema::SettingSchema;
 
 use crate::feature::image::resolve::render_upscaling_settings::RenderUpscalingSettings;
 
-/// What a view's frame is resolved at before it is put into its rectangle, and how it is upscaled to it.
+/// Resolution of a view's frame and its upscaling.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderViewOutput {
-  // The upscaling alone is a setting; the output's size is the view's own.
-  /// What the scene is drawn at, a share of the output, and how its upscaled frame is sharpened.
+  /// Drawing size as a share of the output, and the upscaling to it. It is the only setting here; the output size
+  /// belongs to the view.
   pub upscaling: RenderUpscalingSettings,
-  /// Device pixels the frame is resolved tall at, as wide as the viewport's shape, or `None` for the viewport's own
-  /// sides times `output_scale`.
+  /// Height the frame is resolved at in device pixels, with the width following the viewport's shape.
+  ///
+  /// `None` uses the viewport's size times `output_scale`.
   #[setting(skip)]
   pub output_height: Option<u32>,
-  /// The share of the viewport's sides the frame is resolved at while no height is asked.
+  /// Share of the viewport's width and height the frame is resolved at when `output_height` is `None`.
   #[setting(skip)]
   pub output_scale: f32,
 }
@@ -31,11 +32,12 @@ impl Default for RenderViewOutput {
 }
 
 impl RenderViewOutput {
-  /// The least and the most share of the viewport's sides `output_scale` resolves the frame at.
+  /// Allowed range of `output_scale`.
   pub const SCALES: (f32, f32) = (0.5, 2.0);
 
-  /// The frame's size as resolved for a viewport `viewport` pixels across: its height, never past twice the viewport's,
-  /// or its scale, kept to `SCALES`.
+  /// Returns the size the frame is resolved at for a viewport of the given size.
+  ///
+  /// `output_height` is held to twice the viewport's height, and `output_scale` to `SCALES`.
   pub fn get_output_size(&self, (width, height): (u32, u32)) -> (u32, u32) {
     let ratio: f32 = match self.output_height {
       Some(rows) => (rows as f32 / height.max(1) as f32).min(Self::SCALES.1),

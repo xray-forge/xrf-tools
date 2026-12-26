@@ -4,22 +4,22 @@ use std::ptr;
 
 use crate::ngx::bindings::*;
 
-/// The application as NGX knows it: its project, its engine, and the directories it loads the features' runtime
-/// libraries from.
+/// Application as NGX identifies it: its project, its engine, and the directories NGX loads runtime libraries from.
 #[derive(Clone, Debug)]
 pub(crate) struct NgxApplication {
   runtime: Vec<PathBuf>,
 }
 
 impl NgxApplication {
-  /// The application's NGX project identifier.
+  /// NGX project ID of the application.
   const PROJECT: &'static CStr = c"7a00e63c-9ae5-469d-b829-c449b105a48a";
 
-  /// The log target NGX's messages are written under.
+  /// Log target of NGX's messages.
   const LOG_TARGET: &'static str = "xrf_dlss::ngx";
 
-  /// The application loading the runtime library from `runtime`, the directory it ships one in; without one NGX finds
-  /// none, so no binary looks where the SDK lay on the machine that built it.
+  /// Creates an application whose runtime libraries are in the directory `runtime`.
+  ///
+  /// Without one NGX finds none: the SDK's directory on the build machine is never searched.
   pub(crate) fn new(runtime: Option<&Path>) -> Self {
     Self {
       runtime: runtime.map(Self::strip_verbatim_prefix).into_iter().collect(),
@@ -34,7 +34,7 @@ impl NgxApplication {
     CString::new(env!("CARGO_PKG_VERSION")).expect("the package's version holds no zero byte")
   }
 
-  /// Runs `callback` with NGX's description of the application and `feature`, which lives only for the call.
+  /// Runs `callback` with NGX's description of the application and `feature`, valid only during the call.
   pub(crate) fn with_feature_info<T>(
     &self,
     feature: NVSDK_NGX_Feature,
@@ -54,7 +54,7 @@ impl NgxApplication {
         Length: runtime_pointers.len() as u32,
       },
       InternalData: ptr::null_mut(),
-      // NGX's own messages go to the log while its debug level is on.
+      // NGX's own messages are logged only while the debug level is on.
       LoggingInfo: NVSDK_NGX_LoggingInfo {
         LoggingCallback: Some(Self::log_message),
         MinimumLoggingLevel: if log::log_enabled!(target: Self::LOG_TARGET, log::Level::Debug) {
@@ -85,7 +85,7 @@ impl NgxApplication {
     callback(&info)
   }
 
-  /// A path as NGX reads it: a local one without Windows' `\\?\` verbatim prefix, which NGX finds nothing under.
+  /// Removes Windows' `\\?\` verbatim prefix from a local path, because NGX finds nothing under one.
   fn strip_verbatim_prefix(path: &Path) -> PathBuf {
     let text = path.to_string_lossy();
 
@@ -95,7 +95,7 @@ impl NgxApplication {
     }
   }
 
-  /// Writes one of NGX's messages to the log, as NGX's logging callback.
+  /// Writes an NGX message to the log, as NGX's logging callback.
   unsafe extern "C" fn log_message(
     message: *const c_char,
     _level: NVSDK_NGX_Logging_Level,
@@ -111,7 +111,7 @@ impl NgxApplication {
     log::debug!(target: Self::LOG_TARGET, "{}", text.trim_end());
   }
 
-  /// A string as NGX's wide strings hold it, zero-terminated: UTF-16 on Windows, UTF-32 elsewhere.
+  /// Encodes a zero-terminated wide string for NGX: UTF-16 on Windows, UTF-32 elsewhere.
   #[cfg(target_os = "windows")]
   fn encode_wide(text: &OsStr) -> Vec<wchar_t> {
     use std::os::windows::ffi::OsStrExt;
@@ -119,7 +119,7 @@ impl NgxApplication {
     text.encode_wide().chain([0]).collect()
   }
 
-  /// A string as NGX's wide strings hold it, zero-terminated: UTF-16 on Windows, UTF-32 elsewhere.
+  /// Encodes a zero-terminated wide string for NGX: UTF-16 on Windows, UTF-32 elsewhere.
   #[cfg(not(target_os = "windows"))]
   fn encode_wide(text: &OsStr) -> Vec<wchar_t> {
     text
@@ -152,7 +152,7 @@ mod tests {
 
   #[test]
   fn keeps_a_verbatim_network_path_whole() {
-    // `\\?\UNC\server\share` has no plain spelling that strips to a drive, so it is handed over as it came.
+    // `\\?\UNC\server\share` does not become a drive path without its prefix, so it is passed unchanged.
     assert_eq!(
       NgxApplication::strip_verbatim_prefix(Path::new(r"\\?\UNC\server\share\dlss")),
       PathBuf::from(r"\\?\UNC\server\share\dlss")

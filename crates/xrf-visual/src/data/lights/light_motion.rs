@@ -1,9 +1,8 @@
-/// The object motion carrying a moving zone, which carries its idle light: `CTorridZone` moves along it, and
-/// `UpdateIdleLight` stands the light `height` over where it has the zone.
+/// Object motion that carries a torrid zone (`CTorridZone`) and its idle light (`UpdateIdleLight`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct LightMotion {
-  /// The motion, as the zone's spawn names it.
+  /// Motion name from the zone's spawn.
   pub name: String,
-  /// The zone's `idle_light_height`.
+  /// Height of the light over the zone, `idle_light_height`.
   pub height: f32,
 }

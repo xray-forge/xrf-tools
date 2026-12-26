@@ -1,5 +1,5 @@
-//! What shaders and Rust share, declared once in Rust: types laid out by WGSL's rules, their WGSL declarations, and a
-//! check of both against naga.
+//! Types shared by shaders and Rust, declared once in Rust: their WGSL layout and declarations, and a check of both
+//! against naga.
 
 mod generated_shader_file;
 mod shader_address_space;

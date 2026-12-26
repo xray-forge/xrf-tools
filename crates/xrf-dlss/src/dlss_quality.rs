@@ -1,7 +1,7 @@
-/// How much smaller than its output DLSS draws from: its quality modes.
+/// DLSS quality mode, which sets the render size relative to the output.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DlssQuality {
-  /// DLAA: antialiased at the output's size.
+  /// DLAA: antialiasing at the output size.
   Native,
   /// About two thirds of each side.
   Quality,
@@ -15,7 +15,7 @@ pub enum DlssQuality {
 
 #[cfg(xrf_dlss_sdk)]
 impl DlssQuality {
-  /// NGX's performance quality value.
+  /// Returns NGX's value for the mode.
   pub(crate) fn to_value(self) -> crate::ngx::bindings::NVSDK_NGX_PerfQuality_Value {
     use crate::ngx::bindings::*;
 

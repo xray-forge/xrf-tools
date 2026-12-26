@@ -25,7 +25,7 @@ fn adds_up_the_levels_clock_a_frame_at_a_time_never_back() {
   assert_eq!(clock.get_step(), longest);
   assert_eq!(clock.advance(millis(600_500)), millis(16) + longest * 2);
 
-  // The frames' clock takes over again behind it.
+  // The frames' clock takes over again at an earlier time.
   assert_eq!(clock.advance(millis(15_000)), millis(16) + longest * 2);
   assert_eq!(clock.get_step(), Duration::ZERO);
   assert_eq!(clock.advance(millis(15_016)), millis(32) + longest * 2);

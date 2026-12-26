@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-/// A picture a helper draws at a point at a constant size on screen: a cell of the renderer's icon atlas
-/// (`assets/helpers/icons.png`), each rasterised from the Material icon its row of [`RENDER_HELPER_ICONS`] names, as
-/// the page shows the same one beside the kind.
+/// Icon that a helper draws at a point with a constant size on screen.
+///
+/// It is a cell of the atlas `assets/helpers/icons.png`, made from the Material icon that [`RENDER_HELPER_ICONS`]
+/// names.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,12 +20,11 @@ pub enum RenderHelperIcon {
   PatrolPoint,
   GraphPoint,
   RespawnPoint,
-  /// A spawn point known only by its section, before any game config is read.
+  /// Spawn point known only by its section, before any game config is read.
   SpawnPoint,
 }
 
-/// One icon's row of the icon table: the icon, and the Material icon it is drawn from, by its `@mui/icons-material`
-/// module name.
+/// Helper icon and the `@mui/icons-material` module name of the Material icon it is made from.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -33,8 +33,7 @@ pub struct RenderHelperIconEntry {
   pub material: &'static str,
 }
 
-/// Every helper icon in the atlas's order, row by row and left to right, with the Material icon each is drawn from,
-/// which the page's kind rows show too.
+/// Every helper icon in atlas order, row by row and left to right.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_HELPER_ICONS: &[RenderHelperIconEntry] = &[
   RenderHelperIconEntry::new(RenderHelperIcon::Light, "Lightbulb"),
@@ -59,7 +58,7 @@ impl RenderHelperIconEntry {
 }
 
 impl RenderHelperIcon {
-  /// Its cell in the atlas: its row's place in [`RENDER_HELPER_ICONS`].
+  /// Returns the icon's cell in the atlas, its position in [`RENDER_HELPER_ICONS`].
   pub fn get_index(self) -> u32 {
     RENDER_HELPER_ICONS
       .iter()
@@ -67,12 +66,12 @@ impl RenderHelperIcon {
       .unwrap_or(0) as u32
   }
 
-  /// The Material icon it is drawn from, by its `@mui/icons-material` module name.
+  /// Returns the `@mui/icons-material` module name of the icon it is made from.
   pub fn get_material_name(self) -> &'static str {
     RENDER_HELPER_ICONS[self.get_index() as usize].material
   }
 
-  /// The name it serialises to, in camel case, as the manifest names it.
+  /// Returns the serialized name, in camel case.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Light => "light",
@@ -91,7 +90,7 @@ impl RenderHelperIcon {
     }
   }
 
-  /// The file its exported picture is kept in beside the manifest, in kebab case.
+  /// Returns the file name of the exported picture, in kebab case.
   pub fn get_picture_file(self) -> String {
     let mut file: String = String::new();
 

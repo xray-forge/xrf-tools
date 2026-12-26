@@ -1,4 +1,5 @@
-/// `NV_LATENCY_RESULT_PARAMS_V1::FrameReport`: when one frame passed each point, in microseconds of the driver's clock.
+/// `NV_LATENCY_RESULT_PARAMS_V1::FrameReport`: times at which one frame passed each point, in microseconds of the
+/// driver's clock.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct NvLatencyFrameReport {

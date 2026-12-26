@@ -5,8 +5,7 @@ use crate::graph::{
 };
 use crate::tests::test_device::create_device;
 
-/// Three transients of one key, each drawn from the one before, the last sampled into an import: the first lives over
-/// passes 0-1, the second 1-2, the third 2-3, so the first and the third never overlap.
+/// Three transients of one key live over passes 0-1, 1-2 and 2-3, so the first and the third never overlap.
 fn chain(graph: &mut FrameGraph<'_>) -> [GraphTexture; 3] {
   let first = graph.create_texture(color_texture("first"));
   let second = graph.create_texture(color_texture("second"));
@@ -34,7 +33,7 @@ fn shares_a_slot_between_transients_that_never_overlap() {
   assert_eq!(compiled.describe().pooled_count, 2);
 }
 
-// Two draws of one render pass sharing a slot would read and write it as storage at once.
+// Otherwise two draws of one render pass would read and write a shared slot as storage at once.
 #[test]
 fn frees_a_slot_only_once_the_render_pass_of_its_last_use_ends() {
   let mut graph: FrameGraph<'_> = FrameGraph::new();
@@ -120,7 +119,7 @@ fn gathers_a_transients_usage_from_its_accesses() {
   );
 }
 
-// Else a reader in one frame and none in the next would each ask the pool for a texture of its own.
+// Otherwise a frame with a reader and one without would each ask the pool for its own texture.
 #[test]
 fn keys_a_colour_attachment_alike_whether_or_not_it_is_sampled() {
   let color: GraphTextureDescriptor = color_texture("drawn");
@@ -142,7 +141,7 @@ fn keys_a_colour_attachment_alike_whether_or_not_it_is_sampled() {
   );
 }
 
-// Else the first frame an effect copies the scene for makes a texture while others of its kind stand idle.
+// Otherwise the first frame that copies the scene makes a texture while others of its kind are idle.
 #[test]
 fn shares_a_slot_between_a_drawn_texture_and_a_copied_one() {
   let mut graph: FrameGraph<'_> = FrameGraph::new();
@@ -165,7 +164,7 @@ fn shares_a_slot_between_a_drawn_texture_and_a_copied_one() {
   assert_eq!((drawn.key, drawn.ordinal), (copied.key, copied.ordinal));
 }
 
-// A storage texture fit to be copied into is stored uncompressed, which slows every pass writing and reading it.
+// A storage texture that is also a copy destination is stored uncompressed, which slows every pass using it.
 #[test]
 fn leaves_a_storage_texture_the_usage_gathered() {
   let gathered: wgpu::TextureUsages = wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING;
@@ -176,7 +175,6 @@ fn leaves_a_storage_texture_the_usage_gathered() {
   );
 }
 
-// What a view stops drawing for a while is found again; what no longer fits goes, the longest unused first.
 #[test]
 fn keeps_idle_textures_within_their_bytes() {
   const PATIENCE: u64 = 2;
@@ -194,7 +192,7 @@ fn keeps_idle_textures_within_their_bytes() {
     .with_max_idle_frames(PATIENCE)
     .with_max_idle_bytes(bytes(64) + bytes(32));
 
-  // Each unused from the frame after its own on.
+  // Each is unused from the next frame on.
   for size in [16, 64, 32] {
     pool.begin_frame();
     pool.reserve_textures(&device, key(size), 1);
@@ -219,7 +217,7 @@ fn keeps_idle_textures_within_their_bytes() {
   assert!(pool.get_texture(&key(64), 0).texture == first, "found again, not made");
 }
 
-// Those a view stops drawing at once go one by one, not together; none is kept on a GPU short of memory.
+// Textures that go idle together are still freed one at a time.
 #[test]
 fn trims_idle_textures_only_as_far_as_asked() {
   const PATIENCE: u64 = 2;

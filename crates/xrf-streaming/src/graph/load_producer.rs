@@ -2,8 +2,9 @@ use std::sync::Arc;
 
 use crate::graph::load_cell::LoadCell;
 
-/// The one end that settles a load's cell, held by its queued work: settled with what the work read, or with nothing
-/// where the work is dropped unrun, as the queue lets go of it on closing, or ends without answering.
+/// Single writer of a load's cell, held by its queued work.
+///
+/// Dropping it unsettled settles the cell with nothing, as when a closing queue drops the work unrun.
 pub(crate) struct LoadProducer<T> {
   cell: Option<Arc<LoadCell<T>>>,
 }

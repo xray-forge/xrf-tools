@@ -1,15 +1,15 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// How glass is drawn.
+/// Rendering method of glass.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderGlassMode {
-  /// The engine's own: its base blended over what is behind it, mixed toward the sky's cube where it is thin.
+  /// Engine glass: the base texture blended over the scene behind, mixed towards the sky cube where the glass is thin.
   #[default]
   Blended,
-  /// Physically based glass: what stands behind it refracted, blurred where it is dirty, the sky reflected by the
-  /// fresnel and the sun's highlight on it.
+  /// Physically based glass: it refracts the scene behind, blurs it where dirty, reflects the sky by Fresnel and shows
+  /// the sun's highlight.
   Refractive,
 }

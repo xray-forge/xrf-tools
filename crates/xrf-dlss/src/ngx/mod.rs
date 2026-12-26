@@ -1,4 +1,4 @@
-//! NGX's C API on Vulkan and D3D12, as the public types use it.
+//! Safe wrappers of NGX's C API on Vulkan and D3D12.
 
 #![expect(
   unsafe_code,

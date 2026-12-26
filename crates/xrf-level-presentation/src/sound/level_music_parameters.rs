@@ -1,10 +1,10 @@
-/// A music track's parameters as `game.ltx` writes them: `from_hour, to_hour, volume, pause_from_s, pause_to_s`.
+/// Parameters of a music track in `game.ltx`: `from_hour, to_hour, volume, pause_from_s, pause_to_s`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LevelMusicParameters {
-  /// The hours of the day it plays between.
+  /// Hours of the day the track plays between.
   pub hours: [i64; 2],
   pub volume: f32,
-  /// The shortest and longest pause after it, in seconds.
+  /// Shortest and longest pause after the track, in seconds.
   pub pause: [i64; 2],
 }
 
@@ -19,12 +19,14 @@ impl Default for LevelMusicParameters {
 }
 
 impl LevelMusicParameters {
-  /// Scans them as `sscanf(params, "%d,%d,%f,%d,%d", ...)` does. Scanning stops at the first value or comma that fails,
-  /// leaving later values at their defaults (0, or 1 for volume); only leading spaces are skipped.
+  /// Scans the parameters as `sscanf(params, "%d,%d,%f,%d,%d", ...)` does.
+  ///
+  /// Scanning stops at the first value or comma that fails, leaving later values at their defaults, 0 or a volume of 1.
+  /// Spaces are skipped only before a number.
   pub(crate) fn scan(parameters: &str) -> Self {
     let mut scanned: Self = Self::default();
 
-    // Where a value stops the scan, it and those after it keep what they hold.
+    // A failed value and those after it keep their defaults.
     let _ = scanned.scan_values(parameters);
 
     scanned

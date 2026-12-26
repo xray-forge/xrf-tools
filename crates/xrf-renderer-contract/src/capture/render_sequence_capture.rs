@@ -1,25 +1,25 @@
 use serde::{Deserialize, Serialize};
 
-/// A run of consecutive frames asked of a viewport, drawn on a clock of its own a fixed step apart from a set time, so
-/// two sequences from the same time draw the same scene however long their frames take; each read back whole as a
-/// screenshot is, with its G-buffer's flags.
+/// Request for consecutive frames of a viewport, a fixed time step apart, each read back as a screenshot with its
+/// G-buffer flags.
 ///
-/// Its first frame restarts what the view carries from frame to frame (the wind's drift, the temporal resolve's
-/// history and jitter), so what it draws depends on its own frames alone. A reference sequence draws each frame's time
-/// `temporal_samples` times over, its clock held, at as many places of the resolve's jitter, unresolved and at the
-/// viewport's own size: what a perfect temporal resolve converges to at that time, once averaged.
+/// The sequence runs on its own clock and first restarts everything the view carries between frames, such as the wind's
+/// drift and the temporal history. Two sequences from the same time therefore draw the same scene.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderSequenceCapture {
-  /// The scene's seconds, since its level began opening, its first frame is drawn at.
+  /// Scene time of the first frame, in seconds since the level began opening.
   pub at: f64,
-  /// Seconds between its frames.
+  /// Seconds between two frames.
   pub step: f32,
-  /// Frames drawn before the first read back, for what builds over frames to settle from its restart.
+  /// Frames drawn after the restart and before the first one read back, so effects that accumulate over frames settle.
   pub warm_up_frames: u32,
-  /// Frames read back, one after another.
+  /// Number of consecutive frames read back.
   pub frames: u32,
-  /// Samples each frame read back is drawn at for a reference; none for the frames as the view resolves them.
+  /// Jittered samples drawn for each frame of a reference sequence, or `None` for the frames as the view resolves them.
+  ///
+  /// A reference draws the samples unresolved, at the viewport's own size and with the clock held. Their average is the
+  /// result an ideal temporal resolve converges to.
   pub temporal_samples: Option<u32>,
 }

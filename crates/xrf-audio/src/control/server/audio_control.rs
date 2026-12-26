@@ -23,8 +23,9 @@ use crate::scene::render::scene::scene_tick::SceneTick;
 use crate::scene::render::stream_launcher::StreamLauncher;
 use crate::scene::report::audio_scene_report::AudioSceneReport;
 
-/// What the control thread owns: the engine, the transports and the scenes open on it, steered by requests and looked
-/// at once a tick. A plain state machine, so a test or an offline session drives it without the thread.
+/// State of the control thread: the engine with its open transports and scenes, steered by requests and ticks.
+///
+/// It owns no thread, so a test or an offline session can drive it directly.
 pub(crate) struct AudioControl {
   engine: AudioEngine,
   transports: HashMap<AudioTransportId, OpenTransport>,
@@ -32,32 +33,32 @@ pub(crate) struct AudioControl {
   bank: SoundBank,
   streams: StreamLauncher,
   events: Box<dyn AudioEventSink>,
-  /// How often a playing transport's position is sent.
+  /// Interval between reports of a playing transport's position.
   position_interval: Duration,
-  /// Whether spatial sounds are heard for headphones or speakers.
+  /// Placement of spatial sounds, for headphones or speakers.
   spatialization: AudioSpatialization,
   /// Gains last sent to the mixer.
   gains: AudioGains,
-  /// How long passes between two ticks at most, and how the scenes' acoustics keep up.
+  /// Longest time between two ticks.
   tick: Duration,
   pace: SimulationPace,
 }
 
 struct OpenTransport {
   transport: Box<AudioTransport>,
-  /// What was last sent of it.
+  /// Last state sent, or `None` to send it on the next tick.
   sent: Option<SentTransport>,
 }
 
-/// A transport's state as it was sent, and when.
+/// Transport state sent to the host, with the time it was sent.
 struct SentTransport {
   state: AudioTransportState,
   at: Instant,
 }
 
 impl AudioControl {
-  /// A control steering `engine` and telling `events` what changed, a playing transport's position every
-  /// `position_interval`, run as `runtime` says.
+  /// Creates a control over `engine` that reports changes to `events`, and a playing transport's position every
+  /// `position_interval`.
   pub(crate) fn new(
     engine: AudioEngine,
     events: Box<dyn AudioEventSink>,
@@ -90,7 +91,7 @@ impl AudioControl {
     &mut self.streams
   }
 
-  /// Carries out `request`, breaking where it shuts the control thread down.
+  /// Carries out `request`, and breaks when it shuts the control thread down.
   pub(crate) fn handle(&mut self, request: ControlRequest) -> ControlFlow<()> {
     match request {
       ControlRequest::SetGains(gains) => self.set_gains(gains),
@@ -140,8 +141,8 @@ impl AudioControl {
     ControlFlow::Continue(())
   }
 
-  /// Frees the voices the mixer is done with, plays every scene on to the mixer's clock, and sends what changed of the
-  /// transports since the last tick.
+  /// Frees finished voices, advances every scene to the mixer's clock, and sends the transports' changes since the last
+  /// tick.
   pub(crate) fn tick(&mut self, now: Instant) {
     self.engine.collect();
     self.bank.collect();
@@ -167,7 +168,7 @@ impl AudioControl {
     }
   }
 
-  /// How the scene the host names `scene` plays as of the last tick, none for a scene not open.
+  /// Returns the report of the host's scene `scene` as of the last tick, or `None` when it is not open.
   pub(crate) fn describe_scene(&self, scene: u32) -> Option<AudioSceneReport> {
     let open: &ControlScene = self.scenes.iter().find(|open| open.get_scene() == scene)?;
 
@@ -178,7 +179,7 @@ impl AudioControl {
     })
   }
 
-  /// Stops and forgets every transport.
+  /// Stops and removes every transport.
   pub(crate) fn close_transports(&mut self) {
     let ids: Vec<AudioTransportId> = self.transports.keys().copied().collect();
 
@@ -187,7 +188,7 @@ impl AudioControl {
     }
   }
 
-  /// Ends every scene's voices and forgets the scenes.
+  /// Ends every scene's voices and removes the scenes.
   pub(crate) fn close_scenes(&mut self) {
     for scene in &mut self.scenes {
       scene.close(&mut self.engine);
@@ -198,7 +199,7 @@ impl AudioControl {
 
   fn tick_scenes(&mut self) {
     let (frame, rate): (u64, u32) = (self.engine.get_meter().get_frames(), self.engine.get_meter().get_rate());
-    // A start before the next tick's commands land is given its voice now: they land at the block after that tick.
+    // Commands of the next tick land one block after it, so a sound starting before then gets its voice now.
     let lookahead: Duration =
       self.tick + Duration::from_secs_f64(AudioMixer::BLOCK_FRAMES as f64 / f64::from(rate.max(1)));
 
@@ -222,8 +223,8 @@ impl AudioControl {
       true
     });
 
-    // The mixer has one reverb: the room of the scene the host names heard, silent where it names none, so two scenes
-    // heard at once never take turns at it and the last to close leaves nothing ringing.
+    // The mixer has one reverb. It takes the room of the scene the host marks as heard, or silence without one, so two
+    // scenes never alternate and the last one to close leaves nothing ringing.
     let room: Option<[f32; 3]> = self
       .scenes
       .iter()

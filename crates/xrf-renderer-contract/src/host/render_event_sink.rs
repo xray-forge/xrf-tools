@@ -1,7 +1,7 @@
 use crate::viewport::render_viewport_event::RenderViewportEvent;
 
-/// Where one viewport's events go: in the application, the channel its page attached the viewport with.
+/// Receiver of one viewport's events.
 pub trait RenderEventSink: Send + 'static {
-  /// Sends an event, answering whether anyone could still hear it.
+  /// Sends an event and returns whether anyone can still receive events.
   fn send(&self, event: RenderViewportEvent) -> bool;
 }

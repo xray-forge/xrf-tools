@@ -1,4 +1,4 @@
-//! Jointed bodies that fall limp, stepped from where the caller keeps their parts.
+//! Limp jointed bodies, stepped from states the caller keeps.
 
 pub(crate) mod falling_ragdoll;
 pub(crate) mod joint_range;

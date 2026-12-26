@@ -3,30 +3,31 @@ use crate::param::pass_binding::PassBinding;
 use crate::param::pass_resources::PassResources;
 use crate::shader::ShaderDeclarations;
 
-/// A run of bindings that a pass's parameters take in as one field (`#[include]`), declared once as a struct
-/// (`#[derive(IncludedParameters)]`) for every pass binding the same resources together. Its bindings are numbered on
-/// one after another from the field's first, and each is named in WGSL as the field and its own name joined
-/// (`sun_maps_cascades`), so one struct may be taken in twice under two names.
+/// Bindings that several passes bind together, declared once with `#[derive(IncludedParameters)]` and taken in as one
+/// `#[include]` field.
+///
+/// The bindings are numbered on from the field's first index. WGSL names each by joining the field's name and its own
+/// (`sun_maps_cascades`), so a struct can be included twice under two names.
 pub trait IncludedParameters {
-  /// How many bindings it takes.
+  /// Number of bindings it takes.
   const COUNT: u32;
 
-  /// Adds its layout entries, numbered on from `first`.
+  /// Adds the layout entries, numbered from `first`.
   fn add_layout_entries(first: u32, entries: &mut Vec<wgpu::BindGroupLayoutEntry>);
 
-  /// Adds `@group(G) @binding(i) var …;` for each binding, numbered on from `first` and named under `field`.
+  /// Adds `@group(G) @binding(i) var …;` for each binding, numbered from `first` and prefixed with `field`.
   fn add_wgsl_bindings(group: u32, first: u32, field: &str, lines: &mut Vec<String>);
 
-  /// Adds the structs its uniforms and storage arrays hold.
+  /// Adds the structs held by the uniforms and storage buffers.
   fn declare(declarations: &mut ShaderDeclarations);
 
   fn add_texture_accesses(&self, accesses: &mut Vec<(GraphTexture, GraphTextureAccess)>);
 
   fn add_buffer_accesses(&self, accesses: &mut Vec<(GraphBuffer, GraphBufferAccess)>);
 
-  /// Adds what each binding binds this frame, in field order.
+  /// Adds each binding's resources for this frame, in field order.
   fn add_bindings<'r>(&'r self, resources: &dyn PassResources<'r>, bindings: &mut Vec<PassBinding<'r>>);
 
-  /// Adds the uniforms' offsets into their upload ring, in binding order.
+  /// Adds the uniforms' dynamic offsets, in binding order.
   fn add_dynamic_offsets(&self, offsets: &mut Vec<u32>);
 }

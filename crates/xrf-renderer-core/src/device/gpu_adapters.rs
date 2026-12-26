@@ -1,11 +1,12 @@
 use crate::device::render_gpu::RenderGpu;
 
-/// How the renderer's device and the ray query device choose an adapter: the hardware adapter a setting names where it
-/// can do the work, else the one the instance picks itself.
+/// Chooses an adapter: the hardware adapter a setting names when it can do the work, or the one the instance picks.
+///
+/// Callers warn, then take the automatic adapter, when the named GPU is refused.
 pub struct GpuAdapters;
 
 impl GpuAdapters {
-  /// The hardware adapter of `backends` on `instance` that runs on `gpu` and that `accepts` takes, if any.
+  /// Finds the hardware adapter of `backends` that runs on `gpu` and that `accepts` takes.
   pub fn find(
     instance: &wgpu::Instance,
     backends: wgpu::Backends,
@@ -21,7 +22,7 @@ impl GpuAdapters {
       })
   }
 
-  /// The adapter `instance` picks itself: its high-performance one, or its software one where `is_software`.
+  /// Requests the adapter `instance` picks: the high-performance one, or the software one when `is_software`.
   ///
   /// # Errors
   ///

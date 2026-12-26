@@ -1,7 +1,7 @@
 use crate::nvapi::nv_latency_frame_report::NvLatencyFrameReport;
 
-/// `NV_LATENCY_RESULT_PARAMS_V1`: the driver's report of the last frames it saw markers of (`NvAPI_D3D_GetLatency`),
-/// the newest last.
+/// `NV_LATENCY_RESULT_PARAMS_V1`: the driver's report of the last frames with markers, newest last, from
+/// `NvAPI_D3D_GetLatency`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct NvLatencyResultParams {

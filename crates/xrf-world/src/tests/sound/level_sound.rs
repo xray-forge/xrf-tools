@@ -72,7 +72,7 @@ impl ZoneStates for NoZones {
   }
 }
 
-// A frame's emitters without their ids, which every play takes anew.
+// Emitters of a frame without their ids, which differ on every play.
 #[derive(Debug, PartialEq)]
 struct Played {
   time: Duration,
@@ -106,7 +106,7 @@ impl From<&WorldSoundFrame> for Played {
   }
 }
 
-// Every sound here draws its times at random, so equal sequences prove the draws restart.
+// Every sound draws its times at random, so equal sequences prove the draws restart.
 fn sounds() -> WorldLevelSounds {
   let windowed = |reference: &str| WorldStaticSound {
     sound: found(reference, 1),
@@ -167,7 +167,7 @@ impl Heard {
     let workers: LoadWorkers = create_workers();
     let mut sound: LevelSound = LevelSound::start(&source, &workers);
 
-    // As the first frame a viewport draws of the level opens it.
+    // The first frame a viewport draws of the level opens the sink.
     sound.open_outlet(&source);
 
     Self {
@@ -183,7 +183,6 @@ impl Heard {
     }
   }
 
-  /// With the level's sounds read, which a worker does first.
   fn new_read() -> Self {
     let mut heard: Self = Self::new();
     let deadline: Instant = Instant::now() + Duration::from_secs(5);
@@ -290,7 +289,7 @@ impl Heard {
   }
 }
 
-// Shown two seconds before its first frame and ready two seconds into its frames, the sound starts two seconds into
+// Shown two seconds before its first frame and ready two seconds after it, the level starts its sound at two seconds on
 // the scene's clock, not four.
 #[test]
 fn starts_the_level_sound_once_its_scene_stands_ready_on_the_scenes_clock() {
@@ -334,7 +333,7 @@ fn starts_the_level_sound_once_its_scene_stands_ready_on_the_scenes_clock() {
   let deadline: Instant = Instant::now() + Duration::from_secs(5);
   let mut frame: u32 = 120;
 
-  // Its sounds are read on a worker meanwhile, maybe not yet by the frame it stands ready.
+  // A worker reads the sounds, which may arrive after the scene is ready.
   while sent.lock().unwrap().iter().all(|frame| frame.sound.emitters.is_empty()) {
     assert!(Instant::now() < deadline, "the level's sounds were never read");
     assert_eq!(play(&mut world, frame, true), first);
@@ -352,9 +351,8 @@ fn starts_the_level_sound_once_its_scene_stands_ready_on_the_scenes_clock() {
   );
 }
 
-// A host pausing for two seconds over a level whose sound plays: the audio is told at once that nothing is heard, its
-// clock running on with the frames, and once the pause ends every sound goes on from where it stood, two seconds
-// later on the audio's clock.
+// During a two-second pause the scene is unheard while the audio's clock runs on; afterwards every sound continues two
+// seconds later on that clock.
 #[test]
 fn silences_the_level_sound_while_its_host_pauses_and_goes_on_from_where_it_held() {
   let sink: KeepingSink = KeepingSink::default();
@@ -408,7 +406,7 @@ fn silences_the_level_sound_while_its_host_pauses_and_goes_on_from_where_it_held
   };
   let deadline: Instant = Instant::now() + Duration::from_secs(5);
 
-  // Its sounds are read on a worker first, then the wind, which never pauses, plays from then on.
+  // Once a worker has read the sounds, the wind loops without pauses.
   while sent.lock().unwrap().iter().all(|frame| frame.sound.emitters.is_empty()) {
     assert!(Instant::now() < deadline, "the level's sounds were never read");
     play(&mut world, 1);
@@ -462,7 +460,7 @@ fn silences_the_level_sound_while_its_host_pauses_and_goes_on_from_where_it_held
 
   assert!(after.sound.is_audible);
   assert_eq!(wind(&after).0, wind(&before).0, "the same wind plays on");
-  // The wind started where it did, two seconds of pause later on the audio's clock, so it plays on from where it held.
+  // The wind's start moved by the two seconds of pause, so it continues from the same point.
   assert_eq!(wind(&after).1, wind(&before).1 + Duration::from_secs(2));
 }
 
@@ -483,8 +481,7 @@ fn sends_the_same_frames_for_two_sequences_from_one_time() {
   assert_eq!(first, second);
 }
 
-// A sequence's last frame has a track of three seconds, played by hand and so over and over, 0.99 s in. Live again
-// nothing starts over: all it played goes on from the same point on the audio's clock, the track ending 2.01 s later.
+// A sequence ends 0.99 s into a three-second track chosen by hand, so the live track must end 2.01 s later.
 #[test]
 fn plays_on_through_a_sequences_end() {
   let mut heard: Heard = Heard::new_read();
@@ -516,7 +513,7 @@ fn plays_on_through_a_sequences_end() {
   assert!(get_track(&sequence).is_some());
   assert_eq!(list_ids(&live), list_ids(&sequence));
 
-  // All started at the sequence's first frame, 119 frames before its last.
+  // Everything started at the sequence's first frame, 119 frames before its last.
   let played: Duration = Duration::from_secs_f64(600.0 + 119.0 / 120.0) - Duration::from_secs(600);
 
   for emitter in &live.sound.emitters {
@@ -533,7 +530,7 @@ fn plays_on_through_a_sequences_end() {
   );
 }
 
-// An effect plays by the engine's clock, which a sequence's end stops for a frame as it does the sound's time.
+// A sequence's end stops both the engine's clock and the sound's time for one frame.
 #[test]
 fn ends_an_ambient_effects_sound_with_the_effect_across_a_sequences_end() {
   let mut heard: Heard = Heard::new_read();
@@ -583,8 +580,6 @@ fn ends_an_ambient_effects_sound_with_the_effect_across_a_sequences_end() {
   assert!((lasted - 4.0).abs() < 0.04, "heard for {lasted} s of the effect's four");
 }
 
-/// The listener moves at the camera's speed, and across a jump of the camera at none, a snap's or a cut's, or a change
-/// of the viewport heard, so no sound is pitched by it.
 #[test]
 fn crosses_each_jump_of_the_camera_at_no_speed() {
   let mut heard: Heard = Heard::new();
@@ -617,7 +612,7 @@ fn crosses_each_jump_of_the_camera_at_no_speed() {
     "on from there"
   );
 
-  // Another viewport heard, its camera's counts alike, is a jump of the listener all the same.
+  // A change of viewport is a jump of the listener, even with equal camera counts.
   heard.heard = RenderViewportId(2);
   assert_eq!(speed(&mut heard, 1.5, Vec3::new(900.0, 0.0, 0.0), None), 0.0);
   assert!((speed(&mut heard, 1.6, Vec3::new(901.0, 0.0, 0.0), None) - 10.0).abs() < 1e-3);
@@ -653,7 +648,7 @@ fn hears_from_the_cameras_own_up_as_it_pitches() {
   assert!((down - Vec3::Z).length() < 1e-5, "{down}");
 }
 
-// Struck 600 m away 0.1 s before the frame at 5 s, it starts at 5 - 0.1 + 600 / 300 = 6.9 s.
+// Struck 600 m away and 0.1 s before the frame at 5 s, it is heard at 5 - 0.1 + 600 / 300 = 6.9 s.
 #[test]
 fn hears_a_strike_on_the_levels_clock_as_far_after_as_it_struck() {
   let mut heard: Heard = Heard::new();
@@ -740,8 +735,8 @@ fn plays_the_sounds_read_again_on_a_reload() {
 
   heard.sound.reload(&source, &heard.workers);
 
-  // The wind alone, and started at the reload or after: the wind from before the reload names the same sound, and stays
-  // the only one heard until the reloaded sounds come back from the workers, so naming it proves nothing on its own.
+  // The old wind has the same name and is the only sound until the reload arrives, so the start time must be checked
+  // too.
   heard.play_until(reached, |frame| {
     named(frame) == ["ambient\\wind"] && frame.sound.emitters.iter().all(|emitter| emitter.start >= reloaded)
   });
@@ -807,7 +802,7 @@ fn falls_silent_once_left_resident_with_no_viewport() {
 
   assert!(sent.lock().unwrap().last().expect("a frame was sent").sound.is_audible);
 
-  // Left with no viewport, it stays loaded: one frame goes unheard, and nothing more while none hears it.
+  // Without a viewport the level stays loaded: one frame is sent unheard, then none.
   let left_from: usize = sent.lock().unwrap().len();
 
   world.show_level(viewport, None);
@@ -820,8 +815,6 @@ fn falls_silent_once_left_resident_with_no_viewport() {
   assert!(!left[0].sound.emitters.is_empty(), "what plays holds where it stands");
 }
 
-/// A level kept resident opens no sound while no viewport shows it, so its host builds no audio scene for it; the first
-/// frame a viewport draws of it opens its sound.
 #[test]
 fn opens_no_sound_for_a_resident_level_until_a_viewport_shows_it() {
   let source: Arc<TestLevelSource> = Arc::new(TestLevelSource {

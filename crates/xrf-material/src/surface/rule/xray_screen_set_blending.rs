@@ -1,29 +1,29 @@
 use crate::surface::XraySurfaceDraw;
 
-/// The blend equation `B_SCREEN_SET`'s `Blending` token selects.
+/// Blend equation selected by the `Blending` token of `B_SCREEN_SET`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum XrayScreenSetBlending {
-  /// `SET`: written straight over what is behind it, reading no alpha at all.
+  /// `SET`: written over the destination without reading alpha.
   Set,
-  /// `BLEND`, `BLEND (2r)`, `BLEND (4r)`: source alpha over inverse source alpha, tested.
+  /// `BLEND`, `BLEND (2r)`, `BLEND (4r)`: source alpha over inverse source alpha, alpha tested.
   Blend,
-  /// `ADD`: added, untested.
+  /// `ADD`: added, without an alpha test.
   Add,
-  /// `MUL`: multiplied by the destination, untested.
+  /// `MUL`: multiplied by the destination, without an alpha test.
   Multiply,
-  /// `MUL_2X`, `MUL_2X (B^D)`: multiplied both ways, untested.
+  /// `MUL_2X`, `MUL_2X (B^D)`: multiplied by the destination and doubled, without an alpha test.
   MultiplyDoubled,
-  /// `ALPHA-ADD`: added, tested.
+  /// `ALPHA-ADD`: added, weighted by the source alpha, alpha tested.
   AlphaAdd,
-  /// `SET (2r)`: written over, tested against nothing, which is what a reference of zero comes to.
+  /// `SET (2r)`: written over the destination, with an alpha test against zero that discards nothing.
   SetTested,
 }
 
 impl XrayScreenSetBlending {
-  /// The token the class writes the blend equation under.
+  /// Name of the token property.
   pub(crate) const PROPERTY: &'static str = "Blending";
 
-  /// The equation an authored index selects, or `None` for an index no build of the class defines.
+  /// Returns the equation of a token index, or `None` for an index no version of the class defines.
   pub(crate) const fn of(selected: u32) -> Option<Self> {
     match selected {
       0 => Some(Self::Set),
@@ -37,10 +37,10 @@ impl XrayScreenSetBlending {
     }
   }
 
-  /// How a surface of this equation is drawn, given the `Alpha ref` its blender authored.
+  /// Returns the draw mode of this equation; `reference` is the blender's `Alpha ref`.
   pub(crate) const fn draw(self, reference: u8) -> XraySurfaceDraw {
     match self {
-      // Blending off entirely, and the tested variant tests against zero, which discards nothing.
+      // `Set` does not blend, and the test of `SetTested` against zero discards nothing.
       Self::Set | Self::SetTested => XraySurfaceDraw::Opaque,
       Self::Blend => XraySurfaceDraw::Blended { reference },
       Self::Add => XraySurfaceDraw::Added {

@@ -1,12 +1,12 @@
 use proc_macro2::{Ident, TokenStream};
 use syn::Type;
 
-/// A parameters struct's field taking one binding.
+/// Field of a parameters struct that takes one binding.
 pub(crate) struct BoundField<'a> {
   pub ident: &'a Ident,
   pub ty: &'a Type,
-  /// The expression its binding's index is.
+  /// Expression of the binding's index.
   pub index: TokenStream,
-  /// The string expression it is named in WGSL.
+  /// String expression of the binding's WGSL name.
   pub name: TokenStream,
 }

@@ -1,4 +1,4 @@
-//! A mesh simplified into the few levels of detail a model is drawn from at a distance.
+//! Simplification of a mesh into the few levels of detail a model is drawn from at a distance.
 
 pub(crate) mod level_tolerance;
 pub(crate) mod mesh_levels;

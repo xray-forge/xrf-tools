@@ -1,4 +1,4 @@
-/// The ids `nvapi_QueryInterface` resolves NVAPI's functions by, as `nvapi_interface.h` lists them.
+/// IDs by which `nvapi_QueryInterface` resolves NVAPI's functions, as listed in `nvapi_interface.h`.
 pub(crate) struct NvapiInterfaceId;
 
 impl NvapiInterfaceId {

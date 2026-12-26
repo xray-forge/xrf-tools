@@ -8,38 +8,41 @@ use crate::graph::timing::stamp_place::StampPlace;
 use crate::graph::timing::timed_pass::TimedPass;
 use crate::graph::timing::timer_slot::TimerSlot;
 
-/// What each pass of the graph's frames cost on the GPU, with no code in any pass: the graph writes timestamps between
-/// its passes where the device can, and at each render and compute pass's own ends where it cannot (`StampPlace`), each
-/// encode group into a range of the query set of its own so the groups still record at once, and the stamps are read
-/// back without waiting, a few frames in flight at once. A device writing no timestamps times nothing.
+/// GPU time of each pass, measured by the graph without code in the passes.
+///
+/// Timestamps are written between passes, or at the ends of each render and compute pass on a device that allows no
+/// others; there, encoder passes go untimed. A device without timestamp queries times nothing.
+///
+/// Each encode group writes into its own range of the query set, so groups still record in parallel. Stamps are read
+/// back without waiting, up to [`Self::SLOTS`] frames at once.
 pub struct GraphTimer {
   place: Option<StampPlace>,
-  /// None where the device writes no timestamps.
+  /// Readback slots; empty when the device writes no timestamps.
   slots: Vec<TimerSlot>,
-  /// Stamps a frame can write.
+  /// Stamps a slot can hold.
   capacity: u32,
-  /// Nanoseconds a timestamp tick lasts.
+  /// Nanoseconds per timestamp tick.
   period: f32,
   is_enabled: bool,
-  /// The slot this frame records into, while a frame is timed.
+  /// Slot of the frame being recorded, when it is timed.
   frame: Option<usize>,
-  /// Milliseconds summed per owner's pass since that owner's last `take`, in the order passes were first seen.
+  /// Total milliseconds of each pass since its owner's last `take`, in the order passes were first seen.
   sums: Vec<(TimedPass, f64)>,
-  /// Frames read back per owner since its last `take`, which its passes' sums are averaged over.
+  /// Frames read back per owner since its last `take`, the divisor of the sums.
   frames: Vec<(GraphOwner, u32)>,
-  /// The tag the frame timed next carries.
+  /// Tag of the frames recorded from now on.
   tag: u64,
-  /// Each pass of each frame read back since the last `take_tagged`, under its frame's tag, the latest `TAGGED_MOST`.
+  /// Times of every pass and frame read back since the last `take_tagged`, at most the latest `TAGGED_MOST`.
   tagged: Vec<GraphTaggedTime>,
   zones: GpuZones,
 }
 
 impl GraphTimer {
-  /// Stamps a frame can write before the timer first grows.
+  /// Initial number of stamps a frame can write; the timer grows past it.
   pub const CAPACITY: u32 = 256;
-  /// Frames of stamps on their way back at once.
+  /// Frames whose stamps can be in flight at once.
   pub const SLOTS: usize = 3;
-  /// Passes' times kept for `take_tagged` at most, the oldest let go past it.
+  /// Most pass times kept for `take_tagged`; older ones are dropped.
   pub const TAGGED_MOST: usize = 4096;
 
   pub fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
@@ -60,12 +63,12 @@ impl GraphTimer {
     }
   }
 
-  /// Whether frames are timed: asked for, and the device writes timestamps.
+  /// Returns whether frames are timed: timing is on and the device writes timestamps.
   pub fn is_timing(&self) -> bool {
     self.is_enabled && self.place.is_some()
   }
 
-  /// Turns the timing on or off, a change dropping every sum gathered so far.
+  /// Turns timing on or off; a change drops every time gathered so far.
   pub fn set_enabled(&mut self, is_enabled: bool) {
     if self.is_enabled != is_enabled {
       self.is_enabled = is_enabled;
@@ -75,20 +78,20 @@ impl GraphTimer {
     }
   }
 
-  /// Tags the frames timed from now on, which `take_tagged` answers their passes' times under.
+  /// Tags the frames recorded from now on, for `take_tagged`.
   pub fn set_tag(&mut self, tag: u64) {
     self.tag = tag;
   }
 
-  /// Every pass of every frame read back since the last call, each under the tag its frame was timed with, in the order
-  /// they were read back.
+  /// Takes the times of every pass and frame read back since the last call, each with its frame's tag, in readback
+  /// order.
   pub fn take_tagged(&mut self) -> Vec<GraphTaggedTime> {
     self.collect();
 
     std::mem::take(&mut self.tagged)
   }
 
-  /// Moves the stamps of the frames submitted so far on their way back; call after each submit.
+  /// Starts reading back the stamps of submitted frames without waiting; call it after each submit.
   pub fn request(&self, device: &wgpu::Device, queue: &wgpu::Queue) {
     if let Some(place) = self.place {
       for slot in &self.slots {
@@ -97,9 +100,10 @@ impl GraphTimer {
     }
   }
 
-  /// Each of an owner's passes' mean GPU milliseconds a frame over the frames read back since that owner's last call,
-  /// which starts its next span: a pass a frame did not run, as a cascade redrawn only when due, counts nought there,
-  /// so the passes add up to the frame. `GraphOwner::Frame` for passes no owner was named for.
+  /// Takes the mean GPU milliseconds per frame of each of an owner's passes since that owner's last call.
+  ///
+  /// A pass skipped in a frame counts as zero there, so the passes add up to the frame. Passes declared before any
+  /// `begin_owner` belong to [`GraphOwner::Frame`].
   pub fn take(&mut self, owner: GraphOwner) -> Vec<GraphPassTime> {
     self.collect();
 
@@ -124,9 +128,10 @@ impl GraphTimer {
       .collect()
   }
 
-  /// Starts timing a frame of encode groups of `passes` passes each, unless timing is off or every slot is still on its
-  /// way back: answers each group's stamps. A frame past the capacity grows the timer once every slot is back, and goes
-  /// untimed until then.
+  /// Starts timing a frame and returns the stamps of each encode group; `passes` holds the timed pass count of each.
+  ///
+  /// Returns `None` when timing is off or every slot is in flight. A frame above the capacity grows the timer once
+  /// every slot is back, and goes untimed until then.
   pub(crate) fn begin_frame(&mut self, device: &wgpu::Device, passes: &[u32]) -> Option<Vec<GroupStamps>> {
     self.collect();
     self.frame = None;
@@ -167,7 +172,7 @@ impl GraphTimer {
     )
   }
 
-  /// Takes what a recorded frame's groups stamped into its slot, asked for once the frame is submitted.
+  /// Stores the stamped passes of a recorded frame in its slot, for `request` after the submit.
   pub(crate) fn finish_frame(&mut self, groups: Vec<GroupStamps>) {
     if let Some(index) = self.frame.take() {
       let slot: &mut TimerSlot = &mut self.slots[index];
@@ -182,7 +187,7 @@ impl GraphTimer {
     (0..Self::SLOTS).map(|_| TimerSlot::new(device, capacity)).collect()
   }
 
-  /// Adds every frame read back to the sums, freeing its slot.
+  /// Adds every frame read back to the sums and frees its slot.
   fn collect(&mut self) {
     let to_milliseconds: f64 = f64::from(self.period) / 1_000_000.0;
 
@@ -227,7 +232,7 @@ impl GraphTimer {
           }
         }
 
-        // Each owner's frame counted once, whatever it ran.
+        // Each owner's frame counts once, however many passes it ran.
         for owner in owners {
           match self.frames.iter_mut().find(|(it, _)| *it == owner) {
             Some((_, frames)) => *frames += 1,

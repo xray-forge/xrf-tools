@@ -3,7 +3,6 @@ use xrf_engine_target::XrayEngine;
 use crate::feature::weather::render_sun_shafts::RenderSunShafts;
 use crate::lighting::weather::render_lighting::RenderLighting;
 
-// The extended engine's `r2_sunshafts_min` lifts the mixed density on any engine; zero leaves it.
 #[test]
 fn lifts_the_density_by_its_floor() {
   let shafts: RenderSunShafts = RenderSunShafts {

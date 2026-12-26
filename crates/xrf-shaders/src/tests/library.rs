@@ -1,4 +1,4 @@
-//! What reading a library answers, against bytes laid down by hand.
+//! Libraries read from bytes laid out by hand.
 
 use xrf_chunk::ChunkReader;
 use xrf_error::XrfResult;
@@ -10,7 +10,6 @@ fn read(bytes: &[u8]) -> XrfResult<ShaderLibraryFile> {
   ShaderLibraryFile::read_from_chunk(&mut ChunkReader::from_bytes(bytes)?)
 }
 
-/// A library whose blender chunks carry these ids, in this file order, each a model blender of that name.
 fn library_of_chunks(chunks: &[(u32, &str)]) -> Vec<u8> {
   let children: Vec<u8> = chunks
     .iter()
@@ -38,8 +37,8 @@ fn reads_every_blender_of_a_library_by_name() -> XrfResult {
 
 #[test]
 fn reads_the_description_of_a_blender_as_the_engine_struct_lays_it_out() -> XrfResult {
-  // The one test that would fail if the description size, the class byte order or a fixed field width were wrong in
-  // both the reader and the writer.
+  // The only test that fails when the description size, the class's byte order or a field size is wrong in both the
+  // reader and the writer.
   let library: ShaderLibraryFile = read(&fixtures::library(&[fixtures::model_blender(
     "models\\model_aref",
     true,
@@ -94,8 +93,7 @@ fn reads_every_property_of_a_blender_in_the_order_the_class_wrote_them() -> XrfR
 
 #[test]
 fn refuses_a_library_defining_one_name_twice() -> XrfResult {
-  // The engine refuses it with `R_ASSERT2`: the second definition is unreachable, and which of the two a surface got
-  // would otherwise depend on iteration order here.
+  // The engine refuses it with `R_ASSERT2`. Accepted here, a surface's blender would depend on the reading order.
   let bytes: Vec<u8> = fixtures::library(&[
     fixtures::model_blender("models\\model", false, 32),
     fixtures::model_blender("models\\model", true, 128),
@@ -111,7 +109,7 @@ fn refuses_a_library_defining_one_name_twice() -> XrfResult {
 
 #[test]
 fn reads_blender_chunks_by_id_whatever_order_the_file_holds_them_in() -> XrfResult {
-  // The engine opens chunk 0, then 1, by id, so a file storing them the other way round loads the same blenders.
+  // The engine opens chunks by ID, so their order in the file does not matter.
   let library: ShaderLibraryFile = read(&library_of_chunks(&[(1, "models\\second"), (0, "models\\first")]))?;
 
   assert!(library.contains_blender("models\\first"));
@@ -122,8 +120,8 @@ fn reads_blender_chunks_by_id_whatever_order_the_file_holds_them_in() -> XrfResu
 
 #[test]
 fn refuses_a_blender_chunk_the_engine_never_reaches() -> XrfResult {
-  // The engine stops at the first id it cannot open and finds only the first chunk of an id, so either blender here
-  // is one no surface in the game resolves to.
+  // The engine stops at the first missing ID and finds only the first chunk of a repeated one, so no surface resolves
+  // to either blender.
   assert_eq!(
     read(&library_of_chunks(&[(0, "models\\first"), (2, "models\\third")]))
       .unwrap_err()
@@ -142,7 +140,7 @@ fn refuses_a_blender_chunk_the_engine_never_reaches() -> XrfResult {
 
 #[test]
 fn refuses_a_library_with_no_blender_chunk() -> XrfResult {
-  // The shader script list, chunk 3, on its own: a file this reader has nothing to fold.
+  // Only the shader script list, chunk 3, without a blenders chunk.
   assert!(read(&fixtures::raw_chunk(3, &[0; 4])).is_err());
 
   Ok(())
@@ -150,8 +148,7 @@ fn refuses_a_library_with_no_blender_chunk() -> XrfResult {
 
 #[test]
 fn refuses_a_blender_carrying_a_property_type_the_engine_never_writes() -> XrfResult {
-  // `xrPID_MARKER_TEMPLATE`, which the engine declares and nothing writes: its payload size has no witness, so the
-  // walk cannot advance past it and the library is refused rather than half read.
+  // `xrPID_MARKER_TEMPLATE`, which nothing writes: its size is unknown, so nothing after it could be read.
   let bytes: Vec<u8> = fixtures::library(&[fixtures::blender(
     b"MODEL   ",
     "models\\model",
@@ -184,8 +181,7 @@ fn refuses_a_blender_whose_description_is_cut_short() -> XrfResult {
 
 #[test]
 fn refuses_a_blender_whose_name_field_does_not_terminate() -> XrfResult {
-  // A chunk that is not a blender at all reads as one until a field runs to its end, which is where it is refused
-  // rather than turned into a name.
+  // Arbitrary bytes read as a blender until a field has no terminator, where the read must fail.
   let bytes: Vec<u8> = fixtures::library(&[vec![b'a'; fixtures::DESCRIPTION_SIZE]]);
 
   assert_eq!(

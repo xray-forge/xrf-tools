@@ -16,8 +16,7 @@ use crate::graph::record::GraphPassWork;
 use crate::graph::timing::{GroupStamps, PassStamps, TimedPass};
 use crate::param::BindGroupCache;
 
-/// Records a compiled graph's encode groups over the resources resolved for the frame, each group on the thread asking
-/// for it.
+/// Recorder of a compiled graph's encode groups, each on the calling thread.
 pub(crate) struct GroupRecorder<'r> {
   pub device: &'r wgpu::Device,
   pub cache: &'r BindGroupCache,
@@ -25,11 +24,11 @@ pub(crate) struct GroupRecorder<'r> {
 }
 
 impl GroupRecorder<'_> {
-  /// Records one encode group's passes into an encoder of its own, a run of passes sharing a render pass into one, and
-  /// finishes it; where a pass hands over commands recorded apart, the encoder is finished there, they follow it, and a
-  /// new encoder takes the passes after. `timing` stamps each pass into the group's own range, and resolves the frame's
-  /// stamps where the group is the last. What wgpu refused of it, recording or finishing, comes back beside it, caught
-  /// on the thread recording it.
+  /// Records one encode group into its own encoder, merging passes that share a render pass.
+  ///
+  /// When a pass hands over commands, the encoder is finished there, the commands follow it, and a new encoder takes
+  /// the later passes. `timing` stamps each pass into the group's own range; the last group also resolves the frame's
+  /// stamps. A wgpu error is caught on this thread and returned with the group.
   pub(crate) fn record(
     &self,
     group: &EncodeGroup,
@@ -124,7 +123,7 @@ impl GroupRecorder<'_> {
       commands.push(encoder.finish());
     }
 
-    // The finishes of encoders a hand-over ended fall inside the recording's span, and count as encoding.
+    // Encoders finished at a hand-over fall inside the recording span, but count as finishing.
     let record: Duration = finishing.duration_since(recording).saturating_sub(finished);
 
     finished += finishing.elapsed();
@@ -140,8 +139,7 @@ impl GroupRecorder<'_> {
     }
   }
 
-  /// Opens one render pass on the run's attachments, as its first pass declares them, and records every pass of the
-  /// run into it.
+  /// Opens one render pass on the attachments of the run's first pass and records every pass of the run into it.
   fn record_render_pass(
     &self,
     encoder: &mut wgpu::CommandEncoder,
@@ -205,7 +203,7 @@ impl GroupRecorder<'_> {
     }
   }
 
-  /// Records a compute or encoder pass; answers the commands it handed over, recorded apart, which follow its own.
+  /// Records a compute or encoder pass and returns the command buffers it handed over, which follow its own.
   fn record_pass(
     &self,
     encoder: &mut wgpu::CommandEncoder,

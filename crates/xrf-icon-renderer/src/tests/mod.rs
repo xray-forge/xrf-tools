@@ -2,7 +2,7 @@ mod fixtures;
 mod icon_fingerprint;
 mod icon_picture;
 mod icon_render_config;
-// On Windows the renderer compiles with the DXC an installed application ships, which a test has none of.
+// On Windows the renderer needs the DXC of an installed application, which tests do not have.
 #[cfg(target_os = "macos")]
 mod icon_renderer;
 mod icon_renderer_sink;

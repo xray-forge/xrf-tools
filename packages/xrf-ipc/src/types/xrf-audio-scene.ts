@@ -1,8 +1,8 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
 /**
- * Linear volume per category under the master, from 0 (silent) to 1 (as recorded), held there by its schema (NaN as
- * silence). Hosts persist it and turn it into mixer gains.
+ * Linear volume per category under the master, from 0 (silent) to 1 (as recorded). The schema clamps to that range and
+ * reads NaN as silence. Hosts persist it and turn it into mixer gains.
  */
 export type AudioVolumes = {
   master: number | null;

@@ -11,17 +11,18 @@ use crate::scene::host::audio_asset_source::AudioAssetSource;
 use crate::scene::render::bank::banked_sound::BankedSound;
 use crate::scene::render::bank::sound_key::SoundKey;
 
-/// Sounds the scenes play, keyed by source scope, reference and file version, and read off the control thread. Sounds
-/// up to [`Self::DECODED_SECONDS`] are decoded once and shared; longer ones stream. Past its byte budget the bank drops
-/// unheld sounds, least recently requested first.
+/// Sounds of the scenes, keyed by source scope, reference and file version, and read off the control thread.
+///
+/// Sounds up to [`Self::DECODED_SECONDS`] are decoded once and shared; longer ones stream. Over its byte budget the
+/// bank drops unheld sounds, least recently requested first.
 pub(crate) struct SoundBank {
   sounds: HashMap<SoundKey, BankEntry>,
   loader: SoundLoader,
-  /// Bytes the bank may hold before it lets go of what no emitter holds.
+  /// Bytes the bank may hold before it drops unheld sounds.
   budget: usize,
-  /// Bytes it holds.
+  /// Bytes held now.
   size: usize,
-  /// Counts the asks, which date each sound's last.
+  /// Number of requests so far, which dates the last request of each sound.
   asks: u64,
 }
 
@@ -30,7 +31,7 @@ struct BankEntry {
   asked: u64,
 }
 
-/// Where the bank's reads run.
+/// Thread the bank's reads run on.
 enum SoundLoader {
   Thread {
     requests: Sender<SoundRequest>,
@@ -50,13 +51,13 @@ struct SoundLoaded {
 }
 
 impl SoundBank {
-  /// The longest sound decoded whole: anything longer, music above all, is streamed.
+  /// Longest sound that is fully decoded; a longer one, such as music, is streamed.
   const DECODED_SECONDS: f64 = 15.0;
 
-  /// What a bank holds before it lets go of what no emitter holds: about 25 minutes of decoded mono at 44.1 kHz.
+  /// Default budget in bytes: about 25 minutes of decoded mono at 44.1 kHz.
   const BUDGET: usize = 256 << 20;
 
-  /// A bank reading on a thread of its own.
+  /// Creates a bank that reads on its own thread.
   pub(crate) fn threaded() -> Self {
     let (requests, received) = mpsc::channel::<SoundRequest>();
     let (sender, loaded) = mpsc::channel::<SoundLoaded>();
@@ -82,12 +83,12 @@ impl SoundBank {
     }
   }
 
-  /// A bank reading in the call that asks, for an offline session.
+  /// Creates a bank that reads during the request, for an offline session.
   pub(crate) fn inline() -> Self {
     Self::with(SoundLoader::Inline, Self::BUDGET)
   }
 
-  /// A bank reading in the call that asks, holding `budget` bytes before it lets go.
+  /// Creates a bank that reads during the request, with a budget of `budget` bytes.
   #[cfg(test)]
   pub(crate) fn inline_within(budget: usize) -> Self {
     Self::with(SoundLoader::Inline, budget)
@@ -103,7 +104,7 @@ impl SoundBank {
     }
   }
 
-  /// Bytes it holds.
+  /// Returns the bytes held now.
   #[cfg(test)]
   pub(crate) fn get_size(&self) -> usize {
     self.size
@@ -151,7 +152,7 @@ impl SoundBank {
     sound
   }
 
-  /// Takes what the loader read since the last call, and lets go of what no emitter holds past the budget.
+  /// Takes the sounds read since the last call, and drops unheld ones over the budget.
   pub(crate) fn collect(&mut self) {
     if let SoundLoader::Thread { loaded, .. } = &self.loader {
       let received: Vec<SoundLoaded> = loaded.try_iter().collect();
@@ -181,7 +182,7 @@ impl SoundBank {
     }
   }
 
-  /// Lets go of the sounds no emitter holds, the least recently asked first, until the bank is within its budget.
+  /// Drops unheld sounds, least recently requested first, until the bank is within its budget.
   fn trim(&mut self) {
     if self.size <= self.budget {
       return;

@@ -1,9 +1,9 @@
 use crate::surface::XraySurfaceDraw;
 
-/// The blend equation `B_PARTICLE`'s `Blending` token selects, as the deferred renderer compiles it.
+/// Blend equation selected by the `Blending` token of `B_PARTICLE`, as the deferred renderer compiles it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum XrayParticleBlending {
-  /// `SET`: the deferred, lit `deffer_particle` pass, cut out at the shader's own constant.
+  /// `SET`: the lit deferred pass `deffer_particle`, cut out at the shader's own constant.
   Set,
   /// `BLEND`: source alpha over inverse source alpha.
   Blend,
@@ -11,17 +11,17 @@ pub(crate) enum XrayParticleBlending {
   Add,
   /// `MUL`: multiplied by the destination.
   Multiply,
-  /// `MUL_2X`: multiplied both ways.
+  /// `MUL_2X`: multiplied by the destination and doubled.
   MultiplyDoubled,
-  /// `ALPHA-ADD`: added, weighed by its alpha.
+  /// `ALPHA-ADD`: added, weighted by the source alpha.
   AlphaAdd,
 }
 
 impl XrayParticleBlending {
-  /// The token the class writes the blend equation under.
+  /// Name of the token property.
   pub(crate) const PROPERTY: &'static str = "Blending";
 
-  /// The equation an authored index selects, or `None` for an index the class does not define.
+  /// Returns the equation of a token index, or `None` for an index the class does not define.
   pub(crate) const fn of(selected: u32) -> Option<Self> {
     match selected {
       0 => Some(Self::Set),
@@ -34,10 +34,10 @@ impl XrayParticleBlending {
     }
   }
 
-  /// How a particle of this equation is drawn; every forward pass tests against zero, whatever `Alpha ref` says.
+  /// Returns the draw mode of this equation; every forward pass tests alpha against zero, whatever `Alpha ref` says.
   pub(crate) const fn draw(self) -> XraySurfaceDraw {
     match self {
-      // Written into the g-buffer and lit there, as every cut-out surface is.
+      // Written into the g-buffer and lit there, like every cut-out surface.
       Self::Set => XraySurfaceDraw::AlphaTested {
         reference: XraySurfaceDraw::DEFERRED_ALPHA_REFERENCE,
       },

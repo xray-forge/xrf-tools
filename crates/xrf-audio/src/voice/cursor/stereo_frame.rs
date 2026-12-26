@@ -1,6 +1,6 @@
 use std::ops::{Add, Mul, Sub};
 
-/// One frame of one or two channels: a mono frame carries its sample in both.
+/// One frame of sound; a mono frame carries its sample in both channels.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct StereoFrame {
   pub(crate) left: f32,
@@ -10,7 +10,7 @@ pub(crate) struct StereoFrame {
 impl StereoFrame {
   pub(crate) const SILENCE: Self = Self { left: 0.0, right: 0.0 };
 
-  /// Frame `index` of interleaved `samples` of one or two channels, a mono sample heard in both.
+  /// Reads frame `index` of interleaved `samples` of one or two channels, copying a mono sample to both.
   pub(crate) fn read(samples: &[f32], channels: usize, index: usize) -> Self {
     if channels == 1 {
       let sample: f32 = samples[index];
@@ -38,7 +38,7 @@ impl StereoFrame {
     }
   }
 
-  /// [`Self::hermite_sample`] in each channel.
+  /// Applies [`Self::hermite_sample`] to each channel.
   pub(crate) fn hermite(previous: Self, current: Self, next: Self, after: Self, t: f32) -> Self {
     Self {
       left: Self::hermite_sample(previous.left, current.left, next.left, after.left, t),
@@ -46,10 +46,10 @@ impl StereoFrame {
     }
   }
 
-  /// The four-point, third-order Hermite curve through `current` and `next` at `t` in `[0, 1)`, steered by the samples
-  /// either side: smooth enough for the engines' 22 and 44.1 kHz sounds on a 48 kHz device, cheap enough per voice.
+  /// Returns the four-point, third-order Hermite curve from `current` to `next` at `t` in `[0, 1)`.
   ///
-  /// `T` is one sample or a vector of them, so a frame comes out the same whichever way it is computed.
+  /// It is smooth enough for the engines' 22 and 44.1 kHz sounds on a 48 kHz device, and cheap enough for every voice.
+  /// `T` is one sample or a vector of them, with the same result either way.
   #[inline(always)]
   pub(crate) fn hermite_sample<T>(previous: T, current: T, next: T, after: T, t: T) -> T
   where

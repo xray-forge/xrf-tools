@@ -2,8 +2,9 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
 
-/// What a scene's caller holds an item of a store by: its slot and the generation the slot was at when the item went
-/// in, so a handle kept past its item's removal answers nothing rather than whatever took the slot since.
+/// Generational handle of a store's item: its slot and the slot's generation when the item was added.
+///
+/// A handle kept past its item's removal finds nothing, even after the slot is reused.
 pub struct ProxyHandle<T> {
   pub(crate) slot: u32,
   pub(crate) generation: u32,

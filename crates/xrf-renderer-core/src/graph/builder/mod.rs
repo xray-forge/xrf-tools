@@ -1,4 +1,4 @@
-//! The builders a frame graph's passes are declared through, one per kind of pass.
+//! Builders that declare a frame graph's passes, one per kind of pass.
 
 mod compute_pass_builder;
 mod encoder_pass_builder;

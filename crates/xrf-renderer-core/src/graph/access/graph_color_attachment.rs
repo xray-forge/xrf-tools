@@ -1,11 +1,10 @@
 use crate::graph::access::graph_target::GraphTarget;
 use crate::graph::resource::GraphTexture;
 
-/// A raster pass's colour target: one mip of one layer of a texture, cleared or loaded, always stored.
+/// Colour target of a raster pass: one mip of one layer of a texture, cleared or loaded, always stored.
 ///
-/// A texture of several mips or layers must name the mip or layer it draws into (`with_mip_level`, `with_array_layer`):
-/// the graph never knows which part an imported view shows, so it refuses an unnamed one rather than draw into the
-/// first.
+/// On a texture of several mips or layers the target must name its mip or layer (`with_mip_level`, `with_array_layer`).
+/// The graph cannot see which part an imported view shows, so it refuses an unnamed one.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GraphColorAttachment {
   pub(crate) target: GraphTarget,

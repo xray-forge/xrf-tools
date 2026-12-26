@@ -21,41 +21,42 @@ use crate::voice::shared::voice_parameters::VoiceParameters;
 use crate::voice::shared::voice_status::VoiceStatus;
 use crate::voice::voice::Voice;
 
-/// The audio thread's half: a fixed pool of voice slots mixed into their buses, the buses and the listener's reverb
-/// into the master, and the master, held within full scale, into the device's buffer; a tap takes the mix before the
-/// master.
+/// Audio thread's half of an engine: a fixed pool of voices mixed into buses, and the buses and the listener's reverb
+/// into the master.
+///
+/// A tap takes the mix before the master, and a limiter then keeps the output within full scale.
 pub struct AudioMixer {
   voices: Box<[Option<Box<Voice>>]>,
   commands: Consumer<MixerCommand>,
   retired: Producer<Box<Voice>>,
-  /// The tap the mix goes into before the master, and where one let go or replaced goes back to be freed.
+  /// Tap the mix goes into before the master; a released or replaced one returns through `retired_taps`.
   tap: Option<Box<MixerTap>>,
   retired_taps: Producer<Box<MixerTap>>,
-  /// Each slot's controls, written by the control side.
+  /// Controls of each slot, written by the control side.
   parameters: Arc<[VoiceParameters]>,
-  /// Each slot's report, read by the control side.
+  /// Status of each slot, read by the control side.
   statuses: Arc<[VoiceStatus]>,
   buses: [GainRamp; AudioBus::COUNT],
   master: GainRamp,
-  /// Holds what leaves the master within full scale.
+  /// Keeps the master's output within full scale.
   limiter: PeakLimiter,
-  /// Each bus's stereo pairs for one block.
+  /// One block of stereo pairs for each bus.
   bus_buffers: [Box<[f32]>; AudioBus::COUNT],
-  /// What each bus's voices send the listener's reverb in one block, taken at the bus's gain.
+  /// One block of mono reverb sends for each bus, before the bus's gain.
   reverb_sends: [Box<[f32]>; AudioBus::COUNT],
-  /// What the reverb hears in one block.
+  /// Reverb input of one block: every bus's sends at the bus's gain.
   reverb_input: Box<[f32]>,
   reverb: Option<Box<MixerReverb>>,
-  /// How the reverb decays, written by the control side.
+  /// Decay times of the reverb, written by the control side.
   reverb_parameters: Arc<ReverbParameters>,
   acoustics: AudioAcoustics,
-  /// Where a voice renders its source for one block before writing it to its bus.
+  /// Scratch block a voice renders its source into before its bus.
   voice_block: Box<[f32]>,
-  /// The last block rendered, in stereo pairs, which buffers are filled from.
+  /// Last block rendered, in stereo pairs, from which device buffers are filled.
   block: Box<[f32]>,
-  /// Frames of [`Self::block`] already handed out.
+  /// Frames of [`Self::block`] already written to a buffer.
   block_read: usize,
-  /// The mixer frame the next block starts at: every block rendered so far, the clock voices start on.
+  /// Mixer frame the next block starts at, the clock voices start on.
   block_frame: u64,
   output_rate: u32,
   /// Frames a gain change takes.
@@ -66,11 +67,11 @@ pub struct AudioMixer {
 }
 
 impl AudioMixer {
-  /// Frames mixed at a time: a device's longer buffer is rendered in blocks of this many. A multiple of eight, as a
+  /// Frames mixed at a time; a longer device buffer is rendered in several blocks. It is a multiple of eight, since a
   /// voice is written to its bus eight frames at once.
   pub const BLOCK_FRAMES: usize = 256;
 
-  /// The rate the mixer renders at before a device or an offline render sets its own.
+  /// Output rate before a device or an offline render sets its own, in frames a second.
   pub const DEFAULT_OUTPUT_RATE: u32 = 48_000;
 
   /// Seconds a volume change takes, short enough to follow a slider and long enough not to click.
@@ -140,7 +141,7 @@ impl AudioMixer {
       .collect()
   }
 
-  /// Renders at `rate` from the next buffer, set by the device before it plays. A new rate rebuilds the reverb and
+  /// Sets the output rate for the next block; a device sets it before it plays. A new rate rebuilds the reverb and
   /// every spatial voice's effects, and ends a tap's stream.
   pub fn set_output_rate(&mut self, rate: u32) {
     let rate: u32 = rate.max(1);
@@ -150,9 +151,8 @@ impl AudioMixer {
     }
 
     if rate != self.output_rate {
-      // todo: A spatial voice whose effects the control side made at the old rate but whose start reaches the mixer
-      // only after this keeps them until it starts over: refuse such a voice at take-up and have its scene make it
-      // again.
+      // todo: A spatial voice created at the old rate whose start reaches the mixer only after this keeps its old
+      // effects. Refuse such a voice at take-up and have its scene create it again.
       for voice in self.voices.iter_mut().flatten() {
         voice.follow_rate(&self.acoustics, rate);
       }
@@ -169,11 +169,11 @@ impl AudioMixer {
     self.fade_frames = Self::get_frames(Self::FADE_SECONDS, self.output_rate);
   }
 
-  /// Fills `out`, interleaved frames of `channels`, with the next frames of every voice: the first two channels carry
-  /// the mix, any further ones silence, and a single channel the two averaged.
+  /// Fills `out`, interleaved frames of `channels`, with the next frames of the mix. Channels past the first two get
+  /// silence, and a single channel gets the two averaged.
   ///
-  /// Commands and parameters are taken before each block, so a command waits at most [`Self::BLOCK_FRAMES`] however
-  /// long the device's buffer is; what a buffer leaves of a block plays at the start of the next.
+  /// Commands and parameters are taken before each block, so a command waits at most [`Self::BLOCK_FRAMES`] frames
+  /// however long the buffer is. Frames a buffer leaves of a block play at the start of the next buffer.
   pub fn render(&mut self, out: &mut [f32], channels: usize) {
     let started: Instant = Instant::now();
     let channels: usize = channels.max(1);
@@ -220,13 +220,13 @@ impl AudioMixer {
     self.meter.record(frames as u64, load as f32, voices);
   }
 
-  /// The mixer's clock and load, for whoever drives or watches it.
+  /// Returns the mixer's clock and load.
   pub fn get_meter(&self) -> &AudioMixerMeter {
     &self.meter
   }
 
-  /// Renders the next block into [`Self::block`]: every voice into its bus, the buses and what they send the reverb at
-  /// their gains, the reverb, then the master and its limiter.
+  /// Renders the next block into [`Self::block`]: the voices into their buses, the buses and reverb sends at their
+  /// gains, the reverb, the tap, then the master and its limiter.
   fn render_block(&mut self) {
     for buffer in &mut self.bus_buffers {
       buffer.fill(0.0);
@@ -337,10 +337,10 @@ impl AudioMixer {
     }
   }
 
-  /// Hands `tap` back to the control side, which frees it.
+  /// Returns `tap` to the control side, which frees it.
   fn retire_tap(tap: Option<Box<MixerTap>>, retired: &mut Producer<Box<MixerTap>>) {
-    // The control side never has more taps out than the ring holds (`AudioEngine::TAPS_MOST`), so it is never full;
-    // were it, a debug build stops on the sizing fault and a release one loses the tap rather than freeing it on this
+    // The control side never has more taps out than the ring holds (`AudioEngine::TAPS_MOST`), so the ring is never
+    // full. If it were, a debug build stops here, and a release build leaks the tap rather than freeing it on this
     // thread.
     if let Some(tap) = tap
       && let Err(xrf_collections::rtrb::PushError::Full(tap)) = retired.push(tap)
@@ -359,7 +359,7 @@ impl AudioMixer {
     }
   }
 
-  /// Publishes where every playing voice is, once a buffer, answering how many there are.
+  /// Publishes the position of every playing voice, once a buffer, and returns their number.
   fn report(&self) -> u32 {
     let mut count: u32 = 0;
 
@@ -379,7 +379,7 @@ impl AudioMixer {
       .filter(|voice| voice.id.generation == id.generation)
   }
 
-  /// Hands the voice in `slot` back to the control side, which frees it and its slot.
+  /// Returns the voice in `slot` to the control side, which frees it and its slot.
   fn retire(slot: &mut Option<Box<Voice>>, retired: &mut Producer<Box<Voice>>, statuses: &[VoiceStatus]) {
     let Some(voice) = slot.take() else {
       return;
@@ -393,9 +393,9 @@ impl AudioMixer {
       },
     );
 
-    // The ring holds one entry a slot and a slot is reused only after its voice came back through it, so it is never
-    // full here; were it full, a debug build stops on the sizing fault and a release one loses the voice rather than
-    // freeing it on this thread.
+    // The ring holds one entry per slot, and a slot is reused only after its voice came back, so the ring is never
+    // full. If it were, a debug build stops here, and a release build leaks the voice rather than freeing it on this
+    // thread.
     if let Err(xrf_collections::rtrb::PushError::Full(voice)) = retired.push(voice) {
       debug_assert!(false, "the retired voices' ring is full");
       std::mem::forget(voice);

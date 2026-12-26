@@ -1,2 +1,2 @@
-/// An object standing as a model in a level's scene, as the handles the world gives out name it: never made.
+/// Marker for handles of objects placed in a level's scene; it has no values.
 pub enum RenderObject {}

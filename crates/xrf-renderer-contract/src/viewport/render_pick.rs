@@ -1,7 +1,6 @@
 use crate::viewport::render_level_hit::RenderLevelHit;
 
-/// What a pick met, and the viewport's frame it was drawn in, counted from its first: the answer comes a frame or
-/// more after it.
+/// Result of a pick, which arrives one or more frames after `frame`, the viewport's frame it was drawn in.
 #[derive(Clone, Debug)]
 pub struct RenderPick {
   pub frame: u64,

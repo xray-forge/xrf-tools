@@ -2,33 +2,31 @@ use serde::Serialize;
 
 use crate::material::XrayBumpMode;
 
-/// What a texture's descriptor says about its bump, as the engine reads it.
+/// Bump declaration of a texture's descriptor, as the engine reads it.
 ///
-/// Every variant but [`Self::Declared`] renders flat, and they are six different things an author did. Collapsing them
-/// into "no bump" is what leaves a modder opening a hex editor: a descriptor that looks complete and is skipped for
-/// its type, and a descriptor that is simply absent, are the same surface in the viewport and opposite fixes.
+/// Every variant except [`Self::Declared`] renders flat. They are kept apart because each has a different fix.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum XrayMaterialDeclaration {
-  /// No `.thm` sits beside the texture in any searched root.
+  /// No searched root has a `.thm` for the texture.
   NoDescriptor,
-  /// A `.thm` was located and could not be read as one.
+  /// A `.thm` was found but could not be parsed.
   Unreadable { reason: String },
-  /// The descriptor's texture type is one `LoadTHM` skips whole (`TextureDescrManager.cpp`), so whatever its bump
-  /// chunk declares is never read. `declared_bump` is that chunk's used name, when it has one, so the panel can say
-  /// the declaration is fine and the type is not.
+  /// The texture type is one `LoadTHM` skips whole (`TextureDescrManager.cpp`), so its bump chunk is never read.
+  ///
+  /// `declared_bump` is the name in that chunk when it declares a usable bump.
   TypeDisqualified {
     texture_type: u32,
     label: String,
     declared_bump: Option<String>,
   },
-  /// The descriptor carries no bump chunk at all.
+  /// The descriptor has no bump chunk.
   NoBumpChunk,
-  /// The bump chunk's mode is `none`, or the reserved value the engine clamps to it (`ETextureParams.cpp:77`).
+  /// The bump mode is `none`, or the reserved value the engine clamps to it (`ETextureParams.cpp:77`).
   Disabled { mode: u32 },
-  /// The mode asks for a bump and the name is empty, so `bump_exist()` is false and the flat shader is selected.
+  /// The mode asks for a bump but the name is empty, so `bump_exist()` is false and the flat shader is used.
   EmptyName { mode: XrayBumpMode },
-  /// A bump the renderer will try to bind.
+  /// The descriptor names a bump, which the renderer tries to bind.
   Declared { mode: XrayBumpMode, name: String },
 }

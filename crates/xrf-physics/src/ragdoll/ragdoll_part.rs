@@ -2,19 +2,19 @@ use crate::obstacle::obstacle_part::ObstaclePart;
 use crate::obstacle::obstacle_place::ObstaclePlace;
 use crate::ragdoll::joint_range::JointRange;
 
-/// One rigid part of a ragdoll as it is built: its pieces, its weight and how it hangs from its parent.
+/// Rigid part of a ragdoll as built: its pieces, its mass and its joint to its parent.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RagdollPart {
-  /// The part it hangs from, by its index, always an earlier one; `None` for the root, which is the first alone.
+  /// Index of the part it hangs from, always an earlier one; `None` for the first part alone, the root.
   pub parent: Option<usize>,
-  /// Its solid pieces in its own space.
+  /// Solid pieces, in the part's own space.
   pub pieces: Vec<ObstaclePart>,
-  /// Where its own space stands as the ragdoll is built. It hangs from its parent by its origin.
+  /// Placement of the part's own space in the built pose. The joint to its parent is at its origin.
   pub place: ObstaclePlace,
-  /// Kilograms.
+  /// Mass in kilograms.
   pub mass: f32,
-  /// How far it turns against its parent about each of its own axes.
+  /// Turning ranges against its parent about each of the part's own axes.
   pub ranges: [JointRange; 3],
-  /// Which of its own axes, 0 to 2, it lies along and so twists about.
+  /// Index, 0 to 2, of the part's own axis that it lies along and twists about.
   pub twist: usize,
 }

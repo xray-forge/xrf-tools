@@ -2,15 +2,14 @@ use xrf_streaming::{LoadPrerequisite, LoadWorkers};
 
 use crate::level::loading::loader_once::LoaderOnce;
 
-/// One thing read once on the workers and kept: its loader's answer taken once (`LoaderOnce`), then what it read,
-/// none where it read nothing or ended without answering.
+/// Value read once on the workers and kept; `None` when the load read nothing or was dropped.
 pub(crate) struct LoaderSlot<T> {
   loader: LoaderOnce<T>,
   value: Option<T>,
 }
 
 impl<T: Send + Sync + 'static> LoaderSlot<T> {
-  /// Starts reading it on the workers once `inputs` settled.
+  /// Starts the read on the workers once `inputs` have settled.
   pub(crate) fn spawn(
     workers: &LoadWorkers,
     what: &'static str,
@@ -23,7 +22,7 @@ impl<T: Send + Sync + 'static> LoaderSlot<T> {
     }
   }
 
-  /// What was read, taking the loader's answer once it is in; none while it is on its way or where it is not to be had.
+  /// Returns the value, taking it from the loader once it is read; `None` before that or when there is none.
   pub(crate) fn poll(&mut self) -> Option<&T> {
     if let Some(value) = self.loader.take() {
       self.value = Some(value);
@@ -32,7 +31,7 @@ impl<T: Send + Sync + 'static> LoaderSlot<T> {
     self.value.as_ref()
   }
 
-  /// Whether its loader has not answered yet.
+  /// Returns whether the load is still running.
   pub(crate) fn is_pending(&self) -> bool {
     self.loader.is_pending()
   }

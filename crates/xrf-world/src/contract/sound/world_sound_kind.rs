@@ -2,39 +2,39 @@ use serde::{Deserialize, Serialize};
 
 use crate::contract::sound::world_sound_category::WorldSoundCategory;
 
-/// What plays a sound in a level.
+/// Source of a sound in a level.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum WorldSoundKind {
-  /// One of the level's static sounds, `level.snd_static`.
+  /// Static sound of the level, `level.snd_static`.
   Static,
-  /// One of the level's music tracks.
+  /// Music track of the level.
   Music,
-  /// A sound channel of the weather's ambient, around the camera.
+  /// Sound channel of the weather's ambient, around the camera.
   Channel,
-  /// The sound an ambient effect plays where it starts.
+  /// Sound an ambient effect plays at its start.
   AmbientEffect,
-  /// The rain's loop.
+  /// Rain loop.
   Rain,
-  /// A thunderbolt's strike.
+  /// Thunderbolt strike.
   Thunder,
-  /// A zone's `idle_sound`, looped while its idle plays.
+  /// Zone's `idle_sound`, looped while its idle plays.
   Anomaly,
-  /// A campfire's idle sound while lit, or its `disabled_sound` while out.
+  /// Campfire's idle sound while lit, or its `disabled_sound` while out.
   Campfire,
   /// Host actor footstep, from its material pair with the ground (`StepSounds`).
   Footstep,
-  /// A body striking a material, from its material pair's collide sounds, such as a hard landing.
+  /// Body striking a material, such as a hard landing, from the collide sounds of its material pair.
   Impact,
-  /// A firearm drawn, fired, reloaded or switched, from its section's `snd_*` sounds.
+  /// Firearm drawn, fired, reloaded or switched, from its section's `snd_*` sounds.
   Weapon,
-  /// An item used, from its section's `use_sound`.
+  /// Item used, from its section's `use_sound`.
   Item,
 }
 
 impl WorldSoundKind {
-  /// The volume it is heard at, each with its own.
+  /// Returns the volume category of the kind.
   pub fn get_category(self) -> WorldSoundCategory {
     match self {
       Self::Music => WorldSoundCategory::Music,

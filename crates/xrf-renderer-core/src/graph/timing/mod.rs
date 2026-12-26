@@ -1,4 +1,4 @@
-//! The GPU time of each pass, measured by the graph itself.
+//! GPU time of each pass, measured by the graph itself.
 
 mod gpu_zones;
 mod graph_pass_time;

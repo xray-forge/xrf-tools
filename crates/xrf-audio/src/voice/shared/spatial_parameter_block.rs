@@ -2,8 +2,10 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::voice::shared::voice_spatial_parameters::VoiceSpatialParameters;
 
-/// A slot's [`VoiceSpatialParameters`] as atomics, each field written and read on its own: the control side rewrites
-/// them all every tick, so a block reading half of one tick and half of the next hears no more than a tick's change.
+/// [`VoiceSpatialParameters`] of a slot as separate atomics.
+///
+/// The control side rewrites every field each tick, so a block that reads two ticks' values mixed is off by at most one
+/// tick's change.
 #[derive(Debug)]
 pub(crate) struct SpatialParameterBlock {
   values: [AtomicU32; Self::COUNT],
@@ -26,7 +28,7 @@ impl SpatialParameterBlock {
     }
   }
 
-  /// Writes `parameters`, a value not a finite number taken as its default.
+  /// Writes `parameters`, replacing a non-finite value with its default.
   pub(crate) fn set(&self, parameters: &VoiceSpatialParameters) {
     let defaults: VoiceSpatialParameters = VoiceSpatialParameters::default();
     let direction: [f32; 3] = if parameters.direction.iter().all(|it| it.is_finite()) {

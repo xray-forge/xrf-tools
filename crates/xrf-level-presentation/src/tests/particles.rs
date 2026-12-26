@@ -58,7 +58,6 @@ particles = artefact\af_acidic_idle
   .expect("the sections to parse and inherit")
 }
 
-/// Creates a pose with the root bone `height` metres above the origin, as an artefact's `link` bone.
 fn root_at(height: f32) -> Arc<VisualRestPose> {
   Arc::new(VisualRestPose {
     names: vec![String::from("link")],
@@ -71,8 +70,7 @@ fn root_at(height: f32) -> Arc<VisualRestPose> {
   })
 }
 
-// `SwitchAfParticles` plays the section's particles at the visual's root bone, its basis upright whatever the
-// artefact's turn, marked where a detector must reveal it.
+// `SwitchAfParticles` keeps the effect upright whatever the artefact's turn.
 #[test]
 fn plays_an_artefacts_particles_upright_at_its_root_bone() {
   let ltx: Ltx = artefact_sections();
@@ -91,7 +89,7 @@ fn plays_an_artefacts_particles_upright_at_its_root_bone() {
       is_detector_hidden: true,
     }
   );
-  // At `1, 2, 3` in engine space, the root a quarter metre up, which a turn about `y` leaves where it is.
+  // The artefact is at `1, 2, 3` in engine space, and a turn about `y` keeps its root a quarter metre above.
   assert_eq!(
     placement.transform,
     [
@@ -107,7 +105,6 @@ fn plays_an_artefacts_particles_upright_at_its_root_bone() {
   );
 }
 
-// A visual that cannot be read leaves the effect at the object's origin.
 #[test]
 fn plays_an_artefacts_particles_at_its_origin_without_its_visual() {
   let ltx: Ltx = artefact_sections();
@@ -118,7 +115,6 @@ fn plays_an_artefacts_particles_at_its_origin_without_its_visual() {
   assert_eq!(&placement.transform[12..15], [1.0, 2.0, 3.0]);
 }
 
-// No particles named, something holding it, or not an artefact at all: nothing plays.
 #[test]
 fn plays_no_particles_for_a_quiet_held_or_other_object() {
   let ltx: Ltx = artefact_sections();

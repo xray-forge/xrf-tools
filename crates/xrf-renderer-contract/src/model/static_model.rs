@@ -11,31 +11,34 @@ use crate::model::static_model_part::StaticModelPart;
 use crate::model::static_model_skin::StaticModelSkin;
 use crate::model::static_vertex_words::StaticVertexWords;
 
-/// How far past its declared sphere a skinned model is taken to reach, for its clusters: it moves with its bones, so
-/// its clusters are culled by the model's whole sphere, widened, rather than by where they stand bound.
+/// Radius of a skinned model's cull sphere, as a multiple of its declared one.
+///
+/// Its bones move the clusters, so each is culled by this widened sphere of the whole model.
 const SKINNED_REACH: f32 = 2.0;
 
-/// A visual packed on a loader thread for the static scene: its submeshes' vertices end to end in the model layout,
-/// the indices of each one's chosen level moved past the vertices before it, a part a submesh, its declared sphere,
-/// which every object standing as it is culled and discarded by, and its skin where it moves with bones.
+/// Visual packed for the static scene on a loader thread.
+///
+/// The submeshes' vertices lie end to end in the model layout, and each submesh's indices of the chosen level are
+/// offset to match. Every object that uses the model is culled by its declared sphere.
 #[derive(Clone, Debug)]
 pub struct StaticModel {
   pub words: Vec<u32>,
   pub indices: Vec<u32>,
   pub parts: Vec<StaticModelPart>,
-  /// In its own space.
+  /// Declared bounding sphere in model space, as centre and radius.
   pub sphere: Vec4,
-  /// Its box's least and greatest corners in its own space, as the visual declares it.
+  /// Smallest and largest corner of the declared bounding box, in model space.
   pub bounds: [Vec3; 2],
-  /// How its vertices hang from its bones, for a visual still carrying its skin; `None` for one posed or rigid.
+  /// Bone links of the vertices for a visual that is still skinned, or `None` for a posed or rigid one.
   pub skin: Option<StaticModelSkin>,
 }
 
 impl StaticModel {
-  /// A visual packed with each submesh at `detail` down its collapse chain, zero its finest level and one its coarsest,
-  /// dressed by its descriptor; `color_id` picks the flat colour drawn without textures. A submesh that did not pack is
-  /// left out; one still carrying its skin keeps it, and is cut into clusters its whole model's sphere culls. Only the
-  /// level drawn is cut into clusters: a progressive mesh holds hundreds that no part draws.
+  /// Packs a visual at `detail`, from 0 for its finest level to 1 for its coarsest.
+  ///
+  /// `descriptors` gives the surface of each submesh, and `color_id` the flat colour drawn without textures. A submesh
+  /// that did not pack is left out. Only the chosen level is cut into clusters, as a progressive mesh holds hundreds of
+  /// levels.
   pub fn pack_at(package: &VisualPackage, descriptors: &[XraySurfaceDescriptor], color_id: u16, detail: f32) -> Self {
     let declared_box = &package.description.declared_bounds.bounding_box;
     let sphere = &package.description.declared_bounds.bounding_sphere;
@@ -67,7 +70,7 @@ impl StaticModel {
         .map(|index| u32::from(*index))
         .collect();
 
-      // A part whose indices fall short of its count or past its vertices is left out: drawn, it would read another's.
+      // Drawn, an index past the part's vertices would read another part's.
       if drawn.len() != level.count as usize || drawn.iter().any(|it| *it as usize >= vertices) {
         log::warn!("Part {index} of a spawned model indexes past its vertices and is left out");
 
@@ -110,7 +113,7 @@ impl StaticModel {
     }
   }
 
-  /// The level `detail` picks down a geometry's collapse chain, as the viewers pick it: rounded to the nearest.
+  /// Returns the detail level nearest to `detail`, as the viewers choose it.
   fn pick_level(geometry: &VisualGeometry, detail: f32) -> VisualDrawRange {
     let coarsest: usize = geometry.detail_levels.len().saturating_sub(1);
     let chosen: usize = (detail.clamp(0.0, 1.0) * coarsest as f32).round() as usize;
@@ -122,8 +125,9 @@ impl StaticModel {
       .unwrap_or_else(|| geometry.get_default_level())
   }
 
-  /// Each vertex's links as two words: its four bones' indices as bytes, then their weights as bytes. A geometry
-  /// without a skin hangs from nothing, which its vertices' zero weights say.
+  /// Packs each vertex's links as two words: its four bone indices as bytes, then their weights as bytes.
+  ///
+  /// A geometry without a skin gets zero weights.
   fn pack_links(geometry: &VisualGeometry, buffer: &[u8], vertices: usize) -> Vec<u32> {
     let Some(skin) = &geometry.skin else {
       return vec![0; vertices * 2];
@@ -153,8 +157,8 @@ impl StaticModel {
       .collect()
   }
 
-  /// The clusters the indices drawn of a geometry drawn as stored are cut into, each culled by its own sphere; `base`
-  /// is where those indices start in the model's.
+  /// Cuts a rigid geometry's drawn indices into clusters, each with its own sphere; `base` is their start in the
+  /// model's indices.
   fn cut_clusters(drawn: &[u32], positions: &[[f32; 3]], base: u32) -> Vec<StaticMeshCluster> {
     let mut table: VisualClusterTable = VisualClusterTable::default();
 
@@ -172,8 +176,7 @@ impl StaticModel {
       .collect()
   }
 
-  /// A level's indices cut into clusters in order, each culled by the model's whole sphere widened: what a geometry
-  /// that moves is drawn by.
+  /// Cuts a skinned geometry's indices into clusters in order, each culled by the widened sphere of the whole model.
   fn list_reaching_clusters(count: u32, base: u32, sphere: Vec4) -> Vec<StaticMeshCluster> {
     let reach: Vec4 = sphere.truncate().extend(sphere.w * SKINNED_REACH);
     let triangles: u32 = count / 3;

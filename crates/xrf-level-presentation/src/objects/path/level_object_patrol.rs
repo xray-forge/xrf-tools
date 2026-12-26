@@ -11,7 +11,7 @@ use crate::objects::{LevelObject, LevelPatrolLink};
 pub struct LevelObjectPatrol {
   /// Point positions in renderer space, by index along the path.
   pub points: Vec<Vector3d>,
-  /// Links between points, excluding those reaching past the points.
+  /// Links between points, without those to points the path lacks.
   pub links: Vec<LevelPatrolLink>,
 }
 

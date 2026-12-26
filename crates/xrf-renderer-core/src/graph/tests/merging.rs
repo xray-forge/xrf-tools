@@ -105,8 +105,7 @@ fn opens_a_new_render_pass_across_a_compute_pass_or_a_group() {
   );
 }
 
-// A draw writing a storage buffer and a later draw reading it race inside one render pass, which has no barrier
-// between them; two draws only reading it may share one.
+// A render pass has no barrier inside, so a draw reading a buffer an earlier one wrote needs a new render pass.
 #[test]
 fn opens_a_new_render_pass_where_a_pass_reads_what_one_before_it_in_the_run_wrote() {
   let mut graph: FrameGraph<'_> = FrameGraph::new();

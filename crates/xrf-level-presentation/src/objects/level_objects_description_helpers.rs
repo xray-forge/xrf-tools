@@ -4,7 +4,7 @@ use xrf_renderer_contract::{RenderHelperObject, RenderHelperShape, RenderLevelHe
 use crate::helpers::HelperLinkLines;
 use crate::objects::{LevelObject, LevelObjectId, LevelObjectKindEntry, LevelObjectShape, LevelObjectsDescription};
 
-/// Helper look of each level object.
+/// Helper shape selection for level objects.
 struct HelperLook;
 
 impl HelperLook {
@@ -34,7 +34,7 @@ impl HelperLook {
       return vec![RenderHelperShape::Segments { ends }];
     }
 
-    // What stands at a point with no shape of its own draws its kind's icon there.
+    // An object without a shape of its own draws its kind's icon.
     object.kind.get_entry().icon.map_or_else(Vec::new, |icon| {
       vec![RenderHelperShape::Icon { center: [0.0; 3], icon }]
     })
@@ -42,8 +42,7 @@ impl HelperLook {
 }
 
 impl From<&LevelObjectsDescription> for RenderLevelHelpers {
-  /// Builds the helpers for the listed objects, switched by kind and drawn in the kind colour: models, volume shapes,
-  /// path links or kind icons.
+  /// Builds the helpers of the listed objects in their kind colours: models, volume shapes, path links or kind icons.
   fn from(description: &LevelObjectsDescription) -> Self {
     Self {
       objects: description

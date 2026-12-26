@@ -6,13 +6,12 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::decode::sound_decoder::SoundDecoder;
 
-/// A sound's waveform: the loudest sample of each equal stretch of its frames, over every channel, and how long it
-/// plays.
+/// Waveform of a sound: the loudest sample over every channel in each equal stretch of its frames, with its duration.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SoundPeaks {
-  /// Each stretch's largest absolute sample, from 0 to 1.
+  /// Largest absolute sample of each stretch, from 0 to 1.
   pub peaks: Vec<f32>,
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
@@ -20,17 +19,17 @@ pub struct SoundPeaks {
 }
 
 impl SoundPeaks {
-  /// The most stretches a waveform is read in: far past any drawn width, and small enough that a count asked for
-  /// against a sound claiming any length sizes nothing the memory cannot hold.
+  /// Most stretches of a waveform. It is far past any drawn width, and keeps a large `count` with a false header length
+  /// from forcing a huge allocation.
   pub const MAX_COUNT: usize = 1 << 16;
 
-  /// Peaks of `count` stretches of the sound in `bytes`, decoded as it streams so a long sound is never held whole.
-  /// A sound shorter than `count` frames gives one peak a frame.
+  /// Reads the peaks of `count` stretches of the sound in `bytes`, streaming it rather than holding it whole. A sound
+  /// shorter than `count` frames gives one peak per frame.
   ///
   /// # Errors
   ///
-  /// Returns an error when `count` is past [`Self::MAX_COUNT`], or the bytes are not a sound [`SoundDecoder`] opens
-  /// or its audio fails to decode.
+  /// Returns an error when `count` exceeds [`Self::MAX_COUNT`], the bytes are not a sound [`SoundDecoder`] opens, or
+  /// its audio fails to decode.
   pub fn read(bytes: Arc<[u8]>, count: usize) -> XrfResult<Self> {
     if count > Self::MAX_COUNT {
       return Err(XrfError::invalid(format!(

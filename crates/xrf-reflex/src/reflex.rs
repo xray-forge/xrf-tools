@@ -23,8 +23,10 @@ use crate::reflex_latency_report::ReflexLatencyReport;
 use crate::reflex_marker::ReflexMarker;
 use crate::reflex_sleep_mode::ReflexSleepMode;
 
-/// NVIDIA Reflex on one D3D12 device through the driver's NVAPI: its sleep mode, the sleep at each frame's start, the
-/// frame's markers and the driver's latency report. Every call is the render thread's.
+/// NVIDIA Reflex on one D3D12 device through the driver's NVAPI: sleep mode, per-frame sleep, markers and latency
+/// report.
+///
+/// Make every call on the render thread.
 pub struct Reflex {
   #[cfg(windows)]
   library: NvapiLibrary,
@@ -33,7 +35,12 @@ pub struct Reflex {
 }
 
 impl Reflex {
-  /// Starts Reflex on `device`, or says why it cannot: not D3D12, no NVIDIA driver, or one without Reflex's functions.
+  /// Starts Reflex on `device`.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason when the platform is not Windows, the device is not D3D12, there is no NVIDIA driver, or it
+  /// lacks Reflex's functions.
   pub fn start(device: &wgpu::Device) -> Result<Self, String> {
     #[cfg(windows)]
     {
@@ -57,8 +64,9 @@ impl Reflex {
     }
   }
 
-  /// Sets how the driver paces the device's frames from the next on; NVIDIA asks it be called on a change, not each
-  /// frame.
+  /// Sets the driver's frame pacing for the device, from the next frame on.
+  ///
+  /// NVIDIA asks to call it only when the mode changes, not every frame.
   pub fn set_sleep_mode(&self, mode: ReflexSleepMode) -> Result<(), String> {
     #[cfg(windows)]
     {
@@ -66,7 +74,7 @@ impl Reflex {
         version: NvSetSleepModeParams::VERSION,
         low_latency_mode: u8::from(mode.is_low_latency),
         low_latency_boost: u8::from(mode.is_boost),
-        // The driver's frame rate limit stays off: the application keeps its limit itself (`ReflexSleepMode`).
+        // The driver's frame rate limit stays off, because the application limits frames itself.
         minimum_interval_us: 0,
         use_markers_to_optimize: 0,
         use_min_queue_time: 0,
@@ -87,7 +95,7 @@ impl Reflex {
     }
   }
 
-  /// Sleeps where the driver times the frame to start, once at each frame's very start, before its input is read.
+  /// Blocks until the driver wants the frame to start; call it once at the start of each frame, before reading input.
   pub fn sleep(&self) -> Result<(), String> {
     #[cfg(windows)]
     {
@@ -99,7 +107,7 @@ impl Reflex {
     Ok(())
   }
 
-  /// Tells the driver frame `frame` reached `marker`; frames are numbered strictly increasing.
+  /// Reports to the driver that frame `frame` reached `marker`; frame numbers must strictly increase.
   pub fn set_marker(&self, frame: u64, marker: ReflexMarker) -> Result<(), String> {
     #[cfg(windows)]
     {
@@ -125,7 +133,7 @@ impl Reflex {
     }
   }
 
-  /// The driver's latency report of the recent frames, none before it has whole ones or where it gives none.
+  /// Returns the driver's latency report of recent frames, or `None` when it has no complete frame or gives no report.
   pub fn get_latency(&self) -> Option<ReflexLatencyReport> {
     #[cfg(windows)]
     {
@@ -147,13 +155,13 @@ impl Reflex {
     None
   }
 
-  /// The device as the `IUnknown` NVAPI's D3D functions take.
+  /// Returns the device as the `IUnknown` pointer NVAPI's D3D functions take.
   #[cfg(windows)]
   fn get_device(&self) -> *mut c_void {
     self.device.as_raw()
   }
 
-  /// Turns NVAPI's `status` of the call `name` into a result.
+  /// Converts NVAPI's `status` for the call `name` into a result.
   #[cfg(windows)]
   fn check(name: &str, status: i32) -> Result<(), String> {
     if status == NvapiLibrary::OK {

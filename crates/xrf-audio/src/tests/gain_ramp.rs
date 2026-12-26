@@ -3,7 +3,6 @@ use xrf_math::simd::{Level, dispatch};
 
 use crate::mixer::gain_ramp::GainRamp;
 
-/// The gains of the next `runs` times eight frames, worked out eight at once.
 #[inline(always)]
 fn next_runs<S: Simd>(simd: S, ramp: &mut GainRamp, runs: usize) -> Vec<f32> {
   (0..runs)

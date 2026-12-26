@@ -1,31 +1,30 @@
 # xrf-audio-scene
 
-The messages a host sends to describe a scene's sound, with no audio device, decoder or acoustics attached.
+Messages that describe a scene's sound to the audio runtime. The crate has no audio device, decoder or acoustics, so a
+crate that only schedules sound or stores volumes can depend on it alone.
 
-[xrf-world](../xrf-world/README.md) fills them as it schedules a level's sound; [xrf-audio](../xrf-audio/README.md)
-plays them and re-exports these types. A crate that only schedules sound depends on this one and stays free of the
-device and decoders, as does one that only keeps the volumes a host persists: `AudioVolumes`, each bus's from 0 to 1,
-and the `AudioGains` the mixer takes from them.
+[xrf-world](../xrf-world/README.md) fills the messages as it schedules a level's sound, and
+[xrf-audio](../xrf-audio/README.md) plays them and re-exports these types. `AudioVolumes` holds the volumes of
+the master and each bus, from 0 to 1, for a host to store; the mixer takes `AudioGains` made from them.
 
-## What a frame holds
+## Contents of a frame
 
 An `AudioSceneFrame` describes one moment on the scene's clock:
 
-| Field           | Holds                                                                      |
-| --------------- | -------------------------------------------------------------------------- |
-| `scene`, `time` | The host's id for the scene and the scene's clock                          |
-| `profile`       | `AudioEngineProfile`: vanilla (32 voices at once) or extended (1024)          |
-| `is_audible`    | Whether the scene is heard; one that is not fades out and plays on, silent |
-| `is_room_heard` | Whether the mixer's one reverb follows its room; at most one scene at once |
-| `listener`      | `AudioListener`: where the scene is heard from                             |
-| `heard`         | Which buses are heard, indexed by `AudioBus::get_index`                    |
-| `emitters`      | One `AudioSceneEmitter` per sound playing                                  |
+| Field           | Content                                                                         |
+| --------------- | ------------------------------------------------------------------------------- |
+| `scene`, `time` | The host's id for the scene and the scene's clock                               |
+| `profile`       | `AudioEngineProfile`: vanilla (32 voices at once) or extended (1024)            |
+| `is_audible`    | Whether the scene is audible; an inaudible one fades out and plays on, silent   |
+| `is_room_heard` | Whether the mixer's one reverb follows this scene's room; at most one at a time |
+| `listener`      | `AudioListener`: the position, orientation and velocity of the listener         |
+| `heard`         | Audible buses, indexed by `AudioBus::get_index`                                 |
+| `emitters`      | One `AudioSceneEmitter` per playing sound                                       |
 
 ## Send frames
 
 The host builds frames on its own thread and sends them through an `AudioSceneProducer`. The audio control thread takes
-them from the other end, the `AudioSceneConsumer`, and gives each back to be filled again, so a running scene allocates
-nothing.
+them from the `AudioSceneConsumer` and gives each back to be filled again, so a running scene allocates nothing.
 
 ```rust
 use xrf_audio_scene::{AudioSceneFrame, AudioSceneProducer};
@@ -40,7 +39,7 @@ consumer.give_back(frame);
 assert!(producer.take_spent().is_some());
 ```
 
-- `send` never waits: with four frames still untaken it hands the frame back, to fill again next time.
+- `send` never waits: when four frames are still untaken, it returns the frame to be filled again.
 - Dropping the producer closes the scene and fades its voices out.
 
 ## Checks

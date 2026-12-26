@@ -15,7 +15,7 @@ const KEPT: WorldSoundInfo = WorldSoundInfo {
   base_volume: 1.0,
 };
 
-// No step holds the file, so a read of it finds nothing: a sound with info came from the kept entry.
+// No root holds the file, so a sound with info came from the kept entry.
 fn read_with_kept(answer: Option<XrayInputAnswer>) -> WorldSound {
   let search: XraySearch = XraySearch::new(Arc::new(XrayVfs::new()));
   let known: Mutex<HashMap<String, LevelSoundFileEntry>> = Mutex::new(HashMap::from([(
@@ -37,7 +37,7 @@ fn takes_what_was_kept_of_a_file_its_snapshot_answers_alike() {
   assert_eq!(read_with_kept(answer).info, Some(KEPT));
 }
 
-// The map is carried into later snapshots, so a reader of an older one can file what it read there late.
+// Later snapshots share the map, so a reader of an older one can insert its result late.
 #[test]
 fn reads_again_a_file_kept_from_a_snapshot_answering_it_otherwise() {
   let search: XraySearch = XraySearch::new(Arc::new(XrayVfs::new()));

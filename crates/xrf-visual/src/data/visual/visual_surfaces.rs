@@ -2,12 +2,11 @@ use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver};
 
 use crate::data::visual::visual_description::VisualDescription;
 
-/// How the renderer dresses each submesh of a packed model, a compiled editable object's or a game visual's alike.
+/// Surfaces of a packed model's submeshes, for a game visual or a compiled editable object.
 pub struct VisualSurfaces;
 
 impl VisualSurfaces {
-  /// How each submesh `description` declares is drawn, as `resolver` answers its shader and texture, indexed by
-  /// submesh.
+  /// Resolves the surface of each submesh from its shader and texture, indexed by submesh.
   pub fn describe(resolver: &XraySurfaceResolver, description: &VisualDescription) -> Vec<XraySurfaceDescriptor> {
     description
       .submeshes

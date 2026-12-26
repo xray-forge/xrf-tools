@@ -4,59 +4,50 @@ use xrf_setting_schema::SettingSchema;
 use crate::feature::effects::render_rain_drops_mode::RenderRainDropsMode;
 use crate::feature::effects::render_rain_mode::RenderRainMode;
 
-/// How rain falls and wets the frame's surfaces: the engine's streaks or refracting drops, the engine's own wetting,
-/// and whether puddles gather over it, with their strengths.
+/// Settings of falling rain, wet surfaces and puddles.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderRainSettings {
-  // The renderer's own bounds: puddles from none to nearly every site at two, a puddle's reflection at most a
-  // mirror's, the rain's ripples up to twice their designed strength, and puddles drawn out to the widest grass's
-  // radius, which the level surface they are placed on reaches past; the refracting drops' rings out to where a ring
-  // is a pixel or two, up to three times their designed strength, the drops over a square from five metres to 150,
-  // thinning out past 15, and from half their designed size, where their waves still span a few of the rings' texels,
-  // to twice it; the level wetting and its puddles filling from the game's own pace to a hundred times it, where a
-  // moderate rain fills them in seconds.
+  // Limits: a ring is a pixel or two wide at the farthest `ring_distance`, and at half size its waves still span a few
+  // texels. `distance` stops at the widest grass radius. At the highest `pace` a moderate rain fills puddles in
+  // seconds.
   pub mode: RenderRainMode,
-  /// How the rain falls, apart from how it wets.
+  /// Rendering method of falling rain, independent of `mode`.
   pub drops: RenderRainDropsMode,
-  /// Metres across the square about the camera the refracting drops fall over, thinning out past 15 metres.
+  /// Side of the square around the camera in which refractive drops fall, in metres; they thin out past 15 metres.
   #[setting(min = 5, max = 150)]
   pub drop_square: f32,
-  /// Metres across the ground out to which the refracting drops' rings ripple water and puddles, fading over the
-  /// last fifth.
+  /// Distance to which rings of refractive drops ripple water and puddles, in metres, fading over the last fifth.
   #[setting(min = 0, max = 300)]
   pub ring_distance: f32,
-  /// How strongly the refracting drops' rings ripple water and puddles, of their designed strength.
+  /// Strength of the rings of refractive drops; 1 is the designed strength.
   #[setting(min = 0, max = 3)]
   pub ring_strength: f32,
-  /// How wide the refracting drops' rings spread and how long their waves are, of their designed size.
+  /// Width of the rings of refractive drops and the length of their waves; 1 is the designed size.
   #[setting(min = 0.5, max = 2)]
   pub ring_size: f32,
-  /// How many puddles the level's sites hold: none at nought, about seven in ten at one, nearly all at two.
+  /// Share of puddle sites that hold a puddle: 0 for none, 1 for about 7 in 10, 2 for nearly all.
   #[setting(min = 0, max = 2)]
   pub puddles: f32,
-  /// How much of a reflection a puddle takes at most.
+  /// Largest share of a reflection a puddle shows.
   #[setting(min = 0, max = 1)]
   pub reflectivity: f32,
-  /// How strongly rain ripples wet surfaces and puddles.
+  /// Strength of rain ripples on wet surfaces and puddles; 1 is the designed strength.
   #[setting(min = 0, max = 2)]
   pub ripples: f32,
-  /// How many times the game's own pace the level wets, dries and fills and drains its puddles at: one as the game
-  /// does, more to see a rain's course in moments.
+  /// Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the game's.
   #[setting(min = 1, max = 100, integer)]
   pub pace: f32,
-  /// Metres out to which puddles are drawn, fading over the last sixth.
+  /// Distance to which puddles are drawn, in metres, fading over the last sixth.
   #[setting(min = 30, max = 450, integer)]
   pub distance: f32,
-  /// Whether the puddles fill the relief where the parallax occlusion marches the ground: water in its hollows first,
-  /// and the puddles' shores along them.
+  /// Whether puddles fill the relief of parallax-occluded ground from its hollows up, with shores that follow it.
   pub is_relief_flooded: bool,
 }
 
 impl Default for RenderRainSettings {
-  /// The engine's streaks and own wetting; with puddles, half the puddle sites filled to 300 m, each taking up to 40%
-  /// reflection; the refracting drops over 30 m about the camera, their rings out to 75 m.
+  /// Returns the engine's streaks and wetting, without puddles or refractive drops.
   fn default() -> Self {
     Self {
       mode: RenderRainMode::WetSurfaces,

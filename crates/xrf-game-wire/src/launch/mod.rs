@@ -1,4 +1,4 @@
-//! How a driver starts the game: the options `game_start` takes and the command line they make, which the game judges.
+//! Start options of `game_start` and the command line made from them, which the game checks.
 
 pub(crate) mod game_launch;
 pub(crate) mod game_launch_mode;

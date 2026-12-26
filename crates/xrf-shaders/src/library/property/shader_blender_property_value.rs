@@ -1,16 +1,16 @@
 use crate::library::{ShaderBlenderPropertyKind, ShaderBlenderToken};
 
-/// The payload of one property, by the type that wrote it.
+/// Value of a property, by its type.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ShaderBlenderPropertyValue {
-  /// A heading in the editor's property grid, carrying nothing.
+  /// Heading of a group in the editor's property grid, without a value.
   Marker,
   Matrix(String),
   Constant(String),
   Texture(String),
   Object(String),
   Text(String),
-  /// An authored value and the range the editor clamps it to, `xrP_Integer` (`xrEngine/Properties.h`).
+  /// Value and the range the editor clamps it to, `xrP_Integer` (`xrEngine/Properties.h`).
   Integer {
     value: i32,
     minimum: i32,
@@ -21,7 +21,7 @@ pub enum ShaderBlenderPropertyValue {
     minimum: f32,
     maximum: f32,
   },
-  /// `xrP_BOOL`, stored as a four byte `BOOL`, so anything non-zero is true.
+  /// `xrP_BOOL`, stored as a four-byte `BOOL`; any non-zero value is true.
   Bool(bool),
   Token {
     selected: u32,
@@ -34,7 +34,7 @@ pub enum ShaderBlenderPropertyValue {
 }
 
 impl ShaderBlenderPropertyValue {
-  /// The type that wrote this payload, which is what a writer puts back in front of it.
+  /// Returns the property type written before this value.
   pub const fn kind(&self) -> ShaderBlenderPropertyKind {
     match self {
       Self::Marker => ShaderBlenderPropertyKind::Marker,

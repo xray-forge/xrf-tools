@@ -3,7 +3,7 @@ use xrf_error::XrfResult;
 
 use crate::library::{ShaderBlenderPropertyKind, ShaderBlenderPropertyValue, ShaderBlenderToken, ShaderFixedString};
 
-/// One property of a blender: what it is called, and what the author left in it.
+/// One named setting of a blender, with the value its author chose.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShaderBlenderProperty {
   pub name: String,
@@ -11,10 +11,10 @@ pub struct ShaderBlenderProperty {
 }
 
 impl ShaderBlenderProperty {
-  /// The smallest a property can be: its type, an empty name, and no payload.
+  /// Minimum size of a property in bytes: its type and an empty name.
   pub const MIN_SERIALIZED_SIZE: u64 = size_of::<u32>() as u64 + 1;
 
-  /// The value of an integer property, for a caller reading one knob out of a blender.
+  /// Returns the value of an integer property, or `None` for another type.
   pub fn integer(&self) -> Option<i32> {
     match self.value {
       ShaderBlenderPropertyValue::Integer { value, .. } => Some(value),
@@ -22,7 +22,7 @@ impl ShaderBlenderProperty {
     }
   }
 
-  /// The value of a boolean property; see [`Self::integer`].
+  /// Returns the value of a boolean property, or `None` for another type.
   pub fn boolean(&self) -> Option<bool> {
     match self.value {
       ShaderBlenderPropertyValue::Bool(value) => Some(value),
@@ -30,7 +30,7 @@ impl ShaderBlenderProperty {
     }
   }
 
-  /// The item a token property selects, when it is one.
+  /// Returns the selected item of a token property, or `None` for another type.
   pub fn token(&self) -> Option<u32> {
     match self.value {
       ShaderBlenderPropertyValue::Token { selected, .. } => Some(selected),
@@ -38,7 +38,7 @@ impl ShaderBlenderProperty {
     }
   }
 
-  /// The texture a texture property names; see [`Self::integer`].
+  /// Returns the name of a texture property, or `None` for another type.
   pub fn texture(&self) -> Option<&str> {
     match &self.value {
       ShaderBlenderPropertyValue::Texture(value) => Some(value.as_str()),
@@ -46,12 +46,12 @@ impl ShaderBlenderProperty {
     }
   }
 
-  /// Whether this property is a heading rather than a value, which is what separates one group from the next.
+  /// Returns whether the property is a marker, which starts a group and has no value.
   pub const fn is_marker(&self) -> bool {
     matches!(self.value, ShaderBlenderPropertyValue::Marker)
   }
 
-  /// Reads the payload of one type, which is the only part of a property whose width the type does not fix outright.
+  /// Reads the value of a property of one type.
   fn read_value<D: ChunkDataSource>(
     reader: &mut ChunkReader<D>,
     kind: ShaderBlenderPropertyKind,
@@ -99,10 +99,10 @@ impl ShaderBlenderProperty {
     Ok(ShaderBlenderPropertyValue::Token { selected, items })
   }
 
-  /// Reads a class list, whose count is the second half of the `xrP_CLSID` payload the selected class occupies the
-  /// first of (`xrEngine/Properties.h`).
+  /// Reads a class list: the selected class and the entry count, the two halves of `xrP_CLSID`
+  /// (`xrEngine/Properties.h`), then the entries.
   ///
-  /// No blender of the corpus carries one, so this layout follows the engine's struct rather than a witness.
+  /// No known library contains one, so this layout follows the engine's struct alone.
   fn read_class_id<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<ShaderBlenderPropertyValue> {
     let selected: u64 = reader.read_u64()?;
     let count: u32 = reader.read_u32()?;

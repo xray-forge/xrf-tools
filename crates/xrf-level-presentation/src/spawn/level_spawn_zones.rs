@@ -5,12 +5,12 @@ use xrf_spawn::{AlifeObject, AlifeObjectCustomZone, AlifeObjectMotion, Shape};
 use xrf_visual::VisualTransform;
 use xrf_world::WorldZone;
 
-/// The zones of a level's spawn as the world slows them.
+/// Selection of the zones that slow while the camera is far.
 pub(crate) struct LevelSpawnZones;
 
 impl LevelSpawnZones {
-  /// Returns the kept zones of `spawn` that slow while the camera stands far, in spawn order
-  /// (`CCustomZone::net_Spawn`): every anomalous, visual and torrid zone but one its custom data keeps always fast.
+  /// Returns the kept anomalous, visual and torrid zones of `spawn` in spawn order (`CCustomZone::net_Spawn`), without
+  /// those whose custom data keeps them always fast.
   pub(crate) fn list(spawn: &LevelSpawn) -> Vec<WorldZone> {
     spawn.list_kept().filter_map(Self::find_zone).collect()
   }
@@ -22,7 +22,7 @@ impl LevelSpawnZones {
       return None;
     }
 
-    // The sphere of the zone's shapes, `CCF_Shape::ComputeBounds`; an empty form's is its point.
+    // Bounding sphere of the zone's shapes (`CCF_Shape::ComputeBounds`); a point at the origin without shapes.
     let Sphere { center, radius } = Shape::get_bounding_sphere(&zone.base.shape).unwrap_or(Sphere {
       center: Vector3d::ZERO,
       radius: 0.0,

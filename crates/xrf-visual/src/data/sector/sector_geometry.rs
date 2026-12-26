@@ -1,33 +1,35 @@
 use crate::data::visual::geometry::visual_clusters::VisualClusters;
 use crate::data::visual::geometry::visual_section::VisualSection;
 
-/// Where one packed mesh's attributes sit inside a sector's buffer, and what to draw from them: positions as floats
-/// in renderer space, and the rest in the 32-byte vertex xrLC wrote, byte for byte but for a direction's z.
+/// Buffer sections of one packed sector mesh.
+///
+/// Positions are floats in renderer space. The other attributes keep the bytes of xrLC's 32-byte vertex, except the z
+/// of each direction, which is negated.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SectorGeometry {
   pub vertex_count: u32,
   pub index_count: u32,
-  /// Three floats a vertex, in renderer space.
+  /// Three floats per vertex, in renderer space.
   pub positions: VisualSection,
-  /// Four bytes a vertex: the normal's z, y and x as `D3DCOLOR` stores them, z negated into renderer space, then the
-  /// hemisphere term.
+  /// Four bytes per vertex: the normal's z, y and x in `D3DCOLOR` order, z negated, then the hemisphere term.
   pub normals: Option<VisualSection>,
-  /// Four bytes a vertex the same way: the authored tangent, then the low byte of the base `u`.
+  /// Four bytes per vertex: the authored tangent in the same order, then the low byte of the base `u`.
   pub tangents: Option<VisualSection>,
-  /// Four bytes a vertex the same way: the authored binormal, then the low byte of the base `v`.
+  /// Four bytes per vertex: the authored binormal in the same order, then the low byte of the base `v`.
   pub binormals: Option<VisualSection>,
-  /// The base coordinate as xrLC quantised it, as many shorts a vertex as its components say.
+  /// Base coordinate as xrLC quantised it, [`Self::uv_components`] shorts per vertex.
   pub uvs: Option<VisualSection>,
-  /// Shorts a base coordinate takes a vertex: two (`SHORT2`, over 1024 with its low bytes), or four for a tree
-  /// (`SHORT4`, over 2048, then its wind terms). Zero where there are no base coordinates.
+  /// Shorts per base coordinate: two (`SHORT2`, over 1024, extended by the low bytes), four for a tree (`SHORT4`, over
+  /// 2048, then its wind terms), or zero without base coordinates.
   pub uv_components: u32,
-  /// The lightmap coordinate: two shorts a vertex, over 32768.
+  /// Lightmap coordinate: two shorts per vertex, over 32768.
   pub lightmap_uvs: Option<VisualSection>,
-  /// Four bytes a vertex, the `D3DCOLOR` as stored: its baked light blue, green, red, then its sun occlusion. A vertex
-  /// of a declaration carrying none takes no baked light and the whole sun.
+  /// Four bytes per vertex, the stored `D3DCOLOR`: baked light in blue, green, red order, then sun occlusion.
+  ///
+  /// A vertex whose declaration has no colour takes no baked light and full sun.
   pub colors: Option<VisualSection>,
-  /// Every index, as 32-bit elements: a sector reaches past what sixteen bits address.
+  /// 32-bit indices, because a sector has more vertices than 16 bits address.
   pub indices: VisualSection,
-  /// The clusters of every range it draws, which each range names a run of.
+  /// Clusters of every drawn range.
   pub clusters: VisualClusters,
 }

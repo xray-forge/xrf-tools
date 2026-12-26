@@ -1,5 +1,4 @@
-//! What a shader name the blender library answers comes to, one test per state and one per class the renderer draws
-//! a mesh with.
+//! Tests of surfaces drawn by a blender, one per declaration state and per class.
 
 use xrf_shaders::ShaderBlenderClass;
 use xrf_shaders::fixtures::ShaderBlenderFixture;
@@ -38,7 +37,7 @@ fn a_library_that_does_not_parse_is_unreadable_and_named() {
 
 #[test]
 fn a_name_no_blender_defines_is_undefined_rather_than_absent() {
-  // What the engine reports as `! Shader not found in library` and then draws with the default shader.
+  // The engine logs `! Shader not found in library` and uses the default shader.
   let descriptor: XraySurfaceDescriptor = describe(
     &library("surface_undefined", &[ShaderBlenderFixture::model("models\\model")]),
     "models\\invented_by_a_mod",
@@ -51,7 +50,7 @@ fn a_name_no_blender_defines_is_undefined_rather_than_absent() {
 
 #[test]
 fn a_model_with_its_switch_off_reads_no_alpha() {
-  // `models\model` itself: what 791 of the 879 measured meshes name, and it ignores alpha entirely.
+  // `models\model`, which 791 of 879 measured meshes name.
   let descriptor: XraySurfaceDescriptor = describe(
     &library("surface_model", &[ShaderBlenderFixture::model("models\\model")]),
     "models\\model",
@@ -71,8 +70,8 @@ fn a_model_with_its_switch_off_reads_no_alpha() {
 
 #[test]
 fn a_model_cut_out_tests_against_the_shader_constant_and_not_its_authored_reference() {
-  // `models\model_aref` is authored at 128 and cuts out at 200: the authored value only decides that the deferred
-  // path is taken at all, and the `_aref` pixel shader clips against `def_aref`.
+  // `models\model_aref` is authored at 128 but cuts out at 200: the authored value only selects the deferred path, and
+  // the `_aref` pixel shader clips against `def_aref`.
   let descriptor: XraySurfaceDescriptor = describe(
     &library(
       "surface_model_aref",
@@ -97,7 +96,7 @@ fn a_model_cut_out_tests_against_the_shader_constant_and_not_its_authored_refere
 
 #[test]
 fn a_model_authored_below_the_forward_limit_is_blended_against_its_own_reference() {
-  // `models\lightplanes`: a reference of 4 keeps almost every texel, which is translucency and not a cut-out.
+  // `models\lightplanes`: a reference of 4 keeps almost every texel, so it is translucent rather than cut out.
   let descriptor: XraySurfaceDescriptor = describe(
     &library(
       "surface_model_translucent",
@@ -113,7 +112,7 @@ fn a_model_authored_below_the_forward_limit_is_blended_against_its_own_reference
 
 #[test]
 fn strict_sorting_takes_a_model_forward_whatever_its_reference() {
-  // `models\pautina`, the cobwebs: authored at 32, which would cut out, but asked to be sorted.
+  // `models\pautina`, the cobwebs: a reference of 32 would cut out, but strict sorting blends.
   let descriptor: XraySurfaceDescriptor = describe(
     &library(
       "surface_model_strict",
@@ -130,7 +129,7 @@ fn strict_sorting_takes_a_model_forward_whatever_its_reference() {
 
 #[test]
 fn an_environment_mapped_model_blends_against_nothing_or_stays_opaque() {
-  // `models\weapons` and `models\window`: the class has a switch and no reference at all.
+  // `models\weapons` and `models\window`: the class has a switch and no reference.
   let tree: FixtureTree = library(
     "surface_model_ebb",
     &[
@@ -179,7 +178,7 @@ fn an_environment_mapped_model_names_the_cube_it_binds_and_another_class_none() 
 
 #[test]
 fn a_level_aref_surface_cuts_out_until_its_switch_asks_for_blending() {
-  // The one class whose switch means the opposite of `B_MODEL`'s: off is the cut-out, on leaves the deferred path.
+  // The switch is the opposite of `B_MODEL`'s: off cuts out, on blends.
   let tree: FixtureTree = library(
     "surface_level_aref",
     &[
@@ -238,7 +237,7 @@ fn a_class_with_no_alpha_knobs_is_described_as_having_none() {
 
 #[test]
 fn a_class_whose_pass_is_not_modelled_says_so_rather_than_guessing() {
-  // A screen space class on a mesh surface: the engine compiles a pass this crate derives nothing from.
+  // A screen-space class without a rule in this crate.
   let descriptor: XraySurfaceDescriptor = describe(
     &library(
       "surface_unmodelled",
@@ -261,7 +260,7 @@ fn a_class_whose_pass_is_not_modelled_says_so_rather_than_guessing() {
 
 #[test]
 fn a_switch_its_class_writes_and_a_file_omits_reads_as_off() {
-  // A library written by something other than the SDK, missing a property the class defines.
+  // A library not written by the SDK can lack a property of the class.
   let descriptor: XraySurfaceDescriptor = describe(
     &library(
       "surface_missing_switch",
@@ -284,8 +283,7 @@ fn a_switch_its_class_writes_and_a_file_omits_reads_as_off() {
   assert_eq!(descriptor.draw, XraySurfaceDraw::Opaque);
 }
 
-// A knob a file omits keeps what the class's constructor set before `Load` ran: 32 for a model's reference, 200 for
-// the level cut-out's, and edge clamping on for the screen space and particle classes.
+// The defaults are what each class's constructor sets before `Load`.
 #[test]
 fn a_knob_a_file_omits_reads_as_the_value_its_class_starts_from() {
   let tree: FixtureTree = library(
@@ -340,7 +338,6 @@ fn the_library_is_read_once_and_answers_every_surface_of_a_model() {
 
   assert_eq!(opaque.draw, XraySurfaceDraw::Opaque);
   assert_eq!(resolver.describe("models\\model_fur", &[]).draw, CUT_OUT);
-  // Every answer names the library it came from, which is what a panel says once for the whole model.
   assert_eq!(
     opaque.library.map(|it| it.get_logical_path().to_string()),
     Some(String::from(XraySurfaceResolver::SHADER_LIBRARY_LOGICAL_PATH))
@@ -399,7 +396,7 @@ fn a_particle_blender_draws_by_its_blending_token_and_tests_against_zero() {
   assert!(!describe(&tree, "particles\\alpha_add").is_texture_clamped);
 }
 
-// `def_objects_lod`, which compiles `tree_s`: a wreck or vehicle the level stores as a tree, opaque and never swayed.
+// `def_objects_lod` compiles `tree_s`: a wreck or vehicle the level stores as a tree, which never sways.
 #[test]
 fn a_tree_blender_says_whether_it_is_an_object_stored_as_a_tree() {
   let tree: FixtureTree = library(

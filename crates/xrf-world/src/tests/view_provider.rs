@@ -48,9 +48,9 @@ fn draws_the_hosts_camera_in_the_renderers_space() {
 
   let frame = camera.get_frame();
 
-  // The engine's `z` runs the other way.
+  // The engine's `z` axis points the other way.
   assert_near(frame.position, Vec3::new(1.0, 2.0, -3.0));
-  // The view looks down its `-z` along the forward given.
+  // The view looks along its `-z`, which is the given forward.
   assert_near(frame.view.transform_vector3(Vec3::X), Vec3::NEG_Z);
   assert_near(Vec3::from(camera.get_pose().target), Vec3::new(2.0, 2.0, -3.0));
   assert_eq!(frame.field_of_view, WorldHostCamera::default().field_of_view);
@@ -74,8 +74,6 @@ fn hands_the_camera_back_when_one_is_described() {
   assert_eq!(camera.get_clock(), None);
 }
 
-/// The camera's frames count each jump its host declares, and each change of what drives it as a cut, across drivers,
-/// and tell whether the driver declares them all.
 #[test]
 fn counts_each_jump_declared_or_made_by_a_change_of_driver() {
   let provider: Arc<HeldViewProvider> = Arc::new(HeldViewProvider::default());
@@ -89,7 +87,7 @@ fn counts_each_jump_declared_or_made_by_a_change_of_driver() {
     camera.get_frame().jumps
   };
 
-  // The world's own camera declares every jump it makes; a host that declares none leaves the renderer to guess.
+  // The world's own camera declares every jump; a host that declares none leaves the renderer to guess.
   assert_eq!(
     camera.get_jumps(),
     CameraJumps {
@@ -147,12 +145,12 @@ fn counts_each_jump_declared_or_made_by_a_change_of_driver() {
 fn weather_follows_the_hosts_clock_running_on_or_seeking() {
   let mut player: WeatherPlayer = WeatherPlayer::default();
 
-  // From noon to ten in the morning is most of a day ahead: a seek.
+  // From noon to ten in the morning is most of a day forward, so it is a seek.
   player.follow_clock(Some(clock(10.0)));
   assert!((player.get_time() - 10.0 * 3600.0).abs() < 1e-2);
   assert_eq!(player.get_clock_rate(), 10.0);
 
-  // Half an hour on is run, across midnight as well.
+  // Half an hour forward is played, across midnight as well.
   player.follow_clock(Some(clock(10.5)));
   assert!((player.get_time() - 10.5 * 3600.0).abs() < 1e-2);
 
@@ -160,8 +158,7 @@ fn weather_follows_the_hosts_clock_running_on_or_seeking() {
   player.follow_clock(Some(clock(0.2)));
   assert!((player.get_time() - 0.2 * 3600.0).abs() < 1e-2);
 
-  // Run across midnight it stands at the host's very time, so the same clock read again, as while a game is paused, is
-  // no step back.
+  // After midnight the time equals the host's exactly, so reading the same clock again, as in a pause, is no step back.
   for seconds in [86_399.95, 0.1] {
     player.follow_clock(Some(WorldHostClock {
       time: seconds,
@@ -171,13 +168,12 @@ fn weather_follows_the_hosts_clock_running_on_or_seeking() {
 
   assert_eq!(player.get_time(), 0.1);
 
-  // Let go, it runs its own clock, paused by default.
+  // Without a host clock the player runs its own, paused by default.
   player.follow_clock(None);
   assert_eq!(player.get_clock_rate(), 0.0);
 }
 
-// The host's number for its latest cut rides each frame's jumps as the host last gave it, and its fade the frame; the
-// world's own cameras number none and fade none.
+// The world's own cameras have no cut number and no fade.
 #[test]
 fn carries_the_number_its_host_gave_the_latest_cut() {
   let provider: Arc<HeldViewProvider> = Arc::new(HeldViewProvider::default());

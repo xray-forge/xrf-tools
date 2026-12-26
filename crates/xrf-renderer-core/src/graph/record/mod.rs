@@ -1,4 +1,4 @@
-//! What a frame graph holds of its resources and passes as they are declared.
+//! Records of a frame graph's declared resources and passes.
 
 mod graph_buffer_record;
 mod graph_pass;

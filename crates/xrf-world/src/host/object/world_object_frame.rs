@@ -7,36 +7,37 @@ use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_pose::WorldHostPose;
 use crate::host::object::world_host_transform::WorldHostTransform;
 
-/// What a host's objects are at one scene frame, filled in one read ([`crate::WorldObjectProvider::read`]) so all of
-/// it stands at one moment of the host. Kept between frames and emptied before each read, so reads stop allocating once
-/// it has grown. Each list takes keys of objects the provider returned; an unknown key, or a bone its object lacks,
-/// plays and stands nowhere.
+/// State of a host's objects at one scene frame, filled in one read ([`crate::WorldObjectProvider::read`]) from a
+/// single moment of the host.
+///
+/// The buffer is kept between frames and emptied before each read, so reads stop allocating once it has grown. Entries
+/// name objects by the provider's keys; one with an unknown key or a missing bone is ignored.
 #[derive(Debug, Default)]
 pub struct WorldObjectFrame {
-  /// Every object present, keys ascending and unique; filled only when the read answers `Changed`.
+  /// Every current object, in ascending order of unique keys; filled only when the read returns `Changed`.
   pub objects: Vec<WorldHostObject>,
-  /// Movable objects' transforms; only those that moved are needed, in any order.
+  /// Transforms of the movable objects that moved, in any order.
   pub transforms: Vec<WorldHostTransform>,
-  /// The cycles animated objects ([`crate::WorldObjectModel::is_animated`]) play, each one's on every partition it
-  /// plays, every frame. A cycle named again while it plays only changes its rate; a new one blends in over the one
-  /// playing on its partitions.
+  /// Cycles played by animated objects ([`crate::WorldObjectModel::is_animated`]), listed every frame for every
+  /// partition.
+  ///
+  /// Repeating a playing cycle only changes its rate; a new one blends in over the cycle on its partitions.
   pub cycles: Vec<WorldHostCycle>,
-  /// The animated objects whose bones their host stands itself, each one every frame it does; the cycles it plays go on
-  /// unseen, and are drawn again from the first frame it is not named.
+  /// Bone transforms set by the host, listed every frame they apply. The object's cycles advance unseen meanwhile and
+  /// are drawn again from the first frame without an entry.
   pub poses: Vec<WorldHostPose>,
-  /// The effects started since the last read, each played once.
+  /// Effects started since the last read, each played once.
   pub effects: Vec<WorldHostEffect>,
-  /// The lights standing, each one every frame it stands, gone the first frame it is not named.
+  /// Lights that exist this frame; one that is not listed is removed.
   pub lights: Vec<WorldHostLight>,
-  /// The creatures bending the grass, each one every frame it moves through the level, gone the first frame it is not
-  /// named.
+  /// Creatures bending the grass this frame; one that is not listed stops bending it.
   pub grass_benders: Vec<WorldHostGrassBender>,
-  /// The shots fired since the last read, each pushing the grass once.
+  /// Shots fired since the last read, each pushing the grass once.
   pub grass_shots: Vec<WorldHostGrassShot>,
 }
 
 impl WorldObjectFrame {
-  /// Empties every list, keeping what each has grown to.
+  /// Empties every list and keeps the capacity.
   pub fn clear(&mut self) {
     let Self {
       objects,

@@ -1,7 +1,7 @@
-//! What reading a blender library and finding blenders in it cost, over a library made here.
+//! Costs of reading a blender library and of finding blenders in it.
 //!
-//! The library holds 800 blenders, about a modded `shaders.xr`'s (191 KB), mixing the classes the game ships: models,
-//! cut-out level geometry, trees, detailed terrain, LODs and particles.
+//! The generated library holds 800 blenders, about as many as a modded `shaders.xr` of 191 KB, across the classes the
+//! game ships: models, cut-out level geometry, trees, detailed terrain, LODs and particles.
 
 use std::hint::black_box;
 
@@ -9,10 +9,10 @@ use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_shaders::ShaderLibraryFile;
 use xrf_shaders::fixtures::{ShaderBlenderFixture, ShaderLibraryFixture};
 
-/// Blenders the library holds.
+/// Blenders in the library.
 const BLENDERS: usize = 800;
 
-/// Blender `index`, of a class picked by its index.
+/// Creates blender `index`, of a class picked by its index.
 fn blender(index: usize) -> ShaderBlenderFixture {
   let name: String = format!("bench\\blender_{index:03}");
 
@@ -39,7 +39,7 @@ fn bench_library(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("library");
 
   group.throughput(Throughput::Elements(BLENDERS as u64));
-  // The bytes are cloned outside the measurement, since the read takes them by value as a level open does.
+  // Cloned outside the measurement, since the read takes the bytes by value.
   group.bench_function("read", |bencher| {
     bencher.iter_batched(
       || bytes.clone(),

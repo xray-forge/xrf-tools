@@ -1,8 +1,8 @@
-/// Where a blend's weight is heading, `CBlend::ECurvature`.
+/// Direction in which a blend's weight moves, `CBlend::ECurvature`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum AnimationBlendState {
-  /// Rising toward full weight, and held there once reached.
+  /// Rising to full weight, then held there.
   Accrue,
-  /// Falling toward nothing, once another motion replaced it on its partition; it is dropped there.
+  /// Falling to zero after another motion replaced it on its partition, then dropped.
   Falloff,
 }

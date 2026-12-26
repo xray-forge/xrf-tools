@@ -1,4 +1,4 @@
-/// One factor of a blend equation, as a shader script spells it: `blend.srcalpha` and its kin.
+/// Blend factor as a shader script writes it, such as `blend.srcalpha`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum XrayShaderBlendFactor {
   Zero,
@@ -15,10 +15,10 @@ pub enum XrayShaderBlendFactor {
 }
 
 impl XrayShaderBlendFactor {
-  /// The prefix every factor is written behind, since the script reads them off a table called `blend`.
+  /// Prefix of every factor, which the script reads from a table called `blend`.
   const PREFIX: &'static str = "blend.";
 
-  /// The factor a script's name states, or `None` for a name this does not model.
+  /// Returns the factor of a script's name, or `None` for an unknown one.
   pub fn of(name: &str) -> Option<Self> {
     match name.trim().trim_start_matches(Self::PREFIX) {
       "zero" => Some(Self::Zero),

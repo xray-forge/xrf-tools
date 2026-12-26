@@ -1,5 +1,4 @@
-//! Holds how a mixer plays cycles on partitions: a new one blends in as the one it replaces falls off, the same one
-//! only changes its rate unless restarted, and other partitions play on.
+//! Tests of blending cycles on partitions.
 
 use crate::animation::animation_blend::AnimationBlend;
 use crate::animation::animation_blend_state::AnimationBlendState;

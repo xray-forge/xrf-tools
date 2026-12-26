@@ -1,13 +1,12 @@
 use crate::host::sound::world_sound::WorldSound;
 
-/// A sound channel of an ambient, `CEnvAmbient::SSndChannel`: its sounds, one of which plays at a time around the
-/// camera, how far away, and how long it waits.
+/// Sound channel of an ambient, `CEnvAmbient::SSndChannel`, which plays one of its sounds at a time around the camera.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct WorldSoundChannel {
   pub sounds: Vec<WorldSound>,
-  /// Metres from the camera, nearest then farthest, `m_sound_dist`.
+  /// Nearest and farthest distance from the camera in metres, `m_sound_dist`.
   pub distance: [f32; 2],
-  /// Milliseconds, `m_sound_period`: the first sound's wait between the first two, every later one's between the last
-  /// two after the sound before it ends.
+  /// Waits in milliseconds, `m_sound_period`: the first sound waits between the first two values, and each later one
+  /// between the last two, counted from the end of the sound before it.
   pub period: [u32; 4],
 }

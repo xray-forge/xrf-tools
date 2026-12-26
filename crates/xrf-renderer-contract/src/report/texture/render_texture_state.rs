@@ -1,26 +1,26 @@
 use serde::{Deserialize, Serialize};
 
-/// Where one texture a viewport's scene samples stands.
+/// Load state of a texture that a viewport's scene samples.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum RenderTextureState {
   Loading,
-  /// Held for what reads it, unread until something does: a terrain's heights while no parallax marches them.
+  /// Not read until something needs it, such as a terrain's heights while parallax is off.
   NotResident,
   #[serde(rename_all = "camelCase")]
   Loaded {
     width: u32,
     height: u32,
     levels: u32,
-    /// The file's own layout, as the textures explorer names it.
+    /// Pixel layout of the file, as the textures explorer names it.
     layout: String,
-    /// Whether it was expanded to eight bits a channel rather than uploaded as stored.
+    /// Whether it was expanded to 8 bits a channel instead of uploaded as stored.
     is_expanded: bool,
   },
-  /// Its reference resolved to no file.
+  /// The reference resolved to no file.
   Missing,
-  /// Its file could not be read or laid out, and why.
+  /// The file could not be read or uploaded.
   Failed {
     reason: String,
   },

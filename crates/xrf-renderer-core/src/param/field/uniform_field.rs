@@ -3,7 +3,7 @@ use crate::param::pass_binding::PassBinding;
 use crate::param::pass_resources::PassResources;
 use crate::shader::ShaderType;
 
-/// A field `#[uniform]` binds: a value read at a dynamic offset into a buffer.
+/// Field bound by `#[uniform]`: a value read at a dynamic offset into a buffer.
 pub trait UniformField {
   type Value: ShaderType;
 
@@ -11,7 +11,8 @@ pub trait UniformField {
 
   fn get_dynamic_offset(&self) -> u32;
 
-  /// The graph buffer the value lies in, which the pass is declared to read as a uniform; none for one in the upload
-  /// ring, which the graph does not track.
+  /// Returns the graph buffer holding the value, which the pass declares as a uniform read.
+  ///
+  /// Returns `None` for a value in the upload ring, which the graph does not track.
   fn get_graph_buffer(&self) -> Option<GraphBuffer>;
 }

@@ -1,8 +1,8 @@
 # xrf-material
 
-Answers what the X-Ray renderer builds for a surface, the way the engine would decide it.
+Resolves how the X-Ray renderer draws a surface, by the engine's own rules.
 
-A surface declares two independent things, and neither is stored in the mesh:
+Two independent sources decide it, and neither is stored in the mesh:
 
 | Source                                     | Decides                                          | Engine                                       |
 | ------------------------------------------ | ------------------------------------------------ | -------------------------------------------- |
@@ -44,25 +44,26 @@ The caller mounts the sources and decides which roots the `XraySearch` covers, i
 **Textures.** `XrayMaterialResolver`:
 
 - `describe_texture(search, scope, reference)` finds a texture's `.thm` and resolves its bump pair and detail.
-- `describe_descriptor` starts from a THM a scan already located, outside any level. It works even when no diffuse
-  texture of that name exists, which suits sweeping all THMs.
-- `describe_read_descriptor` starts from a read the caller already made; `read_descriptor` reads one through the
-  search's cache.
+- `describe_descriptor` starts from an already located THM, outside any level. The diffuse texture need not exist, so it
+  suits checking all THMs of a tree.
+- `describe_read_descriptor` starts from an already parsed THM; `read_descriptor` parses one through the search's cache.
 
 **Surfaces.** Open an `XraySurfaceResolver` once with a search and a scope, then call `describe(shader_name, textures)`
 per surface. It reads the shader library once; reuse it for every surface, and open a new one when the library changes.
 
-**Scope.** `XrayTextureScope` says where the renderer looks: `shared()` outside a level, `of_level(directory)` inside
+**Scope.** `XrayTextureScope` sets where the renderer looks: `shared()` outside a level, `of_level(directory)` inside
 one. In a level:
 
 - The level's own `.thm` is read over the shared one, as `LoadTHM("$level$")` does. It replaces the bump and the
-  material, and the detail only where it names a live one. A level THM the type gate skips changes nothing.
-- Textures and bump inputs resolve beside the level first. A `_bump` name the shared tree lacks is the engine's dummy.
-- `resolve_texture` applies that order to any other texture a level binds; `locate_texture` gives the logical path it
-  lands on. A reference the search refuses reads as absent.
+  material, and the detail only when it names one that a flag switches on. A level THM whose type `LoadTHM` skips
+  changes nothing.
+- Textures and bump inputs resolve in the level first. A `_bump` name that the shared tree lacks gets the engine's
+  dummy, even when the level has the file.
+- `resolve_texture` applies the same order to any other texture; `locate_texture` returns the logical path found, or
+  `None` for a missing texture or an invalid reference.
 
-**Reduced textures.** `XrayReducedTextures` says whether a texture loads one step coarser, from `system.ltx`'s
-`reduce_lod_texture_list`.
+**Reduced textures.** `XrayReducedTextures` tells whether a texture loads one step coarser, from
+`reduce_lod_texture_list` in `system.ltx`.
 
 ## Texture dependencies
 
@@ -102,7 +103,7 @@ name read as `_`), before the library, because the engine uses a script instead 
 **Otherwise the blender class decides**, reporting one of:
 
 - `Described`, with its alpha switch, reference and strict sorting;
-- `Undeclared`, `NoLibrary`, `Unreadable`, `Undefined` or `Unmodelled`, when nothing could be said.
+- `Undeclared`, `NoLibrary`, `Unreadable`, `Undefined` or `Unmodelled`, when the shader could not be resolved.
 
 A setting the library omits reads as its class's default: `Alpha ref` 32 (200 for the level cut-out classes), and
 `Texture clamp` on.
@@ -111,30 +112,23 @@ A setting the library omits reads as its class's default: `Alpha ref` 32 (200 fo
 `Blended`, `Added`, `Multiplied`, `Invisible` or `Water`.
 
 - A model asking for strict sorting, or for alpha below a reference of 16, blends rather than cutting out.
-- A surface nothing could be read for still draws `Opaque`, as DX11 draws an unresolved shader with `stub_default.s`.
-  A drawable fallback does not prove the authored shader was found.
+- A surface whose shader could not be resolved is `Opaque`, as DX11 draws it with `stub_default.s`. Check the
+  declaration to tell it from an opaque shader.
 - The descriptor also carries the detail texture, terrain layers, bump pair, environment cube, and the clamp,
   distortion, emission, shadow and object-LOD flags.
-- The bump pair and detail bind only on a deferred pass; a blended surface's forward pass samples its base texture
-  alone.
+- The bump pair and detail bind only in a deferred pass; the forward pass of a blended surface samples only the base.
 
 ## Limits
 
-- Missing and unreadable declarations are result values, not errors. No `Result` is returned, so inspect the values.
+- Missing and unreadable files are reported in the declaration, not as errors.
 - `find_textures_ltx` locates a possible `textures\textures.ltx` override but does not interpret it.
 - The crate does not decode pixels, compile shaders, or render.
 
 ## Features
 
-- `fixtures` exposes the `fixtures` test builders.
+- `fixtures` exposes builders of descriptors and gamedata trees for tests.
 - `typescript-bindings` derives frontend type metadata.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-material` from the repository root.
-
-The sources follow the two halves: `src/material/` reads descriptors, `src/surface/` reads shaders (each blender class's
-rules in `src/surface/rule/`), and `src/texture/` holds the scope and reduction both use. See the
-[texture resolver](src/material/xray_material_resolver.rs), the [surface resolver](src/surface/xray_surface_resolver.rs),
-the [class rules](src/surface/rule/xray_surface_rule.rs), the [texture scope](src/texture/xray_texture_scope.rs), and
-the [draw modes](src/surface/xray_surface_draw.rs).

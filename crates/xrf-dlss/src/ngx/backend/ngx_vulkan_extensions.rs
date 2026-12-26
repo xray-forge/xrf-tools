@@ -10,12 +10,13 @@ use crate::ngx::ngx_application::NgxApplication;
 use crate::ngx::ngx_result::NgxResult;
 use crate::ngx::sdk::ngx_lock::NgxLock;
 
-/// The Vulkan extensions NGX needs, added to an instance or device wgpu is creating, as named operations.
+/// Vulkan extensions NGX needs, added to an instance or device while wgpu creates it.
 pub(crate) struct NgxVulkanExtensions;
 
 impl NgxVulkanExtensions {
-  /// Adds the instance extensions super resolution needs to an instance wgpu is creating, and ray reconstruction's
-  /// where the loader has them all; whether it has super resolution's.
+  /// Adds the instance extensions super resolution needs, and ray reconstruction's when the loader has them all.
+  ///
+  /// Returns whether the loader has super resolution's; when it does not, nothing is added.
   pub(crate) fn add_to_instance(
     application: &NgxApplication,
     args: &mut CreateInstanceCallbackArgs<'_, '_, '_>,
@@ -54,8 +55,9 @@ impl NgxVulkanExtensions {
     Ok(true)
   }
 
-  /// Adds the device extensions super resolution needs to a device wgpu is opening, and ray reconstruction's where the
-  /// adapter has them all; whether it has super resolution's.
+  /// Adds the device extensions super resolution needs, and ray reconstruction's when the adapter has them all.
+  ///
+  /// Returns whether the adapter has super resolution's; when it does not, nothing is added.
   pub(crate) fn add_to_device(
     application: &NgxApplication,
     args: &mut CreateDeviceCallbackArgs<'_, '_, '_>,
@@ -94,7 +96,7 @@ impl NgxVulkanExtensions {
     Ok(true)
   }
 
-  /// The instance extensions NGX names for a feature.
+  /// Returns the instance extensions NGX needs for `feature`.
   fn list_for_instance(application: &NgxApplication, feature: NVSDK_NGX_Feature) -> XrfResult<Vec<&'static CStr>> {
     // SAFETY: NGX is asked under its lock, the feature info lives for the call, and NGX answers `count` extensions
     // it keeps for the process's life.
@@ -112,7 +114,7 @@ impl NgxVulkanExtensions {
     })
   }
 
-  /// The device extensions NGX names for a feature on the adapter.
+  /// Returns the device extensions NGX needs for `feature` on the adapter.
   fn list_for_device(
     application: &NgxApplication,
     adapter: &wgpu::hal::vulkan::Adapter,
@@ -142,7 +144,7 @@ impl NgxVulkanExtensions {
     })
   }
 
-  /// Adds the names not already in `extensions`.
+  /// Adds the names that are not already in `extensions`.
   fn add_unique(extensions: &mut Vec<&'static CStr>, names: Vec<&'static CStr>) {
     for name in names {
       if !extensions.contains(&name) {
@@ -151,7 +153,7 @@ impl NgxVulkanExtensions {
     }
   }
 
-  /// The names of the extensions NGX lists, which it keeps for the process's life.
+  /// Returns the names of the extensions NGX lists, which it keeps for the process's life.
   ///
   /// # Safety
   ///
@@ -169,7 +171,7 @@ impl NgxVulkanExtensions {
       .collect()
   }
 
-  /// The extensions of `names` that `is_there` finds missing, named and joined for a log line.
+  /// Joins the extensions of `names` that `is_there` does not find, for a log line.
   fn list_missing(names: &[&'static CStr], is_there: impl Fn(&'static CStr) -> bool) -> String {
     names
       .iter()

@@ -18,7 +18,7 @@ fn names_an_icon_by_all_it_is_drawn_from() {
   xrf_fs::create_dir_all(texture.parent().expect("a directory")).expect("the directory is made");
   xrf_fs::write(&texture, b"one picture").expect("the texture is written");
 
-  // Each opens the tree anew, as another run does.
+  // Each call opens the tree again, as another run would.
   let name = |size: f32, settings: &IconSettings, columns: u32, renderer: u8| -> [u8; 16] {
     let roots: XrayRoots = XrayRoots::from_paths([directory.clone()], XrayMountMode::ContainingInstallation);
     let files: ModelFiles = ModelFiles::open(Arc::new(XrayVfsHost::default()), roots).expect("the tree opens");

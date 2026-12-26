@@ -1,23 +1,23 @@
-/// The textures the game loads a step coarser at the same texture quality, as `system.ltx`'s
-/// `reduce_lod_texture_list` names them: a reference is reduced where it holds any part the list names, letter case
-/// aside.
+/// Textures the game loads one step coarser, from `reduce_lod_texture_list` in `system.ltx`.
+///
+/// A reference is reduced when it contains any listed part, ignoring case.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct XrayReducedTextures {
   parts: Vec<String>,
 }
 
 impl XrayReducedTextures {
-  /// The `system.ltx` section listing them, a part a key.
+  /// Section of `system.ltx` that lists them, one part per key.
   pub const SECTION: &'static str = "reduce_lod_texture_list";
 
-  /// The list of `parts`, as the section's keys name them.
+  /// Creates the list from the section's keys.
   pub fn new<T: AsRef<str>>(parts: impl IntoIterator<Item = T>) -> Self {
     Self {
       parts: parts.into_iter().map(|part| part.as_ref().to_lowercase()).collect(),
     }
   }
 
-  /// Whether a texture reference is loaded a step coarser.
+  /// Returns whether a texture is loaded one step coarser.
   pub fn is_reduced(&self, reference: &str) -> bool {
     let reference: String = reference.to_lowercase();
 

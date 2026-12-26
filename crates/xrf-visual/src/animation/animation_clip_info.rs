@@ -1,13 +1,13 @@
-/// How a motion plays and what it marks, read from its definition without decoding its keys, as gameplay times states
-/// by motions it never draws: [`crate::AnimatedSkeleton::find_clip_info`].
+/// Length, speed and marks of a motion, read from its definition by [`crate::AnimatedSkeleton::find_clip_info`] without
+/// decoding its keys.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AnimationClipInfo {
-  /// Seconds at the sample rate, `CMotion::GetLength`.
+  /// Length in seconds at the sample rate, `CMotion::GetLength`.
   pub length: f32,
-  /// The rate it plays at, `CMotionDef::Speed`.
+  /// Playback speed, `CMotionDef::Speed`, or 1 when the stored speed quantises to zero.
   pub speed: f32,
-  /// Whether it holds its last key rather than looping, `esmStopAtEnd`.
+  /// Whether the motion holds its last key rather than looping, `esmStopAtEnd`.
   pub is_stopped_at_end: bool,
-  /// Each mark's name and the spans of seconds into the motion it covers, `CMotionDef::marks`, in the definition's order.
+  /// Name of each mark and the spans it covers, in seconds, in the definition's order (`CMotionDef::marks`).
   pub marks: Vec<(String, Vec<(f32, f32)>)>,
 }

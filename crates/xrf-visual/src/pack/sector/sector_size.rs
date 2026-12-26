@@ -7,24 +7,22 @@ use xrf_level::{LevelSectorComposition, LevelVisualsChunk};
 use crate::pack::sector::gathering::sector_instance_key::SectorInstanceKey;
 use crate::pack::sector::gathering::sector_vertex_range::SectorVertexRange;
 
-/// The most geometry packing sectors yields, read from the level's visual headers alone, so a renderer can size its
-/// arenas once before the first sector arrives instead of growing them as each lands.
+/// Upper bound of the geometry that packing sectors yields, for sizing buffers before the first sector is packed.
 ///
-/// It follows the packer's rules: a sector's baked vertices once a vertex range, each instanced mesh's vertices once a
-/// sector, and every drawable's indices. A drawable that fails to read packs nothing, and a progressive mesh packs one
-/// window of its indices, so the packed sectors take this or less.
+/// It is read from the visual headers alone. The packed sectors can be smaller, because an unreadable drawable packs
+/// nothing and a baked progressive mesh packs only its finest window.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SectorSize {
-  /// Vertices of the sections baked into the sectors.
+  /// Vertices of baked geometry, each vertex range counted once per sector.
   pub baked_vertices: u64,
-  /// Vertices of the meshes the sectors place as instances, each once a sector.
+  /// Vertices of instanced meshes, each mesh counted once per sector.
   pub instance_vertices: u64,
-  /// Indices of both.
+  /// Indices of baked geometry and instanced meshes.
   pub indices: u64,
 }
 
 impl SectorSize {
-  /// What packing the sector `composition` describes yields at most.
+  /// Returns the upper bound for one sector.
   pub fn of(visuals: &LevelVisualsChunk, composition: &LevelSectorComposition) -> Self {
     let mut ranges: BTreeSet<SectorVertexRange> = BTreeSet::new();
     let mut meshes: BTreeSet<SectorInstanceKey> = BTreeSet::new();

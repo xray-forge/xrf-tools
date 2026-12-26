@@ -9,7 +9,7 @@ use xrf_vfs::XraySearch;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_AI_MAP_PART: &str = "aiMap";
 
-/// Inputs of a level's AI map, `level.ai`; the renderer holds the map.
+/// Session part recording the inputs of a level's AI map, `level.ai`; the renderer holds the map.
 pub struct LevelAiMapPart;
 
 impl SessionPart for LevelAiMapPart {

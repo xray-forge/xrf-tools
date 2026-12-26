@@ -5,14 +5,14 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::sound::SequenceSoundFrame;
 
-/// Copies sequence sound frames off the live scene, armed for one sequence at a time. Clones share it.
+/// Copies sound frames to the one armed sequence; clones share it.
 #[derive(Clone, Default)]
 pub struct SequenceSoundTee {
   armed: Arc<Mutex<Option<Sender<SequenceSoundFrame>>>>,
 }
 
 impl SequenceSoundTee {
-  /// Receives every sequence frame from now until disarmed.
+  /// Arms the tee and returns the receiver of every sequence frame until it is disarmed.
   ///
   /// # Errors
   ///
@@ -44,12 +44,12 @@ impl SequenceSoundTee {
   /// Sends `frame` to the armed sequence, if any.
   pub fn send(&self, frame: SequenceSoundFrame) {
     if let Some(sender) = self.lock().as_ref() {
-      // A dropped sequence's receiver is gone; it disarms as it goes.
+      // Sending fails only when the sequence dropped its receiver, which also disarms the tee.
       let _ = sender.send(frame);
     }
   }
 
-  // The slot is replaced whole, so a poisoned one is still valid.
+  // A poisoned lock is safe to use: the slot is replaced whole.
   fn lock(&self) -> MutexGuard<'_, Option<Sender<SequenceSoundFrame>>> {
     self.armed.lock().unwrap_or_else(PoisonError::into_inner)
   }

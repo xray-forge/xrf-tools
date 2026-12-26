@@ -1,4 +1,4 @@
-//! NGX started on a device, and the locks every call into it is made under.
+//! NGX started on a device, and the locks taken around every call into it.
 
 pub(crate) mod ngx_lock;
 pub(crate) mod ngx_sdk;

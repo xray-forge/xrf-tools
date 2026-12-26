@@ -3,8 +3,10 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::param::pass_parameters::PassParameters;
 
-/// The binding declarations of one WGSL module, gathered from the parameters of every pass whose pipelines it makes:
-/// each once, in group and binding order. Passes sharing a module may share a binding only by declaring it alike.
+/// Binding declarations of one WGSL module, gathered from the parameters of every pass that uses it.
+///
+/// Each binding is declared once, in group and binding order. Passes sharing a module either number their bindings
+/// apart or declare a shared one identically.
 #[derive(Default)]
 pub struct ShaderBindings {
   declarations: BTreeMap<(u32, u32), String>,
@@ -20,8 +22,8 @@ impl ShaderBindings {
   ///
   /// # Errors
   ///
-  /// Returns an error when `P` declares a binding that parameters added before declare otherwise, or does not declare
-  /// one line a binding; nothing of `P` is added then.
+  /// Returns an error, adding nothing, when `P` declares a binding differently from earlier parameters, or its WGSL
+  /// lines do not number one per binding.
   pub fn add<P: PassParameters>(&mut self) -> XrfResult<&mut Self> {
     let lines: Vec<String> = P::list_wgsl_bindings();
     let indices: Vec<u32> = P::list_binding_indices();
@@ -55,7 +57,7 @@ impl ShaderBindings {
     Ok(self)
   }
 
-  /// The extensions its bindings need enabled, then the bindings.
+  /// Returns the `enable` lines the bindings need, then the bindings.
   pub fn to_wgsl(&self) -> String {
     let enables = self.enables.iter().map(|name| format!("enable {name};\n"));
     let declarations = self.declarations.values().map(|line| format!("{line}\n"));

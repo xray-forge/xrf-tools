@@ -5,8 +5,8 @@ use xrf_math::glam::DVec2;
 pub struct ConvexHull2d;
 
 impl ConvexHull2d {
-  /// The hull's corners counter-clockwise from the least by x then y, no point twice and none collinear with its
-  /// neighbours. Fewer than three distinct points come back sorted, as they are.
+  /// Returns the hull's corners counter-clockwise from the lowest by x then y, without repeated or collinear points.
+  /// Fewer than three distinct points come back sorted.
   #[must_use]
   pub fn of(points: &[DVec2]) -> Vec<DVec2> {
     let mut sorted: Vec<DVec2> = points.to_vec();

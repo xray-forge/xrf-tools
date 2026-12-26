@@ -1,9 +1,9 @@
 use crate::graph::resource::GraphTextureDescriptor;
 
-/// What makes two transient textures interchangeable: everything but the label, and the usage the graph gathered. A
-/// colour texture no shader writes takes every other usage, which costs it nothing, so a pass coming or going, as a copy
-/// for an effect only some views show, leaves a texture the one it was, and one drawn into and one copied into share the
-/// pool's.
+/// Key of interchangeable transient textures: everything but the label, plus the gathered usage.
+///
+/// A colour texture no shader writes takes every other usage too, at no cost. A pass that comes or goes therefore does
+/// not change the key, and a texture drawn into and one copied into share the pool.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TransientTextureKey {
   pub size: wgpu::Extent3d,
@@ -16,14 +16,15 @@ pub struct TransientTextureKey {
 }
 
 impl TransientTextureKey {
-  /// The usages a colour texture fit to be drawn into has for nothing.
+  /// Usages that cost a colour texture nothing. They are always in its key, so a pass that starts or stops sampling it
+  /// keeps the same pooled texture.
   const FREE_USAGES: wgpu::TextureUsages = wgpu::TextureUsages::TEXTURE_BINDING
     .union(wgpu::TextureUsages::COPY_SRC)
     .union(wgpu::TextureUsages::COPY_DST);
 
   pub fn new(descriptor: &GraphTextureDescriptor, mut usage: wgpu::TextureUsages) -> Self {
-    // A depth texture none samples stays compressible, and so does a storage texture none copies into: wgpu makes it a
-    // render target too, to clear it, only until it is a copy's destination.
+    // An unsampled depth texture stays compressible, and so does a storage texture that is not a copy destination: wgpu
+    // makes such a texture a render target, to clear it, only until it is one.
     if !descriptor.format.is_depth_stencil_format() && !usage.contains(wgpu::TextureUsages::STORAGE_BINDING) {
       usage |= Self::FREE_USAGES;
 
@@ -43,7 +44,7 @@ impl TransientTextureKey {
     }
   }
 
-  /// Whether every device draws into a texture of the descriptor's kind.
+  /// Returns whether every device can draw into a texture of this descriptor.
   fn is_attachable(descriptor: &GraphTextureDescriptor) -> bool {
     descriptor.dimension == wgpu::TextureDimension::D2
       && descriptor

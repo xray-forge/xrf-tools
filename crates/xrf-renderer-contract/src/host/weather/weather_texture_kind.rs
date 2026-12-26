@@ -1,10 +1,10 @@
-/// What a weather texture is sampled as.
+/// Shape a weather texture is sampled as.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum WeatherTextureKind {
-  /// A sky or its irradiance, six faces sampled by direction.
+  /// Sky or its irradiance: six faces sampled by direction.
   Cube,
-  /// One picture: the clouds tiled over the dome, a rain streak, the flow down a wall.
+  /// Single picture, such as clouds, a rain streak or water running down a wall.
   Flat,
-  /// A volume's slices as layers, which a shader blends between: the splashes rippling on wet ground.
+  /// Slices of a volume as layers that a shader blends between, used for ripples on wet ground.
   Volume,
 }

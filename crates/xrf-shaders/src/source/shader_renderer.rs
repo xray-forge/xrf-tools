@@ -1,16 +1,16 @@
 use std::path::{Path, PathBuf};
 
-/// A renderer backend supported by the XRF engine.
+/// Engine renderer, which decides a shader's directory, include syntax and include search order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ShaderRenderer {
-  /// The DirectX 11 renderer, which loads sources from `shaders/r3`.
+  /// DirectX 11 renderer, with sources in `shaders/r3`.
   DirectX11,
-  /// The OpenGL renderer, which loads sources from `shaders/gl`.
+  /// OpenGL renderer, with sources in `shaders/gl`.
   OpenGl,
 }
 
 impl ShaderRenderer {
-  /// Directory selected by the engine under the gamedata `shaders` root.
+  /// Returns the renderer's directory under the `shaders` root.
   pub const fn directory_name(self) -> &'static str {
     match self {
       Self::DirectX11 => "r3",
@@ -18,7 +18,7 @@ impl ShaderRenderer {
     }
   }
 
-  /// Stable name used in diagnostics and user-facing summaries.
+  /// Returns the name shown to users.
   pub const fn display_name(self) -> &'static str {
     match self {
       Self::DirectX11 => "DirectX 11",
@@ -26,10 +26,9 @@ impl ShaderRenderer {
     }
   }
 
-  /// Ordered paths the engine tries for an import.
+  /// Returns the paths the engine tries for an include, in order, without checking that they exist.
   ///
-  /// This returns candidates only. The caller owns filesystem access and
-  /// decides how a missing import should be reported.
+  /// DirectX 11 tries its own directory and then the shaders root; OpenGL tries only its own.
   pub fn include_candidate_paths(self, shaders_root: &Path, import_path: &str) -> Vec<PathBuf> {
     let import_path: PathBuf = Self::path_from_xray_path(import_path);
     let mut paths: Vec<PathBuf> = vec![shaders_root.join(self.directory_name()).join(&import_path)];

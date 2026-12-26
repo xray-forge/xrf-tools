@@ -3,33 +3,34 @@ use serde::{Deserialize, Serialize};
 use crate::report::frame::render_memory_section::RenderMemorySection;
 use crate::report::frame::render_streaming_pool_report::RenderStreamingPoolReport;
 
-/// What the renderer holds on the GPU, and what the GPU's own memory holds and allows.
+/// GPU memory that the renderer holds, and the GPU's own memory.
 ///
-/// A frame report carries the totals alone; the reserve and the sections, which walk every allocation, come only in a
-/// memory report asked for with its sections.
+/// `reserved` and `sections` need a walk of every allocation, so they are filled only in a report requested with
+/// sections.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderMemoryReport {
-  /// Bytes of the GPU's own memory, of it what the system lets this process hold now, and what the process holds there,
-  /// everything counted (DLSS's and the driver's with the renderer's); none where the backend or driver says nothing.
+  /// Bytes of the GPU's own memory. `budget` is what the system lets this process hold now, and `used` what it holds,
+  /// including DLSS and the driver.
+  ///
+  /// `None` when the backend or driver does not report them.
   pub total: Option<u64>,
   pub budget: Option<u64>,
   pub used: Option<u64>,
-  /// Bytes allocated for everything the renderer made, textures, buffers and targets of every viewport; none where the
-  /// backend counts none.
+  /// Bytes allocated for the renderer's textures, buffers and targets, or `None` when the backend does not count them.
   pub allocated: Option<u64>,
-  /// Buffers and textures the renderer holds, so one a level leaves behind shows as a count that does not come back
-  /// down; none where the backend counts none.
+  /// Number of buffers and textures the renderer holds, or `None` when the backend does not count them.
+  ///
+  /// A count that stays up after a level closes shows a leak.
   pub resources: Option<u64>,
-  /// Bytes the GPU allocator reserved in its blocks; none in a frame report and where the backend reports none.
+  /// Bytes the GPU allocator reserved in its blocks; `None` in a frame report, or when the backend does not report it.
   pub reserved: Option<u64>,
-  /// The most allocated at any report or ask since the renderer started; none where the backend counts none.
+  /// Highest `allocated` seen in any report since the renderer started, or `None` when the backend does not count it.
   pub peak_allocated: Option<u64>,
-  /// What it holds allocated by the names the resources were made under, the largest first; none listed in a frame
-  /// report and where the backend reports none.
+  /// Allocated memory by resource name, largest first; empty in a frame report, or when the backend does not report it.
   pub sections: Vec<RenderMemorySection>,
-  /// What the streaming pools of the levels' textures and sectors hold; none before their first sweep.
+  /// Streaming pools of the levels' textures and sectors; `None` before they are first swept.
   pub texture_pool: Option<RenderStreamingPoolReport>,
   pub geometry_pool: Option<RenderStreamingPoolReport>,
 }

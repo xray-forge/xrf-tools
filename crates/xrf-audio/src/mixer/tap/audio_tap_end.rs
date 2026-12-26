@@ -1,9 +1,10 @@
 use std::fmt;
 
-/// Why a tap's stream ended before its reader let it go.
+/// Reason a tap's stream ended before its reader dropped it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AudioTapEnd {
-  /// The mixer went on at another rate, as a new device opened: what came before is whole, at `from` frames a second.
+  /// The mixer changed its rate because a new device opened. Everything before the end is complete, at `from` frames a
+  /// second.
   RateChanged { from: u32, to: u32 },
 }
 

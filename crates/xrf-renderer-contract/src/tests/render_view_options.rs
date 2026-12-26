@@ -21,8 +21,6 @@ fn the_gamma_color_space_is_the_default() {
   assert!(!RenderViewOptions::default().is_scene_linear());
 }
 
-// Linear lighting holds the scene as linear light whatever the tonemap asks, and neither is physical nor linear
-// unlit or in wireframe, where nothing is lit.
 #[test]
 fn physical_light_holds_a_linear_scene_while_lit_and_solid() {
   let lit: RenderViewOptions = linear();

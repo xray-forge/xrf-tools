@@ -132,7 +132,6 @@ fn only_what_is_worn_or_long_asks_for_its_model() {
   });
 }
 
-/// The shape of a model `size` large, standing on the ground.
 fn shape_of([x, y, z]: [f32; 3]) -> ModelShape {
   ModelShape::of_bounds(&Aabb {
     min: Vector3d::new(-x / 2.0, 0.0, -z / 2.0),

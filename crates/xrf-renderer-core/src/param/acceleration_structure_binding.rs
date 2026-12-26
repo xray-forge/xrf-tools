@@ -1,7 +1,9 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
-/// A top-level acceleration structure a pass's rays are traced against, and the key that names it to the bind group
-/// cache: a structure is not a resource the cache can hold, so each one made takes a key of its own.
+/// Top-level acceleration structure a pass traces rays against, with the key that identifies it in the bind group
+/// cache.
+///
+/// The cache cannot hold a structure as a resource, so each new structure takes its own key from [`Self::next_key`].
 #[derive(Clone, Copy, Debug)]
 pub struct AccelerationStructureBinding<'a> {
   pub tlas: &'a wgpu::Tlas,
@@ -13,7 +15,7 @@ impl<'a> AccelerationStructureBinding<'a> {
     Self { tlas, key }
   }
 
-  /// A key no structure made before holds, for one just made.
+  /// Returns a key no structure has used before.
   pub fn next_key() -> u64 {
     static NEXT: AtomicU64 = AtomicU64::new(1);
 

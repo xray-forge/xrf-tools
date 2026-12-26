@@ -1,17 +1,18 @@
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 
-/// Where each bone of a visual stands while the visual stands still, in model and renderer space: the pose a spawned
-/// object is placed in, its `idle` cycle's first frame where it plays one, its bind pose otherwise.
+/// Pose of a visual standing still, in model space and renderer coordinates.
+///
+/// It is the first frame of the `idle` cycle when the object plays one, and the bind pose otherwise.
 #[derive(Clone, Debug, PartialEq)]
 pub struct VisualRestPose {
-  /// Each bone's name, in the visual's bone order.
+  /// Bone names, in the visual's bone order.
   pub names: Vec<String>,
-  /// Each bone's model-space transform, in the same order.
+  /// Model-space bone transforms, in the same order.
   pub transforms: Vec<VisualTransform>,
 }
 
 impl VisualRestPose {
-  /// A pose from transforms twelve floats a bone, basis then translation, as a baked motion's frame holds them.
+  /// Creates a pose from twelve floats per bone, basis then translation, as a frame of a baked motion holds them.
   pub fn of_floats(names: Vec<String>, floats: &[f32]) -> Option<Self> {
     let transforms: Vec<VisualTransform> = floats
       .as_chunks::<{ VisualTransform::FLOATS }>()
@@ -24,25 +25,25 @@ impl VisualRestPose {
     Self::new(names, transforms)
   }
 
-  /// Its transforms as twelve floats a bone, basis then translation, the layout [`Self::of_floats`] reads.
+  /// Returns the transforms in the layout that [`Self::of_floats`] reads.
   pub fn to_floats(&self) -> Vec<f32> {
     self.transforms.iter().flat_map(VisualTransform::to_floats).collect()
   }
 
-  /// The transform of a bone by name, as the engine finds one: `LL_BoneID`, without regard to case.
+  /// Finds the transform of a bone by name, ignoring case as `LL_BoneID` does.
   pub fn find(&self, name: &str) -> Option<&VisualTransform> {
     let index: usize = self.names.iter().position(|it| it.eq_ignore_ascii_case(name))?;
 
     self.transforms.get(index)
   }
 
-  /// The root bone's transform, the first, as `LL_GetBoneRoot` takes it: where an object's own effects and light stand
-  /// where nothing names a bone for them.
+  /// Returns the transform of the first bone, the root (`LL_GetBoneRoot`), where effects and lights without a named
+  /// bone sit.
   pub fn get_root(&self) -> Option<&VisualTransform> {
     self.transforms.first()
   }
 
-  /// A pose of one transform a bone, or `None` for one naming no bone or naming them unevenly.
+  /// Creates a pose, or returns `None` when there are no bones or the counts differ.
   pub(crate) fn new(names: Vec<String>, transforms: Vec<VisualTransform>) -> Option<Self> {
     (names.len() == transforms.len() && !names.is_empty()).then_some(Self { names, transforms })
   }

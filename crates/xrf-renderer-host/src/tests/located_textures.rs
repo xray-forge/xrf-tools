@@ -5,7 +5,7 @@ use crate::texture::located_textures::LocatedTextures;
 const REFERENCE: &str = "prop\\prop_fence";
 const PATH: &str = "textures\\prop\\prop_fence.dds";
 
-/// A loader thread that looked before the file changed answers after the render thread forgot it.
+/// A loader thread may finish a lookup that it started before the render thread forgot the name.
 #[test]
 fn drops_an_answer_looked_for_before_its_name_was_forgotten() {
   let mut located: LocatedTextures = LocatedTextures::default();

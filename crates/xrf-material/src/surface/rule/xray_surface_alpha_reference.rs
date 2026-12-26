@@ -1,4 +1,4 @@
-/// The property a class reads its alpha reference from, and the value it starts from where a blender omits it.
+/// Property that holds a class's alpha reference, and the default for a blender without it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct XraySurfaceAlphaReference {
   pub property: &'static str,

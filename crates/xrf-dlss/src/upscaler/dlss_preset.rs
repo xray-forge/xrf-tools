@@ -1,13 +1,13 @@
-/// Which of NGX's super resolution models runs: NVIDIA's pick for each quality, or one asked for every quality.
+/// NGX's super resolution model: NVIDIA's default for each quality, or one used for every quality.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum DlssPreset {
-  /// NVIDIA's pick, which a driver update may change: K for DLAA, Quality and Balanced, M for Performance, L for Ultra
-  /// Performance.
+  /// NVIDIA's default, which a driver update may change: K for DLAA, Quality and Balanced, M for Performance, L for
+  /// Ultra Performance.
   #[default]
   Default,
   /// Transformer, like K, with slightly less ghosting and more flicker.
   J,
-  /// Transformer: the best image, at the highest cost.
+  /// Transformer with the best image, at the highest cost.
   K,
   /// NVIDIA's model for Ultra Performance.
   L,
@@ -17,7 +17,7 @@ pub enum DlssPreset {
 
 #[cfg(xrf_dlss_sdk)]
 impl DlssPreset {
-  /// The value of NGX's render preset hint.
+  /// Returns the value of NGX's render preset hint.
   pub(crate) fn to_hint(self) -> u32 {
     use crate::ngx::bindings::*;
 

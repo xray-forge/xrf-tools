@@ -10,17 +10,16 @@ use crate::weather::render::{
   LevelThunderbolt, LevelThunderboltGradient, LevelThunderboltModel, LevelThunderboltSettings,
 };
 
-/// Game thunderbolt data: collections, bolts as the engine loads them, shared models and colour animations, and strike
-/// settings.
+/// Thunderbolt data of a game: collections, bolts, their shared models and colour animations, and strike settings.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelThunderbolts {
-  /// Every collection, available to hand-set keyframes besides the level's own.
+  /// Every collection, including those only a hand-set keyframe can use.
   pub collections: Vec<ThunderboltCollection>,
-  /// Every bolt the collections name that the game has.
+  /// Bolts the collections name, without those the game lacks.
   pub bolts: Vec<LevelThunderbolt>,
   pub models: Vec<LevelThunderboltModel>,
   pub animators: Vec<LightAnimatorDescription>,
-  /// Strike settings; `None` without `[environment]` and `[thunderbolt_common]`, which strikes nothing.
+  /// Strike settings; `None` without `[environment]` and `[thunderbolt_common]`, which disables strikes.
   pub settings: Option<LevelThunderboltSettings>,
 }
 

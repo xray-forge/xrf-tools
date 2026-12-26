@@ -2,8 +2,9 @@ use serde::Serialize;
 
 use crate::data::visual::geometry::visual_section::VisualSection;
 
-/// Where one submesh's skinning links sit in the geometry buffer: [`VisualSkin::LINKS`] bone indices and as many
-/// weights a vertex, a vertex of fewer links padded with bone nought at no weight.
+/// Buffer sections of one submesh's skinning links: [`VisualSkin::LINKS`] bone indices and as many weights per vertex.
+///
+/// A vertex with fewer links is padded with bone 0 at weight 0.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,7 +14,6 @@ pub struct VisualSkin {
 }
 
 impl VisualSkin {
-  /// Links a vertex hangs from, which is both the format ceiling (`vertBoned4W`) and the width of a renderer's `vec4`
-  /// skin attributes.
+  /// Links per vertex: the most the format stores (`vertBoned4W`), and the width of a `vec4` skin attribute.
   pub const LINKS: usize = 4;
 }

@@ -22,8 +22,10 @@ type Sleep = unsafe extern "C" fn(device: *mut c_void) -> i32;
 type SetLatencyMarker = unsafe extern "C" fn(device: *mut c_void, params: *mut NvLatencyMarkerParams) -> i32;
 type GetLatency = unsafe extern "C" fn(device: *mut c_void, params: *mut NvLatencyResultParams) -> i32;
 
-/// NVAPI as NVIDIA's driver installs it (`nvapi64.dll`), started, with the Reflex functions it resolved; unloaded as it
-/// drops. Nothing of NVAPI is linked: a machine without NVIDIA's driver only fails to load it.
+/// NVAPI from NVIDIA's driver (`nvapi64.dll`), initialized, with its Reflex functions resolved; dropping it unloads
+/// NVAPI.
+///
+/// Nothing of NVAPI is linked, so a machine without NVIDIA's driver only fails to load it.
 pub(crate) struct NvapiLibrary {
   module: HMODULE,
   unload: Unload,
@@ -41,8 +43,11 @@ impl NvapiLibrary {
   /// `NVAPI_OK`.
   pub(crate) const OK: i32 = 0;
 
-  /// Loads and starts NVAPI and resolves the Reflex functions, or says why it cannot: no NVIDIA driver, one too old to
-  /// have a function, or a failed start.
+  /// Loads and initializes NVAPI and resolves the Reflex functions.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason when there is no NVIDIA driver, the driver lacks a function, or NVAPI does not initialize.
   pub(crate) fn load() -> Result<Self, String> {
     // SAFETY: loads the driver's library from the system directory alone, where the driver installs it, so a file of
     // that name beside the executable or in the working directory is never the one loaded.
@@ -65,7 +70,7 @@ impl NvapiLibrary {
     started
   }
 
-  /// Resolves the functions through `query` and starts NVAPI; the caller frees `module` where this fails.
+  /// Resolves the functions through `query` and initializes NVAPI; on failure the caller frees `module`.
   fn start(module: HMODULE, query: QueryInterface) -> Result<Self, String> {
     let initialize: *mut c_void = Self::resolve(query, NvapiInterfaceId::INITIALIZE, "NvAPI_Initialize")?;
     let unload: *mut c_void = Self::resolve(query, NvapiInterfaceId::UNLOAD, "NvAPI_Unload")?;
@@ -98,7 +103,7 @@ impl NvapiLibrary {
     })
   }
 
-  /// The function NVAPI's interface table lists under `id`, or why the driver has none (`name` says which).
+  /// Returns the function with interface ID `id`, or an error naming `name` when the driver has none.
   fn resolve(query: QueryInterface, id: u32, name: &str) -> Result<*mut c_void, String> {
     // SAFETY: resolving an id answers its function or null, nothing else.
     let function: *mut c_void = unsafe { query(id) };
@@ -110,7 +115,7 @@ impl NvapiLibrary {
     }
   }
 
-  /// Lets the library go without unloading NVAPI, which did not start.
+  /// Frees the library without unloading NVAPI, which did not initialize.
   fn free(module: HMODULE) {
     // SAFETY: the module was loaded above and nothing of it is called after.
     let _ = unsafe { FreeLibrary(module) };

@@ -10,28 +10,27 @@ use crate::host::sound::world_sound_channel::WorldSoundChannel;
 use crate::host::world_ambient::WorldAmbient;
 use crate::host::world_ambient_effect::WorldAmbientEffect;
 
-/// What any weather of an open level plays with, whatever cycle it plays: what the world mixes and schedules, and what
-/// the renderer draws it with.
+/// Weather data of an open level, shared by every cycle it plays.
 #[derive(Clone, Debug, Default)]
 pub struct WorldLevelWeather {
-  /// What the renderer draws it with, handed to every frame.
+  /// Data the renderer draws the weather with, passed to every frame.
   pub render: Arc<RenderLevelWeather>,
-  /// The engine its configs are read as, whose sky and shading the level is drawn with.
+  /// Engine whose rules apply to the configs, the sky and the shading.
   pub engine: XrayEngine,
-  /// Every weather effect of its game, by name, each sorted by its time from the effect's start.
+  /// Weather effects of the game by name, each sorted by time from its start.
   pub effects: HashMap<String, Vec<WeatherDescriptor>>,
-  /// The level's `level.env_mod` volumes.
+  /// Volumes of the level's `level.env_mod`.
   pub modifiers: Vec<WeatherModifier>,
-  /// The extended engine's table of where the sun stands, midnight first; none on the vanilla engine.
+  /// Sun positions of the extended engine, midnight first; `None` on the vanilla engine.
   pub sun_table: Option<Vec<SunPosition>>,
-  /// Every ambient a keyframe may name by `ambient`, by its section's name, as it plays on this level.
+  /// Ambients that a keyframe's `ambient` can name, by section name, as played on this level.
   pub ambients: HashMap<String, WorldAmbient>,
-  /// Every effect an ambient may play, by its section's name.
+  /// Effects an ambient can play, by section name.
   pub ambient_effects: HashMap<String, WorldAmbientEffect>,
-  /// Every sound channel an ambient may play, by its section's name.
+  /// Sound channels an ambient can play, by section name.
   pub sound_channels: HashMap<String, WorldSoundChannel>,
-  /// The rain's loop, `ambient\rain`.
+  /// Rain loop, `ambient\rain`.
   pub rain_sound: Option<WorldSound>,
-  /// Each thunderbolt's sound, by its section's name; a bolt naming none is silent.
+  /// Thunderbolt sounds by section name; a bolt without one is silent.
   pub thunder_sounds: HashMap<String, WorldSound>,
 }

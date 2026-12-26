@@ -4,16 +4,16 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::ngx::bindings::*;
 
-/// A texture view as NGX reads or writes it on Vulkan, as named operations.
+/// Conversion of a texture view to the resource NGX takes on Vulkan.
 pub(crate) struct NgxVulkanResource;
 
 impl NgxVulkanResource {
-  /// A texture view as NGX reads or writes it on Vulkan: the image, the view, its whole range, format and size, and
-  /// whether it is bound as storage.
+  /// Returns NGX's description of a texture view on Vulkan: its image, range, format, size and whether it is bound as
+  /// storage.
   ///
   /// # Errors
   ///
-  /// Returns an error where the GPU never made the texture, as when it was out of memory.
+  /// Returns an error when the GPU never created the texture, for example when it was out of memory.
   ///
   /// # Safety
   ///

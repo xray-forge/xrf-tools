@@ -1,17 +1,16 @@
 use std::fmt::{Display, Formatter};
 
-/// Why the audio thread was not asked to do something.
+/// Refusal of a request to the audio thread.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AudioError {
-  /// Every voice slot plays: the engines' target budget, here the mixer's pool.
+  /// Every voice slot of the mixer's pool is playing.
   VoicesExhausted,
-  /// The World and Ambience buses hold every voice they may: the rest of the pool is kept for Music and Previews
-  /// ([`crate::AudioEngineSettings::world_voices_count`]).
+  /// The World and Ambience buses hold every voice they may ([`crate::AudioEngineSettings::world_voices_count`]); the
+  /// rest of the pool is kept for Music and Previews.
   VoicesCapped,
-  /// The command ring is full: the audio thread has not taken commands for a while, as when no device plays.
+  /// The command ring is full because the audio thread has not taken commands for a while, as when no device plays.
   CommandsFull,
-  /// Every tap the mixer can hand back is out, held by it or on its way back: taps were opened faster than the audio
-  /// thread let the earlier ones go.
+  /// Every tap the mixer can hand back is still held by it or on its way back: taps were opened too fast.
   TapsBusy,
 }
 

@@ -2,13 +2,14 @@ use xrf_collections::rtrb::Consumer;
 
 use crate::mixer::audio_mixer::AudioMixer;
 
-/// Where the output thread's one mixer is: with the thread, lent to a stream's callback, or on its way back from a
-/// callback the device has not let go of yet, through the ring the callback hands it back by. One handed back late is
-/// taken up on a later look, however late, so audio plays again once it comes.
+/// Current holder of the output thread's one mixer: the thread, a stream's callback, or the return ring of a callback
+/// the device has not dropped yet.
+///
+/// A mixer that returns late is taken up on a later check, however late, so audio plays again.
 pub(crate) struct OutputMixer {
-  /// The mixer while the thread holds it.
+  /// Mixer while the thread holds it.
   mixer: Option<AudioMixer>,
-  /// Where a stream's callback hands it back, while the device keeps it past the wait.
+  /// Return ring of a stream's callback, while the device keeps the mixer past the wait.
   returning: Option<Consumer<AudioMixer>>,
 }
 
@@ -20,18 +21,18 @@ impl OutputMixer {
     }
   }
 
-  /// The mixer while the thread holds it, to render with no device.
+  /// Returns the mixer while the thread holds it, to render without a device.
   pub(crate) fn get_mut(&mut self) -> Option<&mut AudioMixer> {
     self.mixer.as_mut()
   }
 
-  /// Lends the mixer to a stream, none while a stream or a device still holds it.
+  /// Lends the mixer to a stream, or returns `None` while a stream or a device still holds it.
   pub(crate) fn lend(&mut self) -> Option<AudioMixer> {
     self.mixer.take()
   }
 
-  /// Takes back what a stream answered as it closed or failed to open: the mixer, or the ring it comes back through
-  /// later. Answers whether the thread holds it now.
+  /// Takes the result of closing or failing to open a stream: the mixer, or the ring it returns through later. Returns
+  /// whether the thread holds the mixer now.
   pub(crate) fn take_back(&mut self, returned: Result<AudioMixer, Consumer<AudioMixer>>) -> bool {
     match returned {
       Ok(mixer) => self.mixer = Some(mixer),
@@ -41,7 +42,7 @@ impl OutputMixer {
     self.mixer.is_some()
   }
 
-  /// Takes up a mixer a device handed back late; answers whether one came.
+  /// Takes a mixer that a device returned late, and returns whether one came.
   pub(crate) fn take_up_late(&mut self) -> bool {
     let Some(mixer) = self.returning.as_mut().and_then(|returning| returning.pop().ok()) else {
       return false;

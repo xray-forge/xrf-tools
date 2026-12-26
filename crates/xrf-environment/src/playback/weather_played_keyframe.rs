@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::mixer::WeatherMixKeyframe;
 use crate::weather::WeatherDescriptor;
 
-/// A keyframe as a weather plays it: at its own time, or where an effect laid over the cycle moved it.
+/// A keyframe of a playing weather, at its own time or where an effect moved it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WeatherPlayedKeyframe {
   /// Seconds since midnight.
@@ -12,7 +12,7 @@ pub struct WeatherPlayedKeyframe {
 }
 
 impl WeatherPlayedKeyframe {
-  /// A keyframe at its own time.
+  /// Creates a keyframe at its own time.
   pub fn of(descriptor: Arc<WeatherDescriptor>) -> Self {
     Self {
       time: descriptor.time as f32,
@@ -20,7 +20,7 @@ impl WeatherPlayedKeyframe {
     }
   }
 
-  /// The same keyframe moved to another time.
+  /// Returns the same keyframe moved to another time.
   pub fn at(&self, time: f32) -> Self {
     Self {
       time,
@@ -28,7 +28,7 @@ impl WeatherPlayedKeyframe {
     }
   }
 
-  /// What a mix weighs it as.
+  /// Returns the keyframe as a mix takes it.
   pub fn as_mixed(&self) -> WeatherMixKeyframe<'_> {
     WeatherMixKeyframe {
       time: self.time,

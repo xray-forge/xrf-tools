@@ -1,5 +1,5 @@
-//! What fitting costs as an object's flush box and a level's portals are fitted: the outline of an object's points
-//! projected on a plane, 3,240 of them, and the axes of their spread.
+//! Benchmarks of fitting an object's flush box and a level's portals: the outline of 3,240 points projected on a plane,
+//! and the axes of their spread.
 
 use std::hint::black_box;
 

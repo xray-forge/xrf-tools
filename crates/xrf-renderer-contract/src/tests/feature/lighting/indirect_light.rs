@@ -28,7 +28,6 @@ fn gathers_only_in_screen_space_with_an_intensity() {
   );
 }
 
-// The steps past the occlusion's radius are held to their range, never none.
 #[test]
 fn holds_its_steps_to_their_range() {
   let held = |steps: u32| {

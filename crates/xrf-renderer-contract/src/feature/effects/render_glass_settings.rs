@@ -3,20 +3,19 @@ use xrf_setting_schema::SettingSchema;
 
 use crate::feature::effects::render_glass_mode::RenderGlassMode;
 
-/// How glass is drawn, and the refractive glass's strengths.
+/// Settings of glass.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderGlassSettings {
   pub mode: RenderGlassMode,
-  /// How far the refractive glass bends what is behind it, one as designed; none draws it flat.
-  // The renderer's own: from flat to twice the designed bend.
+  /// Refraction strength of refractive glass: 0 is flat, 1 is the designed bend.
   #[setting(min = 0, max = 2)]
   pub refraction: f32,
 }
 
 impl Default for RenderGlassSettings {
-  /// The engine's glass, with the refractive glass's designed refraction for when it is drawn.
+  /// Returns the engine's glass, with refractive glass at its designed strength.
   fn default() -> Self {
     Self {
       mode: RenderGlassMode::Blended,

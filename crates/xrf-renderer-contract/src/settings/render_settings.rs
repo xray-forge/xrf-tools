@@ -10,53 +10,59 @@ use crate::settings::render_streaming_pools::RenderStreamingPools;
 use crate::settings::render_thread_affinity::RenderThreadAffinity;
 use crate::view::render_texture_filtering::RenderTextureFiltering;
 
-/// GPU milliseconds a frame gives the work drawn once in so many frames that may wait, unless the settings say
-/// otherwise.
+/// Default GPU time a frame gives to deferrable work, in milliseconds.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_DEFAULT_TIME_SLICE_BUDGET: f32 = 0.5;
 
-/// GPU milliseconds a frame gives the work that may wait at most, so none takes a burst of it at once: what the frame's
-/// headroom grants is held under it, and so is the settings' floor.
+/// Most GPU time a frame gives to deferrable work, in milliseconds, whether from its spare time or from the settings.
 pub const RENDER_TIME_SLICE_MOST: f32 = 4.0;
 
-/// The coarsest `texture_lod` there is, the engine's own bound.
+/// Coarsest `texture_lod`, the engine's own bound.
 pub const RENDER_TEXTURE_LOD_MOST: u32 = 4;
 
-/// What every viewport of the renderer draws with.
+/// Settings shared by every viewport of the renderer.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderSettings {
   pub frame_rate: RenderFrameRate,
-  /// NVIDIA Reflex Low Latency for a low-latency window's frames, which the frame rate's limit holds either way.
+  /// NVIDIA Reflex mode for the frames of a low-latency window; the frame rate limit applies in every mode.
   pub low_latency: RenderLowLatency,
-  /// Whether each pass of a frame is timed on the GPU, where the device writes timestamps.
+  /// Whether each pass is timed on the GPU, on devices that support timestamps.
   pub is_gpu_timed: bool,
-  /// Where the render thread and the pool its encode groups record on may run.
+  /// Cores that the render thread and its recording pool may run on.
   pub thread_affinity: RenderThreadAffinity,
-  /// Which of the frame graph's mechanisms the frames compile with.
+  /// Optimizations of the frame graph.
   pub graph: RenderGraphSettings,
-  /// The graphics API to draw with, none for the first that starts; one that cannot start falls back to the first that
-  /// does, and `XRF_RENDER_BACKEND` overrides it.
+  /// Graphics API to draw with, or `None` for the first that starts.
+  ///
+  /// One that cannot start falls back to the first that does, and `XRF_RENDER_BACKEND` overrides the setting.
   #[setting(none = "the first that starts")]
   pub backend: Option<RenderBackend>,
-  /// The GPU to draw on, one of the machine's adapters its host lists (`RenderGpu::LIST`), none for the one the backend
-  /// picks automatically (its high-performance adapter); one the backend does not have falls back to automatic.
+  /// GPU to draw with, one of the adapters the host lists (`RenderGpu::LIST`), or `None` for the backend's
+  /// high-performance adapter.
+  ///
+  /// One that the backend does not have falls back to automatic.
   #[setting(supplied = RenderGpu::LIST, none = "the one the backend picks")]
   pub gpu: Option<RenderGpu>,
-  /// Milliseconds of GPU time each frame gives at least the work drawn once in so many frames that may wait: the
-  /// shadows' cascades and faces, the top-down maps, the reflection probe's faces, the sky's refill. A frame held to a
-  /// cap or the display's refresh gives it what headroom it leaves, up to `RENDER_TIME_SLICE_MOST`.
+  /// Least GPU time each frame gives to deferrable work, in milliseconds.
+  ///
+  /// That work is drawn once in several frames: shadow cascades and faces, top-down maps, the reflection probe's faces
+  /// and the sky's refill. A frame held to a limit or to vsync also gives its spare time, up to
+  /// `RENDER_TIME_SLICE_MOST`.
   #[setting(min = 0, max = RENDER_TIME_SLICE_MOST)]
   pub time_slice_budget: f32,
-  /// How the level's surfaces sample their textures, which every viewport shares but one showing an object's picture
-  /// (`RenderObjectCapture::texture_filtering`).
+  /// Texture filtering of the level's surfaces in every viewport.
+  ///
+  /// An object picture uses its own (`RenderObjectCapture::texture_filtering`).
   pub texture_filtering: RenderTextureFiltering,
-  /// `texture_lod`, nought to four: how much coarser than stored the textures load, the engine's texture quality,
-  /// which every viewport shares but for a source saying its own (`RenderAssetSource::get_texture_lod`).
+  /// `texture_lod`, the engine's texture quality from 0 to 4: 0 loads textures as stored, and higher values load them
+  /// coarser.
+  ///
+  /// It applies to every source that does not set its own (`RenderAssetSource::get_texture_lod`).
   #[setting(min = 0, max = RENDER_TEXTURE_LOD_MOST)]
   pub texture_lod: u32,
-  /// How much GPU memory the levels' textures and geometry may hold, what no level uses any more kept within it.
+  /// GPU memory for the levels' textures and geometry.
   pub streaming_pools: RenderStreamingPools,
 }
 
@@ -79,17 +85,16 @@ impl Default for RenderSettings {
 }
 
 impl RenderSettings {
-  /// The settings a preset chooses, by serialized name: the textures' filtering and quality every viewport shares. The
-  /// rest are the device's, which no preset sets.
+  /// Serialized names of the shared settings a preset chooses; it leaves the rest, which depend on the device.
   #[cfg(any(test, feature = "typescript-bindings"))]
   pub(crate) const PRESET_SETTINGS: [&'static str; 2] = ["textureFiltering", "textureLod"];
 
-  /// Clamps every setting to its schema bounds, as the renderer does on receipt, so hosts show the drawn value.
+  /// Clamps every setting to its schema bounds, as the renderer does on receipt, so a host shows the value in use.
   pub fn hold_to_bounds(&mut self) {
     SettingSchema::hold_to_bounds(self);
   }
 
-  /// Describes the settings a preset chooses (`PRESET_SETTINGS`) alone, as a tool's feature settings hold them.
+  /// Returns the schema of the settings a preset chooses (`PRESET_SETTINGS`).
   #[cfg(any(test, feature = "typescript-bindings"))]
   pub(crate) fn describe_preset() -> xrf_collections::BTreeMap<String, xrf_setting_schema::SettingNode> {
     let xrf_setting_schema::SettingNode::Group(mut settings) = Self::describe() else {

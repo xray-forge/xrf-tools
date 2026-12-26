@@ -1,6 +1,6 @@
 use crate::graph::graph_owner::GraphOwner;
 
-/// A timed pass by its owner: one pass's name, or each name of the passes merged into one render pass.
+/// Timed pass of an owner: one pass's name, or the names merged into one render pass.
 #[derive(Clone, Debug)]
 pub(crate) struct TimedPass {
   pub owner: GraphOwner,
@@ -8,10 +8,10 @@ pub(crate) struct TimedPass {
 }
 
 impl TimedPass {
-  /// What joins merged passes' names in the name timings report.
+  /// Separator of merged passes' names in reported timings.
   const SEPARATOR: &'static str = " + ";
 
-  /// The name timings and profiles report it by: its passes' names joined.
+  /// Returns the reported name: the passes' names joined.
   pub(crate) fn to_name(&self) -> String {
     self.passes.join(Self::SEPARATOR)
   }

@@ -18,9 +18,9 @@ declare_environment_keys! {
     Offset = "offset": Vector { least: 3, most: 3 },
       vanilla: Required(Vector(&[0.0, 0.0, 0.0])), extended: Required(Vector(&[0.0, 0.0, 0.0]));
     WindGustFactor = "wind_gust_factor": Number, vanilla: Required(Number(0.0)), extended: Required(Number(0.0));
-    /// A sound, none where not written.
+    /// A sound, empty for none.
     Sound = "sound": Text, vanilla: Optional(Text("")), extended: Optional(Text(""));
-    /// A blast of wind with the effect; the three keys after it are read only where it is written.
+    /// Strength of a blast of wind with the effect; the next three keys are read only where it is written.
     WindBlastStrength = "wind_blast_strength": Number, vanilla: Optional(Number(0.0)), extended: Optional(Number(0.0));
     /// Degrees.
     WindBlastLongitude = "wind_blast_longitude": Number,
@@ -35,7 +35,7 @@ declare_environment_keys! {
 }
 
 impl AmbientEffectKey {
-  /// Reads one effect and says what its engine would refuse.
+  /// Reads one effect and reports what its engine would refuse.
   pub(crate) fn read(reader: &mut EnvironmentSectionReader<'_>, name: &str, section: &Section) -> AmbientEffect {
     let engine: XrayEngine = reader.get_engine();
     let effect: AmbientEffect = reader.read::<Self>(name, section);

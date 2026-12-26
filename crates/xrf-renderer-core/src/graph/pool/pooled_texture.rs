@@ -1,5 +1,4 @@
-/// A texture the pool keeps between frames, with its whole view, the bytes it takes and the frame that last drew with
-/// it.
+/// Pooled texture with its whole view, its size in bytes and the last frame that used it.
 pub(crate) struct PooledTexture {
   pub texture: wgpu::Texture,
   pub view: wgpu::TextureView,

@@ -1,4 +1,4 @@
-//! What a sector is and where, taken from what its visuals declare rather than from any geometry.
+//! Tests of sector outlines, taken from what the visuals declare.
 
 use xrf_level::LevelVisualsChunk;
 
@@ -36,8 +36,6 @@ fn test_spans_every_drawable_it_reaches() {
   assert_eq!(bounds.bounding_box.min.y, -2.0);
 }
 
-// The camera a viewer streams against is in renderer space, so an outline in the engine's would mirror what loads
-// about the level's own z axis - which looks entirely plausible until it is flown.
 #[test]
 fn test_declares_its_extent_in_renderer_space() {
   let run: LevelVisualsChunk = new_visuals(&[
@@ -51,8 +49,7 @@ fn test_declares_its_extent_in_renderer_space() {
   assert_eq!(bounds.bounding_box.max.z, -10.0);
 }
 
-// Residency never reads a sector with no extent, so a sector that reaches nothing has to say so rather than claim
-// the origin - which would pull every camera near the middle of the level towards it.
+// Without an extent the sector is never loaded; one at the origin would load near the middle of the level.
 #[test]
 fn test_a_sector_reaching_nothing_declares_no_extent() {
   let run: LevelVisualsChunk = new_visuals(&[new_hierarchy(&[])]);

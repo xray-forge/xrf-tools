@@ -3,7 +3,7 @@ use xrf_ogf::OgfGeometryContainerChunk;
 use crate::pack::sector::gathering::sector_index_range::SectorIndexRange;
 use crate::pack::sector::gathering::sector_vertex_range::SectorVertexRange;
 
-/// What makes two placed copies of a mesh one instanced draw: the geometry, and the surface dressing it.
+/// Geometry and surface that placed copies of a mesh share to be drawn as one instanced draw.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct SectorInstanceKey {
   pub(crate) vertices: SectorVertexRange,
@@ -12,7 +12,7 @@ pub(crate) struct SectorInstanceKey {
 }
 
 impl SectorInstanceKey {
-  /// The key a placed drawable comes to.
+  /// Creates the key of a placed drawable.
   pub(crate) const fn of(container: &OgfGeometryContainerChunk, shader_id: u16) -> Self {
     Self {
       indices: SectorIndexRange::of(container),

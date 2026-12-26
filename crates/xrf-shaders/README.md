@@ -8,66 +8,47 @@ Reads X-Ray shaders in the three forms the game ships:
 | `shaders_xrlc.xr`  | `ShaderCompilerFile`             | The level compiler's per-shader settings                                |
 | `shaders\` sources | `XrayShaderScript`, `XrayShader` | `.s` Lua scripts, and the HLSL or GLSL sources they name, with includes |
 
-- [xrf-material](../xrf-material/README.md) resolves how a surface looks from the library and the scripts.
-- `xrf-gamedata` verifies the library, the scripts and the sources.
-- The editor describes both archived tables.
+[xrf-material](../xrf-material/README.md) resolves how a surface looks from the library and the scripts, and
+`xrf-gamedata` verifies all three forms.
 
 ## The blender library
 
-A shader name that a mesh, level surface or config declares, such as `models\model_aref`, resolves to one compiled
-blender in `shaders.xr`.
+A shader name used by a mesh, level surface or config, such as `models\model_aref`, resolves to one compiled blender.
+`ShaderLibraryFile` reads the library from a path, an open file, bytes or a chunk reader. `find_blender` finds a blender
+by its exact name, and `blenders` iterates in no particular order.
 
-`ShaderLibraryFile` reads the library from a path, an open file, bytes (an archived library has no file to open), or a
-chunk reader, always in X-Ray's byte order.
+The engine opens blender chunks by ID, from 0 up, until one is missing. Reading does the same, and refuses:
 
-- `find_blender` and `contains_blender` look a blender up by its exact name.
-- `blenders` iterates in no particular order.
-
-### Reading rules
-
-The engine and the SDK open blender chunks by id, from 0 upwards, until one is missing, whatever order the file stores
-them in. Reading does the same, and refuses:
-
-- a chunk that walk never reaches (past a gap, or a repeated id), since the game would resolve no surface to it;
-- a library without its blenders chunk (id 2);
+- a chunk the engine never reaches, after a gap or with a repeated ID;
+- a library without its blenders chunk (ID 2);
 - a name defined twice;
-- a blender chunk not consumed whole;
-- a property type the engine never writes (11 and above, `XrfError::Unsupported`), since guessing its size would
-  misread every property after it.
+- a blender chunk not read whole;
+- a property type the engine never writes (11 and above, `XrfError::Unsupported`), whose size is unknown.
 
-### Blenders
+A `ShaderBlender` holds its class, name, the machine and time it was saved at, the class's format version, and its
+properties in file order.
 
-A `ShaderBlender` holds the description `CBlender_DESC` lays out (its class, name, the computer and time the SDK saved
-it at, and the class's format version), then its properties in the order the class wrote them.
+- `ShaderBlenderClass` is the engine's eight-character tag. Constants name the known ones (`MODEL`, `DEFAULT_AREF`,
+  `TREE`, …), and `tag()` returns one without its padding.
+- A property is a name and a `ShaderBlenderPropertyValue`. `integer`, `boolean` and `token` read one by name, and return
+  `None` when it is missing or of another type.
+- Marker properties start groups: `group(marker)` returns one group's properties, and `texture(marker, name)` a texture
+  in it.
+- `base_texture(textures)` resolves the base slot for a surface with that texture list: `$base0` to `$base7` index the
+  list, and any other name is the texture itself.
 
-- `class` is a `ShaderBlenderClass`: the engine's eight-character tag packed into a `u64`. Constants name the known
-  ones (`MODEL`, `DEFAULT_AREF`, `TREE`, …), and `tag()` prints one without its padding.
-- A property is a name and a `ShaderBlenderPropertyValue` of one of eleven kinds.
-- Markers start groups: `group(marker)` returns the properties up to the next marker, and `texture(marker, name)` one
-  texture in it.
-- `integer`, `boolean` and `token` read a setting by name; `None` when the class does not write it or it is another
-  kind.
-- `base_texture(textures)` returns the texture the base slot resolves to for a surface compiled against that texture
-  list: exactly `$base0` to `$base7` index the list, `$null` or an empty name is no texture, and anything else
-  (`$base8` included) names itself.
-
-Writing:
-
-- `ShaderBlender` and `ShaderBlenderProperty` implement `xrf_chunk::ChunkReadWrite` and write back byte for byte. The
-  library itself has no writer.
-- Fixed-width text fields are Windows-1251 and null-terminated. A value too long for its field is refused on write.
+A blender writes back byte for byte through `xrf_chunk::ChunkReadWrite`. The library has no writer. Text fields are
+null-terminated Windows-1251 of a fixed size, and a value too long for its field is refused on write.
 
 ## The compiler table
 
-`ShaderCompilerFile` reads `shaders_xrlc.xr`, the per-shader settings the level compiler bakes with. It is a plain array
-of 144-byte `ShaderCompilerShader` records: a 128-byte name, flags, vertex translucency, vertex ambient, and lightmap
-density in texels per unit.
+`ShaderCompilerFile` reads and writes `shaders_xrlc.xr`, a plain array of 144-byte `ShaderCompilerShader` records: a
+128-byte name, flags, vertex translucency, vertex ambient, and lightmap density in texels per unit.
 
 - A size that is not a whole number of records is refused, as the engine asserts.
-- Bytes the editor left in a name field after the terminator are kept (`name_trailing`), so `write` reproduces the file
-  byte for byte. A name changed without them is refused.
-- `find_shader` matches a name ignoring ASCII case, as the compiler does.
-- `get_named_flags` names the set bits from `ShaderCompilerShader::FLAGS`.
+- Bytes after a name's terminator are kept in `name_trailing`, so `write` reproduces the file byte for byte. A name
+  changed without them is refused.
+- `find_shader` ignores ASCII case, as the compiler does.
 - Both types serialize with serde, in camelCase.
 
 ## Shader scripts
@@ -93,16 +74,9 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-### Passes
-
-A pass is a `shader:begin` call with two literal string arguments, or three where DX10 and later put a geometry program
-between the vertex and pixel programs.
-
-- Computed names are not evaluated.
-- Calls in comments, including a commented-out `--[[ ]]` draft, produce no pass.
-- A Lua syntax error is `XrfError::Invalid`.
-
-The function a pass is declared in decides when the engine compiles it:
+A pass is a `shader:begin` call with two literal names, or three where DX10 and later add a geometry program between
+them. Computed names are not evaluated, and calls in comments are ignored. `pass_of(function)` returns a function's
+first pass; the function decides when the engine compiles it:
 
 | Constant                 | Function    | Element                                                       |
 | ------------------------ | ----------- | ------------------------------------------------------------- |
@@ -111,37 +85,20 @@ The function a pass is declared in decides when the engine compiles it:
 | `SPECIAL_FUNCTION`       | `l_special` | The distortion or emissive element                            |
 | `SHADOW_FUNCTION`        | `l_point`   | The deferred renderers' shadow element                        |
 
-`pass_of(function)` returns that function's first pass, or `None`.
+`state()` is the render state chained onto `begin` (`blend`, `aref`, `zb`, `wmark`, `distort`, `emissive`). A pass with
+nothing chained tests and writes depth and does not blend.
 
-### State and samplers
-
-`state()` is the render state chained onto `begin`: `blend`, `aref`, `zb`, `wmark`, `distort` and `emissive`. A pass
-that chains nothing tests and writes depth and does not blend.
-
-`samplers()` are the `shader:sampler(name):texture(texture)` and DX10 `shader:dx10texture(name, texture)` calls after
-`begin` and before the function's next `begin`, in source order. `dx10sampler` binds no texture and is skipped.
-
-Each texture is an `XrayShaderSamplerTexture`:
-
-| Variant      | Meaning                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `Named`      | A literal, or a local bound to one. May be an engine target such as `$user$sky0`; `file()` returns only real files |
-| `Parameter`  | An argument the renderer passes, such as `t_base`                                                                  |
-| `Global`     | A name nothing in scope binds, such as `t_rt`                                                                      |
-| `Unresolved` | Anything else                                                                                                      |
-
-A parameter or local hides a top-level name of the same spelling, as in Lua.
+`samplers()` are the textures bound before the function's next `begin`, in source order, by `shader:sampler` or DX10's
+`shader:dx10texture`. An `XrayShaderSamplerTexture` is a literal name, a parameter the renderer passes, a global, or
+unresolved. `file()` returns a name only for a real file, not for an engine target such as `$user$sky0`.
 
 ## Shader sources and includes
 
-`XrayShader::load` reads a source and every source it includes, recursively, for one `ShaderRenderer`.
+`XrayShader::load` reads a source and, recursively, every file it includes, for one `ShaderRenderer`. The caller provides
+the storage as an `XrayShaderSourceLoader`, which returns `Ok(None)` for a missing path and `Err` for a file it cannot
+read.
 
-Storage is the caller's. An `XrayShaderSourceLoader` returns `Ok(None)` for an absent path and `Err` for one that
-exists but cannot be read, so a storage failure is never mistaken for an include fallback. Loose and archived bytes are
-served alike.
-
-Include paths resolve below the shaders root, never relative to the including file. The renderer decides the
-candidates, tried in order:
+Include paths resolve below the shaders root, never relative to the including file:
 
 | Renderer    | Include syntax                                          | Search order below the shaders root |
 | ----------- | ------------------------------------------------------- | ----------------------------------- |
@@ -179,40 +136,19 @@ fn main() -> XrfResult {
 }
 ```
 
-`XrayShader::load` returns an `XrayShaderLoadError`, whose kind a verifier reports as its own finding. Each kind carries
-the `XrfError` it converts back into with `?`:
+A failure is an `XrayShaderLoadError` that says whether a file is missing, an include is malformed, includes form a
+cycle, or the loader failed. It converts into `XrfError` with `?`.
 
-- `Missing`: a missing source, or an include no candidate holds, naming the including file and line (`NotFound`).
-- `Syntax`: a malformed include (no quote or bracket, no closing delimiter, an empty path) (`Invalid`).
-- `Cycle`: an include that reaches a file already being resolved (`Invalid`).
-- `Read`: the loader's own error, unchanged.
-
-`XrayShader::is_source_path` recognizes a compiled source in a VFS listing by its extension, ignoring ASCII case, from
-`XrayShader::SOURCE_FILE_EXTENSIONS` (`h`, `vs`, `ps`, `cs`, `hs`, `ds`, `gs`). `.s` scripts are not sources.
+`XrayShader::is_source_path` recognizes a source by its extension (`h`, `vs`, `ps`, `cs`, `hs`, `ds`, `gs`), ignoring
+ASCII case. `.s` scripts are not sources.
 
 ## Limitations
 
-- Nothing compiles a shader here. `XrayShaderCompiler` is the interface for a caller-provided backend; the supplied
-  `XrayShaderPlaceholderCompiler` always fails with `XrfError::Unsupported`. Resolving includes does not prove that
-  HLSL or GLSL compiles.
-- `ShaderRenderer` covers DirectX 11 (`r3`) and OpenGL (`gl`) only, not the legacy `r1` and `r2` paths.
-
-## Fixtures
-
-The `fixtures` feature exports `xrf_shaders::fixtures` for dependants' tests:
-
-- `ShaderBlenderFixture` builds blenders shaped like the shipped classes (`model`, `tree`, `detail`, `of(class, name)`,
-  …);
-- `ShaderLibraryFixture::library` writes a `shaders.xr` holding exactly those blenders.
+- Nothing compiles a shader here. `XrayShaderCompiler` is the interface for a caller's backend, and
+  `XrayShaderPlaceholderCompiler` always fails with `XrfError::Unsupported`.
+- `ShaderRenderer` covers DirectX 11 (`r3`) and OpenGL (`gl`), not the legacy `r1` and `r2` paths.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-shaders`.
-
-The crate is grouped by form: `src/library/` (the blender library, its properties under `property/`),
-`src/compiler_table/`, `src/script/` and `src/source/`. Each re-exports its types, and the crate root re-exports them
-flat.
-
-Sources: the [library](src/library/shader_library_file.rs) and [blender](src/library/shader_blender.rs), the
-[compiler table](src/compiler_table/shader_compiler_file.rs), the [script parser](src/script/xray_shader_script.rs), the
-[source loader](src/source/xray_shader.rs), and the [compiler interface](src/source/xray_shader_compiler.rs).
+Run `cargo test --locked -p xrf-shaders`. For dependants' tests, the `fixtures` feature exports `ShaderBlenderFixture`,
+which builds blenders like the shipped classes, and `ShaderLibraryFixture`, which writes a `shaders.xr` of them.

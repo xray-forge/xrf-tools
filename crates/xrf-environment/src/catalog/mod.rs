@@ -1,4 +1,4 @@
-//! Reading everything at once: the catalog, and the one read that fills it.
+//! The catalog of every environment config, and the read that fills it.
 
 pub(crate) mod environment_catalog;
 pub(crate) mod environment_cycle_read;

@@ -1,14 +1,14 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// Whether the sun's light is shadowed by what the frame's depth shows standing between a surface and the sun.
+/// Whether small shadows are added from the frame's depth.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderContactShadowMode {
-  /// The engine's own: the sun's cascades alone.
+  /// Shadow maps only, as in the engine.
   #[default]
   CascadesOnly,
-  /// Contact shadows: each pixel's ray towards the sun marched over the frame's depth, under the cascades.
+  /// Contact shadows on top of the shadow maps: each pixel marches a ray towards the light over the frame's depth.
   ScreenSpace,
 }

@@ -1,7 +1,6 @@
 use crate::alloc::{Span, SpanBuffer, SpanLane, UploadRing, UploadSlice};
 use crate::tests::test_device::create_device;
 
-/// Copies `buffer` into a mappable one and reads it back.
 pub(super) fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, buffer: &wgpu::Buffer) -> Vec<u8> {
   let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
     label: Some("readback"),
@@ -44,7 +43,6 @@ fn grows_a_span_buffer_keeping_what_it_held() {
   assert_eq!(words[..8], [1, 2, 3, 40, 5, 6, 7, 8]);
 }
 
-/// A copy from a staging buffer lands after the writes flushed with it, at the span's elements, in a grown buffer too.
 #[test]
 fn copies_a_staging_buffer_into_a_span_after_its_writes() {
   let Some((device, queue)) = create_device() else {
@@ -78,7 +76,6 @@ fn copies_a_staging_buffer_into_a_span_after_its_writes() {
   assert_eq!(words[..8], [1, 10, 11, 4, 9, 10, 11, 12]);
 }
 
-/// Reserved ahead, a buffer grows once to what is coming, and what comes then lands without growing it again.
 #[test]
 fn reserves_a_span_buffer_once_for_what_is_coming() {
   let Some((device, queue)) = create_device() else {

@@ -1,7 +1,6 @@
 use crate::camera::camera_jump::CameraJump;
 use crate::camera::camera_jumps::CameraJumps;
 
-/// A reader hears the strongest jump made since it last read, however many it skipped, and none where nothing jumped.
 #[test]
 fn tells_the_strongest_jump_since_a_read_however_many_were_skipped() {
   let mut jumps: CameraJumps = CameraJumps::default();

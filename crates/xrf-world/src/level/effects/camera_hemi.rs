@@ -10,45 +10,44 @@ use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_once::LoaderOnce;
 
-/// `get_luminocity_hemi() < 0.05`: the hemi under which the actor stands indoors (`CGamePersistent::WeathersUpdate`),
-/// five eighths of the sky's samples open.
+/// Hemi below which the camera is indoors, `get_luminocity_hemi() < 0.05` (`CGamePersistent::WeathersUpdate`); it
+/// matches five eighths of the sky's samples being open.
 const INDOOR_HEMI: f32 = 0.05;
 
-/// How long between estimates; the engine casts five of its sky's rays a frame (`ps_r2_dhemi_count`).
+/// Time between estimates; the engine instead casts five sky rays per frame (`ps_r2_dhemi_count`).
 const ESTIMATE_INTERVAL: Duration = Duration::from_millis(200);
 
-/// `ps_r2_lt_smooth`: how much of the way to the estimate the smoothed hemi moves a second.
+/// Share of the way to the estimate that the smoothed hemi moves per second, `ps_r2_lt_smooth`.
 const SMOOTHING: f32 = 1.0;
 
-/// How open to the sky the camera stands, as `CROS_impl` keeps the actor's hemi: estimated on the workers every so
-/// often where the camera stands, which stands in for the actor's sphere, and smoothed towards each estimate
-/// (`update_smooth`).
+/// Openness to the sky at the camera, kept as `CROS_impl` keeps the actor's hemi.
 ///
-/// It is the sky's alone. The engine adds the level's lights, which light the actor by the same value, so there a
-/// lamplit hall counts as outdoors, gusts starting and the rain loud under its roof; nothing is lit by the camera's.
+/// It is estimated on the workers at intervals and smoothed towards each estimate (`update_smooth`). Only the sky
+/// counts: the engine adds the level's lights, which would make a lamplit hall count as outdoors, with gusts and loud
+/// rain under its roof.
 ///
-/// Its estimator comes with the level ([`WorldLevelSource::read_hemi`]), read on the workers, apart from the particles,
-/// so a level whose particles do not read still knows where the camera stands indoors.
+/// The estimator ([`WorldLevelSource::read_hemi`]) is read apart from the particles, so a level with unreadable
+/// particles still has it.
 pub(crate) struct CameraHemi {
-  /// The estimator on its way from the level, none once taken.
+  /// Estimator still being read from the level; empty once taken.
   reading: LoaderOnce<Arc<HemiEstimator>>,
   estimator: Option<Arc<HemiEstimator>>,
-  /// The estimate asked for and not taken yet.
+  /// Requested estimate, not taken yet.
   pending: Option<LoaderReceiver<HemiEstimate>>,
-  /// The last estimate, `hemi_value` and `hemi_cube`.
+  /// Last estimate, `hemi_value` and `hemi_cube`.
   value: Option<HemiEstimate>,
-  /// `hemi_smooth`, one half until the first estimate replaces it.
+  /// Smoothed hemi, `hemi_smooth`; one half until the first estimate replaces it.
   smooth: f32,
-  /// `hemi_cube_smooth`, its faces as `HemiCube` orders them.
+  /// Smoothed cube, `hemi_cube_smooth`, with its faces in the order of `HemiCube`.
   cube_smooth: [f32; 6],
-  /// When the next estimate is due, and when the hemi was last smoothed, on the engine's clock.
+  /// Due time of the next estimate, and the time of the last smoothing, on the engine's clock.
   due: Duration,
   smoothed_at: Option<Duration>,
   workers: LoadWorkers,
 }
 
 impl CameraHemi {
-  /// Starts reading the level's estimator from `source` on the workers; until it comes, nothing is estimated.
+  /// Starts reading the level's estimator from `source` on the workers; nothing is estimated before it arrives.
   pub(crate) fn read(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
@@ -70,16 +69,17 @@ impl CameraHemi {
     }
   }
 
-  /// Takes a finished estimate, asks for the next one once due, and smooths the hemi on to `now`, the engine's clock.
-  /// `eye` is where the camera stands, in engine space.
+  /// Takes a finished estimate, requests the next one when due, and smooths the hemi to `now` on the engine's clock.
+  ///
+  /// `eye` is the camera position in engine space.
   pub(crate) fn advance(&mut self, eye: Vec3, now: Duration) {
     if let Some(estimator) = self.reading.take() {
       self.estimator = Some(estimator);
     }
 
-    // A worker that never answered leaves none pending, so the next is asked for.
+    // A worker that never replied leaves nothing pending, so the next estimate is requested.
     if let Some(value) = LoaderReceiver::take_answer(&mut self.pending, "camera hemi") {
-      // The first estimate is taken as it is, as the first update takes it.
+      // The first estimate is applied without smoothing, as the engine's first update does.
       if self.value.is_none() {
         self.smooth = value.sky;
         self.cube_smooth = value.cube.faces;
@@ -115,22 +115,22 @@ impl CameraHemi {
     self.smoothed_at = Some(now);
   }
 
-  /// The smoothed hemi, none where the level has no estimator.
+  /// Returns the smoothed hemi, or `None` when the level has no estimator.
   pub(crate) fn get_smooth(&self) -> Option<f32> {
     self.estimator.is_some().then_some(self.smooth)
   }
 
-  /// The brightest face of the smoothed cube but the one facing down, which the rain's loop is as loud as
-  /// (`CEffect_Rain::OnFrame`); none where the level has no estimator.
+  /// Returns the brightest face of the smoothed cube except the one facing down, which sets the volume of the rain loop
+  /// (`CEffect_Rain::OnFrame`); `None` when the level has no estimator.
   pub(crate) fn get_open_sky(&self) -> Option<f32> {
     let [px, py, pz, nx, _, nz] = self.cube_smooth;
 
     self.estimator.is_some().then(|| px.max(py).max(pz).max(nx).max(nz))
   }
 
-  /// Whether the camera stands indoors, which a level without an estimator never does. The engine estimates the
-  /// actor's hemi in its first frame; until the estimator and its first estimate are back the camera counts as indoors,
-  /// so nothing starts where it is not yet known.
+  /// Returns whether the camera is indoors, never for a level without an estimator.
+  ///
+  /// Until the estimator and its first estimate arrive the camera counts as indoors, so no effect starts too early.
   pub(crate) fn is_indoors(&self) -> bool {
     self.reading.is_pending() || (self.estimator.is_some() && (self.value.is_none() || self.smooth < INDOOR_HEMI))
   }

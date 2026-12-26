@@ -6,8 +6,7 @@ use xrf_error::XrfResult;
 use crate::decode::sound_channels::SoundChannels;
 use crate::decode::sound_decoder::SoundDecoder;
 
-/// A sound decoded whole, its samples interleaved at its own rate: what a short sound plays from, shared by every
-/// voice playing it.
+/// Fully decoded sound, its samples interleaved at its own rate, shared by every voice that plays it.
 #[derive(Debug)]
 pub struct DecodedSound {
   sample_rate: u32,
@@ -16,10 +15,12 @@ pub struct DecodedSound {
 }
 
 impl DecodedSound {
-  /// The most samples reserved up front from the length a sound's header states, a minute of 48 kHz stereo: a header
-  /// claiming more is read to its true end, its buffer growing as it does, rather than trusted with an allocation.
+  /// Most samples reserved up front from the length in a sound's header, a minute of 48 kHz stereo. The buffer grows
+  /// past it as needed, so a false header cannot force a huge allocation.
   const RESERVED_MOST: usize = 60 * 48_000 * 2;
 
+  /// Creates a sound from decoded samples.
+  ///
   /// # Panics
   ///
   /// Panics when `sample_rate` is zero or `samples` does not hold whole frames of `channels`.
@@ -43,7 +44,7 @@ impl DecodedSound {
     Self::decode_from(SoundDecoder::open(bytes)?)
   }
 
-  /// Decodes every frame `decoder` has left, for a caller that opened it to read the sound's format first.
+  /// Decodes every frame `decoder` has left.
   ///
   /// # Errors
   ///
@@ -73,7 +74,7 @@ impl DecodedSound {
     self.channels
   }
 
-  /// Interleaved samples, [`Self::get_channels`] to a frame.
+  /// Returns the interleaved samples, [`Self::get_channels`] to a frame.
   pub fn get_samples(&self) -> &[f32] {
     &self.samples
   }

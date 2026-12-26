@@ -6,13 +6,14 @@ use crate::level::effects::campfire::Campfire;
 use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::campfire_state::CampfireState;
 
-/// A level's campfires, by their spawned objects' ids, switched together as the view lights them or puts them out:
-/// each stands in the switch's state the first time anything asks for it, and every one turns whenever the switch
-/// flips, whether or not its particles or its light are drawn.
+/// Campfires of a level by the id of their spawned object, all switched together by the view's toggle.
+///
+/// A campfire takes the toggle's current state when first requested, and turns on every change, even while its
+/// particles and light are not drawn.
 pub(crate) struct LevelCampfires {
   campfires: HashMap<u16, Campfire>,
   state: CampfireState,
-  /// The engine's clock at this frame, which every campfire's turn is timed by.
+  /// Engine's clock at this frame, which times every turn.
   now: Duration,
 }
 
@@ -26,14 +27,13 @@ impl LevelCampfires {
   pub(crate) fn new() -> Self {
     Self {
       campfires: HashMap::new(),
-      // `m_turned_on`: a campfire spawns lit.
+      // A campfire spawns lit, `m_turned_on`.
       state: CampfireState::Lit,
       now: Duration::ZERO,
     }
   }
 
-  /// Moves on to `now`, the engine's clock: turns every campfire to the view's switch, `state`, when it flips, and
-  /// settles each turn that has taken its time.
+  /// Advances to `now` on the engine's clock: turns every campfire when `state` changes, and ends finished turns.
   pub(crate) fn prepare(&mut self, state: CampfireState, now: Duration) {
     self.now = now;
 
@@ -50,21 +50,21 @@ impl LevelCampfires {
     }
   }
 
-  /// The campfire spawned as an object, standing in the switch's state if nothing asked for it before.
+  /// Returns the campfire of a spawned object, created in the current state on first request.
   pub(crate) fn get(&mut self, id: u16) -> &Campfire {
     let state: CampfireState = self.state;
 
     self.campfires.entry(id).or_insert_with(|| Campfire::new(state))
   }
 
-  /// How a campfire stands this frame.
+  /// Returns the state of a campfire this frame.
   pub(crate) fn get_frame(&mut self, id: u16) -> CampfireFrame {
     let now: Duration = self.now;
 
     self.get(id).get_frame(now)
   }
 
-  /// How much of a campfire's idle light shows this frame.
+  /// Returns the share of a campfire's idle light that shows this frame.
   pub(crate) fn get_light_share(&mut self, id: u16) -> f32 {
     let now: Duration = self.now;
 

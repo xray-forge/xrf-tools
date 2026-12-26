@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-/// An output device the system offers.
+/// Output device of the system.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AudioDeviceDescription {
-  /// The device's id, stable across runs, which an output choice of one device names it by.
+  /// Id of the device, stable across runs.
   pub id: String,
   pub name: String,
-  /// Whether the system plays on it by default now.
+  /// Whether this is the system's current default device.
   pub is_default: bool,
 }

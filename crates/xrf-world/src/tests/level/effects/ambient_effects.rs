@@ -1,4 +1,4 @@
-//! The weather's ambient effects: which ambient a frame plays, and when its effects start, stop and go.
+//! Ambient effects of the weather: the ambient picked, and when effects start, stop and leave.
 
 use std::time::Duration;
 
@@ -23,7 +23,6 @@ use crate::weather::weather_ambients::WeatherAmbients;
 
 const OUTDOORS: Vec3 = Vec3::new(10.0, 2.0, -5.0);
 
-/// A looping effect that emits nothing, so a deferred stop ends it on its next update.
 fn effect(name: &str) -> ParticleEffect {
   ParticleEffect {
     version: 1,
@@ -55,7 +54,6 @@ pub(super) fn library(names: &[&str]) -> ParticleLibrary {
   })
 }
 
-/// A level whose `day` ambient plays the named effects, each a second long, every ten to twenty seconds.
 fn weather(effects: &[&str]) -> WorldLevelWeather {
   WorldLevelWeather {
     ambients: HashMap::from([(
@@ -92,8 +90,6 @@ fn day() -> WeatherAmbients {
   }
 }
 
-/// The effects and the scene they post to: an emitter for each handle, its idle effect simulated as the renderer's
-/// particles simulate it, and the emitters whose effect finished told back with the next update.
 struct AmbientScene {
   library: ParticleLibrary,
   profile: ParticleEngineProfile,
@@ -103,7 +99,6 @@ struct AmbientScene {
   finished: Vec<ProxyHandle<RenderEmitter>>,
 }
 
-/// An emitter as the scene holds it: where it stands, its seed, and its idle effect with whether its end was told.
 struct SceneEmitter {
   transform: Mat4,
   seed: i32,
@@ -122,8 +117,6 @@ impl AmbientScene {
     }
   }
 
-  /// Updates the effects at a moment, the camera `outdoors` or indoors where none, applies their posts, then steps what
-  /// plays as the particles do.
   fn update(&mut self, frame: AmbientFrame<'_>, outdoors: Option<Vec3>, now: u64) {
     let mut updates: Vec<RenderSceneUpdate> = Vec::new();
     let finished: Vec<ProxyHandle<RenderEmitter>> = std::mem::take(&mut self.finished);
@@ -231,7 +224,6 @@ impl AmbientScene {
     })
   }
 
-  /// The effect playing in the scene, if any.
   fn get_playing(&self) -> Option<&ParticleObject> {
     self
       .emitters
@@ -240,7 +232,6 @@ impl AmbientScene {
   }
 }
 
-/// The milliseconds at which effects start over a span, and what each played.
 fn list_starts(engine: XrayEngine, names: &[&str], span: u64) -> Vec<(u64, String)> {
   let particles: Vec<String> = names.iter().map(|name| format!("nature\\{name}")).collect();
   let mut scene: AmbientScene = AmbientScene::new(engine, &particles.iter().map(String::as_str).collect::<Vec<_>>());
@@ -401,13 +392,13 @@ fn playing_one_now_ends_the_one_playing_and_starts_without_waiting() {
   assert!(second.wait >= Duration::from_secs(10));
   assert_eq!(second.played, first.played + 1);
 
-  // Indoors it is ended and none starts.
+  // Indoors the effect ends and none starts.
   scene.effects.play_now();
   scene.update(frame, None, 700);
   assert!(scene.get_playing().is_none());
 }
 
-// A sequence's first frame restarts the effects: the first effect plays again at once with its first seed.
+// A sequence's first frame restarts the effects, so the first one plays again with its first seed.
 #[test]
 fn a_restart_ends_what_plays_and_plays_on_as_from_the_first_frame() {
   let names: [&str; 3] = ["fog", "leaves", "vortex"];

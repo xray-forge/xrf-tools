@@ -175,10 +175,8 @@ fn derives_bindings_naga_accepts_in_a_shader() {
     .unwrap();
 }
 
-/// `Scale`'s body: each input times the settings' factor.
 const SCALE: &str = "output[id.x] = input[id.x] * u32(settings.factor.x);";
 
-/// A compute pipeline binding `P` whose 64 invocations run `body` over their index, `id`.
 fn create_pipeline<P: PassParameters>(
   device: &wgpu::Device,
   runtime: &mut GraphRuntime,
@@ -215,7 +213,6 @@ fn create_pipeline<P: PassParameters>(
   })
 }
 
-/// The words `buffer` holds once every submission is done.
 fn read_words((device, queue): (&wgpu::Device, &wgpu::Queue), buffer: &wgpu::Buffer) -> Vec<u32> {
   let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
     label: Some("readback"),
@@ -312,8 +309,6 @@ fn binds_parameters_in_a_compute_pass_and_reuses_the_bind_group() {
   assert_eq!(words[63], 189);
 }
 
-/// A uniform bound from a graph buffer is declared to the graph, which runs the pass writing it first, and reads what
-/// that pass wrote this frame.
 #[test]
 fn reads_a_uniform_an_earlier_pass_of_the_frame_wrote() {
   let Some((device, queue)) = crate::tests::test_device::create_device() else {
@@ -334,7 +329,7 @@ fn reads_a_uniform_an_earlier_pass_of_the_frame_wrote() {
   let output_buffer: wgpu::Buffer = buffer("output", size, wgpu::BufferUsages::COPY_SRC);
   let mut words: Vec<u32> = (0..64u32).collect();
 
-  // The settings the first pass reads at the buffer's head are the input's first words too.
+  // The settings the first pass reads at the buffer's start are also the input's first words.
   words[..4].copy_from_slice(&[2.0f32.to_bits(); 4]);
   queue.write_buffer(&given_buffer, 0, bytemuck::cast_slice(&words));
 
@@ -431,7 +426,6 @@ fn gathers_a_shared_module_s_bindings_once_each() {
   assert!(error.contains("var history"), "{error}");
 }
 
-/// A clash refuses the whole struct: its bindings declared before the clash are not added either.
 #[test]
 fn adds_nothing_of_parameters_that_clash() {
   let mut bindings: ShaderBindings = ShaderBindings::new();
@@ -444,7 +438,6 @@ fn adds_nothing_of_parameters_that_clash() {
   assert_eq!(bindings.to_wgsl(), before);
 }
 
-/// Parameters whose declarations do not number one a binding are refused whole, rather than paired off by position.
 #[test]
 fn refuses_parameters_declaring_other_than_one_line_a_binding() {
   let mut bindings: ShaderBindings = ShaderBindings::new();
@@ -454,7 +447,6 @@ fn refuses_parameters_declaring_other_than_one_line_a_binding() {
   assert_eq!(bindings.to_wgsl(), "");
 }
 
-/// The derive declares one WGSL line a binding, in binding order.
 #[test]
 fn lists_one_declaration_a_binding() {
   let lines: Vec<String> = ClashingLate::list_wgsl_bindings();
@@ -561,8 +553,6 @@ fn binds_a_storage_value_as_one_struct() {
   );
 }
 
-/// An included struct's bindings follow the binding before it, each named as the field and its own name joined, and a
-/// struct it includes in turn under both; the bindings after it follow on.
 #[test]
 fn numbers_and_names_an_included_struct_s_bindings_under_its_field() {
   assert_eq!(Cascades::COUNT, 3);
@@ -587,8 +577,6 @@ fn numbers_and_names_an_included_struct_s_bindings_under_its_field() {
   ));
 }
 
-/// An included struct starts past every binding numbered before it, by hand or not, so one struct taken in twice under
-/// two names binds twice without a clash.
 #[test]
 fn includes_a_struct_past_every_binding_before_it_and_twice_under_two_names() {
   assert_eq!(Twice::list_binding_indices(), [4, 1, 5, 6, 7, 8, 9, 10]);
@@ -625,7 +613,6 @@ fn derives_included_bindings_naga_accepts_in_a_shader() {
     .unwrap();
 }
 
-/// What an included struct accesses and binds comes in its place among the struct's own.
 #[test]
 fn lists_an_included_struct_s_accesses_and_offsets_in_its_place() {
   let mut graph: FrameGraph<'_> = FrameGraph::new();

@@ -8,14 +8,15 @@ use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
 use crate::settings::{IconPreset, IconQuality, IconSettings, IconView, ModelShape};
 
-/// How a config draws an item's icon from a model, as the section the item names (`inv_icon_render`) says it. Every key
-/// may be left out, and what it decides then stays as it was before the section was read:
+/// Settings that draw an item's icon from a model, as written in the section the item names (`inv_icon_render`).
 ///
-/// - each of [`IconView`]'s settings in snake case (`yaw`, `field_of_view`);
-/// - `look`, the preset the look starts from, then each of [`RenderObjectLook`]'s settings, a light's after its name
+/// Every key is optional, and a missing one keeps the value it had before the section was read:
+///
+/// - each setting of [`IconView`] in snake case (`yaw`, `field_of_view`);
+/// - `look`, the starting preset, then each setting of [`RenderObjectLook`], with a light's name before its own
 ///   (`contrast`, `rim_intensity`);
-/// - `visual`, the model drawn in place of the one the item lies in the world as;
-/// - `hide_bones`, the bones left out with all that hangs from them, comma-separated.
+/// - `visual`, a model to draw instead of the item's own;
+/// - `hide_bones`, a comma-separated list of bones to hide with every bone under them.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,7 +28,7 @@ pub struct IconRenderConfig {
 }
 
 impl From<IconView> for IconRenderConfig {
-  /// The item's own model, whole, seen as `view` under the look every icon has until told otherwise.
+  /// Creates the settings of the item's whole model in `view`, with the default look.
   fn from(view: IconView) -> Self {
     Self {
       view,
@@ -39,42 +40,41 @@ impl From<IconView> for IconRenderConfig {
 }
 
 impl IconRenderConfig {
-  /// What ammo's lights are scaled by: its card boxes and bare brass drawn under every icon's light come out twice as
-  /// bright as the sheet painted them, and a fifth less settles them.
+  /// Scale of the lights for ammo, whose card boxes and bare brass come out twice as bright under the default ones as
+  /// the game's sheet paints them.
   const AMMO_LIGHT: f32 = 0.8;
-  /// How many times as strong an artefact's glow is kept: its electric haze is faint over black, and the sheet paints
-  /// it solid.
+  /// Glow strength of an artefact, whose electric haze would be too faint on a transparent icon.
   const ARTEFACT_GLOW: f32 = 3.0;
-  /// How strong the fill light taking an artefact's own colour is: enough to tint its shadows, not to light it.
+  /// Intensity of an artefact's fill light in its own colour: enough to tint its shadows without lighting it.
   const ARTEFACT_FILL: f32 = 1.5;
   const LOOK: &'static str = "look";
   const VISUAL: &'static str = "visual";
   const HIDE_BONES: &'static str = "hide_bones";
 
-  /// Where `item` starts from, before its configs say anything: its category's view and look of its own model, whose
-  /// shape `find_shape` says.
+  /// Creates the default settings of `item` without configs, from its category and the shape of its own model, which
+  /// `find_shape` returns.
   pub fn of_item(item: &Item, find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape) -> Self {
     Self::start(item, item.visual.as_ref(), find_shape)
   }
 
-  /// Where `item` starts from under the configs `ltx`, before its own section says anything: [`Self::of_item`], then
-  /// what the section its category names in [`ItemIconRender::DEFAULTS`] says.
+  /// Creates the settings `item` starts from before its own section: [`Self::of_item`], then the section its category
+  /// names in [`ItemIconRender::DEFAULTS`].
   ///
   /// # Errors
   ///
-  /// Returns an error when its category names a section the configs lack, or one holding what no icon is drawn by.
+  /// Returns an error when the category names a section that is missing or holds an invalid key or value.
   pub fn of_configs(ltx: &Ltx, item: &Item, find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape) -> XrfResult<Self> {
     Self::start_configured(ltx, item, item.visual.as_ref(), find_shape)
   }
 
-  /// How the configs `ltx` resolved to draw `item`: as the section it names says, over [`Self::of_configs`]; `None`
-  /// where they keep its icon from being drawn from a model, itself or its category saying `none`. `find_shape` says
-  /// the shape of the model drawn.
+  /// Reads the settings of `item` from the configs: its own section applied over [`Self::of_configs`], with the
+  /// starting view chosen by the shape of the model it draws.
+  ///
+  /// Returns `None` when the item, or its category for an item that names no section, is set to `none`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the item or its category names a section the configs lack, or one holding what no icon is
-  /// drawn by.
+  /// Returns an error when the item or its category names a section that is missing or holds an invalid key or value.
   pub fn read_item(
     ltx: &Ltx,
     item: &Item,
@@ -96,7 +96,7 @@ impl IconRenderConfig {
         item.section
       ))
     })?;
-    // One that names no model is refused with the rest of the section.
+    // An invalid model name is reported by `apply_section` below.
     let visual: Option<XrayLogicalPath> = section
       .get(Self::VISUAL)
       .and_then(|value| Self::parse_visual(value).ok().flatten());
@@ -107,11 +107,11 @@ impl IconRenderConfig {
     Ok(Some(config))
   }
 
-  /// Changes what `entries` say, each a key and its value as a section writes them, `look` first wherever it stands.
+  /// Applies the keys and values of a section, `look` first wherever it stands.
   ///
   /// # Errors
   ///
-  /// Returns why a key draws no icon or does not take its value, what stood before it already changed.
+  /// Returns the reason a key is unknown or its value invalid; the entries before it stay applied.
   pub fn apply<'e>(&mut self, entries: impl Iterator<Item = (&'e str, &'e str)>) -> Result<(), String> {
     let (looks, changes): (Vec<_>, Vec<_>) = entries.partition(|(key, _)| *key == Self::LOOK);
 
@@ -141,7 +141,7 @@ impl IconRenderConfig {
     Ok(())
   }
 
-  /// Its section named `name`, holding [`Self::list_fields`].
+  /// Returns a config section named `name` with the fields of [`Self::list_fields`].
   pub fn write_section(&self, name: &str) -> String {
     self
       .list_fields()
@@ -151,8 +151,8 @@ impl IconRenderConfig {
       })
   }
 
-  /// The fields of a section saying it, as [`Self::read_item`] reads it back whatever the item: the view whole, and of
-  /// the look what its preset does not say already.
+  /// Returns the fields of a section that [`Self::read_item`] reads back as these settings for any item: the whole
+  /// view, the nearest preset and the look settings that differ from it.
   pub fn list_fields(&self) -> Vec<(String, String)> {
     let preset: IconPreset = self.find_preset();
     let mut fields: Vec<(String, String)> = Vec::new();
@@ -172,10 +172,12 @@ impl IconRenderConfig {
     fields
   }
 
-  /// The fields a section holding the keys `held` and drawing `from` is to be given to draw this instead: only those it
-  /// reads otherwise, so every other line a person wrote stays. The look changes setting by setting, or by naming the
-  /// preset nearest it where that takes fewer fields; the view is written whole where the model changes, as the model
-  /// decides where the view starts from.
+  /// Returns the fields to change in a section that holds the keys `held` and draws `from`, so that it draws this
+  /// instead.
+  ///
+  /// Only differing fields are listed, so other lines a person wrote stay. The look changes setting by setting, or by
+  /// naming the nearest preset when that takes fewer fields. When the model changes, the whole view is listed, because
+  /// the starting view depends on the model.
   pub fn list_edits(&self, from: &Self, held: &[&str]) -> Vec<(String, String)> {
     let mut fields: Vec<(String, String)> = Vec::new();
 
@@ -198,7 +200,7 @@ impl IconRenderConfig {
     fields
   }
 
-  /// The icon's settings, drawn at `quality`.
+  /// Returns the capture settings at `quality`.
   pub fn to_settings(&self, quality: IconQuality) -> IconSettings {
     IconSettings {
       view: self.view,
@@ -207,7 +209,7 @@ impl IconRenderConfig {
     }
   }
 
-  /// [`Self::start`] with the section `item`'s category names applied, where it names one.
+  /// Returns [`Self::start`] with the section of the item's category applied, when it names one.
   fn start_configured(
     ltx: &Ltx,
     item: &Item,
@@ -231,14 +233,14 @@ impl IconRenderConfig {
     Ok(config)
   }
 
-  /// Changes what `section`, named `name`, says in drawing `item`.
+  /// Applies a section to the settings of `item`; `name` is used in the error message.
   fn apply_section(&mut self, section: &Section, name: &str, item: &Item) -> XrfResult {
     self
       .apply(section.iter().filter(|(key, _)| !key.starts_with('$')))
       .map_err(|refusal| XrfError::invalid(format!("[{name}], which draws '{}': {refusal}", item.section)))
   }
 
-  /// Where `item` drawn from the model at `visual` starts from, before its configs say anything.
+  /// Returns the settings of `item` drawn from the model at `visual`, before any config.
   fn start(item: &Item, visual: Option<&XrayLogicalPath>, find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape) -> Self {
     let view: IconView = IconView::of_item(item.category, item.icon.cells, || {
       visual.map(find_shape).unwrap_or_default()
@@ -250,8 +252,8 @@ impl IconRenderConfig {
     }
   }
 
-  /// The look `item` starts from: every icon's, but ammo's under a dimmer light, and an artefact's glow kept stronger
-  /// and its shadows and edge lit in the colour of the light it gives off.
+  /// Returns the default look of `item`, dimmed for ammo, and with a stronger glow and lights in its own colour for an
+  /// artefact.
   fn find_look(item: &Item) -> RenderObjectLook {
     let look: RenderObjectLook = IconPreset::default().get_look();
 
@@ -262,7 +264,7 @@ impl IconRenderConfig {
     }
   }
 
-  /// `look` with each of its lights `scale` times as strong.
+  /// Returns `look` with every light, ambient included, scaled by `scale`.
   fn scale_lights(look: RenderObjectLook, scale: f32) -> RenderObjectLook {
     let dim = |light: RenderObjectLight| RenderObjectLight {
       intensity: light.intensity * scale,
@@ -278,8 +280,10 @@ impl IconRenderConfig {
     }
   }
 
-  /// `look` for an artefact giving off light of `color`: its glow made solid enough to show over any background, and
-  /// its fill and rim taking that colour at its fullest, so a dim one keeps its hue.
+  /// Returns `look` for an artefact that emits light of `color`: a stronger glow, and fill and rim lights in that
+  /// colour.
+  ///
+  /// The colour is scaled to full brightness, so a dim one keeps its hue.
   fn light_artefact(look: RenderObjectLook, color: Option<[f32; 3]>) -> RenderObjectLook {
     let look: RenderObjectLook = RenderObjectLook {
       glow: Self::ARTEFACT_GLOW,
@@ -302,7 +306,7 @@ impl IconRenderConfig {
     }
   }
 
-  /// The preset whose look this one differs from in the fewest settings.
+  /// Finds the preset with the fewest settings different from this look.
   fn find_preset(&self) -> IconPreset {
     IconPreset::ALL
       .into_iter()
@@ -310,8 +314,10 @@ impl IconRenderConfig {
       .unwrap_or_default()
   }
 
-  /// The fields turning a section's look from `from` into this one's, the section holding the keys `held`: the settings
-  /// that differ, or the nearest preset named and the settings that differ from it, the held ones still overriding it.
+  /// Returns the fields that change a section's look from `from` to this one, whichever is shorter: the differing
+  /// settings, or the nearest preset with the settings that differ from it.
+  ///
+  /// Keys already in the section (`held`) still override the preset.
   fn list_look_edits(&self, from: &RenderObjectLook, held: &[&str]) -> Vec<(String, String)> {
     let by_setting: Vec<(String, String)> = SettingSection::list_changes(&self.look, from);
     let preset: IconPreset = self.find_preset();
@@ -359,7 +365,7 @@ impl IconRenderConfig {
       })
   }
 
-  /// The model `value` names as an item's `visual` does, or none for an empty one.
+  /// Parses a model name as in an item's `visual`; an empty value is `None`.
   fn parse_visual(value: &str) -> Result<Option<XrayLogicalPath>, String> {
     let value: &str = value.trim();
 

@@ -4,8 +4,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use crate::ngx::sdk::ngx_lock::NgxLock;
 use crate::ngx::sdk::ngx_sdk::NgxSdk;
 
-/// A device's NGX held for a call into it: the SDK's own mutex, which keeps its parameters, then NGX's lock across the
-/// process, always in that order.
+/// Guard for a call into a device's NGX: the SDK's own mutex, then NGX's process-wide lock, always in that order.
 pub(crate) struct NgxSdkGuard<'a> {
   sdk: MutexGuard<'a, NgxSdk>,
   _ngx: MutexGuard<'static, ()>,

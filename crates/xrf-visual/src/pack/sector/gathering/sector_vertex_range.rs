@@ -1,6 +1,6 @@
 use xrf_ogf::OgfGeometryContainerChunk;
 
-/// The range of `level.geom` one drawable names, which is what two drawables share geometry by.
+/// Run of `level.geom` vertices that one drawable names; drawables with the same range share its vertices.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct SectorVertexRange {
   pub(crate) buffer: u32,
@@ -9,7 +9,7 @@ pub(crate) struct SectorVertexRange {
 }
 
 impl SectorVertexRange {
-  /// The range a geometry container declares.
+  /// Creates the range that a geometry container declares.
   pub(crate) const fn of(container: &OgfGeometryContainerChunk) -> Self {
     Self {
       base: container.vertex_base,

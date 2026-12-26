@@ -12,7 +12,6 @@ struct Shadowing {
   cascade: u32,
 }
 
-/// Modules by name, written out whole.
 struct TestSource(HashMap<&'static str, String>);
 
 impl ShaderSource for TestSource {
@@ -189,7 +188,6 @@ fn refuses_a_module_wgpu_cannot_compile() {
   assert!(error.contains("'broken'"), "{error}");
 }
 
-/// The shipped modules of `source()` with some overridden.
 struct OverriddenSource(HashMap<&'static str, String>);
 
 impl ShaderSource for OverriddenSource {

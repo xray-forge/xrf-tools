@@ -2,16 +2,16 @@ use std::fmt;
 
 use xrf_error::XrfError;
 
-/// Why a window of a mesh's indices cannot be drawn, told the same way by every packer.
+/// Reason a window of a mesh's indices cannot be drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum VisualIndexFault {
-  /// The window reaches past the indices it slides over.
+  /// The window reaches past the mesh's indices.
   Outside { offset: u32, count: u32, available: u32 },
-  /// The window starts inside a triangle rather than on one.
+  /// The window starts inside a triangle.
   Misaligned { offset: u32 },
-  /// The window starts further along a buffer than 32 bits address.
+  /// The window starts beyond the 32-bit range of the buffer.
   Unaddressable { base: u32, offset: u32 },
-  /// One of the window's indices names a vertex the mesh does not have.
+  /// An index of the window names a vertex the mesh does not have.
   Stray { index: u16, vertex_count: u32 },
 }
 

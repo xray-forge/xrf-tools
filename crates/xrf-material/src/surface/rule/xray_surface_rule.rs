@@ -3,67 +3,66 @@ use xrf_shaders::{ShaderBlender, ShaderBlenderClass};
 use crate::surface::XraySurfaceDraw;
 use crate::surface::rule::{XrayParticleBlending, XrayScreenSetBlending, XraySurfaceAlpha, XraySurfaceAlphaReference};
 
-/// The alpha rule a blender class follows: which knobs it reads, and what the deferred renderer compiles from them.
+/// Alpha rule of a blender class: the properties it reads and the pass the deferred renderer compiles from them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum XraySurfaceRule {
-  /// `B_MODEL`, what almost every mesh surface names, and the only rule whose reference decides the pass
+  /// `B_MODEL`, the class of almost every mesh surface, and the only rule whose reference decides the pass
   /// (`blenders/blender_deffer_model.cpp`).
   Model,
-  /// `B_MODEL_EbB` and `B_LmEbB`: the switch alone, and its forward pass tests against nothing
+  /// `B_MODEL_EbB` and `B_LmEbB`: only a switch, with a forward pass that tests alpha against zero
   /// (`blenders/Blender_Model_EbB_deferred.cpp`).
   EnvironmentMapped,
-  /// `B_DEFAULT_AREF` and `B_VERT_AREF`: cut out until the switch asks for blending, which is the opposite of what the
-  /// same word means to [`Self::Model`] (`blenders/blender_deffer_aref.cpp`).
+  /// `B_DEFAULT_AREF` and `B_VERT_AREF`: cut out unless the switch asks for blending, the opposite of [`Self::Model`]
+  /// (`blenders/blender_deffer_aref.cpp`).
   LevelAref,
-  /// `B_TREE`: the switch is passed straight to `uber_deffer` as its aref flag
-  /// (`blenders/Blender_tree_deferred.cpp`).
+  /// `B_TREE`: the switch is the aref flag of `uber_deffer` (`blenders/Blender_tree_deferred.cpp`).
   Tree,
   /// `B_DETAIL`: always the `_aref` shader variant, whatever the switch says
   /// (`blenders/Blender_detail_still_deferred.cpp`).
   Detail,
-  /// `B_PARTICLE`: a blend equation chosen outright by a token, each forward pass testing against zero
+  /// `B_PARTICLE`: a token selects the blend equation, and each forward pass tests alpha against zero
   /// (`blenders/Blender_Particle_deferred.cpp`).
   Particle,
-  /// `B_SCREEN_SET`: a blend equation chosen outright by a token rather than derived from a switch
-  /// (`blenders/Blender_Screen_SET.cpp`). A level reaches it through its decals, its glows and its LOD imposters.
+  /// `B_SCREEN_SET`: a token selects the blend equation (`blenders/Blender_Screen_SET.cpp`). A level uses it for
+  /// decals, glows and LOD impostors.
   ScreenSet,
-  /// The classes whose compile reads no alpha at all, so their surfaces are opaque however the texture is authored.
+  /// Classes that read no alpha, so their surfaces are always opaque.
   Opaque,
 }
 
 impl XraySurfaceRule {
-  /// `B_MODEL`'s alpha switch (`blenders/Blender_Model.cpp`).
+  /// Alpha switch of `B_MODEL` (`blenders/Blender_Model.cpp`).
   const MODEL_SWITCH: &'static str = "Use alpha-channel";
-  /// The level and scenery classes' alpha switch (`blenders/blender_deffer_aref.cpp`, `blenders/Blender_tree.cpp`).
+  /// Alpha switch of the level and scenery classes (`blenders/blender_deffer_aref.cpp`, `blenders/Blender_tree.cpp`).
   const LEVEL_SWITCH: &'static str = "Alpha-blend";
-  /// The environment mapped classes' alpha switch (`blenders/Blender_Model_EbB.cpp`), spelled with a capital B.
+  /// Alpha switch of the environment-mapped classes, with a capital B (`blenders/Blender_Model_EbB.cpp`).
   const ENVIRONMENT_SWITCH: &'static str = "Alpha-Blend";
-  /// The environment mapped classes' cube, by its marker and name (`blenders/Blender_Model_EbB.cpp`).
+  /// Marker and name of the cube texture of the environment-mapped classes (`blenders/Blender_Model_EbB.cpp`).
   const ENVIRONMENT_MARKER: &'static str = "Environment map";
   const ENVIRONMENT_NAME: &'static str = "Name";
-  /// The tree class's switch for an object stored as a tree, `oNotAnTree` (`blenders/Blender_tree.cpp`).
+  /// Switch of the tree class for an object stored as a tree, `oNotAnTree` (`blenders/Blender_tree.cpp`).
   const OBJECT_LOD: &'static str = "Object LOD";
-  /// The particle class's edge addressing switch (`blenders/Blender_Particle.cpp`).
+  /// Switch of the particle class for clamped texture addressing (`blenders/Blender_Particle.cpp`).
   const TEXTURE_CLAMP: &'static str = "Texture clamp";
-  /// The authored reference, for the classes that write one (`blenders/Blender_Model.cpp`).
+  /// Alpha reference of the classes that write one (`blenders/Blender_Model.cpp`).
   const REFERENCE: &'static str = "Alpha ref";
 
-  /// The reference below which an alpha blended model surface leaves the deferred path for a forward pass.
+  /// Reference below which an alpha-blended model surface takes a forward pass instead of the deferred one.
   const FORWARD_REFERENCE_LIMIT: u8 = 16;
 
-  /// What a forward pass tests against for the rules that pass no reference of their own, both `r_Pass(..., TRUE, 0)`
+  /// Forward pass reference of the rules without one of their own, `r_Pass(..., TRUE, 0)`
   /// (`blenders/blender_deffer_model.cpp`, `blenders/Blender_Model_EbB_deferred.cpp`).
   const BLENDED_DEFAULT_REFERENCE: u8 = 0;
 
-  /// The `Alpha ref` `B_MODEL`, `B_PARTICLE` and `B_SCREEN_SET` start from, and keep where a file omits it
-  /// (`CBlender_deffer_model::CBlender_deffer_model`, `CBlender_Particle`, `CBlender_Screen_SET`).
+  /// Default `Alpha ref` of `B_MODEL`, `B_PARTICLE` and `B_SCREEN_SET`, set by their constructors
+  /// (`CBlender_deffer_model`, `CBlender_Particle`, `CBlender_Screen_SET`).
   const DEFAULT_REFERENCE: u8 = 32;
-  /// The `Alpha ref` the level cut-out classes start from (`CBlender_deffer_aref::CBlender_deffer_aref`).
+  /// Default `Alpha ref` of the level cut-out classes (`CBlender_deffer_aref::CBlender_deffer_aref`).
   const LEVEL_DEFAULT_REFERENCE: u8 = 200;
-  /// `Texture clamp`, which both classes that write it start switched on.
+  /// Default `Texture clamp` of both classes that write it.
   const DEFAULT_TEXTURE_CLAMP: bool = true;
 
-  /// The rule a class follows, or `None` for one this crate does not model.
+  /// Returns the rule of a class, or `None` for a class without one here.
   pub(crate) fn of(class: ShaderBlenderClass) -> Option<Self> {
     match class {
       ShaderBlenderClass::MODEL => Some(Self::Model),
@@ -81,23 +80,22 @@ impl XraySurfaceRule {
     }
   }
 
-  /// The knobs this rule reads, by the spellings the class that follows it uses, and the values its class starts from
-  /// where a file omits them.
+  /// Reads the alpha properties of this rule, with the class's defaults for missing ones.
   pub(crate) fn read(self, blender: &ShaderBlender) -> XraySurfaceAlpha {
     XraySurfaceAlpha::read(blender, self.switch(), self.reference())
   }
 
-  /// Whether the class compiles its surface through `uber_deffer`, which is what binds a bump pair and a detail: every
-  /// deferred pass does, and the forward pass a blended surface takes instead (`model_def_lq`, `model_env_lq`,
-  /// `lmapE`, `vert`) binds its base alone.
+  /// Returns whether a surface drawn this way can bind a bump pair and a detail.
+  ///
+  /// `uber_deffer` binds them in every deferred pass. The forward pass of a blended surface (`model_def_lq`,
+  /// `model_env_lq`, `lmapE`, `vert`) binds only the base texture.
   pub(crate) fn is_deferred(draw: XraySurfaceDraw) -> bool {
     !matches!(draw, XraySurfaceDraw::Blended { .. })
   }
 
-  /// The pass the renderer compiles for one blender, which is the knobs this rule reads out of it.
+  /// Returns the draw mode the renderer compiles for a blender.
   pub(crate) fn draw(self, blender: &ShaderBlender, alpha: XraySurfaceAlpha) -> XraySurfaceDraw {
-    // The classes that name their equation outright by a token. An index no build of them defines leaves the surface
-    // drawn as written, which is what the engine's own `switch` does with one.
+    // Like the engine's `switch`, a token index that no version of the class defines leaves the surface opaque.
     match self {
       Self::Particle => blender
         .token(XrayParticleBlending::PROPERTY)
@@ -113,7 +111,7 @@ impl XraySurfaceRule {
     }
   }
 
-  /// The pass the deferred renderer compiles for the classes whose alpha is a switch and a reference.
+  /// Returns the draw mode of the classes whose alpha is a switch and a reference.
   fn compile(self, alpha: XraySurfaceAlpha) -> XraySurfaceDraw {
     let cut_out: XraySurfaceDraw = XraySurfaceDraw::AlphaTested {
       reference: XraySurfaceDraw::DEFERRED_ALPHA_REFERENCE,
@@ -122,10 +120,10 @@ impl XraySurfaceRule {
       reference: alpha.reference.unwrap_or(Self::BLENDED_DEFAULT_REFERENCE),
     };
 
-    // Matched without a wildcard, so a rule added to `of` cannot reach a viewer as silently opaque.
+    // No wildcard, so a rule added to `of` cannot silently become opaque.
     match self {
-      // Strict sorting takes the surface forward whatever its switch says, and so does a low reference with alpha on;
-      // anything else reading alpha is cut out of the g-buffer at the shader's own constant.
+      // Strict sorting always takes the forward pass, and so does a low reference with alpha on. Otherwise a surface
+      // with alpha on is cut out at the shader's constant.
       Self::Model if alpha.is_strict_sorting => blended,
       Self::Model if alpha.is_switched_on() => {
         let is_forward: bool = alpha
@@ -135,7 +133,7 @@ impl XraySurfaceRule {
         if is_forward { blended } else { cut_out }
       }
       Self::EnvironmentMapped if alpha.is_switched_on() => blended,
-      // The switch inverted: off is the cut-out this class exists for, on leaves the deferred path.
+      // The switch is inverted: off cuts out, on leaves the deferred path.
       Self::LevelAref => {
         if alpha.is_switched_on() {
           blended
@@ -144,17 +142,17 @@ impl XraySurfaceRule {
         }
       }
       Self::Tree if alpha.is_switched_on() => cut_out,
-      // The one rule that reports a switch and ignores it: the `_aref` variant is compiled either way.
+      // The class writes a switch but compiles the `_aref` variant either way.
       Self::Detail => cut_out,
-      // Every rule whose switch is off, the classes that read no alpha at all, and the token rule `draw` answered.
+      // Rules with their switch off, classes without alpha, and the token rules that `draw` handles.
       Self::Model | Self::EnvironmentMapped | Self::Tree | Self::Particle | Self::ScreenSet | Self::Opaque => {
         XraySurfaceDraw::Opaque
       }
     }
   }
 
-  /// `Texture clamp`: whether the class samples its base clamped to the edge, which the particle and screen space
-  /// classes write and start switched on.
+  /// Returns whether the class samples its base texture clamped, `Texture clamp`, which only the particle and
+  /// screen-space classes write.
   pub(crate) fn is_texture_clamped(self, blender: &ShaderBlender) -> bool {
     matches!(self, Self::Particle | Self::ScreenSet)
       && blender
@@ -162,13 +160,14 @@ impl XraySurfaceRule {
         .unwrap_or(Self::DEFAULT_TEXTURE_CLAMP)
   }
 
-  /// Whether a tree class surface is an object stored as a tree, compiled with `tree_s` rather than `tree`
+  /// Returns whether a tree surface is an object stored as a tree, compiled with `tree_s` instead of `tree`
   /// (`blenders/Blender_tree_deferred.cpp`).
   pub(crate) fn is_object_lod(self, blender: &ShaderBlender) -> bool {
     self == Self::Tree && blender.boolean(Self::OBJECT_LOD).unwrap_or(false)
   }
 
-  /// The cube an environment-mapped class binds as `s_env`, or `None` for another class or one naming no texture.
+  /// Returns the cube an environment-mapped class binds as `s_env`, or `None` for another class or one that names no
+  /// texture.
   pub(crate) fn environment(self, blender: &ShaderBlender) -> Option<String> {
     (self == Self::EnvironmentMapped)
       .then(|| blender.texture(Self::ENVIRONMENT_MARKER, Self::ENVIRONMENT_NAME))
@@ -177,7 +176,7 @@ impl XraySurfaceRule {
       .map(str::to_owned)
   }
 
-  /// The class's alpha switch, or `None` for a rule whose classes write none.
+  /// Returns the name of the class's alpha switch, or `None` for a class that writes none.
   fn switch(self) -> Option<&'static str> {
     match self {
       Self::Model => Some(Self::MODEL_SWITCH),
@@ -187,7 +186,7 @@ impl XraySurfaceRule {
     }
   }
 
-  /// The class's alpha reference and the value its class starts from, or `None` for a rule whose classes write none.
+  /// Returns the class's alpha reference and its default, or `None` for a class that writes none.
   fn reference(self) -> Option<XraySurfaceAlphaReference> {
     let starting = |default: u8| XraySurfaceAlphaReference {
       property: Self::REFERENCE,

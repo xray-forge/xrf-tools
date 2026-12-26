@@ -6,16 +6,16 @@ use xrf_environment::{WeatherDescriptor, WeatherPlayedKeyframe, WeatherSunSource
 use crate::contract::weather::world_weather_control::WorldWeatherControl;
 use crate::host::world_level_weather::WorldLevelWeather;
 
-/// A weather a viewport plays: its keyframes, sorted by time, over what every weather of its level plays with.
+/// Weather a viewport plays: keyframes sorted by time, over the weather data of its level.
 pub(crate) struct PlayedWeather {
   pub keyframes: Vec<WeatherPlayedKeyframe>,
   pub level: Arc<WorldLevelWeather>,
-  /// Whether it is a keyframe set by hand, which stands its sun by its own angles on either engine.
+  /// Whether it is a keyframe set by hand, whose sun uses its own angles on either engine.
   pub is_manual: bool,
 }
 
 impl PlayedWeather {
-  /// A cycle of the level's game.
+  /// Creates the weather of a cycle of the level's game.
   pub(crate) fn cycle(keyframes: Vec<WeatherDescriptor>, level: Arc<WorldLevelWeather>) -> Self {
     Self {
       keyframes: keyframes
@@ -27,7 +27,7 @@ impl PlayedWeather {
     }
   }
 
-  /// A keyframe set by hand, as a cycle of one.
+  /// Creates the weather of a keyframe set by hand, as a cycle of one.
   pub(crate) fn keyframe(keyframe: WeatherDescriptor, level: Arc<WorldLevelWeather>) -> Self {
     Self {
       keyframes: vec![WeatherPlayedKeyframe::of(Arc::new(keyframe))],
@@ -40,8 +40,9 @@ impl PlayedWeather {
     self.level.engine
   }
 
-  /// An effect's keyframes, by name; over a keyframe set by hand, one standing no sun of its own stands it where the
-  /// keyframe does.
+  /// Returns the keyframes of a named effect.
+  ///
+  /// Over a keyframe set by hand, an effect without its own sun takes the keyframe's.
   pub(crate) fn get_effect(&self, name: &str) -> Option<Vec<WeatherPlayedKeyframe>> {
     let effect: &Vec<WeatherDescriptor> = self.level.effects.get(name)?;
     let sun: Option<[f32; 3]> = self
@@ -68,8 +69,10 @@ impl PlayedWeather {
     )
   }
 
-  /// Where its mix stands the sun: the extended engine's table on that engine where the game has one, astronomically
-  /// where asked, else by the keyframes; a keyframe set by hand always by its own angles.
+  /// Returns the source of the sun's position.
+  ///
+  /// The extended engine uses its table when the game has one. Otherwise the sun is astronomical when `control` asks
+  /// for it, else placed by the keyframes. A keyframe set by hand always uses its own angles.
   pub(crate) fn get_sun(&self, control: &WorldWeatherControl) -> WeatherSunSource<'_> {
     match &self.level.sun_table {
       _ if self.is_manual => WeatherSunSource::Authored,

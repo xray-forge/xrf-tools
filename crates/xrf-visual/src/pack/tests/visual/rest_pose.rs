@@ -6,7 +6,6 @@ use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::tests::fixtures::{MODEL_TYPE_SKELETON_ANIM, bones, vector, visual};
 use crate::pack::visual::visual_skeleton::VisualSkeleton;
 
-/// Two bones, the second a metre above the first.
 fn two_bones(binds: usize) -> OgfFile {
   OgfFile {
     bones: Some(bones(&[("root", ""), ("Bone_Lamp", "root")])),

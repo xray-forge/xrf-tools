@@ -1,21 +1,21 @@
-//! What one frame of a level's world costs the render thread, over levels made here, each holding one kind of work: the
-//! level's own frame first, then a viewport's.
+//! Render-thread cost of one world frame, over levels built here that each hold one kind of work.
 //!
-//! - **Posed.** 64 creatures of a stalker's 45 bones, each moved and playing a motion, and a weapon hung from a bone of
-//!   each: a crowded scene of the game's simulation.
-//! - **Standing.** 2048 hosted objects at rest, about a large level's spawn, its provider answering that nothing
-//!   changed.
-//! - **Merged.** The same objects at a revision a frame, as a simulation whose objects come and go answers.
-//! - **Churning.** The same objects with one of them leaving and coming back every other frame, which has every object
-//!   settled again.
-//! - **Orphaned.** The same objects at rest and one more hung from an object that never stands.
-//! - **Playing.** 128 zones and their particles, a quarter of them carried by a motion and an eighth campfires.
-//! - **Sounding.** 256 static sounds and 128 zones all looping, sent to an outlet that hands every frame back.
+//! Level frames:
 //!
-//! A viewport's own frame is its camera and its weather, a day of 24 keyframes over a level of 8 modifiers.
+//! - **Posed.** 64 creatures with a stalker's 45 bones, each moving and playing a motion, with a weapon attached to a
+//!   bone of each.
+//! - **Standing.** 2048 hosted objects at rest, about a large level's spawn; the provider reports no change.
+//! - **Merged.** The same objects at a new revision every frame.
+//! - **Churning.** The same objects, one of them leaving and returning every other frame, so every object is settled
+//!   again.
+//! - **Orphaned.** The same objects at rest, and one more attached to an object that never appears.
+//! - **Playing.** 128 zones and their particles, a quarter of them moved by a motion and an eighth of them campfires.
+//! - **Sounding.** 256 static sounds and 128 zones, all looping, sent to an outlet that returns every frame.
 //!
-//! - **Running.** Its clock runs at the engine's time factor, so every frame is lit anew.
-//! - **Still.** Its clock is paused.
+//! Viewport frames cover the camera and the weather, a day of 24 keyframes over a level with 8 modifiers:
+//!
+//! - **Running.** The clock runs at the engine's time factor, so every frame is lit anew.
+//! - **Still.** The clock is paused.
 
 use std::hint::black_box;
 use std::sync::Arc;
@@ -56,7 +56,7 @@ use xrf_world::{
   WorldZoneSound,
 };
 
-/// Creatures posed, and the motions they play.
+/// Posed creatures, and the motions they play.
 const CREATURES: u64 = 64;
 const MOTIONS: SkeletonMotionFixture = SkeletonMotionFixture::STALKER;
 
@@ -64,14 +64,14 @@ const MOTIONS: SkeletonMotionFixture = SkeletonMotionFixture::STALKER;
 const PROPS: u64 = 2048;
 const PROP_VISUALS: u64 = 128;
 
-/// Looping static sounds, and zones, sounding in one level and playing particles in another.
+/// Looping static sounds, and the zones that sound in one level and play particles in another.
 const STATIC_SOUNDS: u32 = 256;
 const ZONES: u16 = 128;
 
-/// Object motions the moving zones share.
+/// Object motions shared by the moving zones.
 const ZONE_MOTIONS: u16 = 8;
 
-/// Keyframes of a day of weather, and the level's modifiers of it.
+/// Keyframes in a day of weather, and the weather modifiers of the level.
 const KEYFRAMES: u32 = 24;
 const MODIFIERS: u16 = 8;
 
@@ -83,16 +83,16 @@ const CYCLE: &str = "day";
 
 const VIEWPORT: RenderViewportId = RenderViewportId(1);
 
-/// The time between two frames.
+/// Time between two frames.
 const STEP: Duration = Duration::from_millis(16);
 
 /// Frames played before measuring, so every object stands and every sound is started.
 const WARM_FRAMES: usize = 100;
 
-/// Upper bound for reading a level made here.
+/// Longest wait for a level to be read.
 const WAIT: Duration = Duration::from_secs(30);
 
-/// A stalker's skeleton with one motion played on all of it.
+/// Creates a stalker's skeleton with one motion played on all of it.
 fn skeleton() -> AnimatedSkeleton {
   let bones: OgfSkeletonFixture = OgfSkeletonFixture { bones: MOTIONS.bones };
   let library: AnimationLibrary = AnimationLibrary::new(MOTIONS.render_bank([String::from(MOTION)]));
@@ -101,7 +101,7 @@ fn skeleton() -> AnimatedSkeleton {
     .expect("binds pairing with bones")
 }
 
-/// A visual of no vertices, skinned when it is the stalker's: the world hands geometry on without reading it.
+/// Creates a visual without vertices, skinned for the stalker's name; the world passes geometry on without reading it.
 fn model(name: &str) -> RenderSpawnModel {
   let bounds: VisualBounds = VisualBounds {
     bounding_box: Aabb {
@@ -170,8 +170,7 @@ fn model(name: &str) -> RenderSpawnModel {
   }
 }
 
-/// A level without sectors, reading every visual it is asked for, playing `sounds` to an outlet and holding whatever
-/// else it is given.
+/// Level without sectors that reads every visual it is asked for and plays `sounds` to an outlet.
 #[derive(Default)]
 struct Level {
   sounds: WorldLevelSounds,
@@ -272,7 +271,7 @@ impl WorldLevelSource for Level {
   }
 }
 
-/// An outlet done with each frame as soon as it is sent.
+/// Sound outlet that finishes each frame as soon as it is sent.
 #[derive(Default)]
 struct Outlet {
   spent: Vec<WorldSoundFrame>,
@@ -288,7 +287,7 @@ impl WorldSoundSink for Outlet {
   }
 }
 
-/// A renderer holding every sky it is asked for.
+/// Renderer that holds every requested sky.
 struct Skies;
 
 impl RenderSkyTextures for Skies {
@@ -299,24 +298,24 @@ impl RenderSkyTextures for Skies {
   fn prefetch(&mut self, _: &str, _: WeatherTextureKind) {}
 }
 
-/// A viewport's world events sent nowhere.
+/// Event sink that drops every event.
 struct Silent;
 
 impl WorldEventSink for Silent {
   fn send(&self, _: WorldViewportEvent) {}
 }
 
-/// How a host's revision runs.
+/// Way a host's revision advances.
 #[derive(Clone, Copy)]
 enum Revision {
   Held,
-  /// A new one each read, though the objects stay the same.
+  /// New revision on each read, with the same objects.
   Running,
-  /// A new one each read, the last object gone in every other.
+  /// New revision on each read, with the last object missing from every other one.
   Churning,
 }
 
-/// What a level's host answers each frame: its objects, the animated ones moved and playing their motion.
+/// Level host providing its objects each frame, the animated ones moved and playing their motion.
 struct Host {
   objects: Vec<WorldHostObject>,
   motion: Arc<str>,
@@ -375,7 +374,7 @@ impl WorldObjectProvider for Host {
   }
 }
 
-/// Object `key` of `visual` at rest, on a grid two metres apart.
+/// Creates object `key` of `visual` at rest, on a grid two metres apart.
 fn hosted(key: u64, visual: &Arc<str>) -> WorldHostObject {
   WorldHostObject {
     key: WorldObjectKey::new(key),
@@ -393,7 +392,7 @@ fn hosted(key: u64, visual: &Arc<str>) -> WorldHostObject {
   }
 }
 
-/// Every creature, then the weapon each holds.
+/// Creates every creature, then the weapon each one holds.
 fn creatures() -> Vec<WorldHostObject> {
   let stalker: Arc<str> = Arc::from(STALKER);
   let weapon: Arc<str> = Arc::from(WEAPON);
@@ -429,7 +428,7 @@ fn props() -> Vec<WorldHostObject> {
     .collect()
 }
 
-/// Every prop, and a weapon held by a creature the host never names.
+/// Creates every prop, and a weapon held by a creature the host never provides.
 fn orphaned() -> Vec<WorldHostObject> {
   let mut objects: Vec<WorldHostObject> = props();
 
@@ -444,7 +443,7 @@ fn orphaned() -> Vec<WorldHostObject> {
   objects
 }
 
-/// Four seconds carrying a zone along x and back, turning it once.
+/// Creates a four-second motion that carries a zone along x and back, turning it once.
 fn motion() -> AnmFile {
   let envelope = |values: [f32; 3]| AnimationEnvelope {
     keys: values
@@ -477,12 +476,12 @@ fn motion() -> AnmFile {
   }
 }
 
-/// The motion carrying zone `id`, none for one that stands.
+/// Returns the motion that moves zone `id`, or `None` for a zone at rest.
 fn zone_motion(id: u16) -> Option<String> {
   (id % 4 == 1).then(|| format!("zones\\torrid_{}", id / 4 % ZONE_MOTIONS))
 }
 
-/// Where zone `id` spawned, on a grid eight metres apart.
+/// Returns the spawn transform of zone `id`, on a grid eight metres apart.
 fn zone_place(id: u16) -> Mat4 {
   Mat4::from_translation(Vec3::new(f32::from(id % 16) * 8.0, 0.0, f32::from(id / 16) * 8.0))
 }
@@ -521,7 +520,7 @@ fn placements() -> Vec<RenderParticlePlacement> {
     .collect()
 }
 
-/// The day's keyframe at `hour`, every value of it its own.
+/// Creates the day's keyframe at `hour`, with values that differ from every other keyframe's.
 fn keyframe(hour: u32) -> WeatherDescriptor {
   let share: f32 = hour as f32 / KEYFRAMES as f32;
 
@@ -621,7 +620,7 @@ fn sounds() -> WorldLevelSounds {
   }
 }
 
-/// A world showing one level, at the frame it last drew.
+/// World showing one level, at the last frame drawn.
 struct Shown {
   world: World,
   now: Instant,
@@ -629,7 +628,7 @@ struct Shown {
 }
 
 impl Shown {
-  /// Shows `level` whose host is `host`, played until everything it opens with stands.
+  /// Shows `level` with `host`, and plays it until everything it opens with is in place.
   fn open(level: Level, host: Host) -> Self {
     let mut world: World = World::new(LoadWorkers::new(Arc::new(create_test_pool(4))));
 
@@ -662,14 +661,14 @@ impl Shown {
         warmed += 1;
       }
 
-      // What its loaders read lands between the frames.
+      // Loader results arrive between frames.
       std::thread::sleep(Duration::from_millis(1));
     }
 
     shown
   }
 
-  /// The level's next frame.
+  /// Advances the level by one frame.
   fn advance(&mut self, feedback: HashMap<RenderSceneId, RenderSceneFeedback>) -> RenderSceneFrame {
     self.now += STEP;
     self
@@ -680,7 +679,7 @@ impl Shown {
       .expect("the level plays")
   }
 
-  /// Shows a level of weather playing a day of it, whose clock runs unless it `is_paused`, until it lights the view.
+  /// Shows a level playing a day of weather, and plays it until the view is lit.
   fn open_view(is_paused: bool) -> Self {
     let level: Level = Level {
       weather: Some(weather()),
@@ -713,7 +712,7 @@ impl Shown {
     shown
   }
 
-  /// The viewport's next frame.
+  /// Advances the viewport by one frame.
   fn advance_view(&mut self) -> RenderViewFrame {
     self.now += STEP;
     self.world.advance_view(
@@ -730,7 +729,7 @@ impl Shown {
   }
 }
 
-/// How many objects a frame poses, and how many it moves.
+/// Counts the objects a frame poses, and the objects it moves.
 fn count_posed(frame: &RenderSceneFrame) -> (usize, usize) {
   frame
     .updates
@@ -742,7 +741,7 @@ fn count_posed(frame: &RenderSceneFrame) -> (usize, usize) {
     })
 }
 
-/// How many particle systems a frame moves.
+/// Counts the particle systems a frame moves.
 fn count_moved_emitters(frame: &RenderSceneFrame) -> usize {
   frame
     .updates

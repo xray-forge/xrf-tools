@@ -1,4 +1,4 @@
-/// A vertex buffer's layout, owned so a pipeline description holding it can be a cache key.
+/// Vertex buffer layout that owns its attributes, so a pipeline description holding it can be a cache key.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct VertexLayout {
   pub array_stride: u64,

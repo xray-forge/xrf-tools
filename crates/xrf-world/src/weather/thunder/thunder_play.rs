@@ -1,5 +1,4 @@
-/// Whether the weather's thunder strikes this frame: as the weather names its bolts, or held off, as a view switched
-/// off or unlit holds it.
+/// Whether thunder may strike this frame, or is held off by the view's toggle or unlit mode.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ThunderPlay {
   Striking,
@@ -7,7 +6,7 @@ pub(crate) enum ThunderPlay {
 }
 
 impl ThunderPlay {
-  /// Striking while `is_thundering`, else held.
+  /// Returns the striking state when `is_thundering` is set, else the held one.
   pub(crate) fn of(is_thundering: bool) -> Self {
     if is_thundering { Self::Striking } else { Self::Held }
   }

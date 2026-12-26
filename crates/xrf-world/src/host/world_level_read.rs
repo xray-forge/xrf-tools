@@ -1,36 +1,37 @@
 use xrf_renderer_contract::LevelPart;
 
-/// One of the reads a level's loads run on its source ([`crate::WorldLevelSource`]), by which the source names the
-/// shared reads it takes as inputs ([`crate::WorldLevelSource::launch_inputs`]).
+/// Kind of read that a level's loads run on its source ([`crate::WorldLevelSource`]).
+///
+/// Names the inputs a load needs ([`crate::WorldLevelSource::launch_inputs`]).
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum WorldLevelRead {
-  /// The level's sectors, packed ([`crate::WorldLevelSource::pack_sector`]).
+  /// Packed sectors ([`crate::WorldLevelSource::pack_sector`]).
   Sectors,
-  /// Its lights ([`crate::WorldLevelSource::read_lights`]).
+  /// Lights ([`crate::WorldLevelSource::read_lights`]).
   Lights,
-  /// What its weathers play with, and their cycles ([`crate::WorldLevelSource::read_weather`]).
+  /// Weather data and cycles ([`crate::WorldLevelSource::read_weather`]).
   Weather,
-  /// The objects of its spawn ([`crate::WorldLevelSource::read_spawn`]).
+  /// Objects of the spawn ([`crate::WorldLevelSource::read_spawn`]).
   Spawn,
-  /// Its level objects' helpers ([`crate::WorldLevelSource::read_helpers`]).
+  /// Helpers of the level objects ([`crate::WorldLevelSource::read_helpers`]).
   Helpers,
-  /// Visuals its objects stand as ([`crate::WorldLevelSource::read_spawn_models`]).
+  /// Visuals of the objects ([`crate::WorldLevelSource::read_spawn_models`]).
   Models,
-  /// Its grass ([`crate::WorldLevelSource::read_details`]).
+  /// Grass ([`crate::WorldLevelSource::read_details`]).
   Details,
-  /// Its AI map ([`crate::WorldLevelSource::read_ai_map`]).
+  /// AI map ([`crate::WorldLevelSource::read_ai_map`]).
   AiMap,
-  /// Its particle systems ([`crate::WorldLevelSource::read_particles`]).
+  /// Particle systems ([`crate::WorldLevelSource::read_particles`]).
   Particles,
-  /// Its zones that slow far from the camera ([`crate::WorldLevelSource::read_zones`]).
+  /// Zones that slow down far from the camera ([`crate::WorldLevelSource::read_zones`]).
   Zones,
-  /// How it lights an object anywhere ([`crate::WorldLevelSource::read_hemi`]).
+  /// Hemi estimator for objects anywhere ([`crate::WorldLevelSource::read_hemi`]).
   Hemi,
-  /// What its skinned visuals play motions on ([`crate::WorldLevelSource::read_animations`]).
+  /// Skeletons and motions of the skinned visuals ([`crate::WorldLevelSource::read_animations`]).
   Animations,
-  /// The motions its objects move along ([`crate::WorldLevelSource::read_object_motion`]).
+  /// Motions that move objects ([`crate::WorldLevelSource::read_object_motion`]).
   ObjectMotions,
-  /// Its static sounds and music ([`crate::WorldLevelSource::read_sounds`]).
+  /// Static sounds and music ([`crate::WorldLevelSource::read_sounds`]).
   Sounds,
 }
 
@@ -53,7 +54,7 @@ impl WorldLevelRead {
     Self::Sounds,
   ];
 
-  /// Its name, as logs and checks say it.
+  /// Returns the name used in logs and checks.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Sectors => "sectors",
@@ -73,11 +74,11 @@ impl WorldLevelRead {
     }
   }
 
-  /// The reads a reload of `part` runs again ([`crate::World::reload_scene`]). Sectors are restreamed instead.
+  /// Lists the reads that a reload of `part` repeats ([`crate::World::reload_scene`]); sectors are restreamed instead.
   pub fn list_reloaded_by(part: LevelPart) -> &'static [Self] {
     match part {
       LevelPart::Sectors => &[],
-      // The objects, their models and skeletons, the hemi cubes lighting them, and the zones the spawn places.
+      // Objects, their models and skeletons, the hemi cubes that light them, and the zones placed by the spawn.
       LevelPart::Spawn => &[Self::Spawn, Self::Models, Self::Animations, Self::Hemi, Self::Zones],
       LevelPart::Lights => &[Self::Lights],
       LevelPart::Grass => &[Self::Details],

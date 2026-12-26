@@ -8,10 +8,8 @@ use crate::data::details::details_description::DetailsDescription;
 use crate::pack::details::details_package::DetailsPackage;
 use crate::pack::details::details_packer::DetailsPacker;
 
-/// The game material the fixture's passable faces are made of.
 const PASSABLE: u16 = 9;
 
-/// A slot's words, planting object 0 over a base at `base` metres, two metres high.
 fn planted(base: f32) -> [u32; LevelDetailsSlot::WORDS] {
   let packed_base: u64 = ((base + 200.0) / 0.2).round() as u64;
   let word: u64 = packed_base | (20 << 12) | (0x3F << 26) | (0x3F << 32) | (0x3F << 38) | (5 << 44) | (7 << 48);
@@ -19,15 +17,13 @@ fn planted(base: f32) -> [u32; LevelDetailsSlot::WORDS] {
   [word as u32, (word >> 32) as u32, 0xFFFF, 0]
 }
 
-/// A slot planting nothing.
 fn empty() -> [u32; LevelDetailsSlot::WORDS] {
   let word: u64 = (0x3F << 20) | (0x3F << 26) | (0x3F << 32) | (0x3F << 38);
 
   [word as u32, (word >> 32) as u32, 0, 0]
 }
 
-/// A three by one grid whose cells are world slots -1 to 1 along `x`: the first planted, the second empty, the third
-/// planted over ground nothing reaches.
+/// World slots -1 to 1 along `x`: planted, empty, and planted over no ground.
 fn details() -> LevelDetailsFile {
   LevelDetailsFile {
     header: LevelDetailsHeader {
@@ -67,7 +63,6 @@ fn details() -> LevelDetailsFile {
   }
 }
 
-/// One collision face of the given corners and material.
 fn face(vertices: [u32; 3], material: u16) -> LevelCformFace {
   LevelCformFace {
     is_shadow_suppressed: false,
@@ -78,7 +73,6 @@ fn face(vertices: [u32; 3], material: u16) -> LevelCformFace {
   }
 }
 
-/// The corners of the ground at `y = 1` across world slots -1 and 0, wound to face up to a ray cast down.
 fn ground() -> Vec<Vector3d> {
   vec![
     Vector3d::new(-2.0, 1.0, -1.0),
@@ -87,7 +81,6 @@ fn ground() -> Vec<Vector3d> {
   ]
 }
 
-/// That ground twice over: solid, and a passable copy.
 fn collision() -> XrfResult<LevelCformGeometry> {
   LevelCformGeometry::new(ground(), vec![face([0, 1, 2], 1), face([0, 1, 2], PASSABLE)])
 }
@@ -116,7 +109,7 @@ fn section(words: &[u32], offset: u32, length: u32) -> Vec<u32> {
 fn bins_each_planted_slot_with_the_solid_ground_under_it() {
   let (description, words) = pack();
 
-  // Only the first cell plants over ground; the empty one and the one standing over nothing are left out.
+  // Only the first cell plants over ground.
   assert_eq!(description.slot_count, 1);
   assert_eq!(
     section(&words, description.grid.byte_offset, description.grid.byte_length),
@@ -128,7 +121,7 @@ fn bins_each_planted_slot_with_the_solid_ground_under_it() {
   let record: Vec<u32> = section(&words, description.slots.byte_offset, description.slots.byte_length);
 
   assert_eq!(record[..LevelDetailsSlot::WORDS], planted(0.0));
-  // Its bin starts at the first entry and holds one.
+  // First bin entry and bin length.
   assert_eq!(record[4..], [0, 1]);
 }
 
@@ -144,7 +137,7 @@ fn packs_the_triangles_in_renderer_space_wound_for_it() {
   .map(f32::from_bits)
   .collect();
 
-  // Each corner's z negated, and the last two corners swapped, which keeps the face turned up to a ray cast down.
+  // Each z is negated and the last two corners swapped, so the face still points up.
   assert_eq!(triangle, vec![-2.0, 1.0, 1.0, 2.0, 1.0, -1.0, -2.0, 1.0, -1.0]);
 }
 
@@ -161,7 +154,7 @@ fn keeps_a_triangle_facing_up_through_the_space_change() {
   .collect();
   let corner = |index: usize| Vector3d::new(corners[index * 3], corners[index * 3 + 1], corners[index * 3 + 2]);
   let (first, second, third) = (corner(0), corner(1), corner(2));
-  // `CDB::TestRayTri`'s determinant for a ray straight down, whose sign is which way the face is turned to it.
+  // Determinant of `CDB::TestRayTri` for a ray straight down; its sign shows which way the face points.
   let (edge1, edge2) = (
     Vector3d::new(second.x - first.x, second.y - first.y, second.z - first.z),
     Vector3d::new(third.x - first.x, third.y - first.y, third.z - first.z),
@@ -174,7 +167,7 @@ fn keeps_a_triangle_facing_up_through_the_space_change() {
   );
   let engine_determinant: f32 = engine_edge1.z * engine_edge2.x - engine_edge1.x * engine_edge2.z;
 
-  // Positive is what the culling test keeps, the engine's and the renderer's `toRayRange` alike.
+  // The culling test keeps a positive determinant, in the engine and in the renderer's `toRayRange`.
   assert!(engine_determinant > 0.0, "the ground faces up to the engine's ray");
   assert!(determinant > 0.0, "and to the renderer's");
 }
@@ -187,7 +180,7 @@ fn packs_a_model_in_renderer_space_with_the_measures_its_planting_reads() {
   assert!(model.is_waving);
   assert_eq!((model.min_scale, model.max_scale), (0.5, 1.5));
   assert_eq!(model.height, 2.0);
-  // From the centre of a box two metres every way to its corner.
+  // Half the diagonal of a two-metre cube.
   assert!((model.radius - 3.0_f32.sqrt()).abs() < 1e-6);
 
   let positions: Vec<f32> = section(&words, model.positions.byte_offset, model.positions.byte_length)
@@ -196,14 +189,13 @@ fn packs_a_model_in_renderer_space_with_the_measures_its_planting_reads() {
     .collect();
 
   assert_eq!(positions[..3], [-1.0, 0.0, -1.0]);
-  // One triangle of sixteen-bit indices.
   assert_eq!(model.indices.byte_length, 3 * 2);
 }
 
 #[test]
 fn bins_a_triangle_reaching_far_past_the_grid_over_the_part_inside_it_and_skips_one_standing_nowhere() -> XrfResult {
   let details: LevelDetailsFile = details();
-  // Ground from the first cell to the edge of what an `f32` holds, and a corner that is no number.
+  // One triangle reaches the limit of `f32`, and another has a corner that is not a number.
   let collision: LevelCformGeometry = LevelCformGeometry::new(
     vec![
       Vector3d::new(-2.0, 1.0, -1.0),
@@ -217,7 +209,7 @@ fn bins_a_triangle_reaching_far_past_the_grid_over_the_part_inside_it_and_skips_
   let is_passable = |_: u16| false;
   let package: DetailsPackage = DetailsPacker::new(&details, &collision, &is_passable).pack();
 
-  // The wide ground reaches the first cell, the only one planted over it; the unplaced one is binned nowhere.
+  // The wide triangle lies under the first cell; the other one is in no bin.
   assert_eq!(package.description.slot_count, 1);
   assert_eq!(package.description.get_bin_length(), 1);
 

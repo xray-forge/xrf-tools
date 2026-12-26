@@ -4,42 +4,44 @@ use xrf_setting_schema::SettingSchema;
 use crate::feature::weather::water::render_refractive_water_settings::RenderRefractiveWaterSettings;
 use crate::feature::weather::water::render_water_mode::RenderWaterMode;
 
-/// The water (`water.vs`, `water.ps`, `waterd.ps`): rippled and reflecting the sky, blended over the depth behind it
-/// and distorting it. The engine's own look by default: its constants are `shared/waterconfig.h`'s and `def_distort`.
+/// Settings of water (`water.vs`, `water.ps`, `waterd.ps`).
+///
+/// The defaults are the engine's constants from `shared/waterconfig.h` and `def_distort`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderWaterSettings {
-  /// Off, what lies under the water shows.
+  /// Whether water is drawn; when off, what lies under it shows.
   pub is_enabled: bool,
-  /// The engine's water, or the refractive water, which `refractive` shapes.
+  /// Rendering method; `refractive` holds the settings of refractive water.
   pub mode: RenderWaterMode,
-  /// `r2_soft_water`: soft water fades by the depth behind it, darkens with it and lays foam in the shallows.
+  /// `r2_soft_water`: whether the water fades and darkens with the depth behind it and lays foam in the shallows.
   pub is_soft: bool,
-  /// Whether water writes the distortion it causes, moving what is seen through it.
+  /// Whether water distorts what is seen through it.
   pub is_distorted: bool,
-  /// Engine water wave height in metres (`W_POSITION_SHIFT_HEIGHT`, 1/60 at the setting's step); the refractive water
-  /// stays flat, its waves in its maps.
+  /// Wave height of engine water in metres (`W_POSITION_SHIFT_HEIGHT`, 1/60 rounded to the setting's step).
+  ///
+  /// Refractive water has a flat surface and waves in its textures only.
   #[setting(min = 0, max = 0.2)]
   pub wave_height: f32,
-  /// How fast they run: `W_POSITION_SHIFT_SPEED`.
+  /// `W_POSITION_SHIFT_SPEED`: speed of the engine water's waves.
   #[setting(min = 0, max = 100)]
   pub wave_speed: f32,
-  /// What the two normal layers' scroll is multiplied by, one as the engine scrolls them.
+  /// Scroll speed of the two normal layers; 1 is the engine's.
   #[setting(min = 0, max = 4)]
   pub ripple: f32,
-  /// What the sky's reflection is multiplied by, one as the engine mixes it.
+  /// Strength of the sky's reflection; 1 is the engine's.
   #[setting(min = 0, max = 4)]
   pub reflection: f32,
-  /// How far the distortion target moves what is behind it, a share of the screen: `def_distort`, which moves what
-  /// the distorting particles write as well.
+  /// `def_distort`: largest shift of a distorted picture, as a share of the screen; it also applies to distorting
+  /// particles.
   #[setting(min = 0, max = 0.2)]
   pub distortion: f32,
   pub refractive: RenderRefractiveWaterSettings,
 }
 
 impl Default for RenderWaterSettings {
-  /// The engine's own water: `shared/waterconfig.h`'s constants and `def_distort`.
+  /// Returns the engine's water.
   fn default() -> Self {
     Self {
       is_enabled: true,

@@ -1,11 +1,10 @@
-/// What a level face becomes in the physics world.
+/// Role of a level face in the physics world.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum FaceKind {
-  /// Collision the character stands on and stops at.
+  /// Face the character stands on and collides with.
   Solid,
-  /// Passed through, and taken for the character's material while it is in it.
+  /// Passable face whose material is taken for the character's while it is inside.
   Passed,
-  /// Passed through and never taken for the character's material, as its harm is not one: injurious passable faces.
-  /// Only rays see them.
+  /// Passable face of an injurious material, which is never taken for the character's. Only rays see it.
   Injurious,
 }

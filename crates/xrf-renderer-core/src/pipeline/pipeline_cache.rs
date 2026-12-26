@@ -17,38 +17,39 @@ use crate::pipeline::render_pipeline_description::RenderPipelineDescription;
 use crate::pipeline::shader_lines::ShaderLines;
 use crate::pipeline::shader_source::ShaderSource;
 
-/// The shader modules and pipelines a renderer has made, kept by what they were made from: a module by name, a
-/// pipeline by its whole description, permutation and bind group layouts included. Asked for one it has, it hands it
-/// back; asked for one it lacks, it makes it, so precompiling a level's pipelines is asking for them ahead. A module
-/// hot reload changed is invalidated with every pipeline made from it. A module composing overrides compiles with
-/// every runtime check, and one whose overrides fail, compiling or making a pipeline, falls back to its shipped
-/// source. Every pipeline is made with the driver's own pipeline cache where the device keeps one, which a renderer
-/// saves and hands back at its next start. Once the renderer marks itself started, a pipeline made on first use is
-/// counted, as it stalls the frame asking for it.
+/// Shader modules by name and pipelines by full description, each made on first request and then reused.
+///
+/// Invalidating a module, as hot reload does, also drops every pipeline made from it. A module that composes overrides
+/// compiles with every runtime check; when it or one of its pipelines fails, the cache logs a warning and uses the
+/// shipped source until the module is invalidated.
+///
+/// Pipelines use the driver's own cache on devices that have one ([`Self::with_driver_cache`]). After
+/// [`Self::mark_started`], a pipeline made on first use is counted, because it stalls that frame.
 #[derive(Default)]
 pub struct PipelineCache {
   modules: Mutex<HashMap<&'static str, wgpu::ShaderModule>>,
   render: Mutex<HashMap<RenderPipelineDescription, wgpu::RenderPipeline>>,
   compute: Mutex<HashMap<ComputePipelineDescription, wgpu::ComputePipeline>>,
-  /// Modules compiled from overrides, so a pipeline they fail is made again from the shipped source.
+  /// Modules compiled from overrides; a pipeline that fails with them is made again from the shipped source.
   overridden: Mutex<HashSet<&'static str>>,
-  /// Modules whose overrides failed, drawn from their shipped source until invalidated.
+  /// Modules whose overrides failed, using their shipped source until invalidated.
   shipped: Mutex<HashSet<&'static str>>,
-  /// Bumped by every invalidation, so whoever keeps a pipeline it was handed knows to ask again.
+  /// Bumped by every invalidation, so pipeline holders know to ask again.
   generation: AtomicU64,
-  /// The driver's cache of compiled pipelines, where the device keeps one.
+  /// Driver's cache of compiled pipelines, on devices that have one.
   driver: Option<wgpu::PipelineCache>,
-  /// One past the generation `mark_started` was called at, none before: a pipeline made later in that generation was
-  /// made on first use, after start.
+  /// One past the generation `mark_started` was called in, or zero before it; only pipelines made in that generation
+  /// count as late.
   started: AtomicU64,
-  /// Pipelines made after start, before any invalidation since.
+  /// Pipelines made after start, before any later invalidation.
   late: AtomicUsize,
 }
 
 impl PipelineCache {
-  /// The checks compiled into every module: none on indexing or loop counts, which the shaders and the hardware's own
-  /// buffer bounds make redundant and which cost every buffer read and loop, the guards on division and ray queries
-  /// kept.
+  /// Runtime checks compiled into shipped modules: division and ray query guards only.
+  ///
+  /// Bounds checks and loop bounding are off because the shaders and the hardware's buffer bounds make them redundant,
+  /// and they cost every buffer read and loop.
   const RUNTIME_CHECKS: wgpu::ShaderRuntimeChecks = wgpu::ShaderRuntimeChecks {
     bounds_checks: false,
     force_loop_bounding: false,
@@ -59,9 +60,10 @@ impl PipelineCache {
     Self::default()
   }
 
-  /// A cache whose pipelines are made with a driver cache where `device` keeps one, started from `data` that
-  /// `get_driver_data` answered for the same adapter and driver before; data whose checksum does not hold starts it
-  /// empty.
+  /// Creates a cache that uses the driver's own pipeline cache when `device` has `Features::PIPELINE_CACHE`.
+  ///
+  /// `data` is what [`Self::get_driver_data`] returned in an earlier run. The driver's cache starts empty when the
+  /// checksum does not match, which logs a warning, or when wgpu finds the data is from another adapter or driver.
   pub fn with_driver_cache(device: &wgpu::Device, data: Option<&[u8]>) -> Self {
     let data: Option<&[u8]> = data.and_then(|data| {
       let checked: Option<&[u8]> = Self::read_checked(data);
@@ -73,8 +75,8 @@ impl PipelineCache {
       checked
     });
     let driver: Option<wgpu::PipelineCache> = device.features().contains(wgpu::Features::PIPELINE_CACHE).then(|| {
-      // SAFETY: the data is what `get_driver_data` answered, its checksum holding, so it is intact; wgpu refuses data
-      // of another adapter, driver or size, starting the cache empty in its place.
+      // SAFETY: the data is what `get_driver_data` returned and its checksum matches, so it is intact; wgpu refuses
+      // data of another adapter, driver or size, starting the cache empty instead.
       unsafe {
         device.create_pipeline_cache(&wgpu::PipelineCacheDescriptor {
           label: Some("pipelines"),
@@ -90,8 +92,9 @@ impl PipelineCache {
     }
   }
 
-  /// What the driver's cache holds behind its checksum, to hand back at the next start; none where the device keeps
-  /// none.
+  /// Returns the driver cache's contents behind a CRC32 checksum, to pass back at the next start.
+  ///
+  /// Returns `None` on a device without a driver cache.
   pub fn get_driver_data(&self) -> Option<Vec<u8>> {
     self
       .driver
@@ -100,7 +103,7 @@ impl PipelineCache {
       .map(|data| Self::prepend_checksum(&data))
   }
 
-  /// The driver's data behind its checksum.
+  /// Prepends a little-endian CRC32 checksum to the driver's data.
   pub(crate) fn prepend_checksum(data: &[u8]) -> Vec<u8> {
     let mut checked: Vec<u8> = Vec::with_capacity(data.len() + 4);
 
@@ -110,21 +113,23 @@ impl PipelineCache {
     checked
   }
 
-  /// The driver's data behind a checksum `prepend_checksum` wrote, where the checksum holds.
+  /// Returns the data behind a `prepend_checksum` checksum, or `None` when it does not match.
   pub(crate) fn read_checked(data: &[u8]) -> Option<&[u8]> {
     let (checksum, data): (&[u8; 4], &[u8]) = data.split_first_chunk::<4>()?;
 
     (u32::from_le_bytes(*checksum) == Crc32::of(data)).then_some(data)
   }
 
-  /// How many invalidations the cache has had: a pipeline handed out before the latest may be stale.
+  /// Returns the number of invalidations; a pipeline obtained before the latest may be stale.
   pub fn get_generation(&self) -> u64 {
     self.generation.load(Ordering::Acquire)
   }
 
-  /// Marks the renderer started: every pipeline a frame draws with is made by now, so one made later stalls the frame
-  /// that first asks for it. Each is counted, and logged as a warning in debug builds. An invalidation ends the count,
-  /// as a reloaded module's pipelines are made again on use. Later marks change nothing.
+  /// Marks the renderer started, after which a newly made pipeline counts as late because it stalls the frame that
+  /// needs it.
+  ///
+  /// Debug builds also log a warning for each. The first invalidation ends the count, since reloaded pipelines are
+  /// remade on use. Later calls change nothing.
   pub fn mark_started(&self) {
     if self.started.load(Ordering::Acquire) == 0 {
       let started: u64 = self.get_generation() + 1;
@@ -134,12 +139,12 @@ impl PipelineCache {
     }
   }
 
-  /// How many pipelines were made after `mark_started`, before any invalidation since.
+  /// Returns the number of pipelines made after `mark_started`, before any later invalidation.
   pub fn get_late_count(&self) -> usize {
     self.late.load(Ordering::Acquire)
   }
 
-  /// Counts the pipeline `label` names, made from `making` on, when it was made after start.
+  /// Counts the pipeline `label`, whose creation began at `making`, when it was made after start.
   fn note_made(&self, label: &str, making: Instant) {
     let started: u64 = self.started.load(Ordering::Acquire);
 
@@ -157,13 +162,13 @@ impl PipelineCache {
     }
   }
 
-  /// Pipelines held, render and compute.
+  /// Returns the number of render and compute pipelines held.
   pub fn get_pipeline_count(&self) -> usize {
     self.render.lock().unwrap_or_else(PoisonError::into_inner).len()
       + self.compute.lock().unwrap_or_else(PoisonError::into_inner).len()
   }
 
-  /// The render pipeline `description` describes, made once.
+  /// Returns the render pipeline of `description`, making it on the first request.
   ///
   /// # Errors
   ///
@@ -202,7 +207,7 @@ impl PipelineCache {
     Ok(pipeline)
   }
 
-  /// Makes the render pipeline `description` describes from its module, compiled once.
+  /// Creates the render pipeline of `description`, compiling its module if needed.
   fn create_render_pipeline(
     &self,
     device: &wgpu::Device,
@@ -250,7 +255,7 @@ impl PipelineCache {
     })
   }
 
-  /// The compute pipeline `description` describes, made once.
+  /// Returns the compute pipeline of `description`, making it on the first request.
   ///
   /// # Errors
   ///
@@ -289,7 +294,7 @@ impl PipelineCache {
     Ok(pipeline)
   }
 
-  /// Makes the compute pipeline `description` describes from its module, compiled once.
+  /// Creates the compute pipeline of `description`, compiling its module if needed.
   fn create_compute_pipeline(
     &self,
     device: &wgpu::Device,
@@ -316,11 +321,11 @@ impl PipelineCache {
     })
   }
 
-  /// Makes every pipeline described ahead of the frames that draw with them, so none is compiled mid-frame.
+  /// Makes every described pipeline ahead of use, so none is compiled mid-frame.
   ///
   /// # Errors
   ///
-  /// Returns the first pipeline's error; those before it stay made.
+  /// Returns the first pipeline's error; those made before it stay.
   pub fn warm(
     &self,
     device: &wgpu::Device,
@@ -339,7 +344,7 @@ impl PipelineCache {
     Ok(())
   }
 
-  /// Forgets a module and every pipeline made from it, so the next ask composes it afresh.
+  /// Drops a module and every pipeline made from it, so the next request composes it again.
   pub fn invalidate_module(&self, module: &str) {
     self
       .modules
@@ -361,7 +366,7 @@ impl PipelineCache {
     self.generation.fetch_add(1, Ordering::AcqRel);
   }
 
-  /// Forgets every module and pipeline.
+  /// Drops every module and pipeline.
   pub fn invalidate_all(&self) {
     self.modules.lock().unwrap_or_else(PoisonError::into_inner).clear();
     self.lock_overridden().clear();
@@ -371,7 +376,7 @@ impl PipelineCache {
     self.generation.fetch_add(1, Ordering::AcqRel);
   }
 
-  /// The module `module` names, composed and compiled once.
+  /// Returns the compiled module `module`, composing and compiling it on the first request.
   ///
   /// # Errors
   ///
@@ -406,15 +411,15 @@ impl PipelineCache {
 
     let code: String = source.compose_shipped(module)?;
     let compiled: wgpu::ShaderModule = Self::create_checked(device, module, || {
-      // SAFETY: every shipped module is the renderer's own; overrides compile checked (`create_overridden`). Its
-      // loops each end (a counted bound, a float bound a NaN also ends, or a ray query's traversal), and its storage
-      // buffers are bound through descriptors, which both backends bound-check in hardware (D3D12's views, Vulkan's robust buffer access), as they do image loads; the dynamic
-      // uniforms are read at fixed fields and constant-bounded indices. A texture binding array, which no hardware
-      // checks and which is bound only up to the slots handed out, is indexed only by slots the renderer itself wrote
-      // into its surface, model and light records from what its texture cache handed out; level data reaches it only
-      // as an index into those records, a storage buffer. Workgroup arrays are indexed by the invocation's own index
-      // within a workgroup their size, and function-local arrays by vertex and lane counts the renderer draws and
-      // dispatches. Division and ray queries stay guarded.
+      // SAFETY: every shipped module is the renderer's own; overrides compile checked (`create_overridden`). Its loops
+      // each end (a counted bound, a float bound a NaN also ends, or a ray query's traversal), and its storage buffers
+      // are bound through descriptors, which both backends bound-check in hardware (D3D12's views, Vulkan's robust
+      // buffer access), as they do image loads; the dynamic uniforms are read at fixed fields and constant-bounded
+      // indices. A texture binding array, which no hardware checks and which is bound only up to the slots handed out,
+      // is indexed only by slots the renderer itself wrote into its surface, model and light records from what its
+      // texture cache handed out; level data reaches it only as an index into those records, a storage buffer.
+      // Workgroup arrays are indexed by the invocation's own index within a workgroup their size, and function-local
+      // arrays by vertex and lane counts the renderer draws and dispatches. Division and ray queries stay guarded.
       unsafe {
         device.create_shader_module_trusted(
           wgpu::ShaderModuleDescriptor {
@@ -425,7 +430,7 @@ impl PipelineCache {
         )
       }
     })
-    // An error names lines of the composed text: each is told back as the module and line it came from.
+    // The error names lines of the composed text, so each is annotated with its module and line.
     .map_err(|error| XrfError::invalid(ShaderLines::annotate(&code, &error.to_string())))?;
 
     self
@@ -437,9 +442,11 @@ impl PipelineCache {
     Ok(compiled)
   }
 
-  /// Compiles a module that composes overrides. They are not the renderer's own, so every runtime check stays. A
-  /// failure names what the compiler found and where, told back as the overriding file's own line, since the
-  /// validation error alone only points at the compilation info.
+  /// Compiles a module that composes overrides, keeping every runtime check because they are not the renderer's own
+  /// WGSL.
+  ///
+  /// The error lists the compiler's messages with each overriding file's own line, since the validation error alone
+  /// only points at the compilation info.
   fn create_overridden(device: &wgpu::Device, code: &str, module: &str) -> XrfResult<wgpu::ShaderModule> {
     let scope: wgpu::ErrorScopeGuard = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let compiled: wgpu::ShaderModule = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -473,12 +480,12 @@ impl PipelineCache {
     )))
   }
 
-  /// Whether `module` was compiled from overrides.
+  /// Returns whether `module` was compiled from overrides.
   fn is_overridden(&self, module: &str) -> bool {
     self.lock_overridden().contains(module)
   }
 
-  /// Draws `module` from its shipped source until it is invalidated, since its overrides failed with `error`.
+  /// Switches `module` to its shipped source until it is invalidated, after its overrides failed with `error`.
   fn reject_overrides(&self, source: &dyn ShaderSource, module: &'static str, error: &XrfError) {
     log::warn!(
       "The shader overrides {} fail in '{module}', so it draws from its shipped source: {error}",
@@ -515,7 +522,7 @@ impl PipelineCache {
     })
   }
 
-  /// Runs a creation under error scopes, so what the GPU refuses is an error rather than a later failure.
+  /// Runs a creation under error scopes, returning what the GPU refuses as an error naming `label`.
   fn create_checked<T>(device: &wgpu::Device, label: &str, create: impl FnOnce() -> T) -> XrfResult<T> {
     let scopes: GpuErrorScopes = GpuErrorScopes::push(device);
     let created: T = create();

@@ -11,8 +11,8 @@ use crate::graph::report::graph_texture_report::GraphTextureReport;
 use crate::graph::report::graph_transient_report::GraphTransientReport;
 use crate::graph::resource::GraphTexture;
 
-/// What a compile made of a frame graph: the passes that run and where, those culled, every texture the graph names,
-/// and the transients and the pooled resources they share.
+/// Serializable report of a compiled graph: the passes run and culled, every texture declared, and the transients with
+/// their pooled resources.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GraphReport {
@@ -20,18 +20,18 @@ pub struct GraphReport {
   pub culled: Vec<String>,
   pub groups: Vec<String>,
   pub render_pass_count: usize,
-  /// Each texture the graph names, imported or transient, in the order they were named.
+  /// Every declared texture, imported or transient, in declaration order.
   pub textures: Vec<GraphTextureReport>,
   pub transients: Vec<GraphTransientReport>,
-  /// Bytes the transients would take apart.
+  /// Bytes the transients would take without sharing.
   pub transient_bytes: u64,
-  /// Pooled textures and buffers the transients share, and the bytes those take.
+  /// Number of pooled textures and buffers the transients share, and their bytes.
   pub pooled_count: usize,
   pub pooled_bytes: u64,
 }
 
 impl GraphReport {
-  /// What compiling made of `graph`.
+  /// Creates the report of `graph`.
   pub(crate) fn of(graph: &CompiledGraph<'_>) -> Self {
     let texture_bytes = |index: usize| -> u64 { graph.textures[index].descriptor.get_byte_size() };
     let buffer_bytes = |index: usize| -> u64 { graph.buffers[index].descriptor.size };
@@ -106,7 +106,7 @@ impl GraphReport {
     }
   }
 
-  /// The bytes of each pooled resource `slots` share, as `bytes_of` sizes the transients in them.
+  /// Returns the bytes of each pooled resource behind `slots`, sized by `bytes_of` a transient's index.
   fn list_pooled<K: Copy + Eq + Hash>(slots: &[Option<TransientSlot<K>>], bytes_of: impl Fn(usize) -> u64) -> Vec<u64> {
     let pooled: HashMap<(K, usize), u64> = slots
       .iter()

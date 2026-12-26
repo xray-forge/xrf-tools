@@ -6,20 +6,20 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::pipeline::pipeline_cache::PipelineCache;
 
-/// Pipelines a pass makes one set a key on first use, such as a window's format, all made again once the cache is
-/// invalidated past the generation they were made in.
+/// Pipelines made on first use, one set per key, such as a window's format, and remade together once the cache is
+/// invalidated.
 ///
-/// A refused remake keeps every set last made; neither it nor a key refused on first use is tried again before the
-/// cache changes.
+/// A refused remake keeps the sets last made. Neither it nor a key refused on first use is tried again until the cache
+/// changes.
 pub struct PipelineMap<K, T> {
   pipelines: HashMap<K, T>,
-  /// Why each key refused on first use, kept until the cache changes.
+  /// Error of each key refused on first use, kept until the cache changes.
   refused: HashMap<K, XrfError>,
   generation: u64,
 }
 
 impl<K: Copy + Eq + Hash, T> PipelineMap<K, T> {
-  /// None made yet, from `cache` as it stands.
+  /// Creates an empty map at the current generation of `cache`.
   pub fn new(cache: &PipelineCache) -> Self {
     Self {
       pipelines: HashMap::new(),
@@ -28,12 +28,12 @@ impl<K: Copy + Eq + Hash, T> PipelineMap<K, T> {
     }
   }
 
-  /// Makes the pipelines for `key` with `make`, unless they are made or were refused since the cache last changed.
+  /// Makes the pipelines of `key` with `make`, unless they exist or were refused since the cache last changed.
   ///
   /// # Errors
   ///
-  /// Returns `make`'s refusal, keeping nothing for `key`, and the same error word for word at every ask until the
-  /// cache changes, so a log that skips a repeated failure tells it once.
+  /// Returns the error of `make`, repeated unchanged at every call until the cache changes, so a log that skips repeats
+  /// shows it once.
   pub fn prepare(&mut self, key: K, make: impl FnOnce(K) -> XrfResult<T>) -> XrfResult {
     if let Entry::Vacant(entry) = self.pipelines.entry(key)
       && !self.refused.contains_key(&key)
@@ -54,17 +54,16 @@ impl<K: Copy + Eq + Hash, T> PipelineMap<K, T> {
     }
   }
 
-  /// The pipelines made for `key`, none before `prepare` made them.
+  /// Returns the pipelines of `key`, or `None` before a successful `prepare`.
   pub fn get(&self, key: &K) -> Option<&T> {
     self.pipelines.get(key)
   }
 
-  /// Makes every key's pipelines again with `make` where `cache` was invalidated since they were made, and lets a key
-  /// refused before be asked again.
+  /// Remakes every key's pipelines with `make` once `cache` has been invalidated, and lets refused keys be tried again.
   ///
   /// # Errors
   ///
-  /// Returns the first of `make`'s errors, every last made kept.
+  /// Returns the first error of `make`, keeping every set last made.
   pub fn refresh(&mut self, cache: &PipelineCache, mut make: impl FnMut(K) -> XrfResult<T>) -> XrfResult {
     let generation: u64 = cache.get_generation();
 

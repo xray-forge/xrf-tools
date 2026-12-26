@@ -13,7 +13,6 @@ use crate::objects::{
   LevelPlacementDetails, LevelPlacementFile, LevelSoundWindow,
 };
 
-/// Creates an engine-space `Fmatrix` scaling by `scale` at `at`.
 fn new_matrix(scale: f32, at: [f32; 3]) -> Matrix4x4 {
   Matrix4x4 {
     values: [
@@ -43,8 +42,6 @@ fn new_light(kind: u32, at: Vector3d) -> LevelDynamicLight {
   }
 }
 
-/// Creates one of each placement: an all-games and a multiplayer-only system, a sound, a 2 × 4 × 6 m reverb box at
-/// `(10, 0, 0)`, a 3 m fog volume with an off-centre obstacle, a modifier and a respawn point.
 fn new_placements() -> LevelPlacements {
   let window = |from: u32, to: u32| LevelSndStaticWindow { from, to };
   let corners: Vec<Vector3d> = (0..8)
@@ -164,8 +161,6 @@ fn find(described: &LevelObjectsDescription, kind: LevelObjectKind) -> &LevelObj
     .unwrap_or_else(|| panic!("a {kind:?} listed"))
 }
 
-// Each record stands where its file places it in renderer space, a single player game's systems alone, the sun left
-// to the environment.
 #[test]
 fn lists_what_the_companion_files_place_then_the_static_lights() {
   let described: LevelObjectsDescription = describe();
@@ -236,8 +231,6 @@ fn lists_what_the_companion_files_place_then_the_static_lights() {
   ));
 }
 
-// A reverb box keeps its three sides whichever corner its file lists first; a fog volume's cube and its obstacle's
-// stand about its centre; a modifier is its sphere.
 #[test]
 fn covers_the_space_each_volume_placement_spans() {
   let described: LevelObjectsDescription = describe();
@@ -292,7 +285,6 @@ fn covers_the_space_each_volume_placement_spans() {
   );
 }
 
-// What stands at a point draws its kind's icon; what spans a space, its shapes.
 #[test]
 fn draws_a_point_placement_as_its_kinds_icon_and_a_volume_as_its_shapes() {
   let described: LevelObjectsDescription = describe();

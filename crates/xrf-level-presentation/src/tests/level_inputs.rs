@@ -28,8 +28,6 @@ fn wait_settled(node: &LoadNode<()>) {
   }
 }
 
-// Loads asking for a part together share its one build; one asking after it settled reuses it while the part is held,
-// and builds again once the part was released.
 #[test]
 fn shares_a_part_build_reused_while_held_and_launches_another_once_released() {
   let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(2)));

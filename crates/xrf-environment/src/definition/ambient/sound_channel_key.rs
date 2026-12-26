@@ -10,22 +10,23 @@ declare_environment_keys! {
   /// The keys of a `sound_channels.ltx` section, `CEnvAmbient::SSndChannel::load`: one set of sounds an ambient plays
   /// around the camera, at random within a distance and a period.
   pub enum SoundChannelKey {
-    /// Metres, nearest then farthest, in place of the two keys; either key still overrides its half.
+    /// Metres, minimum then maximum, in place of the next two keys; either key still overrides its half.
     SoundDist = "sound_dist": Vector { least: 2, most: 2 }, vanilla: Conditional(Vector(&[0.0, 0.0])), extended: Unread;
     /// Metres.
     MinDistance = "min_distance": Number, vanilla: Conditional(Number(0.0)), extended: Required(Number(0.0));
     /// Metres.
     MaxDistance = "max_distance": Number, vanilla: Conditional(Number(0.0)), extended: Required(Number(0.0));
-    /// Seconds: four as pre-Clear Sky writes them, or Shadow of Chernobyl's two for both halves.
+    /// Seconds, in place of the next four keys: four values as pre-Clear Sky writes them, or Shadow of Chernobyl's two
+    /// for both ranges.
     SoundPeriod = "sound_period": Vector { least: 2, most: 4 },
       vanilla: Conditional(Vector(&[0.0, 0.0, 0.0, 0.0])), extended: Unread;
-    /// Milliseconds before a sound first plays, least of a range.
+    /// Milliseconds before a sound first plays, minimum.
     Period0 = "period0": Integer, vanilla: Conditional(Integer(0)), extended: Required(Integer(0));
-    /// Milliseconds, most of the same range.
+    /// Milliseconds before a sound first plays, maximum.
     Period1 = "period1": Integer, vanilla: Conditional(Integer(0)), extended: Required(Integer(0));
-    /// Milliseconds between sounds after, least of a range.
+    /// Milliseconds between later sounds, minimum.
     Period2 = "period2": Integer, vanilla: Conditional(Integer(0)), extended: Required(Integer(0));
-    /// Milliseconds, most of the same range.
+    /// Milliseconds between later sounds, maximum.
     Period3 = "period3": Integer, vanilla: Conditional(Integer(0)), extended: Required(Integer(0));
     /// Sounds under `sounds`, one of which plays at a time; the engine asserts on none.
     Sounds = "sounds": List, vanilla: Required(List), extended: Required(List);
@@ -35,7 +36,7 @@ declare_environment_keys! {
 impl SoundChannelKey {
   const PERIODS: [Self; 4] = [Self::Period0, Self::Period1, Self::Period2, Self::Period3];
 
-  /// Reads one sound channel and says what its engine would refuse.
+  /// Reads one sound channel and reports what its engine would refuse.
   pub(crate) fn read(reader: &mut EnvironmentSectionReader<'_>, name: &str, section: &Section) -> SoundChannel {
     let channel: SoundChannel = reader.read::<Self>(name, section);
 
@@ -55,7 +56,7 @@ impl SoundChannelKey {
         reader.require(channel, Self::MaxDistance);
       }
 
-      // `R_ASSERT2(m_sound_dist.y > m_sound_dist.x, sect)`, asked only where the two keys are the distances.
+      // `R_ASSERT2(m_sound_dist.y > m_sound_dist.x, sect)`, only where the two keys give the distances.
       let (near, far) = (
         channel.get_number(Self::MinDistance, engine),
         channel.get_number(Self::MaxDistance, engine),
@@ -96,8 +97,9 @@ impl SoundChannelKey {
     }
   }
 
-  /// The four periods as the engine compares them: each key where written, else `sound_period`'s component, two of
-  /// which stand for all four in Shadow of Chernobyl's form. Units differ between the forms; the order does not.
+  /// Returns the four periods as the engine compares them: each key where written, else the component of
+  /// `sound_period`, whose two values in Shadow of Chernobyl's form stand for all four. The units of the forms differ,
+  /// but not the order.
   fn read_periods(channel: &SoundChannel, engine: XrayEngine) -> [f64; 4] {
     let written: &[f32] = channel
       .get(Self::SoundPeriod)

@@ -1,7 +1,7 @@
-//! What resolving a shader source's includes costs, over a tree made here and held in memory.
+//! Cost of resolving a shader source's includes, over a generated tree held in memory.
 //!
-//! The tree is shaped like `shaders\r3`: 60 programs, each including `common.h`, which includes five shared headers,
-//! two of which include a third. Every include resolves through the DirectX 11 rules, the renderer directory first.
+//! The tree has the shape of `shaders\r3`: 60 programs, each including `common.h`, which includes five shared headers,
+//! two of which include a third. Every include resolves by the DirectX 11 rules, renderer directory first.
 
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
@@ -11,10 +11,10 @@ use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_shaders::{ShaderRenderer, XrayShader, XrayShaderSourceLoader};
 
-/// Programs the tree holds.
+/// Programs in the tree.
 const PROGRAMS: usize = 60;
 
-/// Lines of shader code each file carries beside its includes.
+/// Lines of shader code in each file besides its includes.
 const BODY_LINES: usize = 120;
 
 struct MemoryLoader {
@@ -27,7 +27,7 @@ impl XrayShaderSourceLoader for MemoryLoader {
   }
 }
 
-/// A file of `includes` and a body of code lines.
+/// Creates a file with `includes` and a body of code lines.
 fn source(includes: &[&str]) -> Vec<u8> {
   let mut text: String = includes
     .iter()

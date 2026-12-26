@@ -15,7 +15,6 @@ use crate::level::animation::skinned_object::SkinnedObject;
 use crate::tests::fixtures::TestLevelSource;
 use crate::tests::test_workers::create_workers;
 
-/// How many objects one frame of `animation` posts poses for.
 fn count_posed(animation: &mut LevelAnimation, source: &Arc<dyn WorldLevelSource>) -> usize {
   let mut updates: Vec<RenderSceneUpdate> = Vec::new();
 
@@ -26,7 +25,6 @@ fn count_posed(animation: &mut LevelAnimation, source: &Arc<dyn WorldLevelSource
     .count()
 }
 
-/// A one-bone object of visual `stalker` standing at the origin, animated by `mixer` when given.
 fn skinned(mixer: Option<AnimationMixer>) -> SkinnedObject {
   let skeleton: RenderModelSkeleton = RenderModelSkeleton {
     binds: vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
@@ -36,7 +34,6 @@ fn skinned(mixer: Option<AnimationMixer>) -> SkinnedObject {
   SkinnedObject::new(&skeleton, &Arc::from("stalker"), Mat4::IDENTITY).with_mixer(mixer)
 }
 
-/// A walk at its own speed from start `play`, falling back to an idle.
 fn walk(play: u64) -> WorldHostCycle {
   WorldHostCycle {
     key: WorldObjectKey::new(1),
@@ -47,8 +44,7 @@ fn walk(play: u64) -> WorldHostCycle {
   }
 }
 
-// A pose is posted until it settles, the frame after a change carrying the last frame's matrices beside it, then not
-// again until another is asked.
+// The frame after a change also carries the last frame's matrices, so a pose settles one frame later.
 #[test]
 fn posts_a_pose_only_until_it_settles() {
   let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
@@ -75,7 +71,7 @@ fn posts_a_pose_only_until_it_settles() {
   assert_eq!(count_posed(&mut animation, &source), 0, "then it stands as asked");
 }
 
-// Only the skeleton overlay reads the segments, so they cost nothing until a viewport draws it.
+// Only the skeleton overlay reads the segments.
 #[test]
 fn collects_segments_only_while_a_skeleton_is_drawn() {
   let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
@@ -88,7 +84,7 @@ fn collects_segments_only_while_a_skeleton_is_drawn() {
 
   assert!(animation.list_segments().is_empty());
 
-  // Moved while none were collected, then at rest.
+  // Moved while no segments were collected, then at rest.
   animation.place(object, Mat4::from_translation(Vec3::X));
   count_posed(&mut animation, &source);
   animation.set_skeleton_drawn(true);
@@ -101,8 +97,7 @@ fn collects_segments_only_while_a_skeleton_is_drawn() {
   assert!(animation.list_segments().is_empty());
 }
 
-// An animated object stands in its bind pose while its skeleton cannot be had, posted once, whatever cycles its host
-// names, and the scene's pose leaves it be.
+// The scene's pose and the host's cycles have no effect while the skeleton is missing.
 #[test]
 fn stands_an_animated_object_without_a_skeleton_in_its_bind_pose_once() {
   let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
@@ -124,8 +119,7 @@ fn stands_an_animated_object_without_a_skeleton_in_its_bind_pose_once() {
   assert_eq!(count_posed(&mut animation, &source), 0, "nothing plays on it");
 }
 
-// Bones a host stands move the object where they are, cost nothing while the host gives the same, and give way to its
-// cycles once it gives none.
+// The same `Arc` of bones costs nothing; without bones the host's cycles play again.
 #[test]
 fn stands_an_animated_object_by_the_bones_its_host_gives_until_it_gives_none() {
   let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
@@ -156,7 +150,7 @@ fn stands_an_animated_object_by_the_bones_its_host_gives_until_it_gives_none() {
   assert_eq!(give(None, &mut animation), 1, "none leave it to its cycles");
 }
 
-// A skeleton read ahead of any object counts as read once its read answers, though nothing poses on it.
+// A preloaded skeleton counts as read although nothing poses on it.
 #[test]
 fn takes_in_a_skeleton_read_ahead_though_nothing_poses_on_it() {
   let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());

@@ -8,7 +8,7 @@ use crate::pack::buffer::visual_buffer_builder::VisualBufferBuilder;
 use crate::pack::sector::sector_surface_table::SectorSurfaceTable;
 use crate::pack::visual_conversion::convert_vector;
 
-/// The impostors of a sector under construction, in the order their places name them.
+/// Impostors of a sector under construction, in the order instances index them.
 #[derive(Debug, Default)]
 pub(crate) struct SectorImpostorArrays {
   groups: Vec<SectorImpostorGroup>,
@@ -19,18 +19,18 @@ pub(crate) struct SectorImpostorArrays {
 }
 
 impl SectorImpostorArrays {
-  /// What a byte term is divided by, as `unpack_D3DCOLOR` reads one.
+  /// Divisor that turns a byte term into `[0, 1]`, as `unpack_D3DCOLOR` does.
   const BYTE_SCALE: f32 = 255.0;
 
-  /// Where `D3DCOLOR` keeps its alpha, which is where a corner's hemisphere term rides.
+  /// Bit position of the `D3DCOLOR` alpha, which holds a corner's hemisphere term.
   const ALPHA_SHIFT: u32 = 24;
 
-  /// Impostors gathered so far, which is the index the next one takes.
+  /// Returns the number of impostors, which is the index of the next one.
   pub(crate) fn len(&self) -> u32 {
     self.factors.len() as u32
   }
 
-  /// Appends one `MT_LOD` visual's impostor, its surface joining the run of the one before where it is the same.
+  /// Appends the impostor of one `MT_LOD` visual, extending the last group when the surface is the same.
   pub(crate) fn push(
     &mut self,
     visual: &LevelVisual,
@@ -66,7 +66,7 @@ impl SectorImpostorArrays {
     }
   }
 
-  /// Writes the impostors into the buffer, or nothing for a sector that has none.
+  /// Writes the impostors into the buffer, or returns `None` when there are none.
   pub(crate) fn write_into(self, builder: &mut VisualBufferBuilder) -> Option<SectorImpostors> {
     if self.factors.is_empty() {
       return None;

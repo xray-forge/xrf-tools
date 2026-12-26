@@ -1,7 +1,9 @@
 use xrf_visual::{VisualDescription, VisualTransform};
 
-/// A skinned model's skeleton as the renderer poses it: each bone's bind in model space, twelve floats a bone (its
-/// basis' three columns, then its translation), and the bones the overlay joins, child then parent.
+/// Skeleton of a skinned model that the renderer poses.
+///
+/// `binds` holds each bone's bind transform in model space as twelve floats, three basis columns and the translation.
+/// `pairs` holds the bones the skeleton overlay joins, child then parent.
 #[derive(Clone, Debug, Default)]
 pub struct RenderModelSkeleton {
   pub binds: Vec<f32>,
@@ -9,7 +11,7 @@ pub struct RenderModelSkeleton {
 }
 
 impl RenderModelSkeleton {
-  /// A visual's skeleton, where every bone carries its bind and a submesh hangs from them; none for one drawn as stored.
+  /// Returns the skeleton of a visual, or `None` when it has no skinned submesh or a bone has no bind transform.
   pub fn of_visual(description: &VisualDescription) -> Option<Self> {
     let is_skinned: bool = description
       .submeshes

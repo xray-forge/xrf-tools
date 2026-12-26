@@ -16,8 +16,7 @@ use crate::ngx::ngx_application::NgxApplication;
 use crate::ngx::ngx_result::NgxResult;
 use crate::ngx::sdk::ngx_lock::NgxLock;
 
-/// NGX started on a device, the API it runs on, the parameters its features are made with, whether it reconstructs
-/// rays as well as it upscales, and the features dropped while the device may still run their work.
+/// NGX started on a device, with the parameters its features are made with and the dropped features still to release.
 pub(crate) struct NgxSdk {
   pub(crate) parameters: *mut NVSDK_NGX_Parameter,
   pub(crate) device: wgpu::Device,
@@ -31,8 +30,12 @@ pub(crate) struct NgxSdk {
 unsafe impl Send for NgxSdk {}
 
 impl NgxSdk {
-  /// Starts NGX on `device`, a Vulkan device opened with its extensions or a D3D12 one, where it offers super
-  /// resolution; asks the driver to update the runtime library meanwhile.
+  /// Starts NGX on `device`, a D3D12 device or a Vulkan one opened with NGX's extensions, and asks the driver to update
+  /// the runtime libraries.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when NGX does not start or offers no super resolution on the device.
   pub(crate) fn start(application: &NgxApplication, device: &wgpu::Device) -> XrfResult<Self> {
     let api: NgxApi = NgxApi::of(device).ok_or_else(|| XrfError::unsupported("DLSS needs a Vulkan or D3D12 device"))?;
 
@@ -46,8 +49,8 @@ impl NgxSdk {
       NgxApi::D3d12 => Self::init_d3d12(application, device)?,
     }
 
-    // Owned from here, so a refusal below shuts down what was started: dropped once NGX's lock is let go, as its drop
-    // takes the lock again.
+    // Owned from here, so an error below shuts NGX down on drop. The drop takes NGX's lock again, so the lock is
+    // released first.
     let mut sdk: Self = Self {
       parameters: ptr::null_mut(),
       device: device.clone(),
@@ -67,7 +70,8 @@ impl NgxSdk {
     Ok(sdk)
   }
 
-  /// Takes NGX's parameters and reads whether it upscales and reconstructs rays on the device, holding NGX's lock.
+  /// Reads NGX's parameters and whether the device supports super resolution and ray reconstruction; the caller holds
+  /// NGX's lock.
   fn read_capabilities(&mut self) -> XrfResult<()> {
     let mut is_available: i32 = 0;
 
@@ -118,7 +122,7 @@ impl NgxSdk {
     Ok(())
   }
 
-  /// Starts NGX on a Vulkan device, through the instance and the physical device it was opened on.
+  /// Starts NGX on a Vulkan device, with the instance and physical device it was opened on.
   fn init_vulkan(application: &NgxApplication, device: &wgpu::Device) -> XrfResult<()> {
     // SAFETY: the raw handles are only read and handed to NGX, which the caller starts under NGX's lock; the device
     // outlives NGX, which `Drop` shuts down before letting it go. The strings are terminated and outlive the call.
@@ -178,8 +182,8 @@ impl NgxSdk {
     }
   }
 
-  /// Asks the driver, on a thread of its own and once a process, to fetch newer super resolution and ray reconstruction
-  /// libraries where NVIDIA offers them, holding NGX's lock as every call into it does.
+  /// Asks the driver to fetch NVIDIA's newer super resolution and ray reconstruction libraries, once per process on its
+  /// own thread.
   fn update(application: &NgxApplication) {
     static UPDATED: Once = Once::new();
 
@@ -205,19 +209,18 @@ impl NgxSdk {
     });
   }
 
-  /// Takes a dropped feature to release once the device has finished its work, then releases those that are, holding
-  /// NGX's lock.
+  /// Adds a dropped feature to release later and releases those already finished; the caller holds NGX's lock.
   pub(crate) fn retire(&mut self, feature: NgxRetiredFeature) {
     self.retired.push(feature);
     self.release_finished();
   }
 
-  /// Whether a retired feature waits to be released, its work finished by the device.
+  /// Returns whether the device has finished the work of a retired feature.
   pub(crate) fn has_finished(&self) -> bool {
     self.retired.iter().any(NgxRetiredFeature::is_done)
   }
 
-  /// Releases the retired features whose work the device has finished, holding NGX's lock.
+  /// Releases the retired features whose work the device has finished; the caller holds NGX's lock.
   pub(crate) fn release_finished(&mut self) {
     let api: NgxApi = self.api;
 
@@ -233,7 +236,7 @@ impl NgxSdk {
     });
   }
 
-  /// Releases a feature made on `api`, logging what NGX refuses.
+  /// Releases a feature made on `api`, logging NGX's error if it refuses.
   ///
   /// # Safety
   ///
@@ -253,7 +256,7 @@ impl NgxSdk {
     }
   }
 
-  /// Releases the parameters, where it was given them, and shuts NGX down on the device, logging what NGX refuses.
+  /// Releases the parameters, if there are any, and shuts NGX down on the device, logging NGX's errors.
   ///
   /// # Safety
   ///
@@ -297,8 +300,7 @@ impl NgxSdk {
 }
 
 impl Drop for NgxSdk {
-  /// Waits for what was submitted to finish, through wgpu, which owns the queue, then releases the retired features and
-  /// shuts NGX down.
+  /// Waits for all submitted work through wgpu, then releases the retired features and shuts NGX down.
   fn drop(&mut self) {
     if let Err(error) = self.device.poll(wgpu::PollType::wait_indefinitely()) {
       log::error!("DLSS shuts down on a device that does not finish its work: {error}");

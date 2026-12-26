@@ -1,4 +1,4 @@
-/// `NV_SET_SLEEP_MODE_PARAMS_V1`: how the driver paces the frames of a device (`NvAPI_D3D_SetSleepMode`).
+/// `NV_SET_SLEEP_MODE_PARAMS_V1`: the driver's frame pacing for a device, for `NvAPI_D3D_SetSleepMode`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct NvSetSleepModeParams {
@@ -6,9 +6,9 @@ pub(crate) struct NvSetSleepModeParams {
   pub version: u32,
   /// `bLowLatencyMode`.
   pub low_latency_mode: u8,
-  /// `bLowLatencyBoost`: the GPU held at its highest clocks whatever its load.
+  /// `bLowLatencyBoost`: keeps the GPU at its highest clocks under any load.
   pub low_latency_boost: u8,
-  /// `minimumIntervalUs`: the least microseconds between frames, none at zero.
+  /// `minimumIntervalUs`: minimum microseconds between frames, zero for no limit.
   pub minimum_interval_us: u32,
   /// `bUseMarkersToOptimize`.
   pub use_markers_to_optimize: u8,

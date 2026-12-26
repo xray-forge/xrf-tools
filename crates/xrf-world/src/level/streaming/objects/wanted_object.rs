@@ -22,18 +22,19 @@ pub(crate) struct WantedObject {
   pub lighting: ObjectLighting,
   /// Latest settled lighting, which the drawn one blends toward.
   pub estimate: Option<StaticObjectHemisphere>,
-  /// Where its latest lighting estimate was requested, in renderer space.
+  /// Place of the latest lighting request, in renderer space.
   pub estimated_at: Vec3,
   /// Scene handle while placed.
   pub standing: Option<ProxyHandle<RenderObject>>,
-  /// The parent bone it hangs from, its transform then from that bone; it stands only once its parent does.
+  /// Parent bone the object is attached to, which its transform is relative to; the object is placed only after its
+  /// parent.
   pub attachment: Option<WorldHostAttachment>,
-  /// The bones shown or hidden over its skinned visual's, in order; empty for every bone shown.
+  /// Changes of bone visibility over the skinned visual's own, in order; empty shows every bone.
   pub bone_visibility: Vec<BoneVisibility>,
 }
 
 impl WantedObject {
-  /// A level's spawned object as `model`, keyed by its index.
+  /// Creates the wanted object of a spawned object, keyed by its index.
   pub(crate) fn from_spawn(object: &RenderSpawnObject, model: WorldObjectModel) -> Self {
     Self::new(
       WorldObjectKey::new(u64::from(object.index)),
@@ -48,7 +49,7 @@ impl WantedObject {
     )
   }
 
-  /// A provider's object.
+  /// Creates the wanted object of a provider's object.
   pub(crate) fn from_host(hosted: WorldHostObject) -> Self {
     let place: StaticModelPlace = StaticModelPlace {
       object: hosted.pick,
@@ -79,25 +80,27 @@ impl WantedObject {
     }
   }
 
-  /// Whether it stands from the eye, which no lighting estimate lights.
+  /// Returns whether the object is first-person, which takes no lighting estimate.
   pub(crate) fn is_first_person(&self) -> bool {
     self.place.mobility == StaticModelMobility::FirstPerson
   }
 
-  /// Whether the provider still names it as it is: same visual, pose, pick, group, mobility, attachment, bones shown
-  /// and transform.
+  /// Returns whether the provider's object equals this one in visual, pose, pick, group, mobility, attachment, bone
+  /// visibility and transform.
   pub(crate) fn is_unchanged(&self, hosted: &WorldHostObject) -> bool {
     self.is_same_but_place(hosted) && self.place.transform == hosted.transform
   }
 
-  /// Whether it moves and the provider names it changed in nothing but its transform, which takes a transform update.
+  /// Returns whether the object is movable and only its transform changed, so a transform update is enough.
   pub(crate) fn is_only_moved(&self, hosted: &WorldHostObject) -> bool {
     self.place.mobility.is_moving() && self.is_same_but_place(hosted)
   }
 
-  /// Takes a moving object's next transform, adding the update to `updated` while it stands, and returns whether it
-  /// moved; a static one stays. An attached object's transform is from its parent's bone, which the animation places it
-  /// by.
+  /// Applies a movable object's next transform, adding it to `updated` while placed, and returns whether the object
+  /// moved.
+  ///
+  /// A static object stays. An attached one's transform is relative to its parent's bone, so the animation places it
+  /// instead.
   pub(crate) fn follow(&mut self, moved: WorldHostTransform, updated: &mut Vec<StaticObjectTransform>) -> bool {
     if !self.place.mobility.is_moving() || self.place.transform == moved.transform {
       return false;
@@ -125,7 +128,8 @@ impl WantedObject {
       && self.bone_visibility == hosted.bone_visibility
   }
 
-  /// A hosted object's visibility group index, from one; zero, always shown, without a spawn group.
+  /// Returns the index of a hosted object's visibility group, counted from one; zero, always shown, without a spawn
+  /// group.
   fn get_group_index(hosted: &WorldHostObject) -> u32 {
     hosted.group.map_or(0, |group| group.get_index())
   }

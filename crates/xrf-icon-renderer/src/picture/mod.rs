@@ -1,4 +1,4 @@
-//! An icon as the renderer gives it back, and as a file holds it.
+//! Captured icon pictures: receiving, encoding and hashing them.
 
 mod icon_fingerprint;
 mod icon_picture;

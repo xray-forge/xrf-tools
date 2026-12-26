@@ -2,8 +2,9 @@ use xrf_level::LevelDynamicLight;
 use xrf_level_source::{LevelPlacements, LevelSpawn};
 use xrf_spawn::SpawnLevelGraph;
 
-/// Sources of a level's objects: its spawn share, graph, companion files and static lights. All but the spawn may be
-/// absent when unreadable.
+/// Sources of a level's objects: its spawn, graph, companion files and static lights.
+///
+/// All but the spawn may be absent, as when unreadable.
 #[derive(Clone, Copy)]
 pub struct LevelObjectSources<'a> {
   pub spawn: &'a LevelSpawn,

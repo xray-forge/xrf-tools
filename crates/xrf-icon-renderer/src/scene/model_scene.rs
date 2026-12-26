@@ -16,30 +16,32 @@ use xrf_world::{WorldLevelSource, WorldLevelWeather};
 use crate::scene::SceneModel;
 use crate::settings::IconQuality;
 
-/// A scene of one model at the origin and no level: its textures read from the roots it was read in, and its skin kept
-/// for the renderer to pose by the motions it plays.
+/// Scene of one model at the origin, without a level.
+///
+/// Textures come from the roots the model was read from, and the skin is kept so the renderer can pose it by its
+/// motions.
 pub struct ModelScene {
   model: Arc<SceneModel>,
   vfs: Arc<XrayVfsHost>,
-  /// How far down each submesh's collapse chain to draw: zero its finest level, one its coarsest.
+  /// Position in each submesh's detail levels: 0 for the finest, 1 for the coarsest.
   detail: f32,
-  /// How coarsely its textures load, whatever the renderer is set to (`RenderSettings::texture_lod`).
+  /// Texture level of detail, used instead of the renderer's own setting (`RenderSettings::texture_lod`).
   texture_lod: u32,
-  /// Where each texture reference resolved once asked for, in the shared scope.
+  /// Resolved texture references, in the shared scope.
   textures: TextureResolver,
 }
 
 impl ModelScene {
-  /// The one object the scene stands: the model at the origin.
+  /// Index of the scene's only object, the model.
   const MODEL_OBJECT: u32 = 0;
 
-  /// Where it stands, sixteen floats column by column.
+  /// Transform of the model, sixteen floats in column order.
   const IDENTITY: [f32; 16] = [
     1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
   ];
 
-  /// The scene of `model`, its files read through `vfs`, drawn `detail` down its collapse chain and its textures loaded
-  /// as they are stored, which costs little for the one model.
+  /// Creates the scene of `model` at detail position `detail`, reading files through `vfs` and loading textures at full
+  /// size.
   pub fn new(model: Arc<SceneModel>, vfs: Arc<XrayVfsHost>, detail: f32) -> Self {
     let textures: TextureResolver = TextureResolver::new(model.roots.clone(), XrayTextureScope::shared(), []);
 
@@ -52,7 +54,7 @@ impl ModelScene {
     }
   }
 
-  /// The same with its textures loaded at `texture_lod`.
+  /// Sets the texture level of detail.
   pub fn with_texture_lod(self, texture_lod: u32) -> Self {
     Self { texture_lod, ..self }
   }
@@ -124,7 +126,7 @@ impl WorldLevelSource for ModelScene {
     })
   }
 
-  /// Returns the model under each name, posed as its viewport poses it.
+  /// Returns the model under every name asked for.
   fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
     let package: &VisualPackage = &self.model.package;
     let skeleton: Option<RenderModelSkeleton> = RenderModelSkeleton::of_visual(&package.description);
@@ -134,7 +136,7 @@ impl WorldLevelSource for ModelScene {
         .iter()
         .map(|name| RenderSpawnModel {
           name: name.clone(),
-          // Its skin kept where the renderer can pose it, and baked away as stored where it cannot.
+          // The skin is kept when the renderer can pose it, or else frozen as stored.
           package: if skeleton.is_some() {
             VisualPackage {
               description: package.description.clone(),
@@ -151,7 +153,7 @@ impl WorldLevelSource for ModelScene {
     })
   }
 
-  /// Open sky on every side: no level stands about its objects to shade their hemispheres.
+  /// Returns open sky on every side, because no level shades the model.
   fn get_fallback_hemisphere(&self) -> Option<StaticObjectHemisphere> {
     Some(StaticObjectHemisphere::OPEN)
   }

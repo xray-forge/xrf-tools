@@ -1,4 +1,4 @@
-//! Holds the buffer layout invariant: every section starts where a typed array view can read it.
+//! Tests of the alignment and encoding of buffer sections.
 
 use crate::data::visual::geometry::visual_section::VisualSection;
 use crate::pack::buffer::visual_buffer_builder::VisualBufferBuilder;
@@ -29,9 +29,7 @@ fn reports_the_range_each_section_occupies() {
 
 #[test]
 fn aligns_every_section_to_four_bytes() {
-  // A three index section is six bytes, so the next section can only start aligned if the builder pads.
-  // A `Float32Array` view throws on an offset that is not a multiple of four, so this is the invariant
-  // the whole layout rests on rather than a tidiness preference.
+  // Three `u16` indices take six bytes, so the next section needs padding.
   let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
 
   builder.push_u16_section(&[0, 1, 2]);
@@ -56,7 +54,6 @@ fn aligns_every_section_to_four_bytes() {
 
 #[test]
 fn writes_values_little_endian() {
-  // Typed array views read in host order, and every supported target is little endian.
   let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
 
   builder.push_u16_section(&[0x0102]);

@@ -1,6 +1,6 @@
 use crate::data::sector::sector_description::SectorDescription;
 
-/// A sector flattened into the two things a renderer needs: what it contains, and its bytes.
+/// Packed sector: its description and its buffer.
 #[derive(Debug)]
 pub struct SectorPackage {
   pub description: SectorDescription,

@@ -17,21 +17,22 @@ use crate::level::animation::model_animations::ModelAnimations;
 use crate::level::animation::skin_rows::SkinRows;
 use crate::level::animation::skinned_object::SkinnedObject;
 
-/// The skinned objects standing in a level's scene and how they are posed: each one's skeleton and place, and either
-/// the cycles its host plays on it, mixed every frame, or the pose asked of the scene, which an object posts only until
-/// it stands as asked. Objects hanging from a bone of one follow it.
+/// Skinned objects of a level's scene and their poses.
+///
+/// An object plays the cycles its host names, mixed every frame, or takes the scene's pose and posts only until it
+/// settles. Objects attached to a bone follow it.
 pub(crate) struct LevelAnimation {
   objects: HashMap<ProxyHandle<RenderObject>, SkinnedObject>,
-  /// Objects hanging from a skinned object's bone, by their own handle.
+  /// Objects attached to a skinned object's bone, by their own handle.
   attached: HashMap<ProxyHandle<RenderObject>, AttachedObject>,
   animations: ModelAnimations,
   pose: WorldModelPose,
-  /// Whether a viewport draws the objects' skeletons, which alone need the segments.
+  /// Whether a viewport draws the skeletons, which alone need the segments.
   is_skeleton_drawn: bool,
-  /// Every object's bones as segments in renderer space, made again only when one moves, comes or goes; none while
-  /// no skeleton is drawn.
+  /// Bones of every object as segments in renderer space, rebuilt only when an object moves, arrives or leaves; empty
+  /// while no skeleton is drawn.
   segments: Arc<[(Vec3, Vec3)]>,
-  /// Buffer the segments are collected in, kept between frames so collecting stops growing it.
+  /// Buffer the segments are collected in, kept to avoid reallocating.
   collected: Vec<(Vec3, Vec3)>,
   is_segments_stale: bool,
 }
@@ -50,13 +51,13 @@ impl LevelAnimation {
     }
   }
 
-  /// How many skeletons its objects asked for are still being read, each object standing in its bind pose meanwhile.
+  /// Counts the requested skeletons still being read; their objects stay in the bind pose meanwhile.
   pub(crate) fn count_pending_skeletons(&self) -> u32 {
     self.animations.count_pending()
   }
 
-  /// Starts reading the skeleton skinned visual `visual` plays its motions on, ahead of any object of it posing; each
-  /// frame takes it in once read ([`Self::take_skeletons`]), so it counts as read whether or not an object poses on it.
+  /// Starts reading the skeleton of `visual` before any object poses on it; it is taken in once read
+  /// ([`Self::take_skeletons`]).
   pub(crate) fn preload_skeleton(&mut self, source: &Arc<dyn WorldLevelSource>, visual: &str) {
     self.animations.get(source, visual);
   }
@@ -66,14 +67,14 @@ impl LevelAnimation {
     self.animations.take_read();
   }
 
-  /// Stands every skinned object its host does not animate as asked from the next frame on.
+  /// Sets the pose of every skinned object its host does not animate, from the next frame on.
   pub(crate) fn set_pose(&mut self, pose: &WorldModelPose) {
     if self.pose != *pose {
       self.pose = pose.clone();
     }
   }
 
-  /// Collects the objects' segments from the next `pose` on where `is_drawn`, though nothing moves by then, or none.
+  /// Sets whether segments are collected, from the next `pose` on even if nothing moves.
   pub(crate) fn set_skeleton_drawn(&mut self, is_drawn: bool) {
     if self.is_skeleton_drawn == is_drawn {
       return;
@@ -89,7 +90,7 @@ impl LevelAnimation {
     }
   }
 
-  /// Poses an object newly standing in the scene.
+  /// Adds an object newly placed in the scene and poses it.
   pub(crate) fn add(&mut self, object: ProxyHandle<RenderObject>, skinned: SkinnedObject) {
     self.objects.insert(object, skinned);
     self.is_segments_stale = true;
@@ -100,9 +101,10 @@ impl LevelAnimation {
     self.attached.remove(&object);
   }
 
-  /// Hangs an object standing in the scene from the bone of `parent` its attachment names, `offset` from it, placing it
-  /// there from this frame on, its own root held at its place where the attachment locks it; asked again, only the
-  /// offset changes unless the bone or parent does.
+  /// Attaches an object to a bone of `parent`, `offset` from it, and places it there from this frame on.
+  ///
+  /// Its own root stays in place when the attachment locks it. Attaching again to the same bone only changes the
+  /// offset.
   pub(crate) fn attach(
     &mut self,
     object: ProxyHandle<RenderObject>,
@@ -124,7 +126,7 @@ impl LevelAnimation {
     }
   }
 
-  /// Moves an object's bones along with it to where `transform` stands it.
+  /// Moves an object and its bones to `transform`.
   pub(crate) fn place(&mut self, object: ProxyHandle<RenderObject>, transform: Mat4) {
     if let Some(skinned) = self.objects.get_mut(&object) {
       skinned.transform = transform;
@@ -132,27 +134,31 @@ impl LevelAnimation {
     }
   }
 
-  /// Plays a cycle on an animated object from this frame as its host names it, from its start when its `play` differs
-  /// from the start it last played under; ignored for one its host does not animate.
+  /// Plays a host's cycle on an animated object from this frame, restarting it when its `play` differs from the last
+  /// one.
+  ///
+  /// Ignored for an object its host does not animate.
   pub(crate) fn cue(&mut self, object: ProxyHandle<RenderObject>, cycle: WorldHostCycle) {
     if let Some(skinned) = self.objects.get_mut(&object).filter(|skinned| skinned.mixer.is_some()) {
       skinned.cycles.push(cycle);
     }
   }
 
-  /// Stands an animated object by `bones` this frame, in its own space, whatever it plays; ignored for one its host
-  /// does not animate.
+  /// Sets an animated object's bones for this frame, in its own space, in place of its cycles.
+  ///
+  /// Ignored for an object its host does not animate.
   pub(crate) fn stand(&mut self, object: ProxyHandle<RenderObject>, bones: Arc<[Mat4]>) {
     if let Some(skinned) = self.objects.get_mut(&object).filter(|skinned| skinned.mixer.is_some()) {
       skinned.given = Some(bones);
     }
   }
 
-  /// Posts the bone matrices of each skinned object whose pose changes this frame, `step` after the last, and the last
-  /// frame's beside them: an animated one's cycles played on and mixed, or the bones its host stands, else one where
-  /// the scene's pose or its motion's arrival changed, or one new or still settling, until it stands as asked. A
-  /// skeleton or motion still on its way poses the bind pose meanwhile. The bones its host hides collapse from the
-  /// frame its skeleton is read, an object the scene poses hiding the scene's as well.
+  /// Posts the bone matrices of every skinned object whose pose changes this frame, beside those of the last frame;
+  /// `step` is the time since then.
+  ///
+  /// An animated object mixes its cycles or takes its host's bones. Any other posts while it is new, unsettled, or when
+  /// the scene's pose or motion changes. Objects stay in the bind pose until their skeleton or motion arrives. Bones
+  /// the host hides collapse once the skeleton is read, and an object in the scene's pose also hides the scene's bones.
   pub(crate) fn pose(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -195,8 +201,10 @@ impl LevelAnimation {
     }
   }
 
-  /// Places each attached object where its parent's bone stands this frame, posting those that moved in one batch,
-  /// and returns whether any did. One whose parent or bone is not there yet stays where it stands.
+  /// Moves each attached object to its parent's bone, posting the moved ones in one batch, and returns whether any
+  /// moved.
+  ///
+  /// One whose parent or bone is missing stays in place.
   fn place_attached(&mut self, updates: &mut Vec<RenderSceneUpdate>, source: &Arc<dyn WorldLevelSource>) -> bool {
     let Self {
       objects,
@@ -247,9 +255,10 @@ impl LevelAnimation {
     is_moved
   }
 
-  /// Where the bone named `bone` of an object stands this frame in its object's space: renderer space for a world
-  /// object, eye space for a first-person one. None for an object that is not skinned, while its skeleton is read, or
-  /// without such a bone.
+  /// Finds the transform of an object's bone this frame in its object's space: renderer space for a world object, eye
+  /// space for a first-person one.
+  ///
+  /// Returns `None` for an object that is not skinned, whose skeleton is still being read, or that has no such bone.
   pub(crate) fn find_bone(
     &mut self,
     object: ProxyHandle<RenderObject>,
@@ -262,8 +271,8 @@ impl LevelAnimation {
     Some(skinned.transform * skinned.skeleton.get_bone(index)?)
   }
 
-  /// Every skinned object's bones as segments in renderer space, child then parent, where this frame poses them; none
-  /// while no skeleton is drawn.
+  /// Returns the bones of every skinned object as segments in renderer space, child then parent; empty while no
+  /// skeleton is drawn.
   pub(crate) fn list_segments(&self) -> Arc<[(Vec3, Vec3)]> {
     Arc::clone(&self.segments)
   }

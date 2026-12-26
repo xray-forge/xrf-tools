@@ -15,7 +15,7 @@ pub struct LevelWeatherModel {
 }
 
 impl LevelWeatherModel {
-  /// Creates the model's mesh with `texture` located as the level locates its own.
+  /// Creates the model from a detail mesh and its located `texture`.
   pub fn of(model: &DetailModel, texture: LevelTextureReference) -> Self {
     Self {
       indices: model.indices.clone(),

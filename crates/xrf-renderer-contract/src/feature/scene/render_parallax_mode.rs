@@ -1,15 +1,14 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// Whose parallax displaces the level's surfaces.
+/// Parallax method of the level's surfaces.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderParallaxMode {
-  /// The engines' own: steep parallax on a level surface whose texture asks for it, none on terrain.
+  /// Engine steep parallax, on level surfaces whose texture asks for it and never on terrain.
   #[default]
   Steep,
-  /// Terrain marched over its details' heights, each layer by its own, self-shadowed towards the sun, its layers
-  /// blended by height.
+  /// Parallax occlusion: terrain layers are marched over their detail heights, shadow themselves and blend by height.
   Occlusion,
 }

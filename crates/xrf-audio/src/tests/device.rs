@@ -42,8 +42,7 @@ fn hands_the_mixer_back_with_its_voices_when_a_stream_drops_its_callback() {
   assert_eq!(engine.get_playback(voice).frame, 1024);
 }
 
-// A stream that fails to open, or a callback slow to let go, hands the mixer back past the wait: it is taken up on a
-// later look, so audio plays again rather than staying silent for the session.
+// A stream that fails to open, or a callback slow to drop, may return the mixer after the wait.
 #[test]
 fn takes_up_a_mixer_a_device_hands_back_past_the_wait() {
   let AudioEngineParts { mixer, .. } = engine(4);
@@ -100,7 +99,7 @@ fn plays_the_mixer_to_nothing_while_no_device_plays_it() {
   );
 }
 
-// The machine may have a device or none; either way the output answers with a status.
+// The machine may or may not have a device; the output has a status either way.
 #[test]
 fn answers_a_missing_device_with_the_default_or_a_failure() {
   let AudioEngineParts { mixer, .. } = engine(4);

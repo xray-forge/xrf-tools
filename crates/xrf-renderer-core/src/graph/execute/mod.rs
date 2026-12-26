@@ -1,5 +1,4 @@
-//! Executing a compiled graph: its resources resolved for the frame, its encode groups recorded, and the context each
-//! pass records with.
+//! Execution of a compiled graph: resolving its resources, recording its encode groups, and the context of each pass.
 
 mod compute_context;
 mod encoder_context;

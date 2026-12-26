@@ -5,7 +5,6 @@ use xrf_world::WorldLevelRead;
 use crate::render::LevelRenderSource;
 use crate::render::level_input_build::LevelInputBuild;
 
-/// Names the parts whose builds a load of `read` waits for.
 fn list_built_for(read: WorldLevelRead) -> Vec<&'static str> {
   LevelInputBuild::list_for(LevelRenderSource::list_dependencies(read))
     .into_iter()
@@ -13,8 +12,7 @@ fn list_built_for(read: WorldLevelRead) -> Vec<&'static str> {
     .collect()
 }
 
-// A pooled part a load reached with no build ahead of it would be built inside the load, where another load reading
-// it waits for that build inside the pool.
+// A pooled part without a build ahead would be built inside a load, where other loads wait for it inside the pool.
 #[test]
 fn builds_ahead_every_pooled_part_a_read_reaches() {
   for read in WorldLevelRead::ALL {
@@ -31,7 +29,7 @@ fn builds_ahead_every_pooled_part_a_read_reaches() {
 
 #[test]
 fn waits_for_the_pooled_parts_a_read_names_and_those_its_unpooled_parts_read() {
-  // The lights part, built by its reader, reads the spawn; the spawned visuals are built by their reader.
+  // The lights part is not pooled and reads the spawn; the spawned visuals are not pooled either.
   assert_eq!(
     list_built_for(WorldLevelRead::Lights),
     [LevelSectionsPart::NAME, LevelSpawnPart::NAME]

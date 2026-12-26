@@ -1,4 +1,4 @@
-//! A placement's emitter: the scene is told to play and stop its effects only as they change.
+//! The emitter of a placement tells the scene to play and stop effects only when they change.
 
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{PlacedEffect, RenderEmitter, RenderParticleSource, RenderSceneUpdate};

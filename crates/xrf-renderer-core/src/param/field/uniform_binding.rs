@@ -8,15 +8,19 @@ use crate::param::pass_binding::PassBinding;
 use crate::param::pass_resources::PassResources;
 use crate::shader::ShaderType;
 
-/// One `T` a pass reads as a uniform: a value pushed to the graph runtime's upload ring this frame, or one an earlier
-/// pass of the graph wrote into a buffer. A parameter struct holds either alike.
+/// Uniform `T` of a pass: a value pushed to the upload ring this frame, or one held by a graph buffer.
+///
+/// A ring value binds the ring's buffer once and its position as a dynamic offset, so one bind group serves every
+/// frame.
 pub struct UniformBinding<T: ShaderType> {
   source: UniformSource,
   value: PhantomData<fn() -> T>,
 }
 
 impl<T: ShaderType> UniformBinding<T> {
-  /// The value at `slice` of the ring's buffer, which is resolved when the pass binds it, after the ring is flushed.
+  /// Binds the value at `slice` of the upload ring.
+  ///
+  /// The ring's buffer is resolved when the pass binds it, after the flush, so a grown ring is never bound stale.
   pub fn new(slice: UploadSlice) -> Self {
     Self {
       source: UniformSource::Upload(slice),
@@ -24,8 +28,9 @@ impl<T: ShaderType> UniformBinding<T> {
     }
   }
 
-  /// The value at the head of `buffer`, which the graph sees every pass binding it read: one a pass of the graph writes
-  /// it for runs after that pass. `T`'s layout must be one a uniform takes, as every value a ring holds has.
+  /// Binds the value at the start of `buffer`, which the graph records as a read, so a pass writing it runs first.
+  ///
+  /// The layout of `T` must be valid for a uniform buffer.
   pub fn from_buffer(buffer: GraphBuffer) -> Self {
     Self {
       source: UniformSource::Buffer(buffer),

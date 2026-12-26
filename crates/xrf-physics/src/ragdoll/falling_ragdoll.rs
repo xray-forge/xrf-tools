@@ -1,7 +1,7 @@
 use crate::ragdoll::ragdoll_shape::RagdollShape;
 use crate::ragdoll::rigid_body_state::RigidBodyState;
 
-/// A ragdoll to step: its form and where each of its parts is, by the form's order, which the step moves.
+/// Ragdoll to step: its form and the state of each part, in the form's order, which the step updates.
 #[derive(Debug)]
 pub struct FallingRagdoll<'a> {
   pub shape: &'a RagdollShape,

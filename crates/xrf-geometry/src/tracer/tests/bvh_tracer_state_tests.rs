@@ -8,7 +8,6 @@ use crate::tracer::tests::fixtures::{every_hit, soup};
 use crate::tracer::tracer::Tracer;
 use crate::triangle::triangle::Triangle;
 
-/// Bytes before a saved hierarchy's planes, a node's planes, and all of a node's fields.
 const HEADER_BYTES: usize = 16;
 const PLANE_BYTES: usize = 192;
 const NODE_BYTES: usize = 225;
@@ -81,7 +80,6 @@ fn refuses_a_hierarchy_ending_early_or_running_on() {
   assert!(refusal(&triangles, &bytes).contains("runs on"));
 }
 
-/// Where `bytes`, saved over 100 faces, holds its blocks' faces.
 fn find_faces(bytes: &[u8]) -> usize {
   let node_count: usize = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
 

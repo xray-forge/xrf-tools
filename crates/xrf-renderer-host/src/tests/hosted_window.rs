@@ -80,13 +80,13 @@ fn keeps_the_window_while_a_host_is_held() {
 
   assert!(!dropped.load(Ordering::Acquire));
 
-  // The window stays leaked once the host goes too: nothing is left to drop it on its own thread.
+  // The window stays leaked after the host goes too, since nothing is left to drop it on its own thread.
   drop(host);
 
   assert!(!dropped.load(Ordering::Acquire));
 }
 
-/// Tests run off the main thread, where AppKit may not be asked about a view.
+/// Tests run off the main thread, where AppKit views must not be read.
 #[cfg(target_os = "macos")]
 #[test]
 fn refuses_a_window_off_the_main_thread_without_reading_its_view() {

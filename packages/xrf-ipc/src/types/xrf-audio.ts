@@ -1,11 +1,11 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/** An output device the system offers. */
+/** Output device of the system. */
 export type AudioDeviceDescription = {
-  /** The device's id, stable across runs, which an output choice of one device names it by. */
+  /** Id of the device, stable across runs. */
   id: string;
   name: string;
-  /** Whether the system plays on it by default now. */
+  /** Whether this is the system's current default device. */
   isDefault: boolean;
 };
 
@@ -17,28 +17,28 @@ export enum EAudioOutputChoice {
   DEVICE = "device",
 }
 
-/** Which device the audio plays on. */
+/** Device the audio plays on. */
 export type AudioOutputChoice =
   /** The system's default device, followed as the system changes it. */
   | { kind: "systemDefault" }
   /** One device by its id; the system default plays while it is missing. */
   | { kind: "device"; id: string };
 
-/** What the output plays on now. */
+/** Current state of the output. */
 export type AudioOutputStatus = {
-  /** The device playing, or `None` while none could be opened. */
+  /** Name of the playing device, or `None` while none could be opened. */
   deviceName: string | null;
   sampleRate: number;
   channels: number;
   /** Whether the system default plays because the chosen device is missing. */
   isFallback: boolean;
-  /** Why no device plays, while none does. */
+  /** Reason no device plays, or `None` while one does. */
   failure: string | null;
 };
 
 /**
- * How spatial sounds reach the listener's ears: through a head-related transfer function, which places a sound around
- * and above on headphones, or panned between two speakers. Dry sound always pans.
+ * Placement of spatial sounds at the ears: a head-related transfer function for headphones, or panning between two
+ * speakers. Dry sound always pans.
  */
 export enum EAudioSpatialization {
   HEADPHONES = "headphones",
@@ -48,15 +48,15 @@ export enum EAudioSpatialization {
 /** Every `EAudioSpatialization` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type AudioSpatialization = `${EAudioSpatialization}`;
 
-/** One transport an [`crate::AudioServer`] opened, which its caller plays, steers and closes by it. */
+/** Id of a transport opened by an [`crate::AudioServer`]. */
 export type AudioTransportId = number;
 
-/** Whether a transport plays, as a media element's states name it. */
+/** Playback state of a transport, as in a media element. */
 export enum EAudioTransportPlayback {
-  /** At the start, or put back there. */
+  /** At the start, before playing or after a stop. */
   STOPPED = "stopped",
   PLAYING = "playing",
-  /** Held where it was paused or sought to. */
+  /** Held at a paused or sought position. */
   PAUSED = "paused",
   /** Played to its end without looping; playing again starts over. */
   ENDED = "ended",
@@ -65,23 +65,20 @@ export enum EAudioTransportPlayback {
 /** Every `EAudioTransportPlayback` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type AudioTransportPlayback = `${EAudioTransportPlayback}`;
 
-/** Where a transport is, for a player to show. */
+/** State of a transport for a player to show. */
 export type AudioTransportState = {
   playback: AudioTransportPlayback;
-  /** How far into the sound it plays or holds. */
+  /** Current position in the sound. */
   position: number;
   duration: number;
   isLooped: boolean;
-  /** Why playing failed: the stream stopped decoding, or the audio thread refused the voice. */
+  /** Reason playing failed: the stream stopped decoding, or the audio thread refused the voice. */
   failure: string | null;
 };
 
-/**
- * A sound's waveform: the loudest sample of each equal stretch of its frames, over every channel, and how long it
- * plays.
- */
+/** Waveform of a sound: the loudest sample over every channel in each equal stretch of its frames, with its duration. */
 export type SoundPeaks = {
-  /** Each stretch's largest absolute sample, from 0 to 1. */
+  /** Largest absolute sample of each stretch, from 0 to 1. */
   peaks: Array<number | null>;
   duration: number;
 };

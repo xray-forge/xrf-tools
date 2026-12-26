@@ -7,11 +7,11 @@ use crate::decode::decoded_sound::DecodedSound;
 use crate::decode::sound_channels::SoundChannels;
 use crate::voice::cursor::stereo_frame::StereoFrame;
 
-/// A voice's place in a sound decoded whole.
+/// Position of a voice in a fully decoded sound.
 #[derive(Debug)]
 pub(crate) struct DecodedCursor {
   sound: Arc<DecodedSound>,
-  /// The source frame the next output frame is read at, between frames when the rates differ.
+  /// Source frame the next output frame is read at, fractional when the rates differ.
   position: f64,
   is_looped: bool,
 }
@@ -38,13 +38,13 @@ impl DecodedCursor {
     self.sound.get_channels()
   }
 
-  /// The source frame playing now.
+  /// Returns the source frame playing now.
   pub(crate) fn get_frame(&self) -> u64 {
     self.position as u64
   }
 
-  /// Writes the next frames, `step` source frames apart, into every frame of `out` in the sound's own channels, silence
-  /// past a sound played once. Answers `false` once the sound has played to its end without looping.
+  /// Fills `out` with the next frames, `step` source frames apart, in the sound's own channels, with silence after its
+  /// end. Returns `false` once a sound that is not looped has ended.
   pub(crate) fn render(&mut self, out: &mut [f32], step: f64) -> bool {
     let channels: usize = self.sound.get_channels().get_count();
     let frames: usize = self.sound.get_frames_count();
@@ -74,8 +74,8 @@ impl DecodedCursor {
     true
   }
 
-  /// Moves on `frames` output frames, `step` source frames apart, rendering nothing: a voice no one hears. Answers
-  /// `false` once the sound has played to its end without looping.
+  /// Advances `frames` output frames, `step` source frames apart, without rendering, for a silent voice. Returns
+  /// `false` once a sound that is not looped has ended.
   pub(crate) fn skip(&mut self, frames: usize, step: f64) -> bool {
     if self.sound.get_frames_count() == 0 {
       return false;
@@ -86,7 +86,7 @@ impl DecodedCursor {
     self.wrap()
   }
 
-  /// Brings a position past the end back into a looped sound, answering whether the sound plays on.
+  /// Wraps a position past the end of a looped sound, and returns whether the sound plays on.
   fn wrap(&mut self) -> bool {
     let length: f64 = self.sound.get_frames_count() as f64;
 
@@ -103,7 +103,7 @@ impl DecodedCursor {
     true
   }
 
-  /// Copies frames from the playing one at the output rate, up to the sound's end, answering how many.
+  /// Copies frames at the output rate up to the sound's end, and returns how many.
   fn copy(&mut self, out: &mut [f32], channels: usize) -> usize {
     let index: usize = self.position as usize;
     let count: usize = (self.sound.get_frames_count() - index).min(out.len() / channels);
@@ -114,13 +114,13 @@ impl DecodedCursor {
     count
   }
 
-  /// Interpolates frames from the playing one, answering how many: a run of inner frames where there is one, else
-  /// one frame at the sound's edge, at least one, and none past its end.
+  /// Interpolates a run of inner frames, or a single frame at the sound's edge, and returns how many. It writes at
+  /// least one and none past the sound's end.
   fn interpolate(&mut self, out: &mut [f32], channels: usize, step: f64) -> usize {
     let samples: &[f32] = self.sound.get_samples();
     let frames: usize = self.sound.get_frames_count();
     let wanted: usize = out.len() / channels;
-    // The last place whose frame and its next two lie inside the sound, so `index + 2 < frames`.
+    // Bound below which a frame and its next two lie inside the sound, so `index + 2 < frames`.
     let inner_end: f64 = frames.saturating_sub(2) as f64;
     let inner: usize = if self.position >= 1.0 && self.position < inner_end {
       (((inner_end - self.position) / step) as usize).min(wanted)
@@ -189,7 +189,7 @@ impl DecodedCursor {
     inner
   }
 
-  /// The mono samples a curve from `index` is steered by: the one before it, its own and the next two.
+  /// Returns the four mono samples of a curve from `index`: the one before it, its own and the next two.
   #[inline]
   fn read_window(samples: &[f32], index: usize) -> [f32; 4] {
     let window: &[f32] = &samples[index - 1..index + 3];
@@ -197,15 +197,13 @@ impl DecodedCursor {
     [window[0], window[1], window[2], window[3]]
   }
 
-  /// A run of a mono sound's frames, each on the curve through its `windows` samples at its `times`.
+  /// Interpolates a run of a mono sound, each frame on the curve through its samples in `windows` at its fraction in
+  /// `times`.
   ///
-  /// - What: eight frames are computed at once, a lane each. Their windows lie one after another in memory, and
-  ///   `load_four_interleaved` turns four of them round into a vector of the samples before, one of the samples at, and
-  ///   so on. Two such loads are joined into eight lanes.
-  /// - Why: the curve is most of what a resampled voice costs, and no frame's curve waits for another's. Where a frame
-  ///   is read does: places are added up one at a time, as adding them any other way rounds differently. So the caller
-  ///   finds a whole run's places and windows first, and only the curve runs on vectors.
-  /// - Gain: a resampled voice takes 0.55 of the time on an M3 Pro, with the same bits.
+  /// Eight frames are computed at once, with `load_four_interleaved` turning their windows into one vector per curve
+  /// point. The caller finds the positions one at a time first, since adding them in any other way rounds differently.
+  ///
+  /// A resampled voice takes 0.55 of the time on an M3 Pro, with the same bits.
   #[inline(always)]
   fn interpolate_run<S: Simd>(
     simd: S,
@@ -229,7 +227,7 @@ impl DecodedCursor {
     }
   }
 
-  /// The frame `offset` from `index`, across the loop seam for a looped sound and silence past either end otherwise.
+  /// Returns the frame `offset` from `index`, wrapped for a looped sound, or silence past either end otherwise.
   fn read_around(&self, index: usize, offset: isize) -> StereoFrame {
     let frames: isize = self.sound.get_frames_count().cast_signed();
     let at: isize = index.cast_signed() + offset;

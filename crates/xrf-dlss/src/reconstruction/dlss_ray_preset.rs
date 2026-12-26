@@ -1,12 +1,12 @@
-/// Which of NGX's ray reconstruction models runs: NVIDIA's pick, or one asked for every quality.
+/// NGX's ray reconstruction model: NVIDIA's default, or one used for every quality.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum DlssRayPreset {
-  /// NVIDIA's pick, which a driver update may change.
+  /// NVIDIA's default, which a driver update may change.
   #[default]
   Default,
   /// DLSS 4's transformer model.
   D,
-  /// A further model of DLSS 4's, which NVIDIA's guides do not describe.
+  /// Another DLSS 4 model, which NVIDIA's guides do not describe.
   E,
   /// DLSS 4.5's second-generation transformer model.
   F,
@@ -14,7 +14,7 @@ pub enum DlssRayPreset {
 
 #[cfg(xrf_dlss_sdk)]
 impl DlssRayPreset {
-  /// The value of NGX's ray reconstruction render preset hint.
+  /// Returns the value of NGX's ray reconstruction preset hint.
   pub(crate) fn to_hint(self) -> u32 {
     use crate::ngx::bindings::*;
 

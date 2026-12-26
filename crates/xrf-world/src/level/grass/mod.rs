@@ -1,4 +1,4 @@
-//! What bends a level's grass besides the camera: the creatures moving through it and the shots fired over it.
+//! Benders of a level's grass besides the camera: moving creatures and shots.
 
 pub(crate) mod creature_bender;
 pub(crate) mod grass_bender_animation;

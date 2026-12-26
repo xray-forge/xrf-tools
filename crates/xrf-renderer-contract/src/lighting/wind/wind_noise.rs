@@ -2,36 +2,39 @@ use std::time::Duration;
 
 use crate::lighting::weather::weather_random::WeatherRandom;
 
-/// `PERLIN_SAMPLE_SIZE`: gradients in the table, and the mask that wraps into it.
+/// Number of gradients in the table (`PERLIN_SAMPLE_SIZE`), a power of two so an index wraps by a mask.
 const SAMPLES: usize = 256;
 
-/// `N`: what the argument is lifted by before it is cut into the table's cells.
+/// Offset added to the argument before it is split into a table cell and a fraction (`N`).
 const LIFT: f32 = 4096.0;
 
-/// How far the argument moves before the noise repeats: the cell is the lifted argument's whole part masked by `SAMPLES
-/// - 1`, and the blend between it and the next its fraction, neither of which a move by `SAMPLES` changes while the
-/// lifted argument stays positive, as one kept within a period is.
+/// Period of the noise in its argument.
+///
+/// The cell is masked by `SAMPLES - 1`, so a step of `SAMPLES` changes neither cell nor fraction while the argument
+/// plus `LIFT` stays positive.
 const PERIOD: f32 = SAMPLES as f32;
 
 /// `SetOctaves(2)` and `SetAmplitude(0.66666f)`, as `CEnvironment` sets its noise up.
 const OCTAVES: usize = 2;
 const AMPLITUDE: f32 = 0.66666;
 
-/// `CPerlinNoise1D` as `CEnvironment` drives `wind_strength_factor` by it: two octaves of one-dimensional gradient
-/// noise read continuously, each octave's time advanced by the step since the last read at the frequency of that
-/// moment, so a change of frequency changes the pace without a jump. Its tables are filled from a seed of its own, not
-/// the C library's `rand`, so its values are the engine's in kind rather than in number.
+/// `CPerlinNoise1D`, the noise behind `wind_strength_factor` in `CEnvironment`: two octaves of one-dimensional gradient
+/// noise.
+///
+/// Each read advances the octaves by the time since the last one at the current frequency, so a change of frequency
+/// causes no jump. The tables come from a seed rather than the C library's `rand`, so the values differ from the
+/// engine's.
 pub struct WindNoise {
-  /// `p`, the cells' shuffled order, and `g1`, their gradients, each repeated past the end as the engine repeats them.
+  /// Shuffled order of the cells (`p`) and their gradients (`g1`), each repeated past the end as in the engine.
   order: [usize; SAMPLES * 2 + 2],
   gradients: [f32; SAMPLES * 2 + 2],
-  /// `mTimes` and `mPrevContiniousTime`.
+  /// Time of each octave (`mTimes`), and the time of the last read (`mPrevContiniousTime`).
   times: [f32; OCTAVES],
   previous: Duration,
 }
 
 impl WindNoise {
-  /// `init`: the gradients in `[-1, 1)` and their order shuffled.
+  /// Creates the noise with random gradients in `[-1, 1)` in a shuffled order, as `init` does.
   pub fn new(seed: u64) -> Self {
     let mut random: WeatherRandom = WeatherRandom::new(seed);
     let mut order: [usize; SAMPLES * 2 + 2] = [0; SAMPLES * 2 + 2];
@@ -61,9 +64,9 @@ impl WindNoise {
     }
   }
 
-  /// `GetContinious`: the noise at a moment read at a frequency; within two thirds of zero either way. The step since
-  /// the last read is taken before it is made seconds, and each octave's time kept within one `PERIOD`, so the noise
-  /// keeps its pace however long its clock has run.
+  /// Returns the noise at `time` for the given frequency, between -2/3 and 2/3, as `GetContinious` does.
+  ///
+  /// Each octave's time is kept within one `PERIOD`, so the noise stays precise however long the clock runs.
   pub fn read(&mut self, time: Duration, frequency: f32) -> f32 {
     let mut step: f32 = time.saturating_sub(self.previous).as_secs_f32();
     let mut amplitude: f32 = AMPLITUDE;
@@ -82,7 +85,7 @@ impl WindNoise {
     result
   }
 
-  /// `noise`: the gradients of the two cells around an argument, eased between.
+  /// Returns the eased blend between the gradients of the two cells around `argument`, as `noise` does.
   fn noise(order: &[usize], gradients: &[f32], argument: f32) -> f32 {
     let lifted: f32 = argument + LIFT;
     let first: usize = (lifted as i64 as usize) & (SAMPLES - 1);

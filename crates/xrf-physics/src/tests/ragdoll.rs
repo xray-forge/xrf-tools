@@ -13,10 +13,9 @@ use crate::tests::fixtures::STEP;
 use crate::tests::form::Form;
 use crate::world::physics_world::PhysicsWorld;
 
-/// Half the height of the fixture's body, in metres.
 const HALF: f32 = 0.8;
 
-/// Three rods 0.5 m long one over another, a knee and a neck: the middle one is the root.
+/// Three rods 0.5 m long in a column, joined by a knee and a neck, with the middle one as the root.
 fn create_parts() -> Vec<RagdollPart> {
   let rod = |parent: Option<usize>, height: f32, ranges: [JointRange; 3]| RagdollPart {
     parent,
@@ -47,7 +46,6 @@ fn create_shape() -> RagdollShape {
   RagdollShape::new(&create_parts()).expect("a ragdoll")
 }
 
-/// The fixture's body standing at `position`, going at `velocity`.
 fn stand(position: Vec3, velocity: Vec3) -> Vec<RigidBodyState> {
   create_parts()
     .iter()
@@ -248,7 +246,7 @@ fn throws_the_whole_by_the_blow_and_turns_it_about_the_part_struck() {
   );
   assert!(whole.iter().all(|part| part.angular_velocity == Vec3::ZERO));
 
-  // The head goes ahead and the feet behind, and the whole as fast as unspun.
+  // The head goes ahead and the feet behind, while the whole moves as fast as without the spin.
   let velocity: Vec3 = shape.find_velocity(&struck);
 
   assert!(velocity.abs_diff_eq(Vec3::new(1.0, 0.0, 2.0), 1e-4), "{velocity}");

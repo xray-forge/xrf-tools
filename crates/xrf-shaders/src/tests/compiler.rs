@@ -3,7 +3,6 @@ use xrf_error::XrfResult;
 
 use crate::compiler_table::{ShaderCompilerFile, ShaderCompilerShader};
 
-/// One record, with whatever the editor left in the name field past the terminator.
 fn shader(name: &str, trailing: &[u8], flags: u32) -> Vec<u8> {
   let mut bytes: Vec<u8> = name.as_bytes().to_vec();
 
@@ -19,7 +18,6 @@ fn shader(name: &str, trailing: &[u8], flags: u32) -> Vec<u8> {
   bytes
 }
 
-/// A whole library out of the records it is given.
 fn library(shaders: &[Vec<u8>]) -> Vec<u8> {
   shaders.concat()
 }
@@ -77,8 +75,8 @@ fn answers_each_flag_by_its_bit_in_shader_xrlc() -> XrfResult {
 
 #[test]
 fn keeps_what_the_editor_left_past_a_name_so_a_library_rewrites_exactly() -> XrfResult {
-  // `Shader_xrLC` writes its whole `char Name[128]` out of a struct it never zeroes, so vanilla's own first record
-  // still carries a `0` from a name that used to be longer. Zero-padding on write would change every shipped file.
+  // `Shader_xrLC` writes `char Name[128]` from a struct it never zeroes, so the shipped table's first record still has
+  // a `0` left from a longer name. Padding with zeros would change every shipped file.
   let original: Vec<u8> = library(&[shader("default", b"0", 0x3F)]);
   let file: ShaderCompilerFile = ShaderCompilerFile::read_from_bytes(original.clone())?;
 
@@ -106,7 +104,7 @@ fn finds_a_shader_the_way_the_compiler_matches_a_name() -> XrfResult {
 
 #[test]
 fn refuses_a_library_that_does_not_divide_into_whole_records() -> XrfResult {
-  // The engine asserts the same thing before reading anything, so a file that fails here is one it would refuse.
+  // The engine asserts the same before reading.
   let mut bytes: Vec<u8> = library(&[shader("default", &[], 0x3F)]);
 
   bytes.truncate(bytes.len() - 4);

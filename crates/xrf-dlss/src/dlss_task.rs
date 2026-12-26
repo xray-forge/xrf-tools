@@ -3,20 +3,19 @@ use std::thread::JoinHandle;
 
 use crate::dlss::Dlss;
 
-/// DLSS starting on a device on a thread of its own, since NGX takes about a second to start; whoever asks first waits
-/// for what remains.
+/// DLSS starting on a device on its own thread, because NGX takes about a second to start.
 ///
 /// Dropping it waits for the start to end, so NGX never outlives the renderer that started it.
 pub struct DlssTask {
-  /// What the start came to, once someone asked.
+  /// Result of the start, set by the first `get`.
   started: OnceLock<Option<Dlss>>,
-  /// The thread starting it, until someone asks.
+  /// Thread of the start, taken by the first `get`.
   start: Mutex<Option<JoinHandle<Option<Dlss>>>>,
   is_launched: bool,
 }
 
 impl DlssTask {
-  /// No DLSS: the build, the backend or the GPU has none.
+  /// Creates a task without DLSS, for a build, backend or GPU that has none.
   pub fn none() -> Self {
     Self {
       started: OnceLock::from(None),
@@ -25,7 +24,7 @@ impl DlssTask {
     }
   }
 
-  /// Runs `start` on a thread of its own; none where no thread starts.
+  /// Runs `start` on its own thread; returns a task without DLSS when the thread cannot be created.
   #[cfg(xrf_dlss_sdk)]
   pub(crate) fn launch(start: impl FnOnce() -> Option<Dlss> + Send + 'static) -> Self {
     let started: std::io::Result<JoinHandle<Option<Dlss>>> =
@@ -54,12 +53,13 @@ impl DlssTask {
     }
   }
 
-  /// Whether DLSS was asked to start, on a GPU and backend it may run on; whether it did is what `get` answers.
+  /// Returns whether a start was launched, on a GPU and backend that may support DLSS; `get` returns whether it
+  /// succeeded.
   pub fn is_launched(&self) -> bool {
     self.is_launched
   }
 
-  /// Returns whether the start finished, so `get` does not wait.
+  /// Returns whether the start has finished, so `get` does not wait.
   pub fn is_started(&self) -> bool {
     self.started.get().is_some()
       || self
@@ -70,14 +70,14 @@ impl DlssTask {
         .is_none_or(JoinHandle::is_finished)
   }
 
-  /// DLSS once it started, waiting for the start where it still runs; none where it did not start.
+  /// Waits for the start to finish and returns DLSS, or `None` when it did not start.
   pub fn get(&self) -> Option<&Dlss> {
     self.started.get_or_init(|| self.join()).as_ref()
   }
 
-  /// Releases the upscalers and ray reconstructors views dropped, once the device has finished their work: called each
-  /// frame, so one dropped as a view turns DLSS off does not keep its GPU memory until DLSS runs again. Never waits for
-  /// the start, before which no view has one.
+  /// Releases dropped upscalers and ray reconstructors whose work the device has finished; never waits for the start.
+  ///
+  /// Call it every frame, so a feature dropped by turning DLSS off does not keep its GPU memory until DLSS runs again.
   pub fn release_dropped(&self) {
     #[cfg(xrf_dlss_sdk)]
     if let Some(Some(dlss)) = self.started.get() {
@@ -98,7 +98,7 @@ impl DlssTask {
 
 impl Drop for DlssTask {
   fn drop(&mut self) {
-    // A start ending after the renderer let its GPU go would leave NGX on a device no one holds.
+    // A start that ended after the renderer released its GPU would leave NGX on a device nobody owns.
     let _ = self.get();
   }
 }

@@ -3,7 +3,7 @@
 import { RenderGpu } from "#/types/xrf-renderer-core";
 import { SettingNode } from "#/types/xrf-setting-schema";
 
-/** The look an object is captured in until another is chosen. */
+/** Returns the default look of an object picture. */
 export const RENDER_DEFAULT_OBJECT_LOOK: RenderObjectLook = {
   ambientColor: [1.0, 1.0, 1.0],
   ambientIntensity: 0.8,
@@ -22,7 +22,7 @@ export const RENDER_DEFAULT_OBJECT_LOOK: RenderObjectLook = {
   sharpness: 0.0,
 };
 
-/** What every viewport draws with until the settings set it. */
+/** Returns the default settings shared by every viewport. */
 export const RENDER_DEFAULT_SETTINGS: RenderSettings = {
   backend: null,
   frameRate: { backgroundLimit: null, isVsync: true, limit: null },
@@ -37,16 +37,10 @@ export const RENDER_DEFAULT_SETTINGS: RenderSettings = {
   timeSliceBudget: 0.5,
 };
 
-/**
- * GPU milliseconds a frame gives the work drawn once in so many frames that may wait, unless the settings say
- * otherwise.
- */
+/** Default GPU time a frame gives to deferrable work, in milliseconds. */
 export const RENDER_DEFAULT_TIME_SLICE_BUDGET: number = 0.5;
 
-/**
- * Each feature as a view draws it until the settings set it: the engine's own, with each technique's strengths
- * for when each is drawn.
- */
+/** Returns the default features of a view, which match the engine's look. */
 export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
   ambientOcclusion: {
     gtao: { slices: 3, steps: 3 },
@@ -237,7 +231,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
   },
 };
 
-/** What a view's frame is resolved at and upscaled by until the settings set it. */
+/** Returns the default output of a view: its drawing size and upscaling. */
 export const RENDER_DEFAULT_VIEW_OUTPUT: RenderViewOutput = {
   outputHeight: null,
   outputScale: 1.0,
@@ -251,9 +245,10 @@ export const RENDER_DEFAULT_VIEW_OUTPUT: RenderViewOutput = {
 };
 
 /**
- * Every setting a tool chooses its viewports' features by, what it takes and between which bounds: the view's
- * features the settings set, the output's upscaling, and the settings a preset chooses of those every viewport shares
- * (`RenderSettings::describe_preset`), never the device's.
+ * Returns the schema of the settings that quality presets and feature tools choose, with the bounds of each.
+ *
+ * It joins the view's features, the output's upscaling, and the shared settings a preset sets
+ * (`RenderSettings::describe_preset`). Device settings are left out.
  */
 export const RENDER_FEATURE_SCHEMA: SettingNode = {
   ambientOcclusion: {
@@ -1846,10 +1841,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
   },
 };
 
-/**
- * Every helper icon in the atlas's order, row by row and left to right, with the Material icon each is drawn from,
- * which the page's kind rows show too.
- */
+/** Every helper icon in atlas order, row by row and left to right. */
 export const RENDER_HELPER_ICONS: Array<RenderHelperIconEntry> = [
   { icon: "light", material: "Lightbulb" },
   { icon: "sound", material: "VolumeUp" },
@@ -1866,40 +1858,40 @@ export const RENDER_HELPER_ICONS: Array<RenderHelperIconEntry> = [
   { icon: "spawnPoint", material: "MyLocation" },
 ];
 
-/** Map pixels a level map spans on a side at most. */
+/** Largest width or height of a level map, in map pixels. */
 export const RENDER_MAP_MOST_PIXELS: number = 16384;
 
-/** Times over a level map's tile is drawn at most. */
+/** Highest supersampling factor of a level map tile, on each side. */
 export const RENDER_MAP_MOST_SUPERSAMPLING: number = 4;
 
-/** Map pixels a level map's tile spans on a side at most. */
+/** Largest width or height of a level map tile, in map pixels. */
 export const RENDER_MAP_TILE: number = 2048;
 
-/** Map pixels a level map's tile is drawn past each side, as far as the screen-space passes gather around a pixel. */
+/** Map pixels a level map tile is drawn past each side, the reach of the screen-space passes around a pixel. */
 export const RENDER_MAP_TILE_MARGIN: number = 64;
 
-/** Frames VBAO accumulates over at most. */
+/** Highest number of frames VBAO accumulates over. */
 export const RENDER_MAX_AMBIENT_OCCLUSION_ACCUMULATION: number = 32;
 
-/** Local lights a pixel marches contact shadows towards at most: the lights' shader keeps their weights in an array. */
+/** Most local lights a pixel marches contact shadows towards; the size of an array in the lights' shader. */
 export const RENDER_MAX_CONTACT_SHADOW_LIGHTS: number = 8;
 
-/** Cascades the sun's shadow can be cut into at most: the sun reads their texels from one `vec4`. */
+/** Most cascades of the sun's shadow; the shader keeps their texel sizes in one `vec4`. */
 export const RENDER_MAX_SHADOW_CASCADES: number = 4;
 
-/** Texels the sun's shadow filter reaches each way at most: the widest the sun's pass has a pipeline for. */
+/** Largest reach of the sun's shadow filter in texels each way, the widest there is a pipeline for. */
 export const RENDER_MAX_SHADOW_FILTER: number = 3;
 
-/** Frames an object's shading gathers over before its picture is kept, where nothing asks for another number. */
+/** Default number of frames an object's shading accumulates before its picture is kept. */
 export const RENDER_OBJECT_DEFAULT_SETTLE_FRAMES: number = 8;
 
-/** Times over an object's picture is drawn where nothing asks for another number: edges past this look the same. */
+/** Default supersampling factor of an object picture; higher factors do not visibly improve edges. */
 export const RENDER_OBJECT_DEFAULT_SUPERSAMPLING: number = 4;
 
-/** How an object's textures are sampled where nothing asks for another way: the sharpest, as its picture is drawn once. */
+/** Default texture filtering of an object picture, the sharpest one, as the picture is drawn once. */
 export const RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING = "anisotropic16" as const;
 
-/** Everything a captured object's look holds, what it takes and between which bounds. */
+/** Returns the schema of an object picture's look, with the bounds of each setting. */
 export const RENDER_OBJECT_LOOK_SCHEMA: SettingNode = {
   ambientColor: { isTuning: false, kind: "list", least: 3, max: 1.0, min: 0.0, most: 3, none: null },
   ambientIntensity: {
@@ -2095,24 +2087,29 @@ export const RENDER_OBJECT_LOOK_SCHEMA: SettingNode = {
   },
 };
 
-/** Metres a second of the strongest wind, at which what a wind drives is at its most. */
+/** Speed of the strongest wind in metres a second, at which every wind effect reaches its maximum. */
 export const RENDER_STRONGEST_WIND: number = 20.0;
 
-/** GTAO's search: the slices it turns about a pixel and the steps it takes each way along each. */
+/** Search density of GTAO: `slices` directions around a pixel, with `steps` depth reads each way along each. */
 export type RenderAmbientOcclusionGtaoSettings = {
   slices: number;
   steps: number;
 };
 
-/** How the screen's ambient occlusion is searched. */
+/** Search method of the ambient occlusion. */
 export enum ERenderAmbientOcclusionMethod {
-  /** GTAO as XeGTAO computes it: everything the depth shows taken to reach infinitely behind it. */
+  /** GTAO, as XeGTAO computes it: every visible surface is treated as infinitely thick. */
   GTAO = "gtao",
-  /** VBAO, visibility-bitmask ambient occlusion: every occluder a thickness deep, so light passes behind thin things. */
+  /**
+   * VBAO, visibility-bitmask ambient occlusion: every occluder has a set thickness, so light passes behind thin
+   * things.
+   */
   VBAO = "vbao",
   /**
-   * RTAO: short rays from each point traced against the level's geometry by hardware ray query, so what is off screen
-   * or hidden behind something nearer occludes too; VBAO searches in its place on a GPU that traces no rays.
+   * RTAO: short rays traced against the level's geometry by hardware ray query, so off-screen and hidden geometry
+   * occludes too.
+   *
+   * A GPU without ray tracing uses VBAO instead.
    */
   RTAO = "rtao",
 }
@@ -2120,285 +2117,274 @@ export enum ERenderAmbientOcclusionMethod {
 /** Every `ERenderAmbientOcclusionMethod` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderAmbientOcclusionMethod = `${ERenderAmbientOcclusionMethod}`;
 
-/** RTAO's trace: the rays each point casts a frame. */
+/** Rays RTAO casts from each point every frame. */
 export type RenderAmbientOcclusionRtaoSettings = {
   rays: number;
 };
 
 /**
- * Ambient occlusion from the depth of the frame at half resolution: it darkens the hemisphere and ambient light over
- * the baked hemisphere occlusion, as the engine's SSAO does. The radius and strength are every method's; each method
- * has its own search.
+ * Ambient occlusion searched in the frame's depth at half resolution, like the engine's SSAO.
+ *
+ * It darkens the hemisphere and ambient light on top of the baked hemisphere occlusion. `radius` and `strength` apply
+ * to every method.
  */
 export type RenderAmbientOcclusionSettings = {
   isEnabled: boolean;
-  /**
-   * GTAO's horizons, VBAO's visibility bitmask, which `vbao` shapes, or RTAO's traced rays, accumulated and filtered
-   * as VBAO's search is.
-   */
+  /** Search method; RTAO is accumulated and filtered as `vbao` says. */
   method: RenderAmbientOcclusionMethod;
-  /** Metres around a point that what stands there occludes it from. */
+  /** Radius around a point within which geometry occludes it, in metres. */
   radius: number | null;
-  /** How dark the occlusion goes: one the method's own curve, zero none, two its square. */
+  /** Darkness of the occlusion, as a power: 0 for none, 1 for the method's own result, 2 for its square. */
   strength: number | null;
   gtao: RenderAmbientOcclusionGtaoSettings;
   vbao: RenderAmbientOcclusionVbaoSettings;
   rtao: RenderAmbientOcclusionRtaoSettings;
 };
 
-/**
- * VBAO's search and strengths: the slices it turns about a pixel and the steps along each, how deep an occluder is
- * taken to be, how much light bounces back off a surface into its own creases, and over how many frames it is
- * gathered.
- */
+/** Settings of VBAO: `slices` directions around a pixel with `steps` depth reads along each, and the fields below. */
 export type RenderAmbientOcclusionVbaoSettings = {
   slices: number;
   steps: number;
-  /** Metres behind what the depth shows that it is taken to be solid: light passes behind anything thinner. */
+  /**
+   * Depth behind a visible surface that counts as solid, in metres; light passes behind anything thinner.
+   *
+   * Above two metres it no longer differs from an infinitely thick occluder.
+   */
   thickness: number | null;
-  /** How much of the light a surface's colour bounces between the sides of its creases comes back, one all of it. */
+  /** Share of the light bounced between the sides of a surface's creases that is added back. */
   bounce: number | null;
-  /** Frames each pixel's occlusion is averaged over at most; one gathers none, its noise then holding still. */
+  /** Most frames each pixel's occlusion is averaged over; 1 averages none, which leaves the noise visible but still. */
   accumulation: number;
 };
 
-/** How a viewport's finished frame has its edges smoothed. */
+/** Edge smoothing of a viewport's finished frame. */
 export enum ERenderAntialiasing {
-  /** Every edge as drawn. */
+  /** No smoothing. */
   NONE = "none",
-  /** One pass over the drawn frame's edges, softest and cheapest. */
+  /** One pass over the frame's edges: the softest and cheapest method. */
   FXAA = "fxaa",
-  /** Three passes over the drawn frame's edges, crisp and stable. */
+  /** Three passes over the frame's edges: crisp and stable. */
   SMAA = "smaa",
-  /** Temporal: every frame's samples jittered within the pixel and resolved with the frames before. */
+  /** Temporal antialiasing: each frame is jittered within the pixel and resolved with earlier frames. */
   TAA = "taa",
   /**
-   * FSR 3.1: AMD's temporal upscaler, temporal as TAA with each surface's motion, disocclusion, shading change,
-   * reactivity and thin-feature locks.
+   * FSR 3.1, AMD's temporal upscaler, which also tracks motion, disocclusion, shading changes, reactivity and thin
+   * features.
    */
   FSR = "fsr",
-  /** DLSS: NVIDIA's learned temporal upscaler, on an RTX GPU; FSR where the GPU has none. */
+  /** DLSS, NVIDIA's learned temporal upscaler; needs an RTX GPU and falls back to FSR without one. */
   DLSS = "dlss",
 }
 
 /** Every `ERenderAntialiasing` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderAntialiasing = `${ERenderAntialiasing}`;
 
-/** Distance fog as drawn. */
+/** Distance fog in use. */
 export type RenderAppliedFog = {
   color: [number | null, number | null, number | null];
-  /** Metres to where it is total, or the far plane where that is nearer. */
+  /** Distance at which the fog is total, or the far plane when that is nearer, in metres. */
   distance: number | null;
-  /** How near the camera it starts, a share of its distance. */
+  /** Density of the fog; a higher value starts it nearer to the camera, as a share of its distance. */
   density: number | null;
 };
 
-/** The grass as planted. */
+/** Grass as planted. */
 export type RenderAppliedGrass = {
-  /** Metres around the camera it is planted to, in whole slots. */
+  /** Planting radius around the camera in metres, in whole slots. */
   radius: number | null;
-  /** How far apart a slot's candidates stand, held to the engine's bounds. */
+  /** Spacing of the grass, held to the engine's bounds; lower is denser. */
   density: number | null;
   height: number | null;
-  /** Tufts the lists hold at most. */
+  /** Most tufts that the buffers hold. */
   tufts: number;
-  /** Tufts the radius and density would plant: more than `tufts` where a GPU buffer cannot hold them all. */
+  /** Tufts that the radius and density ask for; more than `tufts` when a GPU buffer cannot hold them all. */
   wanted: number;
 };
 
-/** The height fog as drawn. */
+/** Height fog in use. */
 export type RenderAppliedHeightFog = {
-  /** Metres either side of the world's zero height the height fog rises over. */
+  /** Distance above and below the world's zero height over which the fog grows from none to full, in metres. */
   height: number | null;
-  /** How much thicker the distance fog grows where the height fog is whole. */
+  /** Extra thickness of the distance fog where the height fog is full; 1 doubles it. */
   density: number | null;
-  /** How far it takes the sun's colour facing the sun. */
+  /** Strength of the sun's colour when looking towards the sun. */
   sunColor: number | null;
-  /** How readily the frame's bright parts are blurred into it, zero where nothing is scattered. */
+  /** Strength at which bright parts of the frame blur into the fog, 0 while nothing is scattered. */
   scattering: number | null;
-  /** The share of the height fog the camera sees where it stands: none indoors, whole outdoors. */
+  /** Share of the height fog drawn at the camera's position: 0 indoors, 1 outdoors. */
   indoorShare: number | null;
 };
 
-/** The screen-space indirect light as gathered. */
+/** Screen-space indirect light in use. */
 export type RenderAppliedIndirectLight = {
-  /** How much of the bounced light is added. */
+  /** Strength of the bounced light. */
   intensity: number | null;
-  /** Whether VBAO's own search gathers it, rather than a search of its own. */
+  /** Whether it shares VBAO's search rather than running its own. */
   isShared: boolean;
 };
 
-/** What the weather lights a scene with now, its keyframes blended, as the passes bind it. */
+/** Current light of the weather, with its keyframes blended, as the passes bind it. */
 export type RenderAppliedLighting = {
-  /** The direction sunlight travels, in renderer space. */
+  /** Direction sunlight travels, in renderer space. */
   sunDirection: [number | null, number | null, number | null];
-  /** The sun's colour, times its light scale. */
+  /** Colour of the sun, times its light scale. */
   sunColor: [number | null, number | null, number | null];
-  /** The ambient as combine binds it: doubled, floored, times its light scale. */
+  /** Ambient light as combine binds it: doubled, held above a minimum, times its light scale. */
   ambient: [number | null, number | null, number | null];
-  /** The hemisphere as combine binds it. */
+  /** Hemisphere light as combine binds it. */
   hemisphere: [number | null, number | null, number | null];
-  /** Distance fog, or none. */
+  /** Distance fog, or `None`. */
   fog: RenderAppliedFog | null;
-  /** `rain_density`, zero for a dry sky. */
+  /** `rain_density`, 0 in dry weather. */
   rainDensity: number | null;
-  /** `trees_amplitude`, zero for trees standing still. */
+  /** `trees_amplitude`, 0 when trees stand still. */
   treeSway: number | null;
   /** `water_intensity`. */
   waterIntensity: number | null;
 };
 
-/** The screen-space reflections as traced. */
+/** Screen-space reflections in use. */
 export type RenderAppliedReflections = {
-  /** What scales how much of a surface's reflection a traced one replaces, and how much a puddle's coat reflects. */
+  /** Multiplier of the surfaces' reflections and of the puddles' coat. */
   intensity: number | null;
-  /** The size the rays are traced at, and the pyramid's cells a ray crosses at most. */
+  /** Resolution the rays are traced at; `steps` is the most cells of the depth pyramid a ray crosses. */
   traceSize: RenderTraceSize;
   steps: number;
 };
 
-/** What a viewport's frames are drawn with, as the renderer resolved what it was asked: sent as it changes. */
+/** Settings a viewport's frames are drawn with, after the renderer resolved the requested ones; sent on every change. */
 export type RenderAppliedReport = {
-  /** What smooths the finished frame: none where a target other than the frame is shown. */
+  /** Antialiasing of the finished frame, `None` while a debug target is shown. */
   antialiasing: RenderAntialiasing;
-  /** Whether DLSS reconstructs rays as it upscales the frame. */
+  /** Whether DLSS ray reconstruction is in use. */
   isRayReconstructed: boolean;
-  /** How much smaller the scene is drawn than the viewport, native for anything but a level. */
+  /** Drawing size of the scene relative to the viewport; always native without a level. */
   renderScale: RenderScale;
-  /** The sun's shadow, or none where no cascade is drawn. */
+  /** Shadow of the sun, or `None` when no cascade is drawn. */
   shadows: RenderAppliedShadows | null;
-  /** The screen's ambient occlusion, or none where it is off or the scene is unlit. */
+  /** Ambient occlusion, or `None` when it is off or the scene is unlit. */
   ambientOcclusion: RenderAmbientOcclusionSettings | null;
   /**
-   * How the ambient occlusion is found, or none where it is not: RTAO asked for is VBAO's search on a GPU that traces
-   * no rays.
+   * Method of the ambient occlusion, or `None` when it is not drawn; VBAO when RTAO is requested on a GPU without ray
+   * tracing.
    */
   ambientOcclusionMethod: RenderAmbientOcclusionMethod | null;
-  /** The screen-space indirect light, or none where it is not gathered. */
+  /** Screen-space indirect light, or `None` when it is not gathered. */
   indirectLight: RenderAppliedIndirectLight | null;
-  /** The screen-space reflections, or none where they are not traced. */
+  /** Screen-space reflections, or `None` when they are not traced. */
   reflections: RenderAppliedReflections | null;
-  /** The height fog, or none where the engine's fog alone is drawn or none at all. */
+  /** Height fog, or `None` when it is not drawn. */
   heightFog: RenderAppliedHeightFog | null;
   /** Whether the sky is debanded. */
   isSkyDebanded: boolean;
-  /** Which bloom is drawn, or none where the frame blooms nothing. */
+  /** Bloom method, or `None` when no bloom is drawn. */
   bloom: RenderBloomMode | null;
-  /** The local lights, or none where they are off. */
+  /** Local lights, or `None` when they are off. */
   lights: RenderLightsSettings | null;
-  /** The grass planted, or none where none is. */
+  /** Grass, or `None` when none is planted. */
   grass: RenderAppliedGrass | null;
-  /** Whether the level's water is drawn. */
+  /** Whether water is drawn. */
   isWater: boolean;
-  /** What the weather lights the scene with now, or none for an asset viewer's rig. */
+  /** Current light of the weather, or `None` for an asset viewer's own light. */
   lighting: RenderAppliedLighting | null;
-  /**
-   * The lens flare whose sprite the sky draws, its `suns.ltx` section: the sun or the moon; none where the sky shows
-   * neither.
-   */
+  /** `suns.ltx` section of the sun or moon sprite in the sky, or `None` when the sky shows neither. */
   sun: string | null;
 };
 
-/** The sun's shadow as drawn. */
+/** Shadow of the sun in use. */
 export type RenderAppliedShadows = {
-  /** Each cascade's width in metres, nearest first, as many as are drawn. */
+  /** Width of each drawn cascade in metres, nearest first. */
   cascades: Array<number | null>;
-  /** Texels each cascade's map is across, held to what the device allows. */
+  /** Width and height of each cascade's map in texels, held to what the device allows. */
   resolution: number;
-  /** Texels the filter reaches each way. */
+  /** Reach of the filter, in texels each way. */
   filter: number;
 };
 
-/**
- * How an asset viewer lights what it shows, in place of a level's weather: one light from a direction and a uniform
- * ambient, each a colour scaled by an intensity.
- */
+/** Lighting of an asset viewer, used in place of a level's weather: one directional light and a uniform ambient. */
 export type RenderAssetLighting = {
-  /** Degrees above the horizon the light sits at, ninety directly overhead. */
+  /** Elevation of the light above the horizon in degrees; 90 is directly overhead. */
   sunElevation: number | null;
-  /** Degrees around the vertical, zero looking along renderer `+z`. */
+  /** Direction of the light around the vertical in degrees; 0 looks along renderer `+z`. */
   sunAzimuth: number | null;
   sunIntensity: number | null;
-  /** The light's colour, each channel zero to one. */
+  /** Colour of the light, each channel from 0 to 1. */
   sunColor: [number | null, number | null, number | null];
   ambientIntensity: number | null;
   ambientColor: [number | null, number | null, number | null];
 };
 
-/**
- * How an asset viewer stages what it shows: its own light, the backdrop behind it, and how its surfaces are textured
- * where it checks their coordinates or they name no texture.
- */
+/** Staging of an asset viewer: its light, its backdrop, and the texturing of its surfaces. */
 export type RenderAssetPreview = {
-  /** An asset viewer's light, in place of the weather's; none for a level. */
+  /** Light used in place of the weather's, or `None` for a level. */
   lighting: RenderAssetLighting | null;
   /**
-   * What shows where nothing was drawn and neither the sky nor the fog is, each channel zero to one; none for the
-   * level viewer's own.
+   * Backdrop colour where nothing is drawn and neither sky nor fog shows, each channel from 0 to 1.
+   *
+   * `None` uses the level viewer's own.
    */
   backdrop: [number | null, number | null, number | null] | null;
-  /**
-   * The backdrop laid out as a checkerboard with a second colour, as behind a picture with alpha; none for a plain
-   * one.
-   */
+  /** Checkerboard of the backdrop and a second colour, or `None` for a plain backdrop. */
   backdropCheckerboard: RenderBackdropCheckerboard | null;
-  /** Times a uv checker repeats over a surface's base coordinate, drawn in place of its textures; zero for none. */
+  /** Repeats of a UV checker over a surface's base coordinate, drawn in place of its textures; 0 for none. */
   checker: number | null;
-  /** The colour a surface naming no base texture is drawn, each channel zero to one; none for white. */
+  /** Colour of surfaces that name no base texture, each channel from 0 to 1, or `None` for white. */
   plainColor: [number | null, number | null, number | null] | null;
   /**
-   * The scene's one object shown live as its capture draws it, its whole sphere in view: the capture's viewer, lights
-   * and look in place of the viewport's camera and every other option but the backdrop; none for the viewport's own.
+   * Live preview of the scene's one object as its capture draws it, or `None` for the viewport's own view.
+   *
+   * The capture's viewer, lights and look replace the camera and every option except the backdrop, and the whole
+   * sphere stays in view.
    */
   object: RenderObjectCapture | null;
 };
 
-/**
- * A checkerboard where nothing was drawn, as the one behind a picture with alpha: the backdrop and a second colour in
- * squares.
- */
+/** Checkerboard shown where nothing is drawn, in squares of the backdrop colour and a second colour. */
 export type RenderBackdropCheckerboard = {
-  /** The second colour, each channel zero to one. */
+  /** Second colour, each channel from 0 to 1. */
   color: [number | null, number | null, number | null];
-  /** Side of one square, in device pixels of the viewport. */
+  /** Side of a square, in device pixels of the viewport. */
   size: number | null;
 };
 
 /**
- * The graphics API the renderer draws with: every one any platform builds, so settings and reports read alike
- * everywhere; `ALL` is what this platform builds, and the default is its first.
+ * Graphics API the renderer draws with.
+ *
+ * It lists the backends of every platform, so settings and reports read the same everywhere; [`Self::ALL`] holds those
+ * of this platform. The default is the first of them.
  */
 export enum ERenderBackend {
   D3D12 = "d3d12",
   VULKAN = "vulkan",
-  /** Apple's API: experimental, as no CI job builds or tests it. */
+  /** Apple's API; experimental, as no CI job builds or tests it. */
   METAL = "metal",
 }
 
 /** Every `ERenderBackend` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderBackend = `${ERenderBackend}`;
 
-/** Whether the renderer can draw with a backend on this machine: the GPUs it can use, or why it cannot draw. */
+/** Report on whether the renderer can draw with a backend on this machine. */
 export type RenderBackendAvailability = {
   backend: RenderBackend;
   /**
-   * Every hardware GPU of the backend with the features the renderer needs, the one chosen automatically first; empty
-   * if it cannot draw.
+   * Hardware GPUs of the backend that have the features the renderer needs, the automatic choice first.
+   *
+   * Empty when the backend cannot draw.
    */
   gpus: Array<RenderGpuDescription>;
-  /** Why it cannot draw; none if it can. */
+  /** Reason the backend cannot draw, or `None` when it can. */
   reason: string | null;
-  /** Whether `XRF_RENDER_BACKEND` names it, so the renderer starts on it instead of the settings' choice. */
+  /** Whether `XRF_RENDER_BACKEND` names this backend, which overrides the settings' choice. */
   isForced: boolean;
 };
 
-/** Which bloom glows over the frame's bright parts: the engine's, as the look sets it, or the mip chain. */
+/** Bloom drawn over the bright parts of the frame. */
 export enum ERenderBloomMode {
-  /** The engine's own (`phase_bloom`), drawn as the look's bloom settings say. */
+  /** Engine bloom (`phase_bloom`), set by the level's look. */
   SEPARABLE = "separable",
   /**
-   * The mip-chain bloom in its place: the finished frame's bright parts and self-lit surfaces blurred over six halving
-   * sizes and back, tonemapped and screened over the frame.
+   * Mip-chain bloom: bright parts and self-lit surfaces of the finished frame, blurred over six halving sizes and
+   * back, then tonemapped and screened over the frame.
    */
   MIP_CHAIN = "mipChain",
 }
@@ -2406,80 +2392,70 @@ export enum ERenderBloomMode {
 /** Every `ERenderBloomMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderBloomMode = `${ERenderBloomMode}`;
 
-/**
- * The engine's bloom (`phase_bloom`): the bright part of the frame blurred over it, as the console sets it, each value
- * held to the range `xrRender_console.cpp` registers for its command.
- */
+/** Console settings of the engine's bloom (`phase_bloom`), within the ranges `xrRender_console.cpp` registers. */
 export type RenderBloomSettings = {
   isEnabled: boolean;
-  /** `r2_ls_bloom_threshold`: what the summed brightness loses before it scales the blur. */
+  /** `r2_ls_bloom_threshold`: value subtracted from the summed brightness before it scales the blur. */
   threshold: number | null;
-  /** `r2_ls_bloom_kernel_g`: the blur's radius, in texels of its 256-square target. */
+  /** `r2_ls_bloom_kernel_g`: blur radius, in texels of the 256 by 256 bloom target. */
   radius: number | null;
-  /**
-   * `r2_ls_bloom_kernel_scale`: how strong the blur is, from the extended engine's least (the vanilla engine's is
-   * 0.5).
-   */
+  /** `r2_ls_bloom_kernel_scale`: blur strength. The minimum is the extended engine's; the vanilla engine's is 0.5. */
   strength: number | null;
 };
 
 /**
- * The physical camera the frame is shown through after its resolve: a shutter that blurs what moves, a lens that
- * blurs what stands out of focus, dims its corners and splits colour towards them, and film grain. Every effect is
- * off until turned on; the rest shape each one.
+ * Physical camera effects applied after the resolve: motion blur, depth of field, vignette, chromatic aberration and
+ * film grain.
+ *
+ * Every effect is off by default; the other fields shape each one.
  */
 export type RenderCameraSettings = {
-  /** Whether what moves across the frame blurs along its motion while the shutter is open. */
+  /** Whether moving things blur along their motion while the shutter is open. */
   isMotionBlurred: boolean;
-  /** The share of a frame the shutter stays open: a half is film's 180° shutter. */
+  /** Share of a frame the shutter stays open: 0 is closed, 0.5 is film's 180° shutter, 1 is the whole frame. */
   shutter: number | null;
-  /** The longest blur, as a share of the frame's height, so a fast turn smears no further. */
+  /** Longest motion blur, as a share of the frame's height. */
   motionLimit: number | null;
-  /** Whether what stands nearer or farther than the focus blurs by the lens's depth of field. */
+  /** Whether things nearer or farther than the focus distance blur by depth of field. */
   isDefocused: boolean;
-  /** The lens's aperture as an f-number: lower opens it wider and keeps less in focus. */
+  /** Aperture as an f-number; lower opens the lens wider and keeps less in focus. */
   fStop: number | null;
-  /** Metres from the camera the lens is focused at, which a pick in the viewer sets. */
+  /** Distance from the camera to the focus plane, in metres; a pick in the viewer sets it. */
   focusDistance: number | null;
-  /**
-   * The sensor's height in millimetres, which with the view's field of view gives the lens's focal length: 24 is
-   * full-frame film's.
-   */
+  /** Sensor height in millimetres, which with the field of view gives the focal length; 24 is full-frame film. */
   sensorHeight: number | null;
-  /** Whether the lens dims the frame's corners, as light reaching the film at an angle falls off. */
+  /** Whether the lens darkens the corners of the frame. */
   isVignetted: boolean;
-  /** How much of the lens's falloff the corners show, from none to all of it. */
+  /** Share of the lens's natural corner falloff that is shown. */
   vignetteStrength: number | null;
-  /** Whether the frame is shown with film grain, varying every frame. */
+  /** Whether film grain is added, varying every frame. */
   isGrained: boolean;
-  /** How strongly the grain shows, by the frame's brightness. */
+  /** Strength of the grain, which also varies with the brightness of the frame. */
   grainStrength: number | null;
-  /** How many pixels across a grain is. */
+  /** Size of a grain, in pixels. */
   grainSize: number | null;
-  /** Whether the lens splits colour towards the frame's edges, its glass bending red and blue apart. */
+  /** Whether the lens splits red and blue apart towards the edges of the frame. */
   isAberrated: boolean;
-  /** How far apart the colours split at the corners. */
+  /** Strength of the colour split at the corners. */
   aberrationStrength: number | null;
 };
 
-/** An opaque colour as CSS states it, eight bits a channel in sRGB. */
+/** Opaque sRGB colour with 8 bits a channel, as in CSS. */
 export type RenderColor = {
   r: number;
   g: number;
   b: number;
 };
 
-/** What a view's light is computed in. */
+/** Space a view computes its light in. */
 export enum ERenderColorSpace {
-  /**
-   * The engine's own: textures, the weather's colours and the lamps lit together as the display-encoded values they
-   * are stored as, as every X-Ray renderer lights them.
-   */
+  /** Display-encoded values, as every X-Ray renderer lights: textures, weather colours and lamps are used as stored. */
   GAMMA = "gamma",
   /**
-   * Linear light: colours authored as display values decoded before they are lit (textures and the irradiance cubes by
-   * the sRGB display's 2.2 power, the weather's and the lamps' colours by their hue alone, keeping the strength the
-   * game balanced them at), the scene held as linear light, and the frame shown through a display transform.
+   * Linear light: colours are decoded before lighting, and the frame is shown through a display transform.
+   *
+   * Textures and irradiance cubes are decoded by a 2.2 power. Weather and lamp colours are decoded in hue only, so
+   * they keep the strength the game balanced them at.
    */
   LINEAR = "linear",
 }
@@ -2487,11 +2463,11 @@ export enum ERenderColorSpace {
 /** Every `ERenderColorSpace` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderColorSpace = `${ERenderColorSpace}`;
 
-/** Whether the sun's light is shadowed by what the frame's depth shows standing between a surface and the sun. */
+/** Whether small shadows are added from the frame's depth. */
 export enum ERenderContactShadowMode {
-  /** The engine's own: the sun's cascades alone. */
+  /** Shadow maps only, as in the engine. */
   CASCADES_ONLY = "cascadesOnly",
-  /** Contact shadows: each pixel's ray towards the sun marched over the frame's depth, under the cascades. */
+  /** Contact shadows on top of the shadow maps: each pixel marches a ray towards the light over the frame's depth. */
   SCREEN_SPACE = "screenSpace",
 }
 
@@ -2499,34 +2475,37 @@ export enum ERenderContactShadowMode {
 export type RenderContactShadowMode = `${ERenderContactShadowMode}`;
 
 /**
- * Contact shadows: the small shadows the sun's cascades and the lights' maps are too coarse to cast, or the lights
- * without a map do not cast at all, found in the frame's depth.
+ * Contact shadows, found in the frame's depth.
+ *
+ * They add the small shadows that the sun's cascades and the lights' maps are too coarse for, and shadows of lights
+ * without a map.
  */
 export type RenderContactShadowSettings = {
   mode: RenderContactShadowMode;
-  /** Metres each pixel's ray reaches towards the sun, or towards a light as far as the light at most. */
+  /** Length of each pixel's ray in metres, which never passes a local light. */
   length: number | null;
-  /** How much of the light what the ray meets takes away: one all of it. */
+  /** Share of the light a hit blocks; 1 blocks all of it. */
   intensity: number | null;
-  /** Metres behind what the depth shows that it is taken to be solid, near the camera; it grows with distance. */
+  /** Depth behind a visible surface that counts as solid, in metres near the camera; it grows with distance. */
   thickness: number | null;
   /** Depth reads along each ray. */
   steps: number;
   /**
-   * Whether the sun's are marched at the frame's size rather than half of it: at half, a temporal resolve's jitter
-   * moves a thin blade on and off the one texel each two by two is marched from, which flickers. A frame upscaled
-   * from half its size or less is marched at its full size either way.
+   * Whether the sun's rays are marched at the frame's full size rather than half.
+   *
+   * At half size thin blades of grass flicker under a temporal resolve. A frame upscaled from half its size or less is
+   * always marched at full size.
    */
   isFullResolution: boolean;
-  /** Local lights each pixel marches towards at most, the strongest there: none for the sun's alone. */
+  /** Most local lights each pixel marches towards, strongest first; 0 leaves the sun's contact shadows only. */
   lights: number;
 };
 
-/** Whether the sky's gradients are smoothed where its colours fall into visible bands. */
+/** Smoothing of visible colour bands in the sky's gradients. */
 export enum ERenderDebandingMode {
-  /** The engine's own: the sky as drawn. */
+  /** Draws the sky unchanged, as the engine does. */
   OFF = "off",
-  /** Smooths banding in the sky's cubes and clouds by averaging each texel with neighbours less than a step apart. */
+  /** Smooths the sky cubes and clouds by averaging each texel with neighbours less than one colour step apart. */
   SMOOTHED = "smoothed",
 }
 
@@ -2538,136 +2517,146 @@ export type RenderDebandingSettings = {
   mode: RenderDebandingMode;
 };
 
-/** Which picture a viewport shows: its finished frame, or one of the targets the frame was built from. */
+/** Picture a viewport shows: the finished frame, or an intermediate target or measurement of it. */
 export enum ERenderDebugView {
   /** The finished frame. */
   FINAL = "final",
-  /** The G-buffer's albedo, raw. */
+  /** Albedo of the G-buffer, unlit. */
   ALBEDO = "albedo",
-  /** The gloss the albedo target carries in its alpha. */
+  /** Gloss, stored in the albedo target's alpha. */
   GLOSS = "gloss",
-  /** The view space normal, remapped to colour. */
+  /** View-space normal, remapped to colour. */
   NORMAL = "normal",
-  /** The baked hemisphere occlusion. */
+  /** Baked hemisphere occlusion. */
   HEMI = "hemi",
-  /** The baked sun occlusion. */
+  /** Baked sun occlusion. */
   SUN = "sun",
-  /** The lighting model slice the G-buffer keeps (`material_slice`). */
+  /** Lighting model slice stored in the G-buffer (`material_slice`). */
   MATERIAL = "material",
-  /** View distance, logarithmic: near dark, far light. */
+  /** View distance on a logarithmic scale, dark near and light far. */
   DEPTH = "depth",
-  /** What the sun and the lights accumulated. */
+  /** Accumulated light of the sun and the lamps. */
   LIGHT = "light",
-  /** The screen's occlusion, white where it is off. */
+  /** Ambient occlusion, white where it is off. */
   AMBIENT_OCCLUSION = "ambientOcclusion",
-  /** How far each surface moved on the screen since the last frame: red across, green down, grey still. */
+  /** Screen motion of each surface since the last frame: red across, green down, grey when still. */
   MOTION_VECTORS = "motionVectors",
-  /** The indirect light as it would light a white surface, black where it is not gathered. */
+  /** Indirect light as it would light a white surface, black where it is not gathered. */
   INDIRECT_LIGHT = "indirectLight",
   /**
-   * The screen-space reflections as traced: what a ray met in its colour, deep blue where it met nothing and the cube
-   * stands, black where nothing is traced.
+   * Screen-space reflections as traced: the reflected colour, deep blue where a ray missed and the cube is used, black
+   * where nothing is traced.
    */
   REFLECTIONS = "reflections",
-  /** How each reflection ray ended, one colour a reason (`common/reflection_end.wgsl`); black where nothing is traced. */
+  /** Reason each reflection ray ended, one colour each (`common/reflection_end.wgsl`), black where nothing is traced. */
   REFLECTION_ENDS = "reflectionEnds",
   /**
-   * How far parallax moved each surface's texture: across in red and down in green about a half, out to the march's
-   * reach, over full blue; a half in both where a surface takes parallax but stands past its reach; every other
-   * surface a dim grey of its own brightness.
+   * Texture shift from parallax: across in red and down in green around 0.5, scaled to the march's reach, with full
+   * blue.
+   *
+   * Both are 0.5 on a parallax surface past its range. Other surfaces are a dim grey of their own brightness.
    */
   PARALLAX = "parallax",
   /**
-   * Which surfaces are normal mapped: a normal-mapped one's normal in its own tangent space as a normal map colours
-   * it, lavender where flat, a terrain's by its four details' normal maps; a surface without one red by its
-   * brightness.
+   * Normal-mapped surfaces, coloured by their tangent-space normal as a normal map is, so flat is lavender.
+   *
+   * Terrain uses the normal maps of its four details. Surfaces without one are red by their brightness.
    */
   NORMAL_MAPS = "normalMaps",
   /**
-   * The height maps parallax reads: a terrain's details' weighed by its mask, an installation's own or derived from
-   * their normal maps, and a steep surface's, grey from black low to white high; every other surface a dim blue.
+   * Height maps read by parallax, from black for low to white for high; other surfaces are dim blue.
+   *
+   * Terrain shows its details' heights weighted by its mask, stored or derived from their normal maps.
    */
   HEIGHT_MAPS = "heightMaps",
   /**
-   * The scene's luminance in stops about middle grey, one colour a stop: blues below, grey at middle grey, green to
-   * red above, white six stops over and black six under.
+   * Scene luminance in stops around middle grey, one colour a stop.
+   *
+   * Middle grey is grey, below it is blue and above it green to red, with white at six stops over and black at six
+   * under.
    */
   LUMINANCE = "luminance",
-  /** The albedo's luminance read as linear light: grey within the plausible 0.03 to 0.9, blue below, red above. */
+  /** Albedo luminance in linear light: grey in the plausible range of 0.03 to 0.9, blue below, red above. */
   ALBEDO_RANGE = "albedoRange",
   /**
-   * How many of the static scene's surfaces were drawn over each pixel, hidden or not: black none, then blue through
-   * green and yellow to red at eight.
+   * Number of static surfaces drawn over each pixel, hidden ones included: black for none, then blue, green, yellow
+   * and red at eight.
    */
   OVERDRAW = "overdraw",
   /**
-   * How many times the G-buffer shades each 2 by 2 quad of pixels the static scene or the grass shows, once a triangle
-   * seen in it: blue once, green twice, yellow three times, red four, black where neither is drawn. A quad of four
-   * lanes shades a triangle's pixels and its helpers beside them, so the more triangles a quad sees, the more lanes
-   * shade nothing kept. Black where the device cannot name a pixel's triangle.
+   * Times the G-buffer shades each 2 by 2 quad of pixels, once per triangle seen in it, for static surfaces and grass.
+   *
+   * Blue is once, green twice, yellow three times and red four. A quad shades helper pixels too, so more triangles
+   * waste more work. Black means nothing is drawn there, or the device cannot identify a pixel's triangle.
    */
   QUAD_OVERDRAW = "quadOverdraw",
   /**
-   * Which of the sun's cascades shades each pixel, a tint a cascade from the nearest, darker where it shadows, grey
-   * past them all; striped within the reach the grass's cards cast their shadows to.
+   * Sun cascade that shades each pixel: one tint a cascade, darker in shadow, grey past the last.
+   *
+   * Stripes mark the range in which grass cards cast shadows.
    */
   CASCADES = "cascades",
-  /**
-   * How many lights the cluster each pixel falls in lists: black none, then blue through green and yellow to red at
-   * sixteen.
-   */
+  /** Number of lights in the cluster of each pixel: black for none, then blue, green, yellow and red at sixteen. */
   LIGHTS_PER_CLUSTER = "lightsPerCluster",
   /**
-   * The mip a surface's base texture is read at: green its own size, blue where it is magnified, yellow to red as
-   * smaller mips are read; grey where a surface has no base texture.
+   * Mip at which each surface's base texture is read: green for full size, blue when magnified, yellow to red for
+   * smaller mips.
+   *
+   * Surfaces without a base texture are grey.
    */
   SAMPLED_MIP = "sampledMip",
-  /** The specular the sun and the lights accumulated, kept apart from their diffuse in the light target's alpha. */
+  /** Accumulated specular of the sun and the lamps, stored in the light target's alpha. */
   SPECULAR = "specular",
   /**
-   * The detail slots' stored sun (`c_dir`) over their ground and tufts, sixteen greys from black to white with slot
-   * edges darkened; dim albedo grey over empty slots, above their heights or elsewhere.
+   * Sun stored in the detail slots (`c_dir`), on their ground and tufts, in sixteen greys with darkened slot edges.
+   *
+   * Empty slots and everything above a slot's height show dim albedo grey.
    */
   DETAIL_SUN = "detailSun",
-  /** The detail slots' stored hemisphere (`c_hemi`), shown as `DetailSun`. */
+  /** Hemisphere light stored in the detail slots (`c_hemi`), shown like `DetailSun`. */
   DETAIL_HEMI = "detailHemi",
-  /** The detail slots' stored lamp light (`c_r`, `c_g`, `c_b`) as one colour, shown as `DetailSun`. */
+  /** Lamp light stored in the detail slots (`c_r`, `c_g`, `c_b`) as one colour, shown like `DetailSun`. */
   DETAIL_LIGHT = "detailLight",
   /**
-   * Each AI map node's standing cover over its cell: the mean of its four directions in sixteen greys, black covered
-   * to white open, cell edges darkened; dim albedo grey off the map or above a node.
+   * Standing cover of each AI map node: the mean of its four directions in sixteen greys, from black covered to white
+   * open.
+   *
+   * Cell edges are darkened. Points off the map or above a node show dim albedo grey.
    */
   AI_HIGH_COVER = "aiHighCover",
-  /** Each AI map node's crouching cover, shown as `AiHighCover`. */
+  /** Crouching cover of each AI map node, shown like `AiHighCover`. */
   AI_LOW_COVER = "aiLowCover",
   /**
-   * How many neighbours each AI map node lacks, shown as `AiHighCover`: green for none, then yellow, orange, red and
-   * dark red for one to four.
+   * Missing neighbours of each AI map node, shown like `AiHighCover`: green for none, then yellow, orange, red and
+   * dark red for four.
    */
   AI_LINKS = "aiLinks",
   /**
-   * The kind of surface the G-buffer's flags tell at each pixel, the first that holds: grass light green, leaves and
-   * the impostors standing for trees deep green, both dimmer where not lit as foliage, self-lit yellow, terrain brown,
-   * a steep surface parallax marched blue; every other surface a dim grey of its albedo, black where nothing is drawn.
+   * Kind of surface stored in the G-buffer's flags, the first that matches at each pixel.
+   *
+   * Grass is light green, leaves and tree impostors are deep green, both dimmer where not lit as foliage. Self-lit
+   * surfaces are yellow, terrain is brown and steep parallax blue. Others are a dim grey of their albedo, and black
+   * means nothing is drawn.
    */
   G_BUFFER_FLAGS = "gBufferFlags",
   /**
-   * FSR's masks at each pixel's drawn texel: how reactive it is (moving apart from what it lands on, or a plant the
-   * wind moved) in red, how disoccluded in green, how far its shading changed in blue.
+   * Masks of FSR: reactivity in red (motion apart from the background, or a plant moved by wind), disocclusion in
+   * green, and shading change in blue.
    */
   FSR_MASKS = "fsrMasks",
-  /** How far FSR trusts each pixel's history, from black for none to white; red where it starts afresh. */
+  /** Trust of FSR in each pixel's history, from black for none to white for full, and red where the history restarts. */
   FSR_HISTORY_TRUST = "fsrHistoryTrust",
   /**
-   * FSR's thin-feature locks: each pixel's lock in green, full where it holds the history against clamping; red
-   * where a new lock was found this frame.
+   * Thin-feature locks of FSR: lock strength in green, full where it protects the history from clamping, and new locks
+   * in red.
    */
   FSR_LOCKS = "fsrLocks",
-  /** How strongly FSR finds each pixel's luma flickering back to an earlier frame's, which lets its history hold. */
+  /** Strength at which FSR finds a pixel's luma flickering back to an earlier frame's, which protects its history. */
   FSR_LUMA_INSTABILITY = "fsrLumaInstability",
   /**
-   * How much of each pixel FSR takes from this frame rather than its history, from black for none to white for all,
-   * as its square root so a frame's usual small share reads.
+   * Share of each pixel that FSR takes from the current frame, from black for none to white for all.
+   *
+   * It is shown as a square root, which makes the usual small shares visible.
    */
   FSR_FRAME_SHARE = "fsrFrameShare",
 }
@@ -2676,44 +2665,47 @@ export enum ERenderDebugView {
 export type RenderDebugView = `${ERenderDebugView}`;
 
 /**
- * The GPU the renderer draws every viewport on, and what it can do: the same for each viewport, changing only as DLSS
- * finishes starting or as the renderer starts again on another GPU or graphics API.
+ * GPU that every viewport is drawn on, and its capabilities.
+ *
+ * It changes only when DLSS finishes starting, or when the renderer restarts on another GPU or graphics API.
  */
 export type RenderDeviceReport = {
-  /** The graphics API drawn with. */
+  /** Graphics API in use. */
   backend: RenderBackend;
-  /** The GPU drawn on. */
+  /** Name of the GPU. */
   adapter: string;
-  /**
-   * Whether it traces rays, by hardware ray query: what the reflections' and the water's tracing of what the screen
-   * misses needs.
-   */
+  /** Whether it traces rays by hardware ray query, which traced reflections need. */
   hasRayQueries: boolean;
-  /** Whether it upscales with DLSS, and what it lacks where it does not. */
+  /** Availability of DLSS super resolution. */
   dlss: RenderDlssAvailability;
-  /** Whether it reconstructs rays with DLSS, and what it lacks where it does not. */
+  /** Availability of DLSS ray reconstruction. */
   rayReconstruction: RenderDlssAvailability;
 };
 
 /**
- * What turns linear lighting's scene-referred frame into the display's colours, before it is encoded for the
- * display. Gamma lighting always shows its frame by the engine's curve.
+ * Transform from the scene-referred frame of linear lighting to display colours.
+ *
+ * Gamma lighting always uses the engine's curve.
  */
 export enum ERenderDisplayTransform {
   /**
-   * The engine's curve, `x (1 + x / W²) / (1 + x)` a channel, white at 1.7, over the light encoded for the display as
-   * the engine's values are: the authored levels shown as the engine shows them. Each channel clips on its own, so
-   * bright colours walk to yellow and white.
+   * Engine curve `x (1 + x / W²) / (1 + x)` per channel, white at 1.7, over display-encoded light.
+   *
+   * It shows the authored levels as the engine does. Each channel clips separately, so bright colours shift to yellow
+   * and white.
    */
   ENGINE = "engine",
   /**
-   * AgX (Troy Sobotka; Blender's default view since 4.0): a log encoding and a sigmoid over a rotated, inset gamut,
-   * so highlights roll off towards white without their hues walking.
+   * AgX (Troy Sobotka; Blender's default view since 4.0): a log encoding and a sigmoid over a rotated, inset gamut.
+   *
+   * Highlights roll off towards white without a hue shift.
    */
   AGX = "agx",
   /**
-   * Khronos PBR Neutral (2024): colours kept as they are up to a shoulder near white, then compressed and desaturated,
-   * for materials read as authored; its toe, which squares the dark, is left out.
+   * Khronos PBR Neutral (2024): keeps colours unchanged up to a shoulder near white, then compresses and desaturates
+   * them.
+   *
+   * It suits materials that must look as authored. Its toe, which darkens the shadows, is left out.
    */
   PBR_NEUTRAL = "pbrNeutral",
 }
@@ -2721,28 +2713,28 @@ export enum ERenderDisplayTransform {
 /** Every `ERenderDisplayTransform` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderDisplayTransform = `${ERenderDisplayTransform}`;
 
-/** Whether a viewport's GPU upscales with DLSS, or reconstructs rays with it, and where it does not, what it lacks. */
+/** Availability of a DLSS feature, super resolution or ray reconstruction, on a viewport's GPU. */
 export enum ERenderDlssAvailability {
   AVAILABLE = "available",
-  /** The build has no DLSS: it was built without the `dlss` feature. */
+  /** The build has no DLSS, as it was made without the `dlss` feature. */
   UNBUILT = "unbuilt",
-  /** The GPU or its driver has no DLSS, or none of the feature. */
+  /** The GPU or its driver does not support the feature. */
   UNSUPPORTED = "unsupported",
 }
 
 /** Every `ERenderDlssAvailability` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderDlssAvailability = `${ERenderDlssAvailability}`;
 
-/** Which of DLSS's models upscales: NVIDIA's pick for each quality, or one for every quality. */
+/** DLSS super resolution model, for every quality mode unless `Default`. */
 export enum ERenderDlssPreset {
   /**
-   * NVIDIA's pick, which a driver update may change: K for DLAA, Quality and Balanced, M for Performance, L for Ultra
-   * Performance.
+   * NVIDIA's choice, which a driver update may change: K for DLAA, Quality and Balanced, M for Performance, L for
+   * Ultra Performance.
    */
   DEFAULT = "default",
-  /** Transformer, like K, with slightly less ghosting and more flicker. */
+  /** Transformer model like K, with slightly less ghosting and more flicker. */
   J = "j",
-  /** Transformer: the best image, at the highest cost. */
+  /** Transformer model with the best image and the highest cost. */
   K = "k",
   /** NVIDIA's model for Ultra Performance. */
   L = "l",
@@ -2753,7 +2745,7 @@ export enum ERenderDlssPreset {
 /** Every `ERenderDlssPreset` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderDlssPreset = `${ERenderDlssPreset}`;
 
-/** A drawable kind beside the static scene, as a report names it. */
+/** Kind of drawable beside the static scene. */
 export enum ERenderDrawableKind {
   /** The grass's tufts. */
   GRASS = "grass",
@@ -2762,70 +2754,58 @@ export enum ERenderDrawableKind {
 /** Every `ERenderDrawableKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderDrawableKind = `${ERenderDrawableKind}`;
 
-/**
- * What a drawable kind beside the static scene came to in a view on a recent frame: what its cull kept and the most
- * its lists hold.
- */
+/** Culling result of a drawable kind beside the static scene, on a recent frame. */
 export type RenderDrawableReport = {
   kind: RenderDrawableKind;
-  /** What the cull kept, read back a frame or more late; past `capacity` the rest went undrawn. */
+  /** Instances the cull kept, read back a frame or more late; those past `capacity` were not drawn. */
   drawn: number;
-  /** What the lists hold at most, none while the kind draws nothing. */
+  /** Most instances that the lists hold, 0 while the kind draws nothing. */
   capacity: number;
 };
 
 /**
- * The engine's exposure (`r2_tonemap`): the frame's average luminance measured every frame, and the scale the tonemap
- * multiplies by moved towards `middle_gray / luminance` at the adaptation's rate.
+ * Automatic exposure of the engine (`r2_tonemap`).
+ *
+ * Each frame its average luminance is measured, and the tonemap's scale moves towards `middle_gray / luminance`.
  */
 export type RenderExposureSettings = {
-  /** Off, the tonemap multiplies by one, the engine's answer at noon. */
+  /** Whether exposure adapts; when off the scale is 1, the engine's value at noon. */
   isEnabled: boolean;
-  /** `r2_tonemap_amount`: how far from no adaptation towards the whole of it. */
+  /** `r2_tonemap_amount`: strength of the adaptation, from 0 for none to 1 for full. */
   amount: number | null;
-  /** `r2_tonemap_middlegray`: the luminance the frame is brought towards. */
+  /** `r2_tonemap_middlegray`: luminance the frame is brought towards. */
   middleGray: number | null;
-  /** `r2_tonemap_lowlum`: what the luminance is floored at, so a black frame is not brightened without end. */
+  /** `r2_tonemap_lowlum`: lowest luminance used, so a black frame is not brightened without limit. */
   lowLuminance: number | null;
-  /** `r2_tonemap_adaptation`: how fast the scale follows the frame. */
+  /** `r2_tonemap_adaptation`: speed at which the scale follows the frame. */
   adaptation: number | null;
   /**
-   * Stops linear lighting's exposure lifts the frame over the level it meters it at, or lowers it where negative;
-   * the engine's exposure has no such setting.
+   * Exposure compensation of linear lighting in stops; positive brightens, negative darkens. The engine's exposure
+   * ignores it.
    */
   compensation: number | null;
 };
 
-/**
- * What colour the fog takes at the anchored light levels: the weather's own, the sky's as drawn along each view (as
- * HDRP's fog in Sky Color mode and Godot's aerial perspective take theirs under an authored sky), or half of each.
- * The authored levels and the engine's light keep the weather's.
- */
+/** Colour of the fog at the anchored light level; the other levels and gamma lighting use the weather's. */
 export enum ERenderFogColour {
-  /** The weather's fog colour, as the game draws it. */
+  /** Fog colour of the weather, as in the game. */
   WEATHER = "weather",
-  /**
-   * Half the weather's colour and half the sky's along the view: the weather's tint kept, the distance taking the
-   * sky's direction.
-   */
+  /** Equal mix of the weather's fog colour and the sky's colour along the view. */
   BLEND = "blend",
-  /** The sky's colour along the view: the land fades into the sky with no seam, the weather's fog colour left out. */
+  /** Colour of the sky along the view, so the land fades into the sky without a seam. */
   SKY = "sky",
 }
 
 /** Every `ERenderFogColour` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderFogColour = `${ERenderFogColour}`;
 
-/**
- * What fog closes the level in: the weather's distance fog alone, or that fog thickened low down and scattering the
- * frame's light.
- */
+/** Type of fog. */
 export enum ERenderFogMode {
-  /** The engine's own: the weather's distance fog. */
+  /** The weather's distance fog, as in the engine. */
   DISTANCE = "distance",
   /**
-   * The distance fog thickened below a height and tinted towards the sun there, with the bright parts of the frame
-   * blurred into where it lies.
+   * Distance fog that is thicker below a height, tinted towards the sun, with bright parts of the frame blurred into
+   * it.
    */
   HEIGHT = "height",
 }
@@ -2833,208 +2813,213 @@ export enum ERenderFogMode {
 /** Every `ERenderFogMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderFogMode = `${ERenderFogMode}`;
 
-/** How the fog is drawn beyond the weather's own keys, and the height fog's strengths. */
+/** Settings of the fog beyond the weather's own keys, most of them for the height fog. */
 export type RenderFogSettings = {
   mode: RenderFogMode;
-  /** Metres either side of the world's zero height over which the height fog rises from none, above, to whole, below. */
+  /** Distance above and below the world's zero height over which the height fog grows from none to full, in metres. */
   height: number | null;
-  /** How much thicker the distance fog grows where the height fog is whole: one doubles it. */
+  /** Extra thickness of the distance fog where the height fog is full; 1 doubles it. */
   density: number | null;
-  /** How far the height fog takes the sun's colour where the view faces the sun. */
+  /** Strength of the sun's colour in the height fog when looking towards the sun. */
   sunColor: number | null;
-  /** How readily the bright parts of the frame are blurred into the fog: none blurs nothing. */
+  /** Strength at which bright parts of the frame blur into the height fog; 0 for none. */
   scattering: number | null;
   /**
-   * The fog's share past which fogged surfaces fade into the sky behind them, whole where the fog is: none fades them
-   * by the fog's square from the first, as the engine does, which shows the sky through the middle distance.
+   * Fog share at which fogged surfaces start to fade into the sky, reaching it at full fog; height fog only.
+   *
+   * At 0 they fade by the square of the fog, as in the engine, which shows the sky through the middle distance.
    */
   skyFade: number | null;
-  /** What colour the fog takes at the anchored light levels. */
+  /** Colour of the fog at the anchored light level. */
   colour: RenderFogColour;
 };
 
-/** How trees and grass move in the wind. */
+/** Motion of trees and grass in the wind. */
 export enum ERenderFoliageMode {
-  /**
-   * The engine's own: each tree leant by a wind turning through the weather's `trees_*` keys, each waving tuft by
-   * its wave.
-   */
+  /** Engine motion: trees lean with a wind that turns as the weather's `trees_*` keys say, and grass waves in place. */
   SWAY = "sway",
-  /** Trunks swinging downwind and branches and grass carried by a flow field drifting with the weather's wind. */
+  /** Trunks swing downwind, and a flow field drifting with the weather's wind carries branches and grass. */
   FLOW_FIELD = "flowField",
 }
 
 /** Every `ERenderFoliageMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderFoliageMode = `${ERenderFoliageMode}`;
 
-/** How trees and grass move in the wind, the flow-field motion's strengths, and what sunlight does at their leaves. */
+/** Wind motion of trees and grass, and the sunlight on their leaves. */
 export type RenderFoliageSettings = {
   mode: RenderFoliageMode;
-  /** The least share of the strongest wind the foliage moves at, from nothing to one. */
+  /** Lowest wind the foliage moves at, as a share of the strongest wind. */
   minSpeed: number | null;
-  /**
-   * How fast the grass's flow field drifts, how far it tosses the tufts, how far the wind pushes them downwind, and
-   * how much its gusts lift them.
-   */
+  /** Drift speed of the grass's flow field. */
   grassSpeed: number | null;
+  /** Strength at which the flow field tosses the grass. */
   grassTurbulence: number | null;
+  /** Distance the wind pushes the grass downwind. */
   grassPush: number | null;
+  /** Height gusts lift the grass by. */
   grassWave: number | null;
-  /**
-   * How far gusts travelling with the wind calm and drive what it moves, and tilt the grass, none at nothing; and how
-   * many metres apart they stand.
-   */
+  /** Strength of gusts that travel with the wind, calming and driving the foliage and tilting the grass; 0 for none. */
   gusts: number | null;
+  /** Distance between two gusts, in metres. */
   gustSpacing: number | null;
-  /** How fast the branches' flow field drifts, how fast the trunks swing, and how far. */
+  /** Drift speed of the branches' flow field. */
   treesSpeed: number | null;
+  /** Swing speed of the trunks. */
   treesTrunk: number | null;
+  /** Distance the trunks swing. */
   treesBend: number | null;
-  /** How much sunlight leaves and grass pass through from behind, and how much of the sun's colour that light keeps. */
+  /** Strength of sunlight that shines through leaves and grass from behind; only the flow-field mode draws it. */
   sssIntensity: number | null;
+  /** Share of the sun's colour that this light keeps; 0 leaves it grey. */
   sssColor: number | null;
-  /** The share of the sun the trees' leaves take from what stands behind them, from nothing to all of it. */
+  /** Share of the sunlight that tree leaves block for what stands behind them. */
   shadowStrength: number | null;
 };
 
-/** Where the render thread's time goes a frame, mean milliseconds over a report's span. */
+/** Render thread time a frame by phase, as means in milliseconds over the report's span. */
 export type RenderFramePhases = {
-  /**
-   * Moving the cameras and weathers on, feeding the scenes what the world posted, and uploading the textures that
-   * arrived.
-   */
+  /** Advancing cameras and weathers, passing the world's updates to the scenes, and uploading textures that arrived. */
   update: number | null;
   /** Waiting for the window's next image. */
   acquire: number | null;
-  /** Asking for what each view draws with: its overlays, its weather's textures and the heights its parallax reads. */
+  /** Requesting what each view draws with: overlays, weather textures and parallax heights. */
   load: number | null;
-  /** Readying the frame: its uniforms, culling arguments, lights, particles and water. */
+  /** Preparing the frame: uniforms, culling arguments, lights, particles and water. */
   prepare: number | null;
-  /** Recording the level's passes and the window's own pass, which every viewport's picture is drawn into. */
+  /** Recording the level's passes and the window's own pass. */
   record: number | null;
-  /** Readying the window pass's pipelines for each window's image format. */
+  /** Preparing the window pass's pipelines for each window's image format. */
   compose: number | null;
-  /** Encoding what was recorded into the graphics API's commands, which wgpu leaves until the encoder is finished. */
+  /** Encoding the recorded passes into the graphics API's commands, which wgpu does when an encoder finishes. */
   encode: number | null;
-  /** Handing the encoded frame to the queue. */
+  /** Submitting the encoded frame to the queue. */
   submit: number | null;
-  /** Presenting it. */
+  /** Presenting the frame. */
   present: number | null;
 };
 
-/** How often a viewport's frames are drawn and how they are presented. */
+/** Frame rate limits and presentation of a viewport. */
 export type RenderFrameRate = {
   /**
-   * Frames a second drawn at most, up to `MOST`, or none (or zero) for no cap: presented at the display's refresh
-   * while `is_vsync`, and as fast as a frame is drawn otherwise.
+   * Most frames a second, up to `MOST`; `None` or 0 for no limit.
+   *
+   * Without a limit frames follow the display's refresh when `is_vsync` is on, and otherwise come as fast as they are
+   * drawn.
    */
   limit: number | null;
   /**
-   * Frames a second drawn at most while the application is in the background, up to `MOST` and never more than
-   * `limit`; none, or zero, draws by `limit` there too. Settings stored before it read as none.
+   * Most frames a second while the application is in the background, up to `MOST` and never above `limit`.
+   *
+   * `None` or 0 applies `limit` there too; settings stored without the field read as `None`.
    */
   backgroundLimit?: number | null;
-  /** Whether a frame waits for a refresh of the display to be presented, which a faster limit stops at. */
+  /** Whether a frame waits for the display's refresh, which also caps the frame rate at the refresh rate. */
   isVsync: boolean;
 };
 
 /**
- * What a viewport's recent frames cost, reported a few times a second while it draws. The GPU drawing them is the
- * renderer's `RenderDeviceReport`, the same for every viewport.
+ * Cost of a viewport's recent frames, sent a few times a second while it draws.
+ *
+ * The GPU is reported once for all viewports, in `RenderDeviceReport`.
  */
 export type RenderFrameReport = {
-  /** Frames presented a second over the reported span. */
+  /** Presented frames a second over the reported span. */
   framesPerSecond: number | null;
-  /** Mean milliseconds between presented frames. */
+  /** Mean time between presented frames, in milliseconds. */
   frameTime: number | null;
-  /** Longest milliseconds between two presented frames. */
+  /** Longest time between two presented frames, in milliseconds. */
   frameTimeMax: number | null;
-  /** Milliseconds between each two presented frames over the span, in order. */
+  /** Each time between two presented frames in the span, in order, in milliseconds. */
   frameTimes: Array<number | null>;
-  /** Mean milliseconds of the render thread's own work a frame: recording and submitting, not waiting. */
+  /** Mean render thread work a frame in milliseconds, recording and submitting without the waits. */
   cpuTime: number | null;
-  /** Milliseconds of the render thread's own work each frame over the span, in order. */
+  /** Render thread work of each frame in the span, in order, in milliseconds. */
   cpuTimes: Array<number | null>;
   /**
-   * Mean milliseconds the GPU spent on a frame from its first command to its last, whether or not its passes are
-   * timed; none where the device cannot time it.
+   * Mean GPU time of a frame from its first command to its last, in milliseconds.
+   *
+   * It does not depend on pass timing, and is `None` when the device cannot measure it.
    */
   gpuTime: number | null;
-  /** Milliseconds the GPU spent on each frame read back over the span, in order; each comes back a few frames late. */
+  /** GPU time of each frame read back in the span, in order, in milliseconds; results arrive a few frames late. */
   gpuTimes: Array<number | null>;
   /**
-   * Mean render latency over the frames read back: milliseconds from a frame's camera read to the GPU finishing its
-   * last command, so the render thread's work, the queue and the GPU's, never the present queue or the display's
-   * scanout; none where the GPU's clock cannot be placed on the CPU's (D3D12 alone can) or the device cannot time it.
+   * Mean time from reading a frame's camera to the GPU finishing its last command, in milliseconds.
+   *
+   * It leaves out the present queue and the display's scanout. `None` when the device cannot time frames or match the
+   * GPU's clock to the CPU's, which only D3D12 can.
    */
   renderLatency: number | null;
-  /** Whether NVIDIA Reflex paced the frames when the span was reported. */
+  /** Whether NVIDIA Reflex paced the frames at the time of the report. */
   isReflex: boolean;
   /**
-   * NVIDIA's game-to-render latency from the driver's report of its recent frames: mean milliseconds from a frame's
-   * simulation start, its sleep done, to the GPU finishing it; none while Reflex does not pace the frames or before
-   * the driver has whole ones.
+   * Game-to-render latency reported by NVIDIA's driver: mean milliseconds from a frame's simulation start to the GPU
+   * finishing it.
+   *
+   * `None` while Reflex does not pace the frames or the driver has no complete ones yet.
    */
   reflexLatency: number | null;
-  /** Where the render thread's time goes a frame, waiting for the window's image and presenting included. */
+  /** Render thread time a frame by phase, including the wait for the window's image and presenting. */
   phases: RenderFramePhases;
-  /** What each encode group cost the render thread a frame, in the order the frame records them. */
+  /** Render thread cost of each encode group, in recording order. */
   groups: Array<RenderGroupCost>;
-  /** Drawn width, in device pixels. */
+  /** Width of the drawn picture, in device pixels. */
   width: number;
-  /** Drawn height, in device pixels. */
+  /** Height of the drawn picture, in device pixels. */
   height: number;
-  /** The scene's width as rendered, smaller than the drawn one where it is upscaled. */
+  /** Width the scene is rendered at, smaller than `width` when it is upscaled. */
   renderWidth: number;
-  /** And its height. */
+  /** Height the scene is rendered at. */
   renderHeight: number;
-  /** The width the frame is resolved at before it is rescaled to the drawn one. */
+  /** Width the frame is resolved at before it is rescaled to `width`. */
   outputWidth: number;
-  /** And its height. */
+  /** Height the frame is resolved at before it is rescaled to `height`. */
   outputHeight: number;
-  /** What smooths the frame, and upscales it where it resolves temporally. */
+  /** Antialiasing in use, which also upscales the frame when it is temporal. */
   antialiasing: RenderAntialiasing;
-  /** Whether DLSS reconstructs rays as it upscales the frame. */
+  /** Whether DLSS ray reconstruction is in use. */
   isRayReconstructed: boolean;
-  /** Whether its passes were timed on the GPU over the span. */
+  /** Whether the passes were timed on the GPU over the span. */
   isGpuTimed: boolean;
   /**
-   * What each pass cost on the GPU, in frame order; none while untimed. Copies and structure builds are left out where
-   * the device stamps passes' own ends alone, as Apple's GPUs do.
+   * GPU cost of each pass in frame order, empty while passes are not timed.
+   *
+   * Copies and acceleration structure builds are missing on devices that only time render and compute passes, such as
+   * Apple's GPUs.
    */
   passes: Array<RenderPassCost>;
   /**
-   * Pipelines made on first use since the renderer drew its first frame, each stalling the frame that asked for it;
-   * those a shader reload makes again are not counted.
+   * Pipelines created on first use since the first frame, each of which stalled a frame; shader reloads are not
+   * counted.
    */
   latePipelines: number;
-  /** The level's static draws' pools and cull, empty without a level. */
+  /** Pools and culling of the level's static draws, empty without a level. */
   staticDraws: RenderStaticReport;
-  /** The level's local lights, empty without a level. */
+  /** Local lights of the level, empty without a level. */
   lights: RenderLightsReport;
-  /** The level's particle systems, empty without a level. */
+  /** Particle systems of the level, empty without a level. */
   particles: RenderParticlesReport;
-  /** Each drawable kind beside the static scene the view holds, the grass among them; none without a level. */
+  /** Drawables beside the static scene, such as the grass; empty without a level. */
   drawables: Array<RenderDrawableReport>;
-  /** Milliseconds the last sector taken in took to put into the scene, on the render thread. */
+  /** Render thread time to put the latest sector into the scene, in milliseconds. */
   sectorTime: number | null;
-  /** What the renderer holds on the GPU. */
+  /** GPU memory in use. */
   memory: RenderMemoryReport;
-  /** What the view's spot meter read, a frame or more late; none while it does not meter. */
+  /** Reading of the view's spot meter, a frame or more late, or `None` while metering is off. */
   meter: RenderMeterReading | null;
-  /** What the frame graph made of its latest frame, none before its first. */
+  /** Frame graph of the latest frame, or `None` before the first. */
   graph: RenderGraphReport | null;
-  /** The long job the viewport runs, if any. */
+  /** Long job that the viewport runs, or `None`. */
   job: RenderViewportJob | null;
 };
 
-/** How glass is drawn. */
+/** Rendering method of glass. */
 export enum ERenderGlassMode {
-  /** The engine's own: its base blended over what is behind it, mixed toward the sky's cube where it is thin. */
+  /** Engine glass: the base texture blended over the scene behind, mixed towards the sky cube where the glass is thin. */
   BLENDED = "blended",
   /**
-   * Physically based glass: what stands behind it refracted, blurred where it is dirty, the sky reflected by the
-   * fresnel and the sun's highlight on it.
+   * Physically based glass: it refracts the scene behind, blurs it where dirty, reflects the sky by Fresnel and shows
+   * the sun's highlight.
    */
   REFRACTIVE = "refractive",
 }
@@ -3042,43 +3027,40 @@ export enum ERenderGlassMode {
 /** Every `ERenderGlassMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderGlassMode = `${ERenderGlassMode}`;
 
-/** How glass is drawn, and the refractive glass's strengths. */
+/** Settings of glass. */
 export type RenderGlassSettings = {
   mode: RenderGlassMode;
-  /** How far the refractive glass bends what is behind it, one as designed; none draws it flat. */
+  /** Refraction strength of refractive glass: 0 is flat, 1 is the designed bend. */
   refraction: number | null;
 };
 
-/** A GPU a backend can draw on: its identity, its name and its driver. */
+/** GPU that a backend can draw on. */
 export type RenderGpuDescription = {
   gpu: RenderGpu;
   name: string;
-  /** The driver and its version as the API reports them, for example `NVIDIA 617.14`; none if it reports neither. */
+  /** Driver and its version as the API reports them, for example `NVIDIA 617.14`, or `None` when it reports neither. */
   driver: string | null;
 };
 
-/**
- * How linear lighting's frame is graded before its display transform, in scene-referred light: its contrast about
- * middle grey, a power of its luminance in stops, and its saturation, a mix from its own luminance; one leaves each.
- */
+/** Grading of linear lighting's frame in scene-referred light, before the display transform; 1 leaves either unchanged. */
 export type RenderGradingSettings = {
   contrast: number | null;
   saturation: number | null;
 };
 
-/** One pass a viewport's frame ran, as the frame graph placed it. */
+/** Pass that a viewport's frame ran, as the frame graph placed it. */
 export type RenderGraphPass = {
   name: string;
   kind: RenderGraphPassKind;
-  /** The encode group it is recorded in. */
+  /** Encode group the pass is recorded in. */
   group: string;
-  /** The render pass it draws in, which the raster passes beside it may share. */
+  /** Render pass it draws in, which neighbouring raster passes may share, or `None` for a pass of another kind. */
   renderPass: number | null;
 };
 
 /**
- * What kind of pass a frame graph ran: a raster or compute pass, or an encoder pass recording copies and readbacks; a
- * bridge is an encoder pass the graph cannot check.
+ * Kind of a frame graph pass; `Encoder` records copies and readbacks, and `Bridge` is an encoder pass the graph cannot
+ * check.
  */
 export enum ERenderGraphPassKind {
   RASTER = "raster",
@@ -3091,41 +3073,48 @@ export enum ERenderGraphPassKind {
 export type RenderGraphPassKind = `${ERenderGraphPassKind}`;
 
 /**
- * What the frame graph made of a frame a viewport drew: its passes and its window's, in the order they ran, the
- * passes culled, the encode groups, the render passes, and the transients the whole frame made with the pooled
- * resources they share.
+ * Compiled frame graph of a viewport's frame.
+ *
+ * `passes` holds the viewport's passes and the window's in running order; the other fields cover the whole frame, and
+ * `culled` names its dropped passes.
  */
 export type RenderGraphReport = {
   passes: Array<RenderGraphPass>;
   culled: Array<string>;
   groups: Array<string>;
-  /** Render passes the whole frame began. */
+  /** Number of render passes in the whole frame. */
   renderPassCount: number;
   transients: Array<RenderGraphTransient>;
-  /** Bytes the transients would take apart, and the pooled textures and buffers they share and their bytes. */
+  /**
+   * Bytes the transients would take without sharing; the pooled fields count the resources they share and the bytes of
+   * those.
+   */
   transientBytes: number;
   pooledCount: number;
   pooledBytes: number;
 };
 
 /**
- * Which of the frame graph's mechanisms every frame compiles with, each to be turned off alone, or all for serial
- * mode, to bisect a difference in a capture.
+ * Optimizations of the frame graph, all on by default.
+ *
+ * Turning one or all of them off helps to find which one causes a difference in a capture.
  */
 export type RenderGraphSettings = {
-  /** Drops passes whose effects nothing reads. */
+  /** Whether passes whose results nothing reads are dropped. */
   isCulling: boolean;
-  /** Lets transients whose lifetimes do not overlap share one texture or buffer. */
+  /** Whether transients whose lifetimes do not overlap share one texture or buffer. */
   isPooling: boolean;
-  /** Draws consecutive raster passes into the same attachments in one render pass. */
+  /** Whether consecutive raster passes into the same attachments become one render pass. */
   isMerging: boolean;
-  /** Records each encode group into an encoder of its own, in parallel; off, the whole frame is one. */
+  /** Whether encode groups are recorded in parallel, each into its own encoder; when off, the whole frame uses one. */
   isGrouping: boolean;
 };
 
 /**
- * One resource a frame made for itself, as the frame graph placed it: its label, the pooled texture or buffer of its
- * kind it shares, the passes it lives between, and its bytes.
+ * Transient resource of a frame, as the frame graph placed it.
+ *
+ * `ordinal` is the pooled texture or buffer of its kind that it shares, and `first` and `last` are the passes it lives
+ * between.
  */
 export type RenderGraphTransient = {
   label: string;
@@ -3137,89 +3126,97 @@ export type RenderGraphTransient = {
 };
 
 /**
- * Grass bent aside by what moves through it, as Screen Space Shaders' interactive grass bends it
- * (`ssfx_grass_interactive`, `ssfx_int_grass_params_1`): the camera, as the player, and the host's benders, each
- * pushing the tufts about it aside and down by their height over the ground. Which benders a host gives is the host's
- * own setting.
+ * Grass bent aside and down by the camera and by the host's benders (`RenderGrassBender`), by their height over the
+ * ground.
+ *
+ * It follows the interactive grass of Screen Space Shaders (`ssfx_grass_interactive`, `ssfx_int_grass_params_1`). The
+ * host has its own setting for the benders it gives.
  */
 export type RenderGrassBendingSettings = {
   isEnabled: boolean;
-  /** Whether the camera bends the grass about it, as the player does (`ssfx_grass_interactive.x`). */
+  /** Whether the camera bends the grass around it, as the player does (`ssfx_grass_interactive.x`). */
   isCameraBending: boolean;
-  /**
-   * Metres about the camera, and about a bender of no reach of its own, the grass bends to
-   * (`ssfx_int_grass_params_1.x`).
-   */
+  /** Bending radius in metres, around the camera and any bender without its own reach (`ssfx_int_grass_params_1.x`). */
   radius: number | null;
-  /** How far a bend pushes a tuft aside, and how far down (`ssfx_int_grass_params_1.y`, `.z`). */
+  /**
+   * Strength at which grass is pushed aside; `vertical` is the strength at which it is pushed down
+   * (`ssfx_int_grass_params_1.y` and `.z`).
+   */
   horizontal: number | null;
   vertical: number | null;
 };
 
 /**
- * The grass (`CDetailManager`): planted on the GPU around the camera as the engine plants it, and drawn into the
- * G-buffer. The engine's are 49 metres round at a density of 0.6 (`r__detail_radius`, `r__detail_density`).
+ * Settings of the grass (`CDetailManager`), planted on the GPU around the camera as the engine plants it.
+ *
+ * The engine's defaults are a radius of 49 metres and a density of 0.6 (`r__detail_radius`, `r__detail_density`).
  */
 export type RenderGrassSettings = {
   isEnabled: boolean;
   /**
-   * How far apart a slot's candidates stand, from 0.2 (the densest) to 0.99 (the sparsest): `r__detail_density`, a
-   * spacing. The console goes to 0.1, six times the game's; past three times it at the widest radius the grass's
-   * buffers outgrow what the GPU process holds and the renderer crashes.
+   * Spacing of the grass (`r__detail_density`): 0.2 is the densest, 0.99 the sparsest.
+   *
+   * The console allows 0.1. Below 0.2 the buffers of the widest radius exceed what the GPU process can hold, and the
+   * renderer crashes.
    */
   density: number | null;
-  /** Whole metres around the camera grass is planted to: `r__detail_radius`. */
+  /** Radius around the camera grass is planted in, in whole metres (`r__detail_radius`). */
   radius: number | null;
-  /** What every planted tuft is scaled by: `r__detail_height`. */
+  /** Scale of every planted tuft (`r__detail_height`). */
   height: number | null;
-  /** How the trees and the grass move in the wind. */
+  /** Wind motion of trees and grass, and the sunlight on their leaves. */
   foliage: RenderFoliageSettings;
   /**
-   * Degrees of slope past which a tuft is not planted, thinning over the last fifth: ninety for none, as the engine
-   * plants on any ground.
+   * Steepest slope grass is planted on, in degrees, thinning out over the last fifth; 90 plants on any ground, as the
+   * engine does.
    */
   slopeLimit: number | null;
-  /** Whether a tuft stands along its ground's normal rather than straight up. */
+  /** Whether a tuft stands along the ground's normal rather than straight up. */
   isAligned: boolean;
-  /** How the camera and what moves through the grass bend it aside. */
+  /** Bending of the grass by the camera and by things that move through it. */
   bending: RenderGrassBendingSettings;
   /**
-   * Whether the grass casts shadows at all: the contact shadows' within `shadow_radius`, and as cards (`GrassCards`)
-   * the sun's and the lamps' traced under ray reconstruction or a traced occlusion, the sun's drawn into its
-   * `shadow_cascades` nearest cascades otherwise, as Screen Space Shaders' `ssfx_grass_shadows` draws them. Neither
-   * engine shadows its grass.
+   * Whether the grass casts shadows, which neither engine does.
+   *
+   * Contact shadows work within `shadow_radius`. Card shadows (`GrassCards`) are traced for the sun and the lamps
+   * under ray reconstruction or traced occlusion. Otherwise they are drawn for the sun only, into its
+   * `shadow_cascades` nearest cascades, as Screen Space Shaders' `ssfx_grass_shadows` does.
    */
   isShadowed: boolean;
   /**
-   * Metres from the camera the grass casts shadows to, 150 at most, fading over the last fifth of them: the cards' as
-   * far as their cascades reach, the contact shadows' past them.
+   * Distance from the camera to which grass casts shadows, in metres, fading over the last fifth.
+   *
+   * Card shadows also end where their cascades do.
    */
   shadowRadius: number | null;
-  /**
-   * The share of a light a blade keeps off what lies behind it, by every shadow the grass casts: one shades as a wall
-   * does, less lets light through as a tuft's thin blades do.
-   */
+  /** Share of the light a blade blocks in every grass shadow; 1 shades like a wall, less lets light through. */
   shadowStrength: number | null;
-  /** How many of the sun's nearest cascades the cards are drawn into: none for the contact shadows alone. */
+  /**
+   * Number of the sun's nearest cascades the grass cards are drawn into; 0 leaves the contact shadows only.
+   *
+   * The fourth cascade starts past the greatest `shadow_radius`, so 3 is enough.
+   */
   shadowCascades: number;
 };
 
 /**
- * What one of the frame graph's encode groups cost the render thread a frame, mean milliseconds over a report's span:
- * the groups record and are encoded at once on threads of their own, so the longest bounds the frame's encoding.
+ * Render thread cost of a frame graph encode group, as means in milliseconds over the report's span.
+ *
+ * The groups are recorded and encoded in parallel, so the longest one sets the frame's encoding time.
  */
 export type RenderGroupCost = {
   name: string;
-  /** Recording its passes. */
+  /** Time to record its passes. */
   record: number | null;
-  /** wgpu's encoding of what was recorded, in the encoder's `finish`. */
+  /** Time wgpu takes to encode them, in the encoder's `finish`. */
   finish: number | null;
 };
 
 /**
- * A picture a helper draws at a point at a constant size on screen: a cell of the renderer's icon atlas
- * (`assets/helpers/icons.png`), each rasterised from the Material icon its row of [`RENDER_HELPER_ICONS`] names, as
- * the page shows the same one beside the kind.
+ * Icon that a helper draws at a point with a constant size on screen.
+ *
+ * It is a cell of the atlas `assets/helpers/icons.png`, made from the Material icon that [`RENDER_HELPER_ICONS`]
+ * names.
  */
 export enum ERenderHelperIcon {
   LIGHT = "light",
@@ -3234,66 +3231,64 @@ export enum ERenderHelperIcon {
   PATROL_POINT = "patrolPoint",
   GRAPH_POINT = "graphPoint",
   RESPAWN_POINT = "respawnPoint",
-  /** A spawn point known only by its section, before any game config is read. */
+  /** Spawn point known only by its section, before any game config is read. */
   SPAWN_POINT = "spawnPoint",
 }
 
 /** Every `ERenderHelperIcon` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderHelperIcon = `${ERenderHelperIcon}`;
 
-/**
- * One icon's row of the icon table: the icon, and the Material icon it is drawn from, by its `@mui/icons-material`
- * module name.
- */
+/** Helper icon and the `@mui/icons-material` module name of the Material icon it is made from. */
 export type RenderHelperIconEntry = {
   icon: RenderHelperIcon;
   material: string;
 };
 
-/**
- * Which of a level's helpers a view draws and how: the kinds switched on, the objects hidden, selected and hovered, how
- * an occluded wire shows, and whether what no helper covers fades.
- */
+/** Options of the level object helpers a view draws. */
 export type RenderHelperOptions = {
-  /** Whether helpers draw at all. */
+  /** Whether helpers are drawn at all. */
   isShown: boolean;
-  /** The kinds drawn, a bit a kind as the helpers number them. */
+  /** Kinds that are drawn, one bit each, as numbered by `RenderHelperObject::kind`. */
   kinds: number;
-  /** The objects drawn nothing of, by the ids the helpers carry, ascending. */
+  /** Ids of the hidden objects, ascending. */
   hidden: Array<number>;
-  /** The objects drawn as selected, never faded, by the ids the helpers carry, ascending. */
+  /** Ids of the selected objects, ascending; they never fade. */
   selected: Array<number>;
-  /** The object under the pointer, drawn lifted and never faded, by the id its helper carries. */
+  /** Id of the object under the pointer, which is highlighted and never fades. */
   hovered: number | null;
-  /** How strongly a wire behind what is drawn shows, from 0 to 1. */
+  /** Visibility of wires hidden behind the scene, from 0 to 1. */
   occludedStrength: number | null;
-  /** What every kind's draw distance is scaled by. */
+  /** Multiplier of every kind's draw distance. */
   distanceScale: number | null;
-  /** Whether the frame is dimmed and greyed wherever no marked model or selection covers it ("Fade the rest"). */
+  /** Whether everything except marked models and the selection is dimmed and greyed ("Fade the rest"). */
   isRestFaded: boolean;
 };
 
 /**
- * The extended engine's `img_corrections`, which `combine_2` applies to the finished frame: `r__exposure`, `r__gamma`,
- * `r__saturation` and `r__color_grading`, each held to the range `xrRender_console.cpp` registers, so gamma is never
- * zero.
+ * Corrections the extended engine applies to the finished frame (`img_corrections` in `combine_2`).
+ *
+ * The fields are `r__exposure`, `r__gamma`, `r__saturation` and `r__color_grading`, within the ranges
+ * `xrRender_console.cpp` registers, so gamma is never zero.
  */
 export type RenderImageCorrections = {
-  /** What the frame is multiplied by. */
+  /** Multiplier of the frame's brightness. */
   exposure: number | null;
-  /** The power the frame is raised to, inverted. */
+  /** Gamma of the frame, applied as the power `1 / gamma`; higher brightens the mid tones. */
   gamma: number | null;
-  /** How far from grey towards the frame's own colour: one leaves it. */
+  /** Saturation of the frame: 0 is grey, 1 is unchanged. */
   saturation: number | null;
-  /** The colour the mid tones are graded towards; black grades nothing. */
+  /** Colour the mid tones are graded towards; black grades nothing. */
   grading: [number | null, number | null, number | null];
 };
 
-/** Whether the light surfaces bounce onto each other is gathered from what the frame shows. */
+/** Source of the light that surfaces bounce onto each other. */
 export enum ERenderIndirectLightMode {
-  /** The engine's own: the hemisphere and the ambient alone stand for every bounce. */
+  /** Hemisphere and ambient light only, as in the engine. */
   AMBIENT = "ambient",
-  /** Screen-space indirect light: the sunlight and lamplight on what the frame shows, bounced once onto what faces it. */
+  /**
+   * Screen-space indirect light: sunlight and lamplight on visible surfaces, bounced once onto the surfaces facing
+   * them.
+   */
   SCREEN_SPACE = "screenSpace",
 }
 
@@ -3301,113 +3296,112 @@ export enum ERenderIndirectLightMode {
 export type RenderIndirectLightMode = `${ERenderIndirectLightMode}`;
 
 /**
- * Screen-space indirect light: what the sun and the lamps light on screen, bounced once onto the surfaces facing it,
- * searched as VBAO searches and with it where VBAO occludes.
+ * Screen-space indirect light: one bounce of sunlight and lamplight between visible surfaces.
+ *
+ * It uses VBAO's search, and shares it when VBAO is the occlusion method.
  */
 export type RenderIndirectLightSettings = {
   mode: RenderIndirectLightMode;
-  /** How much of the bounced light is added: one all of it. */
+  /** Strength of the bounced light; 1 adds all of it. */
   intensity: number | null;
-  /** Metres around a point it is gathered from; the occlusion's radius where that is further. */
+  /** Radius light is gathered from, in metres; at least the ambient occlusion's radius. */
   radius: number | null;
-  /** Steps the search takes past the occlusion's radius out to the light's. */
+  /** Search steps beyond the ambient occlusion's radius. */
   steps: number;
 };
 
 /** Every `kind` the `RenderLevelHit` union is told apart by, so a switch or a comparison names one. */
 export enum ERenderLevelHit {
-  /** A surface the level compiled. */
+  /** Surface compiled into the level. */
   SURFACE = "surface",
-  /** An object the level's spawn places. */
+  /** Object placed by the level's spawn. */
   SPAWN = "spawn",
-  /** A level object's helper, met within a few pixels of its wire, wherever it stands. */
+  /** Helper of a level object, hit within a few pixels of its wire even behind other surfaces. */
   HELPER = "helper",
 }
 
 /**
- * What of a level is drawn under a point of a viewport, where the ray from the eye met it, in renderer space, and how
- * far ahead of the camera along its view: metres a lens focuses by.
+ * Object drawn under a point of a viewport.
+ *
+ * `point` is where the ray from the eye met it, in renderer space, and `depth` is its distance ahead of the camera
+ * along the view in metres.
  */
 export type RenderLevelHit =
-  /** A surface the level compiled. */
+  /** Surface compiled into the level. */
   | {
       kind: "surface";
       sector: number;
-      /** The shader table entry drawing it. */
+      /** Shader table entry that draws the surface. */
       shaderId: number;
-      /** The sector's instanced mesh it is one place of, or none for its baked geometry. */
+      /** Instanced mesh of the sector, or `None` for its baked geometry. */
       mesh: number | null;
-      /** Which place of the mesh it is, or none for the baked geometry. */
+      /** Instance of that mesh, or `None` for baked geometry. */
       place: number | null;
-      /** Whether it is a clump of trees drawn as its impostor. */
+      /** Whether it is a clump of trees drawn as an impostor. */
       isImpostor: boolean;
       point: [number | null, number | null, number | null];
       depth: number | null;
     }
-  /** An object the level's spawn places. */
+  /** Object placed by the level's spawn. */
   | {
       kind: "spawn";
-      /** Its index among the level's spawned objects. */
+      /** Index among the level's spawned objects. */
       object: number;
       point: [number | null, number | null, number | null];
       depth: number | null;
     }
-  /** A level object's helper, met within a few pixels of its wire, wherever it stands. */
+  /** Helper of a level object, hit within a few pixels of its wire even behind other surfaces. */
   | {
       kind: "helper";
-      /** The id its helper carries. */
+      /** Id that the helper carries. */
       object: number;
       point: [number | null, number | null, number | null];
       depth: number | null;
     };
 
-/** Graphics libraries shipped beside the application; currently only the DLSS runtime. */
+/** Versions of the graphics libraries shipped beside the application. */
 export type RenderLibraries = {
   /**
-   * The DLSS runtime's file version, for example `310.9.1.0`; none if the build has no DLSS or the library is missing
-   * from the bundle.
+   * File version of the DLSS runtime, for example `310.9.1.0`, or `None` when the build has no DLSS or the library is
+   * missing.
    */
   dlss: string | null;
 };
 
 /**
- * How the lamps fall off at the anchored light level: by the windowed inverse square, as light falls off in the world,
- * or by the engine's own curve, as Unreal keeps an exponent falloff for lights not authored physically. The authored
- * levels keep the engine's, which their summed decode makes a pool of; the physical levels the inverse square.
+ * Falloff of lamps at the anchored light level.
+ *
+ * The authored level always uses the engine's falloff, and the physical level always the inverse square.
  */
 export enum ERenderLightFalloff {
   /**
-   * The windowed inverse square from the lamp's bulb, at the intensity that gives as much light within its reach as
-   * the engine's falloff: a pool about the bulb, dimmer towards the reach.
+   * Windowed inverse square from the bulb, brighter near it and dimmer towards the lamp's range.
+   *
+   * Its intensity gives as much light within the range as the engine's falloff does.
    */
   PHYSICAL = "physical",
-  /** The engine's `1 - d²/r²`: the game's flat lamp-lit rooms. */
+  /** The engine's `1 - d²/r²`, which lights rooms evenly. */
   ENGINE = "engine",
 }
 
 /** Every `ERenderLightFalloff` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderLightFalloff = `${ERenderLightFalloff}`;
 
-/**
- * How bright linear lighting's sources stand against each other and the day: as the weathers and the lamps are
- * authored, or brought to the real world's.
- */
+/** Brightness of linear lighting's sources relative to each other and to daylight. */
 export enum ERenderLightLevel {
-  /**
-   * The weathers' and the lamps' own levels in linear lighting's units: a night as bright as the game authors it,
-   * a lamp a thousand times a real one.
-   */
+  /** Weathers and lamps as authored: a night as bright as in the game, and lamps about a thousand times a real one. */
   AUTHORED = "authored",
   /**
-   * The authored levels as additive linear light: each light anchored, per channel, so open shade shows the engine's
-   * decoded hemisphere and ambient, full sun the engine's decoded sum, and a lamp its decoded colour over the ambient,
-   * the lights adding linearly between, where the authored levels decode their sum once as the engine's display does.
+   * Authored brightness converted per channel to light that adds linearly.
+   *
+   * Open shade matches the engine's decoded hemisphere and ambient, full sun its decoded sum, and a lamp its decoded
+   * colour over the ambient. `Authored` instead decodes the sum of all lights once, as the engine's display does.
    */
   ANCHORED = "anchored",
   /**
-   * The real world's: the weather's light dimmed with its sky towards a moonlit night of a fraction of a lux, the lamps
-   * and the self-lit surfaces brought to real lamps', and the exposure held from showing the dark more than a few stops
-   * under middle grey.
+   * Real-world brightness: nights dim to a fraction of a lux, and lamps and self-lit surfaces match real ones.
+   *
+   * Exposure never shows the dark more than a few stops under middle grey.
    */
   PHYSICAL = "physical",
 }
@@ -3416,9 +3410,9 @@ export enum ERenderLightLevel {
 export type RenderLightLevel = `${ERenderLightLevel}`;
 
 /**
- * How a game's console scales the weather's light (`r2_sun_lumscale`, `r2_sun_lumscale_hemi`,
- * `r2_sun_lumscale_amb`): the sun's colour, and the hemisphere and the ambient the deferred frame is combined with,
- * each held to the range `xrRender_console.cpp` registers.
+ * Console multipliers of the weather's light: `r2_sun_lumscale`, `r2_sun_lumscale_hemi` and `r2_sun_lumscale_amb`.
+ *
+ * They scale the sun's colour, the hemisphere and the ambient, within the ranges `xrRender_console.cpp` registers.
  */
 export type RenderLightScales = {
   sun: number | null;
@@ -3426,161 +3420,164 @@ export type RenderLightScales = {
   ambient: number | null;
 };
 
-/** How a shadowed local light's map is compared. */
+/** Filtering of local lights' shadow maps. */
 export enum ERenderLightShadowFilter {
-  /** `shadow_hw`: four bilinear comparisons 0.6 of a texel off the point, at `r2_ls_depth_bias` -0.0003, as vanilla. */
+  /**
+   * Vanilla `shadow_hw`: four bilinear comparisons 0.6 of a texel from the point, at the `r2_ls_depth_bias` of
+   * -0.0003.
+   */
   ENGINE = "engine",
-  /** The extended engine's `shadow_pcss`: a blocker search, then a penumbra of twelve comparisons, at its -0.001 bias. */
+  /** The extended engine's `shadow_pcss`: a blocker search and a penumbra of twelve comparisons, at its bias of -0.001. */
   SOFT = "soft",
 }
 
 /** Every `ERenderLightShadowFilter` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderLightShadowFilter = `${ERenderLightShadowFilter}`;
 
-/**
- * Which shadowed lamps draw shafts: those the view's engine gives them, as the game does, or every one, as the
- * extended engine forces them on, so a level whose data asks for none can be seen with them.
- */
+/** Shadowed lamps that draw light shafts. */
 export enum ERenderLightShafts {
   /**
-   * The engine's choice: under vanilla the lamps whose spawn or zone asks, under the extended engine every described
+   * Engine choice: in vanilla the lamps whose spawn or zone asks for shafts, in the extended engine every described
    * one.
    */
   ENGINE = "engine",
-  /** Every shadowed lamp: one that asks at its own shaft values, any other at the engine's defaults. */
+  /** Every shadowed lamp, with the engine's default shaft values unless it sets its own. */
   SHADOWED = "shadowed",
 }
 
 /** Every `ERenderLightShafts` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderLightShafts = `${ERenderLightShafts}`;
 
-/** What a level's local lights came to on the last frame counted. */
+/** Local lights of a level on the last counted frame. */
 export type RenderLightsReport = {
-  /** Lights standing in view and lit. */
+  /** Lit lights in view. */
   inView: number;
-  /** Of them, lights lit with their shadows. */
+  /** Lights in view that are lit with shadows. */
   shadowed: number;
-  /** Of those, lights drawing their shafts. */
+  /** Shadowed lights that draw light shafts. */
   volumetric: number;
-  /** Lights in view past the most a frame holds, the farthest. */
+  /** Lights in view beyond the most that a frame holds; the farthest are left out. */
   excess: number;
-  /** Texels of the shadow atlas held, of its whole. */
+  /** Texels of the shadow atlas in use, out of all. */
   atlas: RenderPoolUse;
-  /** Clusters of the view more lights reached than one holds, and the lights they left out. */
+  /** Clusters of the view reached by more lights than one holds, and the number of lights they left out in `dropped`. */
   fullClusters: number;
   dropped: number;
 };
 
-/** The level's local lights: binned into clusters of the view, and accumulated after the sun in one pass. */
+/**
+ * Settings of the level's local lights, which are binned into clusters of the view and drawn in one pass after the
+ * sun.
+ */
 export type RenderLightsSettings = {
   isEnabled: boolean;
-  /** Whether the level file's own lights are drawn too, which the engine does only with `r2_allow_r1_lights`. */
+  /** Whether the level file's own lights are drawn too; the engine draws them only with `r2_allow_r1_lights`. */
   isLevelLights: boolean;
-  /** Whether a light the engine shadows casts its shadows. */
+  /** Whether lights that cast shadows in the engine cast them here. */
   isShadowed: boolean;
   shadowFilter: RenderLightShadowFilter;
-  /** Whether shadowed lights draw their shafts (`r2_volumetric_lights`), as the view's engine gives them out. */
+  /** Whether shadowed lights draw light shafts (`r2_volumetric_lights`). */
   isVolumetric: boolean;
-  /** Which shadowed lights draw shafts. */
+  /** Shadowed lights that draw shafts. */
   shafts: RenderLightShafts;
-  /** What every lamp's shafts are scaled by, the engine's slices and the froxel volumetric light's scattering alike. */
+  /** Strength of every lamp's shafts, in both volumetric modes; 1 is the game's. */
   shaftStrength: number | null;
-  /** How the lamps fall off at the anchored light level (`RenderViewOptions::is_falloff_inverse_square`). */
+  /** Falloff of lamps at the anchored light level only (`RenderViewOptions::is_falloff_inverse_square`). */
   falloff: RenderLightFalloff;
 };
 
 /**
- * How long a viewport's level had been opening when each part of it finished, each noted the first frame it is seen
- * finished; none for a part not finished yet.
+ * Time each part of a viewport's level took to load, in milliseconds since the level began opening.
+ *
+ * Each is taken in the first frame that sees the part finished, and is `None` until then.
  */
 export type RenderLoadDurations = {
-  /** Every sector taken in or failed. */
+  /** Time until every sector was taken in or failed. */
   sectors: number | null;
-  /** Every spawned object's model in the scene. */
+  /** Time until the model of every spawned object was in the scene. */
   spawn: number | null;
-  /** The grass read. */
+  /** Time until the grass was read. */
   grass: number | null;
-  /** The local lights read. */
+  /** Time until the local lights were read. */
   lights: number | null;
-  /** The particle systems read. */
+  /** Time until the particle systems were read. */
   particles: number | null;
-  /** Everything resident, every texture settled last: the whole load. */
+  /** Time until everything was resident, textures included; the whole load. */
   ready: number | null;
 };
 
-/**
- * Something of a level that could not be read, by what names it, and why: a sector by its index, a spawned model by
- * its visual's name.
- */
+/** Part of a level that could not be read, with the reason; `name` is a sector's index or a visual's name. */
 export type RenderLoadFailure = {
   name: string;
   reason: string;
 };
 
 /**
- * How far a viewport's level has been read and put on the GPU, sent as `RenderViewportEvent::Load` for the level drawn
- * and answered to a caller polling `describe_load` for the level last asked for.
+ * Loading progress of a viewport's level.
+ *
+ * It is sent as `RenderViewportEvent::Load` for the level drawn, and returned by `describe_load` for the level last
+ * requested.
  */
 export type RenderLoadReport = {
-  /** The scene it reports on, as showing the level named it. */
+  /** Id of the scene, as returned when the level was shown. */
   scene: number;
   /** Sectors resident on the GPU. */
   sectors: number;
-  /** Sectors the level has. */
+  /** Total sectors of the level. */
   sectorsTotal: number;
-  /** Bytes of the sectors resident, packed. */
+  /** Packed size of the resident sectors, in bytes. */
   bytes: number;
-  /** Models of the level's objects read or given up on. */
+  /** Models of the level's objects that were read or failed. */
   models: number;
-  /** Models the level's objects stand as, none before its spawn is read. */
+  /** Total models of the level's objects, 0 until its spawn is read. */
   modelsTotal: number;
-  /** Textures uploaded or given up on. */
+  /** Textures that were uploaded or failed. */
   textures: number;
-  /** Textures the level samples: its scene's, its lights' projectors and its particles'. It grows as they are read. */
+  /** Total textures that the level samples, including light projectors and particles; it grows as they are read. */
   texturesTotal: number;
-  /** Bytes on the GPU of the textures it samples that are uploaded, one sampled by several levels counted in each. */
+  /** GPU size of the level's uploaded textures in bytes; a texture shared by several levels counts in each. */
   textureBytes: number;
   /**
-   * Whether everything is resident, so the level draws as it will: every sector taken in, the spawn, grass, lights and
-   * particles read, every skeleton asked for read, every acceleration structure built, and every texture settled.
+   * Whether everything is resident, so the level looks final.
+   *
+   * This needs every sector, the spawn, grass, lights, particles, skeletons, acceleration structures and textures.
    */
   isReady: boolean;
-  /** How long each part took to finish, timed from when the level began opening. */
+  /** Time each part took to load, from when the level began opening. */
   durations: RenderLoadDurations;
 };
 
-/**
- * What decides how much of a level's static geometry draws at a distance: the engine's screen area thresholds, each in
- * pixels of a 90 degree lens before `r__geometry_lod` scales them.
- */
+/** Level of detail of static geometry: the engine's screen area thresholds, in pixels of a 90 degree lens. */
 export type RenderLodSettings = {
-  /** Whether distant trees are drawn as their impostors. */
+  /** Whether distant trees are drawn as impostors. */
   isImpostors: boolean;
-  /** `r__geometry_lod`: every screen area threshold scales with it. */
+  /** `r__geometry_lod`: a higher value lowers every threshold, so full detail is kept to a greater distance. */
   geometryLod: number | null;
-  /** `r_ssaLOD_A` and `r_ssaLOD_B`: a clump's impostor draws below the first, its trees above the second. */
+  /** `r_ssaLOD_A`: a clump of trees draws its impostor below this size. */
   ssaA: number | null;
+  /** `r_ssaLOD_B`: a clump of trees draws its trees above this size. */
   ssaB: number | null;
-  /** `r_ssaDISCARD`: an instanced place smaller on screen than this is not drawn. */
+  /** `r_ssaDISCARD`: an instanced object smaller than this on screen is not drawn. */
   ssaDiscard: number | null;
-  /** `r_ssaGLOD_start` and `r_ssaGLOD_end`: a progressive mesh is whole above the first, coarsest below the second. */
+  /** `r_ssaGLOD_start`: a progressive mesh draws at full detail above this size. */
   ssaGlodStart: number | null;
+  /** `r_ssaGLOD_end`: a progressive mesh draws at its coarsest below this size. */
   ssaGlodEnd: number | null;
 };
 
 /**
- * NVIDIA Reflex Low Latency for a low-latency window's frames (`RenderWindowHost::is_low_latency`), as NVIDIA's own
- * settings name its modes. Where Reflex is unavailable (another GPU, Vulkan) or no window is low latency, the frames
- * are paced as with it off.
+ * NVIDIA Reflex mode for the frames of a low-latency window (`RenderWindowHost::is_low_latency`).
+ *
+ * Without Reflex, on another GPU or on Vulkan, or without such a window, every mode acts as `Off`.
  */
 export enum ERenderLowLatency {
-  /** The renderer paces the frames itself. */
+  /** Frames paced by the renderer itself. */
   OFF = "off",
-  /** The driver starts each frame just in time for the GPU, so none waits queued for it. */
+  /** Frames started by the driver just in time for the GPU, so none waits in a queue. */
   ON = "on",
   /**
-   * On, with the GPU held at its highest clocks whatever its load: lower latency where the CPU bounds the frame, at
-   * the cost of power.
+   * `On` with the GPU kept at its highest clocks, which lowers latency when the CPU limits the frame but uses more
+   * power.
    */
   BOOST = "boost",
 }
@@ -3588,385 +3585,364 @@ export enum ERenderLowLatency {
 /** Every `ERenderLowLatency` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderLowLatency = `${ERenderLowLatency}`;
 
-/** A level map asked of a viewport: an area in engine space seen straight down, `width` by `height` pixels. */
+/** Request for a level map: an area in engine space seen from directly above, at `width` by `height` pixels. */
 export type RenderMapCapture = {
-  /** The area's least `x` and `z`, the map's left and bottom edges. */
+  /** Smallest `x` and `z` of the area in metres, the map's left and bottom edges. */
   minX: number | null;
   minZ: number | null;
-  /** Its greatest `x` and `z`, the map's right and top edges. */
+  /** Largest `x` and `z` of the area in metres, the map's right and top edges. */
   maxX: number | null;
   maxZ: number | null;
-  /** The heights between which the level is drawn: what stands below `bottom` or above `top` is cut away. */
+  /** Height range that is drawn, in metres; everything below `bottom` or above `top` is cut away. */
   bottom: number | null;
   top: number | null;
-  /** The map's pixels across and down. */
+  /** Map size in pixels. */
   width: number;
   height: number;
-  /** Times over on each side a tile is drawn before it is reduced to the map's pixels. */
+  /** Supersampling factor of a tile on each side, reduced to the map's pixels afterwards. */
   supersampling: number;
-  /** Frames each tile is drawn from where it stands before the one kept, for what builds over frames to settle. */
+  /** Frames drawn at each tile before the one that is kept, so effects that accumulate over frames settle. */
   settleFrames: number;
-  /** Whether the grass is planted over each tile, which `CDemoRecord`'s map draws none of: an experiment. */
+  /** Whether grass is planted over each tile; experimental, as the engine's own map (`CDemoRecord`) draws none. */
   isGrassed: boolean;
 };
 
 /**
- * What the renderer holds on the GPU, and what the GPU's own memory holds and allows.
+ * GPU memory that the renderer holds, and the GPU's own memory.
  *
- * A frame report carries the totals alone; the reserve and the sections, which walk every allocation, come only in a
- * memory report asked for with its sections.
+ * `reserved` and `sections` need a walk of every allocation, so they are filled only in a report requested with
+ * sections.
  */
 export type RenderMemoryReport = {
   /**
-   * Bytes of the GPU's own memory, of it what the system lets this process hold now, and what the process holds there,
-   * everything counted (DLSS's and the driver's with the renderer's); none where the backend or driver says nothing.
+   * Bytes of the GPU's own memory. `budget` is what the system lets this process hold now, and `used` what it holds,
+   * including DLSS and the driver.
+   *
+   * `None` when the backend or driver does not report them.
    */
   total: number | null;
   budget: number | null;
   used: number | null;
-  /**
-   * Bytes allocated for everything the renderer made, textures, buffers and targets of every viewport; none where the
-   * backend counts none.
-   */
+  /** Bytes allocated for the renderer's textures, buffers and targets, or `None` when the backend does not count them. */
   allocated: number | null;
   /**
-   * Buffers and textures the renderer holds, so one a level leaves behind shows as a count that does not come back
-   * down; none where the backend counts none.
+   * Number of buffers and textures the renderer holds, or `None` when the backend does not count them.
+   *
+   * A count that stays up after a level closes shows a leak.
    */
   resources: number | null;
-  /** Bytes the GPU allocator reserved in its blocks; none in a frame report and where the backend reports none. */
+  /** Bytes the GPU allocator reserved in its blocks; `None` in a frame report, or when the backend does not report it. */
   reserved: number | null;
-  /** The most allocated at any report or ask since the renderer started; none where the backend counts none. */
+  /** Highest `allocated` seen in any report since the renderer started, or `None` when the backend does not count it. */
   peakAllocated: number | null;
-  /**
-   * What it holds allocated by the names the resources were made under, the largest first; none listed in a frame
-   * report and where the backend reports none.
-   */
+  /** Allocated memory by resource name, largest first; empty in a frame report, or when the backend does not report it. */
   sections: Array<RenderMemorySection>;
-  /** What the streaming pools of the levels' textures and sectors hold; none before their first sweep. */
+  /** Streaming pools of the levels' textures and sectors; `None` before they are first swept. */
   texturePool: RenderStreamingPoolReport | null;
   geometryPool: RenderStreamingPoolReport | null;
 };
 
-/** A share of what the GPU allocator holds allocated: the resources made under one name, their bytes and how many. */
+/** GPU memory allocated under one resource name. */
 export type RenderMemorySection = {
-  /** The name the resources were made under, their trailing number dropped; what the largest leave over is "Other". */
+  /** Name of the resources without its trailing number; "Other" sums up all but the largest. */
   name: string;
   bytes: number;
   count: number;
 };
 
-/**
- * What a view's spot meter read at its centre, a square of nine texels a side averaged: the light there, what it was
- * exposed by, and what the G-buffer holds of the surfaces under it.
- */
+/** Reading of a view's spot meter, averaged over a square of nine by nine texels at its centre. */
 export type RenderMeterReading = {
-  /**
-   * The scene's luminance at the spot before its exposure, in the units its light is drawn in: cd/m² under the
-   * physical light.
-   */
+  /** Scene luminance before exposure, in the units the light is drawn in: cd/m² at the physical light level. */
   luminance: number | null;
-  /** Stops the exposed spot stands above middle grey, 0.18; below it where negative. */
+  /** Exposed luminance in stops relative to middle grey, 0.18; negative is darker. */
   stops: number | null;
-  /** The scale the frame's light was exposed by. */
+  /** Scale that the frame's light was exposed by. */
   exposure: number | null;
-  /** The exposure value at ISO 100 a reflected-light meter would read at the spot, where the lighting is linear. */
+  /** Exposure value at ISO 100 that a reflected-light meter would read, or `None` unless the lighting is linear. */
   ev100: number | null;
-  /** The surfaces' albedo luminance read as linear light (sRGB decoded); none where the spot holds only sky. */
+  /** Albedo luminance of the surfaces in linear light, or `None` when the spot shows only sky. */
   albedo: number | null;
-  /** The surfaces' gloss, as the G-buffer keeps it. */
+  /** Gloss of the surfaces, as stored in the G-buffer. */
   gloss: number | null;
-  /** The luminance of the diffuse light the sun and the lamps accumulated over the surfaces. */
+  /** Luminance of the diffuse light of the sun and the lamps on the surfaces. */
   diffuse: number | null;
-  /** The specular the sun and the lamps accumulated over the surfaces. */
+  /** Specular light of the sun and the lamps on the surfaces. */
   specular: number | null;
-  /** Metres from the camera to the surfaces, along its view. */
+  /** Distance from the camera to the surfaces along the view, in metres. */
   distance: number | null;
 };
 
-/** Which bloom the frame draws, and the mip-chain bloom's strengths; the engine bloom's own come with the look. */
+/** Bloom method and the settings of the mip-chain bloom. */
 export type RenderMipChainBloomSettings = {
   mode: RenderBloomMode;
-  /** The power the finished frame is raised to before it blooms: the higher, the brighter a part must be to glow. */
+  /** Power the finished frame is raised to before it blooms; a higher value leaves only brighter parts glowing. */
   threshold: number | null;
-  /** How bright the bloom is tonemapped. */
+  /** Exposure the bloom is tonemapped at; higher is brighter. */
   exposure: number | null;
-  /** How far apart each halving size's reads are spread, in its texels: the bloom's width. */
+  /** Spread of the blur's samples at each halving size, in texels; higher widens the glow. */
   blur: number | null;
-  /** How saturated the bloom's colour is: one as it is, none grey. */
+  /** Saturation of the bloom: 0 is grey, 1 is unchanged. */
   vibrance: number | null;
-  /** How much the sky blooms, against the rest of the frame. */
+  /** Strength of the sky's bloom relative to the rest of the frame. */
   sky: number | null;
 };
 
 /**
- * A picture asked of a viewport of the one object its scene holds: cut out of its background, turned as asked, and
- * fitted to `width` by `height` pixels by what is seen of it rather than by its bounds.
+ * Request for a picture of the one object in a viewport's scene, cut out of its background.
+ *
+ * The object is turned as asked and fitted to `width` by `height` pixels by its visible extent, not by its bounds.
  */
 export type RenderObjectCapture = {
   /**
-   * A sphere holding all the object shows, in renderer space: how far the viewer stands follows its radius, so a
-   * loose one flattens the perspective and fits less finely.
+   * Centre of a sphere that holds everything the object shows, in renderer space.
+   *
+   * The viewer's distance follows `radius`, so a loose sphere flattens the perspective and fits less finely.
    */
   center: [number | null, number | null, number | null];
   radius: number | null;
-  /** Degrees the viewer stands around the vertical from the object's renderer `+z`, towards its `+x`. */
+  /** Degrees the viewer is turned around the vertical, from the object's renderer `+z` towards its `+x`. */
   yaw: number | null;
-  /** Degrees the viewer stands above the object's middle. */
+  /** Degrees the viewer is raised above the object's middle. */
   pitch: number | null;
-  /** Degrees the object is turned counter-clockwise on the picture. */
+  /** Degrees the object is turned counter-clockwise in the picture. */
   roll: number | null;
   /**
-   * Degrees of the lens that just holds the sphere, setting the perspective whatever the picture is fitted to; zero
-   * for parallel rays.
+   * Field of view that just holds the sphere, in degrees; zero gives an orthographic view.
+   *
+   * It sets the perspective only, whatever the picture is then fitted to.
    */
   fieldOfView: number | null;
-  /** Seconds into the object's texture animations it is taken at, which stand still there. */
+  /** Time at which the object's texture animations are held, in seconds. */
   time: number | null;
-  /** The picture's pixels across and down. */
+  /** Picture size in pixels. */
   width: number;
   height: number;
-  /** The share of the picture kept empty along each edge, under a half. */
+  /** Share of the picture kept empty along each edge, under 0.5. */
   margin: number | null;
-  /** Times over on each side the picture is drawn before it is reduced to its pixels. */
+  /** Supersampling factor on each side, reduced to the picture's pixels afterwards. */
   supersampling: number;
-  /** Frames the picture is drawn before the one kept, for what builds over frames to settle. */
+  /** Frames drawn before the one that is kept, so effects that accumulate over frames settle. */
   settleFrames: number;
   /**
-   * How its textures are sampled, whatever the renderer samples its viewports' with. How finely they load is their
-   * scene's to say (`RenderAssetSource::get_texture_lod`).
+   * Texture filtering of the picture, independent of the viewports' own.
+   *
+   * The scene sets which mips load (`RenderAssetSource::get_texture_lod`).
    */
   textureFiltering: RenderTextureFiltering;
   look: RenderObjectLook;
 };
 
 /**
- * A studio light on a captured object, standing about its picture rather than the object, so turning the object keeps
- * the light where it was: so far away it lights the whole object alike.
+ * Studio light of an object picture, distant enough to light the whole object evenly.
+ *
+ * It is placed relative to the picture, so it stays in place when the object turns.
  */
 export type RenderObjectLight = {
-  /** Degrees counter-clockwise around the picture the light stands at, zero its right, ninety its top. */
+  /** Direction of the light around the picture in degrees counter-clockwise: 0 is right, 90 is top. */
   angle: number | null;
-  /**
-   * Degrees towards the viewer it is raised from the picture's plane: ninety from the viewer's eye, below zero from
-   * behind the object.
-   */
+  /** Elevation from the picture's plane in degrees: 90 lights from the viewer, negative values from behind the object. */
   elevation: number | null;
-  /** Zero for a light switched off. */
+  /** Brightness of the light; 0 switches it off. */
   intensity: number | null;
   color: [number | null, number | null, number | null];
 };
 
 /**
- * How a captured object is lit and developed: a studio's three lights over a uniform ambient, how its surfaces shade
- * each other, and how the picture is graded. It takes nothing from the viewport, so one look draws one picture
- * wherever it is drawn.
+ * Lighting and grading of an object picture: three studio lights over a uniform ambient, occlusion, and the display
+ * transform.
+ *
+ * It uses nothing of the viewport, so a look gives the same picture everywhere.
  */
 export type RenderObjectLook = {
-  /** The main light, the only one casting shadows. */
+  /** Main light, the only one that casts shadows. */
   key: RenderObjectLight;
-  /** What lifts the shadows the key light leaves. */
+  /** Light that lifts the shadows of the key light. */
   fill: RenderObjectLight;
-  /** What draws the object's edge out of the background. */
+  /** Light that separates the object's edge from the background. */
   rim: RenderObjectLight;
   ambientIntensity: number | null;
   ambientColor: [number | null, number | null, number | null];
-  /** How much of the light the object's surfaces bounce onto each other is added, zero for none. */
+  /** Strength of light bounced between the object's own surfaces; 0 for none. */
   bounce: number | null;
-  /**
-   * How strongly the object's surfaces reflect the light panels of a studio about the viewer, beside its lights: one
-   * as a photographer's would, zero for none.
-   */
+  /** Strength of reflections of studio light panels around the viewer; 1 is natural, 0 for none. */
   reflections: number | null;
-  /** Metres around a point that what stands there darkens it from. */
+  /** Radius around a point within which geometry darkens it, in metres. */
   occlusionRadius: number | null;
-  /** How dark that goes, zero for not at all. */
+  /** Strength of that darkening; 0 for none. */
   occlusionStrength: number | null;
-  /** Whether the light is computed in linear light, or in the display values the engine lights in. */
+  /** Space the light is computed in: linear light, or the engine's display values. */
   colorSpace: RenderColorSpace;
-  /** What linear light is shown through. */
+  /** Transform that brings linear light to the display. */
   displayTransform: RenderDisplayTransform;
-  /** How linear light is graded before it is shown, one leaving each. */
+  /** Contrast of linear light before the display transform; 1 leaves it unchanged, as it does `saturation`. */
   contrast: number | null;
   saturation: number | null;
-  /**
-   * How much the picture's detail is crispened once it is reduced to its pixels, zero for none: no part of the live
-   * view, which is drawn at the viewport's.
-   */
+  /** Sharpening applied after the picture is reduced to its pixels; 0 for none. The live view does not show it. */
   sharpness: number | null;
   /**
-   * How many times as strong additive glow, which covers nothing, is kept: one as bright as it adds over black, more
-   * for a glow that still shows over a light background.
+   * Multiplier of additive glow, which covers nothing; 1 keeps the brightness it adds over black.
+   *
+   * A higher value keeps a glow visible over a light background.
    */
   glow: number | null;
 };
 
 /** Every `kind` the `RenderOverlay` union is told apart by, so a switch or a comparison names one. */
 export enum ERenderOverlay {
-  /** Line segments in renderer space, `width` CSS pixels wide, each with a colour at either end. */
+  /** Line segments in renderer space, `width` CSS pixels wide, with a colour at each end. */
   LINES = "lines",
-  /** A disc in the sky where the light comes from, `size` CSS pixels across, following the camera and the lighting. */
+  /** Disc in the sky at the light's position, `size` CSS pixels across. */
   SUN = "sun",
-  /** Points in renderer space, drawn as discs of one colour `size` CSS pixels across wherever they stand. */
+  /** Points in renderer space, drawn as discs `size` CSS pixels across. */
   POINTS = "points",
-  /** Every skinned model's bones as segments `width` CSS pixels wide, child to parent, following its pose. */
+  /** Bones of every skinned model in its current pose, as segments `width` CSS pixels wide. */
   SKELETON = "skeleton",
 }
 
 /**
- * A helper drawn over a viewport's frame, unlit, as the raw colours it names. Sizes are CSS pixels, which the
- * viewport's layout scale (`RenderViewportLayout::scale`) turns into device pixels, so they read alike on every
- * display; the far plane leaves them whole, so they show from as far as the scene is seen.
+ * Helper drawn over a viewport's frame, unlit and in its raw colours.
+ *
+ * Sizes are in CSS pixels, scaled by `RenderViewportLayout::scale`, so they look alike on every display. The far plane
+ * does not clip overlays.
  */
 export type RenderOverlay =
-  /** Line segments in renderer space, `width` CSS pixels wide, each with a colour at either end. */
+  /** Line segments in renderer space, `width` CSS pixels wide, with a colour at each end. */
   | {
       kind: "lines";
       segments: Array<RenderOverlaySegment>;
       width: number | null;
-      /** Whether what the scene draws in front hides them. */
+      /** Whether the scene hides lines behind it. */
       isDepthTested: boolean;
     }
-  /** A disc in the sky where the light comes from, `size` CSS pixels across, following the camera and the lighting. */
+  /** Disc in the sky at the light's position, `size` CSS pixels across. */
   | { kind: "sun"; color: [number | null, number | null, number | null]; size: number | null }
-  /** Points in renderer space, drawn as discs of one colour `size` CSS pixels across wherever they stand. */
+  /** Points in renderer space, drawn as discs `size` CSS pixels across. */
   | {
       kind: "points";
       positions: Array<[number | null, number | null, number | null]>;
       color: [number | null, number | null, number | null];
       size: number | null;
-      /** Whether what the scene draws in front hides them. */
+      /** Whether the scene hides points behind it. */
       isDepthTested: boolean;
     }
-  /** Every skinned model's bones as segments `width` CSS pixels wide, child to parent, following its pose. */
+  /** Bones of every skinned model in its current pose, as segments `width` CSS pixels wide. */
   | {
       kind: "skeleton";
       color: [number | null, number | null, number | null];
       width: number | null;
-      /** Whether what the scene draws in front hides them. */
+      /** Whether the scene hides bones behind it. */
       isDepthTested: boolean;
     };
 
-/** One line segment of an overlay: its two ends in renderer space, and the raw colour at each. */
+/** Line segment of an overlay: its ends in renderer space and the raw colour at each. */
 export type RenderOverlaySegment = {
   ends: [[number | null, number | null, number | null], [number | null, number | null, number | null]];
   colors: [[number | null, number | null, number | null], [number | null, number | null, number | null]];
 };
 
-/**
- * What the page shows where it is transparent around its viewports: the boxes painting there, and the gradient laid
- * over some of them.
- */
+/** Background the page shows through transparent areas around its viewports. */
 export type RenderPageBackdrop = {
-  /** Outermost first, each painted over the ones before it; the first fills the window whatever its box. */
+  /**
+   * Boxes from the outermost in, each painted over the ones before it; the first fills the window whatever its
+   * rectangle.
+   */
   planes: Array<RenderPagePlane>;
   gradient: RenderPageGradient | null;
 };
 
-/** A linear gradient over a box of the page, as CSS `linear-gradient(angle, from, to)` paints it over a colour. */
+/** Linear gradient over a box of the page, as CSS `linear-gradient(angle, from, to)` paints it over a colour. */
 export type RenderPageGradient = {
-  /** The box it is painted over, in device pixels of the window's client area. */
+  /** Painted box, in device pixels of the window's client area. */
   rect: RenderRect;
-  /** Degrees clockwise from pointing up, as CSS states a gradient's angle. */
+  /** Angle in degrees clockwise from pointing up, as in CSS. */
   angle: number | null;
-  /** Its first and last colours, sRGB channels and alpha from 0 to 1. */
+  /** First and last colours, as sRGB channels and alpha from 0 to 1. */
   from: [number | null, number | null, number | null, number | null];
   to: [number | null, number | null, number | null, number | null];
 };
 
-/** A box of the page painting a background under a viewport, which the renderer paints in its place. */
+/** Box of the page with a background under a viewport, which the renderer paints for it. */
 export type RenderPagePlane = {
-  /** The box its background shows in, cut to the boxes clipping it, in device pixels of the window's client area. */
+  /** Visible part of the box after clipping by its parents, in device pixels of the window's client area. */
   rect: RenderRect;
-  /**
-   * The radii its corners are rounded by in device pixels, in CSS's order: top left, top right, bottom right, bottom
-   * left.
-   */
+  /** Corner radii in device pixels, in CSS order: top left, top right, bottom right, bottom left. */
   radii: [number | null, number | null, number | null, number | null];
   color: RenderColor;
-  /** Whether the page's gradient is laid over its colour. */
+  /** Whether the page's gradient is painted over the colour. */
   hasGradient: boolean;
 };
 
-/** Whose parallax displaces the level's surfaces. */
+/** Parallax method of the level's surfaces. */
 export enum ERenderParallaxMode {
-  /** The engines' own: steep parallax on a level surface whose texture asks for it, none on terrain. */
+  /** Engine steep parallax, on level surfaces whose texture asks for it and never on terrain. */
   STEEP = "steep",
-  /**
-   * Terrain marched over its details' heights, each layer by its own, self-shadowed towards the sun, its layers
-   * blended by height.
-   */
+  /** Parallax occlusion: terrain layers are marched over their detail heights, shadow themselves and blend by height. */
   OCCLUSION = "occlusion",
 }
 
 /** Every `ERenderParallaxMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderParallaxMode = `${ERenderParallaxMode}`;
 
-/** How the level's surfaces are displaced by their height. */
+/** Settings of parallax, the depth that surfaces show from their height maps. */
 export type RenderParallaxSettings = {
   mode: RenderParallaxMode;
-  /** `r2_steep_parallax`: the engines' steep parallax on a level surface whose texture asks for it. */
+  /** `r2_steep_parallax`: whether level surfaces whose texture asks for it draw steep parallax. */
   isSteep: boolean;
-  /** Steps an occlusion march takes at most, looking along a surface; three looking straight down at it. */
+  /** Most steps of an occlusion march, taken at grazing angles; looking straight down takes three. */
   steps: number;
-  /** Metres within which the parallax occlusion is marched, faded over the last fifth of them. */
+  /** Distance to which parallax occlusion is drawn on terrain, in metres, fading over the last fifth. */
   range: number | null;
-  /** How deep the parallax occlusion reaches, in the detail's texture coordinates. */
+  /** Depth of parallax occlusion on terrain, in the detail's texture coordinates. */
   height: number | null;
-  /** Whether an occlusion march settles where it crossed the surface by halving its last step three times. */
+  /** Whether a march is refined by halving its last step three times. */
   isRefined: boolean;
-  /** How much of the sun the parallax occlusion's own relief keeps from its hollows: none to all. */
+  /** Strength of the shadow the relief casts into its own hollows, from 0 for none to 1 for full. */
   shadow: number | null;
-  /**
-   * How far a terrain's layers blend by height, the one standing highest showing through: none, the mask alone, to
-   * all.
-   */
+  /** Strength of blending terrain layers by height, so the highest shows through; 0 blends by the terrain mask alone. */
   blending: number | null;
-  /** How much the parallax occlusion darkens the low ground of its relief: none to its whole share. */
+  /** Darkness of the hollows in the relief; 1 is the designed strength, 0 for none. */
   cavity: number | null;
-  /**
-   * How deep the parallax occlusion reaches on a level surface whose texture asks for parallax, in its own texture
-   * coordinates, and the metres within which it is marched there.
-   */
+  /** Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates. */
   surfaceHeight: number | null;
+  /** Distance to which parallax occlusion is drawn on those surfaces, in metres. */
   surfaceRange: number | null;
 };
 
-/** What a level's particle systems came to over the span reported. */
+/** Particle systems of a level over the report's span. */
 export type RenderParticlesReport = {
-  /** Effects playing, each of a group's counted. */
+  /** Effects that are playing; each effect of a group counts. */
   effects: number;
-  /** Particles alive in them. */
+  /** Living particles of those effects. */
   particles: number;
-  /** Effects that took an update on the last frame counted, drawn or scheduled. */
+  /** Effects updated on the last counted frame, drawn or scheduled. */
   simulated: number;
   /** Effects drawn on the last frame counted. */
   drawn: number;
-  /** Mean milliseconds a frame spent stepping them, on the render thread's workers. */
+  /** Mean time a frame spent simulating them on the render thread's workers, in milliseconds. */
   simulationTime: number | null;
 };
 
-/** What one pass of a viewport's frames cost on the GPU. */
+/** GPU cost of one pass in a viewport's frames. */
 export type RenderPassCost = {
-  /** The pass, as the frame names it. */
+  /** Name of the pass in the frame. */
   name: string;
-  /** Mean GPU milliseconds a frame over the report's span, a frame it did not run in counting nought. */
+  /** Mean GPU time a frame in milliseconds over the report's span; a frame without the pass counts as zero. */
   gpuTime: number | null;
 };
 
-/** How much of a pool of records a frame used: entries held, and entries it has room for before it grows. */
+/** Use of a pool of records: entries held, and entries it has room for before it grows. */
 export type RenderPoolUse = {
   used: number;
   capacity: number;
 };
 
-/** How the falling rain is drawn. */
+/** Rendering method of falling rain. */
 export enum ERenderRainDropsMode {
-  /** The engine's streaks: its rain texture tinted by the weather's rain colour. */
+  /** Engine streaks: the rain texture tinted by the weather's rain colour. */
   STREAKS = "streaks",
   /**
-   * Thin drops falling slower where the camera looks, each bending a blurred copy of the scene behind it and lit by a
-   * glint of the light about it and the sky's brightness, and splashes bending what they land on.
+   * Thin drops that refract a blurred copy of the scene and glint with the light around them, with splashes that
+   * refract the surface they land on. They fall slower where the camera looks.
    */
   REFRACTIVE_DROPS = "refractiveDrops",
 }
@@ -3974,78 +3950,65 @@ export enum ERenderRainDropsMode {
 /** Every `ERenderRainDropsMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderRainDropsMode = `${ERenderRainDropsMode}`;
 
-/** Whether puddles gather on the ground when it rains, over the engine's own wetting of the surfaces either way. */
+/** Whether rain also leaves puddles; the engine's own surface wetting is drawn in both modes. */
 export enum ERenderRainMode {
-  /** The engine's own wetting alone: splashes and running water near the camera, wet only while it rains. */
+  /** Engine wetting only: splashes and running water near the camera, only while it rains. */
   WET_SURFACES = "wetSurfaces",
-  /**
-   * Puddles gathering on flat, low terrain over the engine's own wetting, filling with the rain and draining after,
-   * their water reflecting as the reflections trace.
-   */
+  /** Puddles on flat, low terrain that fill with the rain, drain after it and reflect as the reflection settings say. */
   PUDDLES = "puddles",
 }
 
 /** Every `ERenderRainMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderRainMode = `${ERenderRainMode}`;
 
-/**
- * How rain falls and wets the frame's surfaces: the engine's streaks or refracting drops, the engine's own wetting,
- * and whether puddles gather over it, with their strengths.
- */
+/** Settings of falling rain, wet surfaces and puddles. */
 export type RenderRainSettings = {
   mode: RenderRainMode;
-  /** How the rain falls, apart from how it wets. */
+  /** Rendering method of falling rain, independent of `mode`. */
   drops: RenderRainDropsMode;
-  /** Metres across the square about the camera the refracting drops fall over, thinning out past 15 metres. */
+  /** Side of the square around the camera in which refractive drops fall, in metres; they thin out past 15 metres. */
   dropSquare: number | null;
-  /**
-   * Metres across the ground out to which the refracting drops' rings ripple water and puddles, fading over the
-   * last fifth.
-   */
+  /** Distance to which rings of refractive drops ripple water and puddles, in metres, fading over the last fifth. */
   ringDistance: number | null;
-  /** How strongly the refracting drops' rings ripple water and puddles, of their designed strength. */
+  /** Strength of the rings of refractive drops; 1 is the designed strength. */
   ringStrength: number | null;
-  /** How wide the refracting drops' rings spread and how long their waves are, of their designed size. */
+  /** Width of the rings of refractive drops and the length of their waves; 1 is the designed size. */
   ringSize: number | null;
-  /** How many puddles the level's sites hold: none at nought, about seven in ten at one, nearly all at two. */
+  /** Share of puddle sites that hold a puddle: 0 for none, 1 for about 7 in 10, 2 for nearly all. */
   puddles: number | null;
-  /** How much of a reflection a puddle takes at most. */
+  /** Largest share of a reflection a puddle shows. */
   reflectivity: number | null;
-  /** How strongly rain ripples wet surfaces and puddles. */
+  /** Strength of rain ripples on wet surfaces and puddles; 1 is the designed strength. */
   ripples: number | null;
-  /**
-   * How many times the game's own pace the level wets, dries and fills and drains its puddles at: one as the game
-   * does, more to see a rain's course in moments.
-   */
+  /** Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the game's. */
   pace: number | null;
-  /** Metres out to which puddles are drawn, fading over the last sixth. */
+  /** Distance to which puddles are drawn, in metres, fading over the last sixth. */
   distance: number | null;
-  /**
-   * Whether the puddles fill the relief where the parallax occlusion marches the ground: water in its hollows first,
-   * and the puddles' shores along them.
-   */
+  /** Whether puddles fill the relief of parallax-occluded ground from its hollows up, with shores that follow it. */
   isReliefFlooded: boolean;
 };
 
-/** Which of DLSS ray reconstruction's models denoises and upscales: NVIDIA's pick, or one for every quality. */
+/** DLSS ray reconstruction model, for every quality mode unless `Default`. */
 export enum ERenderRayReconstructionPreset {
   /**
-   * NVIDIA's pick, which a driver update may change; E under linear lighting, whose dark foliage against a bright
-   * sky F breaks into red, green and blue blotches and whose sun glint on water D holds for seconds once it moves.
+   * NVIDIA's choice, which a driver update may change, but E under linear lighting.
+   *
+   * There F breaks dark foliage against a bright sky into coloured blotches, and D holds sun glints on moving water
+   * for seconds.
    */
   DEFAULT = "default",
-  /** DLSS 4's transformer model, the one games ship. */
+  /** Transformer model of DLSS 4, the one games ship. */
   D = "d",
-  /** A further model of DLSS 4's, which NVIDIA's guides do not describe. */
+  /** Another model of DLSS 4, not described in NVIDIA's guides. */
   E = "e",
-  /** DLSS 4.5's second-generation transformer model, NVIDIA's pick now. */
+  /** Second-generation transformer model of DLSS 4.5, NVIDIA's current choice. */
   F = "f",
 }
 
 /** Every `ERenderRayReconstructionPreset` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderRayReconstructionPreset = `${ERenderRayReconstructionPreset}`;
 
-/** A rectangle of a window's client area, in device pixels from its top left corner. */
+/** Rectangle of a window's client area, in device pixels from its top left corner. */
 export type RenderRect = {
   x: number;
   y: number;
@@ -4053,13 +4016,15 @@ export type RenderRect = {
   height: number;
 };
 
-/** What a glossy surface reflects: the sky's cube alone, or what the frame shows where a ray finds it. */
+/** Reflections of glossy surfaces. */
 export enum ERenderReflectionMode {
-  /** The engine's own: the irradiance cube along the reflection, weighed by the surface's gloss. */
+  /** Engine reflections: the irradiance cube along the reflected direction, weighted by the surface's gloss. */
   CUBE_MAP = "cubeMap",
   /**
-   * Screen-space reflections: each glossy pixel blended towards what its reflected ray meets over the frame's depth,
-   * by its gloss and a Fresnel term, towards the cube where the ray meets nothing.
+   * Screen-space reflections: a ray over the frame's depth finds the reflected colour, blended in by gloss and
+   * Fresnel.
+   *
+   * A ray that hits nothing falls back to the cube.
    */
   SCREEN_SPACE = "screenSpace",
 }
@@ -4068,478 +4033,466 @@ export enum ERenderReflectionMode {
 export type RenderReflectionMode = `${ERenderReflectionMode}`;
 
 /**
- * How fine the reflection probe is, the level around the camera a reflection reads where it meets nothing on the
- * screen: texels a side of each of its six faces. Finer is sharper far reflections for more memory and a larger face
- * drawn and resolved each frame.
+ * Resolution of the reflection probe, a cube of the level around the camera that reflections read when a ray hits
+ * nothing on screen.
+ *
+ * A higher one sharpens distant reflections, but takes more memory and more time each frame.
  */
 export enum ERenderReflectionProbeResolution {
-  /** 256 texels a side: 12 MB, a soft probe. */
+  /** 256 texels a side and 12 MB, for soft reflections. */
   R256 = "r256",
-  /** 512 texels a side: 50 MB, a seventh of the frame's detail at the default field of view. */
+  /** 512 texels a side and 50 MB, about a seventh of the frame's detail at the default field of view. */
   R512 = "r512",
-  /** 1,024 texels a side: 200 MB, a planar reflection's spend. */
+  /** 1,024 texels a side and 200 MB, the cost of a planar reflection. */
   R1024 = "r1024",
 }
 
 /** Every `ERenderReflectionProbeResolution` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderReflectionProbeResolution = `${ERenderReflectionProbeResolution}`;
 
-/**
- * What the frame reflects, in three parts: the surfaces' screen-space reflections (the ground, puddles, wet and glossy
- * surfaces), the refractive water's own reflection of the screen (rivers and lakes), and the ray trace both take what
- * the screen misses from.
- */
+/** Settings of reflections: on glossy surfaces, on refractive water, and the ray tracing that both fall back to. */
 export type RenderReflectionSettings = {
-  /** The surfaces' reflections: the engine's sky cube alone, or traced over the screen. */
+  /** Reflections of the surfaces (ground, puddles, wet and glossy ones): the engine's sky cube or a screen-space trace. */
   mode: RenderReflectionMode;
-  /** What scales the specular's share of what a surface reflects, one as its material reflects. */
+  /** Multiplier of the surfaces' reflections; 1 follows the material. */
   intensity: number | null;
-  /** Metres a reflection ray goes at most, the surfaces' and the water's traces alike. */
+  /** Longest reflection ray in metres, for the surfaces and the water; past 200 a ray leaves the frame before its end. */
   distance: number | null;
   /**
-   * Metres out to which the rain wets the ground's gloss for the rays to trace, fading over the last fifth; the
-   * engine alone wets it over 25 m.
+   * Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth; the
+   * engine wets 25 metres.
    */
   reach: number | null;
-  /** The size the surfaces' rays are traced at. */
+  /** Resolution the surfaces' rays are traced at. */
   traceSize: RenderTraceSize;
-  /** Cells of the depth pyramid a surface's ray crosses at most, half of them for a rough one. */
+  /** Most cells of the depth pyramid a surface's ray crosses; a rough surface's ray crosses half as many. */
   steps: number;
-  /** How fine the reflection probe a ray meeting nothing on the screen reads is. */
+  /** Resolution of the reflection probe, read by rays that hit nothing on screen. */
   probe: RenderReflectionProbeResolution;
-  /**
-   * How far the sky's highlights are scaled at its white as light for the traced reflections, one as the engine's sky
-   * picture shows them.
-   */
+  /** Brightness of the sky's highlights in traced reflections; 1 matches the engine's sky picture. */
   skyGain: number | null;
   /**
-   * The roughness past which a surface is not traced and reflects the prefiltered sky alone, the traced reflection
-   * fading into it over the last third: 0.6 by default, 0.4 as Unreal's Lumen traces.
+   * Highest roughness that is traced, fading over the last third into the prefiltered sky that rougher surfaces
+   * reflect.
    */
   traceRoughness: number | null;
   /**
-   * Whether a dry level's surfaces are traced where they show little of what they reflect, a dielectric's 4%; off,
-   * they reflect the prefiltered sky alone until the rain wets them, and only metal and glass-like surfaces trace.
+   * Whether dry surfaces that reflect only a dielectric's 4% are traced.
+   *
+   * When off they reflect the prefiltered sky until rain wets them, and only metal and glass-like surfaces are traced.
    */
   isDryTraced: boolean;
   /**
-   * Whether each quad of traced pixels takes rays by what it shows, as Battlefield V's and AMD's SSSR's budgets do:
-   * every pixel where a bright, sharp reflection or a puddle stands, two where it is dim or blurred, one where both or
-   * rough, the rest filled from their neighbours; off, every traced pixel walks its own ray.
+   * Whether each 2 by 2 block of traced pixels gets rays by what it shows, as in Battlefield V and AMD's SSSR.
+   *
+   * Bright, sharp reflections and puddles trace every pixel, dim or blurred ones two, and ones that are both, or
+   * rough, one. The rest are filled from their neighbours. When off, every pixel traces its own ray.
    */
   isRayBudgeted: boolean;
-  /**
-   * Whether the refractive water reflects the screen; off, it reflects the sky cube alone and keeps the rest of its
-   * look.
-   */
+  /** Whether refractive water reflects the screen; when off it reflects the sky cube only. */
   isWaterReflected: boolean;
-  /** Steps the water's reflection marches over the screen. */
+  /** Steps of the water's march over the screen. */
   waterSteps: number;
   /**
-   * Whether a ray the screen does not answer is traced against the level's static geometry by hardware ray query,
-   * its hit lit, in place of the sky: the surfaces' while they are drawn, the water's while it reflects; a device
-   * without ray queries reflects the sky.
+   * Whether rays that miss on screen are traced against the level's static geometry by hardware ray query.
+   *
+   * A hit is lit and replaces the sky. It covers the surfaces and the water while each reflects; a device without ray
+   * queries reflects the sky.
    */
   isTraced: boolean;
   /**
-   * Frames a pixel the screen does not answer waits between its traced rays, the last answer held between. Every
-   * interval trades how soon a reflection refreshes against the rays traced a frame, none advised over another.
+   * Frames between traced rays of a pixel that misses on screen; the last result is kept in between.
+   *
+   * A higher interval costs less but refreshes reflections later.
    */
   traceInterval: number;
   /**
-   * Whether, while traced, the water traces every pixel every frame, hitting grass cards within their reach, with the
-   * screen answering only plants beyond them.
+   * Whether the water traces every pixel every frame while `is_traced` is on, with grass cards within their reach.
    *
-   * This reflects what the screen cannot show (a cable's lit side, a pipe's underside, reed blades) at a ray per water
-   * pixel per frame plus a frame-sized request list. Off, the screen answers first and the trace takes its misses on
-   * its turns.
+   * It reflects things the screen cannot show, such as the underside of a pipe, for one ray per water pixel and a
+   * frame-sized request list. When off, the screen is used first and only its misses are traced, every
+   * `trace_interval` frames.
    */
   isWaterFullyTraced: boolean;
 };
 
-/**
- * The refractive water's strengths: what lies under it refracted, clouded with depth, the scene reflected,
- * bordered softly.
- */
+/** Settings of refractive water. */
 export type RenderRefractiveWaterSettings = {
-  /** How far its waves move what lies under it. */
+  /** Distance the waves shift the scene under the water. */
   refraction: number | null;
-  /** How deep it clears before it clouds into its colour. */
+  /** Murkiness; higher clouds the water into its own colour at a smaller depth. */
   turbidity: number | null;
-  /** Metres of depth over which its edge fades into what lies under it. */
+  /** Depth over which the water's edge fades into the ground, in metres. */
   softBorder: number | null;
-  /** How much of its reflection it shows by the fresnel; none draws no reflection. */
+  /** Strength of the reflection, on top of Fresnel; 0 for none. */
   reflectivity: number | null;
-  /** How far its reflection is blurred. */
+  /** Blur of the reflection. */
   reflectionBlur: number | null;
-  /** How much noise mixes the clear reflection into the blurred one. */
+  /** Share of noise that mixes the clear reflection into the blurred one. */
   blurNoise: number | null;
-  /** How much of its colour the reflection keeps, one all of it, none grey. */
+  /** Saturation of the reflection: 0 is grey, 1 is unchanged. */
   vibrance: number | null;
-  /** How bright the sun's highlight on it is. */
+  /** Brightness of the sun's highlight. */
   specular: number | null;
-  /** How bright the light it gathers onto its bottom is. */
+  /** Brightness of the caustics on the bottom. */
   caustics: number | null;
-  /** How high its waves stand in its parallax; none draws it flat. */
+  /** Height of the waves in the parallax; 0 draws the water flat. */
   parallaxHeight: number | null;
-  /** How strongly rain ripples it; none skips them. */
+  /** Strength of rain ripples; 0 for none. */
   ripples: number | null;
-  /** What every scroll of its maps is multiplied by, one as designed; none stills it. */
+  /** Speed of every scrolling texture; 1 is the designed speed, 0 stops the water. */
   flow: number | null;
-  /**
-   * How much of its pace it keeps in still air, one as designed; none stills it while no
-   * wind blows.
-   */
+  /** Speed the water keeps without wind; 1 is the designed speed, 0 stops it in still air. */
   calmFlow: number | null;
   /**
-   * How far it breaks its maps' repeat: its second layer tiled apart from the first, a broad layer faded in with
-   * distance, and its colour's read bent and mixed with a second; none draws a single repeat.
+   * Strength of the measures that hide the textures' repeat; 0 leaves it visible.
+   *
+   * They tile the second layer differently, fade in a broad layer with distance, and bend and mix the colour reads.
    */
   variation: number | null;
 };
 
-/** A numbered retain that keeps the renderer's GPU started while no viewport draws. */
+/** Number of a retain, which keeps the renderer's GPU running while no viewport draws. */
 export type RenderRetainId = number;
 
-/**
- * How much smaller than the viewport the scene is drawn and then upscaled: the upscalers' quality modes, by the ratio
- * of the viewport's side to the drawing's.
- */
+/** Quality mode of the upscaler, by the ratio of the viewport's side to the drawn side. */
 export enum ERenderScale {
   NATIVE = "native",
-  /** 1.3: about three quarters of each side, between drawing whole and Quality. */
+  /** Ratio 1.3: about three quarters of each side. */
   ULTRA_QUALITY = "ultraQuality",
-  /** 1.5: two thirds of each side. */
+  /** Ratio 1.5: two thirds of each side. */
   QUALITY = "quality",
-  /** 1.7. */
+  /** Ratio 1.7: about 59% of each side. */
   BALANCED = "balanced",
-  /** 2: half of each side. */
+  /** Ratio 2: half of each side. */
   PERFORMANCE = "performance",
-  /** 3: a third of each side. */
+  /** Ratio 3: a third of each side. */
   ULTRA_PERFORMANCE = "ultraPerformance",
 }
 
 /** Every `ERenderScale` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderScale = `${ERenderScale}`;
 
-/**
- * How a screenshot of a viewport is drawn: its finished frame whole, without its overlays or its selection's outline,
- * and its level objects' helpers over it where `is_helped`, as its window draws them.
- */
+/** Options of a viewport screenshot, which leaves out overlays and the selection's outline. */
 export type RenderScreenshot = {
+  /** Whether the helpers of level objects are drawn over the picture, as the window draws them. */
   isHelped: boolean;
 };
 
-/**
- * What of a viewport's level is selected, and the colour it is marked in: outlined where it is drawn, and a spawned
- * object boxed too.
- */
+/** Selected part of a viewport's level, drawn with an outline, and with a box too for a spawned object. */
 export type RenderSelection = {
   target: RenderSelectionTarget;
-  /** sRGB from 0 to 1. */
+  /** Colour of the outline in sRGB, each channel from 0 to 1. */
   color: [number | null, number | null, number | null];
 };
 
 /** Every `kind` the `RenderSelectionTarget` union is told apart by, so a switch or a comparison names one. */
 export enum ERenderSelectionTarget {
-  /** An object the level's spawn places, by its index among them. */
+  /** Spawned object, by its index among the level's spawned objects. */
   SPAWN = "spawn",
   /**
-   * A surface the level compiled: one place of a sector's instanced mesh, or the sector's baked geometry of one shader
-   * table entry.
+   * Compiled surface: one instance of a sector's instanced mesh, or the sector's baked geometry of one shader table
+   * entry.
    */
   SURFACE = "surface",
 }
 
-/** One thing of a level a selection names, as a pick names it. */
+/** Part of a level that a selection names, as a pick returns it. */
 export type RenderSelectionTarget =
-  /** An object the level's spawn places, by its index among them. */
+  /** Spawned object, by its index among the level's spawned objects. */
   | { kind: "spawn"; object: number }
   /**
-   * A surface the level compiled: one place of a sector's instanced mesh, or the sector's baked geometry of one shader
-   * table entry.
+   * Compiled surface: one instance of a sector's instanced mesh, or the sector's baked geometry of one shader table
+   * entry.
    */
   | { kind: "surface"; sector: number; shaderId: number; mesh: number | null; place: number | null };
 
 /**
- * A run of consecutive frames asked of a viewport, drawn on a clock of its own a fixed step apart from a set time, so
- * two sequences from the same time draw the same scene however long their frames take; each read back whole as a
- * screenshot is, with its G-buffer's flags.
+ * Request for consecutive frames of a viewport, a fixed time step apart, each read back as a screenshot with its
+ * G-buffer flags.
  *
- * Its first frame restarts what the view carries from frame to frame (the wind's drift, the temporal resolve's
- * history and jitter), so what it draws depends on its own frames alone. A reference sequence draws each frame's time
- * `temporal_samples` times over, its clock held, at as many places of the resolve's jitter, unresolved and at the
- * viewport's own size: what a perfect temporal resolve converges to at that time, once averaged.
+ * The sequence runs on its own clock and first restarts everything the view carries between frames, such as the wind's
+ * drift and the temporal history. Two sequences from the same time therefore draw the same scene.
  */
 export type RenderSequenceCapture = {
-  /** The scene's seconds, since its level began opening, its first frame is drawn at. */
+  /** Scene time of the first frame, in seconds since the level began opening. */
   at: number | null;
-  /** Seconds between its frames. */
+  /** Seconds between two frames. */
   step: number | null;
-  /** Frames drawn before the first read back, for what builds over frames to settle from its restart. */
+  /** Frames drawn after the restart and before the first one read back, so effects that accumulate over frames settle. */
   warmUpFrames: number;
-  /** Frames read back, one after another. */
+  /** Number of consecutive frames read back. */
   frames: number;
-  /** Samples each frame read back is drawn at for a reference; none for the frames as the view resolves them. */
+  /**
+   * Jittered samples drawn for each frame of a reference sequence, or `None` for the frames as the view resolves them.
+   *
+   * A reference draws the samples unresolved, at the viewport's own size and with the clock held. Their average is the
+   * result an ideal temporal resolve converges to.
+   */
   temporalSamples: number | null;
 };
 
-/** What every viewport of the renderer draws with. */
+/** Settings shared by every viewport of the renderer. */
 export type RenderSettings = {
   frameRate: RenderFrameRate;
-  /** NVIDIA Reflex Low Latency for a low-latency window's frames, which the frame rate's limit holds either way. */
+  /** NVIDIA Reflex mode for the frames of a low-latency window; the frame rate limit applies in every mode. */
   lowLatency: RenderLowLatency;
-  /** Whether each pass of a frame is timed on the GPU, where the device writes timestamps. */
+  /** Whether each pass is timed on the GPU, on devices that support timestamps. */
   isGpuTimed: boolean;
-  /** Where the render thread and the pool its encode groups record on may run. */
+  /** Cores that the render thread and its recording pool may run on. */
   threadAffinity: RenderThreadAffinity;
-  /** Which of the frame graph's mechanisms the frames compile with. */
+  /** Optimizations of the frame graph. */
   graph: RenderGraphSettings;
   /**
-   * The graphics API to draw with, none for the first that starts; one that cannot start falls back to the first that
-   * does, and `XRF_RENDER_BACKEND` overrides it.
+   * Graphics API to draw with, or `None` for the first that starts.
+   *
+   * One that cannot start falls back to the first that does, and `XRF_RENDER_BACKEND` overrides the setting.
    */
   backend: RenderBackend | null;
   /**
-   * The GPU to draw on, one of the machine's adapters its host lists (`RenderGpu::LIST`), none for the one the backend
-   * picks automatically (its high-performance adapter); one the backend does not have falls back to automatic.
+   * GPU to draw with, one of the adapters the host lists (`RenderGpu::LIST`), or `None` for the backend's
+   * high-performance adapter.
+   *
+   * One that the backend does not have falls back to automatic.
    */
   gpu: RenderGpu | null;
   /**
-   * Milliseconds of GPU time each frame gives at least the work drawn once in so many frames that may wait: the
-   * shadows' cascades and faces, the top-down maps, the reflection probe's faces, the sky's refill. A frame held to a
-   * cap or the display's refresh gives it what headroom it leaves, up to `RENDER_TIME_SLICE_MOST`.
+   * Least GPU time each frame gives to deferrable work, in milliseconds.
+   *
+   * That work is drawn once in several frames: shadow cascades and faces, top-down maps, the reflection probe's faces
+   * and the sky's refill. A frame held to a limit or to vsync also gives its spare time, up to
+   * `RENDER_TIME_SLICE_MOST`.
    */
   timeSliceBudget: number | null;
   /**
-   * How the level's surfaces sample their textures, which every viewport shares but one showing an object's picture
-   * (`RenderObjectCapture::texture_filtering`).
+   * Texture filtering of the level's surfaces in every viewport.
+   *
+   * An object picture uses its own (`RenderObjectCapture::texture_filtering`).
    */
   textureFiltering: RenderTextureFiltering;
   /**
-   * `texture_lod`, nought to four: how much coarser than stored the textures load, the engine's texture quality,
-   * which every viewport shares but for a source saying its own (`RenderAssetSource::get_texture_lod`).
+   * `texture_lod`, the engine's texture quality from 0 to 4: 0 loads textures as stored, and higher values load them
+   * coarser.
+   *
+   * It applies to every source that does not set its own (`RenderAssetSource::get_texture_lod`).
    */
   textureLod: number;
-  /** How much GPU memory the levels' textures and geometry may hold, what no level uses any more kept within it. */
+  /** GPU memory for the levels' textures and geometry. */
   streamingPools: RenderStreamingPools;
 };
 
 /**
- * How far a viewport's view of its scene has caught up with the cuts its camera's host numbered
- * (`WorldHostView::cut`), sent as `RenderViewportEvent::Settle` as it changes.
+ * Progress of a viewport's view towards showing the camera cuts its host numbered (`WorldHostView::cut`).
  *
- * A host covering a cut waits for `settled` to reach that cut's number: the frame that cut drew, its caches whole, its
- * scene ready, and so no frame of the place before. An earlier cut settling never reaches it. A scene newly shown
- * starts with none settled, so a level shown anew has settled once `settled` is past none. While `is_hidden`, no frame
- * of the view is drawn and nothing settles: a host waits on readiness alone, as nobody sees the view, and the first
- * frame drawn after is drawn as a cut, as the jumps a view skips are counted.
+ * It is sent as `RenderViewportEvent::Settle` on every change. A host that covers a cut waits until `settled` reaches
+ * that cut's number. A newly shown scene starts at 0.
+ *
+ * While `is_hidden` no frame is drawn and nothing settles, so the host waits for the scene to be ready instead. The
+ * first frame drawn afterwards counts as a cut.
  */
 export type RenderSettleReport = {
-  /** The scene it reports on, as showing the level named it. */
+  /** Id of the scene, as returned when the level was shown. */
   scene: number;
   /**
-   * The latest numbered cut a frame drew every cache whole after, none owing work to a later frame, with every part of
-   * its scene ready (`RenderLoadReport::is_ready`); 0 before any.
+   * Number of the latest cut that is completely drawn, or 0 before any.
+   *
+   * Every cache is then complete and every part of the scene is ready (`RenderLoadReport::is_ready`).
    */
   settled: number;
   /**
-   * Whether no frame of the view is drawn now: its window hidden, as one covered by others is on macOS, or the view
-   * laid out nowhere.
+   * Whether the view draws no frames now, because its window is hidden (on macOS also when covered) or the view has no
+   * layout.
    */
   isHidden: boolean;
 };
 
 /**
- * The sun's shadow: cascades of maps, each a square of the level seen from the sun, drawn through the static draws
- * and sampled by the sun's light. The engine's are three, 20, 40 and 160 metres across, at 2048 texels
- * (`render_phase_sun.cpp`, `r2_smap_size`).
+ * Settings of the sun's shadow: cascades of maps, each a square of the level seen from the sun.
+ *
+ * The engine draws three cascades, 20, 40 and 160 metres wide, at 2048 texels (`render_phase_sun.cpp`,
+ * `r2_smap_size`).
  */
 export type RenderShadowSettings = {
   isEnabled: boolean;
-  /** Each cascade's width in metres, nearest first; as many cascades as widths, at most four. */
+  /** Width of each cascade in metres, nearest first; one to four cascades. */
   cascades: Array<number | null>;
-  /** Texels each cascade's map is across. */
+  /** Width and height of each cascade's map, in texels. */
   resolution: number;
-  /** Filter reach in texels each way: zero for the four around the point, one for a 3x3. */
+  /** Reach of the shadow filter in texels each way: 0 compares the four around the point, 1 a 3 by 3 square. */
   filter: number;
-  /** How far a point is moved along its normal before it is compared, in texels of its cascade. */
+  /** Offset of a point along its normal before it is compared, in texels of its cascade; it prevents self-shadowing. */
   bias: number | null;
-  /** How far in from a cascade's edge, as a share of its width, the next cascade is mixed in. */
+  /** Width of the band at a cascade's edge that blends into the next one, as a share of the cascade's width. */
   blend: number | null;
   /**
-   * Whether cascade `n` is drawn at most every `2^n` frames, the far ones sharing frames the near one does not, and
-   * the farther cascades' sway sweeps drawn on frames of their own, in larger runs, rather than every frame.
+   * Whether cascade `n` is redrawn at most every `2^n` frames, with the far cascades on frames the near one skips.
+   *
+   * The swaying trees of the farther cascades are then also redrawn in larger parts on frames of their own.
    */
   isStaggered: boolean;
   /**
-   * Times a second each cascade redraws its swaying trees at most, nearest first, one past the list taking the last:
-   * fewer to redraw them less, their shadows then stepping between the sway's poses. A redraw is spread over the
-   * frames of its interval, a run of rows on each of the cascade's turns.
+   * Most redraws of each cascade's swaying trees a second, nearest first; the last value also covers any cascade after
+   * it.
+   *
+   * A lower rate costs less, but the trees' shadows move in visible steps. Each redraw is spread over the frames of
+   * its interval.
    */
   swayRates: Array<number | null>;
-  /**
-   * How many of the nearest cascades redraw their trees as they sway: all four by default, fewer to keep the farther
-   * ones' trees as they were last drawn, as engines stop animating distant foliage's shadows.
-   */
+  /** Number of nearest cascades whose trees keep swaying; the farther ones keep the trees as last drawn. */
   swayCascades: number;
-  /**
-   * The contact shadows: the sun's under the cascades, drawn only while the cascades are, and the local lights',
-   * drawn whether the cascades are or not.
-   */
+  /** Contact shadows; the sun's are drawn only while its cascades are, the local lights' always. */
   contact: RenderContactShadowSettings;
 };
 
-/**
- * What of a scene a view shows, each feeding which passes its frame graph declares: the sky and what crosses it, the
- * fog, the sun's flares and shafts, the wall marks, the particles, and the surfaces that cut out or blend.
- */
+/** Parts of a scene a view shows, which also decide the passes its frame graph declares. */
 export type RenderShowFlags = {
-  /** Whether the weather's sky is drawn behind the level, rather than a plain backdrop. */
+  /** Whether the weather's sky is drawn, rather than a plain backdrop. */
   isSkyVisible: boolean;
-  /** Whether the weather's clouds cross the sky. */
+  /** Whether the weather's clouds are drawn over the sky. */
   isClouded: boolean;
-  /** Whether the distance fades into the sky's haze rather than into the sky itself. */
+  /** Whether distant surfaces fade into the sky's haze rather than into the sky itself. */
   isSkyHazed: boolean;
-  /** Whether the weather's fog hides the distance. */
+  /** Whether the weather's fog is drawn. */
   isFogged: boolean;
-  /**
-   * Whether the sun's lens flares are drawn over the frame, `disable_lens_flare 0`; its sprite and gradient are drawn
-   * either way.
-   */
+  /** Whether the sun's lens flares are drawn (`disable_lens_flare 0`); its sprite and gradient are always drawn. */
   isLensFlared: boolean;
   /**
-   * Whether the sun's light shafts are drawn through its shadow, `r2_sun_shafts` (`r2_sunshafts_mode volumetric` on
-   * the extended engine) at its highest quality.
+   * Whether the sun's light shafts are drawn, at the highest quality of `r2_sun_shafts` or the extended engine's
+   * `r2_sunshafts_mode volumetric`.
    */
   isSunShafted: boolean;
-  /** Whether the level's wall marks are laid over its surfaces. */
+  /** Whether the level's wall marks are drawn. */
   isWallmarked: boolean;
-  /** Whether the level's particle systems play and draw. */
+  /** Whether the level's particle systems play and are drawn. */
   isParticled: boolean;
-  /** Whether surfaces cut out and blend as their shaders ask, or draw solid. */
+  /** Whether surfaces cut out and blend as their shaders ask; when off they are drawn solid. */
   isAlphaVisible: boolean;
   /**
-   * Whether calibration props stand ahead of where the camera stood when they were first shown: a grey sphere of a
-   * grey card's albedo, a white one, a metal mirror and a colour chart, lit as the level's surfaces are.
+   * Whether calibration props are drawn ahead of the camera's position when they were first shown.
+   *
+   * They are a sphere with a grey card's albedo, a white sphere, a metal mirror and a colour chart, lit as the level's
+   * surfaces are.
    */
   isCalibrationVisible: boolean;
 };
 
-/** How full a level's static draws' pools are, and what the camera's cull kept and occlusion hid. */
+/** Pool use of a level's static draws, and the results of the camera's culling. */
 export type RenderStaticReport = {
-  /** Slots, a draw each. */
+  /** Draw slots, one for each draw. */
   slots: RenderPoolUse;
-  /** Places static draws stand in. */
+  /** Places of the static draws. */
   places: RenderPoolUse;
-  /** Rows the instance cull tests, a spawned model's place each. */
+  /** Rows that the instance cull tests, one for each place of a spawned model. */
   rows: RenderPoolUse;
-  /** Impostors of clumps of trees. */
+  /** Impostors of tree clumps. */
   lods: RenderPoolUse;
-  /** Clusters static draws are made of. */
+  /** Clusters of the static draws. */
   clusters: RenderPoolUse;
   /** Movable spawned objects, drawn every frame outside the scene caches. */
   movableObjects: number;
-  /** Entries the camera's visible list held, of the room it has. */
+  /** Entries in the camera's visible list. */
   surfaceList: RenderPoolUse;
-  /** Indirect draws the camera's static batches issue a frame. */
+  /** Indirect draws that the camera's static batches issue a frame. */
   commands: number;
-  /** Clusters the camera kept, and their triangles. */
+  /** Clusters the camera draws, and their triangles. */
   keptClusters: number;
   keptTriangles: number;
-  /** Clusters the frustum kept and the depth hid, and their triangles. */
+  /** Clusters inside the frustum but hidden behind the depth, and their triangles. */
   occludedClusters: number;
   occludedTriangles: number;
 };
 
-/**
- * What one of the renderer's streaming pools holds (`RenderStreamingPools`), as a texture streaming pool's stats tell
- * it: its size, all it holds, and of that what no level uses any more, kept for a level asked again.
- */
+/** State of a streaming pool (`RenderStreamingPools`), in bytes. */
 export type RenderStreamingPoolReport = {
-  /** Bytes it may hold, as set or sized from the driver's budget. */
+  /** Budget of the pool, set or sized from the driver's budget. */
   size: number;
-  /** Bytes it holds, in use and released. */
+  /** Bytes held, in use and released. */
   held: number;
   /**
-   * Bytes of what it holds that no level uses: the textures no scene samples, the sectors of the scenes the world
-   * released.
+   * Bytes held that no level uses, kept in case a level opens again: textures no scene samples and sectors of released
+   * scenes.
    */
   released: number;
 };
 
 /**
- * How much GPU memory the levels' streamed data may hold, as texture streaming pools size it: what no level uses any
- * more is kept within it for a level asked again, the oldest let go first once it is passed or the GPU runs short.
- * What a level shown or kept loaded uses is never let go, so the levels in use may hold more.
+ * GPU memory budgets for the levels' streamed data.
+ *
+ * Data that no level uses stays within the budget in case a level opens again. The oldest is released first, once the
+ * budget is passed or the GPU runs short. Data in use is never released, so the levels in use may exceed the budget.
  */
 export type RenderStreamingPools = {
   /**
-   * Mebibytes the level textures may hold, or none to size it from the GPU: half the memory its driver
-   * budgets, at least `TEXTURES_FLOOR`.
+   * Budget of the level textures in MiB, or `None` for half the memory the GPU's driver budgets, at least
+   * `TEXTURES_FLOOR`.
    */
   textures: number | null;
   /**
-   * Mebibytes the levels' sector geometry may hold, or none to size it from the GPU: a twelfth of the memory its
-   * driver budgets, at least `GEOMETRY_FLOOR`.
+   * Budget of the sectors' geometry in MiB, or `None` for a twelfth of the memory the GPU's driver budgets, at least
+   * `GEOMETRY_FLOOR`.
    */
   geometry: number | null;
 };
 
-/** How the sun's light shafts are drawn, beside the view's switch for them. */
+/** Quality of the sun's light shafts; a view switches them on through `RenderShowFlags::is_sun_shafted`. */
 export type RenderSunShafts = {
   /**
-   * Steps along a ray `accum_volumetric_sun` takes, within `STEPS_RANGE`; the engines' `r2_sunshafts_quality` steps
-   * 20, 20 and 40 on the vanilla engine, 15, 25 and 30 on the extended one.
+   * Steps along each ray in `accum_volumetric_sun`.
+   *
+   * The three `r2_sunshafts_quality` levels take 20, 20 and 40 steps in vanilla, and 15, 25 and 30 in the extended
+   * engine.
    */
   steps: number;
-  /** `r2_sunshafts_min`, from zero to a half: the floor the keyframes' density is lifted from; zero draws it as it is. */
+  /** `r2_sunshafts_min`: lowest density of the shafts, whatever the weather sets; 0 keeps the weather's. */
   minimum: number | null;
 };
 
-/** What colour a surface's albedo is drawn with. */
+/** Source of the surfaces' albedo colour. */
 export enum ERenderSurfaceColor {
-  /** Its own textures. */
+  /** The surface's own textures. */
   TEXTURED = "textured",
-  /** One grey for every surface, so the shapes and the light read alone. */
+  /** One grey for every surface, which shows shape and light alone. */
   CLAY = "clay",
-  /** A tint of its shader table entry, which tells neighbouring surfaces apart. */
+  /** A tint of the surface's shader table entry, which tells neighbouring surfaces apart. */
   SHADER = "shader",
 }
 
 /** Every `ERenderSurfaceColor` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderSurfaceColor = `${ERenderSurfaceColor}`;
 
-/** How a level's terrain lays its detail textures over its ground. */
+/** Layout of the detail textures on a level's terrain. */
 export type RenderTerrainSettings = {
-  /** Whether the details repeat as the engines lay them or are varied by hex tiling, whose hexagons the rest shape. */
+  /** Tiling method of the detail textures; the other fields shape hex tiling only. */
   tiling: RenderTerrainTiling;
   /**
-   * How small the varied tiling's hexagons are, its grid's rate: at two its corners stand about a seventh of a
-   * detail's repeat apart, small enough that the copies' shifts scatter a fine repeated feature rather than move whole
-   * rows of it.
+   * Density of the hexagon grid; higher makes smaller hexagons.
+   *
+   * At 2 the hexagon corners are about a seventh of a detail's repeat apart, small enough to scatter fine repeated
+   * features instead of moving whole rows of them.
    */
   scale: number | null;
   /**
-   * How far each copy turns, from not at all to up to a half turn either way. The details carry light and shade
-   * painted in, which a turned copy turns with it: even a fifth mottled Zaton's crater with hexagons lit from
-   * different sides (2026-10-30), so none by default.
+   * Largest turn of each copy, where 1 is up to half a turn either way.
+   *
+   * Details have light and shade painted in, which turns with them, so even 0.2 can mottle the ground with hexagons
+   * lit from different sides.
    */
   rotation: number | null;
   /**
-   * How sharply the copies meet, the corners' nearness raised to it: lower blends them over wider seams, softer and
-   * blurrier; higher keeps each copy whole to a crisp seam. Seven is the hex tiling demo's.
+   * Sharpness of the seams between copies; lower blends them wider and blurrier, higher keeps each copy whole. The hex
+   * tiling demo uses 7.
    */
   sharpness: number | null;
 };
 
-/** How a terrain's four detail textures repeat across the ground. */
+/** Tiling of a terrain's four detail textures over the ground. */
 export enum ERenderTerrainTiling {
-  /** The engines' own: each detail repeating as a grid, every few metres the same. */
+  /** Plain repeat every few metres, as in the engines. */
   ENGINE = "engine",
   /**
-   * Hex tiling (Mikkelsen, "Practical Real-Time Hex-Tiling", JCGT 2022): each detail read in three randomly offset and
-   * turned copies blended over a grid of hexagons, so no repeat lines up with the next.
+   * Hex tiling (Mikkelsen, "Practical Real-Time Hex-Tiling", JCGT 2022), which hides the repeat.
+   *
+   * Each detail is read in three randomly offset and turned copies, blended over a grid of hexagons.
    */
   HEX_TILING = "hexTiling",
 }
@@ -4548,8 +4501,9 @@ export enum ERenderTerrainTiling {
 export type RenderTerrainTiling = `${ERenderTerrainTiling}`;
 
 /**
- * How a level's surfaces sample their textures: trilinear, or anisotropic at up to a number of samples along the
- * direction a texture is seen squashed, which keeps ground and walls seen at grazing angles sharp.
+ * Texture filtering of a level's surfaces: trilinear, or anisotropic with up to the named number of samples.
+ *
+ * Anisotropic filtering keeps ground and walls sharp at grazing angles.
  */
 export enum ERenderTextureFiltering {
   TRILINEAR = "trilinear",
@@ -4562,82 +4516,87 @@ export enum ERenderTextureFiltering {
 /** Every `ERenderTextureFiltering` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderTextureFiltering = `${ERenderTextureFiltering}`;
 
-/** What of a viewport's scene samples a texture. */
+/** Part of a viewport's scene that samples a texture. */
 export enum ERenderTextureGroup {
-  /** The static surfaces: the level's geometry and what stands on it. */
+  /** Static surfaces: the level's geometry and the objects on it. */
   SURFACES = "surfaces",
-  /** The grass's tufts, and none of the surfaces. */
+  /** Grass only, and none of the surfaces. */
   GRASS = "grass",
 }
 
 /** Every `ERenderTextureGroup` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderTextureGroup = `${ERenderTextureGroup}`;
 
-/** What became of one texture reference a viewport's scene samples. */
+/** State of a texture that a viewport's scene samples. */
 export type RenderTextureReport = {
   reference: string;
   state: RenderTextureState;
-  /** What of the scene samples it. */
+  /** Part of the scene that samples the texture. */
   group: RenderTextureGroup;
 };
 
 /** Every `kind` the `RenderTextureState` union is told apart by, so a switch or a comparison names one. */
 export enum ERenderTextureState {
   LOADING = "loading",
-  /** Held for what reads it, unread until something does: a terrain's heights while no parallax marches them. */
+  /** Not read until something needs it, such as a terrain's heights while parallax is off. */
   NOT_RESIDENT = "notResident",
   LOADED = "loaded",
-  /** Its reference resolved to no file. */
+  /** The reference resolved to no file. */
   MISSING = "missing",
-  /** Its file could not be read or laid out, and why. */
+  /** The file could not be read or uploaded. */
   FAILED = "failed",
 }
 
-/** Where one texture a viewport's scene samples stands. */
+/** Load state of a texture that a viewport's scene samples. */
 export type RenderTextureState =
   | { kind: "loading" }
-  /** Held for what reads it, unread until something does: a terrain's heights while no parallax marches them. */
+  /** Not read until something needs it, such as a terrain's heights while parallax is off. */
   | { kind: "notResident" }
   | {
       kind: "loaded";
       width: number;
       height: number;
       levels: number;
-      /** The file's own layout, as the textures explorer names it. */
+      /** Pixel layout of the file, as the textures explorer names it. */
       layout: string;
-      /** Whether it was expanded to eight bits a channel rather than uploaded as stored. */
+      /** Whether it was expanded to 8 bits a channel instead of uploaded as stored. */
       isExpanded: boolean;
     }
-  /** Its reference resolved to no file. */
+  /** The reference resolved to no file. */
   | { kind: "missing" }
-  /** Its file could not be read or laid out, and why. */
+  /** The file could not be read or uploaded. */
   | { kind: "failed"; reason: string };
 
 /**
- * Where the renderer's frame threads may run: the render thread and the pool its encode groups record on, which share
- * a frame's trackers and reference counts and pay most for them where those cache lines move between caches.
+ * Cores that the renderer's frame threads may run on: the render thread and the pool that records encode groups.
+ *
+ * These threads share a frame's trackers and reference counts, which cost most when their cache lines move between
+ * caches.
  */
 export enum ERenderThreadAffinity {
   /**
-   * On the cores the machine's topology suits: its fastest class's cores under one last-level cache, as one CCD of a
-   * Ryzen with several or a hybrid Intel's performance cores. Anywhere where every core shares one cache and class, or
-   * where those are too few to record a frame on.
+   * The fastest class of cores under one last-level cache, such as one CCD of a Ryzen or the performance cores of a
+   * hybrid Intel.
+   *
+   * There is no restriction when all cores share one cache and class, or when those cores are too few to record a
+   * frame.
    */
   AUTO = "auto",
-  /** Anywhere the operating system schedules them. */
+  /** No restriction. */
   OFF = "off",
 }
 
 /** Every `ERenderThreadAffinity` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderThreadAffinity = `${ERenderThreadAffinity}`;
 
-/** Where a view's frame is tonemapped. */
+/** Point of the frame at which it is tonemapped. */
 export enum ERenderTonemapMode {
-  /** The engine's own: combine tonemaps the lit scene, and every forward pass after it draws tonemapped colour. */
+  /** Engine order: the combine pass tonemaps the lit scene, and later forward passes draw tonemapped colour. */
   COMBINE = "combine",
   /**
-   * The scene held as linear light at its exposure through every pass and the resolve, the engine's curve applied
-   * once by the window pass at the viewport's size, as an upscaler wants its input.
+   * Late tonemapping: the scene stays exposed linear light through every pass and the resolve, as upscalers expect.
+   *
+   * The window pass then applies the engine's curve once, at the viewport's size.
    */
   OUTPUT = "output",
 }
@@ -4645,7 +4604,7 @@ export enum ERenderTonemapMode {
 /** Every `ERenderTonemapMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderTonemapMode = `${ERenderTonemapMode}`;
 
-/** The size a reflection is traced at, of the frame's: half each way, a ray for every four pixels, or full. */
+/** Resolution of a trace: half the frame's width and height, one ray for four pixels, or full. */
 export enum ERenderTraceSize {
   HALF = "half",
   FULL = "full",
@@ -4654,115 +4613,103 @@ export enum ERenderTraceSize {
 /** Every `ERenderTraceSize` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderTraceSize = `${ERenderTraceSize}`;
 
-/**
- * What the scene is drawn at, a share of the viewport upscaled to it, how sharply the upscaled frame is finished,
- * which model DLSS upscales with, whether DLSS reconstructs rays as it upscales, and with which model.
- */
+/** Drawing size of the scene, its upscaling to the viewport, and the DLSS models. */
 export type RenderUpscalingSettings = {
   scale: RenderScale;
-  /** RCAS's sharpness while upscaled or resolved temporally, from none to its most. */
+  /** RCAS sharpening of an upscaled or temporally resolved frame, from 0 for none to 1 for the most. */
   sharpening: number | null;
   dlssPreset: RenderDlssPreset;
   /**
-   * DLSS ray reconstruction in super resolution's place: one network denoising and upscaling the frame over its
-   * surfaces' guides, where the GPU has it and the scene holds linear light.
+   * Whether DLSS ray reconstruction replaces super resolution, denoising and upscaling the frame in one network.
+   *
+   * It needs a GPU that supports it and a scene in linear light.
    */
   isRayReconstructed: boolean;
   rayReconstructionPreset: RenderRayReconstructionPreset;
 };
 
-/** Each of the renderer's features as a view sets it, a full set a view: one struct a feature, owned by its module. */
+/** Settings of every renderer feature for one view, one struct a feature. */
 export type RenderViewFeatures = {
   exposure: RenderExposureSettings;
-  /** Where the frame is tonemapped: in combine and each forward pass, or once by the window pass over linear light. */
+  /** Point of the frame at which it is tonemapped. */
   tonemap: RenderTonemapMode;
-  /** What the light is computed in: the engine's display-encoded values, or linear light. */
+  /** Space the light is computed in: the engine's display-encoded values, or linear light. */
   colorSpace: RenderColorSpace;
-  /** How bright linear lighting's sources stand against each other and the day. */
+  /** Brightness of linear lighting's sources relative to each other and to daylight. */
   lightLevel: RenderLightLevel;
   /**
-   * How much of the weather's own sun colour the physical light levels keep in the sun's hue: nought the atmosphere's
-   * alone, one the weather's.
+   * Share of the weather's sun colour in the sun's hue at the physical light level: 0 uses the atmosphere's alone, 1
+   * the weather's.
    */
   sunTint: number | null;
-  /** What shows linear lighting's frame on the display. */
+  /** Transform that brings linear lighting's frame to the display. */
   displayTransform: RenderDisplayTransform;
-  /** How linear lighting's frame is graded before its display transform. */
+  /** Grading of linear lighting's frame before its display transform. */
   grading: RenderGradingSettings;
-  /** The engine's bloom, as the level's look sets it: a tunable. */
+  /** Engine bloom; a tuning value set by the level's look. */
   bloom: RenderBloomSettings;
-  /** Which bloom is drawn, and the mip-chain bloom's strengths. */
+  /** Bloom method, and the settings of the mip-chain bloom. */
   mipChainBloom: RenderMipChainBloomSettings;
-  /** How the fog is drawn beyond the weather's keys: the engine's distance fog, or the height fog. */
+  /** Fog beyond the weather's keys: the engine's distance fog, or height fog. */
   fog: RenderFogSettings;
-  /** Whether the sky's colour bands are smoothed. */
+  /** Smoothing of the sky's colour bands. */
   debanding: RenderDebandingSettings;
   shadows: RenderShadowSettings;
   ambientOcclusion: RenderAmbientOcclusionSettings;
-  /** The light the frame's surfaces bounce onto each other, searched as the ambient occlusion's settings describe. */
+  /** Light that surfaces bounce onto each other, searched as the ambient occlusion settings say. */
   indirectLight: RenderIndirectLightSettings;
-  /** What glossy surfaces reflect: the sky's cube, or what the frame shows where a ray finds it. */
+  /** Reflections of glossy surfaces and of refractive water. */
   reflections: RenderReflectionSettings;
-  /**
-   * How rain falls and wets the surfaces: the engine's streaks or refracting drops, and the engine's splashes or wet
-   * surfaces and puddles that build up and dry.
-   */
+  /** Falling rain, wet surfaces and puddles. */
   rain: RenderRainSettings;
   lights: RenderLightsSettings;
   water: RenderWaterSettings;
-  /** How glass is drawn: the engine's, or physically based. */
+  /** Glass: the engine's, or physically based. */
   glass: RenderGlassSettings;
   grass: RenderGrassSettings;
-  /** How finely the sun's shafts step, and the extended engine's floor under their density: the weather's, a tunable. */
+  /** Step count and lowest density of the sun's shafts; a tuning value set by the weather. */
   sunShafts: RenderSunShafts;
-  /** How the light the air scatters is drawn: the engine's shafts, or a froxel volume. */
+  /** Light scattered by the air: the engine's shafts, or a froxel volume. */
   volumetric: RenderVolumetricSettings;
-  /** How much of the static geometry draws at a distance. */
+  /** Level of detail of the static geometry. */
   lod: RenderLodSettings;
-  /** How the frame's edges are smoothed. */
+  /** Edge smoothing of the finished frame. */
   antialiasing: RenderAntialiasing;
-  /** How the level's surfaces are displaced by their height. */
+  /** Parallax of the level's surfaces. */
   parallax: RenderParallaxSettings;
-  /** How the terrain's detail textures repeat across the ground. */
+  /** Tiling of the terrain's detail textures. */
   terrain: RenderTerrainSettings;
-  /** The camera the resolved frame is shown through: its motion blur, depth of field, vignette, grain and aberration. */
+  /** Camera effects on the resolved frame: motion blur, depth of field, vignette, grain and chromatic aberration. */
   camera: RenderCameraSettings;
-  /** What the finished frame is corrected by: the level's look's, a tunable. */
+  /** Corrections of the finished frame; a tuning value set by the level's look. */
   corrections: RenderImageCorrections;
-  /** How the game's console scales the sun, the hemisphere and the ambient: the level's look's, a tunable. */
+  /** Console multipliers of the sun, the hemisphere and the ambient; a tuning value set by the level's look. */
   lightScales: RenderLightScales;
-  /** How far the baked hemisphere darkens the ambient, zero for not at all: the view's own, a tunable. */
+  /** Strength at which the baked hemisphere darkens the ambient, 0 for none; a tuning value of the view itself. */
   hemiStrength: number | null;
-  /** Whether what the last frame's depth hides is left undrawn. */
+  /** Whether surfaces hidden behind the last frame's depth are skipped. */
   isOcclusionCulled: boolean;
-  /** Whether the opaque surfaces' depth is drawn alone ahead of their G-buffer draws, so each pixel is shaded once. */
+  /** Whether the depth of opaque surfaces is drawn first, so the G-buffer shades each pixel once. */
   isDepthPrepassed: boolean;
 };
 
-/**
- * How a view shades what it shows: lit or as its albedo, filled or as its edges, what colours the surfaces, whether
- * bumps bend them, and which picture it shows.
- */
+/** Shading of a view: lighting, wireframe, surface colours, normal maps and debug views. */
 export type RenderViewMode = {
-  /** Whether the scene is lit, else shown as its raw albedo. */
+  /** Whether the scene is lit; when off its raw albedo shows. */
   isLit: boolean;
-  /** Whether every static surface draws as its triangles' edges. */
+  /** Whether static surfaces are drawn as the edges of their triangles. */
   isWireframe: boolean;
-  /** What colour surfaces' albedo is drawn with: their textures, clay, or their shader's tint. */
+  /** Source of the surfaces' albedo colour: textures, clay or a tint of their shader. */
   surfaceColor: RenderSurfaceColor;
-  /** Whether bump textures bend the normal. */
+  /** Whether bump textures change the surfaces' normals. */
   isNormalMapped: boolean;
-  /** Which picture the viewport shows: its frame, or one of the targets the frame was built from. */
+  /** Picture the viewport shows: the finished frame, or a debug view. */
   debugView: RenderDebugView;
-  /** Whether a spot meter reads the light at the view's centre into its frame reports. */
+  /** Whether a spot meter reads the light at the view's centre into the frame reports. */
   isMetered: boolean;
 };
 
-/**
- * What one viewport draws its scene with, split by who owns each part: what it shows, how it shades it, each
- * feature's settings, what its frame is drawn at, and an asset viewer's staging. What of the world plays is the
- * world's own.
- */
+/** Options one viewport draws its scene with; the playback of the world itself is the world's own. */
 export type RenderViewOptions = {
   show: RenderShowFlags;
   mode: RenderViewMode;
@@ -4772,54 +4719,61 @@ export type RenderViewOptions = {
   helpers: RenderHelperOptions;
 };
 
-/** What a view's frame is resolved at before it is put into its rectangle, and how it is upscaled to it. */
+/** Resolution of a view's frame and its upscaling. */
 export type RenderViewOutput = {
-  /** What the scene is drawn at, a share of the output, and how its upscaled frame is sharpened. */
+  /**
+   * Drawing size as a share of the output, and the upscaling to it. It is the only setting here; the output size
+   * belongs to the view.
+   */
   upscaling: RenderUpscalingSettings;
   /**
-   * Device pixels the frame is resolved tall at, as wide as the viewport's shape, or `None` for the viewport's own
-   * sides times `output_scale`.
+   * Height the frame is resolved at in device pixels, with the width following the viewport's shape.
+   *
+   * `None` uses the viewport's size times `output_scale`.
    */
   outputHeight: number | null;
-  /** The share of the viewport's sides the frame is resolved at while no height is asked. */
+  /** Share of the viewport's width and height the frame is resolved at when `output_height` is `None`. */
   outputScale: number | null;
 };
 
 /** Every `kind` the `RenderViewportEvent` union is told apart by, so a switch or a comparison names one. */
 export enum ERenderViewportEvent {
-  /** What the recent frames cost. */
+  /** Cost of the recent frames. */
   FRAME = "frame",
-  /** What its frames are drawn with, as the renderer resolved what it was asked, sent as it changes. */
+  /** Settings its frames are drawn with after the renderer resolved the requested ones, sent on every change. */
   APPLIED = "applied",
-  /** How far its scene has loaded, sent as it changes. */
+  /** Loading progress of its scene, sent on every change. */
   LOAD = "load",
-  /** How far its view has caught up with its camera's cuts, sent as it changes. */
+  /** Progress of its view towards showing the latest camera cut, sent on every change. */
   SETTLE = "settle",
-  /** The renderer cannot draw this viewport, and why, sent once until it recovers. */
+  /** Reason the renderer cannot draw this viewport, sent once until it recovers. */
   FAILURE = "failure",
-  /** The renderer can draw this viewport again after a failure. */
+  /** Recovery after a failure. */
   RECOVERY = "recovery",
 }
 
-/** What the renderer tells a viewport's page. */
+/** Event the renderer sends to a viewport's page. */
 export type RenderViewportEvent =
-  /** What the recent frames cost. */
+  /** Cost of the recent frames. */
   | { kind: "frame"; report: RenderFrameReport }
-  /** What its frames are drawn with, as the renderer resolved what it was asked, sent as it changes. */
+  /** Settings its frames are drawn with after the renderer resolved the requested ones, sent on every change. */
   | { kind: "applied"; report: RenderAppliedReport }
-  /** How far its scene has loaded, sent as it changes. */
+  /** Loading progress of its scene, sent on every change. */
   | { kind: "load"; report: RenderLoadReport }
-  /** How far its view has caught up with its camera's cuts, sent as it changes. */
+  /** Progress of its view towards showing the latest camera cut, sent on every change. */
   | { kind: "settle"; report: RenderSettleReport }
-  /** The renderer cannot draw this viewport, and why, sent once until it recovers. */
+  /** Reason the renderer cannot draw this viewport, sent once until it recovers. */
   | { kind: "failure"; message: string }
-  /** The renderer can draw this viewport again after a failure. */
+  /** Recovery after a failure. */
   | { kind: "recovery" };
 
-/** One viewport of the renderer, numbered by the renderer as it is attached. */
+/** Number of a viewport, given by the renderer when it is attached. */
 export type RenderViewportId = number;
 
-/** A viewport's long job, one at a time across all viewports: a recording, a sequence, or a map or object capture. */
+/**
+ * Long job of a viewport: a recording, a sequence, or a map or object capture; one runs at a time across all
+ * viewports.
+ */
 export enum ERenderViewportJob {
   RECORDING = "recording",
   SEQUENCE = "sequence",
@@ -4829,26 +4783,23 @@ export enum ERenderViewportJob {
 /** Every `ERenderViewportJob` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderViewportJob = `${ERenderViewportJob}`;
 
-/** Where a viewport sits in its window and what the page shows around it. */
+/** Place of a viewport in its window and the page's background around it. */
 export type RenderViewportLayout = {
-  /** The viewport element's rectangle, in device pixels of the window's client area. */
+  /** Rectangle of the viewport element, in device pixels of the window's client area. */
   rect: RenderRect;
-  /** Device pixels per CSS pixel, the unit input coordinates are given in. */
+  /** Device pixels for each CSS pixel; input coordinates are in CSS pixels. */
   scale: number | null;
-  /**
-   * What the page shows where it is transparent, painted under the viewports: around them, and where one has not
-   * followed a layout change yet.
-   */
+  /** Page background painted under the viewports, seen around them and where one lags behind a layout change. */
   backdrop: RenderPageBackdrop;
 };
 
-/** How the light the air scatters towards the camera is drawn. */
+/** Rendering method of light scattered by the air. */
 export enum ERenderVolumetricMode {
-  /** The engine's own: the sun's shafts marched along each pixel's ray and the shadowed lamps' slices. */
+  /** Engine shafts: the sun's are marched along each pixel's ray, and shadowed lamps draw slices. */
   SHAFTS = "shafts",
   /**
-   * A froxel volume: the sun and every local light scattered in one grid along the view, through their shadows, by a
-   * phase function, kept over frames.
+   * Froxel volume: the sun and every local light scatter in one grid along the view, shadowed and accumulated over
+   * frames.
    */
   FROXELS = "froxels",
 }
@@ -4856,22 +4807,22 @@ export enum ERenderVolumetricMode {
 /** Every `ERenderVolumetricMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderVolumetricMode = `${ERenderVolumetricMode}`;
 
-/** How the light the air scatters is drawn, and the froxel volume's strengths. */
+/** Rendering method of scattered light and the settings of the froxel volume. */
 export type RenderVolumetricSettings = {
   mode: RenderVolumetricMode;
-  /** How strongly the froxel volume scatters, one as designed. */
+  /** Scattering strength of the froxel volume; 1 is the designed strength. */
   intensity: number | null;
-  /** How far the scattered light leans towards where it was going, from none (every way alike) to nearly all. */
+  /** Preference for scattering forwards: 0 scatters evenly in all directions, 0.9 almost only ahead. */
   anisotropy: number | null;
-  /** Metres along the view the froxel volume reaches. */
+  /** Depth of the froxel volume along the view, in metres. */
   distance: number | null;
 };
 
-/** Which water a viewport draws. */
+/** Rendering method of water. */
 export enum ERenderWaterMode {
-  /** The engine's own: `water.ps` and `waterd.ps`, reflecting the sky over the base. */
+  /** Engine water (`water.ps`, `waterd.ps`), which reflects the sky over its base texture. */
   SKY_REFLECTION = "skyReflection",
-  /** The refractive water: what lies under it refracted, clouded with depth, the scene reflected, bordered softly. */
+  /** Refractive water: it refracts what lies under it, clouds with depth, reflects the scene and has soft edges. */
   REFRACTIVE = "refractive",
 }
 
@@ -4879,32 +4830,34 @@ export enum ERenderWaterMode {
 export type RenderWaterMode = `${ERenderWaterMode}`;
 
 /**
- * The water (`water.vs`, `water.ps`, `waterd.ps`): rippled and reflecting the sky, blended over the depth behind it
- * and distorting it. The engine's own look by default: its constants are `shared/waterconfig.h`'s and `def_distort`.
+ * Settings of water (`water.vs`, `water.ps`, `waterd.ps`).
+ *
+ * The defaults are the engine's constants from `shared/waterconfig.h` and `def_distort`.
  */
 export type RenderWaterSettings = {
-  /** Off, what lies under the water shows. */
+  /** Whether water is drawn; when off, what lies under it shows. */
   isEnabled: boolean;
-  /** The engine's water, or the refractive water, which `refractive` shapes. */
+  /** Rendering method; `refractive` holds the settings of refractive water. */
   mode: RenderWaterMode;
-  /** `r2_soft_water`: soft water fades by the depth behind it, darkens with it and lays foam in the shallows. */
+  /** `r2_soft_water`: whether the water fades and darkens with the depth behind it and lays foam in the shallows. */
   isSoft: boolean;
-  /** Whether water writes the distortion it causes, moving what is seen through it. */
+  /** Whether water distorts what is seen through it. */
   isDistorted: boolean;
   /**
-   * Engine water wave height in metres (`W_POSITION_SHIFT_HEIGHT`, 1/60 at the setting's step); the refractive water
-   * stays flat, its waves in its maps.
+   * Wave height of engine water in metres (`W_POSITION_SHIFT_HEIGHT`, 1/60 rounded to the setting's step).
+   *
+   * Refractive water has a flat surface and waves in its textures only.
    */
   waveHeight: number | null;
-  /** How fast they run: `W_POSITION_SHIFT_SPEED`. */
+  /** `W_POSITION_SHIFT_SPEED`: speed of the engine water's waves. */
   waveSpeed: number | null;
-  /** What the two normal layers' scroll is multiplied by, one as the engine scrolls them. */
+  /** Scroll speed of the two normal layers; 1 is the engine's. */
   ripple: number | null;
-  /** What the sky's reflection is multiplied by, one as the engine mixes it. */
+  /** Strength of the sky's reflection; 1 is the engine's. */
   reflection: number | null;
   /**
-   * How far the distortion target moves what is behind it, a share of the screen: `def_distort`, which moves what
-   * the distorting particles write as well.
+   * `def_distort`: largest shift of a distorted picture, as a share of the screen; it also applies to distorting
+   * particles.
    */
   distortion: number | null;
   refractive: RenderRefractiveWaterSettings;

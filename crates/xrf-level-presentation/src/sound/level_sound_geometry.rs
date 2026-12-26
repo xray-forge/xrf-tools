@@ -9,13 +9,14 @@ use xrf_session::SessionSnapshot;
 use xrf_streaming::LoadWorkers;
 use xrf_vfs::{XraySearch, XrayVfsHost};
 
-/// Geometry sound travels through: the level's collision tracer, shared with object lighting and particle collision,
-/// and each face's material acoustics (`SGameMtl::MtlAcoustics` or the engine's named set), read on the audio
-/// simulation thread. Sound passes through passable faces such as bushes.
+/// Geometry sound travels through: the level's collision tracer and the acoustics of each face's material.
+///
+/// Acoustics come from `SGameMtl::MtlAcoustics` or the engine's named set. Sound passes through passable faces such as
+/// bushes.
 pub(crate) struct LevelSoundGeometry {
   level: Arc<SessionSnapshot<SelectedLevel>>,
   host: Arc<XrayVfsHost>,
-  /// The application's pool: a tracer the acoustics ask for first builds as wide as it, not on one thread.
+  /// Workers whose pool builds the collision tracer when the acoustics are first to need it.
   workers: LoadWorkers,
 }
 
@@ -57,10 +58,10 @@ impl AudioSceneGeometry for LevelSoundGeometry {
     let search: XraySearch = self.host.search(&self.level.roots)?;
     let collision: Arc<LevelCollision> = self.workers.install(|| LevelCollisionPart::get(&self.level, &search))?;
     let library: HashMap<u16, GameMtlMaterial> = Self::read_materials(&search);
-    // Each game material id met, mapped to its mesh material index.
+    // Mesh material index by game material id.
     let mut indices: HashMap<u16, u32> = HashMap::new();
     let mut materials: Vec<AudioMaterial> = Vec::new();
-    // The tracer names each face by its index in the form, as the collision's materials follow it.
+    // Collision materials are in the tracer's face order.
     let face_materials: Vec<u32> = collision
       .materials
       .iter()

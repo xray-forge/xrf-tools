@@ -5,7 +5,6 @@ use crate::shader::{
   GeneratedShaderFile, ShaderAddressSpace, ShaderDeclarations, ShaderLayoutVerifier, ShaderStruct, ShaderType,
 };
 
-/// A `vec3` followed by a scalar packs into sixteen bytes in WGSL and in Rust alike.
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 struct Light {
@@ -15,7 +14,6 @@ struct Light {
   flags: UVec4,
 }
 
-/// A struct holding another and an array of it, its end padded to WGSL's size.
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 struct Frame {
@@ -25,7 +23,6 @@ struct Frame {
   _end: [u32; 3],
 }
 
-/// A struct WGSL knows by another name than Rust does.
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Fog")]
@@ -33,7 +30,7 @@ struct FogUniform {
   color: Vec4,
 }
 
-/// An array of scalars: fine in a storage buffer, refused in a uniform one, whose arrays step sixteen bytes.
+/// Valid in a storage buffer, but not in a uniform one, whose arrays have a sixteen-byte stride.
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 struct Counts {
@@ -72,7 +69,7 @@ fn declares_a_held_struct_first_and_once() {
   assert!(wgsl.find("struct Light").unwrap() < wgsl.find("struct Frame").unwrap());
 }
 
-/// Another struct WGSL would know as [`FogUniform`].
+/// Shares its WGSL name with [`FogUniform`].
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Fog")]

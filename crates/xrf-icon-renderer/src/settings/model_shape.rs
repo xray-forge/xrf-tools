@@ -6,16 +6,15 @@ use xrf_vfs::{XrayLogicalPath, XraySearch};
 
 use crate::settings::{ModelAxis, ModelRest};
 
-/// How large a model is along each of its axes, which is all of its shape an icon's view asks: how it rests, and which
-/// way it is long.
+/// Size of a model along each axis, from which an icon's view takes its resting position and long axis.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ModelShape {
-  /// Its extent along each axis of its own space, in metres.
+  /// Extent along each axis in engine space, in metres.
   pub size: Vector3d,
 }
 
 impl Default for ModelShape {
-  /// A model of no size, as one with no bounds to read is taken to be.
+  /// Returns a shape of zero size, used for a model whose bounds cannot be read.
   fn default() -> Self {
     Self {
       size: Vector3d::new(0.0, 0.0, 0.0),
@@ -24,22 +23,25 @@ impl Default for ModelShape {
 }
 
 impl ModelShape {
-  /// The least share of its longer side a standing model is high. A suit folded on its back stays under two thirds and
-  /// a helmet on its back under a half; a helmet standing is over three quarters, and a figure higher than it is wide.
+  /// Least height of a standing model, as a share of its longer horizontal side.
+  ///
+  /// A suit folded on its back stays under two thirds and a helmet on its back under a half, while a standing helmet is
+  /// over three quarters and a figure is taller than it is wide.
   const STANDING_HEIGHT: f32 = 0.7;
-  /// How many times its next side a long model's longest is: a gun is 3.6 to 4.2, a guitar 2.6 and a torch with its
+  /// Least ratio of a long model's longest side to its next: a gun has 3.6 to 4.2, a guitar 2.6, and a torch with its
   /// light cone 2.2.
   const LONG: f32 = 2.5;
 
-  /// The shape of a model filling `bounds`.
+  /// Creates the shape of a model with these bounds.
   pub fn of_bounds(bounds: &Aabb) -> Self {
     Self {
       size: &bounds.max - &bounds.min,
     }
   }
 
-  /// The shape of the model `search` finds at `path`, by the bounds its header gives; none at all where there is none
-  /// to read, which drawing it then reports.
+  /// Reads the shape of the model at `path` from the bounds in its header.
+  ///
+  /// Returns a zero size when there is no header to read, because drawing the model reports the error.
   pub fn find(path: &XrayLogicalPath, search: &XraySearch) -> Self {
     let header: Option<Arc<OgfHeaderChunk>> = search
       .find(path.as_str())
@@ -52,11 +54,12 @@ impl ModelShape {
       .unwrap_or_default()
   }
 
-  /// How it rests: standing where it is nearly as high as it is long.
+  /// Returns the resting position, standing when the model's height is at least `STANDING_HEIGHT` of its longer
+  /// horizontal side.
   pub fn get_rest(&self) -> ModelRest {
     let Vector3d { x, y, z } = self.size;
 
-    // A model with no bounds to read lies, as one whose height is nothing does.
+    // A model without bounds, or without height, counts as lying.
     if y > 0.0 && y >= x.max(z) * Self::STANDING_HEIGHT {
       ModelRest::Standing
     } else {
@@ -64,7 +67,7 @@ impl ModelShape {
     }
   }
 
-  /// The axis it is long along, where its longest side is [`Self::LONG`] times its next.
+  /// Finds the long axis, when the longest side is at least `LONG` times the next.
   pub fn find_long_axis(&self) -> Option<ModelAxis> {
     let [_, middle, long] = self.list_by_size();
     let middle: f32 = self.get_size(middle);
@@ -72,12 +75,12 @@ impl ModelShape {
     (middle > 0.0 && self.get_size(long) >= middle * Self::LONG).then_some(long)
   }
 
-  /// The axis it is thinnest along.
+  /// Returns the axis of the shortest side.
   pub fn get_thin_axis(&self) -> ModelAxis {
     self.list_by_size()[0]
   }
 
-  /// How large it is along `axis`.
+  /// Returns the size along `axis`.
   pub fn get_size(&self, axis: ModelAxis) -> f32 {
     match axis {
       ModelAxis::X => self.size.x,
@@ -86,7 +89,7 @@ impl ModelShape {
     }
   }
 
-  /// Its axes, the shortest first.
+  /// Returns the axes, shortest first.
   fn list_by_size(&self) -> [ModelAxis; 3] {
     let mut axes: [ModelAxis; 3] = [ModelAxis::X, ModelAxis::Y, ModelAxis::Z];
 

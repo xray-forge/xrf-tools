@@ -1,4 +1,4 @@
-//! The wind the weather's ambient effects bring: the noise's strength and the blast's rise, turn and fall.
+//! Wind of the ambient effects: the noise's strength and the blast's rise, turn and fall.
 
 use std::time::Duration;
 
@@ -9,7 +9,6 @@ use crate::host::world_ambient_effect::WorldAmbientEffect;
 use crate::host::world_wind_blast::WorldWindBlast;
 use crate::level::ambient::ambient_wind::AmbientWind;
 
-/// An effect living five seconds whose blast rises to full strength over two, towards `+z`, and falls over two.
 fn blasting(gust_factor: f32) -> WorldAmbientEffect {
   WorldAmbientEffect {
     particles: String::from("nature\\vortex_01"),
@@ -26,8 +25,6 @@ fn blasting(gust_factor: f32) -> WorldAmbientEffect {
   }
 }
 
-/// One frame of the wind as the ambient effects take it at `seconds`, the effect started at `started` seconds and
-/// stopped with its life.
 fn frame(wind: &mut AmbientWind, seconds: f32, effect: &WorldAmbientEffect, started: f32) -> AmbientGust {
   let time: Duration = Duration::from_secs_f32(seconds);
 
@@ -61,8 +58,7 @@ fn still_air_stands_at_half_strength() {
   }
 }
 
-// The extended engine's rain gusts by a noise of its own, whatever the ambient effects do: within twice the noise's two
-// thirds.
+// The extended engine's rain has its own noise, which stays within twice two thirds.
 #[test]
 fn the_rain_gusts_in_still_air() {
   let mut wind: AmbientWind = AmbientWind::default();
@@ -88,8 +84,7 @@ fn gusts_wander_within_two_thirds_of_nothing() {
   assert!(values.iter().any(|value| (value - values[0]).abs() > 1e-3));
 }
 
-// A year in, a frame's step still moves every gust: the noise's own times stay within its period rather than grow past
-// where a float holds a frame.
+// The noise's time stays within its period, so a frame's step still changes it a year in, despite float precision.
 #[test]
 fn gusts_keep_moving_a_year_on() {
   let mut noise: WindNoise = WindNoise::new(7);
@@ -116,13 +111,13 @@ fn a_blast_rises_turns_falls_and_leaves_no_wind_behind() {
   let falling: AmbientGust = at(16.0);
   let gone: AmbientGust = at(18.0);
 
-  // From the half the still air stood at, turning from `+x` to the blast's `+z` the shorter way.
+  // The blast starts from the 0.5 of still air and turns from `+x` to `+z` the shorter way.
   assert!((started.strength - 0.5).abs() < 1e-6);
   assert!((rising.strength - 0.75).abs() < 1e-5);
   assert!(rising.direction.abs_diff_eq(Vec3::new(1.0, 0.0, 1.0).normalize(), 1e-5));
   assert!((risen.strength - 1.0).abs() < 1e-5);
   assert!(risen.direction.abs_diff_eq(Vec3::Z, 1e-5));
-  // Risen, the noise takes the strength back; once the life is up it falls from there to nothing, and stays so.
+  // After the rise the noise sets the strength again; once the life is up it falls to zero and stays there.
   assert!((blowing.strength - 0.5).abs() < 1e-6);
   assert!((falling.strength - 0.25).abs() < 1e-5);
   assert_eq!(gone.strength, 0.0);

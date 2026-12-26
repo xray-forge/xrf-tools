@@ -1,15 +1,14 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// How trees and grass move in the wind.
+/// Motion of trees and grass in the wind.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderFoliageMode {
-  /// The engine's own: each tree leant by a wind turning through the weather's `trees_*` keys, each waving tuft by
-  /// its wave.
+  /// Engine motion: trees lean with a wind that turns as the weather's `trees_*` keys say, and grass waves in place.
   #[default]
   Sway,
-  /// Trunks swinging downwind and branches and grass carried by a flow field drifting with the weather's wind.
+  /// Trunks swing downwind, and a flow field drifting with the weather's wind carries branches and grass.
   FlowField,
 }

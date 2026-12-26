@@ -1,12 +1,13 @@
 use xrf_shaders::ShaderBlenderClass;
 
-/// Which blender classes bind the bump pair their base texture's descriptor declares.
+/// Blender classes that bind the bump pair of their base texture.
 pub(crate) struct XraySurfaceBumpRule;
 
 impl XraySurfaceBumpRule {
-  /// Whether a class binds its base texture's bump pair where the base declares one: every class whose deferred pass
-  /// `uber_deffer` compiles, which binds it whenever `bump_exist()` (`uber_deffer.cpp`), save grass, whose
-  /// `deffer_detail_*` programs ship only `_flat` in every tree. A blended surface's forward pass binds none of it
+  /// Returns whether a class binds the bump pair its base texture declares.
+  ///
+  /// Every class compiled by `uber_deffer` does when `bump_exist()` (`uber_deffer.cpp`), except grass, whose
+  /// `deffer_detail_*` programs ship only as `_flat`. The forward pass of a blended surface binds none
   /// (`XraySurfaceRule::is_deferred`).
   pub(crate) const fn is_bumped(class: ShaderBlenderClass) -> bool {
     matches!(

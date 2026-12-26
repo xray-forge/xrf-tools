@@ -3,7 +3,7 @@ use xrf_renderer_core::ProxyHandle;
 
 use crate::host::object::world_host_socket::WorldHostSocket;
 
-/// An effect a socket started that plays on: its emitter, and the socket it follows, if it follows one.
+/// Playing effect started at a socket: its emitter, and the socket it follows, if any.
 pub(crate) struct SocketEffect {
   pub emitter: ProxyHandle<RenderEmitter>,
   pub following: Option<WorldHostSocket>,

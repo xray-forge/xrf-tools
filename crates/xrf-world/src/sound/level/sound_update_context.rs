@@ -8,38 +8,38 @@ use crate::sound::weather::rain_frame::RainFrame;
 use crate::sound::weather::thunder_sound::ThunderSound;
 use crate::weather::weather_ambients::WeatherAmbients;
 
-/// What the viewport a scene is heard by gives its sound for a frame: one drawing a sequence of the scene, else the
-/// listening viewport where it shows the scene, else the one driving it.
+/// Inputs of a scene's sound for a frame, from the viewport that hears it.
+///
+/// That is the viewport drawing a sequence of the scene, else the listening one if it shows the scene, else the driver.
 #[derive(Clone, Copy)]
 pub(crate) struct SoundUpdateContext<'a> {
   pub scene: RenderSceneId,
-  /// The frame's moment, which strikes are stamped by.
+  /// Time of the frame, on which strikes are stamped.
   pub at: Instant,
   /// Whether the scene is heard.
   pub is_audible: bool,
-  /// Whether its host holds its sound, as a paused game does: its schedules stand still and what plays falls silent
-  /// where it stands, both going on from there once let go.
+  /// Whether the host holds the sound, as a paused game does: schedules wait and playing sounds fall silent in place
+  /// until it is released.
   pub is_held: bool,
-  /// Whether its room is the one the mixer's single reverb follows ([`ListenerRoom`]).
+  /// Whether the mixer's single reverb follows this scene's room ([`ListenerRoom`]).
   ///
   /// [`ListenerRoom`]: crate::sound::level::listener_room::ListenerRoom
   pub is_room_heard: bool,
-  /// The camera, in engine space: where it stands, where it looks, which way is up.
+  /// Camera position, view direction and up vector, in engine space.
   pub eye: Vec3,
   pub forward: Vec3,
   pub up: Vec3,
-  /// The viewport heard, and the jumps its camera made to stand where it does: the listener crosses each jump, and a
-  /// change of viewport, at no speed.
+  /// Viewport heard, and the jumps of its camera; the listener has no velocity across a jump or a change of viewport.
   pub heard: RenderViewportId,
   pub jumps: CameraJumps,
-  /// Milliseconds of the day the viewport's weather stands at.
+  /// Time of day of the viewport's weather, in milliseconds.
   pub game_time: u32,
   pub toggles: WorldSoundToggles,
-  /// The ambients its weather plays between, none while nothing plays.
+  /// Ambients the weather plays between; `None` while nothing plays.
   pub ambients: Option<&'a WeatherAmbients>,
   pub rain: RainFrame,
-  /// The strikes the viewport's weather thundered with since its last frame.
+  /// Thunder strikes of the viewport's weather since its last frame.
   pub thunder: &'a [ThunderSound],
-  /// The sequence the viewport draws the scene's frame at, none on the frames' clock.
+  /// Sequence the viewport draws; `None` on the frames' clock.
   pub sequence: Option<RenderViewSequenceCapture>,
 }

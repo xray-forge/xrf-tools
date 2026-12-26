@@ -1,30 +1,31 @@
-/// What a placed particle system is and plays, by the names `particles.xr` gives its effects and groups.
+/// Source of a placed particle system and the effects or groups it plays, by their names in `particles.xr`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RenderParticleSource {
-  /// One the level plants, `level.ps_static`, playing from load.
+  /// System placed by the level (`level.ps_static`), playing from load.
   Static { name: String },
-  /// A zone's `idle_particles`, playing while the zone is enabled.
+  /// `idle_particles` of a zone, playing while the zone is enabled.
   Zone {
-    /// Its spawned object's id, which its slow mode is switched by.
+    /// Id of the zone's spawned object, by which its slow mode is switched.
     id: u16,
     idle: String,
   },
-  /// A campfire (`CZoneCampfire`): its idle effect while lit, `disabled_particles` while out, and
-  /// `enabling_particles` once as it is lit.
+  /// Campfire (`CZoneCampfire`): `idle` plays while lit, `enabling` once as it is lit, and `disabled` once as it goes
+  /// out.
   Campfire {
-    /// Its spawned object's id, which its idle light names and its switching and slow mode go by.
+    /// Id of the campfire's spawned object, which its idle light, switching and slow mode use.
     id: u16,
     idle: String,
     disabled: String,
     enabling: String,
   },
-  /// An artefact's `particles` (`CArtefact::SwitchAfParticles`), playing while it shows: always, or for one a detector
-  /// must reveal, only while the view shows those.
+  /// `particles` of an artefact (`CArtefact::SwitchAfParticles`), playing while the artefact shows.
+  ///
+  /// One hidden until a detector finds it shows only when the view shows such objects.
   Artefact { idle: String, is_detector_hidden: bool },
 }
 
 impl RenderParticleSource {
-  /// The spawned id of the zone it plays for, a campfire's included, whose slow mode can stop its idle effect.
+  /// Returns the spawned id of the zone or campfire, whose slow mode can stop the idle effect.
   pub fn get_zone(&self) -> Option<u16> {
     match self {
       Self::Zone { id, .. } | Self::Campfire { id, .. } => Some(*id),

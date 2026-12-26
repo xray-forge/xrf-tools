@@ -24,20 +24,20 @@ use crate::obstacle::obstacle_motion::ObstacleMotion;
 use crate::obstacle::obstacle_place::ObstaclePlace;
 use crate::obstacle::obstacle_shape::ObstacleShape;
 
-/// Physics world with a level's collision and its characters, stepped at the game loop's fixed rate.
+/// Physics world of a level's collision and its characters, stepped at the game loop's fixed rate.
 pub struct PhysicsWorld {
   world: oxijolt::PhysicsWorld,
-  /// The level's solid faces.
+  /// Body of the level's solid faces.
   solid: Option<BodyId>,
-  /// Their form, which falling bodies meet in a world of their own.
+  /// Shape of the solid faces, also placed in the worlds that ragdolls fall in.
   pub(crate) solid_shape: Option<Arc<Shape>>,
-  /// The level's passable faces, which characters pass through and only the passable query and rays see.
+  /// Body of the level's passable faces, seen only by rays and the passable-material query.
   passable: Option<BodyId>,
-  /// The level's injurious passable faces, which only rays see.
+  /// Body of the level's injurious passable faces, seen only by rays.
   injurious: Option<BodyId>,
   /// Character entries by raw character id.
   characters: BTreeMap<u32, CharacterControllerEntry>,
-  /// The box around the level's collision; `None` without a level.
+  /// Box around the level's collision; `None` without a level.
   level_bounds: Option<Aabb>,
 }
 
@@ -51,10 +51,10 @@ impl PhysicsWorld {
   /// Penetration allowed when reshaping a character, in metres.
   const RESHAPE_PENETRATION: f32 = 0.02;
 
-  /// Largest absolute value of each coordinate a character or body may stand at, in metres.
+  /// Largest absolute value of each coordinate of a character or body, in metres.
   pub const MAX_POSITION: f32 = oxijolt::limits::MAX_POSITION;
 
-  /// The layers the level's faces are in, which a query about them alone keeps to, passing by creatures.
+  /// Layers of the level's faces; a query limited to them skips creatures.
   const LEVEL_LAYERS: &'static [ObjectLayer] = &[ObjectLayer::NON_MOVING];
 
   /// Creates an empty world.
@@ -63,7 +63,7 @@ impl PhysicsWorld {
   ///
   /// Returns an error when the engine cannot start.
   pub fn new() -> XrfResult<Self> {
-    // Nothing here falls or is pushed, so a step only sorts what moved: no work for threads of its own.
+    // Nothing in this world falls or is pushed, so a step only sorts the moved bodies and needs no threads of its own.
     let settings: WorldSettings = WorldSettings::default()
       .gravity(JoltVectors::create_vector(Self::GRAVITY))
       .single_threaded();
@@ -79,19 +79,19 @@ impl PhysicsWorld {
     })
   }
 
-  /// Returns whether `position` lies in the engine's frame, where a character or body may stand: finite, each
-  /// coordinate at most [`Self::MAX_POSITION`] from the origin.
+  /// Returns whether a character or body may stand at `position`: finite, with each coordinate at most
+  /// [`Self::MAX_POSITION`] from the origin.
   pub fn is_in_frame(position: Vec3) -> bool {
     position.is_finite() && position.abs().max_element() <= Self::MAX_POSITION
   }
 
-  /// Returns the box around the level's collision, which a bullet leaving it below or to a side
-  /// stops at; `None` without a level.
+  /// Returns the box around the level's collision, beyond whose sides and bottom a bullet stops; `None` without a
+  /// level.
   pub fn get_level_bounds(&self) -> Option<Aabb> {
     self.level_bounds
   }
 
-  /// Creates a world holding `level`'s collision, its passable faces and its injurious ones.
+  /// Creates a world with the solid, passable and injurious faces of `level`.
   ///
   /// # Errors
   ///
@@ -133,8 +133,8 @@ impl PhysicsWorld {
     Ok(())
   }
 
-  /// Creates a character shaped by `settings` with its feet at `feet`, grounded where it is placed: its contacts are
-  /// collected there, as every move ends collecting them where it stops.
+  /// Creates a character shaped by `settings` with its feet at `feet`. Its contacts are collected there, as after every
+  /// move, so it reports its ground at once.
   ///
   /// # Errors
   ///
@@ -166,8 +166,9 @@ impl PhysicsWorld {
     Ok(CharacterControllerId(id))
   }
 
-  /// Sets `controller`'s height to `height` metres on the same feet, as crouching does, and returns whether it fit. The
-  /// capsule narrows when `height` is under twice its radius.
+  /// Sets the height of `controller` to `height` metres with its feet in place, for crouching and standing up, and
+  /// returns whether the new capsule fits. A capsule that does not fit leaves the character unchanged. The capsule
+  /// narrows when `height` is under twice its radius.
   ///
   /// # Errors
   ///
@@ -184,8 +185,8 @@ impl PhysicsWorld {
       .shape_offset();
     let mut character = self.world.character_mut(controller.0).map_err(Self::create_error)?;
 
-    // The new capsule is tested where it will stand, its bottom on the feet, so the offset moves first and moves back
-    // where it does not fit.
+    // The fit is tested at the capsule's offset, so the offset is set first, and restored when the capsule does not
+    // fit.
     character
       .set_shape_offset(oxijolt::Vec3::new(0.0, height / 2.0, 0.0))
       .map_err(Self::create_error)?;
@@ -215,7 +216,7 @@ impl PhysicsWorld {
     self.world.remove_character(controller.0).map_err(Self::create_error)
   }
 
-  /// Returns where `controller` stands.
+  /// Returns the state of `controller`.
   ///
   /// # Errors
   ///
@@ -227,7 +228,7 @@ impl PhysicsWorld {
       JoltGroundState::OnSteepGround => GroundState::OnSteepGround,
       JoltGroundState::NotSupported | JoltGroundState::InAir => GroundState::InAir,
     };
-    // The level's compound names each child's material in its user data.
+    // Each child of the level's compound holds its material id as user data.
     let ground_material: Option<u16> = (ground != GroundState::InAir)
       .then(|| character.ground_compound_child())
       .flatten()
@@ -242,11 +243,12 @@ impl PhysicsWorld {
     })
   }
 
-  /// Moves `controller` at `velocity` (m/s, without gravity) for `step` seconds and returns where it stands. The
-  /// character slides along walls, climbs steps, and sticks to the floor going down. Its contacts are then collected
-  /// afresh where it stopped, so what it holds after a move is what a character created on the same feet holds, and a
-  /// character made again from where it stood moves on bit for bit as the one it replaces: Jolt's update leaves the
-  /// contacts of its last slide, which the next update reads.
+  /// Moves `controller` at `velocity` (m/s, without gravity) for `step` seconds and returns its new state. The
+  /// character slides along walls, climbs steps and sticks to the floor going down.
+  ///
+  /// Jolt's update leaves the contacts of its last slide, which the next update reads, so the contacts are collected
+  /// anew where the character stopped. A character created later on the same feet then moves on bit for bit as this
+  /// one.
   ///
   /// # Errors
   ///
@@ -283,8 +285,8 @@ impl PhysicsWorld {
     self.get_character(controller)
   }
 
-  /// Creates an obstacle of `shape` standing at `place`: a solid body characters collide with, stand on and climb as
-  /// they do the level's faces, while level rays pass it.
+  /// Creates an obstacle of `shape` at `place`. Characters collide with it, stand on it and climb it as they do the
+  /// level's faces; level rays pass it.
   ///
   /// # Errors
   ///
@@ -301,7 +303,7 @@ impl PhysicsWorld {
     }
     .position(JoltVectors::create_position(place.position))
     .rotation(JoltVectors::create_rotation(place.rotation))
-    // Nothing here is pushed, and a body awake looks for whom it pushes on every step it moved in.
+    // Nothing here is pushed, and an awake body would look for bodies to push on every step it moved in.
     .activation(Activation::DontActivate);
 
     self
@@ -311,7 +313,7 @@ impl PhysicsWorld {
       .map_err(Self::create_error)
   }
 
-  /// Stands `obstacle` at `place` at once, as a creature's form follows where it stands.
+  /// Moves `obstacle` to `place` at once.
   ///
   /// # Errors
   ///
@@ -338,8 +340,8 @@ impl PhysicsWorld {
     self.world.remove_body(obstacle.0).map_err(Self::create_error)
   }
 
-  /// Returns the height of the first surface within `depth` metres straight below `point`, if any: a solid level face
-  /// or an obstacle's top.
+  /// Returns the height of the first solid level face or obstacle within `depth` metres straight below `point`; `None`
+  /// without one.
   ///
   /// # Errors
   ///
@@ -360,10 +362,12 @@ impl PhysicsWorld {
     )
   }
 
-  /// Returns every level face the ray from `origin` along `direction` crosses within the direction's length, nearest
-  /// first, ties by the engine's body and face ids, so the order never depends on the engine's history. Passable faces
-  /// are crossed too, bushes and injurious fields alike, each with its material, as X-Ray's bullets meet every face of
-  /// the level's collision (`CBulletManager::firetrace_callback`). Characters are never hit.
+  /// Returns every level face crossed by the ray from `origin` along `direction`, within the direction's length. Hits
+  /// come nearest first, with ties ordered by the engine's body and face ids, so the order never depends on the
+  /// engine's history.
+  ///
+  /// Passable faces are included, bushes and injurious fields alike, each with its material, as X-Ray's bullets meet
+  /// every face of the level's collision (`CBulletManager::firetrace_callback`). Characters are never hit.
   ///
   /// # Errors
   ///
@@ -385,7 +389,7 @@ impl PhysicsWorld {
       )
       .map_err(Self::create_error)?;
 
-    // The level's compounds name each child's material in its user data.
+    // Each child of the level's compounds holds its material id as user data.
     Ok(
       hits
         .iter()
@@ -401,10 +405,9 @@ impl PhysicsWorld {
     )
   }
 
-  /// Returns how far along the ray from `origin` along `direction`, within the direction's length, the first solid
-  /// level face stands; `None` without one. Passable and injurious faces are seen through and characters are never
-  /// hit, as X-Ray's pickup trace passes passable materials (`CActor::info_trace_callback`), so it answers what an eye
-  /// sees past.
+  /// Returns the distance to the first solid level face along the ray from `origin` along `direction`, within the
+  /// direction's length; `None` without one. Passable and injurious faces, obstacles and characters are ignored, as
+  /// X-Ray's pickup trace passes passable materials (`CActor::info_trace_callback`).
   ///
   /// # Errors
   ///
@@ -431,8 +434,8 @@ impl PhysicsWorld {
     )
   }
 
-  /// Returns whether the box of `half_extents` metres about `center`, turned by `rotation`, meets a solid level face
-  /// from either side. Passable and injurious faces, obstacles and characters are never met, as with
+  /// Returns whether the box of `half_extents` metres about `center`, turned by `rotation`, touches a solid level face
+  /// from either side. Passable and injurious faces, obstacles and characters are ignored, as in
   /// [`Self::cast_solid_ray`].
   ///
   /// # Errors
@@ -442,7 +445,7 @@ impl PhysicsWorld {
     let Some(solid) = self.solid else {
       return Ok(false);
     };
-    // Sharp edges, so the box is met to its corners.
+    // Without rounding, the box also touches faces at its corners.
     let shape: Shape =
       Shape::new_box_with_convex_radius(JoltVectors::create_vector(half_extents), 0.0).map_err(Self::create_error)?;
     let is_solid = move |body: BodyId| body == solid;
@@ -454,7 +457,7 @@ impl PhysicsWorld {
           JoltVectors::create_position(center),
           JoltVectors::create_rotation(rotation.normalize()),
         )
-        // A face whose plane the box's centre is past is still in the box.
+        // A face still touches the box when the box's centre is behind it.
         .collide_with_back_faces(true),
         &QueryFilter::new()
           .object_layers(Self::LEVEL_LAYERS)
@@ -465,8 +468,8 @@ impl PhysicsWorld {
     Ok(!hits.is_empty())
   }
 
-  /// Returns whether `character` standing on `feet` would meet nothing it collides with, from either side of a face;
-  /// a surface it only touches is not met.
+  /// Returns whether a character of the settings `character` with its feet at `feet` would overlap nothing it collides
+  /// with, from either side of a face. A surface it only touches does not count.
   ///
   /// # Errors
   ///
@@ -490,8 +493,8 @@ impl PhysicsWorld {
     Ok(hits.is_empty())
   }
 
-  /// Returns the passable material a character of `entry`'s shape standing on `feet` is deepest in, the lowest id of
-  /// equals, so the answer never depends on the engine's hit order; `None` outside any.
+  /// Returns the passable material a character of `entry`'s shape with its feet at `feet` is deepest in; `None` outside
+  /// any. Of equal depths the lowest id wins, so the result does not depend on the engine's hit order.
   fn find_passable_material(&self, entry: CharacterControllerEntry, feet: Vec3) -> XrfResult<Option<u16>> {
     let Some(passable) = self.passable else {
       return Ok(None);
@@ -526,8 +529,7 @@ impl PhysicsWorld {
     )
   }
 
-  /// Collects the contacts and ground of `controller` where it stands, colliding with the solid bodies its updates
-  /// collide with.
+  /// Collects the contacts and ground of `controller` where it stands, against the same solid bodies as its moves.
   fn refresh_contacts(&mut self, controller: CharacterControllerId) -> XrfResult {
     let is_solid = self.create_solid_predicate(self.get_entry(controller)?.own_obstacle);
 
@@ -537,15 +539,15 @@ impl PhysicsWorld {
       .map_err(Self::create_error)
   }
 
-  /// Returns a predicate keeping every body but the level's passable and injurious faces, which characters pass
-  /// through, and `own_obstacle`, which the character that is the same body does.
+  /// Returns a predicate that keeps the bodies a character collides with: every one but the level's passable and
+  /// injurious faces and `own_obstacle`, the character's own body.
   fn create_solid_predicate(&self, own_obstacle: Option<ObstacleId>) -> impl Fn(BodyId) -> bool + Sync + use<> {
     let passed: [Option<BodyId>; 3] = [self.passable, self.injurious, own_obstacle.map(|obstacle| obstacle.0)];
 
     move |body: BodyId| !passed.contains(&Some(body))
   }
 
-  /// Returns a capsule `height` metres tall, its radius `radius` narrowed where the height is under twice it.
+  /// Creates a capsule `height` metres tall, narrower than `radius` when the height is under twice it.
   fn create_capsule(radius: f32, height: f32) -> XrfResult<Shape> {
     let radius: f32 = radius.min(height / 2.0 - Self::LEAST_CYLINDER);
 

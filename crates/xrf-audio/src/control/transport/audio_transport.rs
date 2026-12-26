@@ -17,8 +17,9 @@ use crate::voice::audio_voice_id::AudioVoiceId;
 use crate::voice::playback::audio_voice_state::AudioVoiceState;
 use crate::voice::voice_source::VoiceSource;
 
-/// One sound a player plays, pauses, seeks and stops, as a media element would: each play streams the sound from where
-/// the transport stands, and a pause or a seek ends that voice and remembers the frame.
+/// One sound that plays, pauses, seeks and stops like a media element.
+///
+/// Each play streams from the transport's position; a pause or a seek ends that voice and remembers the frame.
 pub struct AudioTransport {
   bytes: Arc<[u8]>,
   bus: AudioBus,
@@ -28,9 +29,9 @@ pub struct AudioTransport {
   failure: Option<String>,
 }
 
-/// What the transport has on the audio thread.
+/// Position of a transport, with its voice while it plays.
 enum TransportPlace {
-  /// No voice: the frame the next play starts from, and how the transport came to hold there.
+  /// No voice; the next play starts from `frame`.
   Held {
     frame: u64,
     playback: AudioTransportPlayback,
@@ -42,7 +43,7 @@ enum TransportPlace {
 }
 
 impl AudioTransport {
-  /// A transport over the sound in `bytes`, stopped at its start, playing on `bus`.
+  /// Opens the sound in `bytes` as a transport on `bus`, stopped at its start.
   ///
   /// # Errors
   ///
@@ -63,17 +64,17 @@ impl AudioTransport {
     })
   }
 
-  /// The sound's bytes, for whoever reads more of it (its waveform).
+  /// Returns the encoded sound, for example to read its waveform.
   pub fn get_bytes(&self) -> &Arc<[u8]> {
     &self.bytes
   }
 
-  /// Plays from where the transport holds, or from the start once it has ended. A playing transport is left alone.
+  /// Plays from the transport's position, or from the start once it has ended; a playing transport is left alone.
   ///
   /// # Errors
   ///
-  /// Returns an error when the sound cannot be streamed or the engine refuses the voice; the transport holds where it
-  /// was and names the failure.
+  /// Returns an error when the sound cannot be streamed or the engine refuses the voice; the position stays, and the
+  /// state carries the failure.
   pub fn play(&mut self, engine: &mut AudioEngine) -> XrfResult<()> {
     self.follow(engine);
 
@@ -87,7 +88,7 @@ impl AudioTransport {
     }
   }
 
-  /// Holds where the transport plays now.
+  /// Pauses at the current position.
   ///
   /// # Errors
   ///
@@ -108,7 +109,7 @@ impl AudioTransport {
     Ok(())
   }
 
-  /// Puts the transport back at the start, silent.
+  /// Stops and returns to the start.
   ///
   /// # Errors
   ///
@@ -126,7 +127,7 @@ impl AudioTransport {
     Ok(())
   }
 
-  /// Moves to `position`, clamped to the sound: a playing transport plays on from there, any other holds there paused.
+  /// Moves to `position`, clamped to the sound. A playing transport plays on from there; any other pauses there.
   ///
   /// # Errors
   ///
@@ -139,8 +140,8 @@ impl AudioTransport {
     match self.place {
       TransportPlace::Playing { voice, .. } => {
         self.end_voice(engine, voice)?;
-        // Held at the asked frame first, so a restart the engine refuses leaves the transport paused there rather
-        // than following the stopped voice to its end.
+        // Held at the new frame first, so when the engine refuses the restart, the transport stays paused there instead
+        // of following the stopped voice to its end.
         self.place = TransportPlace::Held {
           frame,
           playback: AudioTransportPlayback::Paused,
@@ -158,7 +159,7 @@ impl AudioTransport {
     }
   }
 
-  /// Whether the sound starts over at its end, from the playing stream's next pass on.
+  /// Sets whether the sound repeats at its end; a playing stream takes it from its next pass on.
   pub fn set_looped(&mut self, is_looped: bool) {
     self.is_looped = is_looped;
 
@@ -167,7 +168,7 @@ impl AudioTransport {
     }
   }
 
-  /// Where the transport is, having taken in a voice that ended since it last looked.
+  /// Returns the transport's state, first accounting for a voice that has ended.
   pub fn describe(&mut self, engine: &AudioEngine) -> AudioTransportState {
     self.follow(engine);
 
@@ -220,7 +221,7 @@ impl AudioTransport {
       .map_err(|refusal| XrfError::internal(format!("Could not stop the sound: {refusal}")))
   }
 
-  /// Takes in a voice that played to its end, or whose stream failed.
+  /// Updates the transport when its voice played to the end or its stream failed.
   fn follow(&mut self, engine: &AudioEngine) {
     let TransportPlace::Playing { voice, control } = &self.place else {
       return;

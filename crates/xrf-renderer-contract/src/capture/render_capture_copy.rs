@@ -4,10 +4,10 @@ use xrf_error::XrfResult;
 
 use crate::capture::render_capture::RenderCapture;
 
-/// A viewport's frame read back and not yet converted: its pixels lie as the GPU copied them until [`Self::read`] makes
-/// them a [`RenderCapture`] on the thread that calls it, so the renderer's own thread never spends a frame's time on it.
+/// Frame of a viewport read back from the GPU but not yet converted.
 ///
-/// It holds the GPU's copy until read or dropped.
+/// [`Self::read`] converts it to a [`RenderCapture`] on the calling thread, which keeps that work off the render
+/// thread. The GPU's copy is held until then or until the value is dropped.
 pub struct RenderCaptureCopy {
   read: Box<dyn FnOnce() -> XrfResult<RenderCapture> + Send>,
 }
@@ -18,7 +18,7 @@ impl RenderCaptureCopy {
     Self { read: Box::new(read) }
   }
 
-  /// Converts the frame, taking milliseconds for a large one, and lets the GPU's copy go.
+  /// Converts the frame and releases the GPU's copy; a large frame takes milliseconds.
   ///
   /// # Errors
   ///

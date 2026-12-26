@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// The range a base texture coordinate covers over some of a level's geometry.
+/// Range of a base texture coordinate over some of a level's geometry.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,7 +21,7 @@ impl WorldSurfaceSpan {
     }
   }
 
-  /// The range covering both.
+  /// Returns the range covering both.
   pub fn merge(self, other: Self) -> Self {
     Self {
       u_min: self.u_min.min(other.u_min),

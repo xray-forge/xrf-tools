@@ -1,11 +1,10 @@
-//! The four details and mask a terrain class lays over its base, as the deferred renderers compile `B_BmmD`.
+//! Tests of the four details and the mask of `B_BmmD`.
 
 use xrf_shaders::fixtures::ShaderBlenderFixture;
 
 use crate::surface::{XraySurfaceDescriptor, XraySurfaceTerrain, XraySurfaceTerrainLayer};
 use crate::tests::surface::surface_search::{describe_dressed, library};
 
-/// Describes `shader` in a tree defining `blender`, dressed as a level dresses its terrain: the base, then its lightmap.
 fn describe_terrain(case: &str, blender: ShaderBlenderFixture, shader: &str) -> XraySurfaceDescriptor {
   describe_dressed(
     &library(case, &[blender]),

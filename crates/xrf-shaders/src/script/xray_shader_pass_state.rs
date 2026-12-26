@@ -2,30 +2,30 @@ use xrf_lua::{XrayLuaChainedCall, XrayLuaMethodCall, XrayLuaValue};
 
 use crate::script::XrayShaderBlendFactor;
 
-/// The render state a shader script sets on one pass, in the calls chained onto its `shader:begin`.
+/// Render state of one pass, set by the calls chained onto its `shader:begin`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct XrayShaderPassState {
-  /// Whether the pass is composited rather than written, `blend(true, ...)`.
+  /// Whether the pass blends over the target, `blend(true, ...)`.
   pub is_blended: bool,
   pub blend_source: Option<XrayShaderBlendFactor>,
   pub blend_destination: Option<XrayShaderBlendFactor>,
-  /// Whether the pass discards texels below its reference, `aref(true, n)`.
+  /// Whether the pass discards texels below `alpha_reference`, `aref(true, n)`.
   pub is_alpha_tested: bool,
   pub alpha_reference: Option<u8>,
   /// Whether the pass tests depth, the first argument of `zb`.
   pub is_depth_tested: bool,
   /// Whether the pass writes depth, the second argument of `zb`.
   pub is_depth_written: bool,
-  /// Whether the pass is a wall mark, `wmark(true)`, which the engine draws with its own depth bias.
+  /// Whether the pass draws a wall mark, `wmark(true)`, which has its own depth bias.
   pub is_wallmark: bool,
-  /// Whether the pass draws into the distortion target, `distort(true)`, which the engine files a special pass under.
+  /// Whether the pass draws into the distortion target, `distort(true)`.
   pub is_distorting: bool,
-  /// Whether the surface is self-lit, `emissive(true)`, which has its special pass fill the light it gathers.
+  /// Whether the surface is self-lit, `emissive(true)`, so its special pass draws the light it emits.
   pub is_emissive: bool,
 }
 
 impl XrayShaderPassState {
-  /// A pass sets depth test and write on unless it says otherwise, which is what a fresh state is.
+  /// State of a pass with nothing chained: depth is tested and written, nothing else is on.
   const DEFAULT: Self = Self {
     alpha_reference: None,
     blend_destination: None,
@@ -39,7 +39,7 @@ impl XrayShaderPassState {
     is_emissive: false,
   };
 
-  /// Reads the state off the calls chained onto one `shader:begin`.
+  /// Reads the state from the calls chained onto a `shader:begin`.
   pub fn of(call: &XrayLuaMethodCall) -> Self {
     let mut state: Self = Self::DEFAULT;
 
@@ -58,7 +58,7 @@ impl XrayShaderPassState {
     state
   }
 
-  /// Whether the call's first argument is the literal `true`, which is how every one of these switches is written.
+  /// Returns whether the call's first argument is the literal `true`.
   fn is_switched_on(chained: &XrayLuaChainedCall) -> bool {
     chained.argument(0).is_some_and(XrayLuaValue::is_true)
   }

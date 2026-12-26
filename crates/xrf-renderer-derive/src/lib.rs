@@ -13,8 +13,10 @@ mod shader_struct;
 use proc_macro::TokenStream;
 use syn::{DeriveInput, Error, parse_macro_input};
 
-/// Lays a `#[repr(C)]` struct out as WGSL does and asserts, at compile time, that Rust laid it out the same; see the
-/// crate's README.
+/// Declares a `#[repr(C)]` struct shared by a shader and Rust, and asserts at compile time that both lay it out the
+/// same.
+///
+/// See the crate's README for the attributes.
 #[proc_macro_derive(ShaderStruct, attributes(shader))]
 pub fn shader_struct_derive(input: TokenStream) -> TokenStream {
   let input: DeriveInput = parse_macro_input!(input as DeriveInput);
@@ -24,8 +26,9 @@ pub fn shader_struct_derive(input: TokenStream) -> TokenStream {
     .into()
 }
 
-/// Declares one bind group of a pass: its layout, its WGSL declarations, its graph accesses and its bindings, a binding
-/// per field in order or as `#[binding(N)]` numbers it, and a run per `#[include]` field; see the crate's README.
+/// Declares one bind group of a pass: its layout, WGSL declarations, graph accesses and bindings.
+///
+/// Each field is one binding, or a run of them with `#[include]`. See the crate's README for the attributes.
 #[proc_macro_derive(
   PassParameters,
   attributes(
@@ -48,8 +51,9 @@ pub fn pass_parameters_derive(input: TokenStream) -> TokenStream {
     .into()
 }
 
-/// Declares a run of bindings that passes' parameters take in together as one `#[include]` field, numbered on from that
-/// field's first and named under it in WGSL; see the crate's README.
+/// Declares a run of bindings that passes' parameters share through an `#[include]` field.
+///
+/// See the crate's README for its numbering and WGSL names.
 #[proc_macro_derive(
   IncludedParameters,
   attributes(
@@ -71,8 +75,8 @@ pub fn included_parameters_derive(input: TokenStream) -> TokenStream {
     .into()
 }
 
-/// Declares a shader's permutation domain: each field a WGSL `override` constant of its name in upper case, set from
-/// the field's value when a pipeline is made; see the crate's README.
+/// Declares a shader's permutations: each field is a WGSL `override` constant named in upper case, set from the field's
+/// value when a pipeline is made.
 #[proc_macro_derive(ShaderPermutation)]
 pub fn shader_permutation_derive(input: TokenStream) -> TokenStream {
   let input: DeriveInput = parse_macro_input!(input as DeriveInput);

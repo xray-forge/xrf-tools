@@ -75,7 +75,7 @@ fn holds_the_spans_a_region_promises_with_a_free_range_beside_each() {
     .collect();
   let mut held: Vec<Span> = Vec::new();
 
-  // Every other one freed leaves free ranges too short for a span of two, each a node of the table.
+  // Freeing every other span leaves free ranges too short for a span of two, each a node of the table.
   for (index, span) in spans.into_iter().enumerate() {
     if index % 2 == 0 {
       allocator.free(span);

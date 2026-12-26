@@ -8,8 +8,8 @@ use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::loading::loader_slots::LoaderSlots;
 
-/// What each skinned visual in a scene plays motions on, read once on a loader thread the first time an object of it
-/// is posed, and kept while the scene stands.
+/// Skeletons and motions of the skinned visuals in a scene, each read once on a loader thread when an object of it is
+/// first posed, and kept while the scene exists.
 pub(crate) struct ModelAnimations {
   skeletons: LoaderSlots<Arc<AnimatedSkeleton>>,
   workers: LoadWorkers,
@@ -23,18 +23,17 @@ impl ModelAnimations {
     }
   }
 
-  /// Takes in the skeletons read, those asked for ahead of any object posing included.
+  /// Takes in the skeletons read, including preloaded ones.
   pub(crate) fn take_read(&mut self) {
     self.skeletons.take_settled();
   }
 
-  /// How many skeletons asked for are still being read.
+  /// Counts the requested skeletons still being read.
   pub(crate) fn count_pending(&self) -> u32 {
     self.skeletons.count_pending()
   }
 
-  /// The skeleton of `visual` once it is read, asking for it the first time; none while it is read or where it cannot
-  /// be, which the caller poses the bind pose for.
+  /// Returns the skeleton of `visual`, requesting it on the first call; `None` while it is read or if it cannot be.
   pub(crate) fn get(&mut self, source: &Arc<dyn WorldLevelSource>, visual: &str) -> Option<&Arc<AnimatedSkeleton>> {
     let workers: &LoadWorkers = &self.workers;
 

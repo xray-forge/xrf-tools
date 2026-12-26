@@ -2,31 +2,31 @@ use serde::{Deserialize, Serialize};
 
 use crate::report::frame::render_pool_use::RenderPoolUse;
 
-/// How full a level's static draws' pools are, and what the camera's cull kept and occlusion hid.
+/// Pool use of a level's static draws, and the results of the camera's culling.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderStaticReport {
-  /// Slots, a draw each.
+  /// Draw slots, one for each draw.
   pub slots: RenderPoolUse,
-  /// Places static draws stand in.
+  /// Places of the static draws.
   pub places: RenderPoolUse,
-  /// Rows the instance cull tests, a spawned model's place each.
+  /// Rows that the instance cull tests, one for each place of a spawned model.
   pub rows: RenderPoolUse,
-  /// Impostors of clumps of trees.
+  /// Impostors of tree clumps.
   pub lods: RenderPoolUse,
-  /// Clusters static draws are made of.
+  /// Clusters of the static draws.
   pub clusters: RenderPoolUse,
   /// Movable spawned objects, drawn every frame outside the scene caches.
   pub movable_objects: u32,
-  /// Entries the camera's visible list held, of the room it has.
+  /// Entries in the camera's visible list.
   pub surface_list: RenderPoolUse,
-  /// Indirect draws the camera's static batches issue a frame.
+  /// Indirect draws that the camera's static batches issue a frame.
   pub commands: u32,
-  /// Clusters the camera kept, and their triangles.
+  /// Clusters the camera draws, and their triangles.
   pub kept_clusters: u32,
   pub kept_triangles: u32,
-  /// Clusters the frustum kept and the depth hid, and their triangles.
+  /// Clusters inside the frustum but hidden behind the depth, and their triangles.
   pub occluded_clusters: u32,
   pub occluded_triangles: u32,
 }

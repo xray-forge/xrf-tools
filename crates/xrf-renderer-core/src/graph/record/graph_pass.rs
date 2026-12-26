@@ -3,23 +3,23 @@ use crate::graph::graph_owner::GraphOwner;
 use crate::graph::record::graph_pass_work::GraphPassWork;
 use crate::graph::resource::{GraphBuffer, GraphTexture};
 
-/// One declared pass: its name, the encode group it falls in and whose it is, what it accesses, and what it records.
+/// Declared pass: its name, encode group, owner, accesses and recording.
 pub(crate) struct GraphPass<'a> {
   pub name: &'static str,
   pub group: usize,
-  /// Whose it is, which its cost is summed by.
+  /// Owner by which the timer sums its cost.
   pub owner: GraphOwner,
   pub textures: Vec<(GraphTexture, GraphTextureAccess)>,
   pub buffers: Vec<(GraphBuffer, GraphBufferAccess)>,
-  /// Kept whatever reads its outputs: it has an effect the graph cannot see, as a readback or a timer has.
+  /// Whether it survives culling regardless of readers, for an effect the graph cannot see, such as a readback.
   pub is_kept: bool,
-  /// What its declaration says of it for the graph report's readers; the graph reads none.
+  /// Tags for the graph's report, ignored by the graph.
   pub tags: Vec<&'static str>,
   pub work: GraphPassWork<'a>,
 }
 
 impl GraphPass<'_> {
-  /// Every texture it reads: those it accesses to read, and attachments it loads rather than clears.
+  /// Lists the textures it reads: read accesses, and attachments it loads rather than clears.
   pub(crate) fn list_texture_reads(&self) -> impl Iterator<Item = GraphTexture> + '_ {
     let accessed = self
       .textures
@@ -41,7 +41,7 @@ impl GraphPass<'_> {
     accessed.chain(colors).chain(depth)
   }
 
-  /// Every texture it writes: those it accesses to write, and every attachment it draws into.
+  /// Lists the textures it writes: write accesses, and every attachment except a read-only depth.
   pub(crate) fn list_texture_writes(&self) -> impl Iterator<Item = GraphTexture> + '_ {
     let accessed = self
       .textures
@@ -74,7 +74,7 @@ impl GraphPass<'_> {
       .map(|(buffer, _)| *buffer)
   }
 
-  /// Every texture it names, accessed or drawn into.
+  /// Lists every texture it uses, accessed or drawn into.
   pub(crate) fn list_textures(&self) -> impl Iterator<Item = GraphTexture> + '_ {
     self
       .textures

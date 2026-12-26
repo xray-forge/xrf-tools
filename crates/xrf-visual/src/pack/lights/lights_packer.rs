@@ -21,41 +21,40 @@ use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::visual_conversion::convert_vector;
 
-/// Collects a level's lights as the engine would light with them: its hanging lamps, placed on their bones, its zones'
-/// and artefacts' lights, and the lights of the level file itself.
+/// Collects a level's lights as the engine would light with them: hanging lamps, zones, artefacts and the level file's
+/// own.
 pub struct LightsPacker<'a> {
   animations: Option<&'a LightAnimFile>,
-  /// The game's `system.ltx`, resolved, which a spawned object's section is read from.
+  /// Resolved `system.ltx`, for the sections of spawned objects.
   sections: Option<&'a Ltx>,
   lights: Vec<LightDescription>,
   animators: Vec<LightAnimatorDescription>,
-  /// Each animation name looked up, and where it landed, `None` for one the library does not hold.
+  /// Index of each animation looked up by name, or `None` for one the library lacks.
   animator_indices: HashMap<String, Option<u32>>,
   projectors: Vec<String>,
   projector_indices: HashMap<String, u32>,
 }
 
 impl<'a> LightsPacker<'a> {
-  /// The binder of a signal rocket (`bind_signal_light.script`), which turns its lamp off on its first update: lit only
-  /// while a scripted launch flies it.
+  /// Script binder of a signal rocket (`bind_signal_light.script`), which turns its lamp off until a scripted launch.
   const SIGNAL_LIGHT_BINDING: &'static str = "bind_signal_light.init";
 
-  /// The section vanilla binds it to, which is what a lamp is known by without configs to read its binding from.
+  /// Vanilla section of a signal rocket, used when there are no configs to read a binder from.
   const SIGNAL_LIGHT_SECTION: &'static str = "lights_signal_light";
 
-  /// What a spot with no projector of its own projects (`r2_rendertarget.cpp`).
+  /// Projector of a spot that names none (`r2_rendertarget.cpp`).
   const DEFAULT_PROJECTOR: &'static str = "lights\\lights_spot01";
 
-  /// `idle_light_range_delta`'s default (xray-16's `CCustomZone::Load`), and the only value the extended engine knows.
+  /// Default `idle_light_range_delta` (`CCustomZone::Load`), and the only value the extended engine uses.
   const ZONE_RANGE_JITTER: f32 = 0.25;
 
-  /// A light's own shaft quality, intensity and distance where its owner sets none (`light::light`).
+  /// Default shaft quality, intensity and distance of a light (`light::light`).
   const VOLUMETRIC_DEFAULT: f32 = 1.0;
 
-  /// The widest cone a spot takes here, so its projection stays finite; the engines pass any cone through.
+  /// Widest cone of a spot, in radians, which keeps its projection finite; the engines accept any cone.
   const MAX_CONE: f32 = 120.0 * std::f32::consts::PI / 180.0;
 
-  /// A packer resolving colour animations against `lanims.xr`, or animating nothing without one.
+  /// Creates a packer that finds colour animations in `lanims.xr`; without it, no light is animated.
   pub fn new(animations: Option<&'a LightAnimFile>) -> Self {
     Self {
       animations,
@@ -68,21 +67,17 @@ impl<'a> LightsPacker<'a> {
     }
   }
 
-  /// Reads each spawned object's section from the game's configs: a zone's idle light, an artefact's trail light, and
-  /// a lamp's own `shadow` and `ambient_shadow`.
+  /// Sets the game's configs, which hold a zone's idle light, an artefact's trail light, and a lamp's `shadow` and
+  /// `ambient_shadow`.
   pub fn with_sections(mut self, sections: &'a Ltx) -> Self {
     self.sections = Some(sections);
     self
   }
 
-  /// Adds the lights a level's spawned objects carry, each by its class: a hanging lamp's, a zone's idle light, and an
-  /// artefact's trail light.
+  /// Adds the lights of a level's spawned hanging lamps, zones and artefacts.
   ///
-  /// # Arguments
-  ///
-  /// * `objects` - The objects spawned on the level.
-  /// * `pose_visual` - The rest pose of a visual by the name an object gives it, `None` for one that cannot be read;
-  ///   asked once per lamp and lit artefact, so a caller reading from disk keeps what it read.
+  /// `pose_visual` returns the rest pose of a visual by its name, or `None` for one that cannot be read. It is called
+  /// for every lamp and lit artefact, so a caller reading from disk should cache.
   pub fn add_objects<'o>(
     &mut self,
     objects: impl IntoIterator<Item = &'o AlifeObject>,
@@ -101,8 +96,8 @@ impl<'a> LightsPacker<'a> {
     }
   }
 
-  /// Adds the level file's own point lights, which the engine draws only with `r2_allow_r1_lights`: its position,
-  /// range and colour, always shadowed. The directional one is the sun, lit elsewhere.
+  /// Adds the level file's own lights as shadowed points, except the sun; the engine draws them only with
+  /// `r2_allow_r1_lights`.
   pub fn add_level_lights(&mut self, lights: &[LevelDynamicLight]) {
     for light in lights.iter().filter(|light| !light.is_sun()) {
       self.lights.push(LightDescription {
@@ -125,7 +120,7 @@ impl<'a> LightsPacker<'a> {
     }
   }
 
-  /// The lights added, with the animators and projectors they name.
+  /// Returns the lights added, with their animators and projectors.
   pub fn pack(self) -> LightsDescription {
     LightsDescription {
       lights: self.lights,
@@ -134,9 +129,9 @@ impl<'a> LightsPacker<'a> {
     }
   }
 
-  /// `CHangingLamp::net_Spawn`: the main light on its bone, and the ambient one on its own where the lamp asks for
-  /// it. A lamp the engine would not spawn on R2, one already broken, or a signal rocket waiting for launch lights
-  /// nothing.
+  /// Adds a lamp's main light on its bone, and its ambient light when the lamp has one (`CHangingLamp::net_Spawn`).
+  ///
+  /// A lamp the engine does not spawn on R2, a broken one and a signal rocket add nothing.
   pub(crate) fn add_lamp(
     &mut self,
     object: &AlifeObject,
@@ -211,8 +206,8 @@ impl<'a> LightsPacker<'a> {
         animator_scale: lamp.main_brightness / 255.0 * lamp.ambient_power,
         is_shadowed: section.and_then(|it| it.get_bool("ambient_shadow")).unwrap_or(false),
         source: LightSource::Lamp,
-        // The extended engine sets the ambient light's shafts by the section's `ambient_volumetric`, which its forcing
-        // overrides; The vanilla engine never asks for them. Neither sets its values, which keep the light's own.
+        // The extended engine asks for the ambient light's shafts by the section's `ambient_volumetric`, which its
+        // forcing overrides; the vanilla engine never does. Neither sets their values.
         volumetric: Some(LightVolumetric {
           is_asked: false,
           quality: Self::VOLUMETRIC_DEFAULT,
@@ -223,10 +218,11 @@ impl<'a> LightsPacker<'a> {
     }
   }
 
-  /// `CCustomZone::Load` and `StartIdleLight`: a zone whose section lights it a point light `idle_light_height` over
-  /// it, its colour its animation's alone, its range straying each frame, carried along the motion of a torrid zone,
-  /// whose light also goes out while the zone runs slow (`CTorridZone::light_in_slow_mode`). One whose animation the
-  /// library lacks, which the engine would refuse, lights nothing.
+  /// Adds a zone's idle light, a point `idle_light_height` over the zone (`CCustomZone::Load` and `StartIdleLight`).
+  ///
+  /// The animation alone gives its colour. A torrid zone's light follows the zone's motion and goes out in slow mode
+  /// (`CTorridZone::light_in_slow_mode`). A zone whose animation the library lacks adds nothing, because the engine
+  /// would refuse it.
   pub(crate) fn add_zone(&mut self, object: &AlifeObject, torrid: Option<&AlifeObjectTorridZone>) {
     let Some(section) = self.find_section(&object.header.section) else {
       return;
@@ -256,8 +252,8 @@ impl<'a> LightsPacker<'a> {
       object.header.position.y + height,
       object.header.position.z,
     );
-    // The vanilla engine sets no values on a zone's shafts, which keep the light's own; the extended engine reads the
-    // section's, which its forcing then overrides.
+    // The vanilla engine sets no shaft values for a zone. The extended engine reads the section's, then overrides them
+    // by its forcing.
     let volumetric: Option<LightVolumetric> =
       (section.get_bool("idle_light_volumetric") == Some(true)).then_some(LightVolumetric {
         is_asked: true,
@@ -280,7 +276,7 @@ impl<'a> LightsPacker<'a> {
       animator: Some(animator),
       animator_scale: 1.0 / 255.0,
       is_shadowed,
-      // A `Z_CFIRE` section makes the client object a `CZoneCampfire`, which no motion carries, whatever its spawn.
+      // A `Z_CFIRE` section makes the client object a `CZoneCampfire`, which no motion moves, whatever its spawn.
       source: if section.get("class").and_then(ClsId::from_class_name) == Some(ClsId::ZCFire) {
         LightSource::Campfire { id: object.header.id }
       } else {
@@ -297,14 +293,14 @@ impl<'a> LightsPacker<'a> {
     });
   }
 
-  /// `CArtefact::Load` and `StartLights`: an artefact whose section sets `lights_enabled` lights a point,
-  /// `trail_light_color` raw over `trail_light_range`, shadowed only by `idle_light_shadow`, unanimated, and marked
-  /// where it lies hidden until a detector reveals it. It goes out while anything holds it (`OnH_A_Chield`). A colour of
-  /// fewer than three numbers or a missing range, which the engine would refuse, lights nothing.
+  /// Adds an artefact's trail light when its section sets `lights_enabled` (`CArtefact::Load` and `StartLights`).
   ///
-  /// The point is the visual's root bone, the middle of an artefact, where its idle particles play, rather than the
-  /// engine's `Position()`, its origin, which an artefact's model stands on: lit from the middle, as it looks to glow;
-  /// the origin for a visual that cannot be read.
+  /// The light is an unanimated point with the raw `trail_light_color` and `trail_light_range`, shadowed only by
+  /// `idle_light_shadow`. A held artefact adds nothing (`OnH_A_Chield`), nor does one without a range or three colour
+  /// values, which the engine would refuse.
+  ///
+  /// The engine places the light at the object's origin, under the model. It is placed at the visual's root bone
+  /// instead, the middle of the artefact, or at the origin when the visual cannot be read.
   pub(crate) fn add_artefact(
     &mut self,
     object: &AlifeObject,
@@ -334,7 +330,7 @@ impl<'a> LightsPacker<'a> {
     };
     let object_transform: VisualTransform =
       VisualTransform::of_spawn(&object.header.position, &object.header.direction);
-    // The root bone, the first, in the renderer's space as the object's transform is.
+    // Both the root bone and the object's transform are in renderer space.
     let position: Vector3d = object
       .inherited
       .get_visual()
@@ -359,13 +355,14 @@ impl<'a> LightsPacker<'a> {
       source: LightSource::Artefact {
         is_detector_hidden: AlifeObjectItemArtefact::is_detector_hidden(section),
       },
-      // The vanilla engine never sets an artefact's shafts; the extended engine reads `idle_light_volumetric`, which no
+      // The vanilla engine never sets an artefact's shafts. The extended engine reads `idle_light_volumetric`, which no
       // shipped artefact sets.
       volumetric: None,
     });
   }
 
-  /// Whether a lamp is a signal rocket, by the binder its section names, or by vanilla's section without configs.
+  /// Returns whether a lamp is a signal rocket, by its section's script binder, or by the vanilla section without
+  /// configs.
   fn is_signal_rocket(&self, object: &AlifeObject, section: Option<&Section>) -> bool {
     match self.sections {
       Some(_) => section
@@ -375,13 +372,12 @@ impl<'a> LightsPacker<'a> {
     }
   }
 
-  /// A spawned object's section, from configs outliving the packer rather than borrowed through it, so a caller can
-  /// hold it while the packer adds animators.
+  /// Finds the section of a spawned object; the reference does not borrow the packer.
   fn find_section(&self, name: &str) -> Option<&'a Section> {
     self.sections?.section(name)
   }
 
-  /// `LALib.FindItem`: the animation by its exact name, added the first time a lamp names it.
+  /// Finds an animation by its exact name (`LALib.FindItem`) and adds it on first use.
   fn find_animator(&mut self, name: &str) -> Option<u32> {
     if let Some(index) = self.animator_indices.get(name) {
       return *index;
@@ -414,8 +410,8 @@ impl<'a> LightsPacker<'a> {
     index
   }
 
-  /// `XFORM() * LL_GetTransform(bone)` in the renderer's space: the bone's rest transform placed with the object, or the
-  /// object's own where the visual has no such bone.
+  /// Returns `XFORM() * LL_GetTransform(bone)` in renderer space, or the object's transform when the visual lacks the
+  /// bone.
   fn place_on_bone(object: &VisualTransform, pose: Option<&VisualRestPose>, bone: &str) -> VisualTransform {
     pose
       .filter(|_| !bone.is_empty())
@@ -430,13 +426,14 @@ impl<'a> LightsPacker<'a> {
       )
   }
 
-  /// The engine's `xf.k`, where a light points, in the renderer's space: mirroring a transform negates the `x` and `y` of
-  /// its third axis, so negating that axis gives the converted `k` back.
+  /// Returns the light's direction, the engine's `xf.k`, in renderer space.
+  ///
+  /// Mirroring a transform negates the `x` and `y` of its third axis, so negating the axis gives the converted `k`.
   fn get_direction(transform: &VisualTransform) -> Vector3d {
     Vector3d::new(-transform.k.x, -transform.k.y, -transform.k.z)
   }
 
-  /// `Fcolor(color)` times the lamp's brightness: an `ARGB` colour, each channel over 255, its alpha dropped.
+  /// Converts an `ARGB` colour to `RGB` in `[0, 1]` times `brightness`, `Fcolor(color)` without the alpha.
   fn unpack_color(color: u32, brightness: f32) -> [f32; 3] {
     [16, 8, 0].map(|shift| ((color >> shift) & 0xFF) as f32 / 255.0 * brightness)
   }

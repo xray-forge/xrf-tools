@@ -2,10 +2,10 @@ use std::sync::Arc;
 
 use crate::pack::visual::motion::visual_motion_bake::VisualMotionBake;
 
-/// Bone transforms of one baked motion, frame major: frame 0's bones, then frame 1's.
+/// Bone transforms of one baked motion, all bones of frame 0, then of frame 1.
 #[derive(Clone, Debug, PartialEq)]
 pub struct VisualMotionPose {
   pub description: VisualMotionBake,
-  /// Shared, since a bake runs to megabytes and is handed on whole to whatever draws it.
+  /// Shared, because a bake takes megabytes.
   pub transforms: Arc<[f32]>,
 }

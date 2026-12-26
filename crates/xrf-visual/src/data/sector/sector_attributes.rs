@@ -1,7 +1,9 @@
 use xrf_level::LevelVertexLayout;
 
-/// Which attributes a sector's vertices carry. The hemisphere term rides in the normal's fourth byte and the base
-/// coordinate's low bytes in the tangent's and binormal's, so each comes with the direction carrying it.
+/// Attributes that a sector's vertices carry.
+///
+/// The hemisphere term is the normal's fourth byte, and the low bytes of the base coordinate are the fourth bytes of
+/// the tangent and binormal, so each is present only with its direction.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SectorAttributes {
   pub normals: bool,
@@ -9,12 +11,12 @@ pub struct SectorAttributes {
   pub binormals: bool,
   pub uvs: bool,
   pub lightmap_uvs: bool,
-  /// The vertex's `D3DCOLOR`: its baked light, and its sun occlusion in the fourth byte.
+  /// Vertex `D3DCOLOR`: baked light, with sun occlusion in the fourth byte.
   pub colors: bool,
 }
 
 impl SectorAttributes {
-  /// Every attribute a level's vertices can carry, for a caller that wants whatever a sector has.
+  /// Returns every attribute a level vertex can carry.
   pub const fn all() -> Self {
     Self {
       binormals: true,
@@ -26,7 +28,7 @@ impl SectorAttributes {
     }
   }
 
-  /// What one declaration carries.
+  /// Returns the attributes of one vertex declaration.
   pub const fn of(layout: &LevelVertexLayout) -> Self {
     Self {
       binormals: layout.get_binormal_offset().is_some(),
@@ -38,7 +40,7 @@ impl SectorAttributes {
     }
   }
 
-  /// Widens what the sector carries by what one more declaration does.
+  /// Adds the attributes of another vertex declaration.
   pub fn widen(&mut self, layout: &LevelVertexLayout) {
     let carried: Self = Self::of(layout);
 
@@ -50,7 +52,7 @@ impl SectorAttributes {
     self.uvs |= carried.uvs;
   }
 
-  /// What both this and `other` carry, which is what a pack is worth writing.
+  /// Returns the attributes that both carry.
   #[must_use]
   pub const fn intersect(self, other: Self) -> Self {
     Self {

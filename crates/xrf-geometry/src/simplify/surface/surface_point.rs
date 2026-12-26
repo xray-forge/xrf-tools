@@ -3,7 +3,7 @@ use xrf_math::glam::{Vec2, Vec3};
 use crate::mesh::mesh_vertex::MeshVertex;
 use crate::simplify::level_tolerance::LevelTolerance;
 
-/// The point of a face nearest some place, by its share of each corner.
+/// The point of a face nearest some position, by its share of each corner.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct SurfacePoint {
   /// Each corner's share, summing to one.
@@ -12,7 +12,7 @@ pub(crate) struct SurfacePoint {
 }
 
 impl SurfacePoint {
-  /// The point of the triangle `corners` nearest `place` (Ericson, "Real-Time Collision Detection", 5.1.5).
+  /// Finds the point of the triangle `corners` nearest `place` (Ericson, "Real-Time Collision Detection", 5.1.5).
   pub(crate) fn nearest([a, b, c]: [Vec3; 3], place: Vec3) -> Self {
     let (ab, ac): (Vec3, Vec3) = (b - a, c - a);
     let [(d1, d2), (d3, d4), (d5, d6)]: [(f32, f32); 3] =
@@ -48,9 +48,9 @@ impl SurfacePoint {
     }
   }
 
-  /// How far `vertex` strays from this point of the face `corners`, as a share of what `tolerance` allows: the worst
-  /// of its distance, its texture's slide, its normal and its bones' weights. `texture_scale` is how long a unit of the
-  /// texture is on the surface around the vertex.
+  /// Returns the deviation of `vertex` from this point of the face `corners`, as a share of `tolerance`: the worst of
+  /// its distance, its texture's slide, its normal and its bones' weights. `texture_scale` is the length of a texture
+  /// unit on the surface around the vertex.
   pub(crate) fn get_deviation(
     &self,
     corners: [&MeshVertex; 3],
@@ -76,8 +76,8 @@ impl SurfacePoint {
       .max(self.get_weight_difference(corners, vertex) / tolerance.weight)
   }
 
-  /// How much of `vertex`'s weight follows other bones than this point of the face `corners` does, none for a vertex
-  /// following no bone.
+  /// Returns the share of `vertex`'s weight that follows other bones than this point of the face `corners` does; zero
+  /// for a vertex without bones.
   fn get_weight_difference(&self, corners: [&MeshVertex; 3], vertex: &MeshVertex) -> f32 {
     if vertex.bones.is_empty() {
       return 0.0;
@@ -94,7 +94,7 @@ impl SurfacePoint {
       .bones
       .iter()
       .enumerate()
-      // A vertex may list one bone twice, the copy weightless.
+      // A vertex may list one bone twice, the copy without weight.
       .filter(|(index, bone)| vertex.bones[..*index].iter().all(|other| other.bone != bone.bone))
       .map(|(_, bone)| {
         let blended: f32 = corners

@@ -1,10 +1,8 @@
 use std::time::Duration;
 
-/// A host's pause, as a paused game's (`Device.Pause`): the viewport's world stands still where it was, its weather,
-/// wind, effects and sound, until the pause ends, and goes on from there.
+/// Pause of a host (`Device.Pause`), which holds a viewport's weather, wind, effects and sound in place until it ends.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WorldHostPause {
-  /// The host's own time the pause stands at. A later one moves the world on by the difference, as a step of a paused
-  /// game moves it by its tick.
+  /// Host time of the pause. A later value moves the world on by the difference, as stepping a paused game does.
   pub at: Duration,
 }

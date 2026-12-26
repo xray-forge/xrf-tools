@@ -12,8 +12,10 @@ use crate::acoustics::scene::simulation_pace::SimulationPace;
 use crate::acoustics::steam::simulation::simulated_world::SimulatedWorld;
 use crate::scene::host::audio_scene_geometry::AudioSceneGeometry;
 
-/// One scene's Steam Audio simulation, built from the scene's geometry. Each hand-over of the listener and sounds
-/// updates every sound's occlusion and transmission and, less often, the listener's reverb.
+/// Steam Audio simulation of one scene, built from its geometry.
+///
+/// Each submitted listener and set of sounds updates every sound's occlusion and transmission and, less often, the
+/// listener's reverb.
 pub(crate) struct SceneSimulation {
   run: SimulationRun,
 }
@@ -39,8 +41,8 @@ struct SimulationInput {
   sources: Vec<SimulatedSource>,
 }
 
-/// A simulation run inline: its world, none where it could not be built, what it heard last, and when on the scene's
-/// clock each pass last ran.
+/// Simulation run inline, with its last result and the scene time each pass last ran. The world is `None` when it could
+/// not be built.
 struct SteppedSimulation {
   world: Option<SimulatedWorld>,
   last: SceneAcousticsState,
@@ -49,34 +51,34 @@ struct SteppedSimulation {
   output: Option<SceneAcousticsState>,
 }
 
-/// How a scene's world is built: its reverb's rays on `reverb_threads`, and, in real time, the simulation whose scene
-/// may close while it is read, which then builds nothing more.
+/// Options for building a scene's world: the threads that trace the reverb's rays and, in real time, the shared state
+/// that says whether the scene closed meanwhile.
 struct SceneBuild<'a> {
   reverb_threads: u32,
   shared: Option<&'a SimulationShared>,
 }
 
-/// Steam Audio's world of a scene's geometry, none where it failed, and the geometry's state.
+/// State of a scene's geometry and the Steam Audio world built from it, `None` when that failed.
 struct BuiltScene {
   world: Option<SimulatedWorld>,
   geometry: SceneGeometryState,
 }
 
 impl SceneSimulation {
-  /// The longest a sound's way through the walls waits to be heard again.
+  /// Interval between simulations of the sounds' occlusion.
   const DIRECT_INTERVAL: Duration = Duration::from_millis(33);
 
-  /// How often the listener's reverb is heard again.
+  /// Interval between simulations of the listener's reverb.
   const REFLECTIONS_INTERVAL: Duration = Duration::from_millis(250);
 
-  /// Threads the reverb's rays are traced on in real time, beside the control thread and the mixer's.
+  /// Threads that trace the reverb's rays in real time.
   const REVERB_THREADS: u32 = 2;
 
-  /// Threads the reverb's rays are traced on stepped. Steam Audio seeds each thread's ray scattering from the wall
+  /// Threads that trace the reverb's rays when stepped. Steam Audio seeds each thread's ray scattering from the wall
   /// clock's second: one thread repeats its rays within that second, while two share them out differently every run.
   const STEPPED_REVERB_THREADS: u32 = 1;
 
-  /// A simulation of the scene `geometry` holds, keeping up as `pace` says.
+  /// Starts a simulation of the scene of `geometry` at `pace`.
   pub(crate) fn start(acoustics: AudioAcoustics, geometry: Arc<dyn AudioSceneGeometry>, pace: SimulationPace) -> Self {
     let run: SimulationRun = match pace {
       SimulationPace::RealTime => SimulationRun::RealTime(Self::spawn(acoustics, geometry)),
@@ -88,8 +90,9 @@ impl SceneSimulation {
     Self { run }
   }
 
-  /// Hands the simulation where the listener and `sources` are at `now` on the scene's clock: in real time in place of
-  /// what it has not taken yet; stepped, each pass runs where its interval has passed since it last ran.
+  /// Submits the listener and `sources` at `now` on the scene's clock.
+  ///
+  /// In real time they replace a submission not taken yet. Stepped, each pass runs once its interval has passed.
   pub(crate) fn submit(&mut self, listener: &AudioListener, sources: &[SimulatedSource], now: Duration) {
     match &mut self.run {
       SimulationRun::RealTime(shared) => shared.submit(listener, sources),
@@ -97,7 +100,7 @@ impl SceneSimulation {
     }
   }
 
-  /// What the simulation heard since it was last taken, none where it has heard nothing new.
+  /// Takes the latest result, or `None` when there is none since the last call.
   pub(crate) fn take(&mut self) -> Option<SceneAcousticsState> {
     match &mut self.run {
       SimulationRun::RealTime(shared) => shared.lock().output.take(),
@@ -167,9 +170,10 @@ impl SceneSimulation {
     }
   }
 
-  /// Steam Audio's world of the scene's geometry built as `build` says, and the geometry's state: ready, or failed with
-  /// no world. None where the acoustics do not run or the scene closed before its world was built, so a level switched
-  /// away from builds nothing beside the next one.
+  /// Builds Steam Audio's world of the scene's geometry.
+  ///
+  /// Returns `None` when the acoustics do not run or the scene closed meanwhile, so a level left behind stops building
+  /// beside the next one.
   fn build(
     acoustics: &AudioAcoustics,
     geometry: &dyn AudioSceneGeometry,
@@ -258,7 +262,7 @@ impl SimulationShared {
     self.wake.notify_one();
   }
 
-  /// The next hand-over, none once the scene closed.
+  /// Waits for the next submission, or returns `None` once the scene closes.
   fn wait(&self) -> Option<SimulationInput> {
     let mut state = self.lock();
 
@@ -285,7 +289,7 @@ impl SimulationShared {
 }
 
 impl SteppedSimulation {
-  /// Builds the scene's world inline, telling what it built at once.
+  /// Builds the scene's world inline, with the state of its geometry ready to take at once.
   fn build(acoustics: &AudioAcoustics, geometry: &dyn AudioSceneGeometry) -> Self {
     let build: SceneBuild<'_> = SceneBuild {
       reverb_threads: SceneSimulation::STEPPED_REVERB_THREADS,
@@ -306,8 +310,8 @@ impl SteppedSimulation {
     }
   }
 
-  /// Runs each pass due at `now`: a source's way through the walls every [`SceneSimulation::DIRECT_INTERVAL`], the
-  /// listener's reverb every [`SceneSimulation::REFLECTIONS_INTERVAL`], both at once the first time.
+  /// Runs each pass due at `now`: occlusion every [`SceneSimulation::DIRECT_INTERVAL`] and reverb every
+  /// [`SceneSimulation::REFLECTIONS_INTERVAL`], both on the first step.
   fn step(&mut self, listener: &AudioListener, sources: &[SimulatedSource], now: Duration) {
     let Some(world) = &mut self.world else {
       return;

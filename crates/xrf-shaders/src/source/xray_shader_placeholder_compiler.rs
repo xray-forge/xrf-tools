@@ -2,7 +2,7 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::source::{ShaderRenderer, XrayShader, XrayShaderCompiler};
 
-/// Placeholder until a renderer-specific compiler backend is implemented.
+/// Compiler that always fails with an unsupported error, until a real backend exists.
 pub struct XrayShaderPlaceholderCompiler;
 
 impl XrayShaderCompiler for XrayShaderPlaceholderCompiler {

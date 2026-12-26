@@ -11,16 +11,13 @@ use crate::level::physics_level::PhysicsLevel;
 use crate::tests::form::Form;
 use crate::tests::level_build::{create_strip, save_shapes};
 
-/// Restores `bytes` under `fingerprint`.
 fn restore(bytes: &[u8], fingerprint: &[u8; 16]) -> XrfResult<PhysicsLevel> {
-  // SAFETY: every state restored here is one the test saved, or a truncation or damage of it, which the checks refuse.
+  // SAFETY: every state restored here is one the test saved, or a truncated or damaged copy, which the checks refuse.
   unsafe { PhysicsLevel::restore_state(bytes, fingerprint) }
 }
 
-/// The key the strip's form is taken to have.
 const STRIP: [u8; 16] = [1; 16];
 
-/// The strip's level, its fingerprint over `form` as its form's key, and its saved state.
 fn save_strip(form: &[u8; 16]) -> (PhysicsLevel, [u8; 16], Vec<u8>) {
   let geometry: LevelCformGeometry = create_strip();
   let materials: GameMtlFile = Form::create_materials();
@@ -63,7 +60,7 @@ fn refuses_a_state_of_another_form_or_other_materials() {
 #[test]
 fn refuses_a_truncated_or_damaged_state() {
   let (_, fingerprint, state) = save_strip(&STRIP);
-  // The last byte is the injurious shape's, past every header, so only the engine's checksum can tell.
+  // The last byte belongs to the injurious shape, past every header, so only the engine's checksum catches the damage.
   let mut damaged: Vec<u8> = state.clone();
   let last: usize = damaged.len() - 1;
 

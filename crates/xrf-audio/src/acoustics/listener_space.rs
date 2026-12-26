@@ -1,15 +1,15 @@
 use xrf_audio_scene::AudioListener;
 use xrf_math::glam::Vec3;
 
-/// Where a spatial sound is from the listener, and how its motion and the listener's shift its pitch.
+/// Direction and Doppler shift of a spatial sound relative to the listener.
 pub(crate) struct ListenerSpace;
 
 impl ListenerSpace {
-  /// Metres a second sound travels in air.
+  /// Speed of sound in air, in metres per second.
   const SPEED_OF_SOUND: f32 = 343.0;
 
-  /// The unit vector from `listener` to `position`, in the listener's own space as Steam Audio takes it: `x` right,
-  /// `y` up, `-z` ahead. A sound at the listener is ahead.
+  /// Returns the unit vector from `listener` to `position` in Steam Audio's listener space: `x` right, `y` up, `-z`
+  /// ahead. A sound at the listener is ahead.
   pub(crate) fn get_direction(listener: &AudioListener, position: [f32; 3]) -> [f32; 3] {
     let offset: Vec3 = Vec3::from(position) - Vec3::from(listener.position);
     let up: Vec3 = Vec3::from(listener.up);
@@ -25,9 +25,10 @@ impl ListenerSpace {
     }
   }
 
-  /// The pitch a sound at `position` moving at `velocity` is heard at, as a factor of its own, the listener moving at
-  /// its own velocity: higher while they close in, lower while they part. Both velocities are declared by whatever
-  /// moves them, none across a jump, so no pitch is held to a limit beyond the speeds' own.
+  /// Returns the Doppler pitch factor of a sound at `position` moving at `velocity`: above one while it and the
+  /// listener close in, below one while they part.
+  ///
+  /// A velocity must not include a jump, since only the speeds are clamped, not the pitch.
   pub(crate) fn get_doppler(listener: &AudioListener, position: [f32; 3], velocity: [f32; 3]) -> f32 {
     let offset: Vec3 = Vec3::from(position) - Vec3::from(listener.position);
     let length: f32 = offset.dot(offset).sqrt();
@@ -37,7 +38,7 @@ impl ListenerSpace {
     }
 
     let towards: Vec3 = offset / length;
-    // Each speed along the line between them, held under the speed of sound.
+    // Each speed along the line between them is clamped to half the speed of sound.
     let limit: f32 = Self::SPEED_OF_SOUND * 0.5;
     let listener_speed: f32 = Vec3::from(listener.velocity).dot(towards).clamp(-limit, limit);
     let source_speed: f32 = Vec3::from(velocity).dot(towards).clamp(-limit, limit);

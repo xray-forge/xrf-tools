@@ -82,8 +82,8 @@ fn resamples_a_sound_to_the_output_rate_and_its_playback_rate() {
   }
 }
 
-// A mono sound is resampled several frames at once, a stereo one a frame at a time. The length makes the loop's seam
-// fall inside a run of frames.
+// A mono sound is resampled several frames at once, a stereo one frame by frame. The length puts the loop's seam inside
+// a run of frames.
 #[test]
 fn plays_a_mono_sound_bit_for_bit_as_the_same_sound_in_stereo() {
   for sound_rate in [22_050, 44_100, RATE] {
@@ -291,7 +291,7 @@ fn keeps_the_voices_past_the_world_cap_for_music_and_previews() {
     Err(AudioError::VoicesExhausted)
   );
 
-  // The world voice played once ends, handing its place under the cap back.
+  // The world voice played once ends and frees its place under the cap.
   render.render(2048);
   engine
     .play(AudioPlay::new(once(&sound), AudioBus::World))

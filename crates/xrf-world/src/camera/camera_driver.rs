@@ -14,7 +14,7 @@ use crate::host::world_host_clock::WorldHostClock;
 use crate::host::world_host_pause::WorldHostPause;
 use crate::host::world_view_provider::WorldViewProvider;
 
-/// What moves a viewport's camera: its consumer's description and user input, or its host's provider.
+/// Source of a viewport camera's movement: a description and user input, or the host's provider.
 #[derive(Clone, Debug)]
 pub(crate) enum CameraDriver {
   Fly(FlyCameraController),
@@ -29,8 +29,9 @@ impl Default for CameraDriver {
 }
 
 impl CameraDriver {
-  /// Applies a description, switching controller kind if needed; a hosted camera returns to the world. Answers
-  /// whether the camera jumped: to its start where that moved, or to another controller.
+  /// Applies a description, switching the kind of controller if needed; a hosted camera returns to the world.
+  ///
+  /// Returns whether the camera jumped, to a new start or to another controller.
   pub(crate) fn describe(&mut self, description: WorldCamera) -> bool {
     match (self, description) {
       (Self::Fly(controller), WorldCamera::Fly { .. }) => controller.describe(description),
@@ -46,8 +47,7 @@ impl CameraDriver {
     }
   }
 
-  /// Whether it declares every jump the camera makes: the world's own cameras jump only where described or reset, a
-  /// host's as the host says.
+  /// Returns whether the driver declares every jump: always for the world's cameras, as the host says for a hosted one.
   pub(crate) fn declares_jumps(&self) -> bool {
     match self {
       Self::Fly(_) | Self::Orbit(_) => true,
@@ -55,7 +55,7 @@ impl CameraDriver {
     }
   }
 
-  /// Returns the number its host gave the latest cut it declared; 0 for the world's own cameras, which number none.
+  /// Returns the host's number for the latest cut it declared; 0 for the world's own cameras.
   pub(crate) fn get_declared(&self) -> u64 {
     match self {
       Self::Fly(_) | Self::Orbit(_) => 0,
@@ -68,8 +68,9 @@ impl CameraDriver {
     *self = Self::Host(HostCameraController::new(provider));
   }
 
-  /// Lets go of the host's provider, the viewport's own default camera taking over; a world camera stays as it is.
-  /// Answers whether it let go of one.
+  /// Releases the host's provider in favour of the viewport's default camera; a world camera stays unchanged.
+  ///
+  /// Returns whether a provider was released.
   pub(crate) fn release_provider(&mut self) -> bool {
     let is_hosted: bool = matches!(self, Self::Host(_));
 
@@ -80,7 +81,7 @@ impl CameraDriver {
     is_hosted
   }
 
-  /// Answers whether the command jumped the camera: a reset takes it back to its start.
+  /// Applies a command and returns whether it jumped the camera, as a reset does.
   pub(crate) fn command(&mut self, command: WorldCameraCommand) -> bool {
     match self {
       Self::Fly(controller) => controller.command(command),
@@ -100,7 +101,8 @@ impl CameraDriver {
   }
 
   /// Advances the camera to `now`, `delta` after the last frame; `height` is the viewport height in CSS pixels.
-  /// Answers the jump a host declared since its last read; the world's own cameras only move.
+  ///
+  /// Returns the jump the host declared since the last read; the world's own cameras never return one.
   pub(crate) fn update(&mut self, now: Instant, delta: Duration, height: f32) -> Option<CameraJump> {
     match self {
       Self::Fly(controller) => {
@@ -149,7 +151,7 @@ impl CameraDriver {
     }
   }
 
-  /// Where it stands and what its lens is this frame.
+  /// Returns the camera's position and lens this frame.
   pub(crate) fn get_frame(&self) -> CameraFrame {
     match self {
       Self::Fly(controller) => controller.get_frame(),

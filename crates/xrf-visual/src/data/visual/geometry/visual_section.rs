@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// Byte range of one packed attribute inside a visual's geometry buffer.
+/// Byte range of one packed attribute in the geometry buffer.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

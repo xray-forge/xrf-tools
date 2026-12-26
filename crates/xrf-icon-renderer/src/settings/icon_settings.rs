@@ -6,7 +6,7 @@ use xrf_renderer_contract::{
 
 use crate::settings::{IconQuality, IconView};
 
-/// Everything that decides an icon beside the model and the cells it takes.
+/// Settings that decide an icon besides its model and cells.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct IconSettings {
   pub view: IconView,
@@ -15,7 +15,7 @@ pub struct IconSettings {
 }
 
 impl IconSettings {
-  /// The picture to ask the renderer for: `cells` of these settings, of a model drawn within `sphere`.
+  /// Returns the capture to request for a model within `sphere`, over `cells`.
   pub fn to_capture(self, cells: ItemCells, sphere: &Sphere) -> RenderObjectCapture {
     let IconView {
       yaw,

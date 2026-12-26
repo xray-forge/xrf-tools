@@ -1,4 +1,4 @@
-//! Window hosts viewports draw into: one per platform for native windows, and one of no screen.
+//! Window hosts that viewports draw into: one for each platform's native windows, and an offscreen one.
 
 pub(crate) mod hosted_window;
 #[cfg(target_os = "macos")]

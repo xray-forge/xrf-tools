@@ -2,8 +2,8 @@ use oxijolt::ExtendedUpdateSettings;
 
 use crate::obstacle::obstacle_id::ObstacleId;
 
-/// Character controller data kept beside the engine character: its update settings, its base capsule radius, its
-/// height as last shaped and the obstacle it passes through.
+/// Character controller data kept beside the engine character. The radius is the capsule's base radius, the height the
+/// last one it was shaped to, and the obstacle the one it passes through.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct CharacterControllerEntry {
   pub update: ExtendedUpdateSettings,

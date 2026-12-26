@@ -2,15 +2,14 @@
 
 Decides what is in a level each frame, for [xrf-renderer](../xrf-renderer/README.md) to draw: the cameras, the
 weather, the level streaming into its scene, its skinned objects' poses, and the level's sound. It runs inline on the
-render thread before each frame and hands the renderer one frame's input: the renderer draws, this crate decides what
-there is to draw.
+render thread before each frame and gives the renderer that frame's input.
 
 The editor and the game each own one `World`, share it with the renderer as its `RenderWorld`, and steer it: the editor
 from its viewport commands, the game from its play.
 
 ## The world and its viewports
 
-`World::new(workers)` makes a world that reads levels and weather on the application's `LoadWorkers`
+`World::new(workers)` creates a world that reads levels and weather on the application's `LoadWorkers`
 ([xrf-streaming](../xrf-streaming/README.md)). Everything it holds is keyed by `RenderViewportId`.
 
 - **`attach(viewport, sink)`** starts a viewport's world; it is the only way one starts. A command or frame naming a
@@ -55,7 +54,9 @@ them.
 
 - The first viewport showing it drives it: the scene streams around that viewport's camera and poses its skinned
   objects as that viewport asks (`pose_model`).
-- When the driver leaves, the next viewer drives. When the last leaves, the scene is dropped.
+- When the driver leaves, the next viewer drives. When the last leaves, a scene that was never ready or has no
+  key is dropped. Any other is released: kept at the lowest priority until the renderer evicts it or a source asks for
+  the level again.
 - `reload_scene(key, source, reload)` moves a shared scene to a new source for the same level, keeping its id and
   viewers. Only the parts `reload` names (the renderer's `LevelParts`) are read again, each replacing what was drawn
   once read.
@@ -71,8 +72,7 @@ A host can keep a level loaded while no viewport shows it, as the game does with
   low, behind every shown level, which streams at the highest.
 - `preload_models(scene, models)` reads models into the kept scene before the objects that use them arrive, so they are
   drawn, traced and posed as soon as the level shows.
-- `unload_level(scene)` releases the level. A scene that never became ready is dropped. A ready one is released at the
-  lowest priority until the renderer evicts it, unless a source asks for the level again.
+- `unload_level(scene)` stops keeping the level. Once no viewport shows it, its scene is dropped or released as above.
 
 ### Objects
 
@@ -125,7 +125,7 @@ One viewport is heard at a time, from its camera; every other scene plays on sil
 
 ## Each frame
 
-As the renderer's `RenderWorld`, the world answers the render thread before each frame:
+As the renderer's `RenderWorld`, the world is called on the render thread before each frame:
 
 1. **`advance_view`** moves each viewport's camera and weather and returns what its view draws. A frame for a viewport
    not attached does nothing.
@@ -147,7 +147,3 @@ As the renderer's `RenderWorld`, the world answers the render thread before each
 ## Checks
 
 Run `cargo test --locked -p xrf-world` from the repository root.
-
-Sources: [`World`](src/world.rs), its [level source](src/host/world_level_source.rs), the
-[level](src/level/world_level.rs) and its [streaming](src/level/streaming/), the [weather](src/weather/) and the
-[cameras](src/camera/).

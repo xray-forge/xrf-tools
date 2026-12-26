@@ -1,27 +1,25 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// The engine's bloom (`phase_bloom`): the bright part of the frame blurred over it, as the console sets it, each value
-/// held to the range `xrRender_console.cpp` registers for its command.
+/// Console settings of the engine's bloom (`phase_bloom`), within the ranges `xrRender_console.cpp` registers.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderBloomSettings {
   pub is_enabled: bool,
-  /// `r2_ls_bloom_threshold`: what the summed brightness loses before it scales the blur.
+  /// `r2_ls_bloom_threshold`: value subtracted from the summed brightness before it scales the blur.
   #[setting(min = 0, max = 1)]
   pub threshold: f32,
-  /// `r2_ls_bloom_kernel_g`: the blur's radius, in texels of its 256-square target.
+  /// `r2_ls_bloom_kernel_g`: blur radius, in texels of the 256 by 256 bloom target.
   #[setting(min = 1, max = 7)]
   pub radius: f32,
-  /// `r2_ls_bloom_kernel_scale`: how strong the blur is, from the extended engine's least (the vanilla engine's is
-  /// 0.5).
+  /// `r2_ls_bloom_kernel_scale`: blur strength. The minimum is the extended engine's; the vanilla engine's is 0.5.
   #[setting(min = 0.05, max = 2)]
   pub strength: f32,
 }
 
 impl RenderBloomSettings {
-  /// The vanilla engine's console defaults, which bloom the whole frame.
+  /// Console defaults of the vanilla engine, which bloom the whole frame.
   pub const VANILLA: Self = Self {
     is_enabled: true,
     threshold: 0.00001,
@@ -31,7 +29,7 @@ impl RenderBloomSettings {
 }
 
 impl Default for RenderBloomSettings {
-  /// None: a scene the level's look does not bloom.
+  /// Returns bloom switched off, for a scene whose look sets none.
   fn default() -> Self {
     Self {
       is_enabled: false,

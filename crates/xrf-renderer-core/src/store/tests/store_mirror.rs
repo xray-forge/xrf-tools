@@ -1,7 +1,6 @@
 use crate::store::{ProxyHandle, ProxyStore, StoreMirror};
 use crate::tests::test_device::create_device;
 
-/// Reads a mirror's first `count` records back.
 fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, mirror: &StoreMirror, count: u32) -> Vec<u32> {
   let size: u64 = u64::from(count) * 4;
   let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
@@ -29,7 +28,7 @@ fn mirrors_a_store_through_adds_changes_removes_and_growth() {
   };
   let mut store: ProxyStore<u32> = ProxyStore::new();
   let mut mirror: StoreMirror = StoreMirror::new(&device, "test", 4, wgpu::BufferUsages::STORAGE);
-  // Past the mirror's first room, so it grows.
+  // More records than the mirror's initial capacity, so it grows.
   let handles: Vec<ProxyHandle<u32>> = (0..100).map(|value| store.add(value)).collect();
 
   mirror.sync(&device, &queue, &mut store, |value| *value * 10);

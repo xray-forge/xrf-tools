@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU8, AtomicU32, AtomicU64, Ordering};
 use crate::voice::playback::audio_voice_playback::AudioVoicePlayback;
 use crate::voice::playback::audio_voice_state::AudioVoiceState;
 
-/// What the audio thread last reported of the voice in one slot, read without a lock by the control side.
+/// Last report of the audio thread on the voice in one slot, read by the control side without a lock.
 #[derive(Debug, Default)]
 pub(crate) struct VoiceStatus {
   generation: AtomicU32,
@@ -18,7 +18,7 @@ impl VoiceStatus {
     self.generation.store(generation, Ordering::Release);
   }
 
-  /// Where the voice `generation` of the slot is, or `None` when the audio thread has not reported it yet.
+  /// Returns the playback of the slot's voice `generation`, or `None` when the audio thread has not reported it yet.
   pub(crate) fn read(&self, generation: u32) -> Option<AudioVoicePlayback> {
     (self.generation.load(Ordering::Acquire) == generation).then(|| AudioVoicePlayback {
       state: AudioVoiceState::from_code(self.state.load(Ordering::Relaxed)),

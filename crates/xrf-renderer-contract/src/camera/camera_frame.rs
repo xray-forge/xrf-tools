@@ -3,24 +3,23 @@ use xrf_math::glam::{Mat4, Vec3};
 use crate::camera::camera_jumps::CameraJumps;
 use crate::camera::camera_view::CameraView;
 
-/// Where a viewport's camera stands this frame and what its lens is, as the world's controller left it; the renderer
-/// fits it to the viewport's shape.
+/// Camera place and lens of a viewport for this frame, before they are fitted to the viewport's shape.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CameraFrame {
   pub position: Vec3,
-  /// From the world into the camera's space.
+  /// Transform from the world into the camera's space.
   pub view: Mat4,
-  /// The lens: vertical field of view in degrees, and the near and far planes.
+  /// Vertical field of view in degrees; `near` and `far` are the plane distances in metres.
   pub field_of_view: f32,
   pub near: f32,
   pub far: f32,
-  /// The first-person lens's vertical field of view in degrees, which first-person places are drawn through; none
-  /// leaves them out.
+  /// Vertical field of view of the first-person lens in degrees; `None` leaves first-person places undrawn.
   pub first_person_field_of_view: Option<f32>,
-  /// The jumps it made to stand here, which no reader measures motion across: what it last saw of them against these.
+  /// Counts of the camera's jumps, across which no reader measures motion.
   pub jumps: CameraJumps,
-  /// How far the picture this camera draws fades to black, from 0 for none to 1 whole, as its host covers a jump: it
-  /// rides the frame that draws the camera, so the frame drawing the new place is the one blacked out.
+  /// Share the picture fades to black, from 0 for none to 1 for fully black.
+  ///
+  /// It travels with the camera, so a host covering a jump blacks out exactly the frame that draws the new place.
   pub fade: f32,
 }
 
@@ -40,7 +39,9 @@ impl Default for CameraFrame {
 }
 
 impl CameraFrame {
-  /// The view through the lens at a viewport's aspect, its far plane no farther than `far_limit` and past the near one.
+  /// Returns the view through the lens at a viewport's aspect.
+  ///
+  /// The far plane is held to `far_limit`, but never closer than twice the near plane.
   pub fn to_view(self, aspect: f32, far_limit: f32) -> CameraView {
     CameraView::new(
       self.position,
@@ -52,9 +53,11 @@ impl CameraFrame {
     )
   }
 
-  /// Where in the world a first-person place at `eye` in eye space shows: its `x` and `y` magnified by the ratio of the
-  /// first-person lens's focal length to the camera's, as `camera_first_person_clip` draws it, at its own depth. None
-  /// without a first-person lens.
+  /// Returns the world position at which a first-person place at `eye`, in eye space, appears, or `None` without a
+  /// first-person lens.
+  ///
+  /// It scales `x` and `y` by the ratio of the first-person lens's focal length to the camera's, as
+  /// `camera_first_person_clip` does, and keeps the depth.
   pub fn place_first_person(&self, eye: Vec3) -> Option<Vec3> {
     let focal = |field_of_view: f32| -> f32 { 1.0 / (field_of_view.to_radians() * 0.5).tan() };
     let lens: f32 = self.first_person_field_of_view.filter(|it| *it > 0.0)?;

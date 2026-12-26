@@ -5,9 +5,10 @@ use crate::settings::render_settings::RenderSettings;
 use crate::view::output::render_view_output::RenderViewOutput;
 use crate::view::render_view_features::RenderViewFeatures;
 
-/// Every setting a tool chooses its viewports' features by, what it takes and between which bounds: the view's
-/// features the settings set, the output's upscaling, and the settings a preset chooses of those every viewport shares
-/// (`RenderSettings::describe_preset`), never the device's.
+/// Returns the schema of the settings that quality presets and feature tools choose, with the bounds of each.
+///
+/// It joins the view's features, the output's upscaling, and the shared settings a preset sets
+/// (`RenderSettings::describe_preset`). Device settings are left out.
 #[xrf_ipc::constant]
 pub(crate) fn render_feature_schema() -> SettingNode {
   let mut group: BTreeMap<String, SettingNode> = BTreeMap::new();
@@ -25,20 +26,19 @@ pub(crate) fn render_feature_schema() -> SettingNode {
   SettingNode::Group(group)
 }
 
-/// Each feature as a view draws it until the settings set it: the engine's own, with each technique's strengths
-/// for when each is drawn.
+/// Returns the default features of a view, which match the engine's look.
 #[xrf_ipc::constant]
 pub(crate) fn render_default_view_features() -> RenderViewFeatures {
   RenderViewFeatures::default()
 }
 
-/// What a view's frame is resolved at and upscaled by until the settings set it.
+/// Returns the default output of a view: its drawing size and upscaling.
 #[xrf_ipc::constant]
 pub(crate) fn render_default_view_output() -> RenderViewOutput {
   RenderViewOutput::default()
 }
 
-/// What every viewport draws with until the settings set it.
+/// Returns the default settings shared by every viewport.
 #[xrf_ipc::constant]
 pub(crate) fn render_default_settings() -> RenderSettings {
   RenderSettings::default()

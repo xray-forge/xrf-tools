@@ -1,11 +1,11 @@
-/// A model the weather draws, rain's splash or a thunderbolt: its mesh and the texture it draws with.
+/// Model drawn by the weather, the rain's splash or a thunderbolt, with its texture.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RenderWeatherModel {
   pub texture: String,
-  /// Three floats a vertex, in engine space.
+  /// Vertex positions in engine space, three floats each.
   pub positions: Vec<f32>,
-  /// Two floats a vertex.
+  /// Texture coordinates, two floats a vertex.
   pub uvs: Vec<f32>,
-  /// A triangle list.
+  /// Triangle list.
   pub indices: Vec<u16>,
 }

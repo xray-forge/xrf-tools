@@ -1,4 +1,4 @@
-//! Reading every cycle, effect and definitions config of an environment read, each as its engine reads it.
+//! Reading of the cycle, effect and definition configs.
 
 use std::sync::Arc;
 
@@ -19,7 +19,7 @@ use crate::section::finding::{EnvironmentFinding, EnvironmentRule};
 use crate::weather::{WeatherCycle, WeatherCycleId, WeatherCycleKind};
 
 impl EnvironmentReadPass<'_> {
-  /// Every cycle or effect in its directory, a config the dialect attaches to another left out.
+  /// Reads every cycle or effect of a kind from its directory.
   pub(super) fn read_cycles(&mut self, kind: WeatherCycleKind) -> XrfResult<Vec<WeatherCycle>> {
     let directory: &str = Self::directory_of(kind);
     let files: Vec<XrayLogicalPath> = self.list_configs(directory)?;
@@ -55,7 +55,7 @@ impl EnvironmentReadPass<'_> {
     Ok(cycles)
   }
 
-  /// Every section of one definitions config, read by its kind's reader; none where the config is not there.
+  /// Reads every section of one definitions config with `read`; none where the config is missing or fails to resolve.
   pub(super) fn read_definitions<T>(
     &mut self,
     relative: &str,
@@ -88,9 +88,10 @@ impl EnvironmentReadPass<'_> {
       .collect()
   }
 
-  /// `environment.ltx`'s `[environment]`; on the vanilla engine without the file, `system.ltx`'s
-  /// `[thunderbolt_common]`. The engine builds its thunder whether or not a keyframe strikes, so it needs one or the
-  /// other either way.
+  /// Reads `environment.ltx`'s `[environment]`, or `system.ltx`'s `[thunderbolt_common]` on the vanilla engine without
+  /// that file.
+  ///
+  /// The engine creates its thunder effect whether or not a keyframe strikes, so it always needs one of them.
   pub(super) fn read_thunderbolt_settings(&mut self) -> XrfResult<Option<ThunderboltSettings>> {
     let path: XrayLogicalPath = self.project.config_path(Self::ENVIRONMENT)?;
 
@@ -134,10 +135,9 @@ impl EnvironmentReadPass<'_> {
     }
   }
 
-  /// Each `environment\ambients\<level>.ltx`.
+  /// Reads each level's own ambients, `environment\ambients\<level>.ltx`.
   ///
-  /// A file `ambients.ltx` includes is left out: extended trees keep shared ambients beside the levels' own, and a file
-  /// named for no level is never read as one.
+  /// A file that `ambients.ltx` includes is skipped: extended trees keep shared ambients in the same directory.
   pub(super) fn read_level_ambients(&mut self) -> XrfResult<Vec<LevelAmbients>> {
     let shared: XrayLogicalPath = self.project.config_path(Self::AMBIENTS)?;
     let included: HashSet<String> = match self.open(&shared)? {
@@ -173,7 +173,7 @@ impl EnvironmentReadPass<'_> {
     Ok(levels)
   }
 
-  /// The extended engine's sun table, which it requires.
+  /// Reads the sun table, which the extended engine requires.
   pub(super) fn read_sun_table(&mut self) -> XrfResult<Option<SunTable>> {
     let path: XrayLogicalPath = self.project.config_path(Self::SUN_POSITIONS)?;
 

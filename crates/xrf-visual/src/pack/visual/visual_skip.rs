@@ -1,16 +1,14 @@
 use crate::data::visual::geometry::visual_skip_cause::VisualSkipCause;
 use crate::data::visual::geometry::visual_submesh_content::VisualSubmeshContent;
 
-/// A submesh that produced no geometry, as the packer's internal early return.
-///
-/// Becomes [`VisualSubmeshContent::Skipped`] verbatim, so every reason below is one a consumer reads.
+/// Reason a submesh has no geometry, returned by the packer and exposed as [`VisualSubmeshContent::Skipped`].
 pub(crate) struct VisualSkip {
   pub(crate) cause: VisualSkipCause,
   pub(crate) reason: String,
 }
 
 impl VisualSkip {
-  /// Geometry the packer cannot read, which is a gap in coverage rather than a broken file.
+  /// Creates a skip for geometry the packer does not support.
   pub(crate) fn unsupported(reason: impl Into<String>) -> Self {
     Self {
       cause: VisualSkipCause::Unsupported,
@@ -18,7 +16,7 @@ impl VisualSkip {
     }
   }
 
-  /// Geometry that contradicts itself, which no amount of added coverage would fix.
+  /// Creates a skip for geometry that contradicts itself.
   pub(crate) fn malformed(reason: impl Into<String>) -> Self {
     Self {
       cause: VisualSkipCause::Malformed,

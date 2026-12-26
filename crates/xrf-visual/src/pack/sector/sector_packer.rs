@@ -35,7 +35,7 @@ use crate::pack::sector::sector_surface_table::SectorSurfaceTable;
 use crate::pack::sector::sector_vertex_arrays::SectorVertexArrays;
 use crate::pack::visual_conversion::convert_placement;
 
-/// Packs one sector's drawables into the single buffer a renderer draws it from.
+/// Packs the drawables of level sectors, one buffer per sector.
 pub struct SectorPacker<'a, D: ChunkDataSource> {
   visuals: &'a LevelVisualsChunk,
   surfaces: SectorSurfaceTable<'a>,
@@ -43,10 +43,10 @@ pub struct SectorPacker<'a, D: ChunkDataSource> {
 }
 
 impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
-  /// `ps_r__Tree_SBC`'s default, the correction a tree's colour terms are bound with (`xrRender_console.cpp`).
+  /// Default of `ps_r__Tree_SBC`, the correction of a tree's colour terms (`xrRender_console.cpp`).
   const TREE_SCALE_BIAS_CORRECTION: f32 = 1.5;
 
-  /// What `FTreeVisual::Render` multiplies that correction by under every deferred renderer.
+  /// Factor that `FTreeVisual::Render` applies to that correction under every deferred renderer.
   const DEFERRED_TREE_CORRECTION: f32 = 1.3333;
 
   pub fn new(
@@ -61,9 +61,9 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     }
   }
 
-  /// Packs everything one sector reaches into one buffer of attribute arrays and one index array.
+  /// Packs everything one sector reaches into one buffer, with only the attributes in `wanted`.
   pub fn pack(&self, sector: u32, composition: &LevelSectorComposition, wanted: SectorAttributes) -> SectorPackage {
-    // Baked geometry stores its base coordinate as two shorts; a tree, which stores four, is packed as an instance.
+    // A baked base coordinate is two shorts; trees, which store four, are packed as instances.
     let mut arrays: SectorVertexArrays = SectorVertexArrays::new(
       self.widen_attributes(composition).intersect(wanted),
       SectorVertexArrays::BAKED_UV_COMPONENTS,
@@ -80,10 +80,9 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
         continue;
       };
 
-      // A visual the level places is an instance of a mesh rather than geometry of its own: the mesh is packed once
-      // below and stood in every place that names it.
+      // A visual with a placement is an instance: its mesh is packed once below for all its placements.
       if let Some(tree) = &visual.tree {
-        // Every place of one mesh draws the windows of the first to name it.
+        // Every placement of a mesh uses the windows of the first one.
         let gathering: &mut SectorInstanceGathering =
           match gathered.entry(SectorInstanceKey::of(container, visual.header.shader_id)) {
             Entry::Occupied(entry) => entry.into_mut(),
@@ -112,8 +111,8 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
         continue;
       }
 
-      // A progressive mesh's indices are every window laid end to end; baked into a section it draws the whole detail,
-      // its first window, since a section of many visuals has one range.
+      // The indices of a progressive mesh hold all its windows. A section draws one range, so only the first window,
+      // the finest, is baked.
       let packed_window: XrfResult<(VisualIndexWindow, u32)> = self.get_first_window(visual).and_then(|window| {
         let base: u32 = self.pack_range(container, &mut arrays, &mut packed)?;
 
@@ -151,9 +150,10 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     self.build(sector, gathering, wanted)
   }
 
-  /// The impostors of the sector's `MT_LOD` visuals, a surface's contiguous, and which impostor each tree they compose
-  /// belongs to, by the tree's index in the visuals run. A visual whose impostor cannot be read is left out, and its
-  /// trees stand without one.
+  /// Gathers the impostors of the sector's `MT_LOD` visuals, grouped by surface, and the impostor index of each tree
+  /// they cover.
+  ///
+  /// A visual whose impostor cannot be read is skipped, and its trees get no impostor.
   fn gather_impostors(
     &self,
     composition: &LevelSectorComposition,
@@ -189,7 +189,7 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     (arrays, parents)
   }
 
-  /// What every declaration in the sector together carries, which decides the arrays it packs.
+  /// Returns the attributes that any declaration of the sector carries.
   fn widen_attributes(&self, composition: &LevelSectorComposition) -> SectorAttributes {
     let mut attributes: SectorAttributes = SectorAttributes::default();
 
@@ -215,7 +215,7 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     attributes
   }
 
-  /// One drawable of the run, with the container that makes it drawable.
+  /// Returns a drawable of the level with its geometry container, or `None` when it has none.
   fn get_drawable(
     visuals: &'a LevelVisualsChunk,
     drawable: u32,
@@ -225,7 +225,7 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     visual.geometry.as_ref().map(|container| (visual, container))
   }
 
-  /// Packs the vertex range a drawable names, unless another drawable already did, and says where it sits.
+  /// Packs the vertex range of a drawable unless it is already packed, and returns its first vertex.
   fn pack_range(
     &self,
     container: &OgfGeometryContainerChunk,
@@ -251,7 +251,7 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     Ok(base)
   }
 
-  /// Writes the arrays and the grouped indices into one buffer and describes what landed where.
+  /// Writes the arrays and the grouped indices into one buffer with its description.
   fn build(&self, sector: u32, gathering: SectorGathering, wanted: SectorAttributes) -> SectorPackage {
     let SectorGathering {
       arrays,
@@ -284,7 +284,7 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
 
     let mut clusters: VisualClusterTable = VisualClusterTable::default();
 
-    // A section's clusters are its drawables' own, so none spans two of them.
+    // Clusters are cut per drawable, so none spans two of them.
     for (start, drawables) in runs {
       let mut at: u32 = start;
 
@@ -314,7 +314,7 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     }
   }
 
-  /// Packs each gathered mesh once and writes the places it stands beside it.
+  /// Packs each gathered mesh once, with its placements.
   fn pack_instances(
     &self,
     gathered: BTreeMap<SectorInstanceKey, SectorInstanceGathering>,
@@ -334,11 +334,11 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     instances
   }
 
-  /// Packs one mesh, in its own space and its own declaration, beside the transforms that stand it.
+  /// Packs one mesh, in its own space and declaration, with its placements.
   ///
   /// # Errors
   ///
-  /// Returns an error when the mesh's own range cannot be read, which leaves every instance of it undrawable.
+  /// Returns an error when the mesh cannot be read, which leaves every instance of it undrawable.
   fn pack_instance(
     &self,
     key: SectorInstanceKey,
@@ -355,18 +355,18 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
       SectorVertexArrays::uv_components_of(payload.get_layout()),
     );
 
-    // Packed unplaced: the mesh is in its own space, and each instance's transform stands a copy of it.
+    // The mesh stays in its own space; the instance transforms place it.
     arrays.push(&payload)?;
 
     let (window, progressive): (VisualIndexWindow, Option<SectorProgressive>) =
       Self::get_instance_detail(key.indices.count, gathering.windows.as_deref())?;
-    // Onto nought: the mesh is packed alone.
+    // The mesh is packed alone, so its indices start at 0.
     let indices: Vec<u32> = key
       .indices
       .read_window::<D>(self.source, window, key.vertices.count, 0)?;
 
     let mut table: VisualClusterTable = VisualClusterTable::default();
-    // A place draws its band's window, or the whole mesh: the whole detail is band nought.
+    // An instance draws the window of its band, or the whole mesh. Band 0 is the finest.
     let whole: [VisualDrawRange; 1] = [VisualDrawRange {
       count: indices.len() as u32,
       start: 0,
@@ -410,12 +410,11 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     })
   }
 
-  /// A progressive visual's slide windows, the whole detail first, or `None` for a visual of one detail.
+  /// Returns the slide windows of a progressive visual, finest first, or `None` for a visual with one detail level.
   ///
   /// # Errors
   ///
-  /// Returns an error where `LevelVisual::get_windows` does: unreadable windows, a table the level does not hold, or a
-  /// progressive visual without a window.
+  /// Returns an error when the windows cannot be read, the level lacks their table, or there is no window.
   fn get_windows(&self, visual: &LevelVisual) -> XrfResult<Option<Vec<VisualIndexWindow>>> {
     Ok(visual.get_windows(self.source.get_file())?.map(|windows| {
       windows
@@ -425,11 +424,11 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     }))
   }
 
-  /// A progressive visual's first window, its whole detail, without collecting the rest.
+  /// Returns the first window of a progressive visual, its finest, without collecting the rest.
   ///
   /// # Errors
   ///
-  /// As [`Self::get_windows`].
+  /// Returns an error in the same cases as [`Self::get_windows`].
   fn get_first_window(&self, visual: &LevelVisual) -> XrfResult<Option<VisualIndexWindow>> {
     Ok(
       visual
@@ -438,8 +437,10 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     )
   }
 
-  /// What of a tree mesh's indices is packed, and the bands its places pick among: the whole run of its windows with
-  /// bands where it has more than one, its one window where it has one, and all of its indices where it has none.
+  /// Returns the part of a tree mesh's indices to pack, and its detail bands.
+  ///
+  /// With several windows it is all the indices, with bands; with one window, that window; without windows, all the
+  /// indices.
   ///
   /// # Errors
   ///
@@ -483,8 +484,8 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     ))
   }
 
-  /// A tree's hemisphere terms as `FTreeVisual` binds them, `c_scale.w` then `c_bias.w`: what scales and then offsets
-  /// its vertices' hemisphere byte.
+  /// Returns the scale and the offset of a tree's hemisphere byte, as `FTreeVisual` binds them in `c_scale.w` and
+  /// `c_bias.w`.
   fn get_tree_hemi(tree: &OgfTreeDefinitionChunk) -> [f32; 2] {
     let correction: f32 =
       Self::TREE_SCALE_BIAS_CORRECTION * Self::DEFERRED_TREE_CORRECTION * OgfTreeDefinitionChunk::COLOR_SCALE;
@@ -492,19 +493,19 @@ impl<'a, D: ChunkDataSource> SectorPacker<'a, D> {
     [tree.scale.hemi * correction, tree.bias.hemi * correction]
   }
 
-  /// Records every instance of a mesh that could not be read, since none of them can be drawn without it.
+  /// Records every instance of an unreadable mesh as skipped.
   fn skip_all(gathering: &SectorInstanceGathering, error: &XrfError, skipped: &mut Vec<SectorSkip>) {
     for drawable in &gathering.drawables {
       skipped.push(Self::skip(*drawable, error));
     }
   }
 
-  /// Why a part of a visual the file carries, which the level was read regardless of, cannot be drawn.
+  /// Creates the error for a part of a visual that could not be read.
   fn unreadable(part: &str, error: &XrfError) -> XrfError {
     XrfError::invalid(format!("carries {part} that could not be read: {error}"))
   }
 
-  /// Grades a drawable that produced nothing by whether the geometry is stored in a form the reader handles.
+  /// Creates the skip record of a drawable, graded by whether the reader supports its storage form.
   fn skip(drawable: u32, error: &XrfError) -> SectorSkip {
     SectorSkip {
       cause: match error {

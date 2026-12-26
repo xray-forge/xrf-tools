@@ -15,16 +15,14 @@ use crate::ngx::sdk::ngx_sdk::NgxSdk;
 use crate::reconstruction::dlss_ray_inputs::DlssRayInputs;
 use crate::reconstruction::dlss_ray_settings::DlssRaySettings;
 
-/// NGX's ray reconstruction feature for one output: denoising and upscaling in one network, over the guides a frame
-/// gives it, and the render sizes it upscales from.
+/// NGX's ray reconstruction feature for one output, denoising and upscaling in one network, with its render sizes.
 pub(crate) struct NgxRayReconstruction {
   feature: NgxFeature,
   pub(crate) render_range: DlssRenderRange,
 }
 
 impl NgxRayReconstruction {
-  /// NGX's ray reconstruction render preset hints, one a quality, each set to the preset asked before a feature is
-  /// made.
+  /// Ray reconstruction's render preset hints in NGX, one per quality.
   const PRESET_HINTS: [&'static [u8]; 6] = [
     NVSDK_NGX_Parameter_RayReconstruction_Hint_Render_Preset_DLAA,
     NVSDK_NGX_Parameter_RayReconstruction_Hint_Render_Preset_Quality,
@@ -34,8 +32,8 @@ impl NgxRayReconstruction {
     NVSDK_NGX_Parameter_RayReconstruction_Hint_Render_Preset_UltraQuality,
   ];
 
-  /// Makes the feature of `settings`, over hardware depth and roughness packed into the normals' fourth channel, with
-  /// `flags`.
+  /// Creates the feature for `settings` with `flags`, reading hardware depth and roughness from the normals' fourth
+  /// channel.
   pub(crate) fn new(
     sdk: &Arc<Mutex<NgxSdk>>,
     (device, queue): (&wgpu::Device, &wgpu::Queue),
@@ -47,7 +45,7 @@ impl NgxRayReconstruction {
     flags: NVSDK_NGX_DLSS_Feature_Flags,
   ) -> XrfResult<Self> {
     let value: NVSDK_NGX_PerfQuality_Value = quality.to_value();
-    // Ray reconstruction's own sizes on Windows, super resolution's where its D3D helpers are not compiled.
+    // Ray reconstruction's own sizes on Windows. Elsewhere its helper is not compiled, so super resolution's are used.
     #[cfg(windows)]
     let query = NGX_DLSSD_GET_OPTIMAL_SETTINGS;
     #[cfg(not(windows))]
@@ -99,15 +97,17 @@ impl NgxRayReconstruction {
     })
   }
 
-  /// Records the reconstruction of `inputs`: their barriers into `encoder`, NGX's work into the command buffer
-  /// answered, which must be submitted right after `encoder`'s commands. Nothing is recorded where it fails.
+  /// Records the barriers of `inputs` into `encoder` and returns NGX's work, to submit right after `encoder`'s
+  /// commands.
+  ///
+  /// On failure nothing is recorded.
   pub(crate) fn record(
     &self,
     encoder: &mut wgpu::CommandEncoder,
     adapter: &wgpu::Adapter,
     inputs: &DlssRayInputs<'_>,
   ) -> XrfResult<wgpu::CommandBuffer> {
-    // NGX reads the matrices through pointers while it records, row after row.
+    // NGX reads the matrices through pointers while it records, in row-major order.
     let mut world_to_view: [f32; 16] = inputs.world_to_view.transpose().to_cols_array();
     let mut view_to_clip: [f32; 16] = inputs.view_to_clip.transpose().to_cols_array();
     let matrices: (*mut f32, *mut f32) = (world_to_view.as_mut_ptr(), view_to_clip.as_mut_ptr());
@@ -126,7 +126,7 @@ impl NgxRayReconstruction {
     Ok(commands)
   }
 
-  /// NGX's reconstruction of `inputs` recorded into a Vulkan command buffer.
+  /// Records NGX's reconstruction of `inputs` into a Vulkan command buffer.
   fn evaluate_vulkan(
     list: ash::vk::CommandBuffer,
     (handle, sdk, adapter): (*mut NVSDK_NGX_Handle, &NgxSdk, &wgpu::Adapter),
@@ -191,7 +191,7 @@ impl NgxRayReconstruction {
     Ok(unsafe { NGX_VULKAN_EVALUATE_DLSSD_EXT(list, handle, sdk.parameters, &raw mut parameters) })
   }
 
-  /// NGX's reconstruction of `inputs` recorded into a D3D12 command list.
+  /// Records NGX's reconstruction of `inputs` into a D3D12 command list.
   #[cfg(windows)]
   fn evaluate_d3d12(
     list: *mut ID3D12GraphicsCommandList,
@@ -202,7 +202,7 @@ impl NgxRayReconstruction {
     // SAFETY: as on Vulkan: zeroed is "left out" for the C struct, the inputs are D3D12 textures alive past the call,
     // and `evaluate` lends the handle, the parameters under NGX's lock and a fresh command list.
     unsafe {
-      // The optional inputs left out: null resources and zero scalars.
+      // Zeroed optional inputs (null resources, zero scalars) are left out.
       let mut parameters: NVSDK_NGX_D3D12_DLSSD_Eval_Params = std::mem::zeroed();
 
       parameters.pInColor = NgxD3d12Resource::of(inputs.color)?;

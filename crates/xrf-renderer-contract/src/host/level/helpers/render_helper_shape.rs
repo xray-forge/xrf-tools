@@ -1,27 +1,28 @@
 use crate::overlay::render_helper_icon::RenderHelperIcon;
 
-/// One shape of a helper in its object's own space, renderer space.
+/// Shape of a helper, in the object's own space with renderer axes.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RenderHelperShape {
   Sphere {
     center: [f32; 3],
     radius: f32,
   },
-  /// The unit cube about the origin taken through `axes` and moved to `center`.
+  /// Unit cube around the origin, transformed by `axes` and moved to `center`.
   Box {
     axes: [[f32; 3]; 3],
     center: [f32; 3],
   },
-  /// Wires as they stand, each by its two ends: a path's links.
+  /// Wires, each given by its two ends, such as the links of a path.
   Segments {
     ends: Vec<[[f32; 3]; 2]>,
   },
-  /// A spawned object's drawn model, by its index among the level's spawned objects: where it shows, tinted and
-  /// outlined in its helper's colour, and its box while it is hovered or selected.
+  /// Model of a spawned object, by its index among the level's spawned objects.
+  ///
+  /// It is tinted and outlined in the helper's colour, and its box is drawn while it is hovered or selected.
   Model {
     object: u32,
   },
-  /// A picture standing at a point, drawn at a constant size on screen: what has a place and no shape.
+  /// Icon at a point with a constant size on screen, for objects that have a place but no shape.
   Icon {
     center: [f32; 3],
     icon: RenderHelperIcon,

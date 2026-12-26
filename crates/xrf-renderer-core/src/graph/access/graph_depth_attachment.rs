@@ -1,14 +1,15 @@
 use crate::graph::access::graph_target::GraphTarget;
 use crate::graph::resource::GraphTexture;
 
-/// A raster pass's depth target: one mip of one layer, cleared, loaded, or only read.
+/// Depth target of a raster pass: one mip of one layer, cleared, loaded, or only read.
 ///
-/// As for a colour target (`GraphColorAttachment`), a texture of several mips or layers must name the one drawn into.
+/// A texture of several mips or layers must name the one drawn into, as for a
+/// [`GraphColorAttachment`](crate::GraphColorAttachment).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GraphDepthAttachment {
   pub(crate) target: GraphTarget,
   pub load: wgpu::LoadOp<f32>,
-  /// Tested against but never written, so the same depth may be sampled meanwhile.
+  /// Whether depth is tested but never written, so the pass may also sample it.
   pub is_read_only: bool,
 }
 
@@ -21,7 +22,7 @@ impl GraphDepthAttachment {
     }
   }
 
-  /// Depth tested but not written; it keeps what it holds.
+  /// Creates a target that is tested but not written and keeps its contents.
   pub fn new_read_only(texture: GraphTexture) -> Self {
     Self {
       is_read_only: true,
@@ -39,7 +40,7 @@ impl GraphDepthAttachment {
     self
   }
 
-  /// Whether it targets the same texels the same way as another, whatever either does to them first.
+  /// Returns whether both target the same texels with the same write access, ignoring their load operations.
   pub fn is_same_target(&self, other: &Self) -> bool {
     self.target == other.target && self.is_read_only == other.is_read_only
   }

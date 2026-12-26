@@ -2,14 +2,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::feature::tracing::render_trace_size::RenderTraceSize;
 
-/// The screen-space reflections as traced.
+/// Screen-space reflections in use.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAppliedReflections {
-  /// What scales how much of a surface's reflection a traced one replaces, and how much a puddle's coat reflects.
+  /// Multiplier of the surfaces' reflections and of the puddles' coat.
   pub intensity: f32,
-  /// The size the rays are traced at, and the pyramid's cells a ray crosses at most.
+  /// Resolution the rays are traced at; `steps` is the most cells of the depth pyramid a ray crosses.
   pub trace_size: RenderTraceSize,
   pub steps: u32,
 }

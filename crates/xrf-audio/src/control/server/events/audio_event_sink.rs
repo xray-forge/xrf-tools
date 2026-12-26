@@ -1,6 +1,6 @@
 use crate::control::server::events::audio_event::AudioEvent;
 
-/// Where the control thread sends its [`AudioEvent`]s, called on that thread: a host hands them on and returns soon.
+/// Receiver of [`AudioEvent`]s, called on the control thread, so it must return quickly.
 pub trait AudioEventSink: Send + 'static {
   fn send(&mut self, event: AudioEvent);
 }

@@ -1,5 +1,5 @@
-//! The listener's reverb on the mixer: Steam Audio's where the build has it; a type with no values otherwise, so the
-//! mixer's code is the same in both builds and a dry build never holds one.
+//! The mixer's reverb: Steam Audio's when the build has it, otherwise a type without values, so the mixer's code is the
+//! same in both builds.
 
 #[cfg(not(feature = "steam-audio"))]
 pub(crate) use dry::MixerReverb;

@@ -5,18 +5,16 @@ use crate::host::world::feedback::render_model_failure::RenderModelFailure;
 use crate::host::world::feedback::render_sector_failure::RenderSectorFailure;
 use crate::host::world::handle::render_emitter::RenderEmitter;
 
-/// A scene's report to the world since the last: failed sectors and models, finished effects, readiness, and whether its
-/// skeletons are drawn.
+/// Report from a scene to the world, covering the time since the last one.
 #[derive(Default)]
 pub struct RenderSceneFeedback {
   pub sector_failures: Vec<RenderSectorFailure>,
   pub model_failures: Vec<RenderModelFailure>,
   pub finished_effects: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)>,
-  /// Whether everything the level opens with has been resident at least once since its scene was made.
+  /// Whether everything the level opens with has been resident at least once since the scene was created.
   pub has_been_ready: bool,
-  /// Whether the renderer let the released scene go to keep its streaming pools, so the world drops it.
+  /// Whether the renderer evicted the released scene to keep its streaming budgets, so the world must drop it.
   pub is_evicted: bool,
-  /// Whether a viewport showing it or asking for it draws its skeletons this frame, which alone need their segments
-  /// (`RenderSceneFrame::skeleton_segments`).
+  /// Whether a viewport draws the scene's skeletons this frame, which needs `RenderSceneFrame::skeleton_segments`.
   pub is_skeleton_drawn: bool,
 }

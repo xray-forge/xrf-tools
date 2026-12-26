@@ -9,7 +9,6 @@ use crate::pack::visual::visual_package::VisualPackage;
 use crate::pack::visual::visual_packer::VisualPacker;
 use crate::pack::visual::visual_poser::VisualPoser;
 
-/// A child's geometry hanging from two bones, both bound where the model stands.
 fn skinned(child: OgfFile) -> VisualPackage {
   let file: OgfFile = OgfFile {
     bones: Some(bones(&[("root", ""), ("child", "root")])),
@@ -25,7 +24,6 @@ fn skinned(child: OgfFile) -> VisualPackage {
   VisualPacker::pack(&file)
 }
 
-/// A triangle hanging from the first of the two bones.
 fn skinned_triangle() -> VisualPackage {
   skinned(static_triangle_child())
 }
@@ -47,7 +45,6 @@ fn positions(package: &VisualPackage) -> Vec<f32> {
     .collect()
 }
 
-/// The two bones posed: the first raised two metres, the second where it is bound.
 fn raised() -> VisualRestPose {
   let raised: VisualTransform = VisualTransform {
     i: vector(1.0, 0.0, 0.0),
@@ -86,7 +83,7 @@ fn moves_a_skinned_vertex_with_its_bone() {
 
 #[test]
 fn stands_a_vertex_whose_links_weigh_nothing_where_it_is_stored() {
-  // Such a vertex has no bone to follow; summing none of them would drop it on the origin.
+  // Summing over no bones would drop such a vertex on the origin.
   let mut child: OgfFile = static_triangle_child();
 
   if let Some(OgfVertexData::Skinned(vertices)) = child.geometry.as_mut().and_then(|it| it.vertices.as_mut()) {

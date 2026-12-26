@@ -6,17 +6,17 @@ use xrf_visual::{SectorGeometry, SectorPackage};
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::contract::level::world_surface_span::WorldSurfaceSpan;
 
-/// Indices looked at per draw when measuring a coordinate's range.
+/// Indices sampled per draw when measuring a coordinate's range.
 const SPAN_SAMPLES: u32 = 2048;
 
-/// How much each shader table entry of a level draws, counted sector by sector as the loader packs them.
+/// Geometry drawn by each shader table entry of a level, counted per sector as the loader packs it.
 #[derive(Default)]
 pub(crate) struct SurfaceTally {
   entries: HashMap<u16, WorldSurfaceGeometry>,
 }
 
 impl SurfaceTally {
-  /// Counts one packed sector: its sections, and each mesh once per place it stands in at whole detail.
+  /// Measures one packed sector: its sections, and each mesh once per place it stands in at full detail.
   pub(crate) fn measure(package: &SectorPackage) -> Self {
     let mut tally: Self = Self::default();
     let description = &package.description;
@@ -31,8 +31,8 @@ impl SurfaceTally {
       );
     }
 
-    // A mesh's coordinates are the one mesh's, so they are measured once however many places it stands in. A
-    // progressive mesh packs every window's indices; at its whole detail it draws its first band.
+    // A mesh's coordinates are measured once however many places it stands in. A progressive mesh packs the indices of
+    // every window; at full detail it draws its first band.
     for group in &description.instances {
       let (start, count): (u32, u32) = group
         .progressive
@@ -61,7 +61,7 @@ impl SurfaceTally {
     }
   }
 
-  /// Every entry something draws, by shader id.
+  /// Lists every entry that draws something, by shader id.
   pub(crate) fn list(&self) -> Vec<WorldSurfaceGeometry> {
     let mut listed: Vec<WorldSurfaceGeometry> = self.entries.values().copied().collect();
 
@@ -78,7 +78,7 @@ impl SurfaceTally {
       .add(drawables, triangles, drawn);
   }
 
-  /// The range one draw's base coordinate covers, sampled across its indices; none where the geometry carries none.
+  /// Measures the range of one draw's base coordinate, sampled across its indices; `None` when the geometry has none.
   fn measure_span(geometry: &SectorGeometry, buffer: &[u8], start: u32, count: u32) -> Option<WorldSurfaceSpan> {
     let uvs: &[u8] = get_section_bytes(buffer, geometry.uvs.as_ref()?);
     let indices: &[u8] = get_section_bytes(buffer, &geometry.indices);
@@ -113,7 +113,7 @@ impl SurfaceTally {
     span
   }
 
-  /// One tree vertex's base coordinate: its two shorts over its quantisation; none where they lie past the array.
+  /// Reads the base coordinate of a tree vertex, two quantised shorts; `None` when they lie past the array.
   fn read_tree_coordinate(uvs: &[u8], vertex: usize) -> Option<(f32, f32)> {
     let at: usize = vertex * LevelVertexLayout::TREE_COORDINATE_SHORTS;
     let (u, v) = Self::read_i16(uvs, at).zip(Self::read_i16(uvs, at + 1))?;
@@ -124,8 +124,8 @@ impl SurfaceTally {
     ))
   }
 
-  /// One baked surface vertex's base coordinate, with the low bytes that ride in the fourth byte of its tangent and
-  /// binormal; none where its shorts lie past the array.
+  /// Reads the base coordinate of a baked vertex, whose low bytes are the fourth bytes of its tangent and binormal;
+  /// `None` when it lies past the array.
   fn read_baked_coordinate(uvs: &[u8], tangents: &[u8], binormals: &[u8], vertex: usize) -> Option<(f32, f32)> {
     let at: usize = vertex * LevelVertexLayout::BASE_COORDINATE_SHORTS;
     let (u, v) = Self::read_i16(uvs, at).zip(Self::read_i16(uvs, at + 1))?;

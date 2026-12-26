@@ -97,7 +97,7 @@ fn plays_dry_and_says_why_where_steam_audio_is_absent() {
 
   assert!(report.acoustics.failure.is_some());
   assert!(report.emitters[0].is_real && !report.emitters[0].is_binaural);
-  // The curve's half at four metres from a two-metre minimum.
+  // The curve gives half at four metres for a two-metre minimum.
   assert!(
     (report.emitters[0].gain - 0.5).abs() < 1e-3,
     "{}",
@@ -106,7 +106,7 @@ fn plays_dry_and_says_why_where_steam_audio_is_absent() {
   assert!(rms_left(&heard[heard.len() / 2..]) > 0.05);
 }
 
-// The scene's ray callbacks index materials by the tracer's faces, so a mesh must name one for each face, or none.
+// The scene's ray callbacks index materials by the tracer's faces, so every face needs a material or `OPEN`.
 #[test]
 fn takes_a_mesh_naming_a_held_material_or_none_for_each_face() {
   use xrf_geometry::BvhTracer;
@@ -327,8 +327,8 @@ mod steam {
     let deadline: Instant = Instant::now() + Duration::from_secs(20);
     let mut time: Duration = Duration::ZERO;
 
-    // The simulation runs on its own thread in real time, while an offline render runs as fast as it can: wait for the
-    // scene, then give the simulation a few of its runs with the tone in it.
+    // The simulation runs in real time on its own thread, while an offline render runs as fast as it can. Wait for the
+    // scene, then give the simulation a few runs with the tone in it.
     loop {
       play(&mut session, &mut producer, time, 0.1, &emitters);
       time += Duration::from_millis(100);
@@ -395,9 +395,8 @@ mod steam {
     mesh
   }
 
-  // A level places a zone by its foot, a few centimetres into the ground as often as not: the ground it stands on hides
-  // none of it from a listener across open ground, though Steam Audio hears nothing of a sound whose centre is under a
-  // surface.
+  // A level often places a zone a few centimetres into the ground. Steam Audio hears nothing of a sound whose centre is
+  // under a surface, yet a listener across open ground must hear it whole.
   #[test]
   fn hears_a_sound_standing_on_the_ground_across_open_ground() {
     let heard: Heard = hear_through(Some(ground(-1.7)), [0.0, -1.75, 10.0]);
@@ -529,7 +528,7 @@ mod steam {
     report: AudioSceneReport,
   }
 
-  // A stepped session's scene, whose simulators, and so their rays' seed, are made as it opens.
+  // The simulators are made as the scene opens, which seeds their rays.
   struct SteppedScene {
     session: OfflineSession,
     producer: AudioSceneProducer,
@@ -605,8 +604,8 @@ mod steam {
     Stepped { heard, report }
   }
 
-  // A second apart, so the second render's reverb traces other rays: Steam Audio seeds a simulator's rays by the wall
-  // clock's second as it is made.
+  // Steam Audio seeds a simulator's rays by the wall clock's second as it is made, so renders a second apart trace
+  // other rays.
   fn hear_stepped_twice(has_reverb: bool) -> [Stepped; 2] {
     let first: Stepped = hear_stepped(has_reverb);
 
@@ -666,8 +665,8 @@ mod steam {
     assert_eq!(walls(&first), walls(&second));
   }
 
-  // A second apart the reverb's rays differ, so the two need only agree within a tolerance: over every pair of 200
-  // renders, each of its own second, the worst 120th of a second differed at 40.5 dB under its level.
+  // Renders a second apart trace other reverb rays, so they agree only within a tolerance. Over every pair of 200
+  // renders, the worst 120th of a second differed at 40.5 dB under its level.
   #[test]
   fn keeps_a_stepped_render_within_its_tolerance() {
     let [first, second] = hear_stepped_twice(true);

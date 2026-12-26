@@ -14,15 +14,14 @@ use crate::sound::LevelSoundFiles;
 use crate::weather::LevelWorldAmbients;
 use crate::weather::render::{LevelLensFlares, LevelRain, LevelThunderbolts, LevelWetSurfaces};
 
-/// Level weather inputs for the world, including what the renderer draws.
+/// Conversion of a level's weather for the world, including the data the renderer draws.
 pub(crate) struct LevelWorldWeather;
 
 impl LevelWorldWeather {
   /// Rain loop sound (`CEffect_Rain::snd_Ambient`).
   const RAIN_SOUND: &'static str = "ambient\\rain";
 
-  /// Reads the level's weather for the world, using the read catalog, the thunder's sounds from `files`, and reading
-  /// the rest through `search`.
+  /// Reads the level's weather for the world, with sounds from `files` and the rest through `search`.
   pub(crate) fn read(
     level: &SessionSnapshot<SelectedLevel>,
     environment: &LevelEnvironment,
@@ -89,8 +88,9 @@ impl LevelWorldWeather {
       .collect()
   }
 
-  /// Converts a `level.env_mod` volume for the mixer; version 1 files before the flag word apply every value, as
-  /// `use_flags.one()` does.
+  /// Converts a `level.env_mod` volume for the mixer.
+  ///
+  /// A version 1 file has no flag word and applies every value, as `use_flags.one()` does.
   fn get_modifier(modifier: &LevelEnvModifier) -> WeatherModifier {
     let to_array = |vector: &Vector3d<f32>| [vector.x, vector.y, vector.z];
 
@@ -108,7 +108,7 @@ impl LevelWorldWeather {
     }
   }
 
-  /// Reads every game lens flare by section, as its engine reads it.
+  /// Reads every lens flare of the catalog by section name.
   fn read_suns(catalog: &EnvironmentCatalog) -> HashMap<String, RenderLensFlare> {
     catalog
       .suns

@@ -3,17 +3,17 @@ use xrf_thm::{
   ThmTextureParamChunk, ThmTextureType, ThmTrailingBytes,
 };
 
-/// A descriptor file, built by changing one thing at a time about the one the SDK writes for a plain image.
+/// Descriptor file under construction, starting from the one the SDK writes for a plain image.
 #[derive(Clone, Debug)]
 pub struct ThmFixture {
   pub file: ThmFile,
 }
 
 impl ThmFixture {
-  /// The SDK's default virtual height, `STextureParams::Clear` (`ETextureParams.h`).
+  /// Default virtual height in the SDK, `STextureParams::Clear` (`ETextureParams.h`).
   pub const DEFAULT_VIRTUAL_HEIGHT: f32 = ThmBumpChunk::DEFAULT_VIRTUAL_HEIGHT;
 
-  /// A plain 2D image descriptor: the SDK's own defaults for a new file, sized as a 512 square.
+  /// Creates the descriptor of a plain 2D image of 512 by 512, with the SDK's defaults.
   pub fn image() -> Self {
     Self {
       file: ThmFile {
@@ -42,7 +42,7 @@ impl ThmFixture {
     self
   }
 
-  /// A bump declaration in `mode` naming `name`, at the default virtual height.
+  /// Sets a bump declaration with the default virtual height.
   pub fn with_bump(mut self, mode: ThmBumpMode, name: &str) -> Self {
     self.file.bump = Some(ThmBumpChunk {
       mode,
@@ -65,7 +65,7 @@ impl ThmFixture {
     self
   }
 
-  /// Bytes past a chunk's fields, as some texture packs write their type chunk.
+  /// Adds bytes past the fields of a chunk, as some texture packs do in their type chunk.
   pub fn with_trailing(mut self, id: u32, data: &[u8]) -> Self {
     self.file.trailing.push(ThmTrailingBytes {
       id,
@@ -74,13 +74,13 @@ impl ThmFixture {
     self
   }
 
-  /// The lighting model the descriptor asks for, and how far towards the pair's second model it leans.
+  /// Sets the lighting model and its weight toward the second model of the pair.
   pub fn with_material(mut self, material: ThmMaterial, weight: f32) -> Self {
     self.file.material = Some(ThmMaterialChunk { material, weight });
     self
   }
 
-  /// A detail association with the flags that decide whether the engine applies it.
+  /// Sets a detail texture, and the flags that decide whether the engine applies it.
   pub fn with_detail(mut self, name: &str, scale: f32, flags: &[ThmTextureFlag]) -> Self {
     self.file.detail = Some(ThmDetailChunk {
       name: name.to_owned(),
@@ -96,11 +96,11 @@ impl ThmFixture {
     self
   }
 
-  /// The file's bytes, in the engine's byte order.
+  /// Returns the bytes of the file, in the engine's byte order.
   ///
   /// # Panics
   ///
-  /// Never for a fixture of sane size: the only failure a chunk writer can report is a payload past `u32::MAX`.
+  /// Panics when a chunk is larger than `u32::MAX` bytes.
   pub fn to_bytes(&self) -> Vec<u8> {
     self.file.write_to_bytes().expect("fixture descriptor is writable")
   }

@@ -19,7 +19,7 @@ use crate::ngx::ngx_result::NgxResult;
 use crate::ngx::sdk::ngx_sdk::NgxSdk;
 use crate::ngx::sdk::ngx_sdk_guard::NgxSdkGuard;
 
-/// A feature NGX made on a device, which it releases once the device has finished what was submitted with it.
+/// NGX feature on a device; dropping it releases it once the device has finished the work submitted with it.
 pub(crate) struct NgxFeature {
   handle: *mut NVSDK_NGX_Handle,
   pub(crate) api: NgxApi,
@@ -35,8 +35,8 @@ unsafe impl Send for NgxFeature {}
 unsafe impl Sync for NgxFeature {}
 
 impl NgxFeature {
-  /// Makes a feature through `create`, which records its making into a command list of the device's API, on a command
-  /// buffer submitted at once; `what` names it in NGX's refusal.
+  /// Creates a feature through `create`, which records into a command list submitted at once; `what` starts the error
+  /// when NGX refuses.
   pub(crate) fn create(
     sdk: &Arc<Mutex<NgxSdk>>,
     (device, queue): (&wgpu::Device, &wgpu::Queue),
@@ -66,9 +66,10 @@ impl NgxFeature {
     })
   }
 
-  /// Records NGX's evaluation of the feature through `evaluate`, given the feature's handle, into a command buffer of
-  /// its own, answered, which must be submitted right after the commands that prepared its inputs. NGX records into a
-  /// fresh encoder used for nothing else, so whatever state it leaves the list in no later wgpu command meets.
+  /// Records NGX's evaluation of the feature through `evaluate` and returns its command buffer.
+  ///
+  /// Submit the buffer right after the commands that prepare its inputs. NGX gets an encoder used for nothing else, so
+  /// the state it leaves the command list in affects no later wgpu command.
   pub(crate) fn evaluate(
     &self,
     what: &str,
@@ -78,7 +79,7 @@ impl NgxFeature {
 
     sdk.release_finished();
 
-    // Taken before the encoder's hal guard: two at once are a recursive read lock.
+    // Taken before the encoder's hal guard, because holding two at once is a recursive read lock.
     let vulkan: Option<ash::Device> = match self.api {
       // SAFETY: the raw device is only cloned for recording barriers, never destroyed or used past wgpu's device.
       NgxApi::Vulkan => unsafe { self.device.as_hal::<Vulkan>() }.map(|device| device.raw_device().clone()),
@@ -89,8 +90,8 @@ impl NgxFeature {
       .device
       .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("dlss") });
     let result: NVSDK_NGX_Result = Self::record(self.api, &mut commands, |list| {
-      // NGX clears and writes its output with transfer and compute commands that wgpu's barriers around it, made for
-      // the states its inputs and output are declared in, do not order.
+      // NGX clears and writes its output with transfer and compute commands. wgpu's barriers around it cover only the
+      // declared states of its inputs and output, so they do not order those commands.
       if let (Some(device), NgxCommands::Vulkan(buffer)) = (&vulkan, list) {
         // SAFETY: `buffer` is the fresh encoder's, recording on this device outside any pass.
         unsafe { Self::record_vulkan_barrier(device, buffer) };
@@ -111,8 +112,9 @@ impl NgxFeature {
     Ok(commands.finish())
   }
 
-  /// The optimal, the smallest and the largest render size a feature upscales from into `output` at `quality`, as
-  /// `query` answers them for the kind of feature; the output's size alone for DLAA, which draws at it.
+  /// Returns the optimal, minimum and maximum render sizes for `output` at `quality`, in that order.
+  ///
+  /// `query` is NGX's helper for the kind of feature. For DLAA all three are the output size.
   pub(crate) fn query_render_sizes(
     sdk: &Mutex<NgxSdk>,
     (output, quality): ((u32, u32), DlssQuality),
@@ -157,7 +159,7 @@ impl NgxFeature {
       what,
     )?;
 
-    // Asked for DLAA too, as NGX's own helpers record the request on its parameters, then answered as it draws.
+    // DLAA queries NGX too, because NGX's helpers record the request on its parameters.
     if quality == DlssQuality::Native {
       return Ok([output; 3]);
     }
@@ -165,10 +167,9 @@ impl NgxFeature {
     Ok([optimal, min, max])
   }
 
-  /// Sets each of a feature's render preset hints, one a quality, to the preset asked, on NGX's parameters.
+  /// Sets a feature's render preset hints, one per quality, to `preset` on NGX's parameters.
   ///
-  /// Called while the feature is made, under the lock it is made under, so another feature made meanwhile cannot
-  /// change the hints first.
+  /// Call it under the lock the feature is created under, so another feature cannot change the hints first.
   ///
   /// # Safety
   ///
@@ -180,8 +181,7 @@ impl NgxFeature {
     }
   }
 
-  /// Records into `encoder` the states NGX reads `inputs` and writes `output` in, which wgpu then carries on from:
-  /// sampled for the inputs, storage for the output.
+  /// Records into `encoder` the transitions NGX needs: `inputs` to sampled, `output` to storage.
   pub(crate) fn transition_inputs(
     encoder: &mut wgpu::CommandEncoder,
     inputs: Vec<&wgpu::TextureView>,
@@ -204,7 +204,7 @@ impl NgxFeature {
     );
   }
 
-  /// Orders every command recorded into `buffer` before against every command after, layouts unchanged.
+  /// Records a barrier between every earlier and later command of `buffer`, without changing layouts.
   ///
   /// # Safety
   ///
@@ -228,7 +228,7 @@ impl NgxFeature {
     }
   }
 
-  /// Runs `record` with `encoder`'s command list as NGX takes it on `api`.
+  /// Runs `record` with `encoder`'s raw command list on `api`.
   fn record<T>(api: NgxApi, encoder: &mut wgpu::CommandEncoder, record: impl FnOnce(NgxCommands) -> T) -> XrfResult<T> {
     // SAFETY: the list is the encoder's own, fresh and used for nothing else, and lent to `record` only while wgpu's
     // guard holds it.
@@ -253,8 +253,7 @@ impl NgxFeature {
 }
 
 impl Drop for NgxFeature {
-  /// Hands the feature to the SDK, which releases it once the device has finished what was submitted with it, rather
-  /// than waiting for the device here.
+  /// Hands the feature to the SDK, which releases it once its submitted work is done, without waiting here.
   fn drop(&mut self) {
     NgxSdkGuard::lock(&self.sdk).retire(NgxRetiredFeature::new(self.handle, &self.queue));
   }

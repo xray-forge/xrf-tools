@@ -1,13 +1,14 @@
 use serde::Deserialize;
 
-/// Whether window keyboard and mouse play in a bridge-started game, as `game_start`'s `window_input` and
-/// `--window-input` name it.
+/// Whether the window's keyboard and mouse control a game started by a bridge, the value of `game_start`'s
+/// `window_input` and of `--window-input`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GameLaunchWindowInput {
-  /// Window input plays, the game's default.
+  /// Window input reaches the game, the default.
   On,
-  /// Only bridge input plays, so focused window input moves nothing; the console's `window_input on` restores it.
+  /// Only bridge input reaches the game, even in a focused window; the console's `window_input on` restores the
+  /// window's.
   Off,
 }
 

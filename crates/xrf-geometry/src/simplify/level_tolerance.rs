@@ -1,11 +1,10 @@
-/// How far a level of detail may stray from the whole mesh at any vertex the level leaves out, as it is drawn there.
+/// Largest deviation of a level of detail from the whole mesh, at any vertex the level leaves out.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LevelTolerance {
-  /// How far the surface may lie from the vertex, and how far over the surface its texture may slide, in the mesh's
-  /// units.
+  /// Distance of the surface from the vertex, and of the texture's slide over the surface, in the mesh's units.
   pub distance: f32,
-  /// How long the difference of the unit normals may be.
+  /// Length of the difference between the unit normals.
   pub normal: f32,
-  /// How much of the weight may follow other bones, from 0 to 1.
+  /// Share of the weight that may follow other bones, from 0 to 1.
   pub weight: f32,
 }

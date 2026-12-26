@@ -2,16 +2,16 @@ use crate::library::{
   ShaderBlender, ShaderBlenderClass, ShaderBlenderProperty, ShaderBlenderPropertyValue, ShaderBlenderToken,
 };
 
-/// One blender, built as the SDK writes it and then changed a knob at a time.
+/// Builder of one blender, starting from the properties the SDK writes for its class.
 #[derive(Clone, Debug)]
 pub struct ShaderBlenderFixture {
   pub blender: ShaderBlender,
-  /// The boolean knob this class spells its alpha switch with, or `None` for a class that has none.
+  /// Name of the class's alpha switch property, or `None` for a class without one.
   alpha_property: Option<&'static str>,
 }
 
 impl ShaderBlenderFixture {
-  /// `B_MODEL`, the class almost every mesh surface names: an alpha switch and a reference of its own.
+  /// Creates a `B_MODEL` blender, the class of most mesh surfaces, with an alpha switch and an alpha reference.
   pub fn model(name: &str) -> Self {
     Self {
       blender: Self::describe(
@@ -28,7 +28,7 @@ impl ShaderBlenderFixture {
     }
   }
 
-  /// `B_MODEL_EbB`, the environment mapped model class: an alpha switch and no reference at all.
+  /// Creates a `B_MODEL_EbB` blender, the environment-mapped model class, with an alpha switch and no reference.
   pub fn model_environment(name: &str) -> Self {
     Self {
       blender: Self::describe(
@@ -55,7 +55,7 @@ impl ShaderBlenderFixture {
     }
   }
 
-  /// `B_DEFAULT_AREF`, the level's alpha tested class, whose reference defaults to 200 rather than 32.
+  /// Creates a `B_DEFAULT_AREF` blender, the level's alpha-tested class, whose reference defaults to 200 instead of 32.
   pub fn level_aref(name: &str) -> Self {
     Self {
       blender: Self::describe(
@@ -71,7 +71,7 @@ impl ShaderBlenderFixture {
     }
   }
 
-  /// `B_TREE`, which cuts out from the switch alone.
+  /// Creates a `B_TREE` blender, which is cut out by its switch alone.
   pub fn tree(name: &str) -> Self {
     Self {
       blender: Self::describe(
@@ -84,7 +84,7 @@ impl ShaderBlenderFixture {
     }
   }
 
-  /// `B_TREE` with `Object LOD` on, as `def_shaders\def_objects_lod` ships: an object stored as a tree.
+  /// Creates a `B_TREE` blender with `Object LOD` on, like the shipped `def_shaders\def_objects_lod`.
   pub fn object_lod(name: &str) -> Self {
     Self {
       blender: Self::describe(
@@ -97,7 +97,7 @@ impl ShaderBlenderFixture {
     }
   }
 
-  /// `B_DETAIL`, which cuts out whatever its switch says.
+  /// Creates a `B_DETAIL` blender, which is always cut out.
   pub fn detail(name: &str) -> Self {
     Self {
       blender: Self::describe(
@@ -110,7 +110,7 @@ impl ShaderBlenderFixture {
     }
   }
 
-  /// `B_BmmD`, the level terrain class, which names its own detail texture under its own marker.
+  /// Creates a `B_BmmD` blender, the level terrain class, with `detail` as its detail texture under its own marker.
   pub fn level_detailed(name: &str, detail: &str) -> Self {
     Self {
       blender: Self::describe(
@@ -137,7 +137,8 @@ impl ShaderBlenderFixture {
     }
   }
 
-  /// `B_PARTICLE`, as `CBlender_Particle::Save` writes it: its `Blending` token, `Texture clamp` and an `Alpha ref`.
+  /// Creates a `B_PARTICLE` blender with the `Blending` token, `Texture clamp` and `Alpha ref` that
+  /// `CBlender_Particle::Save` writes.
   pub fn particle(name: &str, blending: u32) -> Self {
     Self {
       blender: Self::describe(
@@ -158,13 +159,13 @@ impl ShaderBlenderFixture {
     }
   }
 
-  /// Turns the particle class's edge clamping off.
+  /// Turns off the particle class's edge clamping.
   pub fn with_texture_wrapped(mut self) -> Self {
     self.set("Texture clamp", ShaderBlenderPropertyValue::Bool(false));
     self
   }
 
-  /// A blender of any class carrying only the properties every class writes.
+  /// Creates a blender of any class with only the properties every class writes.
   pub fn of(class: ShaderBlenderClass, name: &str) -> Self {
     Self {
       blender: Self::describe(class, name, 0, Vec::new()),
@@ -172,11 +173,11 @@ impl ShaderBlenderFixture {
     }
   }
 
-  /// Sets the class's own alpha switch, whatever that class spells it.
+  /// Sets the class's alpha switch, by the name the class gives it.
   ///
   /// # Panics
   ///
-  /// When the class writes no switch, which would otherwise make a test assert against a knob the engine never reads.
+  /// Panics when the class has no alpha switch, because the engine would never read one.
   pub fn with_alpha_channel(mut self, is_used: bool) -> Self {
     let name: &'static str = self
       .alpha_property
@@ -190,7 +191,7 @@ impl ShaderBlenderFixture {
   ///
   /// # Panics
   ///
-  /// When the class writes none, since one appended here would be a knob the engine cannot read.
+  /// Panics when the class has no alpha reference, because the engine would never read one.
   pub fn with_alpha_reference(mut self, reference: i32) -> Self {
     assert!(
       self.blender.find_property("Alpha ref").is_some(),
@@ -216,7 +217,11 @@ impl ShaderBlenderFixture {
     self
   }
 
-  /// Names the cube an environment mapped class binds, under its own marker.
+  /// Sets the cube map of an environment-mapped class, under its own marker.
+  ///
+  /// # Panics
+  ///
+  /// Panics when the class has no environment map.
   pub fn with_environment(mut self, texture: &str) -> Self {
     let properties: &mut Vec<ShaderBlenderProperty> = &mut self.blender.properties;
     let marker: usize = properties
@@ -231,7 +236,7 @@ impl ShaderBlenderFixture {
     self
   }
 
-  /// Drops one property, for the file a tool wrote without a knob its class defines.
+  /// Removes one property, for a file written without a property its class defines.
   pub fn without_property(mut self, name: &str) -> Self {
     self.blender.properties.retain(|property| property.name != name);
     self
@@ -247,7 +252,7 @@ impl ShaderBlenderFixture {
     }
   }
 
-  /// The base grid `IBlender::Save` writes for every class, followed by the class's own.
+  /// Creates a blender from the properties `IBlender::Save` writes for every class, followed by the class's own.
   fn describe(class: ShaderBlenderClass, name: &str, version: u16, own: Vec<ShaderBlenderProperty>) -> ShaderBlender {
     let mut properties: Vec<ShaderBlenderProperty> = vec![
       ShaderBlenderProperty {

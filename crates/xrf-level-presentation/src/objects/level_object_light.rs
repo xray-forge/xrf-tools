@@ -1,8 +1,9 @@
 use serde::Serialize;
 use xrf_level::LevelDynamicLight;
 
-/// Static light from the bundle (`CLight_DB::Load`): spot flag, colour and range in metres. Engines light spots as
-/// points, ignoring the cone.
+/// Static light from the bundle (`CLight_DB::Load`): spot flag, colour and range in metres.
+///
+/// Engines light spots as points, ignoring the cone.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

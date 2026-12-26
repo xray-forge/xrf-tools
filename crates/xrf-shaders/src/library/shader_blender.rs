@@ -3,28 +3,28 @@ use xrf_error::XrfResult;
 
 use crate::library::{ShaderBlenderClass, ShaderBlenderProperty, ShaderFixedString};
 
-/// One compiled blender of `shaders.xr`: what a shader name resolves to.
+/// Compiled blender of `shaders.xr`, which a shader name resolves to.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShaderBlender {
   pub class: ShaderBlenderClass,
-  /// The shader name a mesh, a level surface or a config declares, such as `models\model_aref`.
+  /// Shader name used by meshes, level surfaces and configs, such as `models\model_aref`.
   pub name: String,
-  /// Machine the SDK last saved it on, kept because it is the file's only provenance.
+  /// Name of the machine the SDK last saved it on.
   pub computer: String,
-  /// Save time as the SDK stored it, `CBlender_DESC::cTime`.
+  /// Save time as the SDK stores it, `CBlender_DESC::cTime`.
   pub time: u32,
-  /// The class's own format version, which decides the order its `Load` reads properties in.
+  /// Format version of the class, which decides the order its `Load` reads properties in.
   pub version: u16,
   pub properties: Vec<ShaderBlenderProperty>,
 }
 
 impl ShaderBlender {
-  /// `CBlender_DESC::cName`, the fixed field the shader name lives in (`Layers/xrRender/Blender.h`).
+  /// Size in bytes of `CBlender_DESC::cName` (`Layers/xrRender/Blender.h`).
   pub const NAME_SIZE: usize = 128;
-  /// `CBlender_DESC::cComputer`.
+  /// Size in bytes of `CBlender_DESC::cComputer`.
   pub const COMPUTER_SIZE: usize = 32;
 
-  /// Bytes `CBlender_DESC` occupies, which is what `chunk->r(&desc, sizeof(desc))` consumes before the properties
+  /// Size in bytes of `CBlender_DESC`, which the engine reads whole before the properties
   /// (`Layers/xrRender/ResourceManager_Loader.cpp`).
   pub const DESCRIPTION_SIZE: usize = ShaderBlenderClass::TAG_SIZE
     + Self::NAME_SIZE
@@ -37,25 +37,25 @@ impl ShaderBlender {
   pub const PRIORITY_PROPERTY: &'static str = "Priority";
   /// `IBlender::oStrictSorting`, written for every class by the base `Save`.
   pub const STRICT_SORTING_PROPERTY: &'static str = "Strict sorting";
-  /// The group `IBlender::Save` writes the base texture under, which every class carries.
+  /// Group of the base texture, which `IBlender::Save` writes for every class.
   pub const BASE_TEXTURE_MARKER: &'static str = "Base Texture";
-  /// The texture of a texture group, spelled the same under every marker that opens one.
+  /// Property holding the texture's name in every texture group.
   pub const TEXTURE_NAME_PROPERTY: &'static str = "Name";
-  /// What a texture slot carries when nothing is bound to it (`Layers/xrRender/Blender_Recorder.cpp`).
+  /// Name of a texture slot with nothing bound to it (`Layers/xrRender/Blender_Recorder.cpp`).
   pub const NULL_TEXTURE: &'static str = "$null";
 
-  /// What a slot spelling starts with, the rest of it being the slot.
+  /// Prefix of a base slot's name, followed by the slot's index.
   const BASE_SLOT_PREFIX: &'static str = "$base";
 
-  /// What `#pragma pack(push, 4)` leaves after the two byte version to round the description out.
+  /// Padding that `#pragma pack(push, 4)` leaves after the two-byte version.
   const DESCRIPTION_PADDING_SIZE: usize = 2;
 
-  /// The property of that name, or `None` for a class that writes none.
+  /// Finds a property by name, or returns `None` when the class does not write it.
   pub fn find_property(&self, name: &str) -> Option<&ShaderBlenderProperty> {
     self.properties.iter().find(|property| property.name == name)
   }
 
-  /// The properties one marker opens, up to the marker that opens the next.
+  /// Iterates over the properties between `marker` and the next marker.
   pub fn group<'a>(&'a self, marker: &'a str) -> impl Iterator<Item = &'a ShaderBlenderProperty> {
     self
       .properties
@@ -65,7 +65,7 @@ impl ShaderBlender {
       .take_while(|property| !property.is_marker())
   }
 
-  /// The texture a property of that name under that marker names, when it is one.
+  /// Returns the texture named by the property `name` in the group `marker`.
   pub fn texture<'a>(&'a self, marker: &'a str, name: &str) -> Option<&'a str> {
     self
       .group(marker)
@@ -73,27 +73,30 @@ impl ShaderBlender {
       .and_then(ShaderBlenderProperty::texture)
   }
 
-  /// The value of an integer property of that name, when it is one.
+  /// Returns the value of the integer property `name`, or `None` when it is missing or of another type.
   pub fn integer(&self, name: &str) -> Option<i32> {
     self.find_property(name).and_then(ShaderBlenderProperty::integer)
   }
 
-  /// The item a token property of that name selects, when it is one.
+  /// Returns the selected item of the token property `name`, or `None` when it is missing or of another type.
   pub fn token(&self, name: &str) -> Option<u32> {
     self.find_property(name).and_then(ShaderBlenderProperty::token)
   }
 
-  /// The value of a boolean property of that name, when it is one.
+  /// Returns the value of the boolean property `name`, or `None` when it is missing or of another type.
   pub fn boolean(&self, name: &str) -> Option<bool> {
     self.find_property(name).and_then(ShaderBlenderProperty::boolean)
   }
 
-  /// Whether the author asked for this surface to be drawn in the sorted pass rather than with the rest.
+  /// Returns whether surfaces are drawn in the sorted pass, `false` when the property is missing.
   pub fn is_strict_sorting(&self) -> bool {
     self.boolean(Self::STRICT_SORTING_PROPERTY).unwrap_or(false)
   }
 
-  /// The texture the base slot comes to for a shader compiled against this texture list.
+  /// Returns the texture of the base slot for a surface with the texture list `textures`.
+  ///
+  /// `$base0` to `$base7` index the list, `$null` or an empty name is no texture, and any other name is the texture
+  /// itself.
   pub fn base_texture<'a>(&'a self, textures: &'a [String]) -> Option<&'a str> {
     let declared: &str = self.texture(Self::BASE_TEXTURE_MARKER, Self::TEXTURE_NAME_PROPERTY)?;
 
@@ -103,10 +106,10 @@ impl ShaderBlender {
     }
   }
 
-  /// The slot a `$base<N>` spelling names, or `None` for a name standing for itself.
+  /// Returns the index of a `$base<N>` slot name, or `None` for a texture's own name.
   ///
-  /// `ParseName` compares against exactly `$base0` to `$base7` (`Layers/xrRender/Blender_Recorder.cpp`), so `$base8`,
-  /// `$base01` or `$base+1` name a texture of that spelling rather than a slot.
+  /// `ParseName` compares with exactly `$base0` to `$base7` (`Layers/xrRender/Blender_Recorder.cpp`), so `$base8`,
+  /// `$base01` or `$base+1` names a texture.
   fn parse_base_slot(declared: &str) -> Option<usize> {
     match declared.strip_prefix(Self::BASE_SLOT_PREFIX)?.as_bytes() {
       [digit @ b'0'..=b'7'] => Some(usize::from(digit - b'0')),
@@ -116,7 +119,7 @@ impl ShaderBlender {
 }
 
 impl ChunkReadWrite for ShaderBlender {
-  /// Reads one blender chunk whole: its description, then every property up to the chunk's end.
+  /// Reads one blender chunk: its description, then properties up to the chunk's end.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let class: ShaderBlenderClass = ShaderBlenderClass::from_raw(reader.read_u64()?);
     let name: String = ShaderFixedString::read(reader, Self::NAME_SIZE, "blender name")?;
@@ -124,11 +127,10 @@ impl ChunkReadWrite for ShaderBlender {
     let time: u32 = reader.read_u32()?;
     let version: u16 = reader.read_u16()?;
 
-    // The two bytes `pack(4)` leaves after the version, which the engine reads as part of its description struct.
+    // Padding of the engine's description struct after the version.
     reader.read_u16()?;
 
-    // Grown rather than reserved: the format declares no property count, so the only bound is the chunk itself and
-    // reserving against it would size every blender's list by its longest possible reading.
+    // Not reserved: the format stores no property count, and the most the chunk could hold is far too many.
     let mut properties: Vec<ShaderBlenderProperty> = Vec::new();
 
     while reader.has_data() {

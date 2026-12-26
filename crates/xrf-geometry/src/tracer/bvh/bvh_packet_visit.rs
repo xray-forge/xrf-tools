@@ -1,16 +1,16 @@
 use crate::tracer::bvh::bvh_tracer::BvhTracer;
 use crate::tracer::bvh::bvh8_child::Bvh8Child;
 
-/// A child a packet is still to be walked through, for the packet's rays its mask names.
+/// A child still to be walked, for the rays of a packet that its mask names.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct BvhPacketVisit {
   pub(crate) child: Bvh8Child,
-  /// The packet's rays reaching the child's box, a bit each.
+  /// Rays of the packet that reach the child's box, one bit each.
   pub(crate) mask: [u64; BvhTracer::MASK_WORDS],
 }
 
 impl BvhPacketVisit {
-  /// The rays the mask names, by their place in the packet.
+  /// Lists the rays of the mask, by their index in the packet.
   pub(crate) fn iter_rays(&self) -> impl Iterator<Item = usize> {
     self.mask.into_iter().enumerate().flat_map(|(word, bits)| {
       std::iter::successors((bits != 0).then_some(bits), |bits| {

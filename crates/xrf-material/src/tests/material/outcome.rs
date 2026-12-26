@@ -1,4 +1,4 @@
-//! What a bound pair comes to: the files the renderer binds and the outcome the worse half decides.
+//! Tests of resolving a bump pair and its outcome.
 
 use xrf_thm::ThmBumpMode;
 use xrf_vfs::XrayResolution;
@@ -49,7 +49,7 @@ fn a_declaration_resolving_both_inputs_is_bumped() {
 
 #[test]
 fn a_missing_companion_alone_makes_the_pair_dummy() {
-  // The bump exists and the # does not: the engine binds the real bump beside the dummy companion.
+  // The engine binds the real bump with the dummy companion.
   let descriptor: XrayMaterialDescriptor = describe(
     &FixtureTree::new("companion_missing")
       .with_engine_dummies()

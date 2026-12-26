@@ -1,19 +1,19 @@
 use serde::{Deserialize, Serialize};
 
-/// Which list the engine keeps a cycle in.
+/// The list the engine keeps a cycle in.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum WeatherCycleKind {
-  /// A day, under `environment\weathers`, which `set_weather` plays: `load_weathers`.
+  /// Day under `environment\weathers`, played by `set_weather` (`load_weathers`).
   Cycle,
-  /// An effect, under `environment\weather_effects`, which `start_weather_fx` plays over a cycle, bracketed by the
-  /// engine with keyframes of its own at midnight either end: `load_weather_effects`.
+  /// Effect under `environment\weather_effects`, played over a cycle by `start_weather_fx` (`load_weather_effects`).
+  /// The engine adds a keyframe of its own at midnight on either end.
   Effect,
 }
 
 impl WeatherCycleKind {
-  /// How a finding names a keyframe of this kind.
+  /// Returns the name findings use for a keyframe of this kind.
   pub fn get_subject(self) -> &'static str {
     match self {
       Self::Cycle => "Weather",

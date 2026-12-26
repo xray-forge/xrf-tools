@@ -1,10 +1,9 @@
-//! What the tracers cost as a level compiles and lights: a build over a level's faces, and the queries the lighters,
-//! the cover pass and the viewer run in bulk against it.
+//! Benchmarks of the tracers: a build over a level's faces, and the bulk queries of lighting, the cover pass and the
+//! viewer.
 //!
-//! The scene is a rolling terrain of 160 by 160 cells with 400 boxes standing on it, 56,000 faces. The rays are 65,536
-//! shadow rays toward one sun from a 256 by 256 grid of points just above the ground, laid out in tiles of 16 by 16 so
-//! each packet of 256 runs close together, as a planted slot's rays toward one light do; the box and line queries take
-//! every fourth point.
+//! The scene is a rolling terrain of 160 by 160 cells with 400 boxes on it, 56,000 faces. The rays are 65,536 shadow
+//! rays toward one sun, from a 256 by 256 grid of points just above the ground. The points lie in tiles of 16 by 16, so
+//! each packet of 256 rays runs close together; the box and line queries take every fourth point.
 
 use std::hint::black_box;
 
@@ -22,7 +21,7 @@ const BOXES: usize = 20;
 const TILES: usize = 16;
 const TILE: usize = 16;
 
-/// How far a shadow ray reaches toward the sun.
+/// Length of a shadow ray toward the sun.
 const SUN_RANGE: f32 = 200.0;
 
 fn height(x: f32, z: f32) -> f32 {
@@ -57,7 +56,7 @@ fn scene() -> Vec<Triangle> {
   triangles
 }
 
-/// The twelve faces of the box from `low` to `high`, wound outward.
+/// Creates the twelve faces of the box from `low` to `high`, wound outward.
 fn cube(low: Vec3, high: Vec3) -> [Triangle; 12] {
   let corner = |index: usize| {
     Vec3::new(
@@ -108,7 +107,7 @@ fn shadow_rays() -> Vec<Ray> {
   rays
 }
 
-/// Points on the ground, as the cover pass and the viewer ask what lies around or under one.
+/// Lists points on the ground, for queries of the faces around or under one.
 fn ground_points() -> Vec<Vec3> {
   shadow_rays()
     .iter()
@@ -141,7 +140,7 @@ fn bench_build(criterion: &mut Criterion) {
   group.finish();
 }
 
-/// The queries one tracer answers over the bench's rays and points.
+/// Benchmarks one tracer's queries over the rays and points.
 fn bench_queries<T: Tracer>(criterion: &mut Criterion, name: &str, tracer: &T) {
   let mut group = criterion.benchmark_group(format!("tracer/{name}"));
   let rays: Vec<Ray> = shadow_rays();

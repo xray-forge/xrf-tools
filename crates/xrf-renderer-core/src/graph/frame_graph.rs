@@ -6,17 +6,16 @@ use crate::graph::graph_owner::GraphOwner;
 use crate::graph::record::{GraphBufferRecord, GraphPass, GraphTextureRecord};
 use crate::graph::resource::{GraphBuffer, GraphBufferDescriptor, GraphTexture, GraphTextureDescriptor};
 
-/// One frame's passes and the resources they pass between them, declared in the order they run.
+/// One frame's passes and resources, declared in the order they run.
 ///
-/// A transient is made from the pool for the frame; an import is a resource from outside it, bound when the compiled
-/// graph executes. A pass with no effect anyone reads is culled, consecutive raster passes into the same attachments
-/// share one render pass, and the passes after [`FrameGraph::begin_group`] are encoded on their own.
+/// A transient is made from the pool for the frame; an import is a resource from outside it, bound at execution.
+/// Compiling culls passes with no effect, but never reorders the rest.
 pub struct FrameGraph<'a> {
   pub(crate) textures: Vec<GraphTextureRecord>,
   pub(crate) buffers: Vec<GraphBufferRecord>,
   pub(crate) passes: Vec<GraphPass<'a>>,
   pub(crate) groups: Vec<&'static str>,
-  /// Whose the passes declared now are, which their costs are summed by.
+  /// Owner of the passes declared from now on, by which the timer sums their costs.
   pub(crate) owner: GraphOwner,
 }
 
@@ -27,7 +26,7 @@ impl Default for FrameGraph<'_> {
 }
 
 impl<'a> FrameGraph<'a> {
-  /// The encode group passes fall in before any other begins.
+  /// Encode group of the passes declared before any `begin_group`.
   pub const DEFAULT_GROUP: &'static str = "frame";
 
   pub fn new() -> Self {
@@ -40,64 +39,66 @@ impl<'a> FrameGraph<'a> {
     }
   }
 
-  /// A texture made for this frame from the pool.
+  /// Declares a transient texture, made from the pool; its usage comes from the accesses declared.
   pub fn create_texture(&mut self, descriptor: GraphTextureDescriptor) -> GraphTexture {
     self.push_texture(descriptor, false)
   }
 
-  /// A texture from outside the frame, bound when the graph executes; writing it is an effect the graph keeps.
+  /// Declares a texture from outside the frame, bound at execution; a pass writing it is never culled.
   pub fn import_texture(&mut self, descriptor: GraphTextureDescriptor) -> GraphTexture {
     self.push_texture(descriptor, true)
   }
 
-  /// A buffer made for this frame from the pool.
+  /// Declares a transient buffer, made from the pool; its usage comes from the accesses declared.
   pub fn create_buffer(&mut self, descriptor: GraphBufferDescriptor) -> GraphBuffer {
     self.push_buffer(descriptor, false)
   }
 
-  /// A buffer from outside the frame, bound when the graph executes; writing it is an effect the graph keeps.
+  /// Declares a buffer from outside the frame, bound at execution; a pass writing it is never culled.
   pub fn import_buffer(&mut self, descriptor: GraphBufferDescriptor) -> GraphBuffer {
     self.push_buffer(descriptor, true)
   }
 
-  /// Tags `texture` for whoever reads the graph's report, which carries each tag beside it; the graph reads none.
+  /// Adds a tag to `texture` in the graph's report; the graph itself ignores tags.
   pub fn tag_texture(&mut self, texture: GraphTexture, tag: &'static str) {
     self.textures[texture.get_index()].tags.push(tag);
   }
 
-  /// Starts an encode group: the passes declared after it are recorded into an encoder of their own.
+  /// Starts an encode group: later passes are recorded into their own encoder.
   pub fn begin_group(&mut self, name: &'static str) {
     self.groups.push(name);
   }
 
-  /// Names whose the passes declared after it are, as a view of a frame drawing several; the timer sums each owner's
-  /// passes apart (`GraphTimer::take`).
+  /// Sets the owner of the passes declared after it, such as one view of a frame drawing several.
+  ///
+  /// [`GraphTimer::take`](crate::GraphTimer::take) reports each owner's passes separately.
   pub fn begin_owner(&mut self, owner: GraphOwner) {
     self.owner = owner;
   }
 
-  /// Declares a raster pass, run where it is declared; `name` is what timings and reports call it.
+  /// Declares a raster pass; `name` appears in timings and reports.
   pub fn add_raster_pass(&mut self, name: &'static str) -> RasterPassBuilder<'_, 'a> {
     RasterPassBuilder::new(self, name)
   }
 
-  /// Declares a compute pass, run where it is declared; `name` is what timings and reports call it.
+  /// Declares a compute pass; `name` appears in timings and reports.
   pub fn add_compute_pass(&mut self, name: &'static str) -> ComputePassBuilder<'_, 'a> {
     ComputePassBuilder::new(self, name)
   }
 
-  /// Declares a pass recording on the command encoder itself (copies, clears, a hand-over), run where it is declared;
-  /// `name` is what timings and reports call it.
+  /// Declares a pass that records on the command encoder itself, such as copies, clears or a hand-over; `name` appears
+  /// in timings and reports.
   pub fn add_encoder_pass(&mut self, name: &'static str) -> EncoderPassBuilder<'_, 'a> {
     EncoderPassBuilder::new(self, name)
   }
 
-  /// Culls, orders the lifetimes, pools the transients, merges render passes and groups the encoding.
+  /// Compiles the graph: culls passes, pools transients, merges render passes and splits encode groups.
   ///
   /// # Errors
   ///
-  /// Returns an error for a graph that cannot run: a transient read before anything writes it, a raster pass whose
-  /// attachments differ in size or that samples its own attachment.
+  /// Returns an error when a pass reads a transient before anything writes it, or a raster pass has no attachment,
+  /// attachments of different sizes at their mips, an attachment that is repeated, missing or does not name its mip or
+  /// layer, or another access to its own attachment besides sampling a read-only depth.
   pub fn compile(self, options: &GraphCompileOptions) -> XrfResult<CompiledGraph<'a>> {
     GraphCompiler::compile(self, options)
   }

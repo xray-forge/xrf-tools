@@ -7,11 +7,12 @@ use xrf_world::{WorldSound, WorldSoundInfo};
 
 use crate::sound::LevelSoundFileEntry;
 
-/// Sounds a level names, each read once per snapshot (`LevelSoundFilesPart`) for length, channels and source
-/// parameters. Ogg files are read whole, since their length is on the last page.
+/// Reader of a level's sound files for length, channels and source parameters, each read once per snapshot.
+///
+/// Ogg files are read whole, since their length is on the last page.
 pub(crate) struct LevelSoundFiles<'a> {
   search: &'a XraySearch,
-  /// Results by reference, kept by the part for every reader and carried to later snapshots.
+  /// Results by reference, shared by every reader and carried to later snapshots.
   known: &'a Mutex<HashMap<String, LevelSoundFileEntry>>,
 }
 
@@ -25,8 +26,9 @@ impl<'a> LevelSoundFiles<'a> {
     format!("sounds\\{}.ogg", reference.trim())
   }
 
-  /// Returns the sound `reference` names, without info when missing or not loadable. A kept result is reused only when
-  /// the reader's snapshot answers the file the same way, so stale reads from older snapshots never serve newer ones.
+  /// Returns the sound `reference` names, without info when missing or not loadable.
+  ///
+  /// A kept result is reused only when this snapshot finds the file at the same source and revision.
   pub(crate) fn get(&self, reference: &str) -> WorldSound {
     let reference: &str = reference.trim();
     let answer: Option<XrayInputAnswer> = self.search.answer_file(&Self::resolve_path(reference));
@@ -35,7 +37,7 @@ impl<'a> LevelSoundFiles<'a> {
       .get(reference)
       .copied()
       .filter(|kept| kept.answer == answer);
-    // Read outside the lock so one file's read blocks no other reader; two racing reads of a file agree.
+    // Read outside the lock, so one read blocks no other; racing reads of a file give the same result.
     let info: Option<WorldSoundInfo> = kept.map_or_else(
       || {
         let info: Option<WorldSoundInfo> = self.read_info(reference);
@@ -53,7 +55,7 @@ impl<'a> LevelSoundFiles<'a> {
   }
 
   fn lock_known(&self) -> MutexGuard<'_, HashMap<String, LevelSoundFileEntry>> {
-    // A panicked reader leaves the map whole: each entry is inserted complete.
+    // A poisoned lock is safe to use: entries are inserted whole.
     self.known.lock().unwrap_or_else(PoisonError::into_inner)
   }
 

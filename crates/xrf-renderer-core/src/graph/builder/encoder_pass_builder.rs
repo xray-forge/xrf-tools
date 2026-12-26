@@ -5,7 +5,7 @@ use crate::graph::frame_graph::FrameGraph;
 use crate::graph::record::GraphPassWork;
 use crate::graph::resource::{GraphBuffer, GraphTexture};
 
-/// Declares an encoder pass: its accesses, then what it records straight into the encoder.
+/// Builder of an encoder pass: its accesses, then the commands it records on the encoder.
 #[must_use = "a pass is declared only by its `record`"]
 pub struct EncoderPassBuilder<'g, 'a> {
   graph: &'g mut FrameGraph<'a>,
@@ -22,38 +22,39 @@ impl<'g, 'a> EncoderPassBuilder<'g, 'a> {
     }
   }
 
-  /// Declares that the pass touches `texture` as `access` says, which orders it against the texture's other passes.
+  /// Declares an access to `texture`; the recording can reach only declared resources.
   pub fn texture(mut self, texture: GraphTexture, access: GraphTextureAccess) -> Self {
     self.declaration.textures.push((texture, access));
     self
   }
 
-  /// Declares that the pass touches `buffer` as `access` says, which orders it against the buffer's other passes.
+  /// Declares an access to `buffer`; the recording can reach only declared resources.
   pub fn buffer(mut self, buffer: GraphBuffer, access: GraphBufferAccess) -> Self {
     self.declaration.buffers.push((buffer, access));
     self
   }
 
-  /// Keeps the pass whether or not anything reads what it writes.
+  /// Keeps the pass even when nothing reads its writes, for an effect the graph cannot see.
   pub fn keep(mut self) -> Self {
     self.declaration.is_kept = true;
     self
   }
 
-  /// Tags the pass for whoever reads the graph's report, which carries each tag beside it; the graph reads none.
+  /// Adds a tag to the pass in the graph's report; the graph itself ignores tags.
   pub fn tag(mut self, tag: &'static str) -> Self {
     self.declaration.tags.push(tag);
     self
   }
 
-  /// Marks it a pass recorded as before the graph, opening its own render and compute passes; its accesses are
-  /// declared by hand and the graph cannot check them.
+  /// Marks the pass as a bridge, which opens its own render and compute passes and is never culled.
+  ///
+  /// The graph cannot check the accesses a bridge declares.
   pub fn bridge(mut self) -> Self {
     self.is_bridge = true;
     self
   }
 
-  /// Adds the pass, recording with `record` into the encode group's encoder.
+  /// Adds the pass to the graph; `record` records into the encode group's encoder.
   pub fn record(self, record: impl for<'c> FnOnce(&mut EncoderContext<'c>) + Send + 'a) {
     self.declaration.declare(
       self.graph,

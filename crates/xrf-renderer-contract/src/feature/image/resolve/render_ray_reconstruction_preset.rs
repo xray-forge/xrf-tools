@@ -1,19 +1,21 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// Which of DLSS ray reconstruction's models denoises and upscales: NVIDIA's pick, or one for every quality.
+/// DLSS ray reconstruction model, for every quality mode unless `Default`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderRayReconstructionPreset {
-  /// NVIDIA's pick, which a driver update may change; E under linear lighting, whose dark foliage against a bright
-  /// sky F breaks into red, green and blue blotches and whose sun glint on water D holds for seconds once it moves.
+  /// NVIDIA's choice, which a driver update may change, but E under linear lighting.
+  ///
+  /// There F breaks dark foliage against a bright sky into coloured blotches, and D holds sun glints on moving water
+  /// for seconds.
   #[default]
   Default,
-  /// DLSS 4's transformer model, the one games ship.
+  /// Transformer model of DLSS 4, the one games ship.
   D,
-  /// A further model of DLSS 4's, which NVIDIA's guides do not describe.
+  /// Another model of DLSS 4, not described in NVIDIA's guides.
   E,
-  /// DLSS 4.5's second-generation transformer model, NVIDIA's pick now.
+  /// Second-generation transformer model of DLSS 4.5, NVIDIA's current choice.
   F,
 }

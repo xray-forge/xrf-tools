@@ -1,7 +1,7 @@
 use crate::data::visual::geometry::visual_section::VisualSection;
 use crate::data::visual::visual_description::VisualDescription;
 
-/// A visual flattened into the two things a renderer needs: what it contains, and its bytes.
+/// Packed visual: its description and its buffer.
 #[derive(Debug)]
 pub struct VisualPackage {
   pub description: VisualDescription,
@@ -9,7 +9,7 @@ pub struct VisualPackage {
 }
 
 impl VisualPackage {
-  /// A section's floats, shortened where the buffer ends before the section does.
+  /// Returns the floats of a section, cut short when the buffer ends inside it.
   pub(crate) fn read_f32_section(&self, section: VisualSection) -> Vec<f32> {
     self
       .get_section_bytes(section)
@@ -20,7 +20,7 @@ impl VisualPackage {
       .collect()
   }
 
-  /// A section's indices, shortened where the buffer ends before the section does.
+  /// Returns the indices of a section, cut short when the buffer ends inside it.
   pub(crate) fn read_u16_section(&self, section: VisualSection) -> Vec<u16> {
     self
       .get_section_bytes(section)
@@ -31,8 +31,9 @@ impl VisualPackage {
       .collect()
   }
 
-  /// A section's bytes. The packer writes every section within its buffer, so one past its end is the packer's fault:
-  /// asserted in a debug build, shortened where the buffer ends otherwise.
+  /// Returns the bytes of a section.
+  ///
+  /// A section past the end of the buffer is a packer bug: it panics in a debug build and is cut short otherwise.
   fn get_section_bytes(&self, section: VisualSection) -> &[u8] {
     debug_assert!(
       (section.byte_offset as usize).saturating_add(section.byte_length as usize) <= self.buffer.len(),

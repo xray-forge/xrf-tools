@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-/// Where a scene's geometry stands in the simulation.
+/// Progress of a scene's geometry in the simulation.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(
   not(feature = "steam-audio"),
@@ -10,7 +10,7 @@ use std::time::Duration;
   )
 )]
 pub(crate) enum SceneGeometryState {
-  /// The host gave none: nothing occludes, and there is no reverb.
+  /// None given by the host, so nothing occludes and there is no reverb.
   Absent,
   /// Being read and built on the simulation's thread.
   Building,

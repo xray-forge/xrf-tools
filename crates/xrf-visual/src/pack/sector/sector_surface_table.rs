@@ -2,24 +2,24 @@ use xrf_level::{LevelShaderEntry, LevelShadersChunk};
 
 use crate::data::sector::sector_surface::SectorSurface;
 
-/// How a level's shader table dresses a surface, read by the id a drawable carries.
+/// Surfaces of a level by the shader id its drawables carry.
 pub(crate) struct SectorSurfaceTable<'a> {
   entries: Option<&'a LevelShadersChunk>,
 }
 
 impl<'a> SectorSurfaceTable<'a> {
-  /// The slot the deferred renderer reads hemisphere and sun occlusion out of.
+  /// Texture slot from which the deferred renderer reads hemisphere and sun occlusion.
   const HEMI_TEXTURE_SLOT: usize = 2;
 
-  /// What that third texture has to start with before the engine calls the row lightmapped.
+  /// Prefix of that texture by which the engine recognises a lightmapped entry.
   const HEMI_TEXTURE_PREFIX: &'static str = "lmap";
 
-  /// Reads a level's table, which a level without one answers nothing from.
+  /// Creates a table; for a level without one, every surface has no names.
   pub(crate) const fn of(entries: Option<&'a LevelShadersChunk>) -> Self {
     Self { entries }
   }
 
-  /// How one entry dresses a surface, by the id a drawable carries.
+  /// Returns the surface of a shader id.
   pub(crate) fn get(&self, shader_id: u16) -> SectorSurface {
     let Some(LevelShaderEntry::Reference(reference)) = self.entries.and_then(|it| it.entries.get(shader_id as usize))
     else {
@@ -37,7 +37,7 @@ impl<'a> SectorSurfaceTable<'a> {
     }
   }
 
-  /// The occlusion texture a row names, or `None` for a row the engine's own test would not call lightmapped.
+  /// Returns the occlusion texture of an entry, or `None` when the engine would not treat the entry as lightmapped.
   fn get_hemi(textures: &[String]) -> Option<String> {
     textures
       .get(Self::HEMI_TEXTURE_SLOT)

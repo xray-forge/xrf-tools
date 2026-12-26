@@ -1,18 +1,18 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// Which of DLSS's models upscales: NVIDIA's pick for each quality, or one for every quality.
+/// DLSS super resolution model, for every quality mode unless `Default`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderDlssPreset {
-  /// NVIDIA's pick, which a driver update may change: K for DLAA, Quality and Balanced, M for Performance, L for Ultra
-  /// Performance.
+  /// NVIDIA's choice, which a driver update may change: K for DLAA, Quality and Balanced, M for Performance, L for
+  /// Ultra Performance.
   #[default]
   Default,
-  /// Transformer, like K, with slightly less ghosting and more flicker.
+  /// Transformer model like K, with slightly less ghosting and more flicker.
   J,
-  /// Transformer: the best image, at the highest cost.
+  /// Transformer model with the best image and the highest cost.
   K,
   /// NVIDIA's model for Ultra Performance.
   L,

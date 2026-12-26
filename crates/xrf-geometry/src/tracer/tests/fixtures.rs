@@ -9,7 +9,7 @@ use crate::tracer::trace_hit::TraceHit;
 use crate::tracer::tracer::Tracer;
 use crate::triangle::triangle::Triangle;
 
-/// Every query answered by testing every face in order: what a hierarchy must agree with.
+/// A reference tracer that tests every face in order.
 pub(crate) struct BruteTracer {
   pub(crate) triangles: Vec<Triangle>,
 }
@@ -80,7 +80,7 @@ impl Tracer for BruteTracer {
   }
 }
 
-/// `count` small triangles strewn through a cube `size` metres across, wound every way.
+/// Creates `count` small triangles of any winding, scattered through a cube `size` metres across.
 pub(crate) fn soup(count: usize, size: f32, random: &mut TestRandom) -> Vec<Triangle> {
   (0..count)
     .map(|_| {
@@ -91,15 +91,15 @@ pub(crate) fn soup(count: usize, size: f32, random: &mut TestRandom) -> Vec<Tria
     .collect()
 }
 
-/// A square of floor ten metres across at the height given, its two triangles facing up.
+/// Creates a square floor ten metres across at `height`, its two triangles facing up.
 pub(crate) fn floor(height: f32) -> [Triangle; 2] {
   let [a, b, c, d] = [(-5.0, -5.0), (5.0, -5.0), (5.0, 5.0), (-5.0, 5.0)].map(|(x, z)| Vec3::new(x, height, z));
 
   [Triangle::new([a, c, b]), Triangle::new([a, d, c])]
 }
 
-/// A town of axis-aligned blocks a metre across and `height` tall on a grid three metres apart, every side two
-/// triangles: boxes whose faces lie on whole coordinates, for rays along the axes starting on them.
+/// Creates axis-aligned blocks a metre across and `height` tall on a grid three metres apart, two triangles a side.
+/// Their faces lie on whole coordinates, for rays along the axes that start on them.
 pub(crate) fn town(blocks: u32, height: f32) -> Vec<Triangle> {
   let mut triangles: Vec<Triangle> = Vec::new();
 
@@ -163,13 +163,13 @@ pub(crate) fn town(blocks: u32, height: f32) -> Vec<Triangle> {
   triangles
 }
 
-/// Every hit of a query, ordered by face so two walks compare whatever order they visit in.
+/// Sorts hits by face, so that tracers compare whatever order they visit in.
 pub(crate) fn sorted(mut hits: Vec<TraceHit>) -> Vec<TraceHit> {
   hits.sort_by_key(|hit| hit.face);
   hits
 }
 
-/// Every hit a tracer reports along a ray, ordered by face.
+/// Lists every hit a tracer reports along a ray, ordered by face.
 pub(crate) fn every_hit(tracer: &impl Tracer, ray: &Ray) -> Vec<TraceHit> {
   let mut hits: Vec<TraceHit> = Vec::new();
 
@@ -178,7 +178,7 @@ pub(crate) fn every_hit(tracer: &impl Tracer, ray: &Ray) -> Vec<TraceHit> {
   sorted(hits)
 }
 
-/// Every face a tracer reports in a box, ascending.
+/// Lists every face a tracer reports in a box, ascending.
 pub(crate) fn faces_in_box(tracer: &impl Tracer, center: Vec3, half: Vec3) -> Vec<u32> {
   let mut faces: Vec<u32> = Vec::new();
 

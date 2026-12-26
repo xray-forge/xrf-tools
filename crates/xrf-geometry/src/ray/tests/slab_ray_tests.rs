@@ -4,7 +4,7 @@ use xrf_math::simd::{Level, dispatch};
 use crate::ray::slab_entries::SlabEntries;
 use crate::ray::slab_ray::SlabRay;
 
-/// Where a ray enters the box from `low` to `high`, held in every other lane, with boxes far beside it between.
+/// The box is in every other lane, with boxes far beside it between.
 fn enter(origin: [f32; 3], direction: [f32; 3], reach: f32, low: [f32; 3], high: [f32; 3]) -> Option<f32> {
   let planes: [[[f32; 8]; 2]; 3] = std::array::from_fn(|axis| {
     [low, high].map(|corner| {

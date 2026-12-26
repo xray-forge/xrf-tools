@@ -31,10 +31,10 @@ fn orthographic_view_reverses_depth_and_spans_its_half_size() {
     clip.truncate() / clip.w
   };
 
-  // One at the near plane, zero at the far one, as the perspective's.
+  // Reversed depth: one at the near plane, zero at the far one.
   assert!((project(Vec3::new(0.0, 0.0, -1.0)).z - 1.0).abs() < 1e-5);
   assert!(project(Vec3::new(0.0, 0.0, -251.0)).z.abs() < 1e-5);
-  // Its edges at the half size whatever the depth, as parallel rays meet them.
+  // The edges stay at the half size at any depth.
   assert!((project(Vec3::new(300.0, 200.0, -10.0)).truncate() - Vec2::ONE).length() < 1e-5);
   assert!((project(Vec3::new(-300.0, -200.0, -200.0)).truncate() + Vec2::ONE).length() < 1e-5);
 }
@@ -55,7 +55,7 @@ fn jitter_moves_samples_alike_through_either_lens() {
   let perspective: CameraView = CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 2.0, 0.1, 1000.0);
   let orthographic: CameraView = CameraView::new_orthographic(Vec3::ZERO, Mat4::IDENTITY, (10.0, 5.0), 1.0, 100.0);
 
-  // The same shift in normalized device coordinates at every depth, whichever lens.
+  // The shift in normalized device coordinates is the same at every depth, for both lenses.
   for depth in [2.0, 50.0] {
     let point: Vec3 = Vec3::new(0.5, 0.25, -depth);
 
@@ -74,7 +74,6 @@ fn a_view_reads_back_its_lens_field_of_view_or_its_box() {
       .is_some_and(|degrees| (degrees - 67.5).abs() < 1e-3)
   );
   assert_eq!(perspective.get_orthographic_extent(), None);
-  // Parallel rays do not spread; their box is twice the half size across and up, near to far deep.
   assert_eq!(orthographic.get_field_of_view(), None);
   assert!(
     orthographic
@@ -83,8 +82,7 @@ fn a_view_reads_back_its_lens_field_of_view_or_its_box() {
   );
 }
 
-// Each texel samples the scene the jitter's pixels from its centre, `y` down, so a point lands as far the other way, at
-// any depth.
+// Each texel samples the scene at the jitter's offset from its centre, `y` down, so a point moves the opposite way.
 #[test]
 fn a_jittered_view_samples_each_pixel_the_jitter_from_its_centre() {
   let view: CameraView = CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 2.0, 0.1, 100.0);

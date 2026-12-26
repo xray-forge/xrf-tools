@@ -1,7 +1,9 @@
 use std::time::{Duration, Instant};
 
-/// Where the mixer's frames play: frame `frame` was handed to the device at `at` and plays `latency` after, every
-/// other frame spaced from it at the rate. A recording places video present times on the same line.
+/// Playback time of the mixer's frames: `frame` was handed to the device at `at` and plays `latency` later, and every
+/// other frame is spaced from it at the rate.
+///
+/// A recording places video present times on the same line.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct AudioClockAnchor {
   pub frame: u64,
@@ -10,7 +12,7 @@ pub struct AudioClockAnchor {
 }
 
 impl AudioClockAnchor {
-  /// When the mixer's frame `frame` plays, at `rate` frames a second.
+  /// Returns the time mixer frame `frame` plays, at `rate` frames a second.
   pub fn get_instant(&self, frame: u64, rate: u32) -> Instant {
     let plays: Instant = self.at + self.latency;
     let rate: f64 = f64::from(rate.max(1));
@@ -24,7 +26,7 @@ impl AudioClockAnchor {
     }
   }
 
-  /// The mixer's frame that plays at `instant`, at `rate` frames a second, the first frame for an instant before it.
+  /// Returns the mixer frame that plays at `instant`, at `rate` frames a second, or frame zero for an earlier instant.
   pub fn get_frame(&self, instant: Instant, rate: u32) -> u64 {
     let plays: Instant = self.at + self.latency;
     let rate: f64 = f64::from(rate.max(1));

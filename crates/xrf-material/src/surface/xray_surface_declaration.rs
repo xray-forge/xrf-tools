@@ -1,50 +1,47 @@
 use serde::Serialize;
 
-/// What the shader library says about a surface, as the renderer would read it.
+/// Shader that a surface's name resolves to, as the renderer reads it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum XraySurfaceDeclaration {
-  /// The surface names no shader at all, so there is nothing to look up.
+  /// The surface names no shader.
   Undeclared,
-  /// No `shaders.xr` in any searched root, so nothing can be said about any surface of this model.
+  /// No searched root has a `shaders.xr`.
   NoLibrary,
-  /// A library was located and could not be read as one.
+  /// The library was found but could not be parsed.
   Unreadable { reason: String },
-  /// The library holds no blender of that name.
+  /// The library has no blender of that name.
   Undefined,
-  /// A blender whose class this crate does not derive a draw mode for, such as a particle or screen space class a
-  /// mesh has no business naming, or one a mod's renderer added.
+  /// The blender's class has no rule in this crate, such as a screen-space effect or a class added by a mod's renderer.
   Unmodelled { class: String },
-  /// A renderer shader script, which the engine looks up before the library and uses instead of it when it is
-  /// there (`CResourceManager::Create` asks `_lua_HasShader` first).
+  /// A renderer script, which the engine uses instead of the library when one exists (`CResourceManager::Create` calls
+  /// `_lua_HasShader` first).
   Scripted {
-    /// Logical path of the script the pass was read from, so a reader can open the same file.
+    /// Logical path of the script.
     script: String,
-    /// The pass the engine compiles as the base element, named by its function.
+    /// Script function of the pass described here, the one the engine compiles as the base element.
     function: String,
-    /// The vertex program that pass begins, `water_soft` and its kin, which says what shades it.
+    /// Vertex program of that pass, such as `water_soft`.
     program: String,
-    /// Whether the pass is composited rather than written.
+    /// Whether the pass blends.
     is_blended: bool,
-    /// Whether the pass asks for an alpha test, which DX10 and DX11 grant only where the pixel shader calls `clip`.
+    /// Whether the pass asks for an alpha test, which on DX10 and DX11 happens only when the pixel shader calls `clip`.
     is_alpha_tested: bool,
-    /// Whether the pass writes depth, which a mark laid on a wall does not.
+    /// Whether the pass writes depth, which a wall mark does not.
     is_depth_written: bool,
-    /// Whether the pass is a wall mark, which the engine draws with a depth bias of its own.
+    /// Whether the pass is a wall mark, which the engine draws with its own depth bias.
     is_wallmark: bool,
   },
-  /// A blender whose class decides the surface from the knobs below.
+  /// A blender, whose class decides the draw mode from these properties.
   Described {
-    /// The class tag, as `Blender_CLSID.h` spells it: `MODEL`, `MODELEbB`, `LM_AREF`.
+    /// Class tag as spelled in `Blender_CLSID.h`, such as `MODEL`, `MODELEbB` or `LM_AREF`.
     class: String,
-    /// The class's own alpha switch, or `None` for a class that writes none: one drawn by its blending token, or
-    /// always opaque.
+    /// Alpha switch of the class, or `None` for a class without one, drawn by its blending token or always opaque.
     is_alpha_used: Option<bool>,
-    /// The authored `Alpha ref`, the value its class starts from where the file omits it, or `None` for a class that
-    /// writes none.
+    /// Authored `Alpha ref`, or the class's default when the file omits it; `None` for a class that writes none.
     alpha_reference: Option<u8>,
-    /// `Strict sorting`, which every class writes and which pushes a model surface out of the deferred path.
+    /// `Strict sorting`, written by every class, which takes a model surface out of the deferred path.
     is_strict_sorting: bool,
   },
 }

@@ -22,7 +22,7 @@ pub struct WeatherCycle {
   /// The config, as a logical path.
   pub file: String,
   pub kind: WeatherCycleKind,
-  /// Sorted by time as the engine sorts them, a keyframe whose name it refuses last.
+  /// Sorted by time as the engine sorts them, with keyframes whose names it refuses last.
   pub keyframes: Vec<WeatherKeyframe>,
 }
 
@@ -50,8 +50,7 @@ impl WeatherCycle {
     cycle
   }
 
-  /// Its keyframes as the engine loads them, by time, each read as the weather it describes; a keyframe whose name the
-  /// engine refuses is left out.
+  /// Lists the keyframes as the engine loads them, by time, without those whose names it refuses.
   pub fn list_descriptors(&self, engine: XrayEngine) -> Vec<WeatherDescriptor> {
     self
       .keyframes
@@ -61,7 +60,7 @@ impl WeatherCycle {
       .collect()
   }
 
-  /// Every sky cube the cycle names, each once, in the order its keyframes first name them.
+  /// Lists every sky cube the cycle names, each once, in the order its keyframes first name them.
   pub fn list_sky_textures(&self, engine: XrayEngine) -> Vec<&str> {
     let mut textures: Vec<&str> = Vec::new();
 

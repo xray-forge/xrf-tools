@@ -6,8 +6,8 @@ use crate::mixer::clock::audio_clock_anchor::AudioClockAnchor;
 use crate::mixer::clock::clock_anchor_cell::ClockAnchorCell;
 use crate::mixer::meter::audio_mixer_load::AudioMixerLoad;
 
-/// The mixer's clock and load, and where its frames play, written by the audio thread once a buffer and read without a
-/// lock from any thread.
+/// Clock, load and playback times of the mixer, written by the audio thread once a buffer and read without a lock from
+/// any thread.
 #[derive(Clone, Debug, Default)]
 pub struct AudioMixerMeter {
   shared: Arc<MeterShared>,
@@ -15,10 +15,10 @@ pub struct AudioMixerMeter {
 
 #[derive(Debug, Default)]
 struct MeterShared {
-  /// Where the frames play: each device buffer's start, or the device's pace while none plays.
+  /// Playback time of the frames, from each device buffer's start, or from the simulated pace while no device plays.
   anchor: ClockAnchorCell,
   frames: AtomicU64,
-  /// The rate it renders at, frames a second.
+  /// Output rate, in frames a second.
   rate: AtomicU32,
   load: AtomicU32,
   peak_load: AtomicU32,
@@ -27,17 +27,17 @@ struct MeterShared {
 }
 
 impl AudioMixerMeter {
-  /// Frames the mixer has rendered.
+  /// Returns the number of frames the mixer has rendered.
   pub fn get_frames(&self) -> u64 {
     self.shared.frames.load(Ordering::Acquire)
   }
 
-  /// The last buffer's share of the time it plays for, leaving the peak as it is.
+  /// Returns the last buffer's load without resetting the peak.
   pub fn get_load(&self) -> f32 {
     f32::from_bits(self.shared.load.load(Ordering::Relaxed))
   }
 
-  /// The rate the mixer renders at, frames a second.
+  /// Returns the output rate, in frames a second.
   pub fn get_rate(&self) -> u32 {
     self.shared.rate.load(Ordering::Relaxed)
   }
@@ -46,13 +46,13 @@ impl AudioMixerMeter {
     self.shared.rate.store(rate, Ordering::Relaxed);
   }
 
-  /// Where the mixer's frames play, none until a device or the pace of none has rendered it; an offline render sets
-  /// none.
+  /// Returns the playback time of the mixer's frames, or `None` before the first buffer for a device or its simulated
+  /// pace. An offline render never sets it.
   pub fn get_anchor(&self) -> Option<AudioClockAnchor> {
     self.shared.anchor.read()
   }
 
-  /// Anchors the clock at a device's buffer: its first frame, handed over now, plays `latency` later.
+  /// Anchors the clock at a device buffer whose first frame, handed over now, plays `latency` later.
   pub(crate) fn anchor_at(&self, latency: Duration) {
     self.shared.anchor.write(AudioClockAnchor {
       frame: self.get_frames(),
@@ -61,8 +61,8 @@ impl AudioMixerMeter {
     });
   }
 
-  /// Anchors the clock's next frame at `at` for a render with no device, only where the current anchor places it more
-  /// than `most_drift` away, so that render's uneven pace does not shake the clock.
+  /// Anchors the next frame at `at` for a render without a device, but only when the current anchor is more than
+  /// `most_drift` away, so the render's uneven pace does not shake the clock.
   pub(crate) fn follow_anchor(&self, at: Instant, most_drift: Duration) {
     let frame: u64 = self.get_frames();
     let rate: u32 = self.get_rate();
@@ -81,7 +81,7 @@ impl AudioMixerMeter {
     }
   }
 
-  /// The mixer's load, starting the peak over.
+  /// Returns the mixer's load and resets the peak.
   pub fn read(&self) -> AudioMixerLoad {
     let shared: &MeterShared = &self.shared;
 
@@ -94,13 +94,13 @@ impl AudioMixerMeter {
     }
   }
 
-  /// Notes a buffer of `frames` that took `load` of the time it plays for, with `voices` held after it.
+  /// Records a buffer of `frames` with its `load`, and the `voices` held after it.
   pub(crate) fn record(&self, frames: u64, load: f32, voices: u32) {
     let shared: &MeterShared = &self.shared;
     let load: f32 = if load.is_finite() { load.max(0.0) } else { 0.0 };
 
     shared.load.store(load.to_bits(), Ordering::Relaxed);
-    // A non-negative float's bits order as the float does.
+    // The bits of non-negative floats sort in the same order as the floats.
     shared.peak_load.fetch_max(load.to_bits(), Ordering::Relaxed);
     shared.voices.store(voices, Ordering::Relaxed);
 

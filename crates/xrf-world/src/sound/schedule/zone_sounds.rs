@@ -12,9 +12,11 @@ use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::schedule::zone_states::ZoneStates;
 
-/// A level's zones' sounds as `CCustomZone` plays them: its `idle_sound` looped with its idle (`PlayIdleParticles`,
-/// `StopIdleParticles`), a torrid zone's following its motion, and a campfire's idle through its turn's gates and its
-/// `disabled_sound` looped while it is out (`CZoneCampfire`).
+/// Sounds of a level's zones, as `CCustomZone` plays them.
+///
+/// A zone's `idle_sound` loops with its idle (`PlayIdleParticles`, `StopIdleParticles`), and a torrid zone's follows
+/// its motion. A campfire's idle sound passes the gates of its turn, and its `disabled_sound` loops while it is out
+/// (`CZoneCampfire`).
 pub(crate) struct ZoneSounds {
   zones: Vec<ZoneSound>,
 }
@@ -39,12 +41,12 @@ impl ZoneSounds {
     }
   }
 
-  /// The records, in the spawn's order.
+  /// Iterates the records in the spawn's order.
   pub(crate) fn iter_records(&self) -> impl Iterator<Item = &WorldZoneSound> {
     self.zones.iter().map(|zone| &zone.record)
   }
 
-  /// Plays each on to `now`, the sound's time, as `states` stand its zones.
+  /// Advances every zone's sounds to `now` in the sound's time, by the zone states in `states`.
   pub(crate) fn update(
     &mut self,
     emitters: &mut SoundEmitters,
@@ -73,7 +75,7 @@ impl ZoneSounds {
           );
         }
       };
-      // The engines stop it at once; it fades out over a tenth of a second here, which ends it as soon without a click.
+      // The engine stops the sound at once; here it fades out over 0.1 seconds, which avoids a click.
       let stop = |emitters: &mut SoundEmitters, playing: &mut Option<u64>| {
         if let Some(id) = playing.take() {
           emitters.stop_deferred(id, now);
@@ -83,14 +85,15 @@ impl ZoneSounds {
       if record.is_campfire {
         let campfire: CampfireFrame = states.get_campfire(record.id);
 
-        // `GoDisabledState` loops the disabled sound from the moment it goes out; `GoEnabledState` stops it.
+        // `GoDisabledState` loops the disabled sound from the moment the fire goes out; `GoEnabledState` stops it.
         if campfire.is_lit {
           stop(emitters, &mut zone.disabled);
         } else {
           start(emitters, &mut zone.disabled, record.disabled.as_ref());
         }
 
-        // A turn holds the idle as it holds the particles; an out campfire takes no far switch, being disabled.
+        // A turn gates the idle sound as it does the particles. A campfire that is out is disabled, so it ignores slow
+        // mode.
         if campfire.is_lit && !is_idle_stopped {
           if campfire.can_play_idle {
             start(emitters, &mut zone.idle, record.idle.as_ref());
@@ -104,7 +107,7 @@ impl ZoneSounds {
         start(emitters, &mut zone.idle, record.idle.as_ref());
       }
 
-      // `CTorridZone::shedule_Update` moves what it plays with it.
+      // `CTorridZone::shedule_Update` moves the zone's sounds with it.
       for id in [zone.idle, zone.disabled].into_iter().flatten() {
         emitters.set_position(id, place.to_array(), velocity.to_array());
       }

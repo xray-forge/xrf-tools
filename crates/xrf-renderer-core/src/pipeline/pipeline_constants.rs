@@ -1,14 +1,13 @@
 use crate::pipeline::shader_permutation::ShaderPermutation;
 
-/// A permutation's override constants as a pipeline description holds them: by name, each value's bits, so the
-/// description can be a cache key.
+/// Override constants of a permutation by name, stored as bits so a pipeline description can be a cache key.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PipelineConstants {
   values: Vec<(&'static str, u64)>,
 }
 
 impl PipelineConstants {
-  /// A permutation's override constants, as its derive lists them.
+  /// Collects the constants of `permutation`.
   pub fn of(permutation: &impl ShaderPermutation) -> Self {
     Self {
       values: permutation

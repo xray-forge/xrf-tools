@@ -1,4 +1,4 @@
-//! Synthetic compiled levels built in code, so the bytes a sector test reasons about are visible in the test.
+//! Synthetic compiled levels built in code.
 
 use xrf_level::{
   LevelFile, LevelGeomFile, LevelGeomSource, LevelGeomVertexElement, LevelShadersChunk, LevelVisualsChunk,
@@ -8,10 +8,10 @@ use xrf_ogf::{
   OgfTreeDefinitionChunk,
 };
 
-/// One slide window as the engine stores it: where in its visual's indices it starts, its triangles, its vertices.
+/// Slide window as the engine stores it: first index, triangle count, vertex count.
 pub(crate) type Window = (u32, u16, u16);
 
-/// One chunk as a file stores it: its identifier, its length, and its payload.
+/// Creates a chunk: identifier, length, payload.
 pub(crate) fn new_chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   let mut bytes: Vec<u8> = id.to_le_bytes().to_vec();
 
@@ -21,7 +21,7 @@ pub(crate) fn new_chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   bytes
 }
 
-/// One declaration element: stream, offset, type, method, usage, usage index.
+/// Creates a declaration element: stream, offset, type, method, usage, usage index.
 fn new_element(offset: u16, kind: u8, usage: u8, usage_index: u8) -> Vec<u8> {
   let mut bytes: Vec<u8> = 0u16.to_le_bytes().to_vec();
 
@@ -31,7 +31,7 @@ fn new_element(offset: u16, kind: u8, usage: u8, usage_index: u8) -> Vec<u8> {
   bytes
 }
 
-/// `D3DDECL_END`, which ends a declaration rather than describing an element.
+/// Creates `D3DDECL_END`, which ends a declaration.
 fn new_terminator() -> Vec<u8> {
   let mut bytes: Vec<u8> = LevelGeomVertexElement::TERMINATOR_STREAM.to_le_bytes().to_vec();
 
@@ -41,7 +41,7 @@ fn new_terminator() -> Vec<u8> {
   bytes
 }
 
-/// `r1_decl_lmap`, the declaration xrLC writes for a lightmapped surface.
+/// Creates `r1_decl_lmap`, xrLC's declaration of a lightmapped surface.
 pub(crate) fn new_lightmapped_declaration() -> Vec<u8> {
   let mut bytes: Vec<u8> = new_element(0, 2, 0, 0);
 
@@ -55,7 +55,7 @@ pub(crate) fn new_lightmapped_declaration() -> Vec<u8> {
   bytes
 }
 
-/// The declaration that carries a position and nothing else, which is what a fast path stores.
+/// Creates a declaration with only a position, as a fast path stores.
 pub(crate) fn new_positions_declaration() -> Vec<u8> {
   let mut bytes: Vec<u8> = new_element(0, 2, 0, 0);
 
@@ -64,17 +64,17 @@ pub(crate) fn new_positions_declaration() -> Vec<u8> {
   bytes
 }
 
-/// One lightmapped vertex, whose every field decodes to something the test can recognise.
+/// Creates a lightmapped vertex whose fields all decode to different values.
 pub(crate) fn new_lightmapped_vertex(x: f32, y: f32, z: f32) -> Vec<u8> {
   let mut bytes: Vec<u8> = x.to_le_bytes().to_vec();
 
   bytes.extend_from_slice(&y.to_le_bytes());
   bytes.extend_from_slice(&z.to_le_bytes());
-  // Normal, tangent and binormal, written blue, green, red, alpha.
+  // Normal, tangent and binormal, each in blue, green, red, alpha order.
   bytes.extend_from_slice(&[0, 128, 255, 77]);
   bytes.extend_from_slice(&[0, 128, 255, 0]);
   bytes.extend_from_slice(&[255, 128, 0, 0]);
-  // One whole tile across, and half a lightmap.
+  // One whole texture tile, then half a lightmap.
   bytes.extend_from_slice(&1024i16.to_le_bytes());
   bytes.extend_from_slice(&512i16.to_le_bytes());
   bytes.extend_from_slice(&16384i16.to_le_bytes());
@@ -83,7 +83,7 @@ pub(crate) fn new_lightmapped_vertex(x: f32, y: f32, z: f32) -> Vec<u8> {
   bytes
 }
 
-/// One vertex of the positions-only declaration.
+/// Creates a vertex of the positions-only declaration.
 pub(crate) fn new_position_vertex(x: f32, y: f32, z: f32) -> Vec<u8> {
   let mut bytes: Vec<u8> = x.to_le_bytes().to_vec();
 
@@ -93,13 +93,13 @@ pub(crate) fn new_position_vertex(x: f32, y: f32, z: f32) -> Vec<u8> {
   bytes
 }
 
-/// One vertex buffer of a level's render geometry: what a vertex is made of, and the vertices themselves.
+/// Vertex buffer of a level: its declaration and its vertices.
 pub(crate) struct GeomBuffer {
   pub declaration: Vec<u8>,
   pub vertices: Vec<Vec<u8>>,
 }
 
-/// A whole `level.geom` of the given vertex buffers and one index buffer.
+/// Creates a `level.geom` of the given vertex buffers and one index buffer.
 pub(crate) fn new_geometry_fixture(buffers: &[GeomBuffer], indices: &[u16]) -> Vec<u8> {
   let mut vertex_chunk: Vec<u8> = (buffers.len() as u32).to_le_bytes().to_vec();
 
@@ -127,7 +127,7 @@ pub(crate) fn new_geometry_fixture(buffers: &[GeomBuffer], indices: &[u16]) -> V
   bytes
 }
 
-/// `fsL_SWIS`, to append to a `level.geom`: one window table per entry, the whole detail first in each.
+/// Creates the `fsL_SWIS` chunk of a `level.geom`: one window table per entry, finest first.
 pub(crate) fn new_slide_windows(tables: &[&[Window]]) -> Vec<u8> {
   let mut body: Vec<u8> = (tables.len() as u32).to_le_bytes().to_vec();
 
@@ -140,7 +140,7 @@ pub(crate) fn new_slide_windows(tables: &[&[Window]]) -> Vec<u8> {
   new_chunk(LevelGeomFile::SLIDE_WINDOWS_CHUNK_ID, &body)
 }
 
-/// Windows as a table lays them out, eight bytes each.
+/// Encodes windows as a table stores them, eight bytes each.
 fn new_windows(windows: &[Window]) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -153,7 +153,7 @@ fn new_windows(windows: &[Window]) -> Vec<u8> {
   bytes
 }
 
-/// A progressive tree, `MT_TREE_PM`: a tree drawing its windows from the level's table `table`.
+/// Creates a progressive tree, `MT_TREE_PM`, that draws the windows of the level's table `table`.
 pub(crate) fn new_progressive_tree(shader_id: u16, vertex_count: u32, index_count: u32, table: u32) -> Vec<u8> {
   let mut bytes: Vec<u8> = new_progressive_tree_without_table(shader_id, vertex_count, index_count);
 
@@ -162,7 +162,7 @@ pub(crate) fn new_progressive_tree(shader_id: u16, vertex_count: u32, index_coun
   bytes
 }
 
-/// The same tree naming no table at all, which `FTreeVisual_PM::Load` asserts it names.
+/// Creates a progressive tree that names no table, which `FTreeVisual_PM::Load` asserts against.
 pub(crate) fn new_progressive_tree_without_table(shader_id: u16, vertex_count: u32, index_count: u32) -> Vec<u8> {
   new_placed(
     // `MT_TREE_PM`.
@@ -176,7 +176,7 @@ pub(crate) fn new_progressive_tree_without_table(shader_id: u16, vertex_count: u
   )
 }
 
-/// A progressive static, `MT_PROGRESSIVE`: a baked visual carrying its own windows.
+/// Creates a progressive static, `MT_PROGRESSIVE`: a baked visual with its own windows.
 pub(crate) fn new_progressive_drawable(
   shader_id: u16,
   vertex_count: u32,
@@ -186,7 +186,7 @@ pub(crate) fn new_progressive_drawable(
   new_progressive_drawable_from(shader_id, vertex_count, 0, index_count, windows)
 }
 
-/// The same, its indices stored from `index_base` of the shared buffer.
+/// Creates a progressive static whose indices start at `index_base` of the shared buffer.
 pub(crate) fn new_progressive_drawable_from(
   shader_id: u16,
   vertex_count: u32,
@@ -213,17 +213,17 @@ pub(crate) fn new_progressive_drawable_from(
   bytes
 }
 
-/// Opens render geometry the same way the tool does, from bytes already in hand.
+/// Opens render geometry from bytes in memory.
 pub(crate) fn new_open_geometry(bytes: Vec<u8>) -> LevelGeomSource<xrf_chunk::InMemoryChunkDataSource> {
   LevelGeomSource::open_from_bytes(bytes).expect("readable render geometry")
 }
 
-/// An OGF header of the given model type and shader entry.
+/// Creates an OGF header of the given model type and shader entry.
 fn new_header(model_type: u8, shader_id: u16) -> Vec<u8> {
   new_header_at(model_type, shader_id, [0.0, 0.0, 0.0], [1.0, 1.0, 1.0])
 }
 
-/// The same, declaring where in the level the visual says it is.
+/// Creates an OGF header that declares the given bounding box.
 fn new_header_at(model_type: u8, shader_id: u16, min: [f32; 3], max: [f32; 3]) -> Vec<u8> {
   let mut bytes: Vec<u8> = vec![4, model_type];
 
@@ -236,7 +236,7 @@ fn new_header_at(model_type: u8, shader_id: u16, min: [f32; 3], max: [f32; 3]) -
   new_chunk(OgfHeaderChunk::CHUNK_ID, &bytes)
 }
 
-/// A drawable declaring the extent it occupies in the level.
+/// Creates a drawable that declares the given bounding box.
 pub(crate) fn new_drawable_at(shader_id: u16, min: [f32; 3], max: [f32; 3]) -> Vec<u8> {
   let mut bytes: Vec<u8> = new_header_at(0, shader_id, min, max);
   let mut container: Vec<u8> = Vec::new();
@@ -250,7 +250,7 @@ pub(crate) fn new_drawable_at(shader_id: u16, min: [f32; 3], max: [f32; 3]) -> V
   bytes
 }
 
-/// A visual that draws the given range of the level's shared buffers.
+/// Creates a visual that draws a range of the level's shared buffers.
 pub(crate) fn new_drawable(
   shader_id: u16,
   vertex_base: u32,
@@ -261,7 +261,7 @@ pub(crate) fn new_drawable(
   new_drawable_of_buffer(shader_id, 0, vertex_base, vertex_count, index_base, index_count)
 }
 
-/// The same, drawing out of a named vertex buffer rather than the first.
+/// Creates a visual that draws a range of the given vertex buffer.
 pub(crate) fn new_drawable_of_buffer(
   shader_id: u16,
   vertex_buffer: u32,
@@ -282,7 +282,7 @@ pub(crate) fn new_drawable_of_buffer(
   )
 }
 
-/// A visual of the given model type drawing the given range of the level's shared buffers.
+/// Creates a visual of the given model type that draws a range of the shared buffers.
 fn new_visual(
   model_type: u8,
   shader_id: u16,
@@ -304,7 +304,7 @@ fn new_visual(
   bytes
 }
 
-/// A visual that draws nothing itself and links the visuals that do.
+/// Creates a visual that only links other visuals.
 pub(crate) fn new_hierarchy(children: &[u32]) -> Vec<u8> {
   let mut bytes: Vec<u8> = new_header(1, 0);
   let mut links: Vec<u8> = (children.len() as u32).to_le_bytes().to_vec();
@@ -318,7 +318,7 @@ pub(crate) fn new_hierarchy(children: &[u32]) -> Vec<u8> {
   bytes
 }
 
-/// A visuals run of the given visuals, each already framed as its own numbered chunk payload.
+/// Creates a visuals chunk from chunk payloads, numbered in order.
 pub(crate) fn new_visuals(run: &[Vec<u8>]) -> LevelVisualsChunk {
   let mut body: Vec<u8> = Vec::new();
 
@@ -333,7 +333,7 @@ pub(crate) fn new_visuals(run: &[Vec<u8>]) -> LevelVisualsChunk {
     .expect("a run of visuals")
 }
 
-/// A shader table of the given raw entries, as the level stores them.
+/// Creates a shader table from raw entries.
 pub(crate) fn new_shaders(entries: &[&str]) -> LevelShadersChunk {
   LevelShadersChunk {
     entries: entries
@@ -343,12 +343,12 @@ pub(crate) fn new_shaders(entries: &[&str]) -> LevelShadersChunk {
   }
 }
 
-/// A tree: the same range of the shared buffers, stood where its own transform puts it.
+/// Creates a tree that draws a range of the shared buffers, placed `at` along x.
 pub(crate) fn new_tree(shader_id: u16, vertex_base: u32, vertex_count: u32, index_count: u32, at: f32) -> Vec<u8> {
   new_lit_tree(shader_id, vertex_base, vertex_count, index_count, at, [0.0, 0.0])
 }
 
-/// A tree whose colour terms carry a hemisphere scale and bias, as the file stores them before the engine halves both.
+/// Creates a tree with a hemisphere scale and bias, as stored before the engine halves both.
 pub(crate) fn new_lit_tree(
   shader_id: u16,
   vertex_base: u32,
@@ -369,7 +369,7 @@ pub(crate) fn new_lit_tree(
   )
 }
 
-/// A tree of the given model type, stood `at` along x.
+/// Creates a tree of the given model type, placed `at` along x.
 fn new_placed(
   model_type: u8,
   shader_id: u16,
@@ -382,7 +382,7 @@ fn new_placed(
   let mut bytes: Vec<u8> = new_visual(model_type, shader_id, 0, vertex_base, vertex_count, 0, index_count);
   let mut definition: Vec<u8> = Vec::new();
 
-  // Row major, translation in the fourth row, as the engine stores one.
+  // Row major, with the translation in the fourth row.
   for value in [
     1.0f32, 0.0, 0.0, 0.0, //
     0.0, 1.0, 0.0, 0.0, //
@@ -392,7 +392,7 @@ fn new_placed(
     definition.extend_from_slice(&value.to_le_bytes());
   }
 
-  // Scale and bias, five floats each: colour, then hemisphere, then sun.
+  // Scale, then bias, five floats each: colour, hemisphere, sun.
   for value in [0.0f32, 0.0, 0.0, hemi[0], 0.0, 0.0, 0.0, 0.0, hemi[1], 0.0] {
     definition.extend_from_slice(&value.to_le_bytes());
   }
@@ -402,7 +402,7 @@ fn new_placed(
   bytes
 }
 
-/// `r1_decl_vert`, the declaration xrLC writes for a vertex lit surface: a baked colour in place of a lightmap.
+/// Creates `r1_decl_vert`, xrLC's declaration of a vertex-lit surface, with a baked colour in place of a lightmap.
 pub(crate) fn new_vertex_lit_declaration() -> Vec<u8> {
   let mut bytes: Vec<u8> = new_element(0, 2, 0, 0);
 
@@ -414,13 +414,13 @@ pub(crate) fn new_vertex_lit_declaration() -> Vec<u8> {
   bytes
 }
 
-/// One vertex lit vertex, carrying the colour the compiler baked into it.
+/// Creates a vertex-lit vertex with the given baked colour.
 pub(crate) fn new_vertex_lit_vertex(x: f32, y: f32, z: f32, color: [u8; 4]) -> Vec<u8> {
   let mut bytes: Vec<u8> = x.to_le_bytes().to_vec();
 
   bytes.extend_from_slice(&y.to_le_bytes());
   bytes.extend_from_slice(&z.to_le_bytes());
-  // Normal, written blue, green, red, alpha.
+  // Normal, in blue, green, red, alpha order.
   bytes.extend_from_slice(&[0, 128, 255, 77]);
   bytes.extend_from_slice(&color);
   bytes.extend_from_slice(&1024i16.to_le_bytes());
@@ -429,7 +429,7 @@ pub(crate) fn new_vertex_lit_vertex(x: f32, y: f32, z: f32, color: [u8; 4]) -> V
   bytes
 }
 
-/// The declaration xrLC writes for a tree: the tangent frame, and a coordinate of four shorts whose last two are wind.
+/// Creates xrLC's declaration of a tree: tangents, and a coordinate of four shorts whose last two are wind terms.
 pub(crate) fn new_tree_declaration() -> Vec<u8> {
   let mut bytes: Vec<u8> = new_element(0, 2, 0, 0);
 
@@ -442,7 +442,7 @@ pub(crate) fn new_tree_declaration() -> Vec<u8> {
   bytes
 }
 
-/// One tree vertex: a coordinate of 2048 and 1024 over the tree's 2048, then wind terms 7 and 9.
+/// Creates a tree vertex with shorts 2048 and 1024 for its coordinate, over 2048, then wind terms 7 and 9.
 pub(crate) fn new_tree_vertex(x: f32, y: f32, z: f32) -> Vec<u8> {
   let mut bytes: Vec<u8> = x.to_le_bytes().to_vec();
 
@@ -459,8 +459,10 @@ pub(crate) fn new_tree_vertex(x: f32, y: f32, z: f32) -> Vec<u8> {
   bytes
 }
 
-/// A `MT_LOD` visual composing the given trees: its sphere at (1, 2, 3) of radius 2, and eight unit facets, facet `f`
-/// in the plane `z = f`, each corner carrying hemisphere byte 77 and sun byte 16.
+/// Creates an `MT_LOD` visual over the given trees.
+///
+/// Its sphere is at (1, 2, 3) with radius 2. Facet `f` is a unit square in the plane `z = f`, with hemisphere byte 77
+/// and sun byte 16.
 pub(crate) fn new_lod(shader_id: u16, children: &[u32]) -> Vec<u8> {
   let mut header: Vec<u8> = vec![4, 6];
 

@@ -4,9 +4,10 @@ use xrf_renderer_core::{GraphOwner, GraphReport};
 use crate::report::graph::render_graph_pass::RenderGraphPass;
 use crate::report::graph::render_graph_transient::RenderGraphTransient;
 
-/// What the frame graph made of a frame a viewport drew: its passes and its window's, in the order they ran, the
-/// passes culled, the encode groups, the render passes, and the transients the whole frame made with the pooled
-/// resources they share.
+/// Compiled frame graph of a viewport's frame.
+///
+/// `passes` holds the viewport's passes and the window's in running order; the other fields cover the whole frame, and
+/// `culled` names its dropped passes.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,17 +15,18 @@ pub struct RenderGraphReport {
   pub passes: Vec<RenderGraphPass>,
   pub culled: Vec<String>,
   pub groups: Vec<String>,
-  /// Render passes the whole frame began.
+  /// Number of render passes in the whole frame.
   pub render_pass_count: u32,
   pub transients: Vec<RenderGraphTransient>,
-  /// Bytes the transients would take apart, and the pooled textures and buffers they share and their bytes.
+  /// Bytes the transients would take without sharing; the pooled fields count the resources they share and the bytes of
+  /// those.
   pub transient_bytes: u64,
   pub pooled_count: u32,
   pub pooled_bytes: u64,
 }
 
 impl RenderGraphReport {
-  /// A frame's report as one viewport reads it: its own passes, `owner`, and those of the frame's own.
+  /// Returns a frame's report for one viewport: the passes of `owner` and those of the frame itself.
   pub fn of(report: &GraphReport, owner: GraphOwner) -> Self {
     Self {
       passes: report

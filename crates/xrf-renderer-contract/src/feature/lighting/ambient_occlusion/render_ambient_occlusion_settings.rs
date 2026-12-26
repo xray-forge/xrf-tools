@@ -6,21 +6,21 @@ use crate::feature::lighting::ambient_occlusion::render_ambient_occlusion_method
 use crate::feature::lighting::ambient_occlusion::render_ambient_occlusion_rtao_settings::RenderAmbientOcclusionRtaoSettings;
 use crate::feature::lighting::ambient_occlusion::render_ambient_occlusion_vbao_settings::RenderAmbientOcclusionVbaoSettings;
 
-/// Ambient occlusion from the depth of the frame at half resolution: it darkens the hemisphere and ambient light over
-/// the baked hemisphere occlusion, as the engine's SSAO does. The radius and strength are every method's; each method
-/// has its own search.
+/// Ambient occlusion searched in the frame's depth at half resolution, like the engine's SSAO.
+///
+/// It darkens the hemisphere and ambient light on top of the baked hemisphere occlusion. `radius` and `strength` apply
+/// to every method.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAmbientOcclusionSettings {
   pub is_enabled: bool,
-  /// GTAO's horizons, VBAO's visibility bitmask, which `vbao` shapes, or RTAO's traced rays, accumulated and filtered
-  /// as VBAO's search is.
+  /// Search method; RTAO is accumulated and filtered as `vbao` says.
   pub method: RenderAmbientOcclusionMethod,
-  /// Metres around a point that what stands there occludes it from.
+  /// Radius around a point within which geometry occludes it, in metres.
   #[setting(min = 0.1, max = 8)]
   pub radius: f32,
-  /// How dark the occlusion goes: one the method's own curve, zero none, two its square.
+  /// Darkness of the occlusion, as a power: 0 for none, 1 for the method's own result, 2 for its square.
   #[setting(min = 0, max = 2)]
   pub strength: f32,
   pub gtao: RenderAmbientOcclusionGtaoSettings,
@@ -29,7 +29,7 @@ pub struct RenderAmbientOcclusionSettings {
 }
 
 impl Default for RenderAmbientOcclusionSettings {
-  /// XeGTAO's own, at a metre.
+  /// Returns XeGTAO's settings with a radius of one metre.
   fn default() -> Self {
     Self {
       is_enabled: true,
@@ -44,12 +44,12 @@ impl Default for RenderAmbientOcclusionSettings {
 }
 
 impl RenderAmbientOcclusionSettings {
-  /// Whether GTAO searches it, rather than the visibility bitmask's search or the rays traced in its place.
+  /// Returns whether the method is GTAO.
   pub fn is_gtao(&self) -> bool {
     self.method == RenderAmbientOcclusionMethod::Gtao
   }
 
-  /// Whether rays traced against the level's geometry find it, where the GPU traces them.
+  /// Returns whether the method is RTAO, which needs a GPU that traces rays.
   pub fn is_traced(&self) -> bool {
     self.method == RenderAmbientOcclusionMethod::Rtao
   }

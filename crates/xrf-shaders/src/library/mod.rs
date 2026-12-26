@@ -1,4 +1,4 @@
-//! The compiled blender library, `shaders.xr`: each blender's description and the properties its class wrote.
+//! Compiled blender library, `shaders.xr`: each blender's description and the properties its class wrote.
 
 mod property;
 mod shader_blender;

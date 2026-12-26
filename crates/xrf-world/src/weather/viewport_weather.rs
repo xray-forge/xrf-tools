@@ -20,25 +20,26 @@ use crate::weather::weather_load::WeatherLoad;
 use crate::weather::weather_player::WeatherPlayer;
 use crate::weather::weather_request::WeatherRequest;
 
-/// How often a running clock's report is sent.
+/// Shortest time between two reports of a running clock.
 const REPORT_INTERVAL: Duration = Duration::from_millis(100);
 
-/// One viewport's weather: what it was asked to play over what its scene read of the level's weathers, its cycles read
-/// through the level's source on the loader threads, played on, and what the scene is lit by as a result. A request
-/// outlives the level it was made for, so one sent before the level is shown plays once it is.
+/// Weather of one viewport: the requested play over the level's weather data, and the resulting lighting.
+///
+/// Cycles are read through the level's source on the loader threads. A request outlives the level it was made for, so
+/// one made before a level is shown plays once it is.
 pub(crate) struct ViewportWeather {
   player: WeatherPlayer,
   request: WeatherRequest,
   source: Option<Arc<dyn WorldLevelSource>>,
-  /// What every weather of the shown level plays with, once read.
+  /// Weather data of the shown level, once read.
   level: Option<Arc<WorldLevelWeather>>,
-  /// Bumped with each level shown and each request, so a read finishing late for an older one is dropped.
+  /// Counter raised by each level shown and each request, so a late read for an older one is dropped.
   level_generation: u64,
   request_generation: u64,
   sender: Sender<WeatherLoad>,
   receiver: Receiver<WeatherLoad>,
   lighting: RenderLighting,
-  /// Whether `lighting` is the default one nothing playing leaves, so an idle frame need not compare against another.
+  /// Whether `lighting` is the default one used while nothing plays, so an idle frame needs no comparison.
   is_default_lighting: bool,
   sent_report: Option<Option<WorldWeatherReport>>,
   report_due: Instant,
@@ -69,7 +70,7 @@ impl ViewportWeather {
     }
   }
 
-  /// What the scene is lit by now.
+  /// Returns the current lighting of the scene.
   pub(crate) fn get_lighting(&self) -> &RenderLighting {
     &self.lighting
   }
@@ -82,13 +83,14 @@ impl ViewportWeather {
     &mut self.player
   }
 
-  /// What every weather of the shown level plays with, once read.
+  /// Returns the weather data of the shown level, once read.
   pub(crate) fn get_level(&self) -> Option<&Arc<WorldLevelWeather>> {
     self.level.as_ref()
   }
 
-  /// Plays the weather of another level, or of none: nothing plays until its scene has read what the level's weathers
-  /// play with (`advance`), and the last request plays over it once it has.
+  /// Switches to the weather of another level, or of none.
+  ///
+  /// Nothing plays until the scene has read the level's weather data (`advance`); the last request then plays over it.
   pub(crate) fn show(&mut self, source: Option<Arc<dyn WorldLevelSource>>) {
     self.level_generation += 1;
     self.level = None;
@@ -96,27 +98,28 @@ impl ViewportWeather {
     self.source = source;
   }
 
-  /// Reads its cycles from `source`, a next source of the level shown, from now on; what its weathers play with follows
-  /// its scene, which reads it again where a reload names the weather.
+  /// Reads cycles from `source`, a newer source of the shown level, from now on.
+  ///
+  /// The level's weather data follows the scene, which reads it again when a reload names the weather.
   pub(crate) fn follow(&mut self, source: Arc<dyn WorldLevelSource>) {
     self.source = Some(source);
   }
 
-  /// Takes what every weather of the level plays with as its scene read it (`level`), where that is another read than
-  /// the one it plays: the last request plays over it, the clock kept. While its scene reads it again, it plays on.
+  /// Takes the level's weather data from the scene when it was read anew, and plays the last request over it, keeping
+  /// the clock. During a reload the old data plays on.
   fn follow_level(&mut self, level: Option<&Arc<WorldLevelWeather>>) {
     let Some(level) = level.filter(|level| !self.level.as_ref().is_some_and(|held| Arc::ptr_eq(held, level))) else {
       return;
     };
 
-    // A cycle still read for the level before is dropped once it lands.
+    // A cycle still being read for the previous data is dropped when it arrives.
     self.level_generation += 1;
     self.level = Some(Arc::clone(level));
     self.request.transition = WorldWeatherTransition::Cut;
     self.start();
   }
 
-  /// Plays something else from now on.
+  /// Plays another weather from now on.
   pub(crate) fn play(&mut self, play: WorldWeatherPlay, transition: WorldWeatherTransition) {
     self.request = WeatherRequest { play, transition };
     self.request_generation += 1;
@@ -139,9 +142,10 @@ impl ViewportWeather {
     self.player.play_effect(name);
   }
 
-  /// Takes what its scene read of the level (`level`) and the cycles the loaders read, moves the clock on to a frame
-  /// and lights the scene by it, striking as `thunder` lets it. `view` is where the camera stands, in engine space;
-  /// `is_up` says whether a lighting's skies are up.
+  /// Takes the level data and cycles that were read, advances the clock by a frame, and updates the lighting.
+  ///
+  /// `view` is the camera position in engine space, `thunder` allows strikes, and `is_up` tells whether a lighting's
+  /// skies are loaded.
   pub(crate) fn advance(
     &mut self,
     now: Instant,
@@ -165,8 +169,10 @@ impl ViewportWeather {
     }
   }
 
-  /// The weather's report, with the ambient effects' near the camera, when it changed, at most every
-  /// [`REPORT_INTERVAL`]; none inside while nothing plays.
+  /// Takes the weather report when it changed, at most once per [`REPORT_INTERVAL`], with the ambient effects near the
+  /// camera.
+  ///
+  /// The inner value is `None` while nothing plays.
   pub(crate) fn take_report(
     &mut self,
     now: Instant,
@@ -176,7 +182,7 @@ impl ViewportWeather {
       return None;
     }
 
-    // Checked once an interval whether or not it changed, so a still weather is not mixed again every frame.
+    // Wait a full interval even when nothing changed, so a still weather is not mixed every frame.
     self.report_due = now + REPORT_INTERVAL;
 
     let report: Option<WorldWeatherReport> = self
@@ -193,7 +199,7 @@ impl ViewportWeather {
     Some(report)
   }
 
-  /// Plays a cycle read for the level and the request it plays now; one read for another is dropped.
+  /// Plays a cycle read for the current level and request; a read for another one is dropped.
   fn take(
     &mut self,
     WeatherLoad {
@@ -218,7 +224,7 @@ impl ViewportWeather {
     }
   }
 
-  /// Plays the request over the level's weather, reading a cycle first; waits for the level's weather to be read.
+  /// Starts the request over the level's weather data, reading a cycle first; does nothing until that data is read.
   fn start(&mut self) {
     let (Some(source), Some(level)) = (&self.source, &self.level) else {
       return;

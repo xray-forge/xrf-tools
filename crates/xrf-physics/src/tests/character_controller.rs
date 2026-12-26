@@ -158,13 +158,13 @@ fn crouches_under_a_ceiling_and_stands_only_where_there_is_room() {
     .create_character(&CharacterControllerSettings::default(), Vec3::ZERO)
     .expect("the character");
 
-  // Standing, the 1.5 m ceiling stops it; crouched to `ph_box1`'s 1.34 m, it goes under.
+  // The 1.5 m ceiling stops it standing; crouched to `ph_box1`'s 1.34 m, it goes under.
   assert!(walk(&mut world, controller, Vec3::new(3.0, 0.0, 0.0), 100).feet.x < 2.0);
   assert!(world.reshape_character(controller, 1.34).expect("a crouch"));
   assert!(walk(&mut world, controller, Vec3::new(3.0, 0.0, 0.0), 100).feet.x > 4.0);
   assert!(!world.reshape_character(controller, 1.8).expect("no room to stand"));
 
-  // Out the far side it stands up again, its feet where they were.
+  // On the far side it stands up again with its feet in place.
   let crouched: CharacterControllerState = walk(&mut world, controller, Vec3::new(3.0, 0.0, 0.0), 300);
 
   assert!(crouched.feet.x > 12.5, "{:?}", crouched.feet);
@@ -193,9 +193,8 @@ fn finds_the_ground_below_a_point() {
   assert_eq!(world.find_ground(Vec3::new(50.0, 3.0, 0.0), 10.0).expect("a ray"), None);
 }
 
-/// A walker placed beside a 0.2 m step and moved onto its edge holds what a walker made again on its feet holds, as a
-/// load makes it, and the two step on bit for bit. Jolt's update alone leaves the contacts of its step-up, which stand
-/// it on the edge where a walker made there reads in the air.
+/// Jolt's update alone leaves the contacts of its step-up, which put a walker on the edge of the 0.2 m step, while one
+/// created on the same feet reads in the air.
 #[test]
 fn a_character_made_again_where_one_moved_to_moves_on_bit_for_bit_as_it() {
   let build = || Form::default().add_floor().add_platform(0.2).build();

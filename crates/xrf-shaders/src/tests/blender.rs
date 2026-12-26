@@ -1,4 +1,4 @@
-//! What writing a blender back produces, and what its knob lookups answer.
+//! Blenders written back, and their properties looked up.
 
 use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
@@ -21,8 +21,7 @@ fn write(blender: &ShaderBlender) -> XrfResult<Vec<u8>> {
 
 #[test]
 fn writes_a_blender_back_byte_for_byte() -> XrfResult {
-  // The writer is judged against the hand laid bytes rather than against its own reading, so a field width the pair
-  // agrees on wrongly still fails here.
+  // Compared with bytes laid out by hand, so a field size wrong in both the reader and the writer still fails.
   let original: Vec<u8> = fixtures::model_blender("models\\model_aref", true, 128);
 
   assert_eq!(write(&read(&original)?)?, original);
@@ -62,7 +61,7 @@ fn reads_the_knobs_a_class_declares_by_name() {
   assert_eq!(blender.boolean("Use alpha-channel"), Some(true));
   assert_eq!(blender.integer("Alpha ref"), Some(128));
   assert!(!blender.is_strict_sorting());
-  // A knob read as the wrong type is absent rather than coerced, so a misread class is visible.
+  // A property read as the wrong type is `None`, not converted.
   assert_eq!(blender.integer("Use alpha-channel"), None);
   assert_eq!(blender.boolean("Alpha ref"), None);
   assert_eq!(blender.boolean("Nothing writes this"), None);
@@ -86,7 +85,7 @@ fn reads_the_base_texture_through_the_slot_its_spelling_names() {
 
   assert_eq!(base("$base0").as_deref(), Some("texture_0"));
   assert_eq!(base("$base7").as_deref(), Some("texture_7"));
-  // `ParseName` knows exactly eight spellings; anything else beginning `$base` names a texture of that spelling.
+  // `ParseName` knows exactly eight slot names; anything else starting with `$base` is a texture.
   assert_eq!(base("$base8").as_deref(), Some("$base8"));
   assert_eq!(base("$base01").as_deref(), Some("$base01"));
   assert_eq!(base("$base+1").as_deref(), Some("$base+1"));
@@ -122,7 +121,7 @@ fn tells_the_lightmapped_classes_as_the_sdks_renderer_builds_them() {
   .map(ShaderBlenderClass::tag)
   .collect();
 
-  // Neither `LmBmmD` nor `BmmD` is a class that renderer builds.
+  // The SDK's renderer creates no blender for `LmBmmD` or `BmmD`.
   assert_eq!(lightmapped, ["LM", "LM_AREF", "LaEmB", "LmEbB", "BmmDold"]);
 }
 

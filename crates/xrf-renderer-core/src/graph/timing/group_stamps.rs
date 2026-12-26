@@ -4,21 +4,21 @@ use crate::graph::timing::stamp_resolve::StampResolve;
 use crate::graph::timing::stamped_pass::StampedPass;
 use crate::graph::timing::timed_pass::TimedPass;
 
-/// One encode group's share of a timed frame's stamps: a range of the frame's query set of its own, so the groups
-/// record their stamps at once on threads of their own; the last group also resolves the frame's stamps, where they can
-/// be in the submit writing them.
+/// One encode group's timestamps, in its own range of the frame's query set so groups can record in parallel.
+///
+/// When stamps go between passes, the last group also resolves the frame's.
 pub(crate) struct GroupStamps {
   place: StampPlace,
   queries: wgpu::QuerySet,
-  /// The query the group's next stamp is written to.
+  /// Query index of the group's next stamp.
   next: u32,
-  /// The group's passes stamped so far.
+  /// Passes stamped so far.
   pub passes: Vec<StampedPass>,
   resolve: Option<StampResolve>,
 }
 
 impl GroupStamps {
-  /// Stamps from the query `first` on, as many as `StampPlace::count_stamps` answers for the group.
+  /// Creates a range starting at the query `first`, as long as `StampPlace::count_stamps` gives for the group.
   pub(crate) fn new(place: StampPlace, queries: wgpu::QuerySet, first: u32, resolve: Option<StampResolve>) -> Self {
     Self {
       place,
@@ -29,7 +29,7 @@ impl GroupStamps {
     }
   }
 
-  /// Stamps where the group's encoder starts, which its first pass is timed from.
+  /// Stamps the start of the group's encoder, from which its first pass is timed.
   pub(crate) fn begin(&mut self, encoder: &mut wgpu::CommandEncoder) {
     if self.place == StampPlace::BetweenPasses {
       encoder.write_timestamp(&self.queries, self.next);
@@ -37,7 +37,7 @@ impl GroupStamps {
     }
   }
 
-  /// The stamps the render or compute pass about to open writes at its own ends; `None` where `end_pass` times it.
+  /// Returns the stamps the next render or compute pass writes at its own ends, or `None` when `end_pass` times it.
   pub(crate) fn begin_pass(&mut self, pass: &TimedPass) -> Option<PassStamps> {
     if self.place == StampPlace::BetweenPasses {
       return None;
@@ -59,7 +59,7 @@ impl GroupStamps {
     })
   }
 
-  /// Stamps where the pass just recorded ends, unless it stamps its own ends.
+  /// Stamps the end of the pass just recorded, unless it stamps its own ends.
   pub(crate) fn end_pass(&mut self, encoder: &mut wgpu::CommandEncoder, pass: TimedPass) {
     if self.place == StampPlace::BetweenPasses {
       encoder.write_timestamp(&self.queries, self.next);
@@ -72,7 +72,8 @@ impl GroupStamps {
     }
   }
 
-  /// Ends the group: every other group's stamps are written by then, their commands being submitted in order.
+  /// Ends the group, resolving the frame's stamps when it is the last; the other groups' commands are submitted before
+  /// it.
   pub(crate) fn finish(&self, encoder: &mut wgpu::CommandEncoder) {
     if let Some(resolve) = &self.resolve {
       resolve.record(encoder);

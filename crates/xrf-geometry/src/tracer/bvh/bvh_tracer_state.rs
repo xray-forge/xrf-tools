@@ -7,21 +7,20 @@ use crate::tracer::bvh::bvh8_node::Bvh8Node;
 use crate::triangle::triangle::Triangle;
 
 impl BvhTracer {
-  /// What a saved hierarchy is laid out as; a change to the layout or to how the hierarchy is built raises it, so a
-  /// hierarchy saved before is refused and built again.
+  /// Revision of the saved layout. A change to the layout or to the build raises it, so an older saved hierarchy is
+  /// refused and built again.
   pub const HIERARCHY_REVISION: u32 = 2;
 
-  /// A saved hierarchy's counts: its revision, faces, nodes and blocks.
+  /// Size of the header: revision, face count, node count and block count.
   const HEADER_BYTES: usize = 16;
-  /// A node's planes, children and held slots, each in a block of its own.
+  /// Size of a node's planes. Planes, children and held slots are saved in a run each.
   const PLANE_BYTES: usize = 4 * 6 * Bvh8Node::WIDTH;
   const CHILD_BYTES: usize = 4 * Bvh8Node::WIDTH;
-  /// A block's faces, [`Bvh4Block::NO_FACE`] past its last.
+  /// Size of a block's faces, [`Bvh4Block::NO_FACE`] past its last.
   const BLOCK_BYTES: usize = 4 * Bvh4Block::WIDTH;
 
-  /// The hierarchy over the faces, for [`Self::restore_hierarchy`] to take back with the same triangles: which faces
-  /// each block holds, not their corners, as their form is read again anyway. Each kind of field is one run of bytes,
-  /// so a restore decodes a run in one pass.
+  /// Saves the hierarchy for [`Self::restore_hierarchy`]: its boxes and each block's faces, but not their corners, so a
+  /// restore needs the same triangles. Each kind of field is one run of bytes, which a restore decodes in one pass.
   pub fn save_hierarchy(&self) -> Vec<u8> {
     let node_bytes: usize = Self::PLANE_BYTES + Self::CHILD_BYTES + 1;
     let mut bytes: Vec<u8> =
@@ -63,16 +62,17 @@ impl BvhTracer {
     bytes
   }
 
-  /// The tracer over `face_count` faces, each a triangle `triangle` gives, with the hierarchy [`Self::save_hierarchy`]
-  /// saved over the same faces, on the caller's thread. The hierarchy is checked whole before it is used: its length
-  /// matches its counts before anything is allocated, each child a node holds lies within the tree and below that node,
-  /// so every walk ends, and the blocks hold each face once. A hierarchy built over other faces of the same count
-  /// passes these checks and answers wrongly, so the caller keys it by its faces.
+  /// Restores the tracer over `face_count` faces, with the corners `triangle` gives for each and the hierarchy
+  /// [`Self::save_hierarchy`] saved over the same faces.
+  ///
+  /// The hierarchy is checked before use: its length matches its counts before anything is allocated, each child lies
+  /// within the tree and below its node, so every walk ends, and the blocks hold each face once. A hierarchy of other
+  /// faces with the same count passes these checks and gives wrong results, so key it by its faces.
   ///
   /// # Errors
   ///
-  /// Returns an error when the hierarchy is of another revision or of another face count, ends early or runs on, or
-  /// names a child that does not exist or a face it does not hold once.
+  /// Returns an error when the hierarchy has another revision or face count, ends early or runs on, or names a child
+  /// that does not exist or a face that is missing or repeated.
   pub fn restore_hierarchy(face_count: usize, triangle: impl Fn(u32) -> Triangle, bytes: &[u8]) -> XrfResult<Self> {
     let Some((header, body)) = bytes.split_first_chunk::<{ Self::HEADER_BYTES }>() else {
       return Err(Self::refuse("ends early"));
@@ -88,7 +88,7 @@ impl BvhTracer {
       saved_faces as usize == face_count && face_count <= Bvh8Child::PLACES,
       "a saved tracer hierarchy is over another count of faces",
     )?;
-    // A walk starts at the first node, which a tree of faces always has and an empty one never does.
+    // A walk starts at the first node, which only an empty tree lacks.
     XrfError::ensure(
       (node_count == 0) == (face_count == 0) && (node_count > 0 || block_count == 0),
       "a saved tracer hierarchy does not match its faces",
@@ -108,8 +108,8 @@ impl BvhTracer {
     let (planes, rest): (&[u8], &[u8]) = body.split_at(node_count * Self::PLANE_BYTES);
     let (children, rest): (&[u8], &[u8]) = rest.split_at(node_count * Self::CHILD_BYTES);
     let (held, faces): (&[u8], &[u8]) = rest.split_at(node_count);
-    // Sized up front, as the length matched the counts: collecting into a result cannot tell its length, and grew a
-    // large level's blocks by copying them several times.
+    // Sized from the checked counts: collecting into a result cannot know its length, and copies a large level's blocks
+    // several times as they grow.
     let mut nodes: Vec<Bvh8Node> = Vec::with_capacity(node_count);
     let mut blocks: Vec<Bvh4Block> = Vec::with_capacity(block_count);
 
@@ -151,8 +151,8 @@ impl BvhTracer {
 
     XrfError::ensure(held_count == face_count, "a saved tracer hierarchy leaves a face out")?;
 
-    // The faces in their own order, each written to its lane: the source reads through in order, where gathering them
-    // in the blocks' order read it at random and took about 1.2 times as long (Zaton).
+    // Reads the faces in their own order, so that the source is read in sequence; the blocks' order takes about 1.2
+    // times as long on a large level.
     for (face, slot) in (0u32..).zip(&slots) {
       let slot: usize = *slot as usize;
 
@@ -162,7 +162,7 @@ impl BvhTracer {
     Ok(Self { nodes, blocks, slots })
   }
 
-  /// The node at `place` of a tree of `node_count` nodes and `block_count` blocks.
+  /// Restores the node at `place`, checking its children against `node_count` and `block_count`.
   fn restore_node(
     place: usize,
     planes: &[u8],
@@ -203,7 +203,7 @@ impl BvhTracer {
     Ok(node)
   }
 
-  /// The block of the faces `faces` names among `face_count`, its triangles still to be given.
+  /// Restores a block from its saved `faces`, each below `face_count`, without its triangles.
   fn restore_block(face_count: usize, faces: &[u8]) -> XrfResult<Bvh4Block> {
     let faces: [u32; Bvh4Block::WIDTH] = Self::decode(faces);
     let count: usize = faces
@@ -222,7 +222,7 @@ impl BvhTracer {
     Ok(Bvh4Block::of_faces(held))
   }
 
-  /// The `N` little-endian numbers that open `bytes`, which holds at least them.
+  /// Decodes the first `N` little-endian numbers of `bytes`, which must hold at least that many.
   fn decode<const N: usize>(bytes: &[u8]) -> [u32; N] {
     let mut values: [u32; N] = [0; N];
 

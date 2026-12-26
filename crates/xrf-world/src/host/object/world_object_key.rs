@@ -1,5 +1,6 @@
-/// Opaque object key a scene compares and orders but never interprets. A provider never reuses a key for another object
-/// while it lives; a level's spawn uses each object's index.
+/// Opaque object key that a scene only compares and orders.
+///
+/// A provider never reuses the key of a living object; a level's spawn uses each object's index.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct WorldObjectKey(u64);
 

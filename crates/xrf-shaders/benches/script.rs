@@ -1,12 +1,13 @@
-//! What reading a renderer shader script's passes costs, over a script made here: four passes, as `shaders\r3`
-//! ships its water and terrain scripts.
+//! Cost of reading a renderer shader script's passes.
+//!
+//! The generated script has four passes, like the water and terrain scripts in `shaders\r3`.
 
 use std::hint::black_box;
 
 use xrf_bench::{Criterion, bench_main};
 use xrf_shaders::XrayShaderScript;
 
-/// A renderer script of four passes.
+/// Renderer script of four passes.
 const SCRIPT: &str = r#"
 local tex_base = "water\\water_water"
 local tex_nmap = "water\\water_normal"

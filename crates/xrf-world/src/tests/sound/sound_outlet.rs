@@ -11,7 +11,7 @@ use crate::sound::emitters::sound_outlet::SoundOutlet;
 use crate::sound::emitters::sound_play::SoundPlay;
 use crate::tests::sound::found;
 
-// Notes each frame's emitter address, which shows whether a frame was reused.
+// Records the address of each frame's emitters, which shows whether a frame was reused.
 #[derive(Clone, Default)]
 struct ReturningSink {
   sent: Arc<Mutex<Vec<(Duration, usize, usize)>>>,
@@ -61,7 +61,7 @@ fn sends_at_most_sixty_frames_a_second_from_the_frames_handed_back() {
   assert!((59..=61).contains(&sent.len()), "{}", sent.len());
   assert!(sent.iter().all(|(_, count, _)| *count == 1));
 
-  // Once the first frame came back, every frame after it is that frame filled again.
+  // Once the first frame was returned, every later frame reuses it.
   assert!(sent.iter().skip(1).all(|(_, _, held)| *held == sent[1].2));
 }
 

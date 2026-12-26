@@ -1,13 +1,14 @@
 use crate::shader::shader_member::ShaderMember;
 use crate::shader::shader_type::ShaderType;
 
-/// A struct a shader and Rust share, declared once in Rust: `#[derive(ShaderStruct)]` lays it out by WGSL's rules,
-/// asserts at compile time that Rust laid it out the same, and writes its WGSL declaration.
+/// Struct shared by a shader and Rust, declared in Rust with `#[derive(ShaderStruct)]`.
+///
+/// The derive computes WGSL's layout, asserts at compile time that Rust's matches, and writes the WGSL declaration.
 pub trait ShaderStruct: ShaderType {
-  /// Its members in order, padding left out.
+  /// Members in order, without padding.
   const MEMBERS: &'static [ShaderMember];
 
-  /// Its WGSL declaration.
+  /// Returns the struct's WGSL declaration.
   fn get_wgsl_declaration() -> String {
     let members: String = Self::MEMBERS
       .iter()

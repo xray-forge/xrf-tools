@@ -10,10 +10,9 @@ use crate::obstacle::obstacle_shape::ObstacleShape;
 use crate::tests::form::Form;
 use crate::world::physics_world::PhysicsWorld;
 
-/// Half a box a metre wide, so a wall is met half a metre off, and 0.7 m off turned to an edge.
+/// Meets a wall at half a metre, or at 0.7 m when turned to an edge.
 const HALF: Vec3 = Vec3::splat(0.5);
 
-/// A floor with a wall of `material` at `x = 2`, facing the origin.
 fn build_wall(material: u16) -> PhysicsWorld {
   Form::default()
     .made_of(Form::SOLID)

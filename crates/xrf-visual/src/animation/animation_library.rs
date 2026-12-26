@@ -5,20 +5,21 @@ use xrf_error::XrfResult;
 use xrf_omf::OmfFile;
 use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonPart};
 
-/// One set of motions, an animation file's or those a visual embeds, parsed once and shared by every skeleton playing
-/// them: its partitions, each motion's definition and key payload, and each payload decoded the first time it plays.
+/// Motions of one animation file or one visual, parsed once and shared by every skeleton that plays them.
+///
+/// Each motion's keys are decoded the first time it plays.
 pub struct AnimationLibrary {
   bank: SkeletonMotionBank,
-  /// Each motion's name as written, shared by every clip of it.
+  /// Name of each motion as written, shared by its clips.
   labels: Vec<Arc<str>>,
-  /// Each motion by its name lowercased, the first of a key winning, as `motions_value::load` keys them.
+  /// Index of each motion by its lowercased name, the first of a name winning, as `motions_value::load` keys them.
   names: HashMap<String, usize>,
-  /// Each motion's keys per run, decoded on first play; `None` for a payload its partitions do not match.
+  /// Keys of each motion by run, decoded on first play; `None` for a payload that does not match the partitions.
   decoded: Vec<OnceLock<Option<Arc<[SkeletonBoneMotion]>>>>,
 }
 
 impl AnimationLibrary {
-  /// A library of a bank's motions.
+  /// Creates a library of a bank's motions.
   pub fn new(bank: SkeletonMotionBank) -> Self {
     let mut names: HashMap<String, usize> = HashMap::with_capacity(bank.motions.len());
 
@@ -34,53 +35,56 @@ impl AnimationLibrary {
     }
   }
 
-  /// An animation file's motions.
+  /// Creates a library of an animation file's motions.
   pub fn of_omf(file: OmfFile) -> Self {
     Self::new(file.bank)
   }
 
-  /// Parses an animation file's bytes into its motions.
+  /// Reads a library from the bytes of an animation file.
   ///
   /// # Errors
   ///
-  /// Returns the parse error.
+  /// Returns an error when the bytes do not parse.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Ok(Self::of_omf(OmfFile::read_from_bytes(bytes)?))
   }
 
-  /// The partitions its motions play on.
+  /// Returns the partitions the motions play on.
   pub fn get_parts(&self) -> &[SkeletonPart] {
     &self.bank.parts
   }
 
-  /// How many motions it holds.
+  /// Returns the number of motions.
   pub fn count(&self) -> usize {
     self.decoded.len()
   }
 
-  /// Every motion name, in file order.
+  /// Returns every motion name, in file order.
   pub fn list_names(&self) -> impl Iterator<Item = &str> {
     self.labels.iter().map(|it| &**it)
   }
 
-  /// The motion of `name`, by its ordinal, looked up unchanged as `ID_Cycle_Safe` does: a name the library lowercased
-  /// matches only lowercase.
+  /// Finds the index of a motion by name.
+  ///
+  /// Names are stored in lowercase and `name` is compared unchanged, so only a lowercase query matches, as in
+  /// `ID_Cycle_Safe`.
   pub(crate) fn find(&self, name: &str) -> Option<usize> {
     self.names.get(name).copied()
   }
 
-  /// The name and definition of the motion at `index`.
+  /// Returns the name and definition of the motion at `index`.
   pub(crate) fn get_definition(&self, index: usize) -> (&Arc<str>, &SkeletonMotionDefinition) {
     (&self.labels[index], &self.bank.motions[index].definition)
   }
 
-  /// The frames the motion at `index` declares.
+  /// Returns the declared number of frames of the motion at `index`.
   pub(crate) fn get_frames(&self, index: usize) -> u32 {
     self.bank.motions[index].payload.count
   }
 
-  /// The motion at `index` decoded, one run per partition bone, decoded once; `None`, logged once, where its payload
-  /// does not match the partitions.
+  /// Returns the keys of the motion at `index`, one run per partition bone, decoding them on the first call.
+  ///
+  /// Returns `None`, logged once, when the payload does not match the partitions.
   pub(crate) fn decode(&self, index: usize) -> Option<Arc<[SkeletonBoneMotion]>> {
     self.decoded[index]
       .get_or_init(|| {

@@ -3,18 +3,18 @@ use std::fmt;
 
 use xrf_error::XrfError;
 
-/// Why [`XrayShader::load`](crate::XrayShader::load) could not resolve a shader, each kind carrying its message.
+/// Failure of [`XrayShader::load`](crate::XrayShader::load), by kind, so a verifier can report each as its own finding.
 ///
-/// Kept apart from [`XrfError`] because a verifier reports each kind as its own finding.
+/// Converts into the [`XrfError`] it holds.
 #[derive(Clone, Debug)]
 pub enum XrayShaderLoadError {
-  /// The source loader failed to read a file.
+  /// Source loader's own error, for a file that could not be read.
   Read(XrfError),
-  /// The shader, or a file it includes, is not there.
+  /// Missing shader, or an include found at none of its candidate paths.
   Missing(XrfError),
-  /// An `#include` line cannot be read as one.
+  /// Malformed `#include` line.
   Syntax(XrfError),
-  /// An include reaches a file that is already being resolved.
+  /// Include of a file that is already being resolved.
   Cycle(XrfError),
 }
 

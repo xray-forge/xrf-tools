@@ -13,43 +13,42 @@ use crate::report::applied::render_applied_reflections::RenderAppliedReflections
 use crate::report::applied::render_applied_shadows::RenderAppliedShadows;
 use crate::view::output::render_scale::RenderScale;
 
-/// What a viewport's frames are drawn with, as the renderer resolved what it was asked: sent as it changes.
+/// Settings a viewport's frames are drawn with, after the renderer resolved the requested ones; sent on every change.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAppliedReport {
-  /// What smooths the finished frame: none where a target other than the frame is shown.
+  /// Antialiasing of the finished frame, `None` while a debug target is shown.
   pub antialiasing: RenderAntialiasing,
-  /// Whether DLSS reconstructs rays as it upscales the frame.
+  /// Whether DLSS ray reconstruction is in use.
   pub is_ray_reconstructed: bool,
-  /// How much smaller the scene is drawn than the viewport, native for anything but a level.
+  /// Drawing size of the scene relative to the viewport; always native without a level.
   pub render_scale: RenderScale,
-  /// The sun's shadow, or none where no cascade is drawn.
+  /// Shadow of the sun, or `None` when no cascade is drawn.
   pub shadows: Option<RenderAppliedShadows>,
-  /// The screen's ambient occlusion, or none where it is off or the scene is unlit.
+  /// Ambient occlusion, or `None` when it is off or the scene is unlit.
   pub ambient_occlusion: Option<RenderAmbientOcclusionSettings>,
-  /// How the ambient occlusion is found, or none where it is not: RTAO asked for is VBAO's search on a GPU that traces
-  /// no rays.
+  /// Method of the ambient occlusion, or `None` when it is not drawn; VBAO when RTAO is requested on a GPU without ray
+  /// tracing.
   pub ambient_occlusion_method: Option<RenderAmbientOcclusionMethod>,
-  /// The screen-space indirect light, or none where it is not gathered.
+  /// Screen-space indirect light, or `None` when it is not gathered.
   pub indirect_light: Option<RenderAppliedIndirectLight>,
-  /// The screen-space reflections, or none where they are not traced.
+  /// Screen-space reflections, or `None` when they are not traced.
   pub reflections: Option<RenderAppliedReflections>,
-  /// The height fog, or none where the engine's fog alone is drawn or none at all.
+  /// Height fog, or `None` when it is not drawn.
   pub height_fog: Option<RenderAppliedHeightFog>,
   /// Whether the sky is debanded.
   pub is_sky_debanded: bool,
-  /// Which bloom is drawn, or none where the frame blooms nothing.
+  /// Bloom method, or `None` when no bloom is drawn.
   pub bloom: Option<RenderBloomMode>,
-  /// The local lights, or none where they are off.
+  /// Local lights, or `None` when they are off.
   pub lights: Option<RenderLightsSettings>,
-  /// The grass planted, or none where none is.
+  /// Grass, or `None` when none is planted.
   pub grass: Option<RenderAppliedGrass>,
-  /// Whether the level's water is drawn.
+  /// Whether water is drawn.
   pub is_water: bool,
-  /// What the weather lights the scene with now, or none for an asset viewer's rig.
+  /// Current light of the weather, or `None` for an asset viewer's own light.
   pub lighting: Option<RenderAppliedLighting>,
-  /// The lens flare whose sprite the sky draws, its `suns.ltx` section: the sun or the moon; none where the sky shows
-  /// neither.
+  /// `suns.ltx` section of the sun or moon sprite in the sky, or `None` when the sky shows neither.
   pub sun: Option<String>,
 }

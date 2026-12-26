@@ -7,8 +7,9 @@ use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 use xrf_renderer_contract::{RenderWindowHost, SurfaceTargetUnsafe};
 
-/// A window of no screen, for drawing where no display is or none should show it: its viewports are drawn at its size
-/// and seen only in captures. Its frames keep the background limit, as those of any window nobody sees.
+/// Window shown on no screen, whose viewports are drawn at its size and seen only in captures.
+///
+/// Its frames keep the background frame rate limit, like those of any window nobody sees.
 pub struct OffscreenWindowHost {
   key: u64,
   width: AtomicU32,
@@ -16,10 +17,10 @@ pub struct OffscreenWindowHost {
 }
 
 impl OffscreenWindowHost {
-  /// Set in every key, which no address of a native window has: a process's are below it on every supported platform.
+  /// Bit set in every key, which no native window's address has on any supported platform.
   const KEY_BIT: u64 = 1 << 63;
 
-  /// A window `width` by `height` pixels. One sized to nothing draws no frame, for a host that only captures.
+  /// Creates a window of `width` by `height` pixels; one of zero size draws no frame, for a host that only captures.
   pub fn new(width: u32, height: u32) -> Self {
     static NEXT: AtomicU64 = AtomicU64::new(1);
 
@@ -30,14 +31,14 @@ impl OffscreenWindowHost {
     }
   }
 
-  /// Sizes it `width` by `height` pixels from its next frame on.
+  /// Resizes the window to `width` by `height` pixels from its next frame on.
   pub fn set_size(&self, width: u32, height: u32) {
     self.width.store(width, Ordering::Relaxed);
     self.height.store(height, Ordering::Relaxed);
   }
 }
 
-// SAFETY: it answers no surface target, so nothing is presented into a window that could end.
+// SAFETY: it returns no surface target, so nothing is presented into a window that could end.
 unsafe impl RenderWindowHost for OffscreenWindowHost {
   fn get_key(&self) -> u64 {
     self.key

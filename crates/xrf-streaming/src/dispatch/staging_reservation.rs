@@ -2,8 +2,9 @@ use std::sync::Weak;
 
 use crate::dispatch::load_queue::LoadQueue;
 
-/// Bytes a load holds staged against its workers' budget (`StagingBudget::reserve`), given back as it drops: kept with
-/// the staging buffers it counts until their copies are recorded.
+/// Staged bytes of one load counted against the budget, given back on drop.
+///
+/// Keep it with the staging buffers until their copies are recorded.
 #[must_use = "the bytes are given back as soon as it drops"]
 pub struct StagingReservation {
   queue: Weak<LoadQueue>,
@@ -15,7 +16,7 @@ impl StagingReservation {
     Self { queue, bytes }
   }
 
-  /// The bytes it holds.
+  /// Returns the number of reserved bytes.
   pub fn get_bytes(&self) -> u64 {
     self.bytes
   }

@@ -1,5 +1,5 @@
-/// Binds and links NGX on targets NVIDIA ships the SDK for, and sets the `xrf_dlss_sdk` cfg. Other targets build
-/// without DLSS.
+/// Generates NGX's bindings, links it and sets the `xrf_dlss_sdk` cfg on the targets NVIDIA ships the SDK for. Other
+/// targets build without DLSS.
 fn main() {
   println!("cargo::rustc-check-cfg=cfg(xrf_dlss_sdk)");
   println!("cargo::rerun-if-env-changed=DLSS_SDK");
@@ -16,14 +16,16 @@ mod sdk {
   use std::env;
   use std::path::PathBuf;
 
-  /// The SDK's directory of static libraries for a target. Its runtime library is never named here: a binary loads it
-  /// from its install's `bin/`, not from where the SDK lay at build time.
+  /// Directory of the SDK's static libraries for a target.
+  ///
+  /// The runtime library is not named here: a binary loads it from its own `bin/`, not from the SDK used to build it.
   struct Platform {
     libraries: &'static str,
   }
 
-  /// Whether bindgen loads the libclang `cargo make fetch-sdks` placed in `.sdks/libclang` on a Windows host, where
-  /// `.cargo/config.toml` points `LIBCLANG_PATH`; elsewhere that directory links the system's libclang.
+  /// Returns whether bindgen uses the libclang that `cargo make fetch-sdks` put in `.sdks/libclang` on a Windows host.
+  ///
+  /// `.cargo/config.toml` points `LIBCLANG_PATH` there. On other hosts that directory links to the system's libclang.
   fn is_libclang_fetched() -> bool {
     let fetched: Option<PathBuf> = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
       .join("../../.sdks/libclang")
@@ -44,7 +46,7 @@ mod sdk {
       ("linux", "x86_64") => Platform {
         libraries: "lib/Linux_x86_64",
       },
-      // NVIDIA ships no libraries for the target, macOS among them.
+      // NVIDIA ships no libraries for other targets, including macOS.
       _ => return,
     };
 
@@ -66,8 +68,8 @@ mod sdk {
     );
 
     match os.as_str() {
-      // The library built against the target's C runtime. It reads NGX's paths from the registry, which a binary
-      // linking nothing else of advapi32 (the crate's own tests) would leave unresolved.
+      // The library must match the target's C runtime. It reads NGX's paths from the registry, so advapi32 is linked
+      // for binaries that use nothing else of it, such as the crate's tests.
       "windows" => {
         println!(
           "cargo::rustc-link-lib=static={}",
@@ -84,9 +86,9 @@ mod sdk {
 
     let is_libclang_fetched: bool = is_libclang_fetched();
 
-    // Vulkan's own types come from ash, so only NGX's are generated; its static inline helpers are compiled into a
-    // library of their own. The fetched libclang takes no system clang's headers: a clang on PATH of another version
-    // (LLVM 20 on the CI runners) has intrinsic headers that libclang 18 cannot parse.
+    // Vulkan's types come from ash, so only NGX's are generated; its static inline helpers are compiled into their own
+    // library. The fetched libclang must not search a system clang's headers: another version's intrinsic headers (LLVM
+    // 20 on the CI runners) do not parse with libclang 18.
     bindgen::Builder::default()
       .header(wrapper.to_string_lossy())
       .detect_include_paths(!is_libclang_fetched)

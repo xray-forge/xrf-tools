@@ -7,28 +7,27 @@ use crate::level::streaming::objects::lighting::object_estimate::ObjectEstimate;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
 use crate::level::streaming::objects::wanted_objects::WantedObjects;
 
-/// Drawn lighting on its way to the latest estimates: a first estimate is drawn whole, a later one blended toward.
+/// Drawn lighting of objects blending to their latest estimate; a first estimate is applied whole.
 #[derive(Default)]
 pub(crate) struct LightingBlend {
-  /// Objects whose drawn lighting differs from their latest estimate, each once.
+  /// Objects whose drawn lighting differs from their latest estimate, without duplicates.
   blending: Vec<WorldObjectKey>,
 }
 
 impl LightingBlend {
-  /// The share of the way to its latest estimate an object's drawn lighting moves a second; xray16:
-  /// `ps_r2_lt_smooth`.
+  /// Share of the way to the latest estimate that drawn lighting moves per second, `ps_r2_lt_smooth`.
   const SMOOTHING: f32 = 1.0;
 
-  /// How near every term of the drawn lighting comes to the estimate before it lands on it: half a step of the byte a
-  /// face is packed into, and of an 8-bit display, so nothing seen changes.
+  /// Largest difference per term at which drawn lighting snaps to the estimate: half a step of an 8-bit value, as
+  /// packed and displayed, so the snap is invisible.
   const EPSILON: f32 = 0.5 / 255.0;
 
   pub(crate) fn clear(&mut self) {
     self.blending.clear();
   }
 
-  /// Settles the lighting of each object still `wanted` whose own request was answered, wherever it moved meanwhile,
-  /// and returns whether any was its first, which lets the object stand.
+  /// Settles the lighting of each `wanted` object whose own request was answered, and returns whether any was its
+  /// first, which allows the object to be placed.
   pub(crate) fn take(&mut self, wanted: &mut WantedObjects, estimates: Vec<ObjectEstimate>) -> bool {
     let mut is_any_first: bool = false;
 
@@ -66,14 +65,15 @@ impl LightingBlend {
     is_any_first
   }
 
-  /// Moves each blending object's drawn lighting toward its latest estimate by `step` of X-Ray's smoothing, posting
-  /// those standing in one batch; lighting either side of which is unknown is drawn whole.
+  /// Blends drawn lighting towards the latest estimates by `step`, posting the placed objects in one batch.
+  ///
+  /// Lighting unknown before or after is applied whole.
   pub(crate) fn advance(&mut self, updates: &mut Vec<RenderSceneUpdate>, wanted: &mut WantedObjects, step: Duration) {
     if self.blending.is_empty() {
       return;
     }
 
-    // xray16: `CROS_impl::update_smooth`.
+    // Same as `CROS_impl::update_smooth`.
     let share: f32 = (step.as_secs_f32() * Self::SMOOTHING).clamp(0.0, 1.0);
     let mut lit: Vec<StaticObjectLighting> = Vec::with_capacity(self.blending.len());
 
@@ -105,7 +105,7 @@ impl LightingBlend {
     }
   }
 
-  /// Moves `drawn` lighting `share` of the way to `estimate`, landing on it once every term is within `EPSILON`.
+  /// Moves `drawn` lighting `share` of the way to `estimate`, and snaps to it once every term is within `EPSILON`.
   fn blend(drawn: StaticObjectHemisphere, estimate: StaticObjectHemisphere, share: f32) -> StaticObjectHemisphere {
     let blended: StaticObjectHemisphere = StaticObjectHemisphere {
       cube: std::array::from_fn(|face| drawn.cube[face] + (estimate.cube[face] - drawn.cube[face]) * share),

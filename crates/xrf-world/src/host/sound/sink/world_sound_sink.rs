@@ -2,12 +2,11 @@ use xrf_audio_scene::AudioSceneFrame;
 
 use crate::host::sound::sink::world_sound_frame::WorldSoundFrame;
 
-/// Where a scene's sound frames go: the host's audio, which plays them. A sink hands back the frames it is done with,
-/// which the scene fills again.
+/// Host audio that plays a scene's sound frames and returns the finished ones for reuse.
 pub trait WorldSoundSink: Send + 'static {
-  /// Takes the scene's latest frame; one that cannot go on is dropped, the next replacing it.
+  /// Takes the scene's latest frame; a frame that cannot be delivered is dropped and replaced by the next.
   fn send(&mut self, frame: WorldSoundFrame);
 
-  /// A frame the sink is done with, to fill again; none while it holds them all.
+  /// Takes back a finished frame for reuse, or `None` while the sink holds them all.
   fn take_spent(&mut self) -> Option<Box<AudioSceneFrame>>;
 }

@@ -1,6 +1,6 @@
 use crate::graph::timing::timed_pass::TimedPass;
 
-/// A pass and the two of its frame's stamps it lies between.
+/// Pass with the query indices of its first and last stamp.
 #[derive(Clone, Debug)]
 pub(crate) struct StampedPass {
   pub pass: TimedPass,

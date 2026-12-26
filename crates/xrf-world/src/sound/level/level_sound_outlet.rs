@@ -5,24 +5,25 @@ use xrf_streaming::LoadWorkers;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::sound::emitters::sound_outlet::SoundOutlet;
 
-/// Where a level's sound frames go, asked of its source the first time a viewport shows the level, so a level kept
-/// resident with no viewer opens no audio scene and builds no acoustics.
+/// Outlet of a level's sound frames, opened from its source when a viewport first shows the level.
+///
+/// A level kept resident without a viewer therefore opens no audio scene and builds no acoustics.
 pub(crate) enum LevelSoundOutlet {
-  /// No viewport has shown the level yet: the workers the source's sound will read on once it does.
+  /// Not opened yet, with the workers on which the source's sound will read.
   Unopened(LoadWorkers),
-  /// What the source opened; none for a source that is not heard.
+  /// Opened by the source; `None` for a silent source.
   Opened(Option<SoundOutlet>),
 }
 
 impl LevelSoundOutlet {
-  /// Opens the outlet from `source` unless it is already open.
+  /// Opens the outlet from `source` unless it is already opened.
   pub(crate) fn open(&mut self, source: &Arc<dyn WorldLevelSource>) {
     if let Self::Unopened(workers) = self {
       *self = Self::Opened(source.open_sound(workers).map(SoundOutlet::new));
     }
   }
 
-  /// Whether the source opened a place for the sound to play.
+  /// Returns whether the source opened a sink.
   pub(crate) fn is_open(&self) -> bool {
     matches!(self, Self::Opened(Some(_)))
   }

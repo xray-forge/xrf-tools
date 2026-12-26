@@ -7,21 +7,21 @@ use crate::section::environment_section::EnvironmentSection;
 use crate::section::finding::{EnvironmentFinding, EnvironmentRule};
 use crate::section::key::{EnvironmentKey, EnvironmentKeyUse, EnvironmentValue, EnvironmentValueKind};
 
-/// Reads sections of one config against a key table, as one engine reads them, and says what that engine would refuse
+/// Reads the sections of one config against a key table as one engine does, and reports what that engine would refuse
 /// or misread.
 pub(crate) struct EnvironmentSectionReader<'a> {
   pub engine: XrayEngine,
-  /// How messages name the kind of section: `Weather`, `Sun`, `Thunderbolt`.
+  /// Name of the section's kind in messages: `Weather`, `Sun`, `Thunderbolt`.
   pub subject: &'static str,
   /// The config the sections are read from, as a logical path.
   pub file: &'a str,
-  /// Where each key came from, where the read records it.
+  /// Origin of each key, where the read records it.
   pub provenance: Option<&'a LtxProvenance>,
   pub findings: &'a mut Vec<EnvironmentFinding>,
 }
 
 impl<'a> EnvironmentSectionReader<'a> {
-  /// The words `r_bool` is written with, either way; any other is read as false, which is worth saying.
+  /// Words written for a flag; `r_bool` reads any other as false, which is reported.
   const FLAG_WORDS: [&'static str; 8] = ["on", "yes", "true", "1", "off", "no", "false", "0"];
 
   pub(crate) fn get_engine(&self) -> XrayEngine {
@@ -32,8 +32,8 @@ impl<'a> EnvironmentSectionReader<'a> {
     self.file
   }
 
-  /// Reads one section: each key of the table as the engine parses it, the rest as written, and a finding for each
-  /// key the engine requires without a condition that the section does not write.
+  /// Reads one section: each key of the table as the engine parses it, and the rest as written. Reports each missing
+  /// key that the engine always requires.
   pub(crate) fn read<K: EnvironmentKey>(&mut self, name: &str, section: &Section) -> EnvironmentSection<K> {
     let mut read: EnvironmentSection<K> = EnvironmentSection::new(name, self.file);
 
@@ -65,7 +65,7 @@ impl<'a> EnvironmentSectionReader<'a> {
     read
   }
 
-  /// Says the engine requires a key the section does not write, for a key whose requirement another key decides.
+  /// Reports a key the section does not write, where another key makes it required.
   pub(crate) fn require<K: EnvironmentKey>(&mut self, section: &EnvironmentSection<K>, key: K) {
     if !section.has(key) {
       self.report_missing(&section.name, key.get_name());
@@ -94,7 +94,7 @@ impl<'a> EnvironmentSectionReader<'a> {
     });
   }
 
-  /// The subject and section as messages name them: `Weather [12:00:00]`.
+  /// Returns the subject and section as messages name them: `Weather [12:00:00]`.
   pub(crate) fn describe(&self, section: &str) -> String {
     format!("{} [{section}]", self.subject)
   }
@@ -107,7 +107,7 @@ impl<'a> EnvironmentSectionReader<'a> {
 
   fn parse<K: EnvironmentKey>(&mut self, section: &str, key: K, raw: &str) -> EnvironmentValue {
     let value: &str = raw.trim();
-    // A key the engine does not read cannot be misread by it, so it is kept and not judged.
+    // A key the engine does not read is kept but not checked.
     let is_read: bool = key.get_use(self.engine).is_read();
     let place: (&str, &str) = (section, key.get_name());
 
@@ -121,7 +121,7 @@ impl<'a> EnvironmentSectionReader<'a> {
     }
   }
 
-  /// A number as `atof` reads it, saying what it made of one not written as a number.
+  /// Parses a number as `atof` does, and reports text that is not one.
   fn parse_number(&mut self, (section, name): (&str, &str), value: &str, is_read: bool) -> f32 {
     let number: Option<(f32, usize)> = scan_engine_float(value);
 
@@ -135,7 +135,7 @@ impl<'a> EnvironmentSectionReader<'a> {
 
         self.report(EnvironmentRule::Engine, section, Some(name), message);
       }
-      // `atof` reads the number and stops, so `0.25f` is the 0.25 it was meant to be: written loosely, not misread.
+      // `atof` stops after the number, so `0.25f` still reads as 0.25: written loosely, not misread.
       Some((read, used)) if used != value.len() => {
         let message: String = format!(
           "{} has [{name}] = '{value}', whose trailing text the engine ignores, reading {read}",
@@ -150,7 +150,7 @@ impl<'a> EnvironmentSectionReader<'a> {
     number.map_or(0.0, |(number, _)| number)
   }
 
-  /// A whole number as `atoi` reads it, saying what it made of one not written as one.
+  /// Parses a whole number as `atoi` does, and reports text that is not one.
   fn parse_integer(&mut self, (section, name): (&str, &str), value: &str, is_read: bool) -> i32 {
     let integer: i32 = read_engine_integer(value);
 
@@ -166,7 +166,7 @@ impl<'a> EnvironmentSectionReader<'a> {
     integer
   }
 
-  /// A flag as `CInifile::r_bool` reads it, saying where a word it does not know reads as false.
+  /// Parses a flag as `CInifile::r_bool` does, and reports an unknown word, which reads as false.
   fn parse_flag(&mut self, (section, name): (&str, &str), value: &str, is_read: bool) -> bool {
     if is_read && !Self::FLAG_WORDS.iter().any(|word| value.eq_ignore_ascii_case(word)) {
       let message: String = format!(
@@ -180,14 +180,13 @@ impl<'a> EnvironmentSectionReader<'a> {
     read_engine_bool(value)
   }
 
-  /// A vector as `sscanf` reads it, saying what it made of one not written as the engine reads one.
+  /// Parses a vector as `sscanf` does, and reports missing, malformed or extra components.
   fn read_vector<K: EnvironmentKey>(&mut self, section: &str, key: K, value: &str) -> Vec<f32> {
     let EnvironmentValueKind::Vector { least, most } = key.get_kind() else {
       return Vec::new();
     };
     let components: Vec<f32> = read_engine_floats(value, usize::from(most));
 
-    // A key the engine does not read cannot be misread by it.
     if !key.get_use(self.engine).is_read() {
       return components;
     }
@@ -219,9 +218,10 @@ impl<'a> EnvironmentSectionReader<'a> {
     components
   }
 
-  /// A list as `_GetItemCount` counts it and `_GetItem` takes each item, trimmed: the count stops at the first doubled
-  /// comma and leaves out an empty last item, so `a,` is one item, `a,,b` the two `a` and an empty one, and empty text
-  /// none.
+  /// Splits a list as `_GetItemCount` counts it, each item trimmed as `_GetItem` does.
+  ///
+  /// Counting stops at the first doubled comma and leaves out an empty last item: `a,` is one item, `a,,b` is `a` and
+  /// an empty one, and empty text is none.
   fn split_list(value: &str) -> Vec<String> {
     let mut count: usize = 0;
     let mut rest: &str = value;

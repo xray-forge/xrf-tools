@@ -1,4 +1,4 @@
-//! Every level read run over a level built in memory, asking only for the parts it declares and for each of them.
+//! Every level read run over an in-memory level, using exactly the parts it declares.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -22,16 +22,14 @@ use xrf_world::{WorldLevelRead, WorldLevelSource};
 
 use crate::render::{LevelAudio, LevelRenderSource};
 
-/// An audio server with no device.
 fn silent_server() -> AudioServer {
   let AudioEngineParts { engine, .. } = AudioEngineParts::new(AudioEngineSettings::default());
 
   AudioServer::start_on(engine, None, |_: AudioEvent| {}).expect("the audio control starts")
 }
 
-/// A level of one empty sector, its shared parts held as values: a spawn of no objects, no sections, and the game's
-/// environment with the default weather. Its root holds an empty particle library, written here; every other part is
-/// read from that root and fails.
+/// Shared parts are held as values and the root holds only an empty particle library, so every other part fails to
+/// read.
 fn open_level() -> LevelRenderSource {
   let root: PathBuf = GeneratedResources::create_dir("level_reads/root").expect("the root is created");
   let library: ParticlesFile = ParticlesFile {
@@ -94,7 +92,6 @@ fn open_level() -> LevelRenderSource {
   )
 }
 
-/// Runs every method of `source` that reads as `read`, whatever each answers.
 fn run(source: &LevelRenderSource, read: WorldLevelRead) {
   let names: [String; 1] = [String::from("fixture")];
 

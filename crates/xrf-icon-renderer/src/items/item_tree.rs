@@ -9,20 +9,20 @@ use crate::items::ItemIconSettings;
 use crate::scene::ModelFiles;
 use crate::settings::{IconRenderConfig, ModelShape};
 
-/// A tree whose items are drawn: its files, the configs declaring the items, and the items.
+/// Model files of a tree with the configs that declare its items, and the items.
 pub struct ItemTree {
   pub files: ModelFiles,
-  /// With where each field was written.
+  /// Resolved configs, with the place each field was written.
   pub configs: LtxResolution,
   pub list: ItemList,
 }
 
 impl ItemTree {
-  /// Reads the items the configs among `files` declare under `dialect`.
+  /// Reads the items that the configs in `files` declare under `dialect`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the configs do not resolve, or declare a sheet no icon can be read from.
+  /// Returns an error when the configs do not resolve or declare an icon sheet that cannot be read.
   pub fn read(files: ModelFiles, dialect: Arc<dyn LtxDialect>) -> XrfResult<Self> {
     let configs: LtxResolution = ItemList::explain_configs(files.get_search(), files.get_roots().describe(), dialect)?;
     let list: ItemList = ItemList::of_configs(&configs.ltx, files.get_search())?;
@@ -30,11 +30,11 @@ impl ItemTree {
     Ok(Self { files, configs, list })
   }
 
-  /// How the item the section `name` declares is drawn.
+  /// Reads the icon settings of the item declared by the section `name`.
   ///
   /// # Errors
   ///
-  /// Returns an error when there is no such item, or its configs are wrong about how it is drawn.
+  /// Returns an error when there is no such item or its configs are wrong about its icon.
   pub fn read_icon(&self, name: &str) -> XrfResult<ItemIconSettings> {
     let item: &Item = self.list.require(name)?;
     let find_shape = |path: &XrayLogicalPath| self.find_shape(path);
@@ -49,7 +49,7 @@ impl ItemTree {
     })
   }
 
-  /// The sections that may name what `item` is drawn by, its own first and then those it inherits from; the first that
+  /// Iterates the sections that can name the render of `item`: its own, then those it inherits from. The first one that
   /// does decides.
   pub fn iter_drawn_as<'s>(&'s self, item: &'s Item) -> impl Iterator<Item = &'s str> {
     self
@@ -59,7 +59,7 @@ impl ItemTree {
       .into_iter()
   }
 
-  /// The shape of the model at `path`, which turns an outfit, a helmet or a long model.
+  /// Finds the shape of the model at `path`, which decides the view of an outfit, a helmet or a long model.
   pub fn find_shape(&self, path: &XrayLogicalPath) -> ModelShape {
     ModelShape::find(path, self.files.get_search())
   }

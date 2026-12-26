@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-/// Where a voice is in its life, as the audio thread last reported it.
+/// Lifecycle state of a voice, as last reported by the audio thread.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AudioVoiceState {
-  /// Asked for, not yet taken up by the audio thread: it starts with the next buffer the device asks for.
+  /// Requested and not yet taken up by the audio thread, which happens with the next block.
   Starting,
   Playing,
   Paused,

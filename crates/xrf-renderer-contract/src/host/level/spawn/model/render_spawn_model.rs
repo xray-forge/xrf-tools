@@ -3,15 +3,15 @@ use xrf_visual::VisualPackage;
 
 use crate::host::level::spawn::model::render_model_skeleton::RenderModelSkeleton;
 
-/// One spawned visual as its objects stand: packed and posed, with how each of its submeshes is drawn.
+/// Visual of spawned objects, packed and posed, with the surface of each submesh.
 #[derive(Debug)]
 pub struct RenderSpawnModel {
-  /// Its name, as [`crate::RenderLevelSpawn::visuals`] names it.
+  /// Name of the visual, as in [`crate::RenderLevelSpawn::visuals`].
   pub name: String,
-  /// Posed as its objects stand, its skin baked away; or, with [`Self::skeleton`], still carrying its skin.
+  /// Geometry, posed with its skin baked in, or still skinned when [`Self::skeleton`] is set.
   pub package: VisualPackage,
-  /// How each submesh is drawn, in their order.
+  /// Surface of each submesh, in submesh order.
   pub surfaces: Vec<XraySurfaceDescriptor>,
-  /// The skeleton its skin hangs from, for a model the renderer poses itself; `None` for one posed already.
+  /// Skeleton of a model the renderer poses itself, or `None` for one that is already posed.
   pub skeleton: Option<RenderModelSkeleton>,
 }

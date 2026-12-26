@@ -14,27 +14,27 @@ use audionimbus_sys::{IPLScene, IPLSceneSettings, IPLSceneType, IPLerror};
 use crate::acoustics::steam::simulation::scene_rays::SceneRays;
 use crate::scene::host::audio_scene_mesh::AudioSceneMesh;
 
-/// A Steam Audio scene whose rays a scene mesh's own tracer answers, so the host's tracer is shared rather than Steam
-/// Audio building a hierarchy of its own.
+/// Steam Audio scene whose rays the scene mesh's own tracer answers, so Steam Audio builds no hierarchy of its own.
 ///
-/// audionimbus answers a custom scene's hits with no material, which Steam Audio reads, so this scene is made through
-/// Steam Audio's C API. Each simulator still holds an audionimbus custom scene that traces nothing, the bookkeeping
-/// audionimbus checks before it runs reflections, while Steam Audio traces this one.
+/// audionimbus gives a custom scene's hits no material, which Steam Audio reads, so this scene is made through Steam
+/// Audio's C API. Each simulator still holds an audionimbus custom scene that traces nothing, only to pass the check
+/// audionimbus makes before it runs reflections.
 ///
 /// A simulator keeps the scene alive, and the scene calls into this value's rays, so every simulator given it must be
 /// dropped first.
 pub(crate) struct TracedScene {
   scene: IPLScene,
   stand_in: Scene<CustomRayTracer>,
-  /// What the callbacks read through the scene's user data: boxed so it stays where the scene points.
+  /// Rays the callbacks read through the scene's user data, boxed so their address stays fixed.
   _rays: Box<SceneRays>,
 }
 
 impl TracedScene {
-  /// Rays a simulator hands the callbacks at once, which then trace them one by one.
+  /// Rays a simulator hands the callbacks at once.
   pub(crate) const RAY_BATCH: u32 = 256;
 
-  /// The scene of `mesh`, refused where [`AudioSceneMesh::is_valid`] fails, since the callbacks index by its faces.
+  /// Creates the scene of `mesh`, refusing one that fails [`AudioSceneMesh::is_valid`], since the callbacks index by
+  /// its faces.
   pub(crate) fn try_new(context: &Context, mesh: AudioSceneMesh) -> Result<Self, String> {
     if !mesh.is_valid() {
       return Err(String::from(

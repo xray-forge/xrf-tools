@@ -4,7 +4,7 @@ use xrf_spawn::{AlifeObject, AlifeObjectInherited};
 use crate::objects::{LEVEL_OBJECT_KINDS, LevelObjectGroup, LevelObjectKindEntry};
 use crate::spawn::LevelSpawnCategory;
 
-/// Level object kind, by which the viewer lists, shows and draws helpers.
+/// Kind of a level object, used to list objects and to switch and colour their helpers.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -49,8 +49,8 @@ pub enum LevelObjectKind {
 }
 
 impl LevelObjectKind {
-  /// Returns a spawned object's kind; `None` for R1-only lamps, objects drawn as an unnamed visual, and graph points,
-  /// which the game graph holds.
+  /// Returns a spawned object's kind; `None` for R1-only lamps, drawn classes without a visual, and graph points, which
+  /// are listed from the game graph instead.
   pub fn of(object: &AlifeObject) -> Option<Self> {
     let inherited: &AlifeObjectInherited = &object.inherited;
 
@@ -70,7 +70,7 @@ impl LevelObjectKind {
       AlifeObjectInherited::SeSmartTerrain(_) | AlifeObjectInherited::ClearSkySeSmartTerrain(_) => {
         Some(Self::SmartTerrains)
       }
-      // Clear Sky's faction is a space restrictor carrying script state, as Call of Pripyat's section is a plain one.
+      // Clear Sky's faction is a space restrictor with script state.
       AlifeObjectInherited::CseAlifeSpaceRestrictor(_)
       | AlifeObjectInherited::CseAlifeTeamBaseZone(_)
       | AlifeObjectInherited::ClearSkySeSimFaction(_) => Some(Self::Restrictors),
@@ -80,9 +80,9 @@ impl LevelObjectKind {
       AlifeObjectInherited::SeLevelChanger(_) => Some(Self::LevelChangers),
       AlifeObjectInherited::CseAlifeObjectClimable(_) => Some(Self::Climbables),
       AlifeObjectInherited::SeSmartCover(_) => Some(Self::SmartCovers),
-      // The game graph lists the vertices a graph point was compiled into, which the level holds instead.
+      // The game graph lists the vertex a graph point was compiled into.
       AlifeObjectInherited::CseAlifeGraphPoint(_) => None,
-      // The drawn classes reach here only where their category leaves them out: a lamp spawned on R1 alone.
+      // Drawn classes have a category and return above, except a lamp spawned on R1 alone.
       AlifeObjectInherited::CseAlifeObjectBreakable(_)
       | AlifeObjectInherited::CseAlifeZoneVisual(_)
       | AlifeObjectInherited::CseAlifeCar(_)

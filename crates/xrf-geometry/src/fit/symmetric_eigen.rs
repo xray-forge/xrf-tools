@@ -1,23 +1,23 @@
 use xrf_math::glam::DVec3;
 
-/// The eigen decomposition of a symmetric 3x3 matrix by cyclic Jacobi rotations, in double precision: the solver the
-/// SDK's fits take their axes from (`_matrix33::Meigen`, `Mgc::OrthogonalPlaneFit`, `ComputeOBB_RAPID`).
+/// Eigen decomposition of a symmetric 3x3 matrix by cyclic Jacobi rotations in double precision, as the SDK's fits take
+/// their axes (`_matrix33::Meigen`, `Mgc::OrthogonalPlaneFit`, `ComputeOBB_RAPID`).
 ///
-/// A pair is skipped once its entry is within `f64::EPSILON` of the two diagonal entries it couples, so the stop does
-/// not depend on the points' scale.
+/// A pair is skipped once its entry is within `f64::EPSILON` of the two diagonal entries it couples, so the point where
+/// the rotations stop does not depend on the points' scale.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SymmetricEigen {
-  /// The eigenvalues, each at the place of the diagonal entry it settled into: unsorted, as Jacobi leaves them.
+  /// Eigenvalues, unsorted, each at the index of the diagonal entry it settled into.
   pub values: [f64; 3],
-  /// The unit eigenvector of each value, at the same place.
+  /// Unit eigenvector of each value, at the same index.
   pub vectors: [DVec3; 3],
 }
 
 impl SymmetricEigen {
-  /// Rotation sweeps enough for a 3x3 symmetric matrix to settle in double precision.
+  /// Rotation sweeps, enough for a symmetric 3x3 matrix to settle in double precision.
   const SWEEPS: usize = 32;
 
-  /// The decomposition of `matrix`, given by rows; only its symmetric part has a meaning.
+  /// Decomposes `matrix`, given by rows; only its symmetric part counts.
   #[must_use]
   pub fn of(mut matrix: [[f64; 3]; 3]) -> Self {
     let mut vectors: [[f64; 3]; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
@@ -60,7 +60,7 @@ impl SymmetricEigen {
     }
   }
 
-  /// The place of the least eigenvalue by `f64::total_cmp`; the first of equals.
+  /// Returns the index of the least eigenvalue by `f64::total_cmp`, the first of equals.
   #[must_use]
   pub fn get_least(&self) -> usize {
     (0..3)
@@ -68,7 +68,7 @@ impl SymmetricEigen {
       .unwrap_or_default()
   }
 
-  /// The place of the greatest eigenvalue by `f64::total_cmp`; the last of equals.
+  /// Returns the index of the greatest eigenvalue by `f64::total_cmp`, the last of equals.
   #[must_use]
   pub fn get_greatest(&self) -> usize {
     (0..3)

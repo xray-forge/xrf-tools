@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// One transient as the compile placed it: the slot of its key it shares, the passes it lives between, its size.
+/// Transient in a graph's report: its slot, the first and last pass using it, and its size.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GraphTransientReport {

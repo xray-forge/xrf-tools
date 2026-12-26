@@ -1,15 +1,12 @@
-//! Blenders and libraries laid down as raw bytes, in the shape the corpus holds.
+//! Blenders and libraries as raw bytes, laid out like the shipped files.
 
 use crate::library::{ShaderBlender, ShaderBlenderPropertyKind, ShaderLibraryFile};
 
-/// Bytes `CBlender_DESC` occupies, stated as the literal the engine's struct comes to rather than derived from the
-/// reader's own constants.
+/// A literal instead of the reader's constant, so the tests check that constant.
 pub(crate) const DESCRIPTION_SIZE: usize = 176;
 
-/// The machine every fixture claims to have been saved on.
 pub(crate) const COMPUTER: &str = "OLES";
 
-/// The eight tag bytes as the file stores them.
 pub(crate) fn class_tag(tag: &[u8; 8]) -> [u8; 8] {
   let mut bytes: [u8; 8] = *tag;
 
@@ -18,7 +15,6 @@ pub(crate) fn class_tag(tag: &[u8; 8]) -> [u8; 8] {
   bytes
 }
 
-/// One blender chunk's payload: a description followed by the properties, with nothing between them.
 pub(crate) fn blender(tag: &[u8; 8], name: &str, version: u16, properties: &[Vec<u8>]) -> Vec<u8> {
   let mut bytes: Vec<u8> = description(tag, name, version);
 
@@ -29,7 +25,7 @@ pub(crate) fn blender(tag: &[u8; 8], name: &str, version: u16, properties: &[Vec
   bytes
 }
 
-/// `models\model`'s grid as `gamedata/shaders.xr` stores it: the base properties, then the class's own three.
+/// Properties of `models\model` as the shipped `shaders.xr` stores them: the base ones, then the class's own three.
 pub(crate) fn model_blender(name: &str, is_alpha_used: bool, reference: i32) -> Vec<u8> {
   blender(
     b"MODEL   ",
@@ -49,7 +45,6 @@ pub(crate) fn model_blender(name: &str, is_alpha_used: bool, reference: i32) -> 
   )
 }
 
-/// A library file: the blender chunk holding one numbered child chunk per blender.
 pub(crate) fn library(blenders: &[Vec<u8>]) -> Vec<u8> {
   let mut children: Vec<u8> = Vec::new();
 
@@ -60,7 +55,6 @@ pub(crate) fn library(blenders: &[Vec<u8>]) -> Vec<u8> {
   raw_chunk(ShaderLibraryFile::BLENDERS_CHUNK_ID, &children)
 }
 
-/// The 176 byte description: class tag, name, computer, save time, version, and the packing padding.
 pub(crate) fn description(tag: &[u8; 8], name: &str, version: u16) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::with_capacity(DESCRIPTION_SIZE);
 
@@ -108,7 +102,6 @@ pub(crate) fn float(name: &str, value: f32, minimum: f32, maximum: f32) -> Vec<u
   property(ShaderBlenderPropertyKind::Float, name, &payload)
 }
 
-/// One of the five types whose payload is a `string64`.
 pub(crate) fn text(kind: ShaderBlenderPropertyKind, name: &str, value: &str) -> Vec<u8> {
   property(kind, name, &fixed(value, ShaderBlenderPropertyKind::TEXT_SIZE))
 }
@@ -140,12 +133,11 @@ pub(crate) fn class_id(name: &str, selected: u64, items: &[u64]) -> Vec<u8> {
   property(ShaderBlenderPropertyKind::ClassId, name, &payload)
 }
 
-/// One property record: its type, a null terminated name, and the payload its type fixes.
 pub(crate) fn property(kind: ShaderBlenderPropertyKind, name: &str, payload: &[u8]) -> Vec<u8> {
   raw_property(kind.raw(), name, payload)
 }
 
-/// The same, for a type discriminant no reader accepts.
+/// Takes a raw type, for discriminants the reader refuses.
 pub(crate) fn raw_property(kind: u32, name: &str, payload: &[u8]) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -157,7 +149,6 @@ pub(crate) fn raw_property(kind: u32, name: &str, payload: &[u8]) -> Vec<u8> {
   bytes
 }
 
-/// A chunk header and its payload.
 pub(crate) fn raw_chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::with_capacity(8 + payload.len());
 
@@ -168,7 +159,6 @@ pub(crate) fn raw_chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   bytes
 }
 
-/// A fixed width field, null padded the way the engine's own buffers are.
 fn fixed(value: &str, size: usize) -> Vec<u8> {
   let mut bytes: Vec<u8> = vec![0; size];
 

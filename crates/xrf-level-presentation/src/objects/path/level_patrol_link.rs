@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// Patrol link from a point: the target point index and its probability among the point's links.
+/// Patrol link between two point indices, weighted against the other links of its start point.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

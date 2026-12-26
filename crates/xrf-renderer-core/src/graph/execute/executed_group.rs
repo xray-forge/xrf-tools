@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-/// What recording one encode group cost the CPU: its passes' recording, and wgpu's encoding of it in `finish`.
+/// CPU cost of one encode group: recording its passes, and wgpu's encoding in `finish`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ExecutedGroup {
   pub name: &'static str,

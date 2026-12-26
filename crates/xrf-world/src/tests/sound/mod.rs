@@ -14,7 +14,6 @@ use std::time::Duration;
 use crate::host::sound::world_sound::WorldSound;
 use crate::host::sound::world_sound_info::WorldSoundInfo;
 
-/// A mono sound found, `seconds` long.
 pub(crate) fn found(reference: &str, seconds: u64) -> WorldSound {
   WorldSound::new(
     reference,
@@ -25,7 +24,6 @@ pub(crate) fn found(reference: &str, seconds: u64) -> WorldSound {
   )
 }
 
-/// A sound whose file is missing.
 pub(crate) fn missing(reference: &str) -> WorldSound {
   WorldSound::new(reference, None)
 }

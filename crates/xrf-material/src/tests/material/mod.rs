@@ -1,4 +1,4 @@
-//! What a texture's descriptor declares, and what resolving its bump pair and detail comes to.
+//! Tests of texture descriptors.
 
 mod declaration;
 mod descriptor;

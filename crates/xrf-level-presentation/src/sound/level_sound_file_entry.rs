@@ -1,7 +1,7 @@
 use xrf_vfs::XrayInputAnswer;
 use xrf_world::WorldSoundInfo;
 
-/// Sound file read result, with the snapshot's answer for the file.
+/// Kept read of a sound file, valid while a snapshot finds the file at the same source and revision.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LevelSoundFileEntry {
   /// Source and revision read; `None` when the reference is not a logical path.

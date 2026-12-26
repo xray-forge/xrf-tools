@@ -8,10 +8,10 @@ use crate::host::sound::world_sound::WorldSound;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::sound::level::queued_one_shot_sound::QueuedOneShotSound;
 
-/// Host one-shot sound player for a shown level, such as for actor footsteps. Opened once from the world
-/// (`World::open_one_shot_sounds`), then played from the host's thread without waiting on render frames. Each sound is
-/// read from the level source on first use on the calling thread and queued to start on the level's next sound frame.
-/// It plays only into the level it was opened for; another level needs another.
+/// Player of host one-shot sounds for one level, opened by `World::open_one_shot_sounds`.
+///
+/// It plays from the host's thread without waiting on render frames. Each sound is read from the level source on first
+/// use, on the calling thread, and starts on the level's next sound frame. Another level needs its own player.
 pub struct WorldOneShotSounds {
   source: Arc<dyn WorldLevelSource>,
   /// One-shot sounds by reference, each read once.
@@ -20,7 +20,7 @@ pub struct WorldOneShotSounds {
 }
 
 impl WorldOneShotSounds {
-  /// Creates one-shot sounds for the level of `source`, queued on `queue`.
+  /// Creates a player for the level of `source` that queues sounds on `queue`.
   pub(crate) fn new(source: Arc<dyn WorldLevelSource>, queue: Sender<QueuedOneShotSound>) -> Self {
     Self {
       source,
@@ -29,8 +29,7 @@ impl WorldOneShotSounds {
     }
   }
 
-  /// Plays `one_shot` on the level's next sound frame. Missing files and one-shot sounds played after the level was
-  /// released play nothing.
+  /// Plays `one_shot` on the level's next sound frame; nothing plays for a missing file or a released level.
   pub fn play(&mut self, one_shot: WorldOneShotSound) {
     let sound: WorldSound = match self.sounds.get(&one_shot.reference) {
       Some(sound) => sound.clone(),
@@ -43,7 +42,7 @@ impl WorldOneShotSounds {
       }
     };
 
-    // The level is gone once nothing takes its one-shot sounds; a sound for it has nowhere to play.
+    // Sending fails once the level is gone, when the sound has nowhere to play.
     let _ = self.queue.send(QueuedOneShotSound { one_shot, sound });
   }
 }

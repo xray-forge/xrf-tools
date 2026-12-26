@@ -5,7 +5,7 @@ use xrf_lua::{XrayLuaMethodCall, XrayLuaScript};
 
 use crate::script::{XrayShaderPass, XrayShaderSampler};
 
-/// An X-Ray renderer shader script and the literal passes it declares.
+/// Renderer shader script and its passes with literal shader names.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct XrayShaderScript {
   passes: Vec<XrayShaderPass>,
@@ -13,7 +13,12 @@ pub struct XrayShaderScript {
 }
 
 impl XrayShaderScript {
-  /// Parse an X-Ray shader script and collect literal `shader:begin` calls.
+  /// Parses a script and collects its `shader:begin` calls with literal arguments; a pass with a computed name is
+  /// skipped.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the script is not valid Lua.
   pub fn parse<P>(path: P, source: &str) -> XrfResult<Self>
   where
     P: AsRef<Path>,
@@ -34,7 +39,7 @@ impl XrayShaderScript {
           [vertex, pixel] | [vertex, _, pixel] => (vertex, pixel),
           _ => return None,
         };
-        // A pass binds what its function binds after it and before the function begins another.
+        // A pass has the samplers bound after it and before its function's next `begin`.
         let from: usize = method_call.line_number();
         let to: usize = begins
           .iter()
@@ -50,7 +55,7 @@ impl XrayShaderScript {
           })
           .collect();
 
-        // In source order, whichever call bound each.
+        // In source order, across both kinds of call.
         bound.sort_by_key(|sampler| sampler.line_number());
 
         let bound: Vec<XrayShaderSampler> = bound.into_iter().filter_map(XrayShaderSampler::of).collect();
@@ -69,8 +74,7 @@ impl XrayShaderScript {
     &self.passes
   }
 
-  /// The first pass the script's `function` declares, for a reader that wants the one the engine compiles: `normal`
-  /// is the base element every surface is drawn by.
+  /// Returns the first pass of `function`, such as [`XrayShaderPass::BASE_FUNCTION`].
   pub fn pass_of(&self, function: &str) -> Option<&XrayShaderPass> {
     self.passes.iter().find(|pass| pass.function() == Some(function))
   }
@@ -118,8 +122,8 @@ end
 
     assert!(matches!(result, Err(XrfError::Invalid { .. })));
   }
-  // `shaders/r2/effects_lightplanes.s`, whose commented-out first draft is the trap: read it and the pass reads as
-  // `zero, one`, which draws nothing at all.
+  // `shaders/r2/effects_lightplanes.s`: read by mistake, its commented-out first draft would give `zero, one`, which
+  // draws nothing.
   #[test]
   fn reads_the_state_of_the_pass_the_engine_compiles() -> XrfResult {
     let script: XrayShaderScript = XrayShaderScript::parse(
@@ -160,7 +164,7 @@ end
     Ok(())
   }
 
-  // `shaders/r2/effects_wallmarkblend.s`, which is how a mark laid on a wall is drawn.
+  // From `shaders/r2/effects_wallmarkblend.s`.
   #[test]
   fn reads_a_wall_mark_as_one() -> XrfResult {
     let script: XrayShaderScript = XrayShaderScript::parse(
@@ -188,8 +192,7 @@ end
     Ok(())
   }
 
-  // `shaders/r3/models_selflight.s`: the base pass is self-lit, and its special pass fills the light rather than
-  // distorting.
+  // `shaders/r3/models_selflight.s`: its special pass draws the emitted light instead of distorting.
   #[test]
   fn reads_a_self_lit_pass_apart_from_a_distorting_one() -> XrfResult {
     let script: XrayShaderScript = XrayShaderScript::parse(
@@ -225,7 +228,7 @@ end
     Ok(())
   }
 
-  // `shaders/r2/effects_water.s`: its textures are named once at the top, each pass binds its own.
+  // `shaders/r2/effects_water.s`: textures are named once at the top, and each pass binds its own.
   #[test]
   fn reads_the_samplers_each_pass_binds() -> XrfResult {
     let script: XrayShaderScript = XrayShaderScript::parse(
@@ -283,7 +286,7 @@ end
     Ok(())
   }
 
-  // A parameter or a local of the pass's function hides a top-level name of the same spelling, as it does in Lua.
+  // A parameter or local hides a top-level name of the same spelling, as in Lua.
   #[test]
   fn reads_a_samplers_texture_through_the_binding_nearest_it() -> XrfResult {
     let script: XrayShaderScript = XrayShaderScript::parse(
@@ -325,8 +328,7 @@ end
     Ok(())
   }
 
-  // `shaders/r3/effects_water.s`'s shape: DX10 binds a texture by `dx10texture` and its sampler state apart by
-  // `dx10sampler`, which binds no texture of its own.
+  // Shaped like `shaders/r3/effects_water.s`: `dx10texture` binds a texture, `dx10sampler` only a sampler state.
   #[test]
   fn reads_the_textures_a_dx10_pass_binds() -> XrfResult {
     let script: XrayShaderScript = XrayShaderScript::parse(
@@ -369,7 +371,7 @@ end
     Ok(())
   }
 
-  // DX10 begins a pass with a geometry program too, `_passgs`, and the pixel program is the last of the three.
+  // A DX10 pass may name a geometry program too (`_passgs`); the pixel program is the last of the three.
   #[test]
   fn reads_a_pass_begun_with_a_geometry_program() -> XrfResult {
     let script: XrayShaderScript = XrayShaderScript::parse(
@@ -387,7 +389,6 @@ end
     Ok(())
   }
 
-  // A script whose only function is `l_special` declares no base element, so there is no pass to read for one.
   #[test]
   fn answers_nothing_for_a_function_the_script_does_not_declare() -> XrfResult {
     let script: XrayShaderScript = XrayShaderScript::parse(
@@ -405,7 +406,6 @@ end
     Ok(())
   }
 
-  // Nothing chained means the defaults the renderer starts a pass with: written, tested, not composited.
   #[test]
   fn reads_a_bare_pass_as_the_state_a_pass_starts_in() -> XrfResult {
     let script: XrayShaderScript = XrayShaderScript::parse(

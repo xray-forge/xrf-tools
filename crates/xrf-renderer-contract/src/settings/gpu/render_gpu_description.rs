@@ -1,19 +1,19 @@
 use serde::{Deserialize, Serialize};
 use xrf_renderer_core::RenderGpu;
 
-/// A GPU a backend can draw on: its identity, its name and its driver.
+/// GPU that a backend can draw on.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderGpuDescription {
   pub gpu: RenderGpu,
   pub name: String,
-  /// The driver and its version as the API reports them, for example `NVIDIA 617.14`; none if it reports neither.
+  /// Driver and its version as the API reports them, for example `NVIDIA 617.14`, or `None` when it reports neither.
   pub driver: Option<String>,
 }
 
 impl RenderGpuDescription {
-  /// Describes the GPU an adapter runs on.
+  /// Returns the description of an adapter's GPU.
   pub fn describe(info: &wgpu::AdapterInfo) -> Self {
     let driver: String = [info.driver.as_str(), info.driver_info.as_str()]
       .into_iter()

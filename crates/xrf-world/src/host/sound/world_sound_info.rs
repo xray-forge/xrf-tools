@@ -1,20 +1,20 @@
 use std::time::Duration;
 
-/// What the engine reads of a sound file as it loads it (`CSoundRender_Source::LoadWave`), its defaults where the file
-/// carries none. A stereo sound always plays 2D.
+/// Properties the engine reads from a sound file as it loads it (`CSoundRender_Source::LoadWave`), with its defaults
+/// where the file has none. A stereo sound always plays 2D.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WorldSoundInfo {
-  /// Its length at its own rate, `get_length_sec`.
+  /// Length at the sound's own rate, `get_length_sec`.
   pub length: Duration,
   pub is_stereo: bool,
-  /// Metres within which it plays at full volume, and past which it is not heard.
+  /// Distances in metres up to which the sound plays at full volume and beyond which it is silent.
   pub min_distance: f32,
   pub max_distance: f32,
   pub base_volume: f32,
 }
 
 impl Default for WorldSoundInfo {
-  /// `SoundSourceInfo`'s defaults, a mono second.
+  /// Returns the defaults of `SoundSourceInfo`, for one second of mono sound.
   fn default() -> Self {
     Self {
       length: Duration::from_secs(1),

@@ -1,4 +1,4 @@
-// The weather ambient's sound channels against `CGamePersistent::WeathersUpdate`.
+// Sound channels of the weather's ambient, against `CGamePersistent::WeathersUpdate`.
 
 use std::time::Duration;
 
@@ -74,7 +74,7 @@ fn plays_around_the_camera_after_its_drawn_waits() {
   for pair in starts.windows(2) {
     let gap: Duration = pair[1].0 - pair[0].0;
 
-    // The sound's two seconds, then three to four.
+    // The sound's two seconds, then a wait of three to four.
     assert!(
       gap > Duration::from_millis(5000) && gap <= Duration::from_millis(6010),
       "{gap:?}"
@@ -90,7 +90,7 @@ fn plays_around_the_camera_after_its_drawn_waits() {
   }
 }
 
-// `(x < y) ? randI(x, y) : 0`: an empty range waits nothing, not its least.
+// `(x < y) ? randI(x, y) : 0`: an empty range waits zero, not its lower end.
 #[test]
 fn waits_nothing_for_an_empty_range() {
   let starts: Vec<(Duration, [f32; 3])> = play(&weather([500, 500, 700, 700]), 600);

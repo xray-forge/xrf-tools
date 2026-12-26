@@ -15,10 +15,11 @@ use crate::host::world::handle::render_sector::RenderSector;
 use crate::model::static_model::StaticModel;
 use crate::model::static_sector::StaticSector;
 
-/// One change the world posts to a level's scene, applied at the start of the frame it arrives with: an add carries
-/// the handle the world allocated for it, which its later updates and its remove name; a part replaces the one it is.
+/// Change the world posts to a level's scene, applied at the start of the frame it arrives with.
+///
+/// An add carries the handle that the world allocated, which later updates and the remove use.
 pub enum RenderSceneUpdate {
-  /// Sizes the scene's geometry once for the sectors it is about to take in, posted before the first of them.
+  /// Sizes the scene's geometry once for the coming sectors; posted before the first of them.
   ReserveGeometry(SectorSize),
   AddSector {
     handle: ProxyHandle<RenderSector>,
@@ -28,7 +29,7 @@ pub enum RenderSceneUpdate {
     handle: ProxyHandle<RenderModel>,
     model: StaticModel,
   },
-  /// Takes a model out with every object still standing as it.
+  /// Removes a model and every object that uses it.
   RemoveModel(ProxyHandle<RenderModel>),
   AddObject {
     handle: ProxyHandle<RenderObject>,
@@ -36,57 +37,62 @@ pub enum RenderSceneUpdate {
     place: StaticModelPlace,
   },
   RemoveObject(ProxyHandle<RenderObject>),
-  /// This frame's transforms of the movable objects that moved. Movable transforms touch no scene cache, so this is not
-  /// a content change; static objects are never updated.
+  /// Moves the movable objects whose transforms changed this frame, without touching any scene cache.
+  ///
+  /// Static objects are never updated.
   UpdateTransforms(Vec<StaticObjectTransform>),
-  /// This frame's lighting of the movable objects whose lighting changed. Lighting moves no shadow, so this is
-  /// neither a content change nor a movable one; static objects are never updated.
+  /// Updates the lighting of the movable objects for which it changed this frame, which redraws no shadow.
+  ///
+  /// Static objects are never updated.
   UpdateLighting(Vec<StaticObjectLighting>),
-  /// A part of the level, once read whole, in place of any read before.
+  /// Sets a completely read part of the level, replacing the one before.
   SetPart(RenderLevelPart),
-  /// A particle emitter, where it stands in engine space, which particles run in, and the seed its effects' runs start
-  /// from, nothing playing at it yet. A first-person one stands at its true place all the same, its particles drawn
-  /// through the first-person lens among the first-person objects, and in no view without that lens.
+  /// Adds a particle emitter at `transform` in engine space, with nothing playing; `seed` starts the runs of its
+  /// effects.
+  ///
+  /// A first-person emitter also stands at its true place, but its particles are drawn through the first-person lens,
+  /// and not at all in a view without one.
   AddEmitter {
     handle: ProxyHandle<RenderEmitter>,
     transform: Mat4,
     seed: i32,
     is_first_person: bool,
   },
-  /// Takes an emitter out with whatever plays at it.
+  /// Removes an emitter and everything it plays.
   RemoveEmitter(ProxyHandle<RenderEmitter>),
-  /// Plays an effect at an emitter unless one plays in that slot already.
+  /// Plays an effect at an emitter unless its slot is already playing.
   PlayEffect {
     handle: ProxyHandle<RenderEmitter>,
     effect: PlacedEffect,
     name: String,
   },
-  /// Stops an effect: deferred, its particles live on; otherwise they go with it.
+  /// Stops an effect; with `is_deferred` its living particles stay, otherwise they vanish.
   StopEffect {
     handle: ProxyHandle<RenderEmitter>,
     effect: PlacedEffect,
     is_deferred: bool,
   },
-  /// Moves an emitter and every effect at it, their sources taking on its velocity, both in engine space.
+  /// Moves an emitter with its effects and gives their sources `velocity`, both in engine space.
   MoveEmitter {
     handle: ProxyHandle<RenderEmitter>,
     transform: Mat4,
     velocity: Vec3,
   },
-  /// Moves one effect's sources at a velocity where its emitter stands, as a campfire's wind carries its idle ones.
+  /// Moves the sources of one effect at a velocity while the emitter stands still, as wind does with a campfire's
+  /// flames.
   CarryEffect {
     handle: ProxyHandle<RenderEmitter>,
     effect: PlacedEffect,
     velocity: Vec3,
   },
-  /// Places a light beside the level's own, or replaces the one at its handle: lit as they are, never shadowed.
+  /// Places a light beside the level's own, or replaces the one at the handle; it never casts shadows.
   SetLight {
     handle: ProxyHandle<RenderPlacedLight>,
     light: LightDescription,
   },
-  /// Takes a placed light out.
+  /// Removes a placed light.
   RemoveLight(ProxyHandle<RenderPlacedLight>),
-  /// A skinned object's bone matrices this frame, three rows a bone, and the last frame's beside them.
+  /// Poses a skinned object by its bone matrices of this frame and the last, three rows a bone.
   PoseObject {
     handle: ProxyHandle<RenderObject>,
     current: Vec<[Vec4; 3]>,

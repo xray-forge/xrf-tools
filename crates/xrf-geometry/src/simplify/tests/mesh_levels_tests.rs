@@ -9,7 +9,6 @@ use crate::simplify::level_tolerance::LevelTolerance;
 use crate::simplify::mesh_levels::MeshLevels;
 use crate::simplify::surface::surface_point::SurfacePoint;
 
-/// Quads along each side of a sheet.
 const QUADS: u16 = 16;
 
 const TOLERANCES: [LevelTolerance; 2] = [tolerance(0.05), tolerance(0.2)];
@@ -22,7 +21,6 @@ const fn tolerance(distance: f32) -> LevelTolerance {
   }
 }
 
-/// A sheet of unit quads raised to `height`, its texture two units a tile.
 fn sheet(height: impl Fn(f32, f32) -> f32) -> Mesh<u16> {
   let side: u16 = QUADS + 1;
 
@@ -51,7 +49,7 @@ fn sheet(height: impl Fn(f32, f32) -> f32) -> Mesh<u16> {
   }
 }
 
-/// `mesh` cut along `x = QUADS / 2`, the vertices on the line standing twice and `far` applied to the far side's.
+/// Cuts `mesh` along `x = QUADS / 2`, doubling the vertices on the line and applying `far` to the far side's.
 fn cut(mut mesh: Mesh<u16>, far: impl Fn(&mut MeshVertex)) -> Mesh<u16> {
   let line: f32 = f32::from(QUADS / 2);
   let mut copies: Vec<u16> = (0..mesh.vertices.len() as u16).collect();
@@ -84,7 +82,6 @@ fn levels_of(mesh: Mesh<u16>) -> MeshLevels {
   MeshLevels::build(mesh, &TOLERANCES, |_| false)
 }
 
-/// Each level's faces as corners.
 fn corners(levels: &MeshLevels) -> Vec<Vec<[&MeshVertex; 3]>> {
   let faces: Vec<[u16; 3]> = [&levels.mesh.faces[..], &levels.coarser_faces].concat();
 
@@ -113,7 +110,6 @@ fn positions(face: &[&MeshVertex; 3]) -> [Vec3; 3] {
   face.map(|vertex| Vec3::from(vertex.position))
 }
 
-/// The area `faces` cover, each counted by how far it faces up.
 fn area(faces: &[[&MeshVertex; 3]]) -> f32 {
   faces
     .iter()

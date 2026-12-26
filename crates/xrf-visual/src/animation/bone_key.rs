@@ -1,6 +1,6 @@
 use xrf_math::{Quaternion, Vector3d};
 
-/// One bone's local transform as a motion keys it, X-Ray's `CKey`: a rotation and a translation.
+/// Local transform of one bone in a motion, X-Ray's `CKey`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct BoneKey {
   pub(crate) rotation: Quaternion,
@@ -8,7 +8,7 @@ pub(crate) struct BoneKey {
 }
 
 impl BoneKey {
-  /// The key that leaves a bone where its parent stands.
+  /// Key that leaves a bone at its parent's transform.
   pub(crate) const IDENTITY: Self = Self {
     rotation: Quaternion {
       x: 0.0,
@@ -19,11 +19,13 @@ impl BoneKey {
     translation: Vector3d { x: 0.0, y: 0.0, z: 0.0 },
   };
 
-  /// How near two rotations' cosine may come to one before slerp falls back to a straight blend, `EPS`.
+  /// Distance of two rotations' cosine from one below which slerp becomes a linear blend, `EPS`.
   const SLERP_EPSILON: f32 = 0.00001;
 
-  /// `KEY_Interp`: `share` of the way from `self` to `other`, the rotation slerped as `_quaternion::slerp` does, by the
-  /// shorter arc and left unnormalised, and the translation lerped.
+  /// Interpolates from `self` to `other` by `share`, in `[0, 1]` (`KEY_Interp`).
+  ///
+  /// The rotation is slerped along the shorter arc and left unnormalised, as `_quaternion::slerp` does; the translation
+  /// is lerped.
   pub(crate) fn interpolate(&self, other: &Self, share: f32) -> Self {
     let (from, to) = (&self.rotation, &other.rotation);
     let cosine: f32 = from.w * to.w + from.x * to.x + from.y * to.y + from.z * to.z;
@@ -57,8 +59,8 @@ impl BoneKey {
     }
   }
 
-  /// `MixInterlerp`: the keys of every blend playing on a bone mixed by their weights, heaviest first, each next one
-  /// taken its share of the weight so far; `None` for no key.
+  /// Mixes keys by weight, heaviest first, each next key by its share of the weight so far (`MixInterlerp`); `None` for
+  /// no keys.
   pub(crate) fn mix(keys: &mut [(Self, f32)]) -> Option<Self> {
     keys.sort_by(|left, right| right.1.total_cmp(&left.1));
 

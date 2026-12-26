@@ -1,26 +1,27 @@
 use xrf_math::glam::Vec3;
 
-/// The wind the weather's ambient effects stir, as the grass, the rain and the campfires read it:
-/// `wind_strength_factor` and `wind_blast_direction`, in engine space, and the gust of the extended engine's rain.
+/// Wind of the weather's ambient effects (`wind_strength_factor`, `wind_blast_direction`), in engine space.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AmbientGust {
   pub strength: f32,
   pub direction: Vec3,
-  /// The extended engine's `Wind_Gust` (`CEffect_Rain::Prepare`): its rain's own noise, doubled, which its wind's
-  /// velocity is gusted by before it leans the drops; within four thirds of nothing either way.
+  /// `Wind_Gust` of the extended engine's rain (`CEffect_Rain::Prepare`), a noise between -4/3 and 4/3.
+  ///
+  /// It varies the wind's velocity before that tilts the drops.
   pub rain: f32,
 }
 
 impl AmbientGust {
-  /// A campfire's idle particles' velocity, `wind_blast_direction * wind_strength_factor` (`CZoneCampfire`).
+  /// Returns the velocity of a campfire's idle particles, `wind_blast_direction * wind_strength_factor`
+  /// (`CZoneCampfire`).
   pub fn get_velocity(&self) -> Vec3 {
     self.direction * self.strength
   }
 }
 
 impl Default for AmbientGust {
-  /// Still air: the noise at no gusts stands at nothing, so the strength is a half, and the blast points along `x` as
-  /// `CEnvironment` sets it up; the rain's gust at nothing until its noise is first read.
+  /// Returns still air: a strength of 0.5, since the noise is zero without gusts, along `x` as `CEnvironment` starts
+  /// it.
   fn default() -> Self {
     Self {
       strength: 0.5,

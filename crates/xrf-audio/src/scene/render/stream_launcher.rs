@@ -9,8 +9,8 @@ use crate::decode::stream::stream_pump::StreamPump;
 use crate::decode::stream::stream_pump_state::StreamPumpState;
 use crate::decode::stream::stream_reader::StreamReader;
 
-/// How the control thread starts a stream: each on a thread of its own, or pumped by whoever renders, as an offline
-/// session does so that a render with streams comes out the same every time.
+/// Method the control thread runs a stream by: on a separate thread, or pumped inline by an offline session, so a
+/// render with streams repeats exactly.
 pub(crate) enum StreamLauncher {
   Threads,
   Pumped(Vec<StreamPump>),
@@ -35,7 +35,7 @@ impl StreamLauncher {
     }
   }
 
-  /// Fills every pumped stream's ring, letting go of those that are done.
+  /// Fills the ring of every pumped stream, and drops those that are done.
   pub(crate) fn pump(&mut self) {
     if let Self::Pumped(pumps) = self {
       pumps.retain_mut(|pump| pump.fill() == StreamPumpState::Full);

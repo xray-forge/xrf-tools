@@ -7,7 +7,7 @@ use xrf_fs::{File, open_file};
 
 use crate::compiler_table::ShaderCompilerShader;
 
-/// The compiler shader library, `shaders_xrlc.xr`.
+/// Level compiler's shader table, `shaders_xrlc.xr`: the per-shader settings a level is baked with.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShaderCompilerFile {
@@ -15,41 +15,42 @@ pub struct ShaderCompilerFile {
 }
 
 impl ShaderCompilerFile {
-  /// The library's path under `$game_data$`, the one the level compiler's `Shader_xrLC_LIB` loads.
+  /// Path of the table under `$game_data$`, which the level compiler's `Shader_xrLC_LIB` loads.
   pub const FILE_NAME: &'static str = "shaders_xrlc.xr";
 
-  /// Reads a compiler shader library from a path.
+  /// Reads the table from a path.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened, or is not a compiler shader library this reads.
+  /// Returns an error when the file cannot be opened or is not a valid table.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(open_file(path, "Compiler shader library was not read")?)
   }
 
-  /// Reads a compiler shader library from an open file.
+  /// Reads the table from an open file.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, or is not a compiler shader library this reads.
+  /// Returns an error when the file cannot be read or is not a valid table.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived library arrives.
+  /// Reads the table from bytes, for one stored in an archive.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not a compiler shader library this reads.
+  /// Returns an error when the bytes are not a valid table.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Reads from a chunk reader over any data source.
+  /// Reads the table from a chunk reader.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes do not divide into whole records, which is the assert the engine makes.
+  /// Returns an error when the size is not a whole number of records, which the engine asserts too, or a record is
+  /// invalid.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let size: u64 = reader.read_bytes_remain();
 
@@ -73,11 +74,11 @@ impl ShaderCompilerFile {
     Ok(Self { shaders })
   }
 
-  /// Writes the library back as the plain array `Shader_xrLC_LIB::Save` writes.
+  /// Writes the table as the plain array `Shader_xrLC_LIB::Save` writes, byte for byte as it was read.
   ///
   /// # Errors
   ///
-  /// Returns an error when a name does not fit its fixed field, or the writer refuses the bytes.
+  /// Returns an error when a name does not fill its fixed field, or the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     for shader in &self.shaders {
       writer.buffer.extend_from_slice(&shader.write_name()?);
@@ -90,7 +91,7 @@ impl ShaderCompilerFile {
     Ok(())
   }
 
-  /// The shader a name resolves to, matched the way `Shader_xrLC_LIB::GetID` matches it.
+  /// Finds a shader by name, ignoring ASCII case as `Shader_xrLC_LIB::GetID` does.
   pub fn find_shader(&self, name: &str) -> Option<&ShaderCompilerShader> {
     self
       .shaders

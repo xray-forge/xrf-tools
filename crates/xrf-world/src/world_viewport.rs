@@ -24,34 +24,32 @@ use crate::weather::thunder::thunder_play::ThunderPlay;
 use crate::weather::viewport_weather::ViewportWeather;
 use crate::weather::weather_lighting::WeatherLighting;
 
-/// How often a moving camera's pose is published.
+/// Shortest time between two published poses of a moving camera.
 const POSE_INTERVAL: Duration = Duration::from_millis(100);
 
-/// One viewport's world: its camera, the scene it shows and that level's weather as it plays here, and what its page
-/// was last told of them.
+/// World of one viewport: its camera, the scene it shows, the level's weather as played here, and the state last
+/// published to its page.
 pub(crate) struct WorldViewport {
   pub camera: CameraController,
   pub weather: ViewportWeather,
-  /// The scene it shows, shared with every viewport showing the same level.
+  /// Scene shown here, shared with every viewport showing the same level.
   pub scene: Option<RenderSceneId>,
-  /// What it was last drawn with, and where its camera stood then in engine space, which its scene reads when it
-  /// drives it.
+  /// View options and camera position (engine space) of the last draw, read by the scene this viewport drives.
   pub options: RenderViewOptions,
   pub eye: Vec3,
-  /// Where its camera looked from `eye` then, in engine space.
+  /// Camera direction from `eye` at the last draw, in engine space.
   pub look: Vec3,
-  /// The strikes its weather thundered with that its scene has not heard yet.
+  /// Thunder strikes of the weather that the scene has not heard yet.
   pub thunders: Vec<ThunderSound>,
-  /// How its skinned models stand, whatever level it shows.
+  /// Pose of the skinned models, kept across levels.
   pub pose: WorldModelPose,
-  /// What of its world plays: the weather's rain, bolts and wind, the campfires, the ambient effects, and which spawn
-  /// groups stream in.
+  /// Parts of the world that play, and the spawn groups that stream in.
   pub toggles: WorldToggles,
-  /// The sequence it drew this frame at its own time, none while it draws on the frames' clock.
+  /// Sequence drawn this frame at its own time; `None` while drawing on the frames' clock.
   pub sequence: Option<RenderViewSequenceCapture>,
-  /// Whether its host covers its picture, as a loading view does: the level it drives streams at a load's pace.
+  /// Whether the host covers the picture, as a loading view does, so the driven level streams at load pace.
   pub is_covered: bool,
-  /// The time its world plays at, which its weather and the scene it drives run by.
+  /// Clock of the weather and of the scene this viewport drives.
   play: PlayClock,
   sink: Option<Box<dyn WorldEventSink>>,
   sent_pose: Option<WorldCameraPose>,
@@ -79,15 +77,16 @@ impl WorldViewport {
     }
   }
 
-  /// Gives it the page's channel, which its camera's pose and its weather are published on.
+  /// Sets the page's channel, on which the camera pose and the weather are published.
   pub(crate) fn set_sink(&mut self, sink: Box<dyn WorldEventSink>) {
     self.sink = Some(sink);
   }
 
-  /// Moves the camera and the weather on a frame, publishes what changed, and answers the frame's input; `ambient` is
-  /// where its scene's ambient effects stand, which its weather report carries, and `level` what its scene read every
-  /// weather of the level plays with. The camera moves on the frames' clock; the weather by the time its world plays
-  /// at, which its host's pause holds and a sequence sets.
+  /// Advances the camera and the weather by a frame, publishes what changed, and returns the frame's input.
+  ///
+  /// `ambient` is the scene's ambient effects for the weather report, and `level` the weather data the scene read. The
+  /// camera moves on the frames' clock; the weather follows the play clock, which the host's pause holds and a sequence
+  /// sets.
   pub(crate) fn advance(
     &mut self,
     input: RenderViewInput<'_>,
@@ -110,10 +109,10 @@ impl WorldViewport {
       Some(_) => self.play.catch_up(now),
       None => self.play.advance(now, self.camera.get_pause()),
     };
-    // A host running the game's day drives the weather's clock; the world's own cameras leave it to the viewport.
+    // A host that runs the game's day drives the weather clock; otherwise the viewport does.
     self.weather.follow_clock(self.camera.get_clock());
 
-    // The weather is weighed where the camera stands, in engine space; a fade waits for the skies it fades into.
+    // Weather modifiers are weighed at the camera, in engine space; a fade waits for the skies it needs.
     let position: Vec3 = self.camera.get_pose().position.into();
     let thunder: ThunderPlay = ThunderPlay::of(self.toggles.is_thundering && options.mode.is_lit);
 
@@ -128,7 +127,7 @@ impl WorldViewport {
       .advance(played, eye.to_array(), thunder, level, |lighting| {
         skies.request_sky(&lighting.sky)
       });
-    // A strike is heard by the frame after it or by none, so one no scene's frame took, as while no GPU draws, goes.
+    // A strike is heard in the frame after it or never, so drop those no scene took, as while no GPU draws.
     self.thunders.clear();
     self.thunders.extend(self.weather.get_player_mut().take_thunders().map(
       |StrikeThunder {
@@ -143,7 +142,7 @@ impl WorldViewport {
       },
     ));
 
-    // The keyframe the clock walks to next has its skies fetched before it is reached.
+    // Fetch the skies of the next keyframe before the clock reaches it.
     if let Some(next) = self.weather.get_player().get_next() {
       for (reference, kind) in WeatherLighting::list_sky_textures(&next.descriptor) {
         skies.prefetch(&reference, kind);
@@ -172,12 +171,12 @@ impl WorldViewport {
     }
   }
 
-  /// The time its world plays at when the frames' clock stands at `now`: behind it by every pause of its host.
+  /// Returns the play time for `now` on the frames' clock, which is behind it by every pause of the host.
   pub(crate) fn get_played(&self, now: Instant) -> Instant {
     self.play.get_played(now)
   }
 
-  /// What its weather's ambients play from this frame, for the ambient effects of a scene it drives.
+  /// Returns the ambients of this frame's weather, for the ambient effects of a scene this viewport drives.
   pub(crate) fn get_ambient_frame(&self) -> Option<AmbientFrame<'_>> {
     self.weather.get_level().map(|level| AmbientFrame {
       ambients: self.weather.get_player().get_ambients(),
@@ -185,8 +184,9 @@ impl WorldViewport {
     })
   }
 
-  /// How hard its weather rains and blows as last mixed, no rain while it is switched off; `hemi` is how open the
-  /// camera of the scene stands.
+  /// Returns the rain and wind of the last weather mix, without rain while it is switched off.
+  ///
+  /// `hemi` is the sky openness at the scene's camera.
   pub(crate) fn get_rain_frame(&self, hemi: Option<f32>) -> RainFrame {
     let mix = self.weather.get_player().get_mix().filter(|_| self.toggles.is_rainy);
 
@@ -197,13 +197,12 @@ impl WorldViewport {
     }
   }
 
-  /// Milliseconds of the day its weather stands at, `GetGameDayTimeMS`.
+  /// Returns the weather's time of day in milliseconds, `GetGameDayTimeMS`.
   pub(crate) fn get_game_time(&self) -> u32 {
     (self.weather.get_player().get_time() * 1000.0) as u32
   }
 
-  /// One frame's lighting as the toggles let it play: no rain while it is switched off, and trees and grass standing
-  /// still without the wind.
+  /// Returns the frame's lighting under the toggles: no rain while it is off, and still trees and grass without wind.
   fn get_lighting(&self) -> RenderLighting {
     let mut lighting: RenderLighting = self.weather.get_lighting().clone();
 
@@ -218,8 +217,8 @@ impl WorldViewport {
     lighting
   }
 
-  /// Publishes the camera's pose when it changed, at most every [`POSE_INTERVAL`]; the last change of a motion is
-  /// published at the next interval after it stops.
+  /// Publishes the camera pose when it changed, at most once per [`POSE_INTERVAL`]; the final pose of a motion is
+  /// always published.
   fn publish_pose(&mut self, now: Instant) {
     if now < self.pose_due {
       return;

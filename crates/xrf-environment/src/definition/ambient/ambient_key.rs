@@ -10,15 +10,15 @@ declare_environment_keys! {
   /// The keys of an `ambients.ltx` section, `CEnvAmbient::load` (`xrEngine/Environment_misc.cpp`): the sounds and
   /// particles a keyframe names by `ambient`.
   pub enum AmbientKey {
-    /// Call of Pripyat's `sound_channels.ltx` sections, which the vanilla engine prefers over either older
-    /// spelling.
+    /// `sound_channels.ltx` sections in Call of Pripyat's spelling, which the vanilla engine prefers over the two older
+    /// ones.
     SoundChannels = "sound_channels": List, vanilla: Conditional(List), extended: Required(List);
-    /// Pre-Clear Sky's spelling of the same.
+    /// The same sections in the pre-Clear Sky spelling.
     SndChannels = "snd_channels": List, vanilla: Conditional(List), extended: Unread;
-    /// Shadow of Chernobyl's: the ambient is its own sound channel, the `sound_channels.ltx` section of its name, which
-    /// holds the sounds the engine plays; this list only marks it.
+    /// Shadow of Chernobyl's form. It only marks the ambient as its own sound channel: the engine plays the sounds of
+    /// the `sound_channels.ltx` section of the ambient's name.
     Sounds = "sounds": List, vanilla: Conditional(List), extended: Unread;
-    /// Seconds between effects, least then most, in place of the two keys.
+    /// Seconds between effects, minimum then maximum, in place of the next two keys.
     EffectPeriod = "effect_period": Vector { least: 2, most: 2 }, vanilla: Conditional(Vector(&[0.0, 0.0])), extended: Unread;
     /// Seconds.
     MinEffectPeriod = "min_effect_period": Number,
@@ -32,7 +32,7 @@ declare_environment_keys! {
 }
 
 impl AmbientKey {
-  /// Reads one ambient and says what its engine would refuse.
+  /// Reads one ambient and reports what its engine would refuse.
   pub(crate) fn read(reader: &mut EnvironmentSectionReader<'_>, name: &str, section: &Section) -> Ambient {
     let engine: XrayEngine = reader.get_engine();
     let ambient: Ambient = reader.read::<Self>(name, section);
@@ -42,7 +42,7 @@ impl AmbientKey {
       reader.require(&ambient, Self::MaxEffectPeriod);
     }
 
-    // `R_ASSERT(!m_sound_channels.empty() || !m_effects.empty())`, which both engines ask.
+    // `R_ASSERT(!m_sound_channels.empty() || !m_effects.empty())`, in both engines.
     if Self::list_channels(&ambient, engine).is_empty() && ambient.get_list(Self::Effects).is_empty() {
       let message: String = format!("{} has neither sound channels nor effects", reader.describe(name));
 
@@ -52,8 +52,10 @@ impl AmbientKey {
     ambient
   }
 
-  /// Seconds between effects, least then most, `m_effect_period`: the vanilla engine's `effect_period` where
-  /// written, either of the two keys still reading over it, and the two keys alone otherwise.
+  /// Returns the seconds between effects, minimum then maximum, `m_effect_period`.
+  ///
+  /// On the vanilla engine `effect_period` gives both where written, and either separate key overrides its half.
+  /// Otherwise both come from the separate keys.
   pub fn get_effect_period(ambient: &Ambient, engine: XrayEngine) -> [f32; 2] {
     let mut period: [f32; 2] = if engine == XrayEngine::Vanilla && ambient.has(Self::EffectPeriod) {
       ambient.get_vector::<2>(Self::EffectPeriod, engine)
@@ -75,8 +77,8 @@ impl AmbientKey {
     period
   }
 
-  /// The `sound_channels.ltx` sections the ambient plays: its list under whichever spelling its engine reads, or for
-  /// an ambient that is its own channel, the section of its own name.
+  /// Lists the `sound_channels.ltx` sections the ambient plays: those in the spelling its engine reads, or the section
+  /// of its own name for an ambient that is its own channel ([`Self::is_own_channel`]).
   pub fn list_channels(ambient: &Ambient, engine: XrayEngine) -> Vec<&str> {
     if Self::is_own_channel(ambient, engine) {
       return vec![ambient.name.as_str()];
@@ -90,8 +92,10 @@ impl AmbientKey {
     channels.iter().map(String::as_str).collect()
   }
 
-  /// Whether the ambient is its own sound channel, as a Shadow of Chernobyl one is: `sounds` with neither channel
-  /// list. Only the vanilla engine reads one, and `CEnvAmbient::load` reads that channel from the sound channels config
+  /// Returns whether the ambient is its own sound channel, as in Shadow of Chernobyl: it has `sounds` and neither
+  /// channel list.
+  ///
+  /// Only the vanilla engine reads this form. `CEnvAmbient::load` reads the channel from the sound channels config
   /// under the ambient's name, not from the ambient's own section.
   pub fn is_own_channel(ambient: &Ambient, engine: XrayEngine) -> bool {
     engine == XrayEngine::Vanilla

@@ -3,23 +3,23 @@ use serde_json::Value;
 
 use crate::description::game_availability::GameAvailability;
 
-/// One console command as its declaration states it: what a line names it by and takes, which runs hold it, the
-/// remote call agents reach it by, and the typed value it answers beside its lines.
+/// Console command as its declaration states it: its name and arguments, the runs that hold it, the call that exposes
+/// it to agents, and the schema of its typed answer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GameConsoleCommandDescription {
-  /// Its whole name as a line starts with it: a group's verb after its group (`camera pose`), else one word.
+  /// Full name that starts a line: a group with its verb (`camera pose`), or one word.
   pub name: String,
-  /// What it does, as `help` lists it.
+  /// Purpose of the command, as `help` lists it.
   pub about: String,
-  /// Which runs hold it: every run (`release`) or development runs only (`development`).
+  /// Runs that hold the command: every run (`release`) or development runs only (`development`).
   pub availability: GameAvailability,
-  /// Its arguments' usage after its name, as `help` writes it (`<x> <y> <z> [free]`); empty where it takes none.
+  /// Usage of the arguments, as `help` writes it after the name (`<x> <y> <z> [free]`); empty when there are none.
   pub usage: String,
-  /// Its arguments as JSON Schema: an object of them by name, the required ones listed, no other names taken.
+  /// JSON Schema of the arguments: an object of them by name that lists the required ones and allows no other names.
   pub input: Value,
-  /// The exposed call agents reach it by with values, no console line between, where its declaration exposes it
-  /// (`pose`); the bridge offers it as its tool `game_<call>` (`game_pose`).
+  /// Call that exposes the command to agents, with values instead of a console line (`pose`); `None` when the command
+  /// is not exposed. The bridge offers it as the tool `game_<call>` (`game_pose`).
   pub exposure: Option<String>,
-  /// The JSON Schema of the typed value it answers beside its lines, where it declares one.
+  /// JSON Schema of the typed value the command answers beside its lines; `None` when it declares none.
   pub answer: Option<Value>,
 }

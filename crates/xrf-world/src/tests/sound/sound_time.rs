@@ -17,7 +17,6 @@ fn playing(level: u64) -> SoundClock {
   }
 }
 
-/// An emitter started at `start`, of a sound at one and a half times its speed.
 fn start_at(start: Duration) -> AudioSceneEmitter {
   let mut emitters: SoundEmitters = SoundEmitters::default();
   let mut filled: Vec<AudioSceneEmitter> = Vec::new();
@@ -33,8 +32,7 @@ fn start_at(start: Duration) -> AudioSceneEmitter {
   filled.remove(0)
 }
 
-// Neither a sequence's jump ahead nor the clock handed back behind it moves where a sound stands on the audio's clock
-// by anything but the time played.
+// A sequence jumps the clock ahead and then back, but a sound moves only by the time played.
 #[test]
 fn goes_on_from_where_it_stands_as_a_sequence_hands_the_clock_back() {
   let mut time: SoundTime = SoundTime::default();
@@ -57,8 +55,7 @@ fn goes_on_from_where_it_stands_as_a_sequence_hands_the_clock_back() {
   assert_eq!((placed.start, placed.offset), (seconds(17), Duration::ZERO));
 }
 
-// A sequence of ten seconds over a level two seconds old: the audio's clock has no time as early as the sound started,
-// so it is told of it further in.
+// A ten-second sequence of a level two seconds old: the sound's start falls before zero on the audio's clock.
 #[test]
 fn starts_a_sound_older_than_the_audios_clock_further_into_it() {
   let mut time: SoundTime = SoundTime::default();
@@ -71,6 +68,6 @@ fn starts_a_sound_older_than_the_audios_clock_further_into_it() {
   time.resume(playing(2));
   time.place(&mut placed);
 
-  // Eight of its ten seconds fall before the clock's nought, twelve of the sound's at its speed.
+  // Eight of the ten seconds fall before zero, which is twelve seconds of the sound at its speed.
   assert_eq!((placed.start, placed.offset), (Duration::ZERO, seconds(12)));
 }

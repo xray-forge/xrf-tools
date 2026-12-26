@@ -1,4 +1,4 @@
-//! What a texture and a surface come to, against small trees built from the crate's own fixtures.
+//! Tests of materials and surfaces against small generated trees.
 
 pub(crate) mod material_search;
 

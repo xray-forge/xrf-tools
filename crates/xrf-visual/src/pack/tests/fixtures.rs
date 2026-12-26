@@ -1,4 +1,4 @@
-//! Synthetic visuals built in code, so the bytes a test reasons about are visible in the test.
+//! Synthetic visuals built in code.
 
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_ogf::fixtures::OgfSkeletonFixture;
@@ -15,15 +15,14 @@ pub(crate) const MODEL_TYPE_SKELETON_ANIM: u8 = 3;
 pub(crate) const MODEL_TYPE_GEOMDEF_PM: u8 = 4;
 pub(crate) const MODEL_TYPE_GEOMDEF_ST: u8 = 5;
 
-/// One bone link, the vertex layout every loose visual in the reference trees was measured to use.
+/// Vertex format with one bone link, the one every loose visual measured uses.
 pub(crate) const VERTEX_FORMAT_1_LINK: u32 = 0x1207_1980;
 
 pub(crate) fn vector(x: f32, y: f32, z: f32) -> Vector3d {
   Vector3d { x, y, z }
 }
 
-/// A vertex whose position, normal and uv are distinguishable, so a conversion that dropped or
-/// duplicated one of them fails rather than passing on symmetry.
+/// Creates a vertex whose position, normal and uv differ, so a conversion that mixes them up fails.
 pub(crate) fn vertex(position: Vector3d, normal: Vector3d, u: f32, v: f32) -> OgfVertex {
   OgfVertex {
     position,
@@ -46,7 +45,7 @@ pub(crate) fn geometry(vertices: Vec<OgfVertex>, indices: Vec<u16>) -> OgfGeomet
   }
 }
 
-/// Geometry whose vertex chunk was read but whose layout the decoder does not know.
+/// Creates geometry whose vertex format the decoder does not know.
 pub(crate) fn geometry_of_unknown_format(format: u32, indices: Vec<u16>) -> OgfGeometry {
   OgfGeometry {
     vertex_count: Some(3),
@@ -72,7 +71,7 @@ pub(crate) fn swi(windows: Vec<OgfSlideWindow>) -> OgfSwiDataChunk {
   }
 }
 
-/// A visual carrying nothing but a header, to be filled in by the caller.
+/// Creates a visual with only a header.
 pub(crate) fn visual(model_type: u8) -> OgfFile {
   OgfFile {
     header: OgfHeaderChunk {
@@ -111,7 +110,7 @@ pub(crate) fn visual(model_type: u8) -> OgfFile {
   }
 }
 
-/// A skeleton whose children hold the geometry, which is how every loose visual is laid out.
+/// Creates a skeleton whose children hold the geometry, as in every loose visual.
 pub(crate) fn skeleton(children: Vec<OgfFile>) -> OgfFile {
   OgfFile {
     children: Some(OgfChildrenChunk { nested: children }),
@@ -130,7 +129,7 @@ pub(crate) fn textured(texture_name: &str, shader_name: &str, child: OgfFile) ->
   }
 }
 
-/// A static child covering one triangle, the simplest thing that draws.
+/// Creates a static child of one triangle.
 pub(crate) fn static_triangle_child() -> OgfFile {
   OgfFile {
     geometry: Some(geometry(
@@ -145,18 +144,17 @@ pub(crate) fn static_triangle_child() -> OgfFile {
   }
 }
 
-/// Index buffer of the progressive child below: two coarse triangles, then the two fine ones.
+/// Indices of [`progressive_child`]: two coarse triangles, then the two fine ones.
 pub(crate) const PROGRESSIVE_INDICES: [u16; 12] = [0, 1, 2, 0, 2, 3, 0, 1, 4, 1, 2, 5];
 
-/// Where detail level zero starts in that buffer, and how many triangles it draws.
+/// Start and triangle count of detail level 0 in those indices.
 pub(crate) const PROGRESSIVE_FINE_OFFSET: u32 = 6;
 pub(crate) const PROGRESSIVE_FINE_TRIANGLES: u16 = 2;
 
-/// The one vertex only the coarse level reaches, placed far outside the rest so that measuring the
-/// whole vertex buffer instead of the drawn range is a visible difference rather than a silent one.
+/// Vertex that only the coarse level uses, placed far out so that measuring the whole vertex buffer gives other bounds.
 const PROGRESSIVE_COARSE_ONLY_VERTEX: u16 = 3;
 
-/// A progressive child whose finest detail level is the tail of its index buffer.
+/// Creates a progressive child whose finest detail level is at the end of its indices.
 pub(crate) fn progressive_child() -> OgfFile {
   progressive_child_with_windows(vec![
     window(PROGRESSIVE_FINE_OFFSET, PROGRESSIVE_FINE_TRIANGLES, 6),
@@ -164,7 +162,7 @@ pub(crate) fn progressive_child() -> OgfFile {
   ])
 }
 
-/// The same progressive child with a detail table of the caller's choosing, for the levels that do not validate.
+/// Creates the same progressive child with the given detail table.
 pub(crate) fn progressive_child_with_windows(windows: Vec<OgfSlideWindow>) -> OgfFile {
   OgfFile {
     geometry: Some(geometry(
@@ -207,7 +205,7 @@ pub(crate) fn kinematics(motion_refs: &[&str]) -> OgfKinematicsChunk {
   }
 }
 
-/// The bank a self-animated visual embeds, its payload labels gone stale.
+/// Creates an embedded motion bank whose payload labels differ from the motion names.
 pub(crate) fn embedded_motions(names: &[&str]) -> SkeletonMotionBank {
   SkeletonMotionBank {
     version: 4,

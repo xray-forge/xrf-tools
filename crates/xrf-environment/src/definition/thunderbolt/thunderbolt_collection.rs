@@ -4,8 +4,10 @@ use xrf_ltx::Section;
 use crate::section::EnvironmentSectionReader;
 use crate::section::finding::EnvironmentRule;
 
-/// A `thunderbolt_collections.ltx` section, `SThunderboltCollection`: the bolts a keyframe strikes with, one of which
-/// the engine picks at random each strike. Each line's key names a bolt; its value is not read.
+/// Section of `thunderbolt_collections.ltx` (`SThunderboltCollection`): the bolts of a keyframe, one picked at random
+/// for each strike.
+///
+/// The key of each line names a bolt; its value is not read.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

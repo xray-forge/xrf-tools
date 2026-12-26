@@ -2,13 +2,13 @@ use xrf_renderer_contract::RenderSceneId;
 
 use crate::sound::level::listener_room_candidate::ListenerRoomCandidate;
 
-/// Which scene's room the mixer's one reverb follows. Two scenes are heard at once only while a viewport draws a
-/// sequence of a scene other than the one listened to, and the listener stands in only one room.
+/// Choice of the scene whose room the mixer's single reverb follows.
+///
+/// Two scenes are heard at once only while a viewport draws a sequence of a scene other than the listener's.
 pub(crate) struct ListenerRoom;
 
 impl ListenerRoom {
-  /// The listened scene, else, with none listened, the lowest numbered of those capturing a sequence; none where no
-  /// scene is heard, which leaves the reverb silent.
+  /// Returns the listener's scene, else the lowest numbered one capturing a sequence; `None` leaves the reverb silent.
   pub(crate) fn choose(scenes: impl IntoIterator<Item = ListenerRoomCandidate>) -> Option<RenderSceneId> {
     let mut capturing: Option<RenderSceneId> = None;
 

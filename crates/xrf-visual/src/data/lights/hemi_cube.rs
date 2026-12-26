@@ -1,17 +1,18 @@
 use serde::{Deserialize, Serialize};
 
-/// How much sky and light reach a dynamic object from each way along each axis, `CROS_impl::hemi_cube`: the faces
-/// toward `+x +y +z`, then toward `-x -y -z`.
+/// Sky and light reaching a dynamic object from each side, `CROS_impl::hemi_cube`.
+///
+/// The faces are `+x`, `+y`, `+z`, then `-x`, `-y`, `-z`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct HemiCube {
   pub faces: [f32; 6],
 }
 
 impl HemiCube {
-  /// Faces a cube has.
+  /// Number of faces.
   pub const FACES: usize = 6;
 
-  /// `accum_hemi`: a direction's share added to the face it points toward along each axis.
+  /// Adds `scale` times each component of `direction` to the face it points toward on that axis, `accum_hemi`.
   pub fn accumulate(&mut self, direction: &[f32; 3], scale: f32) {
     for (axis, component) in direction.iter().enumerate() {
       if *component > 0.0 {
@@ -22,12 +23,12 @@ impl HemiCube {
     }
   }
 
-  /// The face opposite each, `(i + NUM_FACES / 2) % NUM_FACES`.
+  /// Returns the opposite face.
   pub const fn opposite(face: usize) -> usize {
     (face + Self::FACES / 2) % Self::FACES
   }
 
-  /// The same cube in renderer space, whose `z` runs the other way: the faces toward `+z` and `-z` swap.
+  /// Converts the cube between engine and renderer space by swapping the `+z` and `-z` faces.
   pub fn to_renderer_space(self) -> Self {
     let [px, py, pz, nx, ny, nz] = self.faces;
 

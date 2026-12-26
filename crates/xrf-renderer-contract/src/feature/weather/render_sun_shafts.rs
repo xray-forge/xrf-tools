@@ -1,22 +1,24 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// How the sun's light shafts are drawn, beside the view's switch for them.
+/// Quality of the sun's light shafts; a view switches them on through `RenderShowFlags::is_sun_shafted`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderSunShafts {
-  /// Steps along a ray `accum_volumetric_sun` takes, within `STEPS_RANGE`; the engines' `r2_sunshafts_quality` steps
-  /// 20, 20 and 40 on the vanilla engine, 15, 25 and 30 on the extended one.
+  /// Steps along each ray in `accum_volumetric_sun`.
+  ///
+  /// The three `r2_sunshafts_quality` levels take 20, 20 and 40 steps in vanilla, and 15, 25 and 30 in the extended
+  /// engine.
   #[setting(min = RenderSunShafts::STEPS_RANGE.0, max = RenderSunShafts::STEPS_RANGE.1)]
   pub steps: u32,
-  /// `r2_sunshafts_min`, from zero to a half: the floor the keyframes' density is lifted from; zero draws it as it is.
+  /// `r2_sunshafts_min`: lowest density of the shafts, whatever the weather sets; 0 keeps the weather's.
   #[setting(min = 0, max = 0.5)]
   pub minimum: f32,
 }
 
 impl Default for RenderSunShafts {
-  /// The extended engine's high quality, and no floor.
+  /// Returns the extended engine's high quality, without a minimum density.
   fn default() -> Self {
     Self {
       steps: Self::STEPS,
@@ -26,7 +28,7 @@ impl Default for RenderSunShafts {
 }
 
 impl RenderSunShafts {
-  /// The steps by default, and the least and most there may be.
+  /// Default of `steps`, and its allowed range below.
   pub const STEPS: u32 = 30;
   pub const STEPS_RANGE: (u32, u32) = (8, 64);
 }

@@ -3,22 +3,23 @@ use xrf_setting_schema::SettingSchema;
 
 use crate::feature::lighting::render_indirect_light_mode::RenderIndirectLightMode;
 
-/// Screen-space indirect light: what the sun and the lamps light on screen, bounced once onto the surfaces facing it,
-/// searched as VBAO searches and with it where VBAO occludes.
+/// Screen-space indirect light: one bounce of sunlight and lamplight between visible surfaces.
+///
+/// It uses VBAO's search, and shares it when VBAO is the occlusion method.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderIndirectLightSettings {
-  // The renderer's own bounds: up to four times what the frame shows, for the light a screen-space search cannot
-  // see; past eight metres its steps lie too far apart to follow a surface.
+  // Above 1 makes up for light that a screen-space search cannot see. Past eight metres the steps lie too far apart to
+  // follow a surface.
   pub mode: RenderIndirectLightMode,
-  /// How much of the bounced light is added: one all of it.
+  /// Strength of the bounced light; 1 adds all of it.
   #[setting(min = 0, max = 4)]
   pub intensity: f32,
-  /// Metres around a point it is gathered from; the occlusion's radius where that is further.
+  /// Radius light is gathered from, in metres; at least the ambient occlusion's radius.
   #[setting(min = 0.5, max = 8)]
   pub radius: f32,
-  /// Steps the search takes past the occlusion's radius out to the light's.
+  /// Search steps beyond the ambient occlusion's radius.
   #[setting(
     min = RenderIndirectLightSettings::STEPS_RANGE.0,
     max = RenderIndirectLightSettings::STEPS_RANGE.1,
@@ -29,7 +30,7 @@ pub struct RenderIndirectLightSettings {
 }
 
 impl Default for RenderIndirectLightSettings {
-  /// The engine's own: no bounced light, and all of it from three metres around for when it is gathered.
+  /// Returns no bounced light, with settings for when it is gathered.
   fn default() -> Self {
     Self {
       mode: RenderIndirectLightMode::Ambient,
@@ -41,10 +42,10 @@ impl Default for RenderIndirectLightSettings {
 }
 
 impl RenderIndirectLightSettings {
-  /// The least and most steps past the occlusion's radius.
+  /// Allowed range of `steps`.
   pub const STEPS_RANGE: (u32, u32) = (1, 8);
 
-  /// Whether it is gathered at all: in screen space, and its intensity above none.
+  /// Returns whether indirect light is gathered: the mode is on and the intensity is above zero.
   pub fn is_drawn(&self) -> bool {
     self.mode == RenderIndirectLightMode::ScreenSpace && self.intensity > 0.0
   }

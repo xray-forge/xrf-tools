@@ -1,14 +1,14 @@
 use crate::pipeline::pipeline_constants::PipelineConstants;
 use crate::pipeline::shader_permutation::ShaderPermutation;
 
-/// Everything a compute pipeline is made from, and the key the pipeline cache keeps it by.
+/// Full description of a compute pipeline, used as its key in the pipeline cache.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ComputePipelineDescription {
   pub label: &'static str,
   pub module: &'static str,
   pub entry_point: &'static str,
   pub constants: PipelineConstants,
-  /// Its bind group layouts by index, a gap where a slot binds nothing, compared by identity.
+  /// Bind group layouts by index, `None` for an unused slot, compared by identity.
   pub bind_group_layouts: Vec<Option<wgpu::BindGroupLayout>>,
 }
 
@@ -28,7 +28,7 @@ impl ComputePipelineDescription {
     self
   }
 
-  /// Its bind group layouts by index, a gap where a slot binds nothing.
+  /// Sets the bind group layouts by index, `None` for an unused slot.
   pub fn with_bind_group_layouts(mut self, layouts: &[Option<&wgpu::BindGroupLayout>]) -> Self {
     self.bind_group_layouts = layouts.iter().map(|layout| layout.cloned()).collect();
     self

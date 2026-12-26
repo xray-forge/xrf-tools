@@ -3,45 +3,67 @@
 Game physics on [Jolt](https://github.com/jrouwe/JoltPhysics) through `oxijolt`, wrapped in workspace types so no
 other crate depends on the engine.
 
-- `PhysicsLevel::of_cform(geometry, materials)` builds a level's collision from its `level.cform` and `gamemtl.xr`.
-  - It makes one mesh per game material, tagged with the material id, its faces solid from the front as X-Ray winds them.
-  - Characters do not collide with passable materials such as bushes (`flPassable` without `flActorObstacle`). Harmless
-    ones go into a passable body; `flInjurious` ones go into a body only rays see.
-  - The meshes build across the caller's pool. A large level takes under half a second on 12 cores, so build it off
-    the game loop.
-  - `save_state` serializes a built level, and `restore_state` checks and restores it in milliseconds. Name the bytes by
-    `fingerprint(form, materials)`: the form's `LevelCformGeometry::hash_content`, the materials' face kinds and this
-    crate's build revision.
-  - `restore_state` is `unsafe`, the only such call in this crate. Jolt does not validate the inside of its records, so
-    restore only bytes the game itself wrote, such as its own cache.
-- `PhysicsWorld` holds the level and its character controllers, steps at the game loop's fixed rate, and uses X-Ray's
-  gravity, twice Earth's. `cast_level_ray` returns every level face a ray crosses, passable ones included, as
-  `LevelRayHit`s (distance, point, face normal, material) nearest first in an order that never depends on the
-  engine's history, as a bullet's flight needs; characters are never hit. `cast_solid_ray` returns the distance to the
-  first solid face, ignoring passable faces and characters, for line of sight. `is_box_in_solid` tells whether an
-  oriented box touches a solid face from either side, ignoring the same things, for keeping a camera out of walls.
-- An obstacle is a solid body of an `ObstacleShape`: its `ObstaclePart`s (boxes, spheres, cylinders and capsules in
-  the obstacle's own space, as X-Ray's shell elements) joined once into one compound every obstacle of the form
-  shares, built apart from any world. `create_obstacle` stands one at an `ObstaclePlace`, still (`Static`, a prop) or
-  `Kinematic` (a creature's form, moved by `place_obstacle` each step); `remove_obstacle` takes it away. Every one
-  sleeps, as nothing in the world is pushed: a step only sorts the bodies that moved, on the caller's thread. Characters
-  collide with, stand on and climb obstacles as they do level faces, and `find_ground` meets their tops; level rays
-  pass them, and a character standing on one names no ground material. A character whose settings name an
-  `own_obstacle`, being the same body, passes through that one alone. `has_room` tells whether a character would
-  stand somewhere clear of all it collides with.
-- A character controller is a Jolt `CharacterVirtual` capsule shaped by `CharacterControllerSettings`, which default to
-  X-Ray's standing actor. `move_character` moves it at a velocity, sliding along walls, climbing steps and sticking to
-  the floor going down, and returns its `CharacterControllerState`: feet, `GroundState` (on ground, on steep ground, in
-  air) and ground material. Creating a character and every move end by collecting its contacts where it stands, so a
-  character made again on another's feet moves on bit for bit as it did: a load needs no Jolt state. `is_in_frame` says
-  whether a point lies within the engine's `MAX_POSITION`, outside which no character can be made.
-  `reshape_character` changes its height for crouching and standing up, and refuses where the new capsule does not fit.
-- A `RagdollShape` is a body that falls limp: `RagdollPart`s, each hanging from one before it by a `JointRange`, built
-  once and shared by every body of the form. The world keeps no ragdoll: `step_ragdolls` takes bodies as
-  `RigidBodyState`s, drops those near enough to touch in a world of their own beside the level and the `StillBody`s
-  near them, and writes their parts back. These worlds step side by side on the caller's pool, each with room for no
-  more than it holds, since the engine makes and frees worlds one at a time. As the states are the
-  whole of a fall, it goes on from a copy of them bit for bit, on any number of threads.
+## Level
+
+`PhysicsLevel::of_cform(geometry, materials)` builds a level's collision from its `level.cform` and `gamemtl.xr`.
+
+- It makes one mesh per game material, tagged with the material id. Faces are solid from the front, as X-Ray winds them.
+- Characters pass through passable materials such as bushes (`flPassable` without `flActorObstacle`). Harmless ones
+  still give the character its material; `flInjurious` ones are seen only by rays.
+- The meshes build across the caller's pool. A large level takes under half a second on 12 cores, so build it off the
+  game loop.
+- `save_state` serializes a built level, and `restore_state` checks and restores it in milliseconds. Both take a
+  `fingerprint(form, materials)`: the form's `LevelCformGeometry::hash_content`, the materials' face kinds and this
+  crate's build revision.
+- `restore_state` is `unsafe`, because Jolt does not validate the inside of its records. Restore only bytes the game
+  itself wrote, such as its own cache.
+
+## World
+
+`PhysicsWorld` holds the level, its characters and its obstacles. It steps at the game loop's fixed rate under X-Ray's
+gravity, twice Earth's. `is_in_frame` checks a point against the engine's `MAX_POSITION`, outside which no character or
+body can be placed.
+
+| Query             | Result                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| `cast_level_ray`  | Every level face a ray crosses, passable ones included, nearest first, for bullets            |
+| `cast_solid_ray`  | Distance to the first solid level face, for line of sight                                     |
+| `is_box_in_solid` | Whether an oriented box touches a solid level face from either side, for keeping a camera out |
+| `find_ground`     | Height of the first solid level face or obstacle below a point                                |
+| `has_room`        | Whether a character would stand somewhere without overlapping what it collides with           |
+
+The first three ignore obstacles and characters. The order of `cast_level_ray` never depends on the engine's history.
+
+## Characters
+
+A character controller is a Jolt `CharacterVirtual` capsule shaped by `CharacterControllerSettings`, which default to
+X-Ray's standing actor.
+
+- `move_character` moves it at a velocity, sliding along walls, climbing steps and sticking to the floor going down. It
+  returns a `CharacterControllerState`: feet, `GroundState` and materials.
+- A character created on another's feet moves on bit for bit as that one, so a save needs no Jolt state.
+- `reshape_character` changes its height for crouching and standing up, unless the new capsule does not fit.
+
+## Obstacles
+
+An obstacle is a solid body of an `ObstacleShape`: `ObstaclePart`s (boxes, spheres, cylinders and capsules) joined into
+one compound that every obstacle of the form shares.
+
+- `create_obstacle` places one, `Static` for a prop or `Kinematic` for a creature's body that `place_obstacle` moves
+  each step; `remove_obstacle` removes it.
+- Characters collide with obstacles, stand on them and climb them as they do level faces. A character standing on one
+  has no ground material.
+- A character passes through the obstacle in its `own_obstacle` setting, which is its own body.
+
+## Ragdolls
+
+A `RagdollShape` is a body that falls limp: `RagdollPart`s, each hanging from an earlier one within its `JointRange`s,
+built once and shared by every body of the form.
+
+The world keeps no ragdoll. `step_ragdolls` takes bodies as `RigidBodyState`s and writes their new states back. Bodies
+near enough to touch fall together in a temporary world with the level and the `StillBody`s near them, and these worlds
+step in parallel on the caller's pool. The states are the whole of a fall, so it continues from a copy of them bit for
+bit, on any number of threads.
 
 ## Native library
 

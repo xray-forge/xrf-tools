@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// How linear lighting's frame is graded before its display transform, in scene-referred light: its contrast about
-/// middle grey, a power of its luminance in stops, and its saturation, a mix from its own luminance; one leaves each.
+/// Grading of linear lighting's frame in scene-referred light, before the display transform; 1 leaves either unchanged.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderGradingSettings {
-  // From half the contrast to twice it, and from grey to twice the colour.
+  // Contrast is a power of luminance around middle grey. Saturation mixes a colour with its own luminance, so 0 is
+  // grey.
   #[setting(min = 0.5, max = 2)]
   pub contrast: f32,
   #[setting(min = 0, max = 2)]
@@ -15,7 +15,7 @@ pub struct RenderGradingSettings {
 }
 
 impl Default for RenderGradingSettings {
-  /// Nothing graded.
+  /// Returns settings that grade nothing.
   fn default() -> Self {
     Self {
       contrast: 1.0,

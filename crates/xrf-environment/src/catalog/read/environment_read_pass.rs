@@ -23,15 +23,15 @@ use crate::section::EnvironmentSectionReader;
 use crate::section::finding::{EnvironmentFinding, EnvironmentRule};
 use crate::weather::{WeatherCycle, WeatherCycleId, WeatherCycleKind};
 
-/// One read of a game's environment configs: what it has found so far, and `system.ltx` once it has been needed.
+/// One read of a game's environment configs, with its findings so far.
 pub(crate) struct EnvironmentReadPass<'a> {
   pub(super) project: &'a LtxProject,
   pub(super) options: &'a EnvironmentReadOptions,
   pub(super) findings: Vec<EnvironmentFinding>,
   pub(super) configs: Vec<String>,
-  /// One unit per config read, and where cancellation is asked for between them.
+  /// Progress of the read, one unit per config.
   pub(super) progress: JobScope,
-  /// `system.ltx`, resolved on first need: the vanilla engine looks there for a sun or a thunderbolt collection its own
+  /// `system.ltx`, resolved on first need. The vanilla engine looks there for a sun or thunderbolt collection its own
   /// configs lack, and for the strike settings without `environment.ltx`.
   pub(super) system: Option<Option<Arc<EnvironmentConfig>>>,
 }
@@ -51,9 +51,9 @@ impl<'a> EnvironmentReadPass<'a> {
   pub(crate) const GRAPHS: &'static str = "environment\\dynamic_weather_graphs.ltx";
   pub(crate) const SYSTEM: &'static str = "system.ltx";
 
-  /// The section `environment.ltx` holds the strike settings in, and the one the vanilla engine reads from `system.ltx`
-  /// without it.
+  /// The section of `environment.ltx` with the strike settings.
   pub(super) const THUNDERBOLT_SETTINGS: &'static str = "environment";
+  /// The section of `system.ltx` the vanilla engine reads them from without `environment.ltx`.
   pub(super) const THUNDERBOLT_COMMON: &'static str = "thunderbolt_common";
 
   pub(crate) fn new(project: &'a LtxProject, options: &'a EnvironmentReadOptions) -> Self {
@@ -140,7 +140,8 @@ impl<'a> EnvironmentReadPass<'a> {
     Ok(catalog)
   }
 
-  /// One cycle or effect by name, and what its own config says about it; none where there is no such config.
+  /// Reads one cycle or effect by name with its own config's findings, or `None` where that config is missing or fails
+  /// to resolve.
   pub(crate) fn run_cycle(mut self, id: &WeatherCycleId) -> XrfResult<Option<EnvironmentCycleRead>> {
     let path: XrayLogicalPath = self
       .project
@@ -160,7 +161,7 @@ impl<'a> EnvironmentReadPass<'a> {
     }))
   }
 
-  /// Where a kind of cycle is kept.
+  /// Returns the directory of a kind of cycle.
   pub(super) fn directory_of(kind: WeatherCycleKind) -> &'static str {
     match kind {
       WeatherCycleKind::Cycle => Self::WEATHERS,
@@ -168,7 +169,7 @@ impl<'a> EnvironmentReadPass<'a> {
     }
   }
 
-  /// A reader of one config's sections, reporting into this read's findings.
+  /// Returns a reader of one config's sections that reports into this read's findings.
   pub(super) fn reader<'b>(
     &'b mut self,
     subject: &'static str,
@@ -183,7 +184,7 @@ impl<'a> EnvironmentReadPass<'a> {
     }
   }
 
-  /// `system.ltx`, resolved once.
+  /// Returns `system.ltx`, resolved once.
   pub(super) fn get_system(&mut self) -> XrfResult<Option<Arc<EnvironmentConfig>>> {
     if let Some(system) = &self.system {
       return Ok(system.clone());
@@ -197,13 +198,14 @@ impl<'a> EnvironmentReadPass<'a> {
     Ok(system)
   }
 
-  /// Whether a config is in the project's scope at all.
+  /// Returns whether the project contains a config.
   pub(super) fn exists(&self, path: &XrayLogicalPath) -> XrfResult<bool> {
     Ok(self.project.search().find(path.as_str())?.is_some())
   }
 
-  /// Resolves one config; none, and no finding, where it is not there, since each caller knows whether its absence is
-  /// a problem, and none with a finding where it is there but will not resolve.
+  /// Resolves one config, or returns `None` where it is missing or fails to resolve.
+  ///
+  /// Only a failure is recorded as a finding; the caller decides whether a missing config is a problem.
   pub(super) fn open(&mut self, path: &XrayLogicalPath) -> XrfResult<Option<EnvironmentConfig>> {
     self.options.job.check_cancelled()?;
 
@@ -239,8 +241,8 @@ impl<'a> EnvironmentReadPass<'a> {
     }
   }
 
-  /// The `.ltx` configs directly in a directory, a config the dialect attaches to another left out: under DLTX a
-  /// `mod_` file patches its base rather than being a cycle of its own.
+  /// Lists the `.ltx` configs directly in a directory, without those the dialect attaches to another: under DLTX a
+  /// `mod_` file patches its base config.
   pub(super) fn list_configs(&self, relative: &str) -> XrfResult<Vec<XrayLogicalPath>> {
     let directory: XrayLogicalPath = self.project.config_path(relative)?;
     let files: Vec<XrayLogicalPath> = self
@@ -266,7 +268,7 @@ impl<'a> EnvironmentReadPass<'a> {
     )
   }
 
-  /// A config's name without its extension, which is what the engine names a cycle or a level's ambients by.
+  /// Returns a config's name without its extension, as the engine names a cycle or a level's ambients.
   pub(super) fn stem_of(path: &XrayLogicalPath) -> &str {
     let name: &str = path.file_name();
 

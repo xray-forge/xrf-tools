@@ -23,20 +23,22 @@ use crate::tracer::tracer::Tracer;
 use crate::tracer::walk_stack::WalkStack;
 use crate::triangle::triangle::Triangle;
 
-/// The triangles in a bounding volume hierarchy: `obvhs`' binary PLOC build at its medium quality, collapsed to eight
-/// boxes a node and walked by its own traversal, eight boxes a step. `obvhs`' own traversals take a zero direction
-/// component's inverse as a large finite number and miss faces on such rays, where `SlabRay` takes it as infinite.
+/// Triangles in a bounding volume hierarchy: `obvhs`' binary PLOC build at its medium quality, collapsed to eight boxes
+/// a node and walked eight boxes a step.
+///
+/// The walk is this crate's own. `obvhs`' traversals take a zero direction component's inverse as a large finite number
+/// and miss faces on such rays, where `SlabRay` takes it as infinite.
 pub struct BvhTracer {
   /// The root first.
   pub(crate) nodes: Vec<Bvh8Node>,
-  /// The faces, four a block, each leaf's in a run: the tracer's one copy of them.
+  /// The tracer's one copy of the faces, four a block, each leaf's blocks in one run.
   pub(crate) blocks: Vec<Bvh4Block>,
-  /// Each face's place among the blocks' lanes, in the order the faces were given.
+  /// Lane of each face among all blocks, in the order the faces were given.
   pub(crate) slots: Vec<u32>,
 }
 
 impl BvhTracer {
-  /// Rays a packet's masks hold; [`Tracer::for_each_packet_hit`] traces more as several packets.
+  /// Most rays in one packet; [`Tracer::for_each_packet_hit`] traces more as several packets.
   pub const PACKET_RAYS: usize = 256;
 
   /// The `u64` words of a packet's masks.
@@ -46,7 +48,7 @@ impl BvhTracer {
   ///
   /// # Panics
   ///
-  /// Panics when a face names a vertex `vertices` does not hold, or as [`Self::of_triangles`] does.
+  /// Panics when a face names a vertex outside `vertices`, or as [`Self::of_triangles`] does.
   pub fn new(vertices: &[Vec3], faces: &[[u32; 3]]) -> Self {
     Self::of_triangles(
       faces
@@ -56,11 +58,11 @@ impl BvhTracer {
     )
   }
 
-  /// Builds the hierarchy over the triangles given, each face named by its index among them.
+  /// Builds the hierarchy over the given triangles, each face named by its index among them.
   ///
   /// # Panics
   ///
-  /// Panics when the triangles are more than a tree's places name, 2³⁰.
+  /// Panics on more triangles than a tree can index, 2³⁰.
   pub fn of_triangles(triangles: Vec<Triangle>) -> Self {
     assert!(
       triangles.len() <= Bvh8Child::PLACES,
@@ -93,7 +95,7 @@ impl BvhTracer {
     Self { nodes, blocks, slots }
   }
 
-  /// Each face the blocks hold with its place among their lanes, in the blocks' order.
+  /// Lists each face of the blocks with its lane among them, in the blocks' order.
   pub(crate) fn iter_lanes(blocks: &[Bvh4Block]) -> impl Iterator<Item = (u32, u32)> {
     blocks.iter().zip(0u32..).flat_map(|(block, index)| {
       block
@@ -103,7 +105,7 @@ impl BvhTracer {
     })
   }
 
-  /// [`FaceWalk::walk`] on the processor's vectors.
+  /// Walks as [`FaceWalk::walk`] on the processor's vectors.
   #[inline(always)]
   fn walk_nodes<S: Simd>(&self, simd: S, ray: &Ray, facing: Facing, mut visit: impl FnMut(TraceHit, &mut f32) -> bool) {
     let slab: SlabRay = SlabRay::new(ray.origin, ray.direction);
@@ -124,7 +126,7 @@ impl BvhTracer {
         let SlabEntries { reached, distances } = slab.get_entries(simd, &node.planes, reach);
         let mut left: u8 = reached & node.held;
 
-        // The last child first, so the first is the next one walked.
+        // Pushes the last child first, so that the first is walked next.
         while left != 0 {
           let slot: usize = left.ilog2() as usize;
 
@@ -152,7 +154,7 @@ impl BvhTracer {
     }
   }
 
-  /// [`Tracer::for_each_face_in_box`] on the processor's vectors.
+  /// Visits as [`Tracer::for_each_face_in_box`] on the processor's vectors.
   #[inline(always)]
   fn walk_box<S: Simd>(&self, simd: S, center: Vec3, half: Vec3, mut visit: impl FnMut(u32)) {
     let (low, high) = (Vec3A::from(center - half), Vec3A::from(center + half));

@@ -30,76 +30,75 @@ use crate::feature::weather::render_sun_shafts::RenderSunShafts;
 use crate::feature::weather::render_volumetric_settings::RenderVolumetricSettings;
 use crate::feature::weather::water::render_water_settings::RenderWaterSettings;
 
-/// Each of the renderer's features as a view sets it, a full set a view: one struct a feature, owned by its module.
+/// Settings of every renderer feature for one view, one struct a feature.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderViewFeatures {
   pub exposure: RenderExposureSettings,
-  /// Where the frame is tonemapped: in combine and each forward pass, or once by the window pass over linear light.
+  /// Point of the frame at which it is tonemapped.
   pub tonemap: RenderTonemapMode,
-  /// What the light is computed in: the engine's display-encoded values, or linear light.
+  /// Space the light is computed in: the engine's display-encoded values, or linear light.
   pub color_space: RenderColorSpace,
-  /// How bright linear lighting's sources stand against each other and the day.
+  /// Brightness of linear lighting's sources relative to each other and to daylight.
   pub light_level: RenderLightLevel,
-  /// How much of the weather's own sun colour the physical light levels keep in the sun's hue: nought the atmosphere's
-  /// alone, one the weather's.
+  /// Share of the weather's sun colour in the sun's hue at the physical light level: 0 uses the atmosphere's alone, 1
+  /// the weather's.
   #[setting(min = 0, max = 1)]
   pub sun_tint: f32,
-  /// What shows linear lighting's frame on the display.
+  /// Transform that brings linear lighting's frame to the display.
   pub display_transform: RenderDisplayTransform,
-  /// How linear lighting's frame is graded before its display transform.
+  /// Grading of linear lighting's frame before its display transform.
   pub grading: RenderGradingSettings,
-  /// The engine's bloom, as the level's look sets it: a tunable.
+  /// Engine bloom; a tuning value set by the level's look.
   #[setting(tuning)]
   pub bloom: RenderBloomSettings,
-  /// Which bloom is drawn, and the mip-chain bloom's strengths.
+  /// Bloom method, and the settings of the mip-chain bloom.
   pub mip_chain_bloom: RenderMipChainBloomSettings,
-  /// How the fog is drawn beyond the weather's keys: the engine's distance fog, or the height fog.
+  /// Fog beyond the weather's keys: the engine's distance fog, or height fog.
   pub fog: RenderFogSettings,
-  /// Whether the sky's colour bands are smoothed.
+  /// Smoothing of the sky's colour bands.
   pub debanding: RenderDebandingSettings,
   pub shadows: RenderShadowSettings,
   pub ambient_occlusion: RenderAmbientOcclusionSettings,
-  /// The light the frame's surfaces bounce onto each other, searched as the ambient occlusion's settings describe.
+  /// Light that surfaces bounce onto each other, searched as the ambient occlusion settings say.
   pub indirect_light: RenderIndirectLightSettings,
-  /// What glossy surfaces reflect: the sky's cube, or what the frame shows where a ray finds it.
+  /// Reflections of glossy surfaces and of refractive water.
   pub reflections: RenderReflectionSettings,
-  /// How rain falls and wets the surfaces: the engine's streaks or refracting drops, and the engine's splashes or wet
-  /// surfaces and puddles that build up and dry.
+  /// Falling rain, wet surfaces and puddles.
   pub rain: RenderRainSettings,
   pub lights: RenderLightsSettings,
   pub water: RenderWaterSettings,
-  /// How glass is drawn: the engine's, or physically based.
+  /// Glass: the engine's, or physically based.
   pub glass: RenderGlassSettings,
   pub grass: RenderGrassSettings,
-  /// How finely the sun's shafts step, and the extended engine's floor under their density: the weather's, a tunable.
+  /// Step count and lowest density of the sun's shafts; a tuning value set by the weather.
   #[setting(tuning)]
   pub sun_shafts: RenderSunShafts,
-  /// How the light the air scatters is drawn: the engine's shafts, or a froxel volume.
+  /// Light scattered by the air: the engine's shafts, or a froxel volume.
   pub volumetric: RenderVolumetricSettings,
-  /// How much of the static geometry draws at a distance.
+  /// Level of detail of the static geometry.
   pub lod: RenderLodSettings,
-  /// How the frame's edges are smoothed.
+  /// Edge smoothing of the finished frame.
   pub antialiasing: RenderAntialiasing,
-  /// How the level's surfaces are displaced by their height.
+  /// Parallax of the level's surfaces.
   pub parallax: RenderParallaxSettings,
-  /// How the terrain's detail textures repeat across the ground.
+  /// Tiling of the terrain's detail textures.
   pub terrain: RenderTerrainSettings,
-  /// The camera the resolved frame is shown through: its motion blur, depth of field, vignette, grain and aberration.
+  /// Camera effects on the resolved frame: motion blur, depth of field, vignette, grain and chromatic aberration.
   pub camera: RenderCameraSettings,
-  /// What the finished frame is corrected by: the level's look's, a tunable.
+  /// Corrections of the finished frame; a tuning value set by the level's look.
   #[setting(tuning)]
   pub corrections: RenderImageCorrections,
-  /// How the game's console scales the sun, the hemisphere and the ambient: the level's look's, a tunable.
+  /// Console multipliers of the sun, the hemisphere and the ambient; a tuning value set by the level's look.
   #[setting(tuning)]
   pub light_scales: RenderLightScales,
-  /// How far the baked hemisphere darkens the ambient, zero for not at all: the view's own, a tunable.
+  /// Strength at which the baked hemisphere darkens the ambient, 0 for none; a tuning value of the view itself.
   #[setting(min = 0, max = 1, tuning)]
   pub hemi_strength: f32,
-  /// Whether what the last frame's depth hides is left undrawn.
+  /// Whether surfaces hidden behind the last frame's depth are skipped.
   pub is_occlusion_culled: bool,
-  /// Whether the opaque surfaces' depth is drawn alone ahead of their G-buffer draws, so each pixel is shaded once.
+  /// Whether the depth of opaque surfaces is drawn first, so the G-buffer shades each pixel once.
   pub is_depth_prepassed: bool,
 }
 

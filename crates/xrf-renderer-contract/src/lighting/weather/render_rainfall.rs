@@ -1,10 +1,10 @@
 use xrf_math::glam::Vec3;
 
-/// How hard it rains, in the terms a weather keyframe uses.
+/// Rain of a weather keyframe.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RenderRainfall {
-  /// `rain_color`.
+  /// Colour of the drops (`rain_color`).
   pub color: Vec3,
-  /// `rain_density`, in `(0, 1]`.
+  /// Density of the rain (`rain_density`), in `(0, 1]`.
   pub density: f32,
 }

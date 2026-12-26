@@ -6,11 +6,11 @@ use xrf_directories::InstallLayout;
 #[cfg(feature = "steam-audio")]
 use crate::acoustics::steam::steam_audio::SteamAudio;
 
-/// The audio's acoustics: Steam Audio, loaded from the host's directory, places every voice, occludes it through the
-/// scene's walls and gives its rooms reverb. A clone shares the same library.
+/// Acoustics on Steam Audio, which places every voice, occludes it through the scene's walls and adds reverb. Clones
+/// share one library.
 ///
-/// Where Steam Audio is not built in, does not load, or is not the version this build binds, sound plays dry (one
-/// distance curve and panning) and the reason is kept for the report.
+/// Without Steam Audio built in or loaded, or with another version than this build binds, sound plays dry, with one
+/// distance curve and panning, and [`Self::get_failure`] says why.
 #[derive(Clone)]
 pub struct AudioAcoustics {
   state: Arc<AcousticsState>,
@@ -23,7 +23,7 @@ enum AcousticsState {
 }
 
 impl AudioAcoustics {
-  /// The library's file name on this platform.
+  /// File name of the Steam Audio library on this platform.
   pub const LIBRARY: &'static str = if cfg!(windows) {
     "phonon.dll"
   } else if cfg!(target_os = "macos") {
@@ -32,7 +32,7 @@ impl AudioAcoustics {
     "libphonon.so"
   };
 
-  /// Steam Audio loaded from the install `layout`'s `bin/`; dry, and why, where it holds no library.
+  /// Loads Steam Audio from the `bin/` directory of the install `layout`, or returns dry acoustics with the reason.
   pub fn load_installed(layout: Option<&InstallLayout>) -> Self {
     match layout.and_then(|layout| layout.locate_library(Self::LIBRARY)) {
       Some(library) => Self::load(library.parent().unwrap_or(&library)),
@@ -50,7 +50,7 @@ impl AudioAcoustics {
     }
   }
 
-  /// Steam Audio loaded from `directory`, which holds [`Self::LIBRARY`]; dry, and why, where it cannot be.
+  /// Loads Steam Audio from `directory`, which holds [`Self::LIBRARY`], or returns dry acoustics with the reason.
   pub fn load(directory: &Path) -> Self {
     #[cfg(feature = "steam-audio")]
     let state: AcousticsState = match SteamAudio::load(directory) {
@@ -76,7 +76,7 @@ impl AudioAcoustics {
     Self { state: Arc::new(state) }
   }
 
-  /// Dry, for `reason`.
+  /// Creates dry acoustics, with `reason` as their failure.
   pub fn dry(reason: impl Into<String>) -> Self {
     Self {
       state: Arc::new(AcousticsState::Dry(reason.into())),
@@ -87,7 +87,7 @@ impl AudioAcoustics {
     self.get_failure().is_none()
   }
 
-  /// Why sound plays dry; none while the acoustics run.
+  /// Returns why sound plays dry, or `None` while the acoustics run.
   pub fn get_failure(&self) -> Option<&str> {
     match self.state.as_ref() {
       AcousticsState::Dry(reason) => Some(reason),

@@ -4,16 +4,16 @@ use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
-/// A fixed width, null terminated windows-1251 field, as the library stores a blender's names and its text properties.
+/// Fixed-size, null-terminated Windows-1251 field, used for a blender's names and text properties.
 pub(crate) struct ShaderFixedString;
 
 impl ShaderFixedString {
-  /// Reads a field of `size` bytes, `what` naming it in errors.
+  /// Reads a field of `size` bytes; `what` names it in errors.
   ///
   /// # Errors
   ///
-  /// When the chunk holds fewer than `size` bytes, when no terminator is inside the field, or when the bytes are not
-  /// decodable.
+  /// Returns an error when the chunk has fewer than `size` bytes, the field has no terminator, or its bytes cannot be
+  /// decoded.
   pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>, size: usize, what: &str) -> XrfResult<String> {
     let bytes: Vec<u8> = reader.read_bytes(size)?;
     let Some(end) = bytes.iter().position(|byte| *byte == 0) else {
@@ -23,11 +23,11 @@ impl ShaderFixedString {
     Ok(XrayEncoding::WINDOWS_1251.decode_field(&bytes[..end])?)
   }
 
-  /// Writes `value` as a field of `size` bytes, null padded the way the engine's own buffers are.
+  /// Writes `value` as a field of `size` bytes, padded with nulls.
   ///
   /// # Errors
   ///
-  /// When the value leaves no room for its terminator, which is the length the engine's own buffer would truncate at.
+  /// Returns an error when the value leaves no room for its terminator.
   pub(crate) fn write(writer: &mut ChunkWriter, value: &str, size: usize, what: &str) -> XrfResult {
     let bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(value)?;
 

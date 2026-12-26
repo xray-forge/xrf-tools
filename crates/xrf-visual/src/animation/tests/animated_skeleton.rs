@@ -1,6 +1,4 @@
-//! Holds how a skeleton finds what it plays: motions by name across its libraries, each bone by name in their
-//! partitions, and a motion naming no partition played on every one; how a locked root poses; and which bones a
-//! visibility list hides.
+//! Tests of motion lookup, partitions, root locking and bone visibility of a skeleton.
 
 use std::sync::Arc;
 
@@ -19,13 +17,10 @@ use crate::animation::tests::fixtures::definition;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::tests::fixtures::{bones, vector};
 
-/// A held key run for one bone: a rotation key and an offset, and no checksum.
 fn held_run() -> Vec<u8> {
   std::iter::once(1 << 1).chain([0; 8 + 12]).collect()
 }
 
-/// A library of two partitions, `legs` holding `L_Leg` and `torso` holding `spine`, and a motion per name, each holding
-/// its keys where `bone_or_part` says.
 fn library(motions: &[(&str, u16)]) -> AnimationLibrary {
   let parts: Vec<SkeletonPart> = vec![
     SkeletonPart {
@@ -87,8 +82,6 @@ fn hidden(bone: &str) -> BoneVisibility {
   }
 }
 
-// Hiding a bone hides everything under it, a later entry overrides an earlier one, names are blind to case, and a name
-// no bone has sets nothing.
 #[test]
 fn hides_a_bone_with_everything_under_it_in_the_order_asked() {
   let skeleton: AnimatedSkeleton = skeleton(Vec::new());
@@ -129,8 +122,7 @@ fn drives_each_bone_by_name_blind_to_case_and_leaves_one_no_partition_holds_unpo
   assert_eq!(skeleton.pose_clip(&idle, 0.0).len(), 3 * VisualTransform::FLOATS);
 }
 
-// A locked root stands at the origin rather than at its bind, and the bones below it stand from there: the head's model
-// transform is then its local bind alone, which is where the unlocked root, at its own bind, stands.
+// Every bone has the same bind, so the head under a locked root stands where the free root does.
 #[test]
 fn stands_a_locked_root_at_the_origin_and_the_bones_below_it_from_there() {
   let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("idle", u16::MAX)]))]);
@@ -152,8 +144,7 @@ fn stands_a_locked_root_at_the_origin_and_the_bones_below_it_from_there() {
   assert_eq!(bone(&locked, 2), bone(&free, 0));
 }
 
-// The legs' motion keys both bones, but posed on its partition alone it drives the leg only: the spine keeps its bind,
-// as the mixer would with the torso's cycle absent.
+// The legs' motion also has keys for the spine, which must not be used on the torso's partition.
 #[test]
 fn poses_each_bone_by_the_clip_selected_for_its_partition_and_the_rest_at_their_binds() {
   let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("legs_walk", 0), ("torso_walk", 1)]))]);

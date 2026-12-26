@@ -1,6 +1,5 @@
-//! What the workers add to the loads they run: queuing and handing over a level's worth of loads that do nothing, by
-//! class and through nodes, queuing them alone while the pool is busy, and letting go of them as their handle is
-//! released.
+//! Cost the workers add to a level's worth of empty loads: queuing and running them by class and through nodes, queuing
+//! them on a busy pool, and releasing them.
 
 use std::hint::black_box;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -10,10 +9,10 @@ use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_job::testing::create_test_pool;
 use xrf_streaming::{LoadHandle, LoadNode, LoadPrerequisite, LoadPriority, LoadWorkers};
 
-/// The loads a large level queues at once: its sectors, models and textures.
+/// Number of loads a large level queues at once: its sectors, models and textures.
 const LOADS: usize = 1024;
 
-/// Threads of the pool, few enough that a machine at other work runs them all.
+/// Threads of the pool, few enough that a machine doing other work can run them all.
 const WIDTH: usize = 4;
 
 const CLASSES: [LoadPriority; 3] = [LoadPriority::Critical, LoadPriority::Normal, LoadPriority::Background];
@@ -22,7 +21,7 @@ fn create_workers() -> LoadWorkers {
   LoadWorkers::new(Arc::new(create_test_pool(WIDTH)))
 }
 
-/// Submits every load, each class in turn, and waits until the last ran; answers how many did.
+/// Submits every load, one class after another, waits until the last ran and returns how many did.
 fn submit_all(workers: &LoadWorkers) -> usize {
   let (ran, runs): (Sender<usize>, Receiver<usize>) = channel();
 
@@ -38,7 +37,7 @@ fn submit_all(workers: &LoadWorkers) -> usize {
   runs.iter().count()
 }
 
-/// Launches one load, every other taking it as an input, and one taking all of those; answers the last's value.
+/// Launches one load, others that take it as an input and one that takes all of those, and returns the last value.
 fn launch_graph(workers: &LoadWorkers) -> usize {
   let (told, answer): (Sender<usize>, Receiver<usize>) = channel();
   let source: LoadNode<usize> = workers.launch(LoadPriority::Critical, "source", &[], || 1);
@@ -78,7 +77,7 @@ fn bench_loads(criterion: &mut Criterion) {
   group.finish();
 }
 
-/// A handle's queued loads, and the end that closes once the last of them is dropped.
+/// Queued loads of one handle, and a channel end that closes once the last of them is dropped.
 struct QueuedLevel {
   handle: Option<LoadHandle>,
   left: Receiver<()>,
@@ -104,14 +103,14 @@ impl QueuedLevel {
     }
   }
 
-  /// Releases the loads and waits until the last is let go of; answers how many ran.
+  /// Releases the loads, waits until the last is dropped and returns how many ran.
   fn release(&mut self) -> usize {
     drop(self.handle.take());
     self.left.iter().count()
   }
 }
 
-/// Waits its loads out, so one measurement leaves the workers nothing to do in the next.
+/// Waits for the loads to finish, so one measurement leaves the workers no work for the next.
 impl Drop for QueuedLevel {
   fn drop(&mut self) {
     self.release();
@@ -123,7 +122,7 @@ fn bench_handle(criterion: &mut Criterion) {
   let (open, gate): (Sender<()>, Receiver<()>) = channel();
   let gate: Arc<Mutex<Receiver<()>>> = Arc::new(Mutex::new(gate));
 
-  // Two rounds of loads that wait, so what is queued behind them stays queued until it is released.
+  // Two rounds of blocked loads fill the pool, so the loads behind them stay queued until released.
   for _ in 0..WIDTH * 2 {
     let gate: Arc<Mutex<Receiver<()>>> = Arc::clone(&gate);
 
@@ -141,7 +140,7 @@ fn bench_handle(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("handle");
 
   group.throughput(Throughput::Elements(LOADS as u64));
-  // What a thread queuing loads waits, the pool busy.
+  // Time a thread spends queuing loads while the pool is busy.
   group.bench_function("queue", |bencher| {
     bencher.iter_batched(
       || (),

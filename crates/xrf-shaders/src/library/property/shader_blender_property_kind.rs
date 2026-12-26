@@ -1,10 +1,9 @@
 use xrf_error::{XrfError, XrfResult};
 
-/// Which of the engine's property types a record carries, `xrProperties` (`xrEngine/Properties.h`).
+/// Property type on disk, `xrProperties` (`xrEngine/Properties.h`).
 ///
-/// The discriminants are the values on disk. Every property is written as `u32` type, a null terminated name, and a
-/// payload the type alone fixes, which is what makes a property stream walkable without knowing the blender class that
-/// wrote it.
+/// A property is its type as `u32`, a null-terminated name, and a value whose layout depends on the type alone, so
+/// properties can be read without knowing the blender's class.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub enum ShaderBlenderPropertyKind {
@@ -18,30 +17,29 @@ pub enum ShaderBlenderPropertyKind {
   Token = 7,
   ClassId = 8,
   Object = 9,
-  /// `xrPID_STRING`, named for what it holds because `String` beside `str` reads as the Rust type.
+  /// `xrPID_STRING`, named to avoid confusion with Rust's `String`.
   Text = 10,
 }
 
 impl ShaderBlenderPropertyKind {
-  /// Bytes a `string64` field occupies, which is the payload of every name-carrying type.
+  /// Size in bytes of a `string64` field, the value of every type that holds a name.
   ///
-  /// The `xrPID_*` comments claim only the name reaches the stream, but `xrPWRITE_PROP` writes `sizeof(data)` for
-  /// every type alike (`xrEngine/Properties.h`), and the fields it is given - `IBlender::oT_Name`, `oT_xform` - are
-  /// `string64` (`Layers/xrRender/Blender.h`).
+  /// The `xrPID_*` comments say only the name is written, but `xrPWRITE_PROP` writes `sizeof(data)` for every type
+  /// (`xrEngine/Properties.h`), and its fields, such as `IBlender::oT_Name`, are `string64`
+  /// (`Layers/xrRender/Blender.h`).
   pub const TEXT_SIZE: usize = 64;
 
-  /// Bytes one `xrP_TOKEN::Item` occupies: its id and a `string64` label (`xrEngine/Properties.h`).
+  /// Size in bytes of one `xrP_TOKEN::Item`: its ID and a `string64` label (`xrEngine/Properties.h`).
   pub const TOKEN_ITEM_SIZE: usize = size_of::<u32>() + Self::TEXT_SIZE;
 
-  /// The type of a raw discriminant, or an error naming it.
+  /// Returns the type of a raw discriminant.
   ///
-  /// `xrPID_MARKER_TEMPLATE` (11) is refused rather than guessed at: it is declared and never written or read by the
-  /// engine or the SDK, so its payload has no witness, and a wrong size here would desynchronise the whole stream
-  /// instead of failing one field.
+  /// `xrPID_MARKER_TEMPLATE` (11) is refused: the engine and the SDK declare it but never use it, so its size is
+  /// unknown, and a wrong guess would misread every property after it.
   ///
   /// # Errors
   ///
-  /// When the discriminant is not one of the eleven types a blender can carry.
+  /// Returns an error naming the discriminant when it is not one of the eleven known types.
   pub fn of(raw: u32) -> XrfResult<Self> {
     match raw {
       0 => Ok(Self::Marker),
@@ -72,8 +70,7 @@ mod tests {
 
   #[test]
   fn refuses_a_property_type_the_engine_never_writes() {
-    // `xrPID_MARKER_TEMPLATE` and everything above it: declared in the engine, written by nothing, so no payload size
-    // can be claimed for them.
+    // `xrPID_MARKER_TEMPLATE` and above: declared or unknown types that nothing writes, so their size is unknown.
     assert_eq!(
       ShaderBlenderPropertyKind::of(11).unwrap_err().to_string(),
       "Unsupported error: Shader blender property type 11 is not supported"

@@ -1,5 +1,4 @@
-//! Scene object placement by key: the level spawn once its models are read, or a host provider merged only on revision
-//! changes, each object lit before placement, a movable one lit again as it moves, and removed when unwanted or hidden.
+//! Placement, lighting and removal of scene objects by key, from the level's spawn or a host's provider.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -39,24 +38,20 @@ use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
 
-/// Upper bound for reading a few empty models on the test workers.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// Prop group: not released and not detector-hidden.
 const PROP: RenderSpawnGroup = RenderSpawnGroup {
   category: RenderSpawnCategory::Props,
   is_released: false,
   is_detector_hidden: false,
 };
 
-/// Test provider state: nothing before the first revision, then its objects at that revision.
 #[derive(Default)]
 struct TestProviderState {
   revision: Option<u64>,
   objects: Vec<WorldHostObject>,
 }
 
-/// Provider returning whatever the test last set, counting appending reads, and returning requested transforms once.
 #[derive(Default)]
 struct TestObjectProvider {
   state: Mutex<TestProviderState>,
@@ -65,7 +60,6 @@ struct TestObjectProvider {
 }
 
 impl TestObjectProvider {
-  /// Returns `objects` at `revision` from the next read.
   fn set(&self, revision: u64, objects: Vec<WorldHostObject>) {
     *self.state.lock().unwrap_or_else(PoisonError::into_inner) = TestProviderState {
       revision: Some(revision),
@@ -73,7 +67,6 @@ impl TestObjectProvider {
     };
   }
 
-  /// Returns `transforms` on the next frame only.
   fn update_transforms_once(&self, transforms: Vec<WorldHostTransform>) {
     *self.transforms.lock().unwrap_or_else(PoisonError::into_inner) = transforms;
   }
@@ -101,7 +94,6 @@ impl WorldObjectProvider for TestObjectProvider {
   }
 }
 
-/// Lists every object transform update the frames posted, in order.
 fn list_transform_updates(frames: &[RenderSceneFrame]) -> Vec<StaticObjectTransform> {
   frames
     .iter()
@@ -114,7 +106,6 @@ fn list_transform_updates(frames: &[RenderSceneFrame]) -> Vec<StaticObjectTransf
     .collect()
 }
 
-/// Counts of objects placed and removed by a scene's frames.
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Stood {
   models: usize,
@@ -139,13 +130,11 @@ impl Stood {
   }
 }
 
-/// World showing a level in one viewport.
 struct Shown {
   world: World,
   viewport: RenderViewportId,
 }
 
-/// Creates a world showing `source` in one viewport.
 fn show(source: TestLevelSource) -> Shown {
   let mut world: World = World::new(create_workers());
   let viewport: RenderViewportId = RenderViewportId(1);
@@ -156,7 +145,6 @@ fn show(source: TestLevelSource) -> Shown {
   Shown { world, viewport }
 }
 
-/// Advances the scenes until a frame reports spawned objects done, returning every frame up to it.
 fn advance_until_done(world: &mut World) -> Vec<RenderSceneFrame> {
   let started: Instant = Instant::now();
   let mut frames: Vec<RenderSceneFrame> = Vec::new();
@@ -179,20 +167,17 @@ fn advance_until_done(world: &mut World) -> Vec<RenderSceneFrame> {
   panic!("the spawned objects never finished");
 }
 
-/// Advances the scenes `count` frames, returning them.
 fn advance(world: &mut World, count: usize) -> Vec<RenderSceneFrame> {
   (0..count)
     .flat_map(|_| world.advance_scenes(Instant::now(), HashMap::new()).into_values())
     .collect()
 }
 
-/// `object` standing in the first frame of cycle `pose`.
 fn posed(mut object: WorldHostObject, pose: Option<Arc<str>>) -> WorldHostObject {
   object.model.pose = pose;
   object
 }
 
-/// Creates hosted prop `key`, picked by the same number, using `visual` at `x` metres.
 fn hosted(key: u64, visual: &Arc<str>, x: f32) -> WorldHostObject {
   WorldHostObject {
     key: WorldObjectKey::new(key),
@@ -267,9 +252,8 @@ fn keeps_a_hosted_object_no_group_holds_standing_whatever_groups_are_hidden() {
   assert_eq!(Stood::count(&advance_until_done(&mut world)).added, 1);
 }
 
-/// Posts the models of a 40-model spawn with the viewport `is_covered`, frames 50 ms apart so the models are read
-/// between them, until every one is posted; answers the most one frame posted and whether every frame said it was
-/// covered as asked.
+/// Returns the most models one frame posted, and whether every frame reported `is_covered` as asked. Frames are 50 ms
+/// apart so models are read between them.
 fn post_spawn_models(is_covered: bool) -> (usize, bool) {
   let names: Vec<String> = (0..40).map(|index| format!("box{index}")).collect();
   let Shown { mut world, viewport } = show(TestLevelSource {
@@ -310,8 +294,7 @@ fn post_spawn_models(is_covered: bool) -> (usize, bool) {
   (most, is_said)
 }
 
-// A loading view covering the picture lets a frame post more models, since the scene's cost of taking them in shows
-// nowhere; the scene is told, to pace its own intake the same way.
+// The scene is told as well, to pace its own intake the same way.
 #[test]
 fn posts_more_models_a_frame_while_the_viewport_is_covered() {
   let (uncovered, is_uncovered_said): (usize, bool) = post_spawn_models(false);
@@ -402,7 +385,7 @@ fn stands_hosted_objects_in_place_of_the_spawn_once_the_provider_answers() {
 
   world.set_object_provider(viewport, Arc::clone(&provider) as Arc<dyn WorldObjectProvider>);
 
-  // Waiting holds the spawned objects unloaded.
+  // `Waiting` keeps the spawned objects unloaded.
   for frame in advance(&mut world, 20) {
     assert!(!frame.streaming.done.contains(LevelPart::Spawn));
     assert!(
@@ -447,11 +430,11 @@ fn merges_nothing_while_the_provider_revision_holds() {
   );
   advance_until_done(&mut world);
 
-  // The revision holds: nothing is appended, merged or posted.
+  // The same revision appends, merges and posts nothing.
   assert_eq!(Stood::count(&advance(&mut world, 30)), Stood::default());
   assert_eq!(provider.appended.load(Ordering::SeqCst), 1);
 
-  // A new revision of the same objects, its visual an equal text in another `Arc`, changes nothing either.
+  // A new revision with equal objects changes nothing, even with the visual in another `Arc`.
   let same_visual: Arc<str> = Arc::from("crate");
 
   provider.set(
@@ -464,7 +447,7 @@ fn merges_nothing_while_the_provider_revision_holds() {
   );
   assert_eq!(Stood::count(&advance(&mut world, 10)), Stood::default());
 
-  // One gone, one moved, one new: the gone and the moved leave, the moved and the new stand once lit.
+  // One object left, one moved and one is new: the first two are removed, the last two are placed once lit.
   provider.set(
     3,
     vec![
@@ -488,7 +471,6 @@ fn merges_nothing_while_the_provider_revision_holds() {
   );
 }
 
-/// Creates a movable hosted prop, as `hosted` does.
 pub(super) fn movable(key: u64, visual: &Arc<str>, x: f32) -> WorldHostObject {
   WorldHostObject {
     mobility: WorldObjectMobility::Movable,
@@ -509,8 +491,7 @@ fn updates_a_hosted_movable_object_s_transform_without_standing_it_again() {
   provider.set(1, vec![movable(1, &crate_visual, 0.0), hosted(2, &crate_visual, 1.0)]);
   advance_until_done(&mut world);
 
-  // The movable object's transform changes at a new revision: it takes a transform update, nothing taken out or
-  // stood.
+  // A movable object with a new transform takes an update, with nothing removed or placed.
   provider.set(2, vec![movable(1, &crate_visual, 3.0), hosted(2, &crate_visual, 1.0)]);
 
   let frames: Vec<RenderSceneFrame> = advance(&mut world, 3);
@@ -521,8 +502,7 @@ fn updates_a_hosted_movable_object_s_transform_without_standing_it_again() {
   assert_eq!(updates[0].transform, Mat4::from_translation(Vec3::new(3.0, 0.0, 0.0)));
   assert!(!updates[0].is_teleport);
 
-  // Read between revisions, a movable object takes the transform the provider reads; a static object named there is let
-  // be.
+  // Between revisions only movable objects take the provider's transforms.
   provider.update_transforms_once(vec![
     WorldHostTransform {
       key: WorldObjectKey::new(1),
@@ -575,7 +555,6 @@ fn stands_a_hosted_object_again_once_when_its_mobility_changes() {
   assert!(list_transform_updates(&frames).is_empty());
 }
 
-// The bones a host shows are posed on the object as it stands, so a change to them stands it again.
 #[test]
 fn stands_a_hosted_object_again_once_when_its_bone_visibility_changes() {
   let Shown { mut world, viewport } = show(TestLevelSource {
@@ -615,7 +594,6 @@ fn stands_a_hosted_object_again_once_when_its_bone_visibility_changes() {
   );
 }
 
-/// Creates a first-person hosted object no group holds, as `hosted` does, hanging from a bone of `parent` when given.
 pub(super) fn first_person(key: u64, visual: &Arc<str>, parent: Option<u64>) -> WorldHostObject {
   WorldHostObject {
     group: None,
@@ -629,8 +607,8 @@ pub(super) fn first_person(key: u64, visual: &Arc<str>, parent: Option<u64>) -> 
   }
 }
 
-// First-person objects stand lit by no estimate; one hanging from another's bone waits for its parent, keyed after it
-// here, and the transform its provider reads for it is the offset from that bone, which no update posts.
+// The attached object's key is before its parent's, so it must wait. Its transform is an offset from the bone, which no
+// update posts.
 #[test]
 fn stands_first_person_objects_unestimated_and_leaves_an_attached_one_to_its_parent() {
   let Shown { mut world, viewport } = show(TestLevelSource {
@@ -683,10 +661,8 @@ fn stands_first_person_objects_unestimated_and_leaves_an_attached_one_to_its_par
   assert_eq!(updates[0].transform, Mat4::from_translation(Vec3::new(1.0, 0.0, 0.0)));
 }
 
-/// One object's lighting, as a place holds it.
 type Lighting = Option<StaticObjectHemisphere>;
 
-/// Hosted objects streamed from `LevelObjects` alone, each frame a chosen step after the last.
 pub(super) struct Streamed {
   pub objects: LevelObjects,
   pub animation: LevelAnimation,
@@ -694,7 +670,7 @@ pub(super) struct Streamed {
 }
 
 impl Streamed {
-  /// Streams `hosted` over a level whose sky a roof three metres up covers beyond five metres along `x`.
+  /// Streams `hosted` over a level with a roof three metres up beyond five metres along `x`.
   pub(super) fn start(hosted: Vec<WorldHostObject>) -> Self {
     let streamed: Self = Self::open(true);
 
@@ -702,7 +678,6 @@ impl Streamed {
     streamed
   }
 
-  /// Opens that level, its host listing nothing yet, shown when `is_shown`.
   fn open(is_shown: bool) -> Self {
     let workers: LoadWorkers = create_workers();
     let corners: [Vec3; 4] = [
@@ -711,7 +686,7 @@ impl Streamed {
       Vec3::new(500.0, 3.0, 500.0),
       Vec3::new(5.0, 3.0, 500.0),
     ];
-    // Wound both ways, so it blocks from either side.
+    // Wound both ways, so it blocks rays from either side.
     let roof: BvhTracer = BvhTracer::new(&corners, &[[0, 1, 2], [0, 2, 3], [2, 1, 0], [3, 2, 0]]);
     let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
       visuals: vec![String::from("crate")],
@@ -736,12 +711,10 @@ impl Streamed {
     }
   }
 
-  /// Streams one frame `step` after the last, returning its updates.
   fn stream(&mut self, step: Duration) -> Vec<RenderSceneUpdate> {
     self.stream_at(Instant::now(), step)
   }
 
-  /// Streams one frame at `now`, `step` after the last, returning its updates.
   fn stream_at(&mut self, now: Instant, step: Duration) -> Vec<RenderSceneUpdate> {
     let mut updates: Vec<RenderSceneUpdate> = Vec::new();
     let hidden: SpawnFilter<'_> = SpawnFilter {
@@ -756,7 +729,6 @@ impl Streamed {
     updates
   }
 
-  /// Streams frames with no time between them until `until` holds, returning their updates.
   pub(super) fn stream_until(&mut self, until: impl Fn(&Self) -> bool) -> Vec<RenderSceneUpdate> {
     let started: Instant = Instant::now();
     let mut updates: Vec<RenderSceneUpdate> = Vec::new();
@@ -774,7 +746,6 @@ impl Streamed {
     panic!("the objects never came to what the test waits for");
   }
 
-  /// Returns the object at `key`.
   pub(super) fn find(&self, key: u64) -> &WantedObject {
     self
       .objects
@@ -782,14 +753,12 @@ impl Streamed {
       .expect("the object wanted")
   }
 
-  /// Returns whether the object at `key` stands with its lighting settled.
   fn is_settled(&self, key: u64) -> bool {
     let object: &WantedObject = self.find(key);
 
     object.standing.is_some() && object.lighting == ObjectLighting::Settled
   }
 
-  /// Moves the object at `key` to `x` metres along `x` on the next frame.
   fn move_to(&self, key: u64, x: f32) {
     self.provider.update_transforms_once(vec![WorldHostTransform {
       key: WorldObjectKey::new(key),
@@ -799,7 +768,6 @@ impl Streamed {
   }
 }
 
-/// Lists every lighting update the updates hold, in order.
 fn list_lighting_updates(updates: &[RenderSceneUpdate]) -> Vec<StaticObjectLighting> {
   updates
     .iter()
@@ -835,7 +803,7 @@ fn estimates_a_movable_object_s_lighting_again_once_a_metre_away_one_request_at_
   assert_eq!(streamed.objects.count_estimate_requests(), 3, "a metre asks once");
   assert!(matches!(streamed.find(1).lighting, ObjectLighting::Updating(_)));
 
-  // The answer is taken after the frame's moves: the next frame's move still finds the request in flight.
+  // Results are taken after the frame's moves, so the next move still finds the request in flight.
   streamed.move_to(1, -26.0);
   streamed.stream(Duration::ZERO);
 
@@ -875,7 +843,7 @@ fn draws_a_first_estimate_whole_and_blends_toward_a_later_one_by_x_ray_s_rule() 
     "it stands lit by its first estimate whole"
   );
 
-  // Under the roof, the request answered: nothing posted until time passes.
+  // Under the roof with the result received, nothing is posted until time passes.
   streamed.move_to(1, 20.0);
 
   let answered: Vec<RenderSceneUpdate> =
@@ -889,7 +857,7 @@ fn draws_a_first_estimate_whole_and_blends_toward_a_later_one_by_x_ray_s_rule() 
     "the roof hides some of the sky: {sheltered:?} under, {open:?} open"
   );
 
-  // Each tenth of a second moves a tenth of the way, until within half a byte it lands.
+  // Each 0.1 s step moves a tenth of the way, until the rest is within half a byte.
   let step: Duration = Duration::from_millis(100);
   let share: f32 = 0.1;
   let (target, mut expected): (StaticObjectHemisphere, StaticObjectHemisphere) = (sheltered.unwrap(), open.unwrap());
@@ -962,8 +930,7 @@ fn forgets_the_lighting_request_of_an_object_removed_while_it_runs() {
   assert!(streamed.objects.find_object(WorldObjectKey::new(1)).is_none());
 }
 
-// An object its host changes while its lighting is estimated stands again under its key: it takes the lighting of where
-// it stands now, not the answer still on its way for where it stood.
+// The result still on its way belongs to the object's old place and must be ignored.
 #[test]
 fn lights_an_object_placed_again_where_it_stands_now() {
   let crate_visual: Arc<str> = Arc::from("crate");
@@ -1029,8 +996,7 @@ fn takes_out_a_hosted_object_its_group_hides_and_stands_it_again_when_shown() {
   );
 }
 
-// A scene no viewport shows reads nothing from its host, its objects standing as they were; a new host's first frame
-// keeps the models of the objects it lists again and lets the rest go.
+// A new host's first frame keeps the models of the objects it lists again and drops the rest.
 #[test]
 fn stands_its_host_objects_still_unshown_and_keeps_them_across_a_new_host() {
   let crate_visual: Arc<str> = Arc::from("crate");
@@ -1065,7 +1031,6 @@ fn stands_its_host_objects_still_unshown_and_keeps_them_across_a_new_host() {
   );
 }
 
-/// The model a still crate stands as.
 fn crate_model() -> WorldObjectModel {
   WorldObjectModel {
     visual: Arc::from("crate"),
@@ -1074,8 +1039,6 @@ fn crate_model() -> WorldObjectModel {
   }
 }
 
-// A scene kept loaded unshown reads the models it is given ahead of its host, placing nothing, and stands ready once
-// they are in; the host's objects shown later stand on them without a read.
 #[test]
 fn reads_models_given_ahead_unshown_so_its_hosts_objects_stand_on_them() {
   let crate_visual: Arc<str> = Arc::from("crate");
@@ -1097,7 +1060,6 @@ fn reads_models_given_ahead_unshown_so_its_hosts_objects_stand_on_them() {
   assert_eq!(streamed.objects.count_models(), (1, 1), "no model read again");
 }
 
-/// Counts the models `updates` take out of the scene.
 fn count_removed_models(updates: &[RenderSceneUpdate]) -> usize {
   updates
     .iter()
@@ -1105,7 +1067,6 @@ fn count_removed_models(updates: &[RenderSceneUpdate]) -> usize {
     .count()
 }
 
-// A shown scene keeps a model its objects all left for a grace, so one coming back finds it, then takes it out.
 #[test]
 fn lets_a_model_no_object_stands_as_go_after_a_grace() {
   let crate_visual: Arc<str> = Arc::from("crate");
@@ -1129,8 +1090,6 @@ fn lets_a_model_no_object_stands_as_go_after_a_grace() {
   );
 }
 
-// A shown scene keeps at most its cap of unused models within their grace, the oldest past it leaving at once, a few a
-// frame.
 #[test]
 fn lets_the_oldest_unused_models_past_the_cap_go_a_few_a_frame() {
   let mut streamed: Streamed = Streamed::open(false);
@@ -1161,7 +1120,6 @@ fn lets_the_oldest_unused_models_past_the_cap_go_a_few_a_frame() {
   );
 }
 
-// A model read ahead again while no object stands as it waits a whole grace more for the host that asked.
 #[test]
 fn keeps_an_unused_model_read_ahead_again_for_another_grace() {
   let mut streamed: Streamed = Streamed::open(false);
@@ -1189,8 +1147,7 @@ fn keeps_an_unused_model_read_ahead_again_for_another_grace() {
   );
 }
 
-// A model the scene refuses before any object stands as it stays refused past its grace, so an object naming it later
-// neither reads it again nor has it refused again.
+// The refusal must outlast the grace period, so the model is neither read nor refused again.
 #[test]
 fn reads_no_refused_model_again_once_its_grace_is_over() {
   let crate_visual: Arc<str> = Arc::from("crate");
@@ -1229,7 +1186,6 @@ fn reads_no_refused_model_again_once_its_grace_is_over() {
   assert_eq!(streamed.objects.list_failures().len(), 1);
 }
 
-// An unshown scene keeps every model, the ones read ahead of any object above all.
 #[test]
 fn keeps_models_read_ahead_while_unshown() {
   let mut streamed: Streamed = Streamed::open(false);
@@ -1243,7 +1199,6 @@ fn keeps_models_read_ahead_while_unshown() {
   );
 }
 
-// A host providing the objects before the scene's first frame spares the level's spawn its read.
 #[test]
 fn reads_no_spawn_where_a_host_provides_the_objects_from_the_first_frame() {
   let workers: LoadWorkers = create_workers();

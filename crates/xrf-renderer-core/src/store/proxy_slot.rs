@@ -1,5 +1,4 @@
-/// Where a store's slot points: the item's place among the dense records, or `FREE`, and the generation a handle to it
-/// must carry.
+/// Slot of a store: its item's index among the dense records, or `FREE`, and the generation a valid handle carries.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ProxySlot {
   pub dense: u32,
@@ -7,6 +6,6 @@ pub(crate) struct ProxySlot {
 }
 
 impl ProxySlot {
-  /// A slot no item holds.
+  /// Index of a slot without an item.
   pub(super) const FREE: u32 = u32::MAX;
 }

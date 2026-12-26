@@ -1,4 +1,4 @@
-//! The vocabulary every section kind is read with: what a key holds, how the engine parses it, and what it defaults to.
+//! The key tables of the section kinds: what a key holds, how the engine parses it, and its default.
 
 pub(crate) mod environment_default;
 pub(crate) mod environment_key;

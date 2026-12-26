@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// How a game's console scales the weather's light (`r2_sun_lumscale`, `r2_sun_lumscale_hemi`,
-/// `r2_sun_lumscale_amb`): the sun's colour, and the hemisphere and the ambient the deferred frame is combined with,
-/// each held to the range `xrRender_console.cpp` registers.
+/// Console multipliers of the weather's light: `r2_sun_lumscale`, `r2_sun_lumscale_hemi` and `r2_sun_lumscale_amb`.
+///
+/// They scale the sun's colour, the hemisphere and the ambient, within the ranges `xrRender_console.cpp` registers.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
@@ -17,7 +17,7 @@ pub struct RenderLightScales {
 }
 
 impl Default for RenderLightScales {
-  /// The engine's own: nothing scaled.
+  /// Returns 1 for every light, as in the engine.
   fn default() -> Self {
     Self {
       sun: 1.0,

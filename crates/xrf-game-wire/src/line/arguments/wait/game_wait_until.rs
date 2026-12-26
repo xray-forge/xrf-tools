@@ -2,34 +2,33 @@ use serde::{Deserialize, Serialize};
 
 use crate::line::arguments::wait::game_wait_flow::GameWaitFlow;
 
-/// Wait goal, named by `goal`: a tick, a tick count, game seconds, a log record containing a text logged after the
-/// request, the game's flow reaching a stage, or a level the view holds standing loaded or active.
+/// Goal of a wait, named by `goal`: a stage of the game's flow, a tick, a number of ticks, a span of game time, a log
+/// record, or a level loaded or active.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "goal", rename_all = "snake_case")]
 pub enum GameWaitUntil {
-  /// Flow standing at `flow`: the menu, a load, or a game played.
+  /// Flow at the stage `flow`: the menu, a load or a running game.
   Flow { flow: GameWaitFlow },
-  /// Latest loop frame at or past `tick`.
+  /// Loop at or past `tick`, by its latest frame.
   Tick { tick: u64 },
-  /// `ticks` ticks past the latest frame at request time.
+  /// `ticks` ticks after the latest frame at request time.
   Ticks { ticks: u64 },
-  /// `seconds` of game time past the latest frame at request time, ignoring the day wrap.
+  /// `seconds` of game time after the latest frame at request time, counted across midnight.
   GameSeconds { seconds: f64 },
-  /// Record whose message or target contains `text`, among levels the logger takes.
+  /// Log record after the request whose message or target contains `text`, among the levels the logger takes.
   Log { text: String },
-  /// Level `level`, named in any case, standing loaded: kept loaded beside the level shown, or shown, with every part
-  /// of it resident and settled.
+  /// Level `level`, in any case, shown or kept loaded beside the shown one, with all its parts resident and settled.
   LevelLoaded { level: String },
-  /// Level `level`, named in any case, shown with every part of it resident and settled.
+  /// Level `level`, in any case, shown with all its parts resident and settled.
   LevelActive { level: String },
 }
 
 impl GameWaitUntil {
-  /// Maximum log text length in characters, as `game_log` `match` takes.
+  /// Maximum length in characters of a log text, as for `game_log`'s `match`, and of a level name.
   pub const LONGEST_TEXT: usize = 200;
 
-  /// Returns why the goal is invalid: negative or non-numeric game seconds, or an empty or overlong log text. `None`
-  /// when valid.
+  /// Returns the reason the goal is invalid: negative or non-finite game seconds, or an empty or overlong log text or
+  /// level name. `None` when valid.
   pub fn check(&self) -> Option<String> {
     match self {
       Self::GameSeconds { seconds } if !seconds.is_finite() || *seconds < 0.0 => Some(format!(

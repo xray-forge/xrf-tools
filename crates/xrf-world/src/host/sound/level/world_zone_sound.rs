@@ -1,26 +1,26 @@
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::world_sound::WorldSound;
 
-/// One of a level's zones that sounds (`CCustomZone`), its position in engine space.
+/// Zone of a level that plays sound (`CCustomZone`), positioned in engine space.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldZoneSound {
-  /// The spawned object's id, which a campfire is switched and a zone run slow by.
+  /// Id of the spawned object, used to switch a campfire and to slow a zone down.
   pub id: u16,
-  /// The level object it is, by the id its helper carries; none where the level's objects could not be listed.
+  /// Helper id of the level object; `None` when the level's objects could not be listed.
   pub object: Option<u32>,
   pub position: [f32; 3],
-  /// Looped while its idle plays; none for a zone whose section names none.
+  /// Sound looped while the zone's idle plays; `None` when its section names none.
   pub idle: Option<WorldSound>,
-  /// Whether it is a campfire (`CZoneCampfire`), whose idle follows its switching.
+  /// Whether the zone is a campfire (`CZoneCampfire`), whose idle follows its switching.
   pub is_campfire: bool,
-  /// A campfire's `disabled_sound`, looped while it is out.
+  /// Campfire's `disabled_sound`, looped while it is out.
   pub disabled: Option<WorldSound>,
-  /// The object motion a torrid zone follows (`motion_name`).
+  /// Object motion a torrid zone follows (`motion_name`).
   pub motion: Option<String>,
 }
 
 impl WorldZoneSound {
-  /// What plays its sounds: a campfire, or any other zone.
+  /// Returns the sound kind: a campfire, or any other zone.
   pub fn get_kind(&self) -> WorldSoundKind {
     if self.is_campfire {
       WorldSoundKind::Campfire

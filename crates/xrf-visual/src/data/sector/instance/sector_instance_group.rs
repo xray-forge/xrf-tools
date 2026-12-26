@@ -3,34 +3,33 @@ use crate::data::sector::sector_geometry::SectorGeometry;
 use crate::data::sector::sector_surface::SectorSurface;
 use crate::data::visual::geometry::visual_section::VisualSection;
 
-/// One mesh a sector draws many times, packed once with the places it stands.
+/// Mesh that a sector draws many times, packed once with its placements.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SectorInstanceGroup {
   pub surface: SectorSurface,
-  /// The drawables this group stands in for, by their index in the visuals run.
+  /// Drawables of the group, as indices into the level's visuals.
   pub drawables: Vec<u32>,
-  /// The mesh itself, in its own space, its indices counting from its own first vertex.
+  /// Mesh in its own space, with indices counted from its own first vertex.
   pub geometry: SectorGeometry,
   pub instance_count: u32,
-  /// Sixteen floats for each instance, exactly as the engine stores a matrix.
+  /// Sixteen floats per instance: its matrix as the engine stores it.
   pub transforms: VisualSection,
-  /// Two floats for each instance: what scales and then offsets its vertices' hemisphere term.
+  /// Two floats per instance: the scale, then the offset, of its vertices' hemisphere term.
   pub hemi: VisualSection,
-  /// One signed integer for each instance: the sector's impostor standing in for the clump it belongs to, or
-  /// [`Self::NO_IMPOSTOR`]. Absent where no place of the group belongs to one.
+  /// One `i32` per instance: the sector's impostor of its clump, or [`Self::NO_IMPOSTOR`]. Absent when no instance has
+  /// an impostor.
   pub impostors: Option<VisualSection>,
-  /// The bands a progressive tree's places pick among, over the whole of its windows' indices; absent for a mesh of
-  /// one detail, whose indices are its one window.
+  /// Detail bands of a progressive tree; absent for a mesh with one detail level, which draws all its indices.
   pub progressive: Option<SectorProgressive>,
 }
 
 impl SectorInstanceGroup {
-  /// Floats one instance's transform occupies.
+  /// Floats per instance transform.
   pub const FLOATS_PER_INSTANCE: usize = 16;
 
-  /// Floats one instance's hemisphere terms occupy.
+  /// Hemisphere floats per instance.
   pub const HEMI_FLOATS_PER_INSTANCE: usize = 2;
 
-  /// What an instance names for its impostor where no `MT_LOD` visual composes its clump.
+  /// Impostor index of an instance that no `MT_LOD` visual covers.
   pub const NO_IMPOSTOR: i32 = -1;
 }

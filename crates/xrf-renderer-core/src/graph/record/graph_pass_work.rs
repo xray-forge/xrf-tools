@@ -1,18 +1,18 @@
 use crate::graph::access::{GraphColorAttachment, GraphDepthAttachment, GraphTarget};
 use crate::graph::execute::{ComputeContext, EncoderContext, RasterContext};
 
-/// A raster pass's recording, run inside the render pass the graph opens for it.
+/// Recording of a raster pass, run inside the render pass the graph opens for it.
 pub(crate) type RasterRecord<'a> = Box<dyn for<'c> FnOnce(&mut RasterContext<'c>) + Send + 'a>;
 
-/// A compute pass's recording, run inside the compute pass the graph opens for it.
+/// Recording of a compute pass, run inside the compute pass the graph opens for it.
 pub(crate) type ComputeRecord<'a> = Box<dyn for<'c> FnOnce(&mut ComputeContext<'c>) + Send + 'a>;
 
-/// An encoder pass's recording, given the encoder itself.
+/// Recording of an encoder pass, given the encoder itself.
 pub(crate) type EncoderRecord<'a> = Box<dyn for<'c> FnOnce(&mut EncoderContext<'c>) + Send + 'a>;
 
-/// What a pass records, and where the graph runs it.
+/// Recording of a pass, by kind.
 pub(crate) enum GraphPassWork<'a> {
-  /// Drawn into its attachments; consecutive raster passes into the same attachments share one render pass.
+  /// Draws into its attachments; consecutive raster passes into the same attachments share one render pass.
   Raster {
     colors: Vec<GraphColorAttachment>,
     depth: Option<GraphDepthAttachment>,
@@ -21,8 +21,7 @@ pub(crate) enum GraphPassWork<'a> {
   Compute {
     record: ComputeRecord<'a>,
   },
-  /// Given the encoder: copies, and, as a bridge, a pass recorded the way it was before the graph, opening its own
-  /// render and compute passes.
+  /// Records on the encoder: copies, or, for a bridge, its own render and compute passes.
   Encoder {
     is_bridge: bool,
     record: EncoderRecord<'a>,
@@ -44,7 +43,7 @@ impl GraphPassWork<'_> {
     }
   }
 
-  /// What it draws into: each colour in order, then the depth; nothing for a compute or encoder pass.
+  /// Lists the attachments, each colour in order and then the depth; empty for a compute or encoder pass.
   pub(crate) fn list_targets(&self) -> impl Iterator<Item = GraphTarget> + '_ {
     self
       .get_colors()

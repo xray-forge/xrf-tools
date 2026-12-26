@@ -4,32 +4,35 @@ use serde::Serialize;
 
 use crate::data::visual::geometry::visual_section::VisualSection;
 
-/// Where a geometry's clusters sit in its buffer: runs of up to [`VisualClusters::MAX_TRIANGLES`] consecutive
-/// triangles of its index order, never crossing from one drawable into the next, which a renderer culls and draws each
-/// on its own.
+/// Clusters of a geometry, each culled and drawn on its own.
+///
+/// A cluster is a run of up to [`VisualClusters::MAX_TRIANGLES`] consecutive triangles in index order and never spans
+/// two drawables.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VisualClusters {
-  /// Four unsigned integers a cluster: its first index, in the geometry's indices; its triangles; the drawable it is
-  /// cut from, by its index in the visuals run, or [`VisualClusters::NO_DRAWABLE`]; then nothing.
+  /// Four `u32` per cluster: its first index in the geometry, its triangle count, its drawable as an index into the
+  /// level's visuals or [`VisualClusters::NO_DRAWABLE`], then padding.
   pub ranges: VisualSection,
-  /// Four floats a cluster: the centre and radius of a sphere holding its vertices, in the space of the positions.
+  /// Four floats per cluster: the centre and radius of a sphere holding its vertices, in the space of the positions.
   pub spheres: VisualSection,
 }
 
 impl VisualClusters {
-  /// Triangles a cluster holds at most: a draw of a cluster is this many triangles, those past its own discarded.
+  /// Highest number of triangles in a cluster. Every cluster is drawn as this many, and those past its own count are
+  /// discarded.
   pub const MAX_TRIANGLES: u32 = 128;
-  /// Unsigned integers one cluster's range takes.
+  /// `u32` words per cluster range.
   pub const RANGE_WORDS: usize = 4;
-  /// Floats one cluster's sphere takes.
+  /// Floats per cluster sphere.
   pub const SPHERE_FLOATS: usize = 4;
-  /// What a cluster names for its drawable where it is cut from a mesh many drawables stand in.
+  /// Drawable value of a cluster cut from a mesh that several drawables share.
   pub const NO_DRAWABLE: u32 = u32::MAX;
 
-  /// The clusters, by their place in `ranges`, cut from the run of `count` indices at `start`, among `firsts`: the
-  /// places of those starting there, in order. `None` where none was, as for counts past `u32` that only damaged data
-  /// holds.
+  /// Finds the clusters cut from the run of `count` indices at `start`, as positions in `ranges`.
+  ///
+  /// `firsts` lists the positions of the clusters starting at `start`, in order. Returns `None` when no such run was
+  /// cut, or when damaged data overflows `u32`.
   pub fn find_run(
     ranges: &[[u32; 4]],
     firsts: impl IntoIterator<Item = usize>,
@@ -38,8 +41,8 @@ impl VisualClusters {
   ) -> Option<Range<usize>> {
     let end: u32 = start.checked_add(count)?;
 
-    // A progressive geometry's levels overlap, so a cluster within a run's indices may be another level's: the run is
-    // the cluster starting at its start and those after it each starting where the one before ends.
+    // Detail levels of a progressive geometry overlap, so a cluster inside the run can belong to another level. The run
+    // is the cluster at its start and those that each start where the previous one ends.
     firsts.into_iter().find_map(|first| {
       let mut at: u32 = start;
 

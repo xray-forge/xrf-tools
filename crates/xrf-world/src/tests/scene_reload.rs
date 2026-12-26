@@ -1,4 +1,4 @@
-//! A scene moved onto a next source of its level: it keeps its id and viewers, and reads again only what it is told.
+//! A scene moved to a newer source of its level keeps its id and viewers, and reads again only the parts named.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -14,13 +14,10 @@ use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
 
-/// Longer than a test level's reads take on the test workers.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// What a reload is given time to start reading before a test says it read nothing.
 const QUIET: Duration = Duration::from_millis(100);
 
-/// A source of the level `zaton` counting its reads into `reads`.
 fn source(reads: &Arc<TestLevelReads>) -> Arc<dyn WorldLevelSource> {
   Arc::new(TestLevelSource {
     key: Some(String::from("zaton")),
@@ -29,7 +26,6 @@ fn source(reads: &Arc<TestLevelReads>) -> Arc<dyn WorldLevelSource> {
   })
 }
 
-/// Whether every read of the level's packages its scene waits on has answered.
 fn is_answered(progress: &RenderStreamingProgress) -> bool {
   progress.done.contains_all(&[
     LevelPart::Spawn,
@@ -39,8 +35,6 @@ fn is_answered(progress: &RenderStreamingProgress) -> bool {
   ])
 }
 
-/// Advances the world's scenes until `reads` has counted `expected` and each read has answered, answering the last
-/// frames and every update posted meanwhile.
 fn advance_until_read(
   world: &mut World,
   reads: &TestLevelReads,
@@ -80,7 +74,6 @@ fn advance_until_posted(world: &mut World, is_posted: fn(&[RenderSceneUpdate]) -
   posted
 }
 
-/// Whether `updates` replace the scene's grass.
 fn is_grass_posted(updates: &[RenderSceneUpdate]) -> bool {
   updates
     .iter()
@@ -102,8 +95,8 @@ fn show(reads: &Arc<TestLevelReads>) -> (World, RenderViewportId, RenderSceneId)
   show_from(reads, source(reads))
 }
 
-// The helpers and the AI map are waited for apart: the scene's progress does not wait on them, so a slow worker would
-// otherwise post them into whatever frame a test reads next.
+// The scene's progress does not cover the helpers and the AI map, so wait for them here; a slow worker would otherwise
+// post them in a frame a test reads later.
 fn show_from(
   reads: &Arc<TestLevelReads>,
   source: Arc<dyn WorldLevelSource>,
@@ -152,14 +145,13 @@ fn a_next_source_keeps_the_scene_its_viewers_and_everything_drawn() {
     &(Arc::clone(&next) as Arc<dyn RenderLevelSource>)
   ));
   assert!(frames[&scene].updates.is_empty());
-  // An unaffected commit reads nothing again.
+  // A reload without parts reads nothing again.
   assert_eq!(reads.count(), [1, 1, 1, 1, 1]);
 }
 
 #[test]
 fn a_reload_naming_nothing_posts_nothing_however_late_the_helpers_came() {
-  // Helpers read late, as a loaded machine makes them, but sooner than `QUIET`, so they land between the show and the
-  // frame this test reads.
+  // The helpers arrive late, as on a loaded machine, but within `QUIET`, so before the frame this test reads.
   let reads: Arc<TestLevelReads> = Arc::default();
   let slow: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
     key: Some(String::from("zaton")),
@@ -240,7 +232,7 @@ fn a_reload_reads_again_only_what_it_names() {
 
   std::thread::sleep(QUIET);
   assert_eq!(reads.count(), [2, 2, 2, 2, 1]);
-  // A reload not naming the grass leaves it as drawn.
+  // A reload that does not name the grass leaves it drawn.
   assert!(!is_grass_posted(&posted));
 }
 
@@ -263,7 +255,7 @@ fn a_grass_reload_reads_the_grass_alone_and_replaces_it() {
   assert_eq!(reads.count(), [1, 1, 1, 1, 2]);
   assert_eq!(frames.keys().copied().collect::<Vec<_>>(), vec![scene]);
   assert_eq!(world.get_asked_scene(viewport), Some(scene));
-  // The grass alone is posted again, nothing else taken out or read.
+  // Only the grass is posted again, and nothing else is removed or read.
   assert!(
     matches!(
       posted.as_slice(),

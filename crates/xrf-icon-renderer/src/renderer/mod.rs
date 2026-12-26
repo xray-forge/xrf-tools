@@ -1,4 +1,4 @@
-//! Icons drawn one after another, through a renderer their host runs or one of their own.
+//! Drawing icons one at a time, through the host's renderer or one of their own.
 
 mod icon_renderer;
 pub(crate) mod icon_renderer_sink;

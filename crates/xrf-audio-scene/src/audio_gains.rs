@@ -1,10 +1,10 @@
 use crate::audio_bus::AudioBus;
 
-/// The linear gains of the master and of each bus, set together.
+/// Linear gains of the master and of each bus, set together.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AudioGains {
   pub master: f32,
-  /// Each bus's gain, at its place in [`AudioBus::ALL`].
+  /// Gain of each bus, by its index in [`AudioBus::ALL`].
   pub buses: [f32; AudioBus::COUNT],
 }
 

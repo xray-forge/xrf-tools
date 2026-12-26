@@ -2,13 +2,13 @@
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ProgressiveTriangle {
   pub(crate) corners: [u16; 3],
-  /// The sliding window level it belongs to: a collapse's new triangles are on the level after its own.
+  /// Sliding window level; a collapse makes its triangles on the level after its own.
   pub(crate) level: u32,
   pub(crate) is_alive: bool,
 }
 
-/// The mesh as collapses leave it: its triangles, the dead kept so an index names one triangle for good, and each
-/// vertex's live triangles in the order they were made.
+/// A mesh being collapsed: its triangles, with the removed ones kept so that indices stay valid, and each vertex's live
+/// triangles in the order they were made.
 #[derive(Clone, Debug)]
 pub(crate) struct ProgressiveShape {
   pub(crate) triangles: Vec<ProgressiveTriangle>,
@@ -23,7 +23,7 @@ impl ProgressiveShape {
     }
   }
 
-  /// Makes a triangle, live, on `level`.
+  /// Adds a live triangle on `level` and returns its index.
   pub(crate) fn add(&mut self, corners: [u16; 3], level: u32) -> u32 {
     let index: u32 = u32::try_from(self.triangles.len()).expect("a shape's triangles fit 32-bit indices");
 
@@ -50,12 +50,12 @@ impl ProgressiveShape {
     }
   }
 
-  /// The live triangles at `vertex`, in the order they were made.
+  /// Returns the live triangles at `vertex`, in the order they were made.
   pub(crate) fn get_incident(&self, vertex: u16) -> &[u32] {
     &self.incident[usize::from(vertex)]
   }
 
-  /// The vertices sharing an edge with `vertex`, in the order its triangles first name them.
+  /// Lists the vertices sharing an edge with `vertex`, in the order its triangles first name them.
   pub(crate) fn get_neighbours(&self, vertex: u16) -> Vec<u16> {
     let mut neighbours: Vec<u16> = Vec::new();
 
@@ -70,8 +70,8 @@ impl ProgressiveShape {
     neighbours
   }
 
-  /// Whether the edge from `first` to `second` has exactly a triangle on each side: one naming them in that order,
-  /// one in the other.
+  /// Returns whether the edge from `first` to `second` has exactly one triangle on each side, naming the two in
+  /// opposite orders.
   pub(crate) fn is_interior(&self, first: u16, second: u16) -> bool {
     let (mut forward, mut backward): (u32, u32) = (0, 0);
 
@@ -89,7 +89,7 @@ impl ProgressiveShape {
     forward == 1 && backward == 1
   }
 
-  /// Whether a live triangle other than those at `excluded` has the corners of `corners`, in any order.
+  /// Returns whether a live triangle other than those at `excluded` has the same `corners`, in any order.
   pub(crate) fn has_triangle_of(&self, corners: [u16; 3], excluded: u16) -> bool {
     let mut sorted: [u16; 3] = corners;
 
@@ -105,7 +105,7 @@ impl ProgressiveShape {
     })
   }
 
-  /// The live triangles.
+  /// Lists the live triangles.
   pub(crate) fn get_alive(&self) -> impl Iterator<Item = u32> + '_ {
     (0..self.triangles.len() as u32).filter(|triangle| self.triangles[*triangle as usize].is_alive)
   }

@@ -1,15 +1,15 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// One read of the running game, which a `read` request asks for by its name with its arguments as values. Every run
-/// answers it, paused or not.
+/// Read of the running game, requested by a `read` request with its name and argument values. Every run answers it,
+/// paused or not.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GameReadDescription {
-  /// Its name (`alife`).
+  /// Name of the read (`alife`).
   pub name: String,
-  /// What it answers, with what its answer alone does not tell.
+  /// Content of the answer, with the notes needed to understand it.
   pub about: String,
-  /// Its arguments as JSON Schema: an object of them by name, the required ones listed, no other names taken. An
-  /// argument several reads name alike is of one kind and bounds in all of them.
+  /// JSON Schema of the arguments: an object of them by name that lists the required ones and allows no other names. An
+  /// argument name shared by several reads has the same kind and bounds in all of them.
   pub input: Value,
 }

@@ -2,8 +2,8 @@ use serde::Serialize;
 
 use crate::level::weather_graph_state::WeatherGraphState;
 
-/// A `dynamic_weather_graphs.ltx` graph, which `level_weathers.script` walks each game hour: a state picked by weight,
-/// played as the cycle `default_<state>`.
+/// A `dynamic_weather_graphs.ltx` graph. Each game hour `level_weathers.script` picks a state by weight and plays the
+/// cycle `default_<state>`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,7 +13,7 @@ pub struct WeatherGraph {
 }
 
 impl WeatherGraph {
-  /// The cycle the script plays for a state of a graph.
+  /// Returns the cycle the script plays for a graph's state.
   pub fn cycle_of(state: &str) -> String {
     format!("default_{state}")
   }

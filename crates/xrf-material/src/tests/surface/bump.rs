@@ -1,4 +1,4 @@
-//! The bump pair and lighting model a surface takes from its base texture's descriptor, by the class it compiles as.
+//! Tests of a surface's bump pair and lighting model.
 
 use xrf_shaders::ShaderBlenderClass;
 use xrf_shaders::fixtures::ShaderBlenderFixture;
@@ -10,7 +10,6 @@ use crate::surface::XraySurfaceDescriptor;
 use crate::tests::material_search::{BASE, BUMP, COMPANION, located_path, used_bump};
 use crate::tests::surface::surface_search::describe_dressed;
 
-/// A tree whose library defines `blender` and whose base texture declares a located pair, as `PhongMetal` at a half.
 fn bumped_tree(case: &str, blender: ShaderBlenderFixture) -> FixtureTree {
   FixtureTree::new(case)
     .with_shader_library(&[blender])
@@ -20,7 +19,6 @@ fn bumped_tree(case: &str, blender: ShaderBlenderFixture) -> FixtureTree {
     .with_descriptor(BASE, &used_bump().with_material(ThmMaterial::PhongMetal, 0.5))
 }
 
-/// Describes `shader` dressed with the base texture alone.
 fn describe(tree: &FixtureTree, shader: &str) -> XraySurfaceDescriptor {
   describe_dressed(tree, shader, &[BASE])
 }
@@ -78,15 +76,14 @@ fn every_class_compiling_through_uber_deffer_binds_the_pair() {
   }
 }
 
-// `uber_deffer` would bind grass's pair as it binds any other's, but no tree ships a `deffer_detail_*_bump` program to
-// draw it with: grass draws flat, the only way the engine can.
+// `uber_deffer` would bind the pair, but no tree ships a `deffer_detail_*_bump` program, so grass can only be flat.
 #[test]
 fn grass_binds_no_pair_whatever_its_base_declares() {
   let tree: FixtureTree = bumped_tree("surface_bump_detail", ShaderBlenderFixture::detail("details\\blend"));
   let descriptor: XraySurfaceDescriptor = describe(&tree, "details\\blend");
 
   assert_eq!(descriptor.bump, None);
-  // The lighting model is the base texture's all the same: `L_material` reads the texture, not the class.
+  // `L_material` reads the texture, not the class.
   assert_eq!(descriptor.material, 2.5);
 }
 

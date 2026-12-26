@@ -1,6 +1,6 @@
 use crate::shader::shader_type::ShaderType;
 
-/// A `u32` shaders change atomically, as an element of a storage array: `atomic<u32>` in WGSL, a plain `u32` in Rust.
+/// `u32` that shaders change atomically in a storage buffer: `atomic<u32>` in WGSL, a plain `u32` in Rust.
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct ShaderAtomicU32(pub u32);

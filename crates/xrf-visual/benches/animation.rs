@@ -1,8 +1,8 @@
-//! What posing a skeleton costs a frame, over a skeleton and motion made here.
+//! Measures posing a synthetic skeleton for one frame.
 //!
 //! The skeleton is a stalker's 45 bones in a tree. Its motion of 80 frames mixes key runs as the shipped banks do:
-//! rotations streaming over a held offset, both held, and streamed 8 and 16 bit translations. These are the same keys
-//! `xrf-skeleton`'s motions bench decodes.
+//! streamed rotations over a held offset, both held, and streamed 8 and 16 bit translations. `xrf-skeleton`'s motions
+//! bench decodes the same keys.
 
 use std::hint::black_box;
 use std::sync::Arc;

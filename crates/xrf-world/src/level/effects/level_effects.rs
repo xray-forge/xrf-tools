@@ -35,29 +35,30 @@ use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::sound::schedule::zone_states::ZoneStates;
 
-/// A level's effects as the world plays them: its particle systems, read on a loader thread and each placed at an
-/// emitter of the scene's; the weather's ambient effects and the wind they bring; what a host plays at its objects'
-/// sockets; its campfires' switching; its zones' fast and slow modes; and the object motions its moving zones follow.
-/// Its posts tell the scene what plays where; the scene simulates and draws it, and tells which effects finished.
+/// Effects of a level: placed particles, the weather's ambient effects and wind, a host's socket effects, campfires,
+/// zone fast modes, and the object motions of moving zones.
+///
+/// Its updates tell the scene what plays where; the scene simulates and draws it, and reports which effects finished.
 pub(crate) struct LevelEffects {
   pending: LoaderOnce<Option<RenderLevelParticles>>,
   systems: Option<EffectSystems>,
-  /// How lit the camera stands, read with the level and kept whether or not its particles read.
+  /// Hemi at the camera, available even when the particles cannot be read.
   hemi: CameraHemi,
   emitters: ProxyAllocator<RenderEmitter>,
-  /// The emitters whose effects finished and that the ambient effects have not yet been told of.
+  /// Emitters with finished effects, not yet reported to the ambient effects.
   finished: Vec<ProxyHandle<RenderEmitter>>,
   ambient: LevelAmbientEffects,
-  /// What a host plays at its objects' sockets.
+  /// Effects and lights a host plays at its objects' sockets.
   sockets: SocketEffects,
   campfires: LevelCampfires,
   zones: ZoneFastModes,
   motions: LevelObjectMotions,
-  /// The engine's clock at the last frame it moved on.
+  /// Engine's clock at the last frame advanced.
   now: Duration,
 }
 
-/// What the read particles keep: what the ambient effects check their effects against, and every placement.
+/// Parts of the read particles that are kept: the library that ambient effects are checked against, and every
+/// placement.
 struct EffectSystems {
   library: Arc<ParticleLibrary>,
   engine: XrayEngine,
@@ -101,14 +102,15 @@ impl LevelEffects {
     )
   }
 
-  /// Reads the camera's hemi estimator again from `source`, a next source whose collision form changed.
+  /// Reads the camera's hemi estimator again from `source`, whose collision form changed.
   pub(crate) fn reload_hemi(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) {
     self.hemi = CameraHemi::read(source, workers);
   }
 
-  /// Reads the particles again from `source`: every placement's emitter, the ambient effect and the sockets' effects
-  /// playing leave the scene with what plays at them, and the particles read are placed afresh. The wind, the
-  /// campfires, the object motions and the sockets' lights go on as they were.
+  /// Reads the particles again from `source`.
+  ///
+  /// Every placement, the ambient effect and the socket effects leave the scene, and the new placements start afresh.
+  /// The wind, campfires, object motions and socket lights continue.
   pub(crate) fn reload(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -127,34 +129,35 @@ impl LevelEffects {
     self.pending = Self::read_particles(source, workers);
   }
 
-  /// Reads its object motions from `source`, a next source of the same level, from now on, every one read again where
-  /// `reload` names them.
+  /// Reads object motions from `source`, a newer source of the same level, from now on; those `reload` names are read
+  /// again.
   pub(crate) fn follow_motions(&mut self, source: &Arc<dyn WorldLevelSource>, reload: LevelParts) {
     self.motions.follow(source, reload);
   }
 
-  /// Reads the zones again from `source`, a next source whose spawn changed; they switch on as they were until read.
+  /// Reads the zones again from `source`, whose spawn changed; the old zones keep switching until then.
   pub(crate) fn reload_zones(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) {
     self.zones.reload(source, workers);
   }
 
-  /// Whether its loader has answered, whatever it answered.
+  /// Returns whether the loader has finished, with or without particles.
   pub(crate) fn is_read(&self) -> bool {
     !self.pending.is_pending()
   }
 
-  /// Plays an ambient effect on the next frame, ending the one playing, without waiting.
+  /// Plays an ambient effect on the next frame without waiting, ending the current one.
   pub(crate) fn play_ambient_now(&mut self) {
     self.ambient.play_now();
   }
 
-  /// Starts the ambient effects afresh, as at the level's first frame, so what a sequence plays depends on its own
-  /// frames alone. The placed particles and the campfires go on as they were.
+  /// Restarts the ambient effects as at the level's first frame, so a sequence depends only on its own frames.
+  ///
+  /// Placed particles and campfires continue.
   pub(crate) fn restart_ambient(&mut self, updates: &mut Vec<RenderSceneUpdate>) {
     self.ambient.restart(updates, &mut self.emitters);
   }
 
-  /// Where the ambient effects stand as of the last frame, none until the particles are read.
+  /// Reports the ambient effects as of the last frame; `None` until the particles are read.
   pub(crate) fn report_ambient(&self) -> Option<WorldAmbientReport> {
     self.systems.is_some().then(|| WorldAmbientReport {
       is_indoors: self.hemi.is_indoors(),
@@ -162,19 +165,20 @@ impl LevelEffects {
     })
   }
 
-  /// Takes the effects the scene finished, which the ambient effects are told of on their next update.
+  /// Records the effects the scene finished, for the next update of the ambient effects.
   pub(crate) fn note_finished(&mut self, finished: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)>) {
     self.finished.extend(finished.into_iter().map(|(handle, _)| handle));
   }
 
-  /// Whether the scene plays particles as a view is drawn with `options`: shown, and lit.
+  /// Returns whether a view drawn with `options` plays particles: they are shown, and the view is lit.
   fn is_playing(options: &RenderViewOptions) -> bool {
     options.show.is_particled && options.mode.is_lit
   }
 
-  /// Plays what a host plays at its objects' sockets this frame, before `advance` tells the ambient effects of the
-  /// effects finished: the effects `hosted` names, started while a view drawn with `options` shows particles and they
-  /// are read, and the lights it stands, each where `places` finds its socket.
+  /// Plays a host's socket effects and lights this frame, at the places `places` finds.
+  ///
+  /// Effects start only when particles are read and drawn under `options`. Call it before `advance`, which hands the
+  /// finished effects to the ambient effects.
   pub(crate) fn play_sockets(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -200,10 +204,11 @@ impl LevelEffects {
     );
   }
 
-  /// Moves the ambient effects, campfires and object motions on a frame and posts what the scene plays.
+  /// Advances the ambient effects, campfires, zones and object motions by a frame and posts what the scene plays.
   ///
-  /// `light_campfires` and `light_motions` are those the level's lights follow. While particles are not drawn or the
-  /// ambient effects are off, they play as though indoors: none starts, what plays stops, and the wind calms.
+  /// `light_campfires` and `light_motions` are those the level's lights follow. While particles are not drawn or
+  /// ambient effects are off, the ambient effects behave as indoors: none starts, the current one stops, and the wind
+  /// calms.
   pub(crate) fn advance(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -244,8 +249,8 @@ impl LevelEffects {
       );
     }
 
-    // The campfires switch, the moving zones move and the zones run fast or slow whether or not their particles are
-    // drawn, so their lights and sounds follow them alike.
+    // Campfires, moving zones and zone modes advance even when their particles are not drawn, since lights and sounds
+    // follow them.
     self.campfires.prepare(CampfireState::of(toggles.is_campfire_lit), now);
     self.motions.prepare(clocks.level);
     self.zones.advance(eye, &mut self.motions);
@@ -304,7 +309,7 @@ impl LevelEffects {
     }
   }
 
-  /// Takes the particles once their loader read them: posts what they are made from and an emitter for each placement.
+  /// Takes the particles once read: posts their library and an emitter for each placement.
   pub(crate) fn take_read(&mut self, updates: &mut Vec<RenderSceneUpdate>) {
     let Some(Some(read)) = self.pending.take() else {
       return;
@@ -353,11 +358,13 @@ impl LevelEffects {
     });
   }
 
-  /// Plays what each placement's source plays: a planted system always; a zone's idle effect while it is enabled,
-  /// stopped while its zone's slow mode stops it (`o_switch_2_slow`) and played afresh once it runs fast
-  /// (`o_switch_2_fast`); a campfire's as `CZoneCampfire` switches them, following its campfire's state, its idle
-  /// particles carried by the wind; an artefact's while it shows, which for one a detector must reveal is while the
-  /// toggles show those. A placement a motion carries moves first.
+  /// Plays the effects of each placement, after moving one that a motion carries.
+  ///
+  /// - A planted system always plays.
+  /// - A zone's idle effect plays while the zone is enabled, except while slow mode stops it (`o_switch_2_slow`); it
+  ///   starts afresh when the zone is fast again (`o_switch_2_fast`).
+  /// - A campfire's effects follow its state as in `CZoneCampfire`, with its idle particles carried by the wind.
+  /// - An artefact's plays while the artefact shows; for a detector-hidden one the toggles decide.
   fn place(
     updates: &mut Vec<RenderSceneUpdate>,
     systems: &mut EffectSystems,
@@ -391,10 +398,10 @@ impl LevelEffects {
           let campfire: CampfireFrame = campfires.get_frame(*id);
 
           match emitter.campfire_lit {
-            // One placed out from the first plays its disabled effect once.
+            // A campfire placed while out plays its disabled effect once.
             None if !campfire.is_lit => emitter.play(updates, PlacedEffect::Disabled, disabled),
-            // A turn plays its effects (`GoEnabledState`, `GoDisabledState`); one that ended while nothing was placed,
-            // the particles hidden, leaves only what the state it settled in keeps.
+            // A turn plays its effects (`GoEnabledState`, `GoDisabledState`). One that ended while particles were
+            // hidden leaves only what its final state keeps.
             Some(was_lit) if was_lit != campfire.is_lit => {
               if campfire.is_lit {
                 emitter.stop(updates, PlacedEffect::Disabled);
@@ -411,8 +418,8 @@ impl LevelEffects {
 
           emitter.campfire_lit = Some(campfire.is_lit);
 
-          // The zone's idle effect through the campfire's gates: played while lit and not stopped by its slow mode,
-          // taking over from the enabling one; stopped while out, or while its slow mode stops it.
+          // The zone's idle effect behind the campfire's gates: it plays while lit unless slow mode stops it, replacing
+          // the enabling effect, and stops while out or while slow mode stops it.
           if campfire.is_lit && !is_idle_stopped {
             if campfire.can_play_idle {
               emitter.play(updates, PlacedEffect::Idle, idle);
@@ -429,8 +436,8 @@ impl LevelEffects {
   }
 }
 
-/// The campfires, the zones' modes and the object motions as the last `advance` moved them on, which the zones' sounds
-/// follow as their particles do.
+/// State of the campfires, zone modes and object motions after the last `advance`, which zone sounds follow as their
+/// particles do.
 impl ZoneStates for LevelEffects {
   fn get_campfire(&mut self, id: u16) -> CampfireFrame {
     self.campfires.get_frame(id)

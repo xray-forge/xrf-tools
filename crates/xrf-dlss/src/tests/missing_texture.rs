@@ -19,10 +19,10 @@ use crate::upscaler::dlss_preset::DlssPreset;
 use crate::upscaler::dlss_upscaler::DlssUpscaler;
 use crate::upscaler::dlss_upscaler_settings::DlssUpscalerSettings;
 
-/// The output's pixels, which DLAA draws at as well.
+/// Output size, which DLAA renders at too.
 const SIZE: (u32, u32) = (640, 360);
 
-/// A device DLSS started on. The task goes last: dropping it stops NGX.
+/// Field order matters: the task goes last, because dropping it stops NGX.
 struct DlssDevice {
   device: wgpu::Device,
   queue: wgpu::Queue,
@@ -30,7 +30,7 @@ struct DlssDevice {
 }
 
 impl DlssDevice {
-  /// Starts DLSS on `backend`; none, the test saying so, where the machine has none.
+  /// Returns `None` with a message when the machine has no DLSS on `backend`.
   fn start(backend: Backend) -> Option<Self> {
     let runtime: PathBuf = PathBuf::from(concat!(
       env!("CARGO_MANIFEST_DIR"),
@@ -67,7 +67,6 @@ impl DlssDevice {
     self.task.get().expect("DLSS started")
   }
 
-  /// A view of a texture as the frame's are made.
   fn create_view(&self, format: TextureFormat, usage: TextureUsages) -> wgpu::TextureView {
     self
       .device
@@ -97,7 +96,7 @@ impl DlssDevice {
     self.create_view(TextureFormat::Rgba16Float, TextureUsages::STORAGE_BINDING)
   }
 
-  /// Whether `record` recorded a frame, which is submitted, wgpu refusing nothing of it either way.
+  /// Submits what `record` recorded and returns whether it succeeded; wgpu must refuse nothing either way.
   fn submit(&self, record: impl FnOnce(&mut wgpu::CommandEncoder) -> XrfResult<wgpu::CommandBuffer>) -> bool {
     let scope: wgpu::ErrorScopeGuard = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
     let mut encoder: wgpu::CommandEncoder = self
@@ -115,7 +114,6 @@ impl DlssDevice {
     is_recorded
   }
 
-  /// Upscales whole frames, and none written into a texture the GPU does not have.
   fn check_upscaler(&self) {
     let upscaler: DlssUpscaler = self
       .get_dlss()
@@ -159,7 +157,7 @@ impl DlssDevice {
     assert!(upscale(&output), "the next whole frame");
   }
 
-  /// As the upscale, for an input it may be given or not: one given and missing is no input left out.
+  /// Covers an optional input too: one given but missing must not count as left out.
   fn check_ray_reconstructor(&self) {
     let reconstructor: DlssRayReconstructor = self
       .get_dlss()
@@ -214,9 +212,9 @@ impl DlssDevice {
   }
 }
 
-// A texture the GPU has no memory for has no resource behind it, as a destroyed one has none. Handing it to NGX would
-// crash the driver, and a panic ends a release build. One test, as NGX refuses features while it starts on another
-// device.
+// A texture the GPU had no memory for has no resource, like a destroyed one. Passing it to NGX would crash the driver,
+// and a panic ends a release build. One test covers both backends, because NGX refuses features while it starts on
+// another device.
 #[test]
 fn draws_no_frame_missing_a_texture() {
   for backend in [Backend::Dx12, Backend::Vulkan] {

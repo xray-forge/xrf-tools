@@ -19,7 +19,6 @@ fn vbao(accumulation: u32) -> RenderAmbientOcclusionSettings {
   }
 }
 
-/// `settings` as the renderer receives them, held to the schema's bounds.
 fn held(mut settings: RenderAmbientOcclusionSettings) -> RenderAmbientOcclusionSettings {
   settings.hold_to_bounds();
 
@@ -37,7 +36,6 @@ fn searches_with_gtao_unless_asked_for_vbao() {
     RENDER_MAX_AMBIENT_OCCLUSION_ACCUMULATION
   );
 
-  // Each method's search is held to its range, never none.
   let wild: RenderAmbientOcclusionSettings = held(RenderAmbientOcclusionSettings {
     gtao: RenderAmbientOcclusionGtaoSettings { slices: 0, steps: 100 },
     vbao: RenderAmbientOcclusionVbaoSettings {

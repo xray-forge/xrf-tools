@@ -3,16 +3,16 @@ use xrf_math::glam::Mat4;
 use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::host::level::spawn::model::static_object_hemisphere::StaticObjectHemisphere;
 
-/// Spawned object model placement: position, lighting, visibility group and mobility.
+/// Placement of a spawned object's model.
 #[derive(Clone, Copy, Debug)]
 pub struct StaticModelPlace {
-  /// The object, by its index among the level's spawned objects.
+  /// Index of the object among the level's spawned objects.
   pub object: u32,
-  /// Its `XFORM`, in renderer space.
+  /// `XFORM` of the object, in renderer space.
   pub transform: Mat4,
-  /// How the level lights it, where its lighting was estimated.
+  /// Light the level gives the object, or `None` when it was not estimated.
   pub lighting: Option<StaticObjectHemisphere>,
-  /// The visibility group it is shown in, from one; zero for always.
+  /// Visibility group from 1, or 0 for an object that always shows.
   pub group: u32,
   pub mobility: StaticModelMobility,
 }

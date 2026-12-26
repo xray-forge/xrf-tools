@@ -1,4 +1,4 @@
-/// What a key does to a flying camera.
+/// Action of a key on a flying camera.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) enum FlyKey {
   Forward,
@@ -7,7 +7,7 @@ pub(crate) enum FlyKey {
   Right,
   Up,
   Down,
-  /// Held to move faster, which a level the size of Zaton needs to cross at all.
+  /// Moves faster while held, as crossing a large level needs.
   Fast,
   TurnLeft,
   TurnRight,
@@ -16,8 +16,9 @@ pub(crate) enum FlyKey {
 }
 
 impl FlyKey {
-  /// What a `KeyboardEvent.code` does: WASD and the numpad move the camera, `E` and `Q` or the page keys raise and
-  /// lower it, and the arrow keys turn it.
+  /// Returns the action of a `KeyboardEvent.code`.
+  ///
+  /// WASD and the numpad move the camera, `E` and `Q` or the page keys raise and lower it, and the arrow keys turn it.
   pub(crate) fn from_code(code: &str) -> Option<Self> {
     Some(match code {
       "ArrowDown" => Self::LookDown,

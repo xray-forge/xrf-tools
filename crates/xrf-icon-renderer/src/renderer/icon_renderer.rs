@@ -15,30 +15,31 @@ use crate::renderer::icon_renderer_sink::IconRendererSink;
 use crate::scene::{IconModel, ModelFiles, ModelScene};
 use crate::settings::{IconQuality, IconRenderConfig, IconSettings};
 
-/// Draws icons one after another through a running renderer, in a viewport of its own no window shows: what the
-/// renderer's other viewports draw goes on meanwhile. Its viewport goes as this is dropped.
+/// Draws icons one at a time through a running renderer, in a hidden viewport of its own that is detached on drop.
+///
+/// The renderer's other viewports keep drawing meanwhile.
 pub struct IconRenderer {
   queue: RenderQueue,
   world: Arc<Mutex<World>>,
   viewport: RenderViewportId,
   sink: IconRendererSink,
-  /// Held while an icon is drawn, by every icon renderer sharing it.
+  /// Lock held while an icon is drawn, shared by every icon renderer of the host.
   turn: Arc<Mutex<()>>,
 }
 
 impl IconRenderer {
-  /// How long the renderer may say nothing of an icon before it is given up: the first one waits for every pipeline to
-  /// compile, which a driver that keeps none takes tens of seconds over.
+  /// Longest silence of the renderer before an icon is given up. The first icon waits for every pipeline to compile,
+  /// which takes tens of seconds on a driver without a cache.
   const STALL: Duration = Duration::from_secs(180);
 
-  /// Opens `viewport`, one no other part of the host uses, in the renderer `queue` reaches and the `world` it draws.
+  /// Attaches `viewport`, an id the host uses nowhere else, to the renderer behind `queue` and to the `world` it draws.
   ///
-  /// The world hears the viewport last shown a level unless its host names one (`World::set_listener`), so a host that
-  /// plays sound names its own.
+  /// Sound is heard from the viewport that was last shown a level unless the host names a listener
+  /// (`World::set_listener`), so a host that plays sound must name one.
   pub fn attach(queue: RenderQueue, world: Arc<Mutex<World>>, viewport: RenderViewportId) -> Self {
     let sink: IconRendererSink = IconRendererSink::default();
 
-    // Laid out nowhere, so its captures alone are drawn.
+    // A window size of zero, so only captures are drawn.
     queue.send(RenderCommand::Attach {
       id: viewport,
       host: Arc::new(OffscreenWindowHost::new(0, 0)),
@@ -58,8 +59,8 @@ impl IconRenderer {
     renderer
   }
 
-  /// Draws each icon in turn with whatever else shares `turn`. A renderer captures one thing at a time and refuses a
-  /// second, so a host drawing icons from several places at once gives them all one.
+  /// Sets the lock shared by every place of the host that draws icons, because a renderer refuses a second capture
+  /// while one runs.
   #[must_use]
   pub fn with_turn(mut self, turn: Arc<Mutex<()>>) -> Self {
     self.turn = turn;
@@ -67,13 +68,12 @@ impl IconRenderer {
     self
   }
 
-  /// Draws the icon of `model` over `cells`, waiting for it. The model is let go once drawn, so nothing of it stays on
-  /// the GPU.
+  /// Draws the icon of `model` over `cells`, waits for it, and removes the model from the GPU.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error where nothing of the model shows from the view asked for, another where the renderer
-  /// cannot draw, which no other model would change.
+  /// Returns an invalid error when nothing of the model shows in this view, and any other error when the renderer
+  /// cannot draw, whatever the model.
   pub fn render(&mut self, model: &IconModel, settings: &IconSettings, cells: ItemCells) -> XrfResult<RgbaImage> {
     let scene: ModelScene = ModelScene::new(Arc::clone(model.get_scene()), Arc::clone(model.get_vfs()), 0.0)
       .with_texture_lod(settings.quality.texture_lod);
@@ -108,12 +108,11 @@ impl IconRenderer {
     icon
   }
 
-  /// Draws the icon of `item` over its cells at `quality`, from its model among `files` as `render` says, waiting for
-  /// it.
+  /// Reads the model of `item` from `files` and draws its icon with the settings of `render` at `quality`.
   ///
   /// # Errors
   ///
-  /// As [`Self::render`], and an error when the model does not read.
+  /// Returns the errors of [`Self::render`], and an error when the model cannot be read.
   pub fn render_item(
     &mut self,
     item: &Item,

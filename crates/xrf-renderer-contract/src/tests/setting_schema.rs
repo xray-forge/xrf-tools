@@ -241,7 +241,6 @@ fn holds_every_default_where_it_stands() {
   assert_eq!(settings, RenderSettings::default());
 }
 
-/// Whether every field under `node` is a tunable.
 fn is_tuning(node: &SettingNode) -> bool {
   match node {
     SettingNode::Field(field) => field.is_tuning,
@@ -249,7 +248,6 @@ fn is_tuning(node: &SettingNode) -> bool {
   }
 }
 
-/// The number `features` describes at `path`.
 fn find_number(features: &SettingNode, path: [&str; 2]) -> SettingNumber {
   match features.find_field(path) {
     Some(SettingField {

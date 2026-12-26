@@ -1,11 +1,11 @@
-/// Where a scene is heard from, in the game's left-handed space: `x` right, `y` up, `z` ahead.
+/// Listener of a scene in the game's left-handed space: `x` right, `y` up, `z` ahead.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AudioListener {
   pub position: [f32; 3],
-  /// Unit vectors it looks along and holds up.
+  /// Unit vector of the view direction; `up` is the unit vector of the head's top.
   pub forward: [f32; 3],
   pub up: [f32; 3],
-  /// Metres a second.
+  /// Velocity in metres a second.
   pub velocity: [f32; 3],
 }
 

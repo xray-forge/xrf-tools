@@ -1,6 +1,6 @@
 use crate::data::details::details_description::DetailsDescription;
 
-/// A level's grass flattened into what a renderer plants it from, and its bytes.
+/// Packed grass of a level: its description and its buffer.
 #[derive(Debug)]
 pub struct DetailsPackage {
   pub description: DetailsDescription,

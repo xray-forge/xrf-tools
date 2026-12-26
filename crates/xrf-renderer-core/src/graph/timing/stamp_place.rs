@@ -1,15 +1,15 @@
-/// Where a device lets the timer write its stamps.
+/// Places where a device lets the timer write its stamps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum StampPlace {
-  /// Between passes, in the encoder: a pass costs the gap its stamp ends, so copies and structure builds are timed too.
+  /// In the encoder between passes, so copies and acceleration structure builds are timed too.
   BetweenPasses,
-  /// Only where a render or compute pass begins and ends, as on Apple's GPUs: the passes recorded straight into an
-  /// encoder go untimed.
+  /// Only at the ends of render and compute passes, as on Apple's GPUs; encoder passes go untimed.
   PassEnds,
 }
 
 impl StampPlace {
-  /// Where a device with `features` writes stamps, between passes where it can; `None` where it writes none.
+  /// Returns the place a device with `features` supports, preferring [`Self::BetweenPasses`], or `None` without
+  /// timestamps.
   pub(crate) fn of(features: wgpu::Features) -> Option<Self> {
     if !features.contains(wgpu::Features::TIMESTAMP_QUERY) {
       None
@@ -20,7 +20,7 @@ impl StampPlace {
     }
   }
 
-  /// Stamps an encode group of `passes` passes writes at most, each render pass of merged ones counted once.
+  /// Returns the most stamps an encode group of `passes` timed passes writes, a merged render pass counting as one.
   pub(crate) fn count_stamps(self, passes: u32) -> u32 {
     match self {
       Self::BetweenPasses => 1 + passes,

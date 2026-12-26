@@ -7,7 +7,6 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::settings::{IconPreset, IconRenderConfig, IconView, ModelShape};
 
-/// How a rifle drawn by `[icon_test]` holding `fields` is drawn.
 fn read(fields: &str) -> XrfResult<IconRenderConfig> {
   let ltx: Ltx = Ltx::read_from_str(&format!(
     "[wpn_test]\nclass = WP_AK74\nkind = w_rifle\ninv_grid_width = 5\ninv_grid_height = 2\n\
@@ -20,7 +19,6 @@ fn read(fields: &str) -> XrfResult<IconRenderConfig> {
   IconRenderConfig::read_item(&ltx, &item, &|_| ModelShape::default()).map(|config| config.expect("the rifle is drawn"))
 }
 
-/// `[icon_test]` holding `held` once a save gives it `edits`: each in its line where it has one, else after them.
 fn edit(held: &[(&str, &str)], edits: &[(String, String)]) -> String {
   let mut lines: Vec<(String, String)> = held
     .iter()

@@ -1,5 +1,5 @@
-//! What making a level visual progressive costs, once for each visual of 128 faces or more as a level compiles, and
-//! again for its fast path: a split at xrLC's largest, 2,048 faces, and one of 512.
+//! Benchmarks of making a level visual progressive, for a split at xrLC's largest, 2,048 faces, and one of 512. A level
+//! compile does this once for each visual of 128 faces or more, and again for its fast path.
 
 use std::hint::black_box;
 
@@ -13,7 +13,7 @@ struct Patch {
   faces: Vec<[u16; 3]>,
 }
 
-/// The patch of `cells` by `cells` quads.
+/// Creates a patch of `cells` by `cells` quads.
 fn patch(cells: usize) -> Patch {
   let side: usize = cells + 1;
   let points: Vec<ProgressivePoint> = (0..side * side)

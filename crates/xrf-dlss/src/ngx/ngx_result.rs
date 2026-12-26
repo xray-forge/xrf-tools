@@ -2,11 +2,11 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::ngx::bindings::*;
 
-/// What an NGX call answered, as named operations, since its result is a plain integer the bindings only alias.
+/// Conversion of NGX's results to errors; the bindings only alias a result to an integer.
 pub(crate) struct NgxResult;
 
 impl NgxResult {
-  /// An NGX call's result: nothing where it succeeded, an error naming `what` was done and why NGX refused otherwise.
+  /// Returns an error starting with `what` and giving NGX's reason when `result` is a failure.
   pub(crate) fn check(result: NVSDK_NGX_Result, what: &str) -> XrfResult<()> {
     if result == NVSDK_NGX_Result_NVSDK_NGX_Result_Success {
       return Ok(());
@@ -18,7 +18,7 @@ impl NgxResult {
     )))
   }
 
-  /// NGX's reason for a failed result, as its headers explain it.
+  /// Returns NGX's reason for a failed result, as its headers explain it.
   #[expect(
     non_upper_case_globals,
     reason = "matches on the result constants under bindgen's C names"

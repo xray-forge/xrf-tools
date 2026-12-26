@@ -3,14 +3,16 @@
   expect(unsafe_code, reason = "seeds the C runtime's generator Steam Audio draws from")
 )]
 
-/// The C runtime's `rand()`, which Steam Audio never seeds and draws a reverb's delay lines from as it makes one: what
-/// drew from it before decides which lines the reverb gets. At 48 kHz one of them is 841 or 24389 samples long by the
-/// number drawn.
+/// The C runtime's `rand()`, which Steam Audio draws a new reverb's delay lines from and never seeds.
+///
+/// Earlier draws therefore change the reverb: at 48 kHz one line is 841 or 24389 samples long depending on the number
+/// drawn.
 pub(crate) struct SteamRandom;
 
 impl SteamRandom {
-  /// Runs `make` with the generator at one same place each time. The process shares one generator, so it is seeded
-  /// anew, and makers take turns, as two at once would split its numbers between them.
+  /// Runs `make` with the generator in the same state each time.
+  ///
+  /// The process shares one generator, so it is seeded again, and callers take turns so none splits another's numbers.
   ///
   /// # Errors
   ///
@@ -34,9 +36,10 @@ impl SteamRandom {
     make()
   }
 
-  /// Runs `make` with the generator at one same place each time. Each thread here has a generator of its own, starting
-  /// alike, so `make` runs on a new thread: the library may hold its own copy of the C runtime, whose generator nothing
-  /// else can seed.
+  /// Runs `make` with the generator in the same state each time.
+  ///
+  /// Each thread has its own generator with the same start, so `make` runs on a new thread. Seeding would not be
+  /// enough: the library may hold its own copy of the C runtime, whose generator nothing else can seed.
   ///
   /// # Errors
   ///
@@ -50,8 +53,8 @@ impl SteamRandom {
       thread::Builder::new()
         .name(String::from("xrf-audio-reverb"))
         .spawn_scoped(scope, move || {
-          // A new thread's first numbers give a 48 kHz reverb the short line; the second ones give it the long line,
-          // which the other systems' seed gives.
+          // A new thread's first numbers give a 48 kHz reverb the short line. The second ones give the long line, as
+          // seeding does on other systems.
           drop(make());
           make()
         })

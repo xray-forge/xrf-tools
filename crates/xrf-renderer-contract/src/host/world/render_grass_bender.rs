@@ -1,22 +1,25 @@
 use xrf_math::glam::Vec3;
 
-/// What bends the grass about it this frame, as one of the extended engine's grass benders holds it
-/// (`IGame_Persistent`'s `grass_shader_data`), in renderer space. A frame bends by [`Self::LIMIT`] at most besides the
-/// camera.
+/// Object that bends the grass around it this frame, in renderer space.
+///
+/// It matches one of the extended engine's grass benders (`grass_shader_data` in `IGame_Persistent`). A frame uses at
+/// most [`Self::LIMIT`] besides the camera.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RenderGrassBender {
   pub position: Vec3,
-  /// The way it pushes, a tuft bent only where it stands that way from it; none pushes every way.
+  /// Direction of the push, which bends only grass on that side, or `None` to push in every direction.
   pub direction: Option<Vec3>,
-  /// Metres it bends to and over which its bend fades with height; none for the grass settings' radius over two
-  /// metres of height, as a creature's bender takes them.
+  /// Bending radius in metres, also the height over which the bend fades.
+  ///
+  /// `None` uses the grass settings' radius and a height of two metres, as for a creature.
   pub reach: Option<f32>,
-  /// How hard it bends, nought to one, before the grass settings' strengths.
+  /// Strength from 0 to 1, multiplied by the grass settings' strengths.
   pub strength: f32,
 }
 
 impl RenderGrassBender {
-  /// The most benders a frame bends the grass by besides the camera: Screen Space Shaders' sixteen slots less the
-  /// player's. Those past it bend nothing.
+  /// Most benders of a frame besides the camera; further ones are ignored.
+  ///
+  /// It is the sixteen slots of Screen Space Shaders less the player's.
   pub const LIMIT: usize = 15;
 }

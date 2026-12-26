@@ -1,4 +1,4 @@
-//! One blender property: its type on disk, the payload that type fixes, and the entries of a token list.
+//! Blender property: its type on disk, the value of that type, and the entries of a token list.
 
 mod shader_blender_property;
 mod shader_blender_property_kind;

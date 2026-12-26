@@ -13,32 +13,32 @@ use crate::level::animation::posed_skeleton::PosedSkeleton;
 use crate::level::animation::skin_rows::SkinRows;
 use crate::level::animation::stood_pose::StoodPose;
 
-/// One skinned object standing in a level's scene: its skeleton as posed, where it stands, its visual, the cycles its
-/// host plays on it, or the scene's pose it last stood in, and the bones its host hides.
+/// Skinned object of a level's scene: its posed skeleton, place and visual, its host's cycles or the scene's pose, and
+/// its hidden bones.
 pub(crate) struct SkinnedObject {
   pub(crate) skeleton: PosedSkeleton,
   pub(crate) transform: Mat4,
   pub(crate) visual: Arc<str>,
-  /// What its host plays on it; `None` for one the scene's pose stands.
+  /// Mixer of the host's cycles; `None` for an object in the scene's pose.
   pub(crate) mixer: Option<AnimationMixer>,
-  /// Cycles its host named this frame, played once its visual's skeleton is read.
+  /// Cycles named this frame, played once the visual's skeleton is read.
   pub(crate) cycles: Vec<WorldHostCycle>,
-  /// The bones its host stands this frame in place of its cycles, taken as it is posed.
+  /// Bones the host set this frame in place of the cycles, taken when the object is posed.
   pub(crate) given: Option<Arc<[Mat4]>>,
-  /// The bones it was last posed by when its host stood them.
+  /// Host bones used by the last pose, if any.
   stood_by: Option<Arc<[Mat4]>>,
-  /// The start each motion last played under, which a cycle naming another restarts.
+  /// Start number each motion last played under; a different one restarts it.
   plays: HashMap<Arc<str>, u64>,
-  /// The scene's pose it last stood in; none before the first.
+  /// Scene pose last applied; `None` before the first.
   stood: Option<StoodPose>,
-  /// The bones its host shows or hides, in order.
+  /// Host's changes of bone visibility, in order.
   bone_visibility: Vec<BoneVisibility>,
-  /// The bones that leaves hidden, by index; `None` until its visual's skeleton is read to find them.
+  /// Indices of the hidden bones; `None` until the visual's skeleton is read.
   hidden_bones: Option<Vec<u32>>,
 }
 
 impl SkinnedObject {
-  /// An object of `visual` with `skeleton` where `transform` stands it, in the scene's pose.
+  /// Creates an object of `visual` at `transform`, in the scene's pose.
   pub(crate) fn new(skeleton: &RenderModelSkeleton, visual: &Arc<str>, transform: Mat4) -> Self {
     Self {
       skeleton: PosedSkeleton::new(skeleton),
@@ -55,27 +55,28 @@ impl SkinnedObject {
     }
   }
 
-  /// Plays its host's cycles by `mixer` when given, rather than standing in the scene's pose.
+  /// Plays the host's cycles with `mixer`, if given, instead of the scene's pose.
   pub(crate) fn with_mixer(mut self, mixer: Option<AnimationMixer>) -> Self {
     self.mixer = mixer;
     self
   }
 
-  /// Shows or hides its bones as `bone_visibility` sets them, once its visual's skeleton is read.
+  /// Applies `bone_visibility` once the visual's skeleton is read.
   pub(crate) fn with_bone_visibility(mut self, bone_visibility: Vec<BoneVisibility>) -> Self {
     self.hidden_bones = bone_visibility.is_empty().then(Vec::new);
     self.bone_visibility = bone_visibility;
     self
   }
 
-  /// Whether posing it as `scene` asks plays a motion or finds its hidden bones, for which its visual's skeleton is
-  /// read.
+  /// Returns whether posing the object as `scene` asks needs its visual's skeleton, to play a motion or find hidden
+  /// bones.
   pub(crate) fn needs_skeleton(&self, scene: &WorldModelPose) -> bool {
     self.mixer.is_some() || self.hidden_bones.is_none() || scene.motion.is_some()
   }
 
-  /// Poses it `step` after the last frame by its visual's `skeleton`, none while it is read: its host's cycles played
-  /// on and mixed, or the bones it gave, else as `scene` asks. None where it already stands so.
+  /// Poses the object `step` after the last frame, by its host's cycles or bones, else as `scene` asks.
+  ///
+  /// `skeleton` is `None` while it is being read. Returns `None` when the pose has not changed.
   pub(crate) fn pose(
     &mut self,
     skeleton: Option<&Arc<AnimatedSkeleton>>,
@@ -144,7 +145,7 @@ impl SkinnedObject {
     Some(self.skeleton.pose(transforms.as_deref(), &hidden))
   }
 
-  /// Whether it last stood as `scene` asks, its motion found then as `clip` is now.
+  /// Returns whether the object already has the pose `scene` asks, with its motion found then as `clip` is now.
   fn is_stood(&self, scene: &WorldModelPose, clip: Option<&AnimationClip>) -> bool {
     self
       .stood
@@ -152,7 +153,7 @@ impl SkinnedObject {
       .is_some_and(|stood| stood.is_motion_found == clip.is_some() && stood.pose == *scene)
   }
 
-  /// Finds the bones its host hides once its visual's skeleton is read, and returns whether it did.
+  /// Finds the hidden bones once the visual's skeleton is read, and returns whether it did.
   fn find_hidden_bones(&mut self, skeleton: Option<&Arc<AnimatedSkeleton>>) -> bool {
     let Some(skeleton) = skeleton.filter(|_| self.hidden_bones.is_none()) else {
       return false;
@@ -163,8 +164,7 @@ impl SkinnedObject {
     true
   }
 
-  /// Plays the cycles its host named since the last pose, each from its start when its `play` differs from the one it
-  /// last played under.
+  /// Plays the cycles named since the last pose, restarting each whose `play` differs from its last one.
   fn play_cycles(&mut self, skeleton: Option<&Arc<AnimatedSkeleton>>) {
     let Some(mixer) = &mut self.mixer else {
       return;

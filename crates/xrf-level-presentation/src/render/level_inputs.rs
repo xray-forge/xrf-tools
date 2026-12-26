@@ -5,10 +5,9 @@ use xrf_collections::HashMap;
 use xrf_session::{SessionPartId, SessionParts};
 use xrf_streaming::{LoadNode, LoadPrerequisite, LoadPriority, LoadWorkers};
 
-/// The session parts of one snapshot built as loads' inputs, one node per part: loads asking for a part while its build
-/// is on its way share it, which ends before any of them runs, so none waits on another's build inside the pool. A part
-/// asked for once its node settled reuses it while the part is held, and gets a build of its own where the part was
-/// released since.
+/// Builds of one snapshot's session parts, launched as inputs of the loads that read them, one node per part.
+///
+/// Loads asking for a part during its build share the node, so none waits for another's build inside the pool.
 pub(crate) struct LevelInputs {
   nodes: Mutex<HashMap<TypeId, LoadNode<()>>>,
 }
@@ -20,8 +19,10 @@ impl LevelInputs {
     }
   }
 
-  /// The node building `part` of `parts` by `build` once `inputs` settled, ahead of the loads that read it: the one on
-  /// its way or settled with the part still held, else a new one.
+  /// Returns the node building `part` with `build` once `inputs` settled.
+  ///
+  /// An earlier node is reused while it is pending or its part is still held in `parts`; otherwise a new one is
+  /// launched.
   pub(crate) fn launch(
     &self,
     workers: &LoadWorkers,
@@ -46,7 +47,7 @@ impl LevelInputs {
     node
   }
 
-  // The map holds whole nodes, each inserted or not, so a holder's panic leaves it sound.
+  // A poisoned lock is safe to use: nodes are inserted whole.
   fn lock(&self) -> MutexGuard<'_, HashMap<TypeId, LoadNode<()>>> {
     self.nodes.lock().unwrap_or_else(PoisonError::into_inner)
   }

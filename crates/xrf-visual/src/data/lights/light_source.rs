@@ -1,30 +1,30 @@
 use crate::data::lights::light_motion::LightMotion;
 
-/// Light source, which decides how the light switches, moves and how large it glows.
+/// Owner of a light, which decides its switching, motion and glow size.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LightSource {
-  /// A hanging lamp's main or ambient light (`CHangingLamp`).
+  /// Main or ambient light of a hanging lamp (`CHangingLamp`).
   Lamp,
   /// Level file light, drawn only with `r2_allow_r1_lights`.
   Level,
-  /// An anomalous zone's idle light (`CCustomZone::StartIdleLight`).
+  /// Idle light of an anomalous zone (`CCustomZone::StartIdleLight`).
   Zone {
-    /// The zone's spawned object id, which its slow mode is switched by.
+    /// Spawned object id of the zone.
     id: u16,
     /// Motion moving a torrid zone's light each frame; `None` for a static zone.
     motion: Option<LightMotion>,
-    /// Whether it stays lit while its zone runs slow (`light_in_slow_mode`): a torrid zone's goes out.
+    /// Whether the light stays lit in the zone's slow mode (`light_in_slow_mode`); a torrid zone's goes out.
     is_lit_in_slow_mode: bool,
   },
-  /// Campfire idle light (`CZoneCampfire`), faded by switching, with the spawned object id.
+  /// Idle light of a campfire (`CZoneCampfire`) with its spawned object id; switching the campfire fades the light.
   Campfire { id: u16 },
-  /// An artefact's trail light (`CArtefact::StartLights`).
+  /// Trail light of an artefact (`CArtefact::StartLights`).
   Artefact {
-    /// Whether the artefact stays hidden until a detector reveals it; its light shows only while a view shows such
+    /// Whether the artefact is hidden until a detector reveals it; the light shows only in a view that shows such
     /// artefacts.
     is_detector_hidden: bool,
   },
-  /// A weapon's shot flash (`CShootingObject::Light_Start`), placed by the world where the shot leaves the barrel.
+  /// Shot flash of a weapon (`CShootingObject::Light_Start`), placed at the barrel.
   Shot,
 }
 
@@ -45,7 +45,7 @@ impl LightSource {
     }
   }
 
-  /// Returns the spawned id of the zone whose slow mode puts the light out: a torrid zone's.
+  /// Returns the spawned id of the zone whose slow mode puts the light out.
   pub fn get_slow_mode_zone(&self) -> Option<u16> {
     match self {
       Self::Zone {

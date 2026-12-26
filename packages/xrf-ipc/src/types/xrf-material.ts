@@ -3,8 +3,8 @@
 import { XrayAsset, XrayResolution } from "#/types/xrf-vfs";
 
 /**
- * Which bump shader family a declaration selects, `STextureParams::ETBumpMode` without the two values that mean no
- * bump at all (`ETextureParams.h`).
+ * Bump shader family a declaration selects: `STextureParams::ETBumpMode` without its two values for no bump
+ * (`ETextureParams.h`).
  */
 export enum EXrayBumpMode {
   USE = "use",
@@ -15,25 +15,25 @@ export enum EXrayBumpMode {
 export type XrayBumpMode = `${EXrayBumpMode}`;
 
 /**
- * What the renderer ends up drawing for a material, mirroring `Texture.cpp`.
+ * Result of binding a material's bump pair, following `Texture.cpp`.
  *
- * Ordered from best to worst so the outcome of a pair is the worse of its two inputs: a real bump over a dummy
- * companion is `Dummy`, and a dummy bump beside a companion that fell to the not-existing texture is `Missing`.
+ * The variants are ordered from best to worst, and a pair has the worse outcome of its two inputs: a real bump with a
+ * dummy companion is `Dummy`.
  */
 export enum EXrayBumpOutcome {
-  /** No usable declaration, so the flat shader variant is selected and no bump input is bound. */
+  /** No usable declaration: the flat shader variant is used and no bump texture is bound. */
   FLAT = "flat",
-  /** Both inputs resolved to the files the declaration names. */
+  /** Both textures the declaration names were found. */
   BUMPED = "bumped",
   /**
-   * The bump shader variant is selected and at least one input is the engine's flat dummy, because the declared name
-   * contains `_bump` and its file is absent. The surface renders flat while paying the bump path, and the engine logs
-   * `! Fallback to default bump map`.
+   * At least one input is the engine's flat dummy, because a file whose name contains `_bump` is missing.
+   *
+   * The surface looks flat but still pays for the bump shader, and the engine logs `! Fallback to default bump map`.
    */
   DUMMY = "dummy",
   /**
-   * At least one input is absent and has no dummy: its name lacks `_bump`, so `ed\ed_not_existing_texture` is bound
-   * in its place, or nothing at all when even that is missing.
+   * At least one input is missing and its name lacks `_bump`, so it has no dummy: `ed\ed_not_existing_texture` is
+   * bound, or nothing when that is missing too.
    */
   MISSING = "missing",
 }
@@ -41,7 +41,7 @@ export enum EXrayBumpOutcome {
 /** Every `EXrayBumpOutcome` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type XrayBumpOutcome = `${EXrayBumpOutcome}`;
 
-/** How a detail texture is applied, from the two texture param flags (`TextureDescrManager.cpp`). */
+/** Use of a detail texture, from the two texture param flags (`TextureDescrManager.cpp`). */
 export enum EXrayDetailUsage {
   DIFFUSE = "diffuse",
   BUMP = "bump",
@@ -52,16 +52,16 @@ export enum EXrayDetailUsage {
 export type XrayDetailUsage = `${EXrayDetailUsage}`;
 
 /**
- * A live bump declaration and both inputs it binds.
+ * Bump declaration the engine uses, with both textures it binds.
  *
- * Two inputs rather than one, because the companion is a separate file the engine derives by appending `#`
- * (`uber_deffer.cpp`) and it can be absent while the bump exists; that is the case the pair exists to show.
+ * The companion is a separate file, found by appending `#` to the name (`uber_deffer.cpp`), so it can be missing while
+ * the bump exists.
  */
 export type XrayMaterialBump = {
   mode: XrayBumpMode;
   /**
-   * Authoring data only. The renderer never reads it: parallax depth is the `r2_parallax_h` console variable, and
-   * `bump_virtual_height` appears in `ETextureParams.cpp` load, save and the editor grid and nowhere else.
+   * Authoring value that the renderer never reads: only `ETextureParams.cpp` uses `bump_virtual_height`, and parallax
+   * depth is the `r2_parallax_h` console variable.
    */
   virtualHeight: number | null;
   /** `normal.gloss`, the texture the declaration names. */
@@ -70,319 +70,301 @@ export type XrayMaterialBump = {
   companion: XrayMaterialBumpInput;
 };
 
-/** One of the two textures a bump declaration makes the renderer bind, and what binding it came to. */
+/** One texture of a bump pair, with its resolution. */
 export type XrayMaterialBumpInput = {
-  /** The engine path the renderer asks for, verbatim. */
+  /** Engine path the renderer asks for. */
   reference: string;
   resolution: XrayResolution;
 };
 
 /** Every `kind` the `XrayMaterialDeclaration` union is told apart by, so a switch or a comparison names one. */
 export enum EXrayMaterialDeclaration {
-  /** No `.thm` sits beside the texture in any searched root. */
+  /** No searched root has a `.thm` for the texture. */
   NO_DESCRIPTOR = "noDescriptor",
-  /** A `.thm` was located and could not be read as one. */
+  /** A `.thm` was found but could not be parsed. */
   UNREADABLE = "unreadable",
   /**
-   * The descriptor's texture type is one `LoadTHM` skips whole (`TextureDescrManager.cpp`), so whatever its bump
-   * chunk declares is never read. `declared_bump` is that chunk's used name, when it has one, so the panel can say
-   * the declaration is fine and the type is not.
+   * The texture type is one `LoadTHM` skips whole (`TextureDescrManager.cpp`), so its bump chunk is never read.
+   *
+   * `declared_bump` is the name in that chunk when it declares a usable bump.
    */
   TYPE_DISQUALIFIED = "typeDisqualified",
-  /** The descriptor carries no bump chunk at all. */
+  /** The descriptor has no bump chunk. */
   NO_BUMP_CHUNK = "noBumpChunk",
-  /** The bump chunk's mode is `none`, or the reserved value the engine clamps to it (`ETextureParams.cpp:77`). */
+  /** The bump mode is `none`, or the reserved value the engine clamps to it (`ETextureParams.cpp:77`). */
   DISABLED = "disabled",
-  /** The mode asks for a bump and the name is empty, so `bump_exist()` is false and the flat shader is selected. */
+  /** The mode asks for a bump but the name is empty, so `bump_exist()` is false and the flat shader is used. */
   EMPTY_NAME = "emptyName",
-  /** A bump the renderer will try to bind. */
+  /** The descriptor names a bump, which the renderer tries to bind. */
   DECLARED = "declared",
 }
 
 /**
- * What a texture's descriptor says about its bump, as the engine reads it.
+ * Bump declaration of a texture's descriptor, as the engine reads it.
  *
- * Every variant but [`Self::Declared`] renders flat, and they are six different things an author did. Collapsing them
- * into "no bump" is what leaves a modder opening a hex editor: a descriptor that looks complete and is skipped for
- * its type, and a descriptor that is simply absent, are the same surface in the viewport and opposite fixes.
+ * Every variant except [`Self::Declared`] renders flat. They are kept apart because each has a different fix.
  */
 export type XrayMaterialDeclaration =
-  /** No `.thm` sits beside the texture in any searched root. */
+  /** No searched root has a `.thm` for the texture. */
   | { kind: "noDescriptor" }
-  /** A `.thm` was located and could not be read as one. */
+  /** A `.thm` was found but could not be parsed. */
   | { kind: "unreadable"; reason: string }
   /**
-   * The descriptor's texture type is one `LoadTHM` skips whole (`TextureDescrManager.cpp`), so whatever its bump
-   * chunk declares is never read. `declared_bump` is that chunk's used name, when it has one, so the panel can say
-   * the declaration is fine and the type is not.
+   * The texture type is one `LoadTHM` skips whole (`TextureDescrManager.cpp`), so its bump chunk is never read.
+   *
+   * `declared_bump` is the name in that chunk when it declares a usable bump.
    */
   | { kind: "typeDisqualified"; textureType: number; label: string; declaredBump: string | null }
-  /** The descriptor carries no bump chunk at all. */
+  /** The descriptor has no bump chunk. */
   | { kind: "noBumpChunk" }
-  /** The bump chunk's mode is `none`, or the reserved value the engine clamps to it (`ETextureParams.cpp:77`). */
+  /** The bump mode is `none`, or the reserved value the engine clamps to it (`ETextureParams.cpp:77`). */
   | { kind: "disabled"; mode: number }
-  /** The mode asks for a bump and the name is empty, so `bump_exist()` is false and the flat shader is selected. */
+  /** The mode asks for a bump but the name is empty, so `bump_exist()` is false and the flat shader is used. */
   | { kind: "emptyName"; mode: XrayBumpMode }
-  /** A bump the renderer will try to bind. */
+  /** The descriptor names a bump, which the renderer tries to bind. */
   | { kind: "declared"; mode: XrayBumpMode; name: string };
 
-/** The material the renderer builds for one texture, resolved. */
+/** Resolved material the renderer builds for one texture. */
 export type XrayMaterialDescriptor = {
-  /** The `.thm` the declaration was read from, a level's own over the shared one, or `None` when no root holds one. */
+  /** Descriptor file the declaration was read from, a level's own before the shared one; `None` when no root has one. */
   descriptor: XrayAsset | null;
   declaration: XrayMaterialDeclaration;
-  /** The bound pair, present exactly when the declaration is [`XrayMaterialDeclaration::Declared`]. */
+  /** Bound pair, present exactly when the declaration is [`XrayMaterialDeclaration::Declared`]. */
   bump: XrayMaterialBump | null;
   outcome: XrayBumpOutcome;
   /**
-   * The detail association the descriptor names, when the type gate lets the engine read it and it names one; the
-   * shared descriptor's live one where a level's names none.
+   * Detail texture the descriptor names, when the engine reads the descriptor; a level's descriptor without a live one
+   * keeps the live one of the shared descriptor.
    */
   detail: XrayMaterialDetail | null;
   /**
-   * The lighting model the texture's surfaces shade with, `m_material`: its class plus its weight, or the engine's
-   * one where no descriptor is read (`TextureDescrManager.cpp`).
+   * Lighting model of the texture's surfaces, `m_material`: the class plus its weight, or [`Self::DEFAULT_MATERIAL`]
+   * when no descriptor is read (`TextureDescrManager.cpp`).
    */
   material: number | null;
 };
 
-/** The detail texture a descriptor names, and whether the engine applies it. */
+/** Detail texture a descriptor names, and its use by the engine. */
 export type XrayMaterialDetail = {
-  /** Detail texture path without extension, engine-style, verbatim from the chunk. */
+  /** Engine path of the detail texture, without extension, as stored in the chunk. */
   name: string;
   scale: number | null;
   /**
-   * `None` when the name is authored but neither detail flag is set, which the engine treats as no association
-   * (`TextureDescrManager.cpp`). Reported rather than dropped, because dead authoring is a thing to fix.
+   * Use of the detail, or `None` when neither detail flag is set and the engine ignores the name
+   * (`TextureDescrManager.cpp`).
    */
   usage: XrayDetailUsage | null;
 };
 
 /** Every `kind` the `XraySurfaceDeclaration` union is told apart by, so a switch or a comparison names one. */
 export enum EXraySurfaceDeclaration {
-  /** The surface names no shader at all, so there is nothing to look up. */
+  /** The surface names no shader. */
   UNDECLARED = "undeclared",
-  /** No `shaders.xr` in any searched root, so nothing can be said about any surface of this model. */
+  /** No searched root has a `shaders.xr`. */
   NO_LIBRARY = "noLibrary",
-  /** A library was located and could not be read as one. */
+  /** The library was found but could not be parsed. */
   UNREADABLE = "unreadable",
-  /** The library holds no blender of that name. */
+  /** The library has no blender of that name. */
   UNDEFINED = "undefined",
-  /**
-   * A blender whose class this crate does not derive a draw mode for, such as a particle or screen space class a
-   * mesh has no business naming, or one a mod's renderer added.
-   */
+  /** The blender's class has no rule in this crate, such as a screen-space effect or a class added by a mod's renderer. */
   UNMODELLED = "unmodelled",
   /**
-   * A renderer shader script, which the engine looks up before the library and uses instead of it when it is
-   * there (`CResourceManager::Create` asks `_lua_HasShader` first).
+   * A renderer script, which the engine uses instead of the library when one exists (`CResourceManager::Create` calls
+   * `_lua_HasShader` first).
    */
   SCRIPTED = "scripted",
-  /** A blender whose class decides the surface from the knobs below. */
+  /** A blender, whose class decides the draw mode from these properties. */
   DESCRIBED = "described",
 }
 
-/** What the shader library says about a surface, as the renderer would read it. */
+/** Shader that a surface's name resolves to, as the renderer reads it. */
 export type XraySurfaceDeclaration =
-  /** The surface names no shader at all, so there is nothing to look up. */
+  /** The surface names no shader. */
   | { kind: "undeclared" }
-  /** No `shaders.xr` in any searched root, so nothing can be said about any surface of this model. */
+  /** No searched root has a `shaders.xr`. */
   | { kind: "noLibrary" }
-  /** A library was located and could not be read as one. */
+  /** The library was found but could not be parsed. */
   | { kind: "unreadable"; reason: string }
-  /** The library holds no blender of that name. */
+  /** The library has no blender of that name. */
   | { kind: "undefined" }
-  /**
-   * A blender whose class this crate does not derive a draw mode for, such as a particle or screen space class a
-   * mesh has no business naming, or one a mod's renderer added.
-   */
+  /** The blender's class has no rule in this crate, such as a screen-space effect or a class added by a mod's renderer. */
   | { kind: "unmodelled"; class: string }
   /**
-   * A renderer shader script, which the engine looks up before the library and uses instead of it when it is
-   * there (`CResourceManager::Create` asks `_lua_HasShader` first).
+   * A renderer script, which the engine uses instead of the library when one exists (`CResourceManager::Create` calls
+   * `_lua_HasShader` first).
    */
   | {
       kind: "scripted";
-      /** Logical path of the script the pass was read from, so a reader can open the same file. */
+      /** Logical path of the script. */
       script: string;
-      /** The pass the engine compiles as the base element, named by its function. */
+      /** Script function of the pass described here, the one the engine compiles as the base element. */
       function: string;
-      /** The vertex program that pass begins, `water_soft` and its kin, which says what shades it. */
+      /** Vertex program of that pass, such as `water_soft`. */
       program: string;
-      /** Whether the pass is composited rather than written. */
+      /** Whether the pass blends. */
       isBlended: boolean;
-      /** Whether the pass asks for an alpha test, which DX10 and DX11 grant only where the pixel shader calls `clip`. */
+      /** Whether the pass asks for an alpha test, which on DX10 and DX11 happens only when the pixel shader calls `clip`. */
       isAlphaTested: boolean;
-      /** Whether the pass writes depth, which a mark laid on a wall does not. */
+      /** Whether the pass writes depth, which a wall mark does not. */
       isDepthWritten: boolean;
-      /** Whether the pass is a wall mark, which the engine draws with a depth bias of its own. */
+      /** Whether the pass is a wall mark, which the engine draws with its own depth bias. */
       isWallmark: boolean;
     }
-  /** A blender whose class decides the surface from the knobs below. */
+  /** A blender, whose class decides the draw mode from these properties. */
   | {
       kind: "described";
-      /** The class tag, as `Blender_CLSID.h` spells it: `MODEL`, `MODELEbB`, `LM_AREF`. */
+      /** Class tag as spelled in `Blender_CLSID.h`, such as `MODEL`, `MODELEbB` or `LM_AREF`. */
       class: string;
-      /**
-       * The class's own alpha switch, or `None` for a class that writes none: one drawn by its blending token, or
-       * always opaque.
-       */
+      /** Alpha switch of the class, or `None` for a class without one, drawn by its blending token or always opaque. */
       isAlphaUsed: boolean | null;
-      /**
-       * The authored `Alpha ref`, the value its class starts from where the file omits it, or `None` for a class that
-       * writes none.
-       */
+      /** Authored `Alpha ref`, or the class's default when the file omits it; `None` for a class that writes none. */
       alphaReference: number | null;
-      /** `Strict sorting`, which every class writes and which pushes a model surface out of the deferred path. */
+      /** `Strict sorting`, written by every class, which takes a model surface out of the deferred path. */
       isStrictSorting: boolean;
     };
 
-/** How the renderer draws one surface, resolved from the shader name it declares and the textures it dresses with. */
+/** Drawing of one surface, resolved from its shader name and textures. */
 export type XraySurfaceDescriptor = {
-  /** The shader the surface named, as its level or mesh spells it, or `None` where it named none. */
+  /** Shader the surface names, spelled as in its level or mesh; `None` when it names none. */
   shader: string | null;
-  /** The textures the entry dresses with, in the order it names them: the base, then whatever its class binds. */
+  /** Textures the surface names, in order: the base first, then those its class binds. */
   textures: Array<string>;
   /**
-   * The file the answer was read from: the renderer script a scripted shader is, or else the `shaders.xr` asked for
-   * its blender. `None` when the surface names no shader, or no root holds a library to ask.
+   * File the declaration was read from: the renderer script or `shaders.xr`; `None` when the surface names no shader
+   * or no library was found.
    */
   library: XrayAsset | null;
   declaration: XraySurfaceDeclaration;
   /**
-   * What to draw. Always answerable: a surface nothing could be read for is drawn the way the DX11 renderer draws a
-   * shader it could not resolve, by `stub_default.s`, which is opaque.
+   * Draw mode. A surface whose shader could not be resolved is opaque, as the DX11 renderer draws it with
+   * `stub_default.s`.
    */
   draw: XraySurfaceDraw;
   /**
-   * The detail texture modulating its diffuse, `None` for a class the engine never details, a base texture whose
-   * descriptor associates none, or a blended surface, whose forward pass samples its base alone.
+   * Detail texture that modulates the diffuse colour.
+   *
+   * `None` for a scripted surface, a class the engine never details, a base texture whose descriptor names none, a
+   * terrain blender that names `$null`, and a blended surface, whose forward pass samples only the base.
    */
   detail: XraySurfaceDetail | null;
-  /** The four details and mask a terrain class lays over its base instead, `None` for any other class. */
+  /** Four details and mask of a terrain class, `None` for any other class. */
   terrain: XraySurfaceTerrain | null;
-  /**
-   * The texture files a scripted surface binds by sampler, in every element the renderer compiles for it; none for a
-   * surface the blender library describes, whose class binds by slot.
-   */
+  /** Textures a script binds by sampler, over its base and `l_special` passes; empty for a surface drawn by a blender. */
   samplers: Array<XraySurfaceSampler>;
-  /** The bump pair its base texture's descriptor declares, for a class that binds one on a deferred pass. */
+  /** Bump pair of the base texture's descriptor, for a class that binds one in a deferred pass. */
   bump: XrayMaterialBump | null;
-  /** The lighting model its base texture's descriptor sets, `m_material`. */
+  /** Lighting model of the base texture's descriptor, `m_material`; the default for a scripted surface. */
   material: number | null;
   /**
-   * The cube an environment-mapped class mixes its base toward where its alpha is thin, `oT2_Name`; `None` for a
-   * class binding none.
+   * Cube that an environment-mapped class mixes in where the base's alpha is low, `oT2_Name`; `None` for a class
+   * without one.
    */
   environment: string | null;
-  /** Whether its base is sampled clamped to the edge rather than wrapped, `Texture clamp`. */
+  /** Whether the base texture is sampled clamped rather than wrapped, `Texture clamp`. */
   isTextureClamped: boolean;
-  /** Whether it also draws into the distortion target, by a script's `l_special` pass marked `distort(true)`. */
+  /** Whether the surface also draws into the distortion target, by an `l_special` pass with `distort(true)`. */
   isDistorting: boolean;
   /**
-   * The light it fills where it is self-lit, a script's base pass marked `emissive(true)` with an `l_special` pass to
-   * fill the light it gathers; `None` for a surface lit as any other.
+   * Light of a self-lit surface, whose script has `emissive(true)` in the base pass and an `l_special` pass; `None`
+   * for any other.
    */
   emission: XraySurfaceEmission | null;
-  /**
-   * How a script's base pass draws it unlit, faded by how it faces the eye (`models\xdistort*`); `None` for a surface
-   * drawn any other way.
-   */
+  /** Fade of a surface whose script draws it unlit by its angle to the eye (`models\xdistort*`); `None` for any other. */
   fade: XraySurfaceFade | null;
   /**
-   * Whether it casts no shadow: a script declaring no `l_point`, which the deferred renderers compile its shadow element
-   * from, leaving it out of every shadow map.
+   * Whether the surface casts no shadow: its script has no `l_point`, from which the deferred renderers compile the
+   * shadow element.
    */
   isShadowless: boolean;
-  /** `B_TREE`'s `Object LOD`: an object the level stores as a tree, drawn by `tree_s`, which the wind leaves standing. */
+  /**
+   * Whether this is an object the level stores as a tree, `Object LOD` of `B_TREE`, drawn by `tree_s` and not moved by
+   * wind.
+   */
   isObjectLod: boolean;
 };
 
-/** The detail texture a surface modulates its diffuse with, and how densely it is laid over it. */
+/** Detail texture that modulates a surface's diffuse colour. */
 export type XraySurfaceDetail = {
-  /** Detail texture reference, engine-style, without extension. */
+  /** Engine path of the detail texture, without extension. */
   reference: string;
-  /** Times it repeats across the surface's base coordinate, `dt_params.xyz` (`TextureDescrManager.cpp`). */
+  /** Number of repeats across the surface's base coordinate, `dt_params.xyz` (`TextureDescrManager.cpp`). */
   scale: number | null;
   /**
-   * The bump pair the detail texture's own descriptor names, added to the surface's where its usage bumps and the
-   * surface binds a pair of its own (`uber_deffer.cpp`, `_db`); `None` otherwise.
+   * Bump pair of the detail texture, added to the surface's (`uber_deffer.cpp`, `_db`); `None` unless the detail's
+   * usage includes bump and the surface has a pair of its own.
    */
   bump: XrayMaterialBump | null;
 };
 
 /** Every `kind` the `XraySurfaceDraw` union is told apart by, so a switch or a comparison names one. */
 export enum EXraySurfaceDraw {
-  /** Alpha is not read: whatever the texture carries in its fourth channel is ignored, and every texel is drawn. */
+  /** Every texel is drawn, and the texture's alpha is ignored. */
   OPAQUE = "opaque",
-  /** Texels below the reference are killed and the rest are drawn opaque, in the g-buffer pass. */
+  /** Texels below the reference are discarded and the rest are drawn opaque, in the g-buffer pass. */
   ALPHA_TESTED = "alphaTested",
-  /** Drawn in a forward pass, source alpha over inverse source alpha, testing against the authored reference. */
+  /** Drawn in a forward pass, source alpha over inverse source alpha, with an alpha test against the reference. */
   BLENDED = "blended",
   /**
-   * Added to what is behind it, which is how a glow lights the air rather than covering it. `is_weighted` is a source
-   * factor of its own alpha (`ALPHA-ADD`, `blend(srcalpha, one)`) rather than one (`ADD`, `blend(one, one)`).
+   * Added to the destination, as a glow is. `is_weighted` multiplies the source by its alpha (`ALPHA-ADD`,
+   * `blend(srcalpha, one)`) instead of adding it whole (`ADD`, `blend(one, one)`).
    */
   ADDED = "added",
   /**
-   * Multiplied into what is behind it, which is how a decal darkens the surface it is laid on rather than replacing
-   * it. `is_doubled` is `MUL_2X`, whose destination factor is the source colour rather than zero.
+   * Multiplied into the destination, as a decal that darkens a wall is. `is_doubled` is `MUL_2X`, whose destination
+   * factor is the source colour instead of zero.
    */
   MULTIPLIED = "multiplied",
-  /**
-   * Composited by an equation that keeps the destination and discards the source, so the surface contributes
-   * nothing at all.
-   */
+  /** Blended by an equation that keeps the destination and drops the source, so nothing is drawn. */
   INVISIBLE = "invisible",
   /**
-   * Water, by a `water` program: reflecting the sky, rippled and distorting what is behind it. `is_soft` is one that
-   * blends, over the depth behind it, as vanilla's `water_soft` and every extended tree program does; plain `water` is
-   * whole.
+   * Drawn by a `water` program: reflects the sky, ripples and distorts what is behind it.
+   *
+   * `is_soft` marks a program that blends by the depth behind it, as `water_soft` of the vanilla engine and every
+   * water program of the extended engine do; plain `water` does not blend.
    */
   WATER = "water",
 }
 
-/** How the renderer draws a surface once its blender is compiled. */
+/** Draw mode of a surface once its shader is compiled. */
 export type XraySurfaceDraw =
-  /** Alpha is not read: whatever the texture carries in its fourth channel is ignored, and every texel is drawn. */
+  /** Every texel is drawn, and the texture's alpha is ignored. */
   | { kind: "opaque" }
-  /** Texels below the reference are killed and the rest are drawn opaque, in the g-buffer pass. */
+  /** Texels below the reference are discarded and the rest are drawn opaque, in the g-buffer pass. */
   | { kind: "alphaTested"; reference: number }
-  /** Drawn in a forward pass, source alpha over inverse source alpha, testing against the authored reference. */
+  /** Drawn in a forward pass, source alpha over inverse source alpha, with an alpha test against the reference. */
   | { kind: "blended"; reference: number }
   /**
-   * Added to what is behind it, which is how a glow lights the air rather than covering it. `is_weighted` is a source
-   * factor of its own alpha (`ALPHA-ADD`, `blend(srcalpha, one)`) rather than one (`ADD`, `blend(one, one)`).
+   * Added to the destination, as a glow is. `is_weighted` multiplies the source by its alpha (`ALPHA-ADD`,
+   * `blend(srcalpha, one)`) instead of adding it whole (`ADD`, `blend(one, one)`).
    */
   | { kind: "added"; reference: number; isWeighted: boolean }
   /**
-   * Multiplied into what is behind it, which is how a decal darkens the surface it is laid on rather than replacing
-   * it. `is_doubled` is `MUL_2X`, whose destination factor is the source colour rather than zero.
+   * Multiplied into the destination, as a decal that darkens a wall is. `is_doubled` is `MUL_2X`, whose destination
+   * factor is the source colour instead of zero.
    */
   | { kind: "multiplied"; isDoubled: boolean }
-  /**
-   * Composited by an equation that keeps the destination and discards the source, so the surface contributes
-   * nothing at all.
-   */
+  /** Blended by an equation that keeps the destination and drops the source, so nothing is drawn. */
   | { kind: "invisible" }
   /**
-   * Water, by a `water` program: reflecting the sky, rippled and distorting what is behind it. `is_soft` is one that
-   * blends, over the depth behind it, as vanilla's `water_soft` and every extended tree program does; plain `water` is
-   * whole.
+   * Drawn by a `water` program: reflects the sky, ripples and distorts what is behind it.
+   *
+   * `is_soft` marks a program that blends by the depth behind it, as `water_soft` of the vanilla engine and every
+   * water program of the extended engine do; plain `water` does not blend.
    */
   | { kind: "water"; isSoft: boolean };
 
 /**
- * The light a self-lit surface's special pass fills where it stands, which every light then adds to: a script whose
- * base pass says `emissive(true)` and whose `l_special` pass begins one of the engine's emissive programs.
+ * Light that a self-lit surface writes into the light buffer, before the lights are added.
+ *
+ * Its script has `emissive(true)` in the base pass and one of the engine's emissive programs in `l_special`.
  */
 export enum EXraySurfaceEmission {
   /**
-   * `accum_emissive.ps`, `models\selflight`'s: sixteen in every channel, its specular too, which washes its albedo
-   * white wherever the colour is not already one of its own.
+   * `accum_emissive.ps` of `models\selflight`: 16 in every channel, specular included, which washes out all but pure
+   * colours to white.
    */
   BRIGHT = "bright",
-  /** `accum_emissivel.ps`, `models\selflightl`'s: one in colour and none in specular, which shows its albedo as it is. */
+  /** `accum_emissivel.ps` of `models\selflightl`: 1 in colour and 0 in specular, which shows the albedo unchanged. */
   DIM = "dim",
 }
 
@@ -390,47 +372,49 @@ export enum EXraySurfaceEmission {
 export type XraySurfaceEmission = `${EXraySurfaceEmission}`;
 
 /**
- * How a script's base pass draws a model unlit and faded by how it faces the eye: `model_distort` or
- * `model_distort_inv` colouring each vertex by its fade, into a particle program that draws by it.
+ * Unlit drawing of a model that fades by its angle to the eye.
+ *
+ * The script's base pass colours each vertex by the fade (`model_distort` or `model_distort_inv`) and uses a particle
+ * pixel program.
  */
 export type XraySurfaceFade = {
   /**
-   * Whether it fades in where it faces the eye, `|dot(view, normal)|` (`model_distort_inv`), rather than at its rim,
-   * `1 - |dot(view, normal)|` (`model_distort`).
+   * Whether the surface is strongest where it faces the eye, `|dot(view, normal)|` (`model_distort_inv`), instead of
+   * at its rim, `1 - |dot(view, normal)|` (`model_distort`).
    */
   isFacing: boolean;
   /**
-   * Whether it draws its faded alpha alone, a grey in every channel (`particle_alphaonly`), rather than its texel times
-   * the fade (`particle`, `particle_hard`).
+   * Whether every channel is the faded alpha (`particle_alphaonly`), instead of the texel times the fade (`particle`,
+   * `particle_hard`).
    */
   isAlphaOnly: boolean;
 };
 
-/** A texture file a surface's script binds to one of its samplers. */
+/** Texture a surface's script binds to a sampler. */
 export type XraySurfaceSampler = {
-  /** The script function whose pass binds it: `normal` for the surface itself, `l_special` for its distortion. */
+  /** Script function whose pass binds it: `normal` for the surface itself, `l_special` for its distortion. */
   element: string;
-  /** The sampler's name in the shader, `s_nmap` and its kin. */
+  /** Name of the sampler in the shader, such as `s_nmap`. */
   name: string;
-  /** Texture reference, engine-style, without extension. */
+  /** Engine path of the texture, without extension. */
   texture: string;
 };
 
 /**
- * What `B_BmmD` lays over a terrain's base under the deferred renderers (`Blender_BmmD_deferred.cpp`): four details
- * and their bumps, weighed by the four channels of a mask beside the base.
+ * Terrain layers of `B_BmmD` under the deferred renderers (`Blender_BmmD_deferred.cpp`): four details with bumps,
+ * weighted by the four channels of a mask.
  */
 export type XraySurfaceTerrain = {
-  /** The mask, the base's reference with `_mask` after it. */
+  /** Mask texture: the base texture's reference with `_mask` appended. */
   mask: string;
-  /** The details its red, green, blue and alpha weigh, `R2-R` to `R2-A`. */
+  /** Details weighted by the mask's red, green, blue and alpha, `R2-R` to `R2-A`. */
   layers: [XraySurfaceTerrainLayer, XraySurfaceTerrainLayer, XraySurfaceTerrainLayer, XraySurfaceTerrainLayer];
 };
 
-/** One of the four details a terrain lays over its base where its mask's channel says, with the bump it is lit by. */
+/** One of a terrain's four details, with its bump. */
 export type XraySurfaceTerrainLayer = {
-  /** Detail texture reference, engine-style, without extension. */
+  /** Engine path of the detail texture, without extension. */
   reference: string;
-  /** Its bump, the reference with `_bump` after it. */
+  /** Bump of the detail: its reference with `_bump` appended. */
   bump: string;
 };

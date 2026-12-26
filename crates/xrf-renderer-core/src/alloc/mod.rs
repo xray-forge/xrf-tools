@@ -1,5 +1,5 @@
-//! The renderer's GPU allocators: span buffers for what persists and changes, buffers written
-//! as they are made, an upload ring for what one frame needs.
+//! GPU allocators: span buffers for persistent data, buffers created with their contents, and an upload ring for one
+//! frame's data.
 
 mod buffer_init;
 mod span;

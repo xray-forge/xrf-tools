@@ -1,5 +1,4 @@
-//! Pins what an icon's wait answers for each way its capture can end, and the file it is written as; what the picture
-//! holds is `xrf-renderer`'s to pin.
+//! Tests of waiting for an icon's capture and of its file formats.
 
 use std::path::Path;
 use std::sync::mpsc::{Receiver, Sender, channel};

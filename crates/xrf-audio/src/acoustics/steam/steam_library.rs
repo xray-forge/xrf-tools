@@ -7,13 +7,15 @@ use std::path::{Path, PathBuf};
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
 
-/// Steam Audio's library, linked lazily: on Windows it is delay-loaded, so loading it from its directory first is what
-/// every later call binds to; elsewhere it is loaded at start from the executable's search paths, weakly by the game and
-/// the editor on macOS, and only checked here.
+/// Loader of the lazily linked Steam Audio library.
+///
+/// On Windows the library is delay-loaded, so loading it from its directory first binds every later call to it.
+/// Elsewhere it is loaded at start from the executable's search paths, weakly by the game and the editor on macOS, and
+/// only checked here.
 pub(crate) struct SteamLibrary;
 
 impl SteamLibrary {
-  /// Makes the library in `directory` callable, answering why it cannot be.
+  /// Makes the library in `directory` callable, or returns why it cannot.
   pub(crate) fn load(directory: &Path) -> Result<(), String> {
     let library: PathBuf = directory.join(AudioAcoustics::LIBRARY);
 
@@ -34,7 +36,7 @@ impl SteamLibrary {
       fn GetLastError() -> u32;
     }
 
-    /// Resolves the library's own dependencies from its directory.
+    /// Flag that resolves the library's own dependencies from its directory.
     const LOAD_WITH_ALTERED_SEARCH_PATH: u32 = 0x8;
 
     let wide: Vec<u16> = library.as_os_str().encode_wide().chain(Some(0)).collect();
@@ -61,7 +63,7 @@ impl SteamLibrary {
       fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
     }
 
-    /// Searches every image loaded at start: `RTLD_DEFAULT`.
+    /// `RTLD_DEFAULT`, which searches every image loaded at start.
     #[cfg(target_os = "macos")]
     const DEFAULT: *mut c_void = -2isize as *mut c_void;
     #[cfg(not(target_os = "macos"))]

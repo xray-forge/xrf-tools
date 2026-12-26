@@ -3,8 +3,8 @@ use xrf_audio_scene::AudioBus;
 
 use crate::contract::sound::world_sound_category::WorldSoundCategory;
 
-/// What of a viewport's level is heard while it listens: its sound at all, and each category. A sound switched off is
-/// silent and its schedule runs on.
+/// Sound categories heard while a viewport listens, with a switch for all sound. A sound switched off is silent while
+/// its schedule runs on.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,7 +27,7 @@ impl Default for WorldSoundToggles {
 }
 
 impl WorldSoundToggles {
-  /// Whether a category is heard.
+  /// Returns whether a category is heard.
   pub fn is_heard(&self, category: WorldSoundCategory) -> bool {
     self.is_heard
       && match category {
@@ -37,7 +37,7 @@ impl WorldSoundToggles {
       }
   }
 
-  /// Which of the audio's buses are heard, by [`AudioBus::get_index`]; a bus no category plays on is always heard.
+  /// Returns whether each audio bus is heard, by [`AudioBus::get_index`]; a bus without a category is always heard.
   pub fn get_heard_buses(&self) -> [bool; AudioBus::COUNT] {
     let mut heard: [bool; AudioBus::COUNT] = [true; AudioBus::COUNT];
 

@@ -1,42 +1,42 @@
 use serde::{Deserialize, Serialize};
 
-/// Map pixels a level map's tile spans on a side at most.
+/// Largest width or height of a level map tile, in map pixels.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_MAP_TILE: u32 = 2048;
 
-/// Map pixels a level map's tile is drawn past each side, as far as the screen-space passes gather around a pixel.
+/// Map pixels a level map tile is drawn past each side, the reach of the screen-space passes around a pixel.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_MAP_TILE_MARGIN: u32 = 64;
 
-/// Map pixels a level map spans on a side at most.
+/// Largest width or height of a level map, in map pixels.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_MAP_MOST_PIXELS: u32 = 16384;
 
-/// Times over a level map's tile is drawn at most.
+/// Highest supersampling factor of a level map tile, on each side.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_MAP_MOST_SUPERSAMPLING: u32 = 4;
 
-/// A level map asked of a viewport: an area in engine space seen straight down, `width` by `height` pixels.
+/// Request for a level map: an area in engine space seen from directly above, at `width` by `height` pixels.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderMapCapture {
-  /// The area's least `x` and `z`, the map's left and bottom edges.
+  /// Smallest `x` and `z` of the area in metres, the map's left and bottom edges.
   pub min_x: f32,
   pub min_z: f32,
-  /// Its greatest `x` and `z`, the map's right and top edges.
+  /// Largest `x` and `z` of the area in metres, the map's right and top edges.
   pub max_x: f32,
   pub max_z: f32,
-  /// The heights between which the level is drawn: what stands below `bottom` or above `top` is cut away.
+  /// Height range that is drawn, in metres; everything below `bottom` or above `top` is cut away.
   pub bottom: f32,
   pub top: f32,
-  /// The map's pixels across and down.
+  /// Map size in pixels.
   pub width: u32,
   pub height: u32,
-  /// Times over on each side a tile is drawn before it is reduced to the map's pixels.
+  /// Supersampling factor of a tile on each side, reduced to the map's pixels afterwards.
   pub supersampling: u32,
-  /// Frames each tile is drawn from where it stands before the one kept, for what builds over frames to settle.
+  /// Frames drawn at each tile before the one that is kept, so effects that accumulate over frames settle.
   pub settle_frames: u32,
-  /// Whether the grass is planted over each tile, which `CDemoRecord`'s map draws none of: an experiment.
+  /// Whether grass is planted over each tile; experimental, as the engine's own map (`CDemoRecord`) draws none.
   pub is_grassed: bool,
 }

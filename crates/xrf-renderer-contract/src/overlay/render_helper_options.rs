@@ -1,26 +1,25 @@
 use serde::{Deserialize, Serialize};
 
-/// Which of a level's helpers a view draws and how: the kinds switched on, the objects hidden, selected and hovered, how
-/// an occluded wire shows, and whether what no helper covers fades.
+/// Options of the level object helpers a view draws.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderHelperOptions {
-  /// Whether helpers draw at all.
+  /// Whether helpers are drawn at all.
   pub is_shown: bool,
-  /// The kinds drawn, a bit a kind as the helpers number them.
+  /// Kinds that are drawn, one bit each, as numbered by `RenderHelperObject::kind`.
   pub kinds: u32,
-  /// The objects drawn nothing of, by the ids the helpers carry, ascending.
+  /// Ids of the hidden objects, ascending.
   pub hidden: Vec<u32>,
-  /// The objects drawn as selected, never faded, by the ids the helpers carry, ascending.
+  /// Ids of the selected objects, ascending; they never fade.
   pub selected: Vec<u32>,
-  /// The object under the pointer, drawn lifted and never faded, by the id its helper carries.
+  /// Id of the object under the pointer, which is highlighted and never fades.
   pub hovered: Option<u32>,
-  /// How strongly a wire behind what is drawn shows, from 0 to 1.
+  /// Visibility of wires hidden behind the scene, from 0 to 1.
   pub occluded_strength: f32,
-  /// What every kind's draw distance is scaled by.
+  /// Multiplier of every kind's draw distance.
   pub distance_scale: f32,
-  /// Whether the frame is dimmed and greyed wherever no marked model or selection covers it ("Fade the rest").
+  /// Whether everything except marked models and the selection is dimmed and greyed ("Fade the rest").
   pub is_rest_faded: bool,
 }
 

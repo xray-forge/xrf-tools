@@ -20,7 +20,6 @@ fn bounds() -> VisualBounds {
   }
 }
 
-/// A row of `triangles` triangles two metres wide, one unit apart along x, drawn at each of `levels`.
 fn row(builder: &mut VisualBufferBuilder, triangles: u16, levels: Vec<VisualDrawRange>) -> VisualGeometry {
   let positions: Vec<f32> = (0..triangles)
     .flat_map(|at| {
@@ -47,7 +46,6 @@ fn row(builder: &mut VisualBufferBuilder, triangles: u16, levels: Vec<VisualDraw
   }
 }
 
-/// A visual of one triangle, then a progressive row of 200 whose coarser level is its last 130.
 fn visual() -> VisualPackage {
   let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
   let geometries: [VisualGeometry; 2] = [
@@ -92,7 +90,6 @@ fn visual() -> VisualPackage {
   }
 }
 
-/// A cluster of a row's triangles from `first` to before `end`: the sphere about their box.
 fn cluster(first_index: u32, first: u32, end: u32) -> StaticMeshCluster {
   let (from, to): (f32, f32) = (first as f32, (end - 1) as f32);
 
@@ -116,7 +113,6 @@ fn assert_clusters(found: &[StaticMeshCluster], expected: &[StaticMeshCluster]) 
   }
 }
 
-// Its first indices count in the whole model's, past the part before it.
 #[test]
 fn cuts_only_the_level_drawn_into_clusters() {
   let finest: StaticModel = StaticModel::pack_at(&visual(), &[], 0, 0.0);

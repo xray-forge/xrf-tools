@@ -1,4 +1,4 @@
-//! One model and no level, as the renderer draws it, and what of it an icon shows.
+//! Scene of a single model without a level, and the parts of the model an icon shows.
 
 mod icon_model;
 mod model_files;

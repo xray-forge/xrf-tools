@@ -54,7 +54,6 @@ impl ZoneStates for NoZones {
   }
 }
 
-/// Advances `sound` to `now`, never paused.
 fn advance(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, now: Duration) {
   let clock: SoundClock = SoundClock {
     level: now,
@@ -64,12 +63,10 @@ fn advance(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, now: Du
   advance_at(sound, zones, opened, clock);
 }
 
-/// Advances `sound` to `clock`, playing.
 fn advance_at(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, clock: SoundClock) {
   sound.advance(clock, None, &context(opened, clock.level), None, zones);
 }
 
-/// Advances `sound` to `clock` held by its host, as a paused game holds it.
 fn advance_held(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, clock: SoundClock) {
   let held: SoundUpdateContext<'_> = SoundUpdateContext {
     is_held: true,
@@ -124,7 +121,7 @@ fn opens_one_shot_sounds_only_for_a_viewport_showing_a_level_and_takes_them_afte
   let mut one_shots: WorldOneShotSounds = world.open_one_shot_sounds(viewport).expect("the level's one_shots");
 
   world.show_level(viewport, None);
-  // The level is gone: the one-shot sound has nowhere to play, and playing it is no fault.
+  // The level is gone, so the sound has nowhere to play, which is not an error.
   one_shots.play(step());
 }
 
@@ -146,7 +143,7 @@ fn plays_a_hosts_one_shot_sound_once_from_the_listener_on_the_world_bus() {
 
   let mut one_shots: WorldOneShotSounds = sound.open_one_shot_sounds(&source);
 
-  // Played from a thread of the host's own, which holds nothing of the level's but its one-shot sounds.
+  // The host's own thread holds nothing of the level except its one-shot sounds.
   std::thread::spawn(move || one_shots.play(step()))
     .join()
     .expect("the one-shot sound played");
@@ -171,7 +168,7 @@ fn plays_a_hosts_one_shot_sound_once_from_the_listener_on_the_world_bus() {
   drop(frames);
   advance(&mut sound, &mut zones, opened, Duration::from_millis(200));
 
-  // Played once: the next frame carries it only while it plays, never a second start.
+  // The next frame carries the sound only while it plays, never as a second start.
   let frames = sent.lock().unwrap();
   let starts: usize = frames
     .last()
@@ -221,8 +218,8 @@ fn holds_a_sound_silent_where_it_stands_while_the_host_holds_it_and_plays_on_fro
     (Duration::from_millis(100), true, Some(Duration::from_millis(100)))
   );
 
-  // Held at 100 ms of the level's clock while the frames run on to 300 ms: silent, sent on the frames' clock, its start
-  // moving on with the pause so its point stands.
+  // Held at 100 ms of the level's clock while the frames run to 300 ms, the sound is silent and its start moves with
+  // the pause.
   for frames in [200, 300] {
     advance_held(
       &mut sound,
@@ -240,7 +237,7 @@ fn holds_a_sound_silent_where_it_stands_while_the_host_holds_it_and_plays_on_fro
     (Duration::from_millis(300), false, Some(Duration::from_millis(300)))
   );
 
-  // Let go, the level's clock goes on from where it stood, 200 ms behind the frames'.
+  // After the pause the level's clock continues 200 ms behind the frames'.
   advance_at(
     &mut sound,
     &mut zones,

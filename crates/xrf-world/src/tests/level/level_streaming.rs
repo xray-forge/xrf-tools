@@ -1,4 +1,4 @@
-//! How a level streams into its scene: what failed is counted once, and a level let go mid-load leaves nothing behind.
+//! Streaming of a level into its scene: failures are counted once, and a level dropped mid-load leaves nothing behind.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -13,10 +13,8 @@ use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
 
-/// Longer than streaming a level of a few sectors on the test workers should take.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// Advances the world's scenes until one's frame meets `until`, answering that frame.
 fn advance_until(world: &mut World, until: impl Fn(&RenderSceneFrame) -> bool) -> Option<RenderSceneFrame> {
   let started: Instant = Instant::now();
 
@@ -40,7 +38,7 @@ fn finishes_streaming_a_level_whose_sectors_all_fail_counting_each_once() {
 
   world.attach(viewport, Box::new(SilentSink));
 
-  // The fixture packs no sector: every one of the three fails.
+  // The fixture packs no sector, so all three fail.
   world.show_level(
     viewport,
     Some(Arc::new(TestLevelSource {
@@ -84,7 +82,6 @@ fn leaves_no_scene_behind_a_level_let_go_while_it_streams() {
   }
 }
 
-/// A spawn standing as `count` visuals, with no object placed.
 fn create_spawn(count: usize) -> RenderLevelSpawn {
   RenderLevelSpawn {
     visuals: (0..count).map(|index| format!("visual_{index}")).collect(),
@@ -93,7 +90,6 @@ fn create_spawn(count: usize) -> RenderLevelSpawn {
   }
 }
 
-/// The models read and their total, each time they changed, of a level of 40 visuals until its spawn is done.
 fn list_model_counts(source: TestLevelSource) -> Vec<(u32, u32)> {
   let mut world: World = World::new(create_workers());
   let viewport: RenderViewportId = RenderViewportId(1);
@@ -127,7 +123,7 @@ fn list_model_counts(source: TestLevelSource) -> Vec<(u32, u32)> {
   panic!("the spawn is never done: {counts:?}");
 }
 
-// A visual counts once its model is posted or it failed, so the count reaches the total whatever answered no model.
+// A failed visual counts too, so the count always reaches the total.
 #[test]
 fn counts_the_models_read_up_to_the_spawn_s_visuals_whatever_failed() {
   let held: Vec<String> = create_spawn(30).visuals;
@@ -181,7 +177,7 @@ fn reads_no_further_models_of_a_level_let_go_while_it_streams() {
 
   let closed: Instant = Instant::now();
 
-  // Frames go on for longer than the ten batches would take.
+  // Keep drawing for longer than the ten batches would take.
   while closed.elapsed() < Duration::from_millis(400) {
     world.advance_scenes(Instant::now(), HashMap::new());
     std::thread::sleep(Duration::from_millis(2));

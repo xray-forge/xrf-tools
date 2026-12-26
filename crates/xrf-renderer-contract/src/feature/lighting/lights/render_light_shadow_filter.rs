@@ -1,14 +1,15 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// How a shadowed local light's map is compared.
+/// Filtering of local lights' shadow maps.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderLightShadowFilter {
-  /// `shadow_hw`: four bilinear comparisons 0.6 of a texel off the point, at `r2_ls_depth_bias` -0.0003, as vanilla.
+  /// Vanilla `shadow_hw`: four bilinear comparisons 0.6 of a texel from the point, at the `r2_ls_depth_bias` of
+  /// -0.0003.
   #[default]
   Engine,
-  /// The extended engine's `shadow_pcss`: a blocker search, then a penumbra of twelve comparisons, at its -0.001 bias.
+  /// The extended engine's `shadow_pcss`: a blocker search and a penumbra of twelve comparisons, at its bias of -0.001.
   Soft,
 }

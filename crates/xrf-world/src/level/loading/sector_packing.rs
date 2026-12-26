@@ -10,19 +10,19 @@ use crate::level::loading::packed_sector::PackedSector;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
-/// What packs a level's sectors on the workers and hands each to its loader as it is done: the source, the channel,
-/// and how many there are and how many finished.
+/// Job state shared by the workers that pack a level's sectors: the source, the result channel, and the counts.
 pub(crate) struct SectorPacking {
   pub source: Arc<dyn WorldLevelSource>,
   pub sender: Sender<SectorLoad>,
   pub total: u32,
-  /// How many sectors were packed or skipped.
+  /// Sectors packed or skipped so far.
   pub finished: Arc<AtomicU32>,
 }
 
 impl SectorPacking {
-  /// Submits every sector in `order` to `workers`; the last to finish tells the source that packing finished. Once the
-  /// level's handle is released, those not started are dropped, so the source is never told.
+  /// Submits every sector in `order` to `workers`; the last one to finish tells the source that packing finished.
+  ///
+  /// Releasing the level's handle drops the sectors not yet started, and the source is then never told.
   pub(crate) fn submit(&self, workers: &LoadWorkers, order: &[u32]) {
     for &sector in order {
       let total: u32 = self.total;
@@ -36,7 +36,8 @@ impl SectorPacking {
           pack: Self::pack(source.as_ref(), sector),
         });
 
-        // Each job counts itself after its sector, so the one reaching the total ends after every sector was packed.
+        // Each job counts itself after its sector, so the one that reaches the total runs after every sector was
+        // packed.
         let is_last: bool = finished.fetch_add(1, Ordering::AcqRel) + 1 == total;
 
         if is_last {
@@ -46,7 +47,7 @@ impl SectorPacking {
     }
   }
 
-  /// One sector packed and its geometry converted, with what its surfaces draw.
+  /// Packs one sector, converts its geometry and measures its surfaces.
   fn pack(source: &dyn WorldLevelSource, sector: u32) -> Result<PackedSector, String> {
     let pack: Result<PackedSector, String> = source
       .pack_sector(sector)

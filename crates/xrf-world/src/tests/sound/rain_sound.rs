@@ -1,4 +1,4 @@
-// The rain's loop against `CEffect_Rain::OnFrame`.
+// Rain loop, against `CEffect_Rain::OnFrame`.
 
 use std::time::Duration;
 
@@ -11,7 +11,7 @@ use crate::sound::weather::rain_frame::RainFrame;
 use crate::sound::weather::rain_sound::RainSound;
 use crate::tests::sound::found;
 
-// Ten seconds of frames, long enough for the hemi to ease all the way.
+// Ten seconds of frames, enough for the hemi to settle.
 fn rain(engine: XrayEngine, frame: RainFrame) -> Option<AudioSceneEmitter> {
   let sound: WorldSound = found("ambient\\rain", 30);
   let mut rain: RainSound = RainSound::default();
@@ -49,8 +49,8 @@ fn loops_at_the_origin_once_it_rains_and_stops_when_it_does_not() {
   assert!(rain(XrayEngine::Vanilla, RainFrame { density: 0.0, ..wet }).is_none());
 }
 
-// Vanilla engine: `max(0.1, density) * hemi`. Extended engine: half density and half wind, `clamp(.., 0.1, 1)`, its
-// range halved.
+// Vanilla engine: `max(0.1, density) * hemi`. Extended engine: half density and half wind, `clamp(.., 0.1, 1)`, with
+// the range halved.
 #[test]
 fn is_as_loud_as_each_engine_makes_it() {
   let frame: RainFrame = RainFrame {

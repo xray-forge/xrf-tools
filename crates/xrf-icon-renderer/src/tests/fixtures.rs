@@ -3,7 +3,7 @@ use xrf_ogf::{
   OgfFile, OgfGeometry, OgfHeaderChunk, OgfTextureChunk, OgfVertex, OgfVertexData, OgfVertexLink, OgfVertexLinks,
 };
 
-/// A square standing across the viewer's way, `size` metres a side, its texture missing.
+/// Creates a square of `size` metres facing the viewer, with a missing texture.
 pub(crate) fn board(size: f32) -> OgfFile {
   let vertex = |x: f32, y: f32| OgfVertex {
     position: Vector3d { x, y, z: 0.0 },
@@ -50,7 +50,7 @@ pub(crate) fn board(size: f32) -> OgfFile {
     }),
     geometry: Some(OgfGeometry {
       vertex_count: Some(vertices.len() as u32),
-      // Both sides, so it shows whichever way the viewer stands.
+      // Both sides, so it is visible from any direction.
       indices: Some(vec![0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0]),
       skin_bone_indices: vec![0],
       vertex_format: Some(0x1207_1980),

@@ -13,32 +13,30 @@ use crate::device::gpu_instances::GpuInstances;
 use crate::device::ray_query_device_descriptor::RayQueryDeviceDescriptor;
 use crate::device::render_gpu::RenderGpu;
 
-/// A GPU device without a window that traces rays in compute shaders (`EXPERIMENTAL_RAY_QUERY`), for tools tracing
-/// offline rather than drawing.
+/// Windowless GPU device that traces rays in compute shaders (`EXPERIMENTAL_RAY_QUERY`), for offline tools.
 ///
-/// D3D12 compiles ray query shaders only through DXC, so it is tried only where a DXC library is given; Vulkan needs
-/// none and is tried after it, or alone. Apple platforms trace on Metal alone, as the renderer draws there. A clone is
-/// the same device, for what traces beside it.
+/// D3D12 compiles ray query shaders only through DXC, so it is tried only when a DXC library is given. Vulkan needs
+/// none and is tried after it, or alone. Apple platforms use Metal only. A clone is the same device.
 #[derive(Clone, Debug)]
 pub struct RayQueryDevice {
   pub device: wgpu::Device,
   pub queue: wgpu::Queue,
-  /// The adapter's name and backend, as a report names the GPU that traced: `NVIDIA GeForce RTX 5080 (D3D12)`.
+  /// Adapter name and backend, for a report: `NVIDIA GeForce RTX 5080 (D3D12)`.
   pub name: String,
 }
 
 impl RayQueryDevice {
   pub const FEATURES: wgpu::Features = wgpu::Features::EXPERIMENTAL_RAY_QUERY;
 
-  /// Starts a device as `descriptor` asks: on Metal on Apple platforms; elsewhere on D3D12 where it names DXC and the
-  /// adapter traces there, else on Vulkan; on the GPU it names where that GPU traces rays, else the high-performance
-  /// one.
+  /// Starts a device on the first backend that traces rays: Metal on Apple platforms, elsewhere D3D12 when `descriptor`
+  /// names DXC, then Vulkan.
   ///
-  /// The adapter's own limits are asked for, so a tool can bind buffers as large as the device allows.
+  /// Each backend uses the GPU `descriptor` names when that one traces rays, or the high-performance one after a
+  /// warning. The device gets the adapter's own limits, so a tool can bind buffers as large as it allows.
   ///
   /// # Errors
   ///
-  /// Returns an error naming why each backend tried could not trace rays.
+  /// Returns an error saying why each backend tried could not trace rays.
   pub fn request(descriptor: RayQueryDeviceDescriptor<'_>) -> XrfResult<Self> {
     if cfg!(target_vendor = "apple") {
       return Self::request_on(wgpu::Backends::METAL, None, descriptor);
@@ -56,8 +54,8 @@ impl RayQueryDevice {
     }
   }
 
-  /// The adapter `gpu` names on `instance` where it traces rays; else, with a warning where one was named, the
-  /// high-performance one.
+  /// Returns the adapter of `gpu` when it traces rays, or the high-performance one, with a warning when `gpu` was
+  /// named.
   fn request_adapter(
     instance: &wgpu::Instance,
     backends: wgpu::Backends,
@@ -77,7 +75,7 @@ impl RayQueryDevice {
       .map_err(|error| XrfError::internal(format!("No {label} GPU to trace rays on: {error}")))
   }
 
-  /// Starts a device on `backends`, compiling with `dxc` where given, as `asked` names its GPU and instance flags.
+  /// Starts a device on `backends` with the GPU and flags of `asked`, compiling with `dxc` when given.
   fn request_on(backends: wgpu::Backends, dxc: Option<&Path>, asked: RayQueryDeviceDescriptor<'_>) -> XrfResult<Self> {
     let label: &str = if backends == wgpu::Backends::DX12 {
       "D3D12"
@@ -118,7 +116,7 @@ impl RayQueryDevice {
     }))
     .map_err(|error| XrfError::internal(format!("The GPU '{name}' did not start: {error}")))?;
 
-    // Without a handler wgpu ends the process on an error no scope catches, running out of memory among them.
+    // Without a handler wgpu ends the process on any error no scope catches, such as running out of memory.
     device.on_uncaptured_error(Arc::new(|error: wgpu::Error| {
       log::error!("GPU error: {error}");
     }));

@@ -3,8 +3,9 @@ use std::fmt::{self, Display, Formatter};
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::{SettingRefusal, SettingScalar, SettingValue};
 
-/// A GPU identified by its PCI vendor and device IDs. D3D12 and Vulkan report the same IDs; two identical cards share
-/// one identity.
+/// GPU identified by its PCI vendor and device IDs, which D3D12 and Vulkan report alike.
+///
+/// Two identical cards share one identity.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,10 +15,10 @@ pub struct RenderGpu {
 }
 
 impl RenderGpu {
-  /// The name of the list a host supplies a GPU setting's values under: the machine's adapters.
+  /// Name of the list, holding the machine's adapters, from which a host supplies a GPU setting's values.
   pub const LIST: &'static str = "gpus";
 
-  /// The identity of the GPU an adapter runs on.
+  /// Returns the identity of an adapter's GPU.
   pub fn of(info: &wgpu::AdapterInfo) -> Self {
     Self {
       vendor: info.vendor,
@@ -26,14 +27,14 @@ impl RenderGpu {
   }
 }
 
-/// A GPU's vendor and device IDs in hexadecimal, as PCI lists them (`10de:2684`): how a log and a setting name it.
+/// Writes the vendor and device IDs in hexadecimal as PCI lists them, such as `10de:2684`.
 impl Display for RenderGpu {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     write!(formatter, "{:04x}:{:04x}", self.vendor, self.device)
   }
 }
 
-/// A GPU as a setting's word, as it displays.
+/// Setting value of a GPU: a choice spelled as it displays.
 impl SettingScalar for RenderGpu {
   fn to_setting_value(&self) -> Option<SettingValue> {
     Some(SettingValue::Choice(self.to_string()))

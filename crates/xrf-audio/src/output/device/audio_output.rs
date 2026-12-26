@@ -10,10 +10,10 @@ use crate::output::device::audio_output_status::AudioOutputStatus;
 use crate::output::device::stream::output_request::OutputRequest;
 use crate::output::device::stream::output_thread::OutputThread;
 
-/// Plays a mixer on the system default or the chosen device from a thread of its own, reopening when a device goes.
+/// Playback of a mixer on the system default or a chosen device, on its own thread, reopening when the device goes.
 ///
-/// No device is not an error: the mixer renders at a device's pace to nothing until one opens. A closed stream whose
-/// device keeps the mixer leaves it unrendered, and no device is tried, until the device hands it back.
+/// Without a device the mixer still renders at a device's pace, to nothing, until one opens. When a closed stream's
+/// device keeps the mixer, nothing renders and no device is tried until it comes back.
 pub struct AudioOutput {
   requests: Sender<OutputRequest>,
   status: Arc<Mutex<AudioOutputStatus>>,
@@ -21,7 +21,7 @@ pub struct AudioOutput {
 }
 
 impl AudioOutput {
-  /// Starts playing `mixer` on the device `choice` names.
+  /// Starts playing `mixer` on the device of `choice`.
   ///
   /// # Errors
   ///
@@ -42,7 +42,7 @@ impl AudioOutput {
     })
   }
 
-  /// Moves playback to the device `choice` names, from the next stream the thread opens.
+  /// Moves playback to the device of `choice`, closing the current stream.
   pub fn choose(&self, choice: AudioOutputChoice) {
     let _ = self.requests.send(OutputRequest::Choose(choice));
   }

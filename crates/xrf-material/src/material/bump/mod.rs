@@ -1,4 +1,4 @@
-//! The bump pair a descriptor declares, the inputs it resolves to, and what resolving them came to.
+//! Bump pair a descriptor declares, the two textures it resolves to, and the outcome.
 
 mod xray_bump_fallback;
 mod xray_bump_mode;

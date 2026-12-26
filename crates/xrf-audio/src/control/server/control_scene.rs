@@ -11,19 +11,18 @@ use crate::scene::render::scene::scene_assets::SceneAssets;
 use crate::scene::render::scene::scene_render::SceneRender;
 use crate::scene::render::scene::scene_tick::SceneTick;
 
-/// A scene open on the control thread: where its frames come in and go back, where its sounds are read, and how it
-/// plays.
+/// Scene open on the control thread, with the source of its frames and of its sounds.
 pub(crate) struct ControlScene {
   consumer: AudioSceneConsumer,
   assets: SceneAssets,
   render: SceneRender,
-  /// Counts the frames taken, so the emitters a frame no longer names end.
+  /// Number of frames taken, which ends the emitters the latest frame no longer names.
   generation: u64,
 }
 
 impl ControlScene {
-  /// A scene whose frames come through `consumer`, its sounds read through `assets`, heard through `acoustics` and
-  /// shaped by `geometry` where the host has it, simulated at `pace`.
+  /// Creates a scene from the frames of `consumer` and the sounds of `assets`, placed by `acoustics`, with the walls of
+  /// `geometry` when the host has it, simulated at `pace`.
   pub(crate) fn new(
     consumer: AudioSceneConsumer,
     assets: Arc<dyn AudioAssetSource>,
@@ -39,7 +38,7 @@ impl ControlScene {
     }
   }
 
-  /// The host's name for it, as its last frame gave it.
+  /// Returns the host's id of the scene, from its last frame.
   pub(crate) fn get_scene(&self) -> u32 {
     self.render.get_scene()
   }
@@ -48,12 +47,12 @@ impl ControlScene {
     &self.render
   }
 
-  /// Whether the host has let go of it and sent nothing since.
+  /// Returns whether the host dropped the scene's producer and every frame it sent has been taken.
   pub(crate) fn is_closed(&self) -> bool {
     self.consumer.is_closed()
   }
 
-  /// Takes the newest frame the host sent, handing back every one it read, and plays on to the tick's mixer frame.
+  /// Applies the newest frame the host sent, returns the frames to the host, and advances to the tick's mixer frame.
   pub(crate) fn tick(&mut self, tick: SceneTick<'_>) {
     let mut latest: Option<Box<AudioSceneFrame>> = None;
 
@@ -72,7 +71,7 @@ impl ControlScene {
     self.render.tick(tick, &self.assets, self.generation);
   }
 
-  /// Ends every voice it holds.
+  /// Ends every voice of the scene.
   pub(crate) fn close(&mut self, engine: &mut AudioEngine) {
     self.render.close(engine);
   }

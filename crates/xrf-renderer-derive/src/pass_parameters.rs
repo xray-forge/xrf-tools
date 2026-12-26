@@ -8,8 +8,7 @@ use crate::parameter_binding::{ParameterBinding, read_index};
 use crate::parameter_expansion::ParameterExpansion;
 use crate::parameter_field::ParameterField;
 
-/// Expands `#[derive(PassParameters)]`: one bind group's layout, WGSL declarations, graph accesses and bindings, a
-/// binding per field or a run per included struct, numbered as [`BindingNumbering`] numbers them.
+/// Expands `#[derive(PassParameters)]`: one bind group's layout, WGSL declarations, graph accesses and bindings.
 pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   let name: &Ident = &input.ident;
   let fields = match &input.data {
@@ -25,8 +24,8 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
     }
   };
 
-  // The layout is cached by the struct's name alone, so a type or const parameter would share one layout between
-  // instantiations that bind differently; a lifetime changes no layout.
+  // The layout is cached by the struct's name alone, so instantiations by type or const would share one layout. A
+  // lifetime does not change the layout.
   if let Some(parameter) = input
     .generics
     .params

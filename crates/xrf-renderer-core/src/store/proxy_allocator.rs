@@ -2,12 +2,13 @@ use std::marker::PhantomData;
 
 use crate::store::proxy_handle::ProxyHandle;
 
-/// Hands out a store's handles where its items are made, ahead of the store that holds them: a world allocating the
-/// handles of what it posts to a scene, which inserts each item at its handle when it applies the post.
+/// Allocator of a store's handles for items made before the store holds them, such as those a world posts to a scene.
+///
+/// The store takes each item at its handle with [`ProxyStore::insert`](crate::ProxyStore::insert).
 pub struct ProxyAllocator<T> {
   generations: Vec<u32>,
   live: Vec<bool>,
-  /// Slots no handle holds, reused before new ones.
+  /// Free slots, reused before new ones.
   free: Vec<u32>,
   item: PhantomData<fn() -> T>,
 }
@@ -28,8 +29,9 @@ impl<T> ProxyAllocator<T> {
     }
   }
 
-  /// A handle for a new item: a freed slot again where there is one, its generation already bumped, so a handle to what
-  /// stood there before answers nothing.
+  /// Allocates a handle for a new item, reusing a freed slot if there is one.
+  ///
+  /// A reused slot has a new generation, so older handles to it stay invalid.
   pub fn allocate(&mut self) -> ProxyHandle<T> {
     let slot: u32 = match self.free.pop() {
       Some(slot) => slot,
@@ -45,7 +47,7 @@ impl<T> ProxyAllocator<T> {
     ProxyHandle::new(slot, self.generations[slot as usize])
   }
 
-  /// Gives a handle back, its slot's next handle a generation on; false for one already given back.
+  /// Frees a handle and advances its slot's generation; returns `false` when it was already freed.
   pub fn free(&mut self, handle: ProxyHandle<T>) -> bool {
     if !self.contains(handle) {
       return false;

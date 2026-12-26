@@ -1,4 +1,4 @@
-/// A point moved onto a neighbour: the one lost, and the one kept.
+/// A move of one point onto a neighbour: the lost point and the kept one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct PointMove {
   pub(crate) lost: u32,

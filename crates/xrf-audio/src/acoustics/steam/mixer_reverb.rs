@@ -7,17 +7,17 @@ use crate::acoustics::audio_acoustics::AudioAcoustics;
 use crate::acoustics::effects::stereo_buffers::StereoBuffers;
 use crate::mixer::audio_mixer::AudioMixer;
 
-/// The listener's reverb on the audio thread: what every voice sends it, a mono block, rendered by Steam Audio's
-/// parametric reverb at the decay times the scene's simulation last heard around the listener.
+/// The listener's reverb on the audio thread: Steam Audio's parametric reverb over the mono sum of every voice's send,
+/// at the decay times the scene's simulation last found.
 pub(crate) struct MixerReverb {
   effect: ReflectionEffect<Parametric>,
-  /// The reverb, the left's frames then the right's.
+  /// Reverb output, the left ear's frames then the right's.
   out: Box<[f32]>,
   impulse_response_size: u32,
 }
 
 impl MixerReverb {
-  /// The longest reverb it renders, in seconds.
+  /// Longest reverb rendered, in seconds.
   pub(crate) const MAX_DURATION: f32 = 4.0;
 
   pub(crate) fn new(context: &Context, settings: &AudioSettings) -> Result<Self, String> {
@@ -39,7 +39,7 @@ impl MixerReverb {
     })
   }
 
-  /// The reverb `acoustics` give a mixer rendering at `rate`, none where sound plays dry.
+  /// Creates the reverb for a mixer rendering at `rate`, or `None` when sound plays dry.
   pub(crate) fn for_acoustics(acoustics: &AudioAcoustics, rate: u32) -> Option<Box<Self>> {
     acoustics
       .get_steam()?
@@ -49,7 +49,7 @@ impl MixerReverb {
       .map(Box::new)
   }
 
-  /// Renders one block of what the voices sent, decaying over `reverb_times` seconds in each band.
+  /// Renders one block of the voices' sends, decaying over `reverb_times` seconds in each band.
   pub(crate) fn apply(&mut self, reverb_times: [f32; 3], input: &[f32]) -> StereoBuffers<'_> {
     let parameters: ReflectionEffectParams<Parametric> =
       ReflectionEffectParams::<Parametric>::new(reverb_times, 2, self.impulse_response_size);

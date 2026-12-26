@@ -1,8 +1,8 @@
-/// A binary node whose children a wide node is still to take.
+/// A binary node whose children a wide node still has to take.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Bvh8Pending {
-  /// The binary node, by its place.
+  /// Index of the binary node.
   pub(crate) binary: u32,
-  /// The wide node's place.
+  /// Index of the wide node.
   pub(crate) place: usize,
 }

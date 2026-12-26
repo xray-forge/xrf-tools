@@ -1,7 +1,7 @@
 use crate::mixer::audio_mixer::AudioMixer;
 
-/// One block of the mix as a tap takes it, after the reverb and before the master: its first frame on the mixer's
-/// clock, the clock voices start on, and its stereo pairs interleaved.
+/// One block of the mix after the reverb and before the master, in interleaved stereo pairs, with its first frame on
+/// the mixer's clock.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AudioTapBlock {
   pub frame: u64,
@@ -9,9 +9,9 @@ pub struct AudioTapBlock {
 }
 
 impl AudioTapBlock {
-  /// Frames a block holds, the mixer's.
+  /// Frames in a block, as many as the mixer's.
   pub const FRAMES: usize = AudioMixer::BLOCK_FRAMES;
 
-  /// Samples a block holds, two a frame.
+  /// Samples in a block, two per frame.
   pub const SAMPLES: usize = Self::FRAMES * 2;
 }

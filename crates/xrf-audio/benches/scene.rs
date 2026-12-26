@@ -1,8 +1,7 @@
-//! What one control tick of a level's sound costs with the mixer period it steers: a scene of 2048 looping spatial
-//! emitters on a 2 m grid around the listener under the extended profile, so every one is simulated each tick, about
-//! 1400 are in range, and the 1024 loudest hold voices. Rendered at 48 kHz, where a tick is 480 frames.
+//! Cost of one control tick of a level's sound with the mixer period it steers, at 48 kHz, where a tick is 480 frames.
 //!
-//! Dry: Steam Audio's acoustics are their own feature and thread.
+//! The scene has 2048 looping spatial emitters on a 2 m grid around the listener under the extended profile: all are
+//! simulated each tick, about 1400 are in range, and the 1024 loudest hold voices. It plays dry, without Steam Audio.
 
 use std::f32::consts::TAU;
 use std::hint::black_box;
@@ -16,22 +15,22 @@ use xrf_audio::{
 use xrf_bench::{Criterion, bench_main};
 use xrf_error::XrfResult;
 
-/// The output rate, and frames one control tick renders.
+/// Output rate, in frames a second.
 const RATE: u32 = 48_000;
 const TICK: usize = 480;
 
-/// Emitters along each side of the grid, and the metres between them.
+/// Emitters along each side of the grid, `SPACING` metres apart.
 const COLUMNS: usize = 64;
 const ROWS: usize = 32;
 const SPACING: f32 = 2.0;
 
-/// The reference every emitter plays.
+/// Reference of the sound every emitter plays.
 const TONE: &str = "ambient\\tone";
 
-/// Ticks rendered before measuring, a second, so every voice is started and its fades settled.
+/// Ticks rendered before measuring, one second, so every voice is started and its fades settled.
 const WARM_TICKS: usize = 100;
 
-/// The scene's one sound, read from memory.
+/// Asset source of the scene's one sound, read from memory.
 struct Sounds {
   tone: Vec<u8>,
 }
@@ -46,7 +45,7 @@ impl AudioAssetSource for Sounds {
   }
 }
 
-/// Two seconds of a mono 16-bit tone at 22.05 kHz, as a WAV file: an ambient loop, decoded whole by the bank.
+/// Creates two seconds of a mono 16-bit tone at 22.05 kHz as a WAV file, which the bank decodes whole.
 fn tone() -> Vec<u8> {
   let rate: u32 = 22_050;
   let samples: Vec<i16> = (0..rate * 2)
@@ -106,13 +105,13 @@ fn emitter(id: usize) -> AudioSceneEmitter {
   }
 }
 
-/// The session rendering, and the producer that holds its scene open.
+/// Session being rendered, with the producer that holds its scene open.
 struct Playing {
   session: OfflineSession,
   _producer: AudioSceneProducer,
 }
 
-/// A session playing the grid, warmed a second past its start.
+/// Creates a session playing the grid, a second past its start.
 fn playing() -> Playing {
   let mut session: OfflineSession = OfflineSession::new(AudioEngineSettings::default(), RATE);
   let mut producer: AudioSceneProducer = session.open_scene(Arc::new(Sounds { tone: tone() }), None);

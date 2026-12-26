@@ -1,5 +1,4 @@
-//! Renderer `.s` scripts read without running them: their literal passes, the state chained onto each, and the
-//! textures each binds.
+//! Renderer `.s` scripts read without running them: their literal passes, each pass's state and textures.
 
 mod xray_shader_blend_factor;
 mod xray_shader_pass;

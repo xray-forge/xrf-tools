@@ -2,8 +2,7 @@ use std::sync::Arc;
 
 use crate::scene::host::audio_asset_source::AudioAssetSource;
 
-/// Where a scene's sounds are read: its host's source, and the scope that names them, so two scenes reading the same
-/// files share what was decoded of them.
+/// Host's source of a scene's sounds, with its scope, so two scenes reading the same files share decoded sounds.
 pub(crate) struct SceneAssets {
   pub(crate) scope: Arc<str>,
   pub(crate) source: Arc<dyn AudioAssetSource>,

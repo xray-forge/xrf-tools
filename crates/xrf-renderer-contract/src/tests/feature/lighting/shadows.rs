@@ -1,7 +1,6 @@
 use crate::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_FILTER, RenderShadowSettings};
 
-// Widths and a filter from a stored setting or a page are bounded where they are read: a width of nought made a NaN
-// cascade that redrew every frame.
+// A width of zero would give a NaN cascade that redraws every frame.
 #[test]
 fn reads_the_cascades_and_the_filter_within_their_bounds() {
   let settings: RenderShadowSettings = RenderShadowSettings {

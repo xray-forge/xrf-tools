@@ -169,8 +169,8 @@ fn places_a_sound_in_the_listeners_own_space() {
   assert!((ListenerSpace::get_direction(&turned, [15.0, 0.0, 10.0])[2] + 1.0).abs() < 1e-6);
 }
 
-// Each speed along the line is held under half the speed of sound, which keeps the pitch finite however fast either
-// is declared to go, a listener's to one and a half, a sound's to two; no further limit holds it.
+// Each speed along the line is clamped to half the speed of sound, so a listener's shift reaches at most 1.5 and a
+// sound's at most 2.
 #[test]
 fn shifts_the_pitch_of_a_sound_closing_in_or_parting() {
   let listener: AudioListener = AudioListener::default();
@@ -208,8 +208,8 @@ fn anchors_the_scene_clock_again_only_past_a_tenth_of_a_second() {
   );
 }
 
-// A world drawing nothing posts its frames far apart: ten a second, or at a background limit of thirty, each up to a
-// stalled frame late. The clock anchored at the first follows them all.
+// A world that draws nothing posts ten frames a second, or thirty at a background limit, each up to a stalled frame
+// late.
 #[test]
 fn anchors_the_scene_clock_once_for_frames_posted_far_apart_and_late() {
   let late: u64 = u64::from(RATE) * 60 / 1000;
@@ -231,7 +231,7 @@ fn anchors_the_scene_clock_once_for_frames_posted_far_apart_and_late() {
   }
 }
 
-// Posted ten a second as a hidden window's undrawn frames are, a looped sound plays through without a gap.
+// Ten posts a second, as from a hidden window.
 #[test]
 fn plays_a_scene_posted_ten_times_a_second_without_a_gap() {
   let (mut session, mut producer) = session();
@@ -316,7 +316,7 @@ fn reports_the_gains_the_mixer_was_last_handed() {
   );
 }
 
-// From 0.9 s into its second-long sound, one played once is over a tenth of a second in.
+// One played once from 0.9 s into its second-long sound is over a tenth of a second in.
 #[test]
 fn plays_an_emitter_from_its_offset_into_its_sound() {
   let heard_from = |offset: Duration| -> f32 {
@@ -342,8 +342,7 @@ fn plays_an_emitter_from_its_offset_into_its_sound() {
   assert!(heard_from(Duration::from_millis(900)) < 1e-4);
 }
 
-// Stepped three times as fast as the mixer, the clock anchors again every frame; a voice restarts only where it lags
-// its own pace.
+// Stepped three times as fast as the mixer, the clock is anchored anew every frame.
 #[test]
 fn moves_no_playing_voice_for_a_stepped_clock() {
   let (mut session, mut producer) = session();
@@ -373,8 +372,7 @@ fn moves_no_playing_voice_for_a_stepped_clock() {
   assert_eq!(report.emitters[0].restarts, 0);
 }
 
-// Parting at 20 m/s plays about 5% slow; a voice is reckoned at the rate it was set to, so the shift never reads as a
-// starved stream.
+// Parting at 20 m/s plays about 5% slow, which must not read as a starved stream.
 #[test]
 fn keeps_the_voice_of_a_sound_shifted_by_its_motion() {
   let (mut session, mut producer) = session();
@@ -405,8 +403,8 @@ fn keeps_the_voice_of_a_sound_shifted_by_its_motion() {
   assert_eq!(report.emitters[0].restarts, 0);
 }
 
-// A speed that is not a number above zero plays at the sound's own, as a voice's does, so the scene's clock and the
-// voice agree and the voice is never taken for a starved one.
+// Such a speed plays at the sound's own rate in both the scene's clock and the voice, so the voice is not taken for a
+// starved one.
 #[test]
 fn plays_a_speed_not_above_zero_at_the_sounds_own_without_restarting() {
   for frequency in [0.0, -1.0, f32::NAN] {
@@ -521,7 +519,7 @@ fn fades_a_scene_no_longer_heard() {
   assert!(rms_left(&faded[..960]) > 0.01);
   assert!(rms_left(&faded[faded.len() - 4800..]) < 1e-4);
 
-  // Faded out, it lets its voice go and plays on simulated; heard again, it takes one where its clock says.
+  // Faded out, it drops its voice and is only simulated; heard again, it gets one at its current position.
   let silent: AudioSceneReport = report(&session);
 
   assert_eq!(silent.real_voices, 0);
@@ -671,7 +669,6 @@ fn lets_go_of_unheld_sounds_past_the_banks_budget() {
   assert!(matches!(held, BankedSound::Decoded(_)));
 }
 
-/// Sound file a test can create, change or remove, each under a new version.
 struct ChangingSound(Mutex<(Option<Arc<[u8]>>, u64)>);
 
 impl ChangingSound {

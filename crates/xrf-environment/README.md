@@ -9,7 +9,7 @@ Reads a game's environment configs, everything under `configs\environment`, the 
 - the extended engine's sun table;
 - which cycles each level plays.
 
-It also mixes a cycle at a time of day as the engine does; the level viewer's weather plays through it.
+It also mixes a cycle at a time of day as the engine does.
 
 ```rust,no_run
 use xrf_engine_target::XrayEngine;
@@ -44,9 +44,10 @@ fn main() -> xrf_error::XrfResult {
 - A config that is missing or will not resolve is a finding, not an error. `read` fails only when the project cannot be
   listed or a path cannot be built.
 - `read_opt` takes `EnvironmentReadOptions`: the engine, a `JobHandle` for cancellation, and `is_explained`.
-- `read_cycle` reads one cycle or effect, with the findings of its own config.
-- `read_level_weather` answers the cycles a level can be lit under: its `game.ltx` section's `weathers`, or `[default]`
-  when it has none, resolved against the weather graphs.
+- `read_cycle` reads one cycle or effect, with the findings of its own config. It returns `None` when that config is
+  missing or will not resolve.
+- `read_level_weather` returns the cycles a level can play: its `game.ltx` section's `weathers`, or `[default]` when it
+  has none, resolved against the weather graphs.
 
 Discovery rules:
 
@@ -55,8 +56,6 @@ Discovery rules:
   ambient, not a level's.
 
 ## What the catalog holds
-
-One catalog serves a viewer that plays a cycle, an editor that changes it, and a verifier that reports on it.
 
 - Each section is kept as authored (`EnvironmentSection`): the keys the engine reads, parsed as it parses them, and the
   rest as written.
@@ -121,7 +120,7 @@ as `CEnvironment::lerp` does.
 
 - `mix` picks the keyframes around the time with `select` (the engine's `SelectEnvs` on a forced start) and mixes them.
 - `mix_pair` mixes a pair the caller keeps from frame to frame, as the engine does.
-- `select_by` selects over anything that stands at a time of day.
+- `select_by` selects over anything that has a time of day.
 - The sun comes from a `WeatherSunSource`: lerped between the keyframes' directions, the vanilla engine's astronomical
   sun, or the extended engine's hourly table.
 - `WeatherModifier`s (a level's `level.env_mod` volumes) are weighted as `CEnvModifier::sum` does. The caller supplies
@@ -129,18 +128,6 @@ as `CEnvironment::lerp` does.
 
 `playback` steps the rest of what the engine plays: the keyframe pair being blended (`WeatherPair`,
 `WeatherPlayedKeyframe`) and a weather effect laid over the cycle (`WeatherEffectTimeline`, `WeatherEffectStart`).
-
-## Module map
-
-| Module       | Holds                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------ |
-| `section`    | One section as authored and its reader; `key` the key vocabulary, `finding` what was wrong |
-| `weather`    | Cycles, effects, keyframes, and a keyframe as the engine loads it                          |
-| `definition` | What a keyframe names: `sun`, `thunderbolt` and `ambient`                                  |
-| `level`      | Which cycles a level plays                                                                 |
-| `mixer`      | A cycle mixed at a time of day                                                             |
-| `playback`   | Weather played over time: the blended keyframe pair and overlaid effects                   |
-| `catalog`    | Everything read at once; `catalog::read` fills it                                          |
 
 ## Not read
 
@@ -154,6 +141,3 @@ as `CEnvironment::lerp` does.
 
 Run `cargo test --locked -p xrf-environment` from the repository root. The optional `typescript-bindings` feature
 derives `specta` types for the frontend's generated bindings.
-
-Sources: the [reader](src/catalog/environment_reader.rs), [catalog](src/catalog/environment_catalog.rs), and
-[mixer](src/mixer/weather_mixer.rs).

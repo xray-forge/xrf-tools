@@ -1,4 +1,4 @@
-//! The seven declaration states, one test each, so a change that collapses two of them fails by name.
+//! Tests of the seven declaration states.
 
 use xrf_thm::{ThmBumpMode, ThmTextureType};
 use xrf_vfs::{XrayMountId, XraySearch, XrayVfs};
@@ -36,7 +36,7 @@ fn a_descriptor_that_does_not_parse_is_unreadable() {
 
 #[test]
 fn a_bump_map_typed_descriptor_is_skipped_whole_however_complete_its_declaration() {
-  // The case a hex editor cannot show: everything in the bump chunk is right, and the engine never reads it.
+  // The bump chunk is right, but the engine never reads it.
   let descriptor: XrayMaterialDescriptor = describe(
     &FixtureTree::new("type_disqualified")
       .with_texture(BASE)
@@ -84,7 +84,7 @@ fn a_descriptor_without_a_bump_chunk_declares_nothing() {
 
 #[test]
 fn a_disabled_mode_with_a_name_is_disabled_not_declared() {
-  // The SDK leaves the name behind when an author turns the mode off; the engine reads the mode and never the name.
+  // The SDK keeps the name when the mode is turned off, and the engine reads only the mode.
   let descriptor: XrayMaterialDescriptor = describe(
     &FixtureTree::new("disabled")
       .with_texture(BASE)
@@ -172,8 +172,7 @@ fn describing_a_located_descriptor_answers_the_same_as_describing_its_texture() 
 
 #[test]
 fn a_textures_ltx_in_the_roots_is_named_and_otherwise_unread() {
-  // The second declaration source this crate does not read. Naming it is what lets a consumer say the answer may be
-  // incomplete on exactly the roots where it may be.
+  // The crate does not read this second source of declarations, only locates it.
   let tree: FixtureTree = FixtureTree::new("textures_ltx").with_texture(BASE);
 
   xrf_fs::write(tree.root().join("textures").join("textures.ltx"), "[specification]\n").expect("ltx written");

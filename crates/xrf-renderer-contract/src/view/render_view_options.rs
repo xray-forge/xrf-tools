@@ -14,9 +14,7 @@ use crate::view::render_show_flags::RenderShowFlags;
 use crate::view::render_view_features::RenderViewFeatures;
 use crate::view::render_view_mode::RenderViewMode;
 
-/// What one viewport draws its scene with, split by who owns each part: what it shows, how it shades it, each
-/// feature's settings, what its frame is drawn at, and an asset viewer's staging. What of the world plays is the
-/// world's own.
+/// Options one viewport draws its scene with; the playback of the world itself is the world's own.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -30,9 +28,9 @@ pub struct RenderViewOptions {
 }
 
 impl RenderViewOptions {
-  /// Clamps the features, the output and the look of an object shown live to their schema bounds; view content, shading
-  /// and the rest of the staging are left as is. The renderer clamps on receipt; hosts clamp their copy to show the
-  /// drawn value.
+  /// Clamps the features, the output and a live object's look to their schema bounds; every other option is left alone.
+  ///
+  /// The renderer clamps on receipt, and a host clamps its own copy to show the value in use.
   pub fn hold_to_bounds(&mut self) {
     self.features.hold_to_bounds();
     self.output.hold_to_bounds();
@@ -42,22 +40,24 @@ impl RenderViewOptions {
     }
   }
 
-  /// Whether the scene holds linear light at its exposure, which the window pass tonemaps: the output tonemap or
-  /// linear lighting over a lit, solid view.
+  /// Returns whether the scene holds exposed linear light that the window pass tonemaps.
+  ///
+  /// This needs a lit, solid view with the `Output` tonemap or linear lighting.
   pub fn is_scene_linear(&self) -> bool {
     (self.features.tonemap == RenderTonemapMode::Output || self.features.color_space == RenderColorSpace::Linear)
       && self.mode.is_lit
       && !self.mode.is_wireframe
   }
 
-  /// Whether the view lights in linear light, every colour authored as a display value decoded first: linear lighting
-  /// over a lit, solid view.
+  /// Returns whether the view lights in linear light, which needs linear lighting and a lit, solid view.
   pub fn is_light_linear(&self) -> bool {
     self.features.color_space == RenderColorSpace::Linear && self.mode.is_lit && !self.mode.is_wireframe
   }
 
-  /// Whether the lights' specular weight scales with their light like their diffuse (`get_light_specular`), at the
-  /// anchored and physical levels; otherwise it is the engine's, over the authored colour.
+  /// Returns whether the lights' specular scales with their light as their diffuse does (`get_light_specular`).
+  ///
+  /// This holds at the anchored and physical levels. Otherwise the engine's specular weight over the authored colour is
+  /// used.
   pub fn is_specular_linear(&self) -> bool {
     matches!(
       self.get_physical_light_level(),
@@ -65,10 +65,11 @@ impl RenderViewOptions {
     )
   }
 
-  /// Whether the view's lamps fall off by the windowed inverse square (`light_share` in `common/local_lights`), whose
-  /// intensity follows the square of a light's range: at the physical levels always, at the anchored as their falloff
-  /// setting asks (`RenderLightFalloff`); the authored levels keep the engine's falloff, whose pool about a bulb their
-  /// summed decode makes.
+  /// Returns whether lamps fall off by the windowed inverse square (`light_share` in `common/local_lights`), whose
+  /// intensity follows the square of a light's range.
+  ///
+  /// It holds at the physical level always, at the anchored level as `RenderLightFalloff` asks, and never at the
+  /// authored level.
   pub fn is_falloff_inverse_square(&self) -> bool {
     match self.get_physical_light_level() {
       Some(RenderLightLevel::Physical) => true,
@@ -77,13 +78,13 @@ impl RenderViewOptions {
     }
   }
 
-  /// The level the view's light stands at where it is physical (`is_light_linear`); none under the engine's light.
+  /// Returns the light level of a view in linear light (`is_light_linear`), or `None` for the engine's lighting.
   pub fn get_physical_light_level(&self) -> Option<RenderLightLevel> {
     self.is_light_linear().then_some(self.features.light_level)
   }
 
-  /// Whether the view inspects its surfaces rather than shows them: a wireframe, the asset checker, alpha hidden, or
-  /// the parallax, bumps, heights or sampled mip drawn for their debug views.
+  /// Returns whether the view inspects its surfaces: wireframe, the asset checker, hidden alpha, or a debug view of
+  /// parallax, normal maps, height maps or the sampled mip.
   pub fn is_inspecting_surfaces(&self) -> bool {
     self.mode.is_wireframe
       || self.asset.checker > 0.0
@@ -97,13 +98,13 @@ impl RenderViewOptions {
       )
   }
 
-  /// Whether the view traces rays through its scene: its reflections or its light's occlusion traced.
+  /// Returns whether the view traces rays through its scene, for reflections or for light occlusion.
   pub fn is_scene_traced(&self) -> bool {
     (self.features.reflections.is_traced && self.features.reflections.is_drawn()) || self.is_light_traced()
   }
 
-  /// Whether the view traces what occludes its light: its ambient occlusion traced, or DLSS ray reconstruction asked
-  /// for over linear light, which traces the sun's and the lamps' shadows.
+  /// Returns whether the view traces what blocks its light: with traced ambient occlusion, or with DLSS ray
+  /// reconstruction over linear light, which traces the shadows of the sun and the lamps.
   pub fn is_light_traced(&self) -> bool {
     let features: &RenderViewFeatures = &self.features;
     let is_reconstruction_asked: bool = features.antialiasing == RenderAntialiasing::Dlss

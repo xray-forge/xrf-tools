@@ -1,7 +1,7 @@
-/// How soon the loads of a handle run against those of other handles (`LoadHandle::set_priority`): every load of a
-/// higher priority before any of a lower one, each load's class (`LoadPriority`) ordering those of one priority. A
-/// level a viewport shows streams at the highest; one only kept loaded at what its host sets, by how soon it may be
-/// shown.
+/// Priority of a handle's loads: every load of a higher one runs before any of a lower one, whatever their
+/// `LoadPriority`.
+///
+/// A shown level streams at `Highest`; one only kept loaded uses the priority its host sets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum StreamingPriority {
   Highest,
@@ -12,7 +12,7 @@ pub enum StreamingPriority {
 }
 
 impl StreamingPriority {
-  /// The priority `self as u8` gave, none for any other value, as a handle keeps its own in an atomic.
+  /// Returns the priority whose `as u8` value is `ordinal`, or `None` for any other value.
   pub(crate) fn from_ordinal(ordinal: u8) -> Option<Self> {
     match ordinal {
       0 => Some(Self::Highest),

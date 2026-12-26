@@ -1,12 +1,11 @@
-/// How soon a load submitted to the workers runs (`LoadWorkers::submit`): a higher class before any lower one queued,
-/// those of one class in the order they were submitted.
+/// Class of a load within its handle: a higher class runs before any lower one, and one class runs in submission order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum LoadPriority {
-  /// Reads the rest of a level waits for, as its parts and its sectors' measure, and the longest loads its readiness
-  /// ends on, its terrains' heights.
+  /// Reads the rest of a level waits for, such as its parts and sector bounds, and the longest loads, such as terrain
+  /// heights.
   Critical,
-  /// What a level shows: its sectors, models and textures, its weather and its objects' lighting.
+  /// Visible content of a level: sectors, models, textures, weather and object lighting.
   Normal,
-  /// What can wait for the rest: a periodic estimate, a resident file read again for a change.
+  /// Work that can wait for the rest, such as a periodic estimate or a changed file read again.
   Background,
 }

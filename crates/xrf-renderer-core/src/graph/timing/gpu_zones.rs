@@ -2,15 +2,14 @@ use xrf_profiler::{GpuTimeline, GpuZone};
 
 use crate::graph::timing::pass_span::PassSpan;
 
-/// The graph's timed passes on the capture's GPU timeline, one zone a pass a frame, from the stamps the timer reads back;
-/// nothing unless the build streams to Tracy.
+/// GPU zones of the timed passes in a Tracy capture, one per pass per frame; does nothing in a build without Tracy.
 #[derive(Default)]
 pub(crate) struct GpuZones {
   timeline: GpuTimeline,
 }
 
 impl GpuZones {
-  /// Sends one frame's passes' spans, in ticks of `period` nanoseconds.
+  /// Sends the pass spans of one frame, in ticks of `period` nanoseconds.
   pub(super) fn send(&mut self, spans: &[PassSpan<'_>], period: f32) {
     if !xrf_profiler::IS_ENABLED {
       return;

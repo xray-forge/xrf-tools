@@ -1,4 +1,4 @@
-//! What a sector packs into at most, read from its visuals' headers before any geometry is read.
+//! Tests of the upper bound of a sector's geometry.
 
 use xrf_level::{LevelSectorComposition, LevelVisualsChunk};
 
@@ -11,7 +11,7 @@ use crate::pack::tests::sector::level_fixtures::{
   new_open_geometry, new_tree, new_visuals,
 };
 
-/// Two baked drawables sharing a range, one of a range of its own, and one tree mesh standing in two places.
+/// Two baked drawables that share a range, one with its own, and one tree mesh in two places.
 fn new_run() -> LevelVisualsChunk {
   new_visuals(&[
     new_hierarchy(&[1, 2, 3, 4, 5]),
@@ -23,7 +23,7 @@ fn new_run() -> LevelVisualsChunk {
   ])
 }
 
-// The size follows the packer's own rules, so where every drawable reads and none is progressive it is exact.
+// The bound is exact when every drawable can be read and none is progressive.
 #[test]
 fn test_sizes_what_a_fully_read_sector_packs_into() {
   let run: LevelVisualsChunk = new_run();

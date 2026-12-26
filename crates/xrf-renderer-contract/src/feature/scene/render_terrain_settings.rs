@@ -3,32 +3,33 @@ use xrf_setting_schema::SettingSchema;
 
 use crate::feature::scene::render_terrain_tiling::RenderTerrainTiling;
 
-/// How a level's terrain lays its detail textures over its ground.
+/// Layout of the detail textures on a level's terrain.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderTerrainSettings {
-  /// Whether the details repeat as the engines lay them or are varied by hex tiling, whose hexagons the rest shape.
+  /// Tiling method of the detail textures; the other fields shape hex tiling only.
   pub tiling: RenderTerrainTiling,
-  /// How small the varied tiling's hexagons are, its grid's rate: at two its corners stand about a seventh of a
-  /// detail's repeat apart, small enough that the copies' shifts scatter a fine repeated feature rather than move whole
-  /// rows of it.
+  /// Density of the hexagon grid; higher makes smaller hexagons.
+  ///
+  /// At 2 the hexagon corners are about a seventh of a detail's repeat apart, small enough to scatter fine repeated
+  /// features instead of moving whole rows of them.
   #[setting(min = 0.25, max = 8)]
   pub scale: f32,
-  /// How far each copy turns, from not at all to up to a half turn either way. The details carry light and shade
-  /// painted in, which a turned copy turns with it: even a fifth mottled Zaton's crater with hexagons lit from
-  /// different sides (2026-10-30), so none by default.
+  /// Largest turn of each copy, where 1 is up to half a turn either way.
+  ///
+  /// Details have light and shade painted in, which turns with them, so even 0.2 can mottle the ground with hexagons
+  /// lit from different sides.
   #[setting(min = 0, max = 1)]
   pub rotation: f32,
-  /// How sharply the copies meet, the corners' nearness raised to it: lower blends them over wider seams, softer and
-  /// blurrier; higher keeps each copy whole to a crisp seam. Seven is the hex tiling demo's.
+  /// Sharpness of the seams between copies; lower blends them wider and blurrier, higher keeps each copy whole. The hex
+  /// tiling demo uses 7.
   #[setting(min = 1, max = 32)]
   pub sharpness: f32,
 }
 
 impl Default for RenderTerrainSettings {
-  /// The engines' own: the terrain's details repeating as a grid; and for when they are varied, hexagons about a
-  /// seventh of a detail's repeat across, upright, meeting as the hex tiling demo blends them.
+  /// Returns the engines' plain repeat, with settings for hex tiling: small, unturned hexagons blended as in its demo.
   fn default() -> Self {
     Self {
       tiling: RenderTerrainTiling::Engine,
@@ -40,7 +41,7 @@ impl Default for RenderTerrainSettings {
 }
 
 impl RenderTerrainSettings {
-  /// Whether the details are read by hex tiles rather than repeating as a grid.
+  /// Returns whether the detail textures use hex tiling.
   pub fn is_hex_tiled(&self) -> bool {
     self.tiling == RenderTerrainTiling::HexTiling
   }

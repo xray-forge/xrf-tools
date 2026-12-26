@@ -2,15 +2,17 @@ use xrf_math::Vector3d;
 
 use crate::pack::visual::visual_mesh::VisualMesh;
 
-/// Below this squared length a summed tangent has no direction worth keeping.
+/// Squared length below which a summed tangent has no usable direction.
 const DEGENERATE: f32 = 1e-12;
 
-/// A mesh's tangent space, each vertex's, from its triangles' uvs.
+/// Tangent space of a mesh, derived from its uvs.
 pub(crate) struct VisualTangentBasis;
 
 impl VisualTangentBasis {
-  /// Every vertex's tangent and binormal: the directions its uvs' `u` and `v` grow along, summed over the triangles it
-  /// is a corner of, the tangent held in the surface and the binormal at right angles to both, pointing where `v` grows.
+  /// Returns the unit tangent and binormal of every vertex, pointing where `u` and `v` grow.
+  ///
+  /// Directions are summed over the vertex's triangles. The tangent is made perpendicular to the normal, and the
+  /// binormal to both.
   pub(crate) fn of(mesh: &VisualMesh) -> (Vec<[f32; 3]>, Vec<[f32; 3]>) {
     let count: usize = mesh.positions.len();
     let mut tangents: Vec<Vector3d> = vec![Vector3d::ZERO; count];
@@ -25,7 +27,7 @@ impl VisualTangentBasis {
       let (du2, dv2) = (mesh.uvs[c][0] - mesh.uvs[a][0], mesh.uvs[c][1] - mesh.uvs[a][1]);
       let determinant: f32 = du1 * dv2 - du2 * dv1;
 
-      // A triangle collapsed in uv space, as a sphere's pole rows are, carries no direction to add.
+      // A triangle with no area in uv space has no direction, such as those in a sphere's pole rows.
       if determinant == 0.0 {
         continue;
       }
@@ -46,7 +48,7 @@ impl VisualTangentBasis {
         let mut tangent: Vector3d = sum - &(&normal * normal.dot(sum));
 
         if tangent.length_squared() < DEGENERATE {
-          // Nothing accumulated here, or what did cancelled out, so any direction in the surface will do.
+          // The sum is empty or cancelled out, so any direction in the surface will do.
           tangent = (if normal.x.abs() < 0.9 { Vector3d::X } else { Vector3d::Y }).cross(&normal);
         }
 

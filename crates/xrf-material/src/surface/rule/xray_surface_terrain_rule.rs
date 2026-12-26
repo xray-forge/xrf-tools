@@ -2,19 +2,20 @@ use xrf_shaders::{ShaderBlender, ShaderBlenderClass};
 
 use crate::surface::{XraySurfaceTerrain, XraySurfaceTerrainLayer};
 
-/// Which blender classes the deferred renderers draw as terrain, and what they lay over its base.
+/// Terrain layers of the blender classes that the deferred renderers draw as terrain.
 pub(crate) struct XraySurfaceTerrainRule;
 
 impl XraySurfaceTerrainRule {
-  /// The marker `CBlender_BmmD::Save` writes its detail group under, the four details after its own.
+  /// Marker before the detail properties that `CBlender_BmmD::Save` writes; the four layers follow its own detail.
   const MARKER: &'static str = "Detail map";
 
-  /// The properties naming the details the mask's red, green, blue and alpha weigh.
+  /// Properties naming the details weighted by the mask's red, green, blue and alpha.
   const LAYERS: [&'static str; 4] = ["R2-R", "R2-G", "R2-B", "R2-A"];
 
-  /// The terrain a class lays over its base, or `None` for a class the deferred renderers do not compile as
-  /// `CBlender_BmmD` (`r2_blenders.cpp`: `B_LmBmmD` and `B_BmmD`), or a blender naming no details, written before
-  /// its version 3.
+  /// Returns the terrain layers of a blender on a base texture.
+  ///
+  /// Returns `None` without a base texture, for a class not compiled as `CBlender_BmmD` (`B_LmBmmD` and `B_BmmD` are,
+  /// `r2_blenders.cpp`), or when one of the four details is missing, as in blenders before version 3.
   pub(crate) fn describe(blender: &ShaderBlender, base: Option<&str>) -> Option<XraySurfaceTerrain> {
     if !matches!(
       blender.class,

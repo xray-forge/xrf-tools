@@ -1,5 +1,5 @@
-//! What places a voice through the acoustics: Steam Audio's effects where the build has them; a type with no values
-//! otherwise, so the voice's code is the same in both builds and a dry build never holds one.
+//! Acoustics effects of a voice: Steam Audio's when the build has them, otherwise a type without values, so the voice's
+//! code is the same in both builds.
 
 #[cfg(not(feature = "steam-audio"))]
 pub(crate) use dry::VoiceSpatial;

@@ -1,12 +1,12 @@
 use serde::Serialize;
 
-/// One of the four details a terrain lays over its base where its mask's channel says, with the bump it is lit by.
+/// One of a terrain's four details, with its bump.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct XraySurfaceTerrainLayer {
-  /// Detail texture reference, engine-style, without extension.
+  /// Engine path of the detail texture, without extension.
   pub reference: String,
-  /// Its bump, the reference with `_bump` after it.
+  /// Bump of the detail: its reference with `_bump` appended.
   pub bump: String,
 }

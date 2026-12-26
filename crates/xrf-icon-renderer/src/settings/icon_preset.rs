@@ -1,26 +1,25 @@
 use serde::{Deserialize, Serialize};
 use xrf_renderer_contract::{RenderObjectLight, RenderObjectLook};
 
-/// A look to start an icon from.
+/// Look that an icon starts from.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum IconPreset {
-  /// The renderer's own: white light, under which a texture keeps its own colours.
+  /// The renderer's default: white light, which keeps the colours of the textures.
   #[default]
   Neutral,
-  /// An orange edge and richer colours, which set grey metal off and redden skin or cloth.
+  /// Orange rim light and richer colours. It suits grey metal, but reddens skin and cloth.
   Warm,
-  /// Blackened metal and dark wood: the warm look under harder light, with a brighter edge, which would bleach anything
-  /// pale.
+  /// Warm look with stronger light and a brighter rim, for blackened metal and dark wood. It bleaches pale models.
   DarkMetal,
 }
 
 impl IconPreset {
-  /// Every preset, in the order they are offered.
+  /// Every preset, in the order offered.
   pub const ALL: [Self; 3] = [Self::Neutral, Self::Warm, Self::DarkMetal];
 
-  /// What a config calls it.
+  /// Returns the preset's name in configs.
   pub const fn get_name(self) -> &'static str {
     match self {
       Self::Neutral => "neutral",
@@ -29,7 +28,7 @@ impl IconPreset {
     }
   }
 
-  /// What every view calls it.
+  /// Returns the preset's label in user interfaces.
   pub const fn get_label(self) -> &'static str {
     match self {
       Self::Neutral => "Neutral",
@@ -38,7 +37,7 @@ impl IconPreset {
     }
   }
 
-  /// The look it starts from.
+  /// Returns the look of the preset.
   pub fn get_look(self) -> RenderObjectLook {
     match self {
       Self::Neutral => RenderObjectLook::default(),

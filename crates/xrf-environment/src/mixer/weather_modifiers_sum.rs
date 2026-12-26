@@ -1,6 +1,6 @@
 use crate::mixer::weather_modifier::WeatherModifier;
 
-/// Every modifier reaching a point, summed as `CEnvironment::lerp` sums them into one `CEnvModifier`.
+/// The sum of every modifier reaching a point, the `CEnvModifier` that `CEnvironment::lerp` builds.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct WeatherModifiersSum {
   pub far_plane: f32,
@@ -9,16 +9,16 @@ pub struct WeatherModifiersSum {
   pub ambient: [f32; 3],
   pub sky_color: [f32; 3],
   pub hemi_color: [f32; 3],
-  /// The values some modifier reaching the point adds to.
+  /// The values that at least one of these modifiers adds to.
   pub flags: u16,
-  /// Every reaching modifier's weight together, `mpower`.
+  /// Total weight of these modifiers, `mpower`.
   pub power: f32,
-  /// How many modifiers reach the point.
+  /// Number of these modifiers.
   pub count: u32,
 }
 
 impl WeatherModifiersSum {
-  /// The modifiers reaching a point, in engine space.
+  /// Sums the modifiers reaching a point in engine space.
   pub fn at(modifiers: &[WeatherModifier], view: [f32; 3]) -> Self {
     let mut sum: Self = Self::default();
 
@@ -68,12 +68,12 @@ impl WeatherModifiersSum {
     sum
   }
 
-  /// `1 / (mpower + 1)`: what the environment itself is left with.
+  /// Returns the scale of a modified value, `1 / (mpower + 1)`.
   pub fn get_scale(&self) -> f32 {
     1.0 / (self.power + 1.0)
   }
 
-  /// Whether a value is modified at all.
+  /// Returns whether any modifier adds to a value.
   pub fn has(&self, flag: u16) -> bool {
     self.flags & flag != 0
   }

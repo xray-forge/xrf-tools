@@ -5,14 +5,15 @@ use xrf_world::{WorldSoundFrame, WorldSoundSink};
 
 use crate::sound::{SequenceSoundFrame, SequenceSoundTee};
 
-/// Carries a shown level's sound from the world to the audio control thread. Filled frames go to the scene producer,
-/// returned frames go back for refilling, and sequence frames also go to the tee and are muted on the device.
+/// Sink carrying a shown level's sound frames from the world to the audio control thread.
+///
+/// Sequence frames are also copied to an armed tee, and are muted on the device.
 pub(crate) struct LevelSoundSink {
   producer: AudioSceneProducer,
   tee: SequenceSoundTee,
   assets: Arc<dyn AudioAssetSource>,
   geometry: Arc<dyn AudioSceneGeometry>,
-  /// Frames the producer had no room for, returned to the world first; the next frame carries everything again.
+  /// Frames the producer had no room for, returned first for refilling; the next frame carries the full state again.
   #[expect(
     clippy::vec_box,
     reason = "boxed as the producer's rings carry them, so a frame moves between threads by its pointer"
@@ -21,8 +22,7 @@ pub(crate) struct LevelSoundSink {
 }
 
 impl LevelSoundSink {
-  /// Creates a sink into `producer`, reading sounds through `assets` and walls from `geometry`, copying sequence frames
-  /// to `tee`.
+  /// Creates a sink into `producer` that copies sequence frames, with `assets` and `geometry`, to `tee`.
   pub(crate) fn new(
     producer: AudioSceneProducer,
     tee: SequenceSoundTee,

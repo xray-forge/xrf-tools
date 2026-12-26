@@ -1,4 +1,4 @@
-/// A buffer a frame graph knows: one it makes for the frame or one imported from outside it.
+/// Handle of a frame graph's buffer, transient or imported.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct GraphBuffer {
   pub(crate) index: u32,

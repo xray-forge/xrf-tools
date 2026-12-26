@@ -1,4 +1,4 @@
-//! The sectors a level packs on the workers: queued once their sizes are in, largest first, each handed over as packed.
+//! Packing of a level's sectors on the workers: queued once sizes are read, largest first, handed over when packed.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
@@ -19,11 +19,8 @@ use crate::level::loading::sector_packing::SectorPacking;
 use crate::tests::fixtures::TestLevelSource;
 use crate::tests::test_workers::create_workers;
 
-/// Longer than any of these waits should take, so a broken bound fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// A level of `sectors` sectors, each packing into nothing once `gate` lets it (at once where none is given), counting
-/// how many were packed.
 fn counted_source(sectors: u32, gate: Option<Receiver<()>>) -> (Arc<dyn WorldLevelSource>, Arc<AtomicU32>) {
   let packed: Arc<AtomicU32> = Arc::new(AtomicU32::new(0));
   let counter: Arc<AtomicU32> = Arc::clone(&packed);
@@ -66,8 +63,7 @@ fn packs_every_sector_once_as_they_are_taken() {
   assert_eq!(packed.load(Ordering::Acquire), 10);
 }
 
-/// What taking every sector of a 10-sector level handed over: the sizes, the sectors, and the sectors that came
-/// while no size had come yet.
+/// Returns the counts of sizes, of sectors, and of sectors that arrived before the size, for a 10-sector level.
 fn take_all(source: TestLevelSource) -> [usize; 3] {
   let workers: LoadWorkers = create_workers();
   let mut loader: LevelLoader = LevelLoader::start(Arc::new(source), &workers);
@@ -86,7 +82,7 @@ fn take_all(source: TestLevelSource) -> [usize; 3] {
   [sizes, taken, early]
 }
 
-// The scene sizes its geometry by the size before it takes in a sector, so no sector comes ahead of it.
+// The scene sizes its geometry before it takes in a sector.
 #[test]
 fn hands_over_the_sectors_size_once_before_any_sector() {
   let source: TestLevelSource = TestLevelSource {
@@ -105,7 +101,6 @@ fn hands_over_the_sectors_size_once_before_any_sector() {
   assert_eq!(take_all(source), [1, 10, 0]);
 }
 
-// A source that cannot size its sectors hands none over, and its sectors still come.
 #[test]
 fn hands_over_the_sectors_of_a_source_without_sizes() {
   let source: TestLevelSource = TestLevelSource {
@@ -125,7 +120,7 @@ fn tells_the_source_once_that_its_last_sector_was_packed() {
   let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
     sectors: 10,
     pack: Box::new(move |sector| {
-      // The later sectors of a round end first, so the last to finish is not the last started.
+      // Later sectors of a round end first, so the last to finish is not the last started.
       std::thread::sleep(Duration::from_millis(u64::from(10 - sector)));
       counter.fetch_add(1, Ordering::AcqRel);
 
@@ -148,7 +143,7 @@ fn tells_the_source_once_that_its_last_sector_was_packed() {
 
   assert_eq!(finishes.recv_timeout(WAIT), Ok(10), "every sector was packed before");
 
-  // The source, and the sender with it, goes with the loader and the jobs still ending.
+  // The source and its sender are dropped with the loader and the last running jobs.
   drop(loader);
 
   assert_eq!(
@@ -169,8 +164,7 @@ fn opens_a_level_of_no_sectors() {
   assert_eq!(packed.load(Ordering::Acquire), 0);
 }
 
-// The largest sectors pack first, so none is left to end the load; sectors alike, or a source that cannot size them,
-// keep their own order.
+// Equal sectors, and sectors without sizes, keep their own order.
 #[test]
 fn orders_the_sectors_largest_first_by_their_sizes() {
   let size = |vertices: u64, indices: u64| SectorSize {
@@ -184,8 +178,7 @@ fn orders_the_sectors_largest_first_by_their_sizes() {
   assert_eq!(LevelLoader::list_load_order(4, None), [0, 1, 2, 3]);
 }
 
-// A level closed before its sizes came in costs no work: its handle released, the sectors queued after are dropped
-// unrun.
+// Sectors queued after the handle was released are dropped without running.
 #[test]
 fn packs_no_sector_of_a_level_whose_handle_was_released() {
   let (source, packed) = counted_source(10, None);
@@ -197,7 +190,7 @@ fn packs_no_sector_of_a_level_whose_handle_was_released() {
     total: 10,
     finished: Arc::clone(&finished),
   };
-  // One worker runs the loads in the order queued, so the probe ends after any sector queued before it.
+  // One worker runs loads in queue order, so the probe ends after any sector queued before it.
   let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(1)));
   let handle: LoadHandle = workers.create_handle();
   let level: LoadWorkers = workers.with_handle(&handle);
@@ -214,7 +207,6 @@ fn packs_no_sector_of_a_level_whose_handle_was_released() {
   assert_eq!(packed.load(Ordering::Acquire), 0);
 }
 
-// A sector reads the shared parts its source names as inputs, so none is packed before they are built.
 #[test]
 fn packs_no_sector_before_the_inputs_its_source_names() {
   let (open, gate): (Sender<()>, Receiver<()>) = channel();

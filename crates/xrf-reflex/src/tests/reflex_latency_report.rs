@@ -12,7 +12,7 @@ fn means_the_game_to_render_latency_over_the_frames_the_driver_has_whole() {
 
   assert_eq!(ReflexLatencyReport::of(&result), None);
 
-  // Two whole frames of 20 and 24 ms, one the GPU has not finished, one never begun.
+  // Two complete frames of 20 and 24 ms, one the GPU has not finished, and one that never began.
   for (index, (start, end)) in [(1_000, 21_000), (30_000, 54_000), (60_000, 0), (0, 70_000)]
     .into_iter()
     .enumerate()

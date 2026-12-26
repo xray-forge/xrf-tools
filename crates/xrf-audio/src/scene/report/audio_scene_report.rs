@@ -10,10 +10,10 @@ use crate::scene::report::audio_scene_finding::AudioSceneFinding;
 pub struct AudioSceneReport {
   pub emitters: Vec<AudioEmitterReport>,
   pub findings: Vec<AudioSceneFinding>,
-  /// Emitters holding a voice, and the engine's targets for them.
+  /// Number of emitters that hold a voice.
   pub real_voices: u32,
   pub targets: u32,
-  /// The mixer's share of the device's period, as last measured.
+  /// Render time of the mixer's last buffer divided by its playing time.
   pub mixer_load: f32,
   /// Master and bus gains last sent to the mixer.
   pub gains: AudioGains,

@@ -109,7 +109,7 @@ fn describe(objects: Vec<AlifeObject>) -> LevelObjectsDescription {
   LevelObjectsDescription::describe(&LevelObjectSources::of_spawn(&new_spawn(objects)))
 }
 
-/// Listed object fields under test: spawn index, name, kind, visual and story id.
+/// Spawn index, name, kind, visual and story id.
 type ListedObject<'a> = (u32, &'a str, LevelObjectKind, Option<u32>, Option<u32>);
 
 fn get_index(object: &LevelObject) -> u32 {
@@ -119,7 +119,6 @@ fn get_index(object: &LevelObject) -> u32 {
   }
 }
 
-/// Creates a three-point patrol, the first linking to both others and past the points, plus two graph points.
 fn new_graph() -> SpawnLevelGraph {
   SpawnLevelGraph {
     levels: Vec::new(),
@@ -227,7 +226,7 @@ fn names_a_shared_visual_once() {
   );
 }
 
-// The engine spawns a lamp without the R2 flag on R1 alone, and an object naming no visual draws nothing.
+// The engine spawns a lamp without the R2 flag on R1 alone.
 #[test]
 fn passes_over_what_the_level_holds_nothing_of() {
   let described: LevelObjectsDescription = describe(vec![
@@ -239,7 +238,6 @@ fn passes_over_what_the_level_holds_nothing_of() {
   assert!(described.visuals.is_empty());
 }
 
-// A new game's releases stay in the description, so a panel can say what the level loses and a view can draw them.
 #[test]
 fn marks_what_a_new_game_releases_and_why() {
   let described: LevelObjectsDescription =
@@ -271,7 +269,6 @@ fn marks_what_a_new_game_releases_and_why() {
   );
 }
 
-// A path's points follow it as its parts, each standing where it does in renderer space; the graph's points come last.
 #[test]
 fn lists_each_patrol_path_followed_by_its_points_then_the_graph_points() {
   let described: LevelObjectsDescription = LevelObjectsDescription::describe(&LevelObjectSources {
@@ -350,8 +347,6 @@ fn lists_each_patrol_path_followed_by_its_points_then_the_graph_points() {
   assert_eq!(described.objects[4].transform.c, Vector3d::new(1.0, 2.0, -3.0));
 }
 
-// Each helper is named by its object's place in the listing; a drawn spawned object marks its model by its spawn index,
-// a path draws its links with an arrowhead at each end reached, a point its marker.
 #[test]
 fn hands_the_renderer_each_object_with_a_helper_by_its_place_in_the_listing() {
   let described: LevelObjectsDescription = LevelObjectsDescription::describe(&LevelObjectSources {
@@ -369,7 +364,7 @@ fn hands_the_renderer_each_object_with_a_helper_by_its_place_in_the_listing() {
   let helpers: RenderLevelHelpers = RenderLevelHelpers::from(&described);
   let ids: Vec<u32> = helpers.objects.iter().map(|it| it.id).collect();
 
-  // The fence names no shape, so has no helper.
+  // The fence has no shape, so it has no helper.
   assert_eq!(ids, vec![0, 2, 3, 4, 5, 6, 7]);
   assert_eq!(helpers.objects[0].shapes, vec![RenderHelperShape::Model { object: 0 }]);
   assert_eq!(helpers.objects[0].kind, LevelObjectKind::Props as u32);
@@ -387,7 +382,7 @@ fn hands_the_renderer_each_object_with_a_helper_by_its_place_in_the_listing() {
   assert_eq!(helpers.objects[1].kind, LevelObjectKind::Patrols as u32);
 }
 
-// The shapes stand in the object's own space, mirrored through `z` into renderer space as its transform is.
+// Shapes stay relative to the object, mirrored through `z` as its transform is.
 #[test]
 fn keeps_a_volumes_shapes_in_its_own_renderer_space_and_whom_it_restricts() {
   let described: LevelObjectsDescription = describe(vec![

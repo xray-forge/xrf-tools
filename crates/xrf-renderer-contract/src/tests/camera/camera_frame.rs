@@ -8,8 +8,7 @@ fn assert_near(actual: Option<Vec3>, expected: Vec3) {
   assert!(actual.abs_diff_eq(expected, 1e-5), "{actual} is not {expected}");
 }
 
-// A first-person place shows where the first-person lens draws it: through an equal lens where it stands, through a
-// narrower one with its `x` and `y` magnified by the focal ratio at its own depth, then carried out of the view.
+// A narrower first-person lens magnifies `x` and `y` by the ratio of focal lengths and keeps the depth.
 #[test]
 fn places_a_first_person_point_where_its_lens_draws_it() {
   let eye: Vec3 = Vec3::new(0.1, -0.2, -0.5);

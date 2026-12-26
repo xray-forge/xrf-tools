@@ -4,18 +4,17 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{PlacedEffect, RenderEmitter, RenderParticleSource, RenderSceneUpdate};
 use xrf_renderer_core::ProxyHandle;
 
-/// One placement of a level's particles: the emitter the scene plays its effects at, what it plays and where it stands
-/// this frame, which effects the world has the scene play there, and for a campfire whether it was lit when last
-/// placed.
+/// Placement of a level's particles: its emitter, source and place this frame, the effects the scene is playing there,
+/// and whether a campfire was lit when last placed.
 pub(crate) struct PlacedEmitter {
   pub handle: ProxyHandle<RenderEmitter>,
-  /// What it plays, shared so a frame reads it while it posts.
+  /// Particle source, shared so a frame can read it while posting.
   pub source: Arc<RenderParticleSource>,
   pub transform: Mat4,
-  /// The object motion carrying its zone, which moves it each frame.
+  /// Object motion that moves the placement's zone each frame.
   pub motion: Option<String>,
   pub campfire_lit: Option<bool>,
-  /// Which effects the scene was told to play here and not told to stop since.
+  /// Whether the scene plays each effect here: started and not stopped yet.
   played: [bool; PlacedEffect::COUNT],
 }
 
@@ -36,7 +35,7 @@ impl PlacedEmitter {
     }
   }
 
-  /// Has the scene play an effect here unless it already does, as a zone makes its idle object only once.
+  /// Tells the scene to play an effect here unless it already does, as a zone creates its idle object only once.
   pub(crate) fn play(&mut self, updates: &mut Vec<RenderSceneUpdate>, effect: PlacedEffect, name: &str) {
     if !std::mem::replace(&mut self.played[effect.get_index()], true) {
       updates.push(RenderSceneUpdate::PlayEffect {
@@ -47,7 +46,7 @@ impl PlacedEmitter {
     }
   }
 
-  /// Has the scene stop an effect at once, its particles gone with it: `Stop(FALSE)`, then `Destroy`.
+  /// Tells the scene to stop an effect at once and remove its particles: `Stop(FALSE)`, then `Destroy`.
   pub(crate) fn stop(&mut self, updates: &mut Vec<RenderSceneUpdate>, effect: PlacedEffect) {
     if std::mem::replace(&mut self.played[effect.get_index()], false) {
       updates.push(RenderSceneUpdate::StopEffect {
@@ -58,8 +57,8 @@ impl PlacedEmitter {
     }
   }
 
-  /// Has the scene move an effect's sources at a velocity where it stands, as `CZoneCampfire::shedule_Update` carries
-  /// its idle particles by the wind.
+  /// Tells the scene to move an effect's sources at `velocity` in place, as `CZoneCampfire::shedule_Update` moves its
+  /// idle particles by the wind.
   pub(crate) fn carry(&self, updates: &mut Vec<RenderSceneUpdate>, effect: PlacedEffect, velocity: Vec3) {
     if self.played[effect.get_index()] {
       updates.push(RenderSceneUpdate::CarryEffect {
@@ -70,8 +69,8 @@ impl PlacedEmitter {
     }
   }
 
-  /// Moves it and everything playing at it (`CCustomZone::OnMove`, `UpdateParent`), their sources taking on its
-  /// velocity.
+  /// Moves the placement and everything playing at it, with the sources taking on `velocity` (`CCustomZone::OnMove`,
+  /// `UpdateParent`).
   pub(crate) fn move_to(&mut self, updates: &mut Vec<RenderSceneUpdate>, transform: Mat4, velocity: Vec3) {
     self.transform = transform;
     updates.push(RenderSceneUpdate::MoveEmitter {

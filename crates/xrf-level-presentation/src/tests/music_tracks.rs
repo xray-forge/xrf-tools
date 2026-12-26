@@ -22,12 +22,12 @@ fn scans_a_track_as_the_engine_does() {
 
 #[test]
 fn stops_at_the_first_value_that_does_not_scan_and_keeps_the_defaults_after_it() {
-  // `%d` takes the number before the letters, then the next comma does not follow it.
+  // `%d` reads the number before the letters, and the next comma does not follow it.
   assert_eq!(
     LevelMusicParameters::scan("12abc,22,0.8,30,60"),
     parameters([12, 0], 1.0, [0, 0])
   );
-  // A space before a comma is not skipped: only a number's own conversion skips spaces.
+  // Spaces are skipped only before a number, not before a comma.
   assert_eq!(
     LevelMusicParameters::scan("6 ,22,0.8,30,60"),
     parameters([6, 0], 1.0, [0, 0])
@@ -45,7 +45,7 @@ fn stops_at_the_first_value_that_does_not_scan_and_keeps_the_defaults_after_it()
 
 #[test]
 fn takes_the_longest_number_each_conversion_accepts() {
-  // An `e` with no digit after it ends the float before it, which leaves `e` where the comma should be.
+  // An `e` without a digit after it is not an exponent, so it stands where the comma should be.
   assert_eq!(
     LevelMusicParameters::scan("6,22,2e,30,60"),
     parameters([6, 22], 2.0, [0, 0])

@@ -1,5 +1,5 @@
-//! What each blender class compiles: its alpha, the blend equation a token names, and whether it binds a bump pair, a
-//! detail or terrain layers.
+//! Rules of each blender class: its alpha, the blend equation of a token, and whether it binds a bump pair, a detail or
+//! terrain layers.
 
 mod xray_particle_blending;
 mod xray_screen_set_blending;

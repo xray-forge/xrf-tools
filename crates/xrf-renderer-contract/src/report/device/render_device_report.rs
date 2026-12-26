@@ -3,21 +3,21 @@ use serde::{Deserialize, Serialize};
 use crate::settings::gpu::render_backend::RenderBackend;
 use crate::settings::gpu::render_dlss_availability::RenderDlssAvailability;
 
-/// The GPU the renderer draws every viewport on, and what it can do: the same for each viewport, changing only as DLSS
-/// finishes starting or as the renderer starts again on another GPU or graphics API.
+/// GPU that every viewport is drawn on, and its capabilities.
+///
+/// It changes only when DLSS finishes starting, or when the renderer restarts on another GPU or graphics API.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderDeviceReport {
-  /// The graphics API drawn with.
+  /// Graphics API in use.
   pub backend: RenderBackend,
-  /// The GPU drawn on.
+  /// Name of the GPU.
   pub adapter: String,
-  /// Whether it traces rays, by hardware ray query: what the reflections' and the water's tracing of what the screen
-  /// misses needs.
+  /// Whether it traces rays by hardware ray query, which traced reflections need.
   pub has_ray_queries: bool,
-  /// Whether it upscales with DLSS, and what it lacks where it does not.
+  /// Availability of DLSS super resolution.
   pub dlss: RenderDlssAvailability,
-  /// Whether it reconstructs rays with DLSS, and what it lacks where it does not.
+  /// Availability of DLSS ray reconstruction.
   pub ray_reconstruction: RenderDlssAvailability,
 }

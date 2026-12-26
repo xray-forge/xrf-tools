@@ -14,7 +14,7 @@ pub(super) struct Settings {
   pub factor: Vec4,
 }
 
-/// A uniform from the ring, an array read and an array written.
+/// A ring uniform, an array read and an array written.
 #[derive(PassParameters)]
 #[parameters(group = 0)]
 pub(super) struct Scale {
@@ -26,7 +26,7 @@ pub(super) struct Scale {
   pub output: StorageArrayMut<u32>,
 }
 
-/// Counters shaders add to atomically, and a range of a list.
+/// Atomic counters and a range of a list.
 #[derive(PassParameters)]
 #[parameters(group = 0)]
 pub(super) struct Count {
@@ -50,7 +50,7 @@ pub(super) struct Blur<'a> {
   pub linear: &'a wgpu::Sampler,
 }
 
-/// A value read from a buffer's head, and one read and written.
+/// A value read from a buffer's start, and one read and written.
 #[derive(PassParameters)]
 #[parameters(group = 0)]
 pub(super) struct Head {
@@ -70,7 +70,7 @@ pub(super) struct Environment {
   pub cubes: [GraphTexture; ENVIRONMENT_CUBES],
 }
 
-/// A structure rays are traced against and the records its hits read.
+/// An acceleration structure and the records its hits read.
 #[derive(PassParameters)]
 #[parameters(group = 3)]
 pub(super) struct Traced<'a> {
@@ -80,10 +80,10 @@ pub(super) struct Traced<'a> {
   pub records: StorageArray<u32>,
 }
 
-/// The cubes [`Environment`] binds.
+/// Number of cubes [`Environment`] binds.
 pub(super) const ENVIRONMENT_CUBES: usize = 4;
 
-/// Textures alone, which need no device to build.
+/// Textures only, which need no device to build.
 #[derive(PassParameters)]
 #[parameters(group = 1)]
 pub(super) struct Shade {
@@ -95,7 +95,7 @@ pub(super) struct Shade {
   pub destination: GraphTexture,
 }
 
-/// One of two passes drawing with one module: a texture each binds alike, then one of its own past a gap.
+/// First of two passes sharing a module: a texture both declare alike, then its own binding after a gap.
 #[derive(PassParameters)]
 #[parameters(group = 2)]
 pub(super) struct Surface {
@@ -108,7 +108,7 @@ pub(super) struct Surface {
   pub waves: GraphTexture,
 }
 
-/// The other pass: the shared texture, and one of its own in the gap the first leaves.
+/// Second pass of the module: the shared texture, and its own binding in the gap [`Surface`] leaves.
 #[derive(PassParameters)]
 #[parameters(group = 2)]
 pub(super) struct Reflection {
@@ -118,7 +118,7 @@ pub(super) struct Reflection {
   pub depth: GraphTexture,
 }
 
-/// A pass declaring the first's gap otherwise than the second does.
+/// Pass that declares the binding in [`Surface`]'s gap differently from [`Reflection`].
 #[derive(PassParameters)]
 #[parameters(group = 2)]
 pub(super) struct Clashing {
@@ -127,7 +127,7 @@ pub(super) struct Clashing {
   pub history: GraphTexture,
 }
 
-/// A pass declaring a binding of its own before one that clashes as `Clashing`'s does.
+/// Pass with a valid binding before one that clashes as in [`Clashing`].
 #[derive(PassParameters)]
 #[parameters(group = 2)]
 pub(super) struct ClashingLate {
@@ -139,7 +139,7 @@ pub(super) struct ClashingLate {
   pub history: GraphTexture,
 }
 
-/// The two maps a light casts into and the settings it filters them by, which passes take in together.
+/// Two shadow maps and their filter settings, bound together by several passes.
 #[derive(IncludedParameters)]
 pub(super) struct Cascades {
   #[texture(d2_array, depth)]
@@ -150,7 +150,7 @@ pub(super) struct Cascades {
   pub settings: UniformBinding<Settings>,
 }
 
-/// [`Cascades`] beside a light's own sampler, a struct included in turn.
+/// [`Cascades`] and a sampler: a struct that includes another.
 #[derive(IncludedParameters)]
 pub(super) struct Light<'a> {
   #[include]
@@ -159,7 +159,7 @@ pub(super) struct Light<'a> {
   pub compare: &'a wgpu::Sampler,
 }
 
-/// A pass taking a light in between bindings of its own.
+/// Pass that includes a light between its own bindings.
 #[derive(PassParameters)]
 #[parameters(group = 1)]
 pub(super) struct Lit<'a> {
@@ -171,7 +171,7 @@ pub(super) struct Lit<'a> {
   pub output: StorageArrayMut<u32>,
 }
 
-/// A pass taking [`Cascades`] in past a binding numbered by hand, and again under a second name.
+/// Pass that includes [`Cascades`] after a binding numbered by hand, and again under a second name.
 #[derive(PassParameters)]
 #[parameters(group = 2)]
 pub(super) struct Twice {
@@ -187,7 +187,7 @@ pub(super) struct Twice {
   pub moon: Cascades,
 }
 
-/// Parameters written by hand that number two bindings and declare one of them.
+/// Hand-written parameters that number two bindings and declare one of them.
 pub(super) struct Undeclared;
 
 impl PassParameters for Undeclared {

@@ -9,7 +9,6 @@ use crate::pack::visual::visual_extent::VisualExtent;
 use crate::pack::visual::visual_package::VisualPackage;
 use crate::pack::visual::visual_packer::VisualPacker;
 
-/// A triangle hanging from the first of two bones, both bound where the model stands.
 fn skinned_triangle() -> VisualPackage {
   let bind = || OgfSkeletonFixture::render_bind(vector(0.0, 0.0, 0.0), vector(0.0, 0.0, 0.0));
   let file: OgfFile = OgfFile {
@@ -23,7 +22,6 @@ fn skinned_triangle() -> VisualPackage {
   VisualPacker::pack(&file)
 }
 
-/// Both bones raised by two metres.
 fn raised() -> VisualRestPose {
   let transform: VisualTransform = VisualTransform {
     i: vector(1.0, 0.0, 0.0),

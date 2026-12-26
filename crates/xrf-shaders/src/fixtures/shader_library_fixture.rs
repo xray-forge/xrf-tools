@@ -3,11 +3,11 @@ use xrf_error::XrfResult;
 
 use crate::library::{ShaderBlender, ShaderLibraryFile};
 
-/// A `shaders.xr` holding the blenders a test needs, and nothing else.
+/// Writer of a `shaders.xr` holding only the blenders a test needs.
 pub struct ShaderLibraryFixture;
 
 impl ShaderLibraryFixture {
-  /// A library defining exactly these blenders, in this order.
+  /// Writes a library of exactly these blenders, in this order.
   pub fn library<B: Clone + Into<ShaderBlender>>(blenders: &[B]) -> XrfResult<Vec<u8>> {
     let mut chunk: ChunkWriter = ChunkWriter::new();
 
@@ -21,7 +21,7 @@ impl ShaderLibraryFixture {
     chunk.flush_chunk_into_buffer(ShaderLibraryFile::BLENDERS_CHUNK_ID)
   }
 
-  /// Reads library bytes back, for a test that wants the file rather than the bytes.
+  /// Reads a library back from bytes.
   pub fn read(bytes: &[u8]) -> XrfResult<ShaderLibraryFile> {
     ShaderLibraryFile::read_from_chunk(&mut ChunkReader::from_bytes(bytes)?)
   }

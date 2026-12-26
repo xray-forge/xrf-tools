@@ -2,12 +2,14 @@ use xrf_material::XraySurfaceDescriptor;
 
 use crate::host::render_asset_source::RenderAssetSource;
 
-/// An open level as the renderer draws it: what a scene asks of its level while it draws, besides the files it reads.
-/// What the scene takes in (sectors, lights, spawn, grass, particles, weather) is read and handed over by its host.
+/// Open level that a scene reads from while it draws.
+///
+/// Its content (sectors, lights, spawn, grass, particles, weather) is not read here; the host reads it and passes it to
+/// the scene.
 pub trait RenderLevelSource: RenderAssetSource {
-  /// How many sectors the level has.
+  /// Returns the number of the level's sectors.
   fn get_sector_count(&self) -> u32;
 
-  /// How each entry of the level's shader table is drawn, in its order: what a sector's surface names by id.
+  /// Returns the surface of each entry in the level's shader table, indexed by the shader id of a sector's surface.
   fn get_surfaces(&self) -> &[XraySurfaceDescriptor];
 }

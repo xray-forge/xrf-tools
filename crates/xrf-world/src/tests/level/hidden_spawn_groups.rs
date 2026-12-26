@@ -1,4 +1,4 @@
-//! Holds which spawn groups the toggles leave out of a scene, and that the objects of no group always stand.
+//! Spawn groups the toggles leave out of a scene; objects without a group always show.
 
 use xrf_collections::HashSet;
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
@@ -6,7 +6,6 @@ use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
 use crate::contract::world_toggles::WorldToggles;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
 
-/// The group of `category`'s objects a new game keeps and nothing hides until detected.
 fn kept(category: RenderSpawnCategory) -> RenderSpawnGroup {
   RenderSpawnGroup {
     category,
@@ -95,8 +94,7 @@ fn hides_a_category_switched_off_with_its_released_objects() {
   assert!(hidden.is_shown(released(RenderSpawnCategory::Lamps).get_index()));
 }
 
-// The game at rest: an artefact a detector must reveal stands nowhere, released or kept, while the rest of its
-// category stands.
+// By default an artefact that a detector must reveal is hidden, while the rest of its category shows.
 #[test]
 fn hides_the_detector_hidden_artefacts_switched_off_alone() {
   let toggles: WorldToggles = WorldToggles {

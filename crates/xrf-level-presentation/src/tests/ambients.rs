@@ -1,4 +1,4 @@
-//! Level ambients and their effects, as the world takes them.
+//! Conversion of level ambients and their effects for the world.
 
 use std::time::Duration;
 
@@ -56,8 +56,7 @@ fn new_channel(name: &str, values: Vec<(SoundChannelKey, EnvironmentValue)>) -> 
   channel
 }
 
-// CoP periods are milliseconds; SoC's two `sound_period` seconds cover both halves, a `periodN` beside them overrides
-// in seconds, and `sound_dist` is sorted nearest first.
+// CoP periods are milliseconds; two SoC `sound_period` seconds cover both halves, and a `periodN` overrides in seconds.
 #[test]
 fn reads_a_channels_periods_and_distances_in_each_shape() {
   let mut catalog: EnvironmentCatalog = new_catalog();
@@ -160,7 +159,7 @@ fn takes_a_levels_own_ambient_over_the_shared_one() {
   );
 }
 
-// `iFloor(life_time * 1000)`: the life in whole milliseconds; a blast only where its strength is written.
+// The engine floors `life_time * 1000` with `iFloor`.
 #[test]
 fn reads_an_effects_life_and_wind_as_the_engine_does() {
   let effects = LevelWorldAmbients::read_effects(&new_catalog(), &mut read_sound);

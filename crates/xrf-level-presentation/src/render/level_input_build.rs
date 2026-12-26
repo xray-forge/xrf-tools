@@ -7,8 +7,7 @@ use xrf_vfs::XraySearch;
 
 use crate::parts::LevelHemiPart;
 
-/// How a pooled level part is built as an input of the loads reading it, ahead of them, so none waits for its build
-/// inside the pool.
+/// Build of a pooled level part, run ahead of the loads that read it so none waits for it inside the pool.
 #[derive(Clone, Copy)]
 pub(crate) struct LevelInputBuild {
   pub(crate) part: SessionPartId,
@@ -16,9 +15,9 @@ pub(crate) struct LevelInputBuild {
 }
 
 impl LevelInputBuild {
-  /// Every pooled part a level's reads reach, each built as its own `get` builds it; a failure is left to the loads,
-  /// which read it again. A test walks every read's parts and fails on a pooled one missing here, so a part a read
-  /// comes to reach is added with it.
+  /// Builds of every pooled part the level reads reach, each through the part's own `get`.
+  ///
+  /// A failure is left to the loads, which read the part again. A test fails when a pooled part is missing here.
   const ALL: [Self; 9] = [
     Self::of::<LevelGeometryPart>(|level, search| {
       let _ = LevelGeometryPart::get(level, search);
@@ -56,13 +55,14 @@ impl LevelInputBuild {
     }
   }
 
-  /// The build of `part`, `None` for a part not pooled, which its reader builds itself.
+  /// Returns the build of `part`, or `None` for a part that is not pooled.
   pub(crate) fn find(part: SessionPartId) -> Option<Self> {
     Self::ALL.into_iter().find(|build| build.part == part)
   }
 
-  /// The builds a read of `parts` waits for, each once: a pooled part's own, and for a part not pooled, which its
-  /// reader builds itself, those of the parts it reads. A pooled part's dependencies are its own build's inputs.
+  /// Lists the builds a read of `parts` waits for, each once.
+  ///
+  /// A part that is not pooled is built by its reader, so the builds of its dependencies are listed instead.
   pub(crate) fn list_for(parts: &[SessionPartId]) -> Vec<Self> {
     let mut builds: Vec<Self> = Vec::new();
     let mut pending: Vec<SessionPartId> = parts.iter().rev().copied().collect();

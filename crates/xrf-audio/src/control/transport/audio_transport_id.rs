@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// One transport an [`crate::AudioServer`] opened, which its caller plays, steers and closes by it.
+/// Id of a transport opened by an [`crate::AudioServer`].
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(transparent)]

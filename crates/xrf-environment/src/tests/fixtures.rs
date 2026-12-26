@@ -12,17 +12,17 @@ use crate::section::finding::{EnvironmentFinding, EnvironmentRule};
 
 static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 
-/// A config tree written for one test, rooted where the configs are, as `configs` is in a game.
+/// A config tree written for one test, rooted at the configs directory.
 pub(super) struct EnvironmentFixture {
   root: PathBuf,
   is_dltx: bool,
 }
 
 impl EnvironmentFixture {
-  /// A tree holding the definitions a clean keyframe names, and nothing else.
+  /// Creates a tree with only the definitions a clean keyframe names.
   pub(super) fn new() -> Self {
     let unique: u64 = NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed);
-    // A panicking test never reaches a cleanup of its own, so a fixture must not open on what one left.
+    // A panicking test skips its cleanup, so a fixture must not open on a tree that one left.
     let root: PathBuf = GeneratedResources::create_dir(&format!("environment/fixture-{unique}")).unwrap();
 
     Self { is_dltx: false, root }
@@ -48,7 +48,7 @@ impl EnvironmentFixture {
     self
   }
 
-  /// Takes one config away again.
+  /// Removes one config.
   pub(super) fn without(self, relative: &str) -> Self {
     let _ = xrf_fs::remove_file(self.root.join(relative.replace('\\', "/")));
 
@@ -91,7 +91,7 @@ impl Drop for EnvironmentFixture {
   }
 }
 
-/// The messages of every finding of one rule, which is what most assertions read.
+/// Returns the messages of every finding of one rule.
 pub(super) fn messages(catalog: &EnvironmentCatalog, rule: EnvironmentRule) -> Vec<&str> {
   catalog
     .findings
@@ -101,7 +101,7 @@ pub(super) fn messages(catalog: &EnvironmentCatalog, rule: EnvironmentRule) -> V
     .collect()
 }
 
-/// A vanilla keyframe writing every key the vanilla engine requires, naming the fixture's definitions.
+/// Writes a vanilla keyframe with every key the vanilla engine requires, naming the fixture's definitions.
 pub(super) fn vanilla_keyframe(time: &str) -> String {
   format!(
     "[{time}]
@@ -133,7 +133,7 @@ wind_velocity = 5
   )
 }
 
-/// An extended keyframe writing every key the extended engine requires, and none of the sun's angles, which it does not
+/// Writes an extended keyframe with every key the extended engine requires, without the sun's angles, which it does not
 /// read.
 pub(super) fn extended_keyframe(time: &str) -> String {
   format!(
@@ -165,7 +165,7 @@ bloom_threshold = 2.5
   )
 }
 
-/// The extended engine's sun table, every hour written.
+/// Writes the extended engine's sun table with every hour.
 pub(super) fn sun_table() -> String {
   (0..24)
     .map(|hour| {

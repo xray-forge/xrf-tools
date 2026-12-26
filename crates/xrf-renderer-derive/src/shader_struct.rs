@@ -2,9 +2,10 @@ use proc_macro2::{Ident, Span, TokenStream};
 use quote::{format_ident, quote};
 use syn::{Attribute, Data, DataStruct, DeriveInput, Error, Fields, LitStr, Type};
 
-/// Expands `#[derive(ShaderStruct)]`: WGSL's layout of the struct computed in constants from each member's
-/// `ShaderType`, every member's Rust offset and the struct's size asserted against it, and the WGSL declaration, named
-/// as the struct is unless `#[shader(name = "...")]` names it.
+/// Expands `#[derive(ShaderStruct)]`: WGSL's layout computed in constants, asserts that Rust's offsets and size match
+/// it, and the WGSL declaration.
+///
+/// The WGSL name is the struct's own unless `#[shader(name = "...")]` sets it.
 pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   let name: &Ident = &input.ident;
   let fields = match &input.data {
@@ -27,7 +28,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
     ));
   }
 
-  // Fields named with a leading underscore are padding: in the Rust struct, never in WGSL, which pads implicitly.
+  // Fields starting with an underscore are padding, left out of WGSL, which pads implicitly.
   let members: Vec<(&Ident, &Type)> = fields
     .iter()
     .filter_map(|field| field.ident.as_ref().map(|ident| (ident, &field.ty)))
@@ -112,7 +113,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   })
 }
 
-/// The WGSL name `#[shader(name = "...")]` gives the struct, if it gives one.
+/// Reads the WGSL name from `#[shader(name = "...")]`, if there is one.
 fn read_wgsl_name(attrs: &[Attribute]) -> syn::Result<Option<String>> {
   let mut name: Option<String> = None;
 

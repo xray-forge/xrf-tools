@@ -5,9 +5,10 @@ use crate::contract::settings::world_settings::WorldSettings;
 use crate::contract::world_toggles::WorldToggles;
 use crate::level::ambient::ambient_frame::AmbientFrame;
 
-/// What the world and the viewport driving a level's scene give the level's frame: the world's settings, which viewport
-/// it is, its view's options and toggles, the ambients its weather plays, none while nothing plays, where its camera
-/// stands, in engine space, and its camera's frame, which first-person sockets show through.
+/// Inputs of a level's frame from the world and the driving viewport.
+///
+/// `ambient` is `None` while no weather plays, `eye` is in engine space, and first-person sockets are seen through
+/// `camera`.
 #[derive(Clone, Copy)]
 pub(crate) struct LevelUpdateContext<'a> {
   pub viewport: RenderViewportId,

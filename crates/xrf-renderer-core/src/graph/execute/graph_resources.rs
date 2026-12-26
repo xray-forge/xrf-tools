@@ -9,24 +9,26 @@ use crate::graph::pool::{AttachmentViewCache, TransientBufferKey, TransientPool,
 use crate::graph::record::{GraphBufferRecord, GraphTextureRecord};
 use crate::graph::resource::{GraphBuffer, GraphTexture, GraphTextureDescriptor};
 
-/// Every resource of a compiled graph resolved for the frame: transients from the pool, imports from their bindings,
-/// the views of one mip and layer its render passes draw into, and the upload ring's buffer. A culled resource is
-/// resolved to nothing.
+/// Every resource of a compiled graph resolved for the frame: transients, imports, attachment views and the upload
+/// ring's buffer.
+///
+/// A resource only culled passes use stays unresolved.
 pub(crate) struct GraphResources<'r> {
   textures: Vec<Option<GraphResolvedTexture<'r>>>,
-  /// Each attachment of a texture with mips or layers.
+  /// Views of single mips and layers, for attachments their texture's whole view does not fit.
   attachments: HashMap<GraphTarget, wgpu::TextureView>,
   buffers: Vec<Option<&'r wgpu::Buffer>>,
   pub(crate) upload: &'r wgpu::Buffer,
 }
 
 impl<'r> GraphResources<'r> {
-  /// Resolves what `graph`'s surviving passes name: transients from `pool`, which holds a resource for each slot, and
+  /// Resolves every resource the surviving passes use: transients from `pool`, which holds one for each slot, and
   /// imports from `bindings`.
   ///
   /// # Errors
   ///
-  /// Returns an error for an import not bound, or bound to a resource of another size, format or too little usage.
+  /// Returns an error when an import is unbound, or bound to a resource of another size, format or mip count, or with
+  /// too little usage.
   pub(crate) fn resolve(
     graph: &CompiledGraph<'_>,
     pool: &'r TransientPool,
@@ -95,8 +97,8 @@ impl<'r> GraphResources<'r> {
     Ok(resolved)
   }
 
-  /// Takes from `views` a view of the one mip and layer each of `graph`'s render passes draws into, where a texture has
-  /// more than the one its whole view shows.
+  /// Takes from `views` a view of the mip and layer each attachment names, unless the texture's whole view already is
+  /// that.
   pub(crate) fn view_attachments(&mut self, graph: &CompiledGraph<'_>, views: &mut AttachmentViewCache) {
     for target in graph.passes.iter().flat_map(|pass| pass.pass.work.list_targets()) {
       let index: usize = target.texture.get_index();
@@ -113,17 +115,17 @@ impl<'r> GraphResources<'r> {
     }
   }
 
-  /// The texture behind a handle.
+  /// Returns the texture behind a handle.
   ///
   /// # Panics
   ///
-  /// When the handle names a texture no surviving pass declares. A pass's scope refuses an undeclared handle in debug
-  /// builds; a release build reaches this only for one no pass declares at all.
+  /// Panics when no surviving pass declares the texture; debug builds catch a pass using an undeclared handle earlier,
+  /// in its scope.
   pub(crate) fn get_texture(&self, texture: GraphTexture) -> GraphResolvedTexture<'r> {
     self.textures[texture.get_index()].unwrap_or_else(|| panic!("Graph texture {} is not resolved", texture.index))
   }
 
-  /// The view a render pass draws into `target` through: the texture's whole view where it has one mip and layer.
+  /// Returns the view a render pass draws into `target` through.
   pub(crate) fn get_attachment(&self, target: GraphTarget) -> &wgpu::TextureView {
     self
       .attachments
@@ -131,12 +133,12 @@ impl<'r> GraphResources<'r> {
       .unwrap_or_else(|| self.get_texture(target.texture).view)
   }
 
-  /// The buffer behind a handle.
+  /// Returns the buffer behind a handle.
   ///
   /// # Panics
   ///
-  /// When the handle names a buffer no surviving pass declares. A pass's scope refuses an undeclared handle in debug
-  /// builds; a release build reaches this only for one no pass declares at all.
+  /// Panics when no surviving pass declares the buffer; debug builds catch a pass using an undeclared handle earlier,
+  /// in its scope.
   pub(crate) fn get_buffer(&self, buffer: GraphBuffer) -> &'r wgpu::Buffer {
     self.buffers[buffer.get_index()].unwrap_or_else(|| panic!("Graph buffer {} is not resolved", buffer.index))
   }

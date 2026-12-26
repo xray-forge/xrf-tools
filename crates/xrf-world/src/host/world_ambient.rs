@@ -1,15 +1,14 @@
 use std::time::Duration;
 
-/// An ambient a keyframe names by `ambient`, `CEnvAmbient`: the sound channels it plays, the effects it picks among
-/// near the camera and how long it waits between them.
+/// Ambient that a keyframe's `ambient` names, `CEnvAmbient`: its sound channels, and its effects near the camera.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WorldAmbient {
-  /// Its sound channels, by their sections' names, in its order.
+  /// Section names of the sound channels, in the ambient's order.
   pub sound_channels: Vec<String>,
-  /// Its effects, by their sections' names; one naming none plays none.
+  /// Section names of the effects; empty plays none.
   pub effects: Vec<String>,
-  /// The least it waits from one effect's start to the next, `m_effect_period.x`.
+  /// Shortest wait between the starts of two effects, `m_effect_period.x`.
   pub least_period: Duration,
-  /// The most it waits from one effect's start to the next, `m_effect_period.y`.
+  /// Longest wait between the starts of two effects, `m_effect_period.y`.
   pub most_period: Duration,
 }

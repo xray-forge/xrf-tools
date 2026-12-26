@@ -9,8 +9,7 @@ use crate::{LoadNode, LoadPriority, LoadWorkers, StagingBudget, StagingReservati
 
 const WAIT: Duration = Duration::from_secs(10);
 
-// Other work on the pool waits behind two rounds of loads at most, however many are queued: the dispatch hands them
-// over from outside the pool, so the pool runs them in turn with the rest.
+// Loads are handed over from outside the pool, so the pool runs them in turn with other work.
 #[test]
 fn queues_no_more_than_two_rounds_of_loads_on_the_pool_ahead_of_other_work() {
   let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(2)));
@@ -30,7 +29,7 @@ fn queues_no_more_than_two_rounds_of_loads_on_the_pool_ahead_of_other_work() {
     });
   }
 
-  // Every worker holds a load, the gate shut.
+  // Every worker holds a load behind the shut gate.
   for _ in 0..workers.get_width() {
     starts.recv_timeout(WAIT).expect("a load starts");
   }
@@ -70,8 +69,6 @@ fn runs_every_load_submitted() {
   assert_eq!(ran, (0..50).collect::<Vec<u32>>());
 }
 
-// A load that stages waits in the queue, never on the pool, while the bytes reserved staged reach the budget, and runs
-// once whoever recorded the copies drops the reservation.
 #[test]
 fn starts_a_load_that_stages_once_the_staged_bytes_drop_back_within_budget() {
   let workers: LoadWorkers = LoadWorkers::with_staging_budget(Arc::new(create_test_pool(2)), 100);

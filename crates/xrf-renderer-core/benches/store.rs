@@ -1,8 +1,8 @@
-//! What a scene's store costs without a GPU, over 8192 records of a static row's size.
+//! Costs of a scene's store without a GPU, over 8192 records of a static row's size.
 //!
-//! - **Change.** 512 records changed through their handles and what changed listed for the mirror, as a frame of moving
-//!   objects does.
-//! - **Churn.** 512 records taken out and others put in, then what changed listed.
+//! - **Change.** 512 records changed through their handles, then the changes listed for the mirror, as in a frame of
+//!   moving objects.
+//! - **Churn.** 512 records removed and others added, then the changes listed.
 
 use std::hint::black_box;
 
@@ -35,7 +35,7 @@ fn change(store: &mut ProxyStore<Record>, handles: &[ProxyHandle<Record>], round
   store.take_changed()
 }
 
-/// Takes records spread over the store out, puts others in, and lists what changed.
+/// Removes records spread over the store, adds others, and lists the changes.
 fn churn(store: &mut ProxyStore<Record>, handles: &mut [ProxyHandle<Record>], round: usize) -> Vec<u32> {
   for index in 0..TOUCHED {
     let held: &mut ProxyHandle<Record> = &mut handles[(index * 131 + round) % HELD];

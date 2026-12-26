@@ -3,7 +3,7 @@ use xrf_renderer_contract::RenderObjectLook;
 
 use crate::settings::IconPreset;
 
-/// Preset table row: what every view calls a preset, and the look it starts from.
+/// Preset with its name, label and look.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,7 +14,7 @@ pub struct IconPresetEntry {
 }
 
 impl IconPresetEntry {
-  /// Every preset, in the order they are offered.
+  /// Returns every preset, in the order offered.
   pub fn list_all() -> Vec<Self> {
     IconPreset::ALL
       .into_iter()

@@ -1,7 +1,7 @@
 use crate::report::device::render_device_report::RenderDeviceReport;
 
-/// Where the renderer tells its host the GPU it draws on, as that changes: in the application, every page watching it.
+/// Receiver of changes to the GPU the renderer draws on.
 pub trait RenderDeviceSink: Send + Sync + 'static {
-  /// Tells the device drawn on now, or none once the renderer let its GPU go or before it started one.
+  /// Receives the device in use, or `None` before the renderer started one or after it released it.
   fn send(&self, device: Option<&RenderDeviceReport>);
 }

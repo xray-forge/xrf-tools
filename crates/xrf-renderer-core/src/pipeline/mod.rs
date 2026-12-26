@@ -1,4 +1,4 @@
-//! Shader permutations and the pipelines made from them: each described by a hashable description and made once.
+//! Shader permutations and the pipelines made from them, each made once from a hashable description.
 
 mod compute_pipeline_description;
 mod lazy_pipeline;

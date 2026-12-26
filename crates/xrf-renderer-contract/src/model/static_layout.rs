@@ -1,27 +1,28 @@
-/// How a static geometry's vertices are laid out in their arena, as words in this order: position (three plain floats,
-/// first, so an acceleration structure reads the arena in place), binormal, normal, tangent, base coordinate, and a
-/// word the layout gives the meaning of. `shaders/static/vertex.wgsl` reads them by the same offsets.
+/// Vertex layout of static geometry in its arena, in words that `shaders/static/vertex.wgsl` reads at the same offsets.
+///
+/// The order is position, binormal, normal, tangent, base coordinate, and a word whose meaning depends on the layout.
+/// The position is three plain floats and comes first, so an acceleration structure can read the arena directly.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum StaticLayout {
-  /// A sector's baked geometry: the base coordinate as two shorts, and a lightmap coordinate.
+  /// Baked sector geometry, with the base coordinate as two shorts and a lightmap coordinate.
   Baked,
-  /// A tree's: the base coordinate as four shorts (the last two its sway), and no lightmap.
+  /// Tree geometry, with the base coordinate as four shorts, of which the last two hold the sway, and no lightmap.
   Tree,
-  /// A spawned model's: the base coordinate as two floats, and no lightmap, its hemisphere from its place.
+  /// Spawned model, with the base coordinate as two floats and no lightmap; its hemisphere comes from its place.
   Model,
 }
 
 impl StaticLayout {
   pub const ALL: [Self; 3] = [Self::Baked, Self::Tree, Self::Model];
 
-  /// Layouts there are, which every per-layout array is sized by.
+  /// Number of layouts.
   pub const COUNT: usize = Self::ALL.len();
 
-  /// Words a vertex takes: every layout comes to eight.
+  /// Words of a vertex, the same in every layout.
   pub const STRIDE: u32 = 8;
 
-  /// Where each of a vertex's words stands: its position's three, then its binormal, normal and tangent, its base
-  /// coordinate, and its layout's own word.
+  /// Offsets of a vertex's words: position (three words), binormal, normal, tangent, base coordinate, and the layout's
+  /// own word.
   pub const POSITION: usize = 0;
   pub const BINORMAL: usize = 3;
   pub const NORMAL: usize = 4;
@@ -37,7 +38,7 @@ impl StaticLayout {
     }
   }
 
-  /// The static draws' vertex entry point that reads it.
+  /// Returns the vertex entry point of the static draws that reads the layout.
   pub const fn get_vertex_entry(self) -> &'static str {
     match self {
       Self::Baked => "vs_baked",

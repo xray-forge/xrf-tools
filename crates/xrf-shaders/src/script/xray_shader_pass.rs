@@ -2,37 +2,38 @@ use xrf_lua::XrayLuaMethodCall;
 
 use crate::script::{XrayShaderPassState, XrayShaderSampler};
 
-/// A literal vertex and pixel shader pair selected by `shader:begin`, and the state chained onto it.
+/// Pass begun by a `shader:begin` call with literal shader names, with its chained state and samplers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct XrayShaderPass {
-  /// The function the pass was declared in, which is what decides when the engine compiles it.
+  /// Function that declares the pass, which decides when the engine compiles it.
   function: Option<String>,
   line_number: usize,
   pixel_shader: String,
-  /// The samplers the function binds after this `begin` and before its next one, in source order.
+  /// Samplers bound between this `begin` and the function's next one, in source order.
   samplers: Vec<XrayShaderSampler>,
   state: XrayShaderPassState,
   vertex_shader: String,
 }
 
 impl XrayShaderPass {
-  /// The function whose pass the renderer compiles as a surface's base element (`_lua_Create`).
+  /// Function of a surface's base element (`_lua_Create`).
   pub const BASE_FUNCTION: &'static str = "normal";
 
-  /// The function DX10 and later compile the high quality base element from instead, where a script declares it and
-  /// the surface's base texture names a detail (`dx11ResourceManager_Scripting.cpp`, `_lua_Create`).
+  /// Function that replaces [`Self::BASE_FUNCTION`] on DX10 and later when the script declares it and the base texture
+  /// has a detail texture (`dx11ResourceManager_Scripting.cpp`, `_lua_Create`).
   pub const DETAILED_BASE_FUNCTION: &'static str = "normal_hq";
 
-  /// The function whose pass the renderer compiles as a surface's special element (`L_special`): drawn into the
-  /// distortion target where it says `distort(true)` (`mapDistort`), and into the light a self-lit surface gathers where
-  /// its base pass says `emissive(true)` (`mapEmissive`).
+  /// Function of a surface's special element (`L_special`).
+  ///
+  /// It draws into the distortion target with `distort(true)` (`mapDistort`), or into the emissive light when the base
+  /// pass has `emissive(true)` (`mapEmissive`).
   pub const SPECIAL_FUNCTION: &'static str = "l_special";
 
-  /// The function the deferred renderers compile a script's shadow element from (`_lua_Compile`'s `E[2]`): a script
-  /// without one casts no shadow.
+  /// Function of the deferred renderers' shadow element (`E[2]` in `_lua_Compile`); a script without it casts no
+  /// shadow.
   pub const SHADOW_FUNCTION: &'static str = "l_point";
 
-  /// Reads one pass off a literal `shader:begin` and whatever is chained onto it.
+  /// Creates a pass from a `shader:begin` call and the calls chained onto it, without samplers.
   pub fn of(call: &XrayLuaMethodCall, vertex_shader: String, pixel_shader: String) -> Self {
     Self {
       function: call.function().map(str::to_owned),
@@ -44,7 +45,7 @@ impl XrayShaderPass {
     }
   }
 
-  /// The same pass, binding these samplers.
+  /// Returns the pass with these samplers.
   pub(crate) fn with_samplers(mut self, samplers: Vec<XrayShaderSampler>) -> Self {
     self.samplers = samplers;
 
@@ -67,7 +68,7 @@ impl XrayShaderPass {
     &self.samplers
   }
 
-  /// The sampler of a name the pass binds, `s_nmap` and its kin.
+  /// Finds a sampler by its name in the shader, such as `s_nmap`.
   pub fn sampler(&self, name: &str) -> Option<&XrayShaderSampler> {
     self.samplers.iter().find(|sampler| sampler.name() == name)
   }

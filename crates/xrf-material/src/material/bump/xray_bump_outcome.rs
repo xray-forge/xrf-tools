@@ -3,29 +3,29 @@ use xrf_vfs::XrayResolution;
 
 use crate::material::XrayBumpFallback;
 
-/// What the renderer ends up drawing for a material, mirroring `Texture.cpp`.
+/// Result of binding a material's bump pair, following `Texture.cpp`.
 ///
-/// Ordered from best to worst so the outcome of a pair is the worse of its two inputs: a real bump over a dummy
-/// companion is `Dummy`, and a dummy bump beside a companion that fell to the not-existing texture is `Missing`.
+/// The variants are ordered from best to worst, and a pair has the worse outcome of its two inputs: a real bump with a
+/// dummy companion is `Dummy`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum XrayBumpOutcome {
-  /// No usable declaration, so the flat shader variant is selected and no bump input is bound.
+  /// No usable declaration: the flat shader variant is used and no bump texture is bound.
   Flat,
-  /// Both inputs resolved to the files the declaration names.
+  /// Both textures the declaration names were found.
   Bumped,
-  /// The bump shader variant is selected and at least one input is the engine's flat dummy, because the declared name
-  /// contains `_bump` and its file is absent. The surface renders flat while paying the bump path, and the engine logs
-  /// `! Fallback to default bump map`.
+  /// At least one input is the engine's flat dummy, because a file whose name contains `_bump` is missing.
+  ///
+  /// The surface looks flat but still pays for the bump shader, and the engine logs `! Fallback to default bump map`.
   Dummy,
-  /// At least one input is absent and has no dummy: its name lacks `_bump`, so `ed\ed_not_existing_texture` is bound
-  /// in its place, or nothing at all when even that is missing.
+  /// At least one input is missing and its name lacks `_bump`, so it has no dummy: `ed\ed_not_existing_texture` is
+  /// bound, or nothing when that is missing too.
   Missing,
 }
 
 impl XrayBumpOutcome {
-  /// What one bound input came to.
+  /// Returns the outcome of one input.
   pub fn of_input(resolution: &XrayResolution) -> Self {
     match resolution {
       XrayResolution::Resolved { .. } => Self::Bumped,
@@ -41,17 +41,17 @@ impl XrayBumpOutcome {
     }
   }
 
-  /// What a pair comes to: the worse of its two inputs.
+  /// Returns the outcome of a pair, the worse of its two inputs.
   pub fn of_pair(bump: &XrayResolution, companion: &XrayResolution) -> Self {
     Self::of_input(bump).max(Self::of_input(companion))
   }
 
-  /// Whether the bump shader variant is selected, whatever ends up bound to it.
+  /// Returns whether the bump shader variant is used, whatever is bound to it.
   pub fn is_bump_path(self) -> bool {
     self != Self::Flat
   }
 
-  /// Whether the surface the engine draws is not the surface the author declared.
+  /// Returns whether the engine draws something other than the declared bump.
   pub fn is_degraded(self) -> bool {
     matches!(self, Self::Dummy | Self::Missing)
   }

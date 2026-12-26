@@ -3,35 +3,35 @@ use xrf_vfs::XrayAsset;
 
 use crate::material::{XrayBumpOutcome, XrayMaterialBump, XrayMaterialDeclaration, XrayMaterialDetail};
 
-/// The material the renderer builds for one texture, resolved.
+/// Resolved material the renderer builds for one texture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct XrayMaterialDescriptor {
-  /// The `.thm` the declaration was read from, a level's own over the shared one, or `None` when no root holds one.
+  /// Descriptor file the declaration was read from, a level's own before the shared one; `None` when no root has one.
   pub descriptor: Option<XrayAsset>,
   pub declaration: XrayMaterialDeclaration,
-  /// The bound pair, present exactly when the declaration is [`XrayMaterialDeclaration::Declared`].
+  /// Bound pair, present exactly when the declaration is [`XrayMaterialDeclaration::Declared`].
   pub bump: Option<XrayMaterialBump>,
   pub outcome: XrayBumpOutcome,
-  /// The detail association the descriptor names, when the type gate lets the engine read it and it names one; the
-  /// shared descriptor's live one where a level's names none.
+  /// Detail texture the descriptor names, when the engine reads the descriptor; a level's descriptor without a live one
+  /// keeps the live one of the shared descriptor.
   pub detail: Option<XrayMaterialDetail>,
-  /// The lighting model the texture's surfaces shade with, `m_material`: its class plus its weight, or the engine's
-  /// one where no descriptor is read (`TextureDescrManager.cpp`).
+  /// Lighting model of the texture's surfaces, `m_material`: the class plus its weight, or [`Self::DEFAULT_MATERIAL`]
+  /// when no descriptor is read (`TextureDescrManager.cpp`).
   pub material: f32,
 }
 
 impl XrayMaterialDescriptor {
-  /// What `CTexture` holds as its material until a descriptor sets one (`SH_Texture.cpp`).
+  /// Material a `CTexture` has until a descriptor sets one (`SH_Texture.cpp`).
   pub const DEFAULT_MATERIAL: f32 = 1.0;
 
-  /// A texture with no descriptor anywhere, which is most of them.
+  /// Creates the material of a texture without a descriptor, as most are.
   pub fn undeclared() -> Self {
     Self::flat(None, XrayMaterialDeclaration::NoDescriptor)
   }
 
-  /// A descriptor the engine reads nothing from: no pair is bound and no detail is associated.
+  /// Creates a material from which the engine reads nothing, with neither a bump pair nor a detail.
   pub fn flat(descriptor: Option<XrayAsset>, declaration: XrayMaterialDeclaration) -> Self {
     Self {
       descriptor,
@@ -43,17 +43,17 @@ impl XrayMaterialDescriptor {
     }
   }
 
-  /// Whether the descriptor's texture type makes `LoadTHM` skip it whole, bump declaration included.
+  /// Returns whether `LoadTHM` skips the whole descriptor because of its texture type.
   pub fn is_engine_skipped(&self) -> bool {
     matches!(self.declaration, XrayMaterialDeclaration::TypeDisqualified { .. })
   }
 
-  /// Whether a `.thm` was located and could not be read as one.
+  /// Returns whether a `.thm` was found but could not be parsed.
   pub fn is_unreadable(&self) -> bool {
     matches!(self.declaration, XrayMaterialDeclaration::Unreadable { .. })
   }
 
-  /// Whether a detail texture is named and one of the two flags that switch it on is set, so the engine applies it.
+  /// Returns whether the engine applies a detail texture: one is named and at least one of its two flags is set.
   pub fn is_detail_associated(&self) -> bool {
     self.detail.as_ref().is_some_and(|detail| detail.usage.is_some())
   }

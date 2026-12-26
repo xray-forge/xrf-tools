@@ -1,15 +1,15 @@
 use xrf_engine_target::XrayEngine;
 use xrf_job::JobHandle;
 
-/// How an environment read behaves.
+/// Options of an environment read.
 #[derive(Clone, Default)]
 pub struct EnvironmentReadOptions {
   /// The engine the configs are read as.
   pub engine: XrayEngine,
-  /// Where cancellation comes from.
+  /// The job the read reports its progress to and is cancelled by.
   pub job: JobHandle,
-  /// Whether each section records where its keys' values came from, for an editor to write an edit back to. Resolves
-  /// every config afresh rather than through the project's cache, so a caller that only checks leaves it off.
+  /// Whether each section records where its keys' values came from, so that an edit can be written back there. Such a
+  /// read resolves every config afresh instead of through the project's cache.
   pub is_explained: bool,
 }
 

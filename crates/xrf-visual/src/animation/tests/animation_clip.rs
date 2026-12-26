@@ -1,4 +1,4 @@
-//! Holds where a clip stands a bone between its keys, and how its time wraps or holds as it plays.
+//! Tests of sampling a clip between its keys and of wrapping or holding its time.
 
 use crate::animation::animation_clip::AnimationClip;
 use crate::animation::bone_key::BoneKey;
@@ -42,6 +42,6 @@ fn plays_and_blends_at_what_the_engine_dequantises_and_widens() {
 
   assert_near(clip.get_speed(), 655.0 / 655.35);
   assert_near(clip.get_accrue(), 1.5 * 1310.0 / 655.35);
-  // A cycle's falloff at or above its accrue is one step under it.
+  // The engine keeps a cycle's falloff at least one step below its accrue.
   assert_near(clip.get_falloff(), 1.5 * 1309.0 / 655.35);
 }

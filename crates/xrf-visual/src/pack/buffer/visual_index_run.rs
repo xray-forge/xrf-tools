@@ -1,19 +1,19 @@
 use crate::pack::buffer::visual_index_fault::VisualIndexFault;
 use crate::pack::buffer::visual_index_window::VisualIndexWindow;
 
-/// A mesh's whole run of indices beside the vertices they name, checked against them once.
+/// All indices of a mesh, checked once against its vertex count.
 ///
-/// Every window lies within the run, so a sound run vouches for each window, which is then checked for bounds alone.
-/// A progressive mesh stores dozens of windows, each nearly the whole run, and re-reading each dominated packing.
+/// A progressive mesh has dozens of windows, each nearly the whole run. When the run is sound, a window needs only a
+/// bounds check; reading the indices of every window dominated packing.
 pub(crate) struct VisualIndexRun<'a> {
   indices: &'a [u16],
   vertex_count: u32,
-  /// Whether every index names one of the vertices; a run that fails has each window's own indices read instead.
+  /// Whether every index names an existing vertex; otherwise the indices of each window are checked separately.
   is_sound: bool,
 }
 
 impl<'a> VisualIndexRun<'a> {
-  /// The run `indices`, naming vertices of a mesh holding `vertex_count` of them.
+  /// Creates a run and checks `indices` against `vertex_count`.
   pub(crate) fn new(indices: &'a [u16], vertex_count: u32) -> Self {
     Self {
       indices,
@@ -22,7 +22,7 @@ impl<'a> VisualIndexRun<'a> {
     }
   }
 
-  /// Checks a window starts on a triangle, lies within the run and names only vertices the mesh has.
+  /// Checks that a window starts on a triangle, lies within the run and names only existing vertices.
   pub(crate) fn check(&self, window: VisualIndexWindow) -> Result<(), VisualIndexFault> {
     match self.is_sound {
       true => window.check(u32::try_from(self.indices.len()).unwrap_or(u32::MAX)),

@@ -1,16 +1,16 @@
 use crate::host::level::ai_map::render_ai_map_node::RenderAiMapNode;
 
-/// A level's AI map (`level.ai`) in engine coordinates: its grid and nodes, sorted by cell as the file stores them.
+/// AI map of a level (`level.ai`) in engine coordinates, with its nodes sorted by cell as the file stores them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RenderLevelAiMap {
-  /// The grid's lowest x and z corner, where cell 0 lies.
+  /// Lowest `x` and `z` of the grid, the corner of cell 0.
   pub min_x: f32,
   pub min_z: f32,
   pub cell_size: f32,
-  /// Cells along z (the packed cell's row length) and along x.
+  /// Cells along `z`, which is the row length of a packed cell, and cells along `x` in `column_length`.
   pub row_length: u32,
   pub column_length: u32,
-  /// Height of a packed height of 0, and the extent up to 65535.
+  /// Height of a node stored as 0, and the extent above it in `height`, reached at 65535.
   pub floor: f32,
   pub height: f32,
   pub nodes: Vec<RenderAiMapNode>,

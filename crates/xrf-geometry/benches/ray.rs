@@ -1,5 +1,4 @@
-//! What a straight walk's box test costs, once for each AI map cell a walk steps into, in the cover pass and the game
-//! spawn build.
+//! Benchmarks of the box test a straight walk makes for each AI map cell it steps into.
 
 use std::hint::black_box;
 

@@ -1,7 +1,6 @@
 use crate::graph::execute::executed_group::ExecutedGroup;
 
-/// One encode group as recorded: its command buffers in submit order, what its encoding took, and what wgpu refused of
-/// it.
+/// Recorded encode group: its command buffers in submit order, its CPU cost, and any wgpu error.
 pub(crate) struct RecordedGroup {
   pub commands: Vec<wgpu::CommandBuffer>,
   pub executed: ExecutedGroup,
@@ -9,7 +8,7 @@ pub(crate) struct RecordedGroup {
 }
 
 impl RecordedGroup {
-  /// What wgpu refused of it, said for an error; `None` where it refused nothing.
+  /// Returns the wgpu error with the group's name, or `None` when there was none.
   pub(crate) fn describe_error(&self) -> Option<String> {
     self
       .error

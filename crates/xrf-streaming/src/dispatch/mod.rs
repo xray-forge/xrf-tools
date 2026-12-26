@@ -1,5 +1,4 @@
-//! The workers' queue: loads by their handles' priority, class and submission, and the thread handing them to the pool
-//! within its bound.
+//! Load queue ordered by handle priority, class and submission, and the thread handing loads to the pool.
 
 pub(crate) mod load_dispatcher;
 pub(crate) mod load_priority;

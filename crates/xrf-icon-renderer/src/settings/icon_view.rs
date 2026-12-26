@@ -4,52 +4,54 @@ use xrf_setting_schema::SettingSchema;
 
 use crate::settings::{ModelAxis, ModelRest, ModelShape};
 
-/// How a model is turned towards an icon's viewer, and how it fills the picture.
+/// Camera angle on a model, and its framing in the icon.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct IconView {
-  /// Degrees the viewer stands around the model.
+  /// Angle of the camera around the model, in degrees.
   #[setting(min = -180, max = 180)]
   pub yaw: f32,
-  /// Degrees the viewer stands above it.
+  /// Angle of the camera above the model, in degrees.
   #[setting(min = -90, max = 90)]
   pub pitch: f32,
-  /// Degrees it is turned counter-clockwise on the picture.
+  /// Counter-clockwise rotation of the model in the picture, in degrees.
   #[setting(min = -180, max = 180)]
   pub roll: f32,
-  /// Degrees of the lens, zero for parallel rays.
+  /// Field of view in degrees; 0 is orthographic.
   #[setting(min = 0, max = 60)]
   pub field_of_view: f32,
-  /// The share of the picture kept empty along each edge.
+  /// Share of the picture left empty along each edge.
   #[setting(min = 0, max = 0.25)]
   pub margin: f32,
 }
 
 impl IconView {
-  /// A front quarter of a weapon lying along its model's length, its muzzle to the right.
+  /// Front quarter view of a weapon, with the muzzle to the right.
   pub const WEAPON: Self = Self::turned(112.0, 14.0);
-  /// The same quarter of a blade, whose model lies the other way round: its point to the right.
+  /// The same view of a blade, whose model points the other way; its point is to the right.
   pub const BLADE: Self = Self::turned(-68.0, 14.0);
-  /// The side of what is long and flat, as a scope is.
+  /// Side view of a long, flat model, such as a scope.
   pub const SIDE: Self = Self::turned(90.0, 0.0);
-  /// The front of what is worn, where its model stands.
+  /// Front view of an outfit or helmet whose model stands.
   pub const FRONT: Self = Self::turned(180.0, 10.0);
-  /// The same front where the model lies on its back: from above, a little off upright to keep its depth.
+  /// Front view of an outfit or helmet whose model lies on its back: from above, slightly tilted to show its depth.
   pub const FRONT_UP: Self = Self::turned(180.0, 80.0);
-  /// Three quarters from above, which shows a small thing's top and two sides.
+  /// View from above and to the side, which shows the top and two sides of a small item.
   pub const SMALL: Self = Self::turned(30.0, 30.0);
 
-  /// How many times as many columns as rows cells are for a long model in them to be laid along them.
+  /// Columns per row from which cells are wide enough to lay a long model along them.
   const LONG_CELLS: u32 = 2;
-  /// Degrees a view along a long model stands off its side, so its depth shows: a weapon's quarter.
+  /// Degrees between the view of a long model and its side, which shows its depth, as in a weapon's view.
   const QUARTER: f32 = 22.0;
-  /// Degrees a view along a long model lying flat stands above it.
+  /// Degrees above a long model that lies flat.
   const ABOVE: f32 = 60.0;
 
-  /// The view an item of `category` taking `cells` has until it is given another. What is worn is seen from its front,
-  /// wherever that faces as its model rests; what is long, in cells as long, is seen across its thinnest side and laid
-  /// along them, whatever its category, as quest copies of guns are. `find_shape` is asked only for those.
+  /// Returns the default view of an item of `category` that takes `cells`.
+  ///
+  /// An outfit or helmet is seen from its front, whether the model stands or lies. In any category without a view of
+  /// its own, a long model in wide cells is seen across its thinnest side and laid along them, as quest copies of guns
+  /// are. `find_shape` is called only in these cases.
   pub fn of_item(category: ItemCategory, cells: ItemCells, find_shape: impl FnOnce() -> ModelShape) -> Self {
     match category {
       ItemCategory::Melee => Self::BLADE,
@@ -70,9 +72,10 @@ impl IconView {
     }
   }
 
-  /// The view laying a long model along wide cells: across its thinnest side a quarter off, from above where that side
-  /// is its height, and turned on the picture where it stands upright. One long along `z` and thin across `x`, as a gun
-  /// is, is seen as a weapon is.
+  /// Returns the view that lays a long model along wide cells, or `None` for a model that is not long.
+  ///
+  /// The view is a quarter off its thinnest side, from above when that side is its height, and rotated in the picture
+  /// when the model stands upright. A model long in `z` and thin in `x`, as a gun is, gets the weapon view.
   fn along(shape: &ModelShape) -> Option<Self> {
     let long: ModelAxis = shape.find_long_axis()?;
 

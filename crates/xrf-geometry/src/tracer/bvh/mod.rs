@@ -1,4 +1,4 @@
-//! The exact tracer over a hierarchy eight boxes wide, and its walks.
+//! The exact tracer over a hierarchy of eight boxes a node, and its walks.
 
 pub(crate) mod bvh4_block;
 pub(crate) mod bvh4_crossings;

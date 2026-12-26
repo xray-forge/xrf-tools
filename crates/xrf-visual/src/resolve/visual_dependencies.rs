@@ -6,7 +6,7 @@ use crate::data::visual::visual_description::VisualDescription;
 use crate::resolve::visual_motion_dependency::VisualMotionDependency;
 use crate::resolve::visual_texture_dependency::VisualTextureDependency;
 
-/// Everything a visual needs from outside itself, resolved.
+/// Resolved external textures and motions of a visual.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,10 +16,10 @@ pub struct VisualDependencies {
 }
 
 impl VisualDependencies {
-  /// The texture the engine substitutes for a reference it cannot find.
+  /// Texture the engine substitutes for a missing one.
   pub const MISSING_TEXTURE_REFERENCE: &'static str = "ed\\ed_not_existing_texture";
 
-  /// Resolves every reference a visual declares, in the order the search searches.
+  /// Resolves every texture and motion reference of a visual.
   pub fn resolve(description: &VisualDescription, search: &XraySearch) -> Self {
     Self {
       textures: description
@@ -44,7 +44,7 @@ impl VisualDependencies {
     }
   }
 
-  /// Resolves only the animation files `skeleton`'s kinematics name, all posing it needs.
+  /// Resolves only the animation files of a skeleton, without textures.
   pub fn resolve_motions(skeleton: &OgfSkeleton, search: &XraySearch) -> Self {
     Self {
       textures: Vec::new(),
@@ -60,7 +60,7 @@ impl VisualDependencies {
     }
   }
 
-  /// The outcome for one submesh, by the index the submesh reports.
+  /// Finds the texture of a submesh by the submesh's index.
   pub fn find_texture(&self, submesh_index: u32) -> Option<&VisualTextureDependency> {
     self
       .textures
@@ -68,12 +68,12 @@ impl VisualDependencies {
       .find(|texture| texture.submesh_index == submesh_index)
   }
 
-  /// Resolves a texture reference, substituting the engine's dummy the way the renderer does.
+  /// Resolves a texture reference, substituting [`Self::MISSING_TEXTURE_REFERENCE`] for a missing texture.
   fn resolve_texture(search: &XraySearch, reference: &str) -> XrayResolution {
     Self::tolerate(search.resolve_with_fallback(XrayAssetType::Dds, reference, Self::MISSING_TEXTURE_REFERENCE))
   }
 
-  /// Resolves a motion reference, which has no substitute: nothing stands in for an absent animation set.
+  /// Resolves a motion reference, which has no substitute.
   fn resolve_motion(search: &XraySearch, reference: &str) -> XrayResolution {
     Self::tolerate(search.resolve(XrayAssetType::Omf, reference))
   }

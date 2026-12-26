@@ -1,15 +1,15 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// Which bloom glows over the frame's bright parts: the engine's, as the look sets it, or the mip chain.
+/// Bloom drawn over the bright parts of the frame.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderBloomMode {
-  /// The engine's own (`phase_bloom`), drawn as the look's bloom settings say.
+  /// Engine bloom (`phase_bloom`), set by the level's look.
   #[default]
   Separable,
-  /// The mip-chain bloom in its place: the finished frame's bright parts and self-lit surfaces blurred over six halving
-  /// sizes and back, tonemapped and screened over the frame.
+  /// Mip-chain bloom: bright parts and self-lit surfaces of the finished frame, blurred over six halving sizes and
+  /// back, then tonemapped and screened over the frame.
   MipChain,
 }

@@ -1,4 +1,4 @@
-//! The line protocol: requests and their arguments one way, answers and events the other, a JSON line each.
+//! Line protocol of one JSON object per line: requests with their arguments one way, answers and events the other.
 
 pub(crate) mod arguments;
 pub(crate) mod game_console_result;

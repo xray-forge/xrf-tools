@@ -1,14 +1,14 @@
 use serde::{Deserialize, Serialize};
 
-/// The sun's shadow as drawn.
+/// Shadow of the sun in use.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAppliedShadows {
-  /// Each cascade's width in metres, nearest first, as many as are drawn.
+  /// Width of each drawn cascade in metres, nearest first.
   pub cascades: Vec<f32>,
-  /// Texels each cascade's map is across, held to what the device allows.
+  /// Width and height of each cascade's map in texels, held to what the device allows.
   pub resolution: u32,
-  /// Texels the filter reaches each way.
+  /// Reach of the filter, in texels each way.
   pub filter: u32,
 }

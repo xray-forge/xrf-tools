@@ -2,15 +2,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::report::scene::render_drawable_kind::RenderDrawableKind;
 
-/// What a drawable kind beside the static scene came to in a view on a recent frame: what its cull kept and the most
-/// its lists hold.
+/// Culling result of a drawable kind beside the static scene, on a recent frame.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderDrawableReport {
   pub kind: RenderDrawableKind,
-  /// What the cull kept, read back a frame or more late; past `capacity` the rest went undrawn.
+  /// Instances the cull kept, read back a frame or more late; those past `capacity` were not drawn.
   pub drawn: u32,
-  /// What the lists hold at most, none while the kind draws nothing.
+  /// Most instances that the lists hold, 0 while the kind draws nothing.
   pub capacity: u32,
 }

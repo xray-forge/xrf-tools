@@ -1,4 +1,4 @@
-/// `NV_LATENCY_MARKER_PARAMS_V1`: one point of a frame told to the driver (`NvAPI_D3D_SetLatencyMarker`).
+/// `NV_LATENCY_MARKER_PARAMS_V1`: one marker of a frame, for `NvAPI_D3D_SetLatencyMarker`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct NvLatencyMarkerParams {

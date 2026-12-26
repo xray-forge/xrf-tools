@@ -1,15 +1,15 @@
 use serde::{Deserialize, Serialize};
 use xrf_environment::WeatherDescriptor;
 
-/// What a level viewport's weather plays.
+/// Weather choice of a level viewport.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum WorldWeatherPlay {
-  /// Nothing: the level is lit by noon of `default_clear`, standing still.
+  /// No weather: the level is lit by a fixed noon of `default_clear`.
   None,
-  /// A cycle of the level's game, by name, read through the level's source.
+  /// Named cycle of the level's game, read through the level's source.
   Cycle { name: String },
-  /// One keyframe set by hand, played as a cycle of one: its sun stands by its own angles on either engine.
+  /// Keyframe set by hand, played as a cycle of one; the sun uses its angles on either engine.
   Keyframe { keyframe: Box<WeatherDescriptor> },
 }

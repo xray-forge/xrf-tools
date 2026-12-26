@@ -3,28 +3,30 @@ use xrf_audio_scene::AudioSceneEmitter;
 use crate::acoustics::distance_curve::DistanceCurve;
 use crate::scene::render::emitter_culling::EmitterCulling;
 
-/// Below this a sound is not worth a voice.
+/// Loudness below which a sound gets no voice.
 const CULL: f32 = 0.01;
 
-/// How much more a sound heard as it was recorded deserves a voice than a spatial one of the same loudness: music and
-/// the weather's 2D sounds keep theirs while spatial sounds crowd in.
+/// Priority factor of a 2D sound over a spatial one of the same loudness, so music and the weather's 2D sounds keep
+/// their voices in a crowd of spatial sounds.
 const PRIORITY_2D: f32 = 100.0;
 
-/// How loud an emitter plays, one model for every engine: its volume, a spatial sound's distance curve, and a fade in
-/// and out at ten a second, which also decide how much it deserves a voice. Walls and rooms are the acoustics'.
+/// Loudness of an emitter, the same for every engine profile, which also sets its priority for a voice.
+///
+/// It is the emitter's volume, the distance curve of a spatial sound, and a fade in and out over a tenth of a second.
+/// Walls and rooms belong to the acoustics.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct EmitterLoudness {
   fade: f32,
 }
 
 impl EmitterLoudness {
-  /// Faded in.
+  /// Creates a loudness that is fully faded in.
   pub(crate) fn start() -> Self {
     Self { fade: 1.0 }
   }
 
-  /// Moves on `seconds`, the listener `distance` metres away (none for a 2D sound), fading out while `is_stopping` or
-  /// too quiet to hear.
+  /// Advances the fade by `seconds`, fading out while `is_stopping` or too quiet to hear. `distance` is the listener's
+  /// distance in metres, `None` for a 2D sound.
   pub(crate) fn update(
     &mut self,
     emitter: &AudioSceneEmitter,
@@ -58,17 +60,17 @@ impl EmitterLoudness {
     }
   }
 
-  /// Whether a stopping emitter has faded out, when its sound is let go of.
+  /// Returns whether the emitter has faded out, when a stopping one releases its sound.
   pub(crate) fn is_faded(&self) -> bool {
     self.fade <= 0.0
   }
 
-  /// The gain before distance: its volume and fade.
+  /// Returns the emitter's volume times its fade, before distance.
   pub(crate) fn get_gain(&self, emitter: &AudioSceneEmitter) -> f32 {
     Self::get_volume(emitter) * self.fade
   }
 
-  /// The distance curve's gain for a spatial sound `distance` metres away, 1 for a 2D one.
+  /// Returns the gain of the distance curve for a spatial sound `distance` metres away, or 1 for a 2D one.
   pub(crate) fn get_attenuation(emitter: &AudioSceneEmitter, distance: Option<f32>) -> f32 {
     distance.map_or(1.0, |distance| {
       DistanceCurve::get_attenuation(emitter.min_distance, emitter.max_distance, distance)

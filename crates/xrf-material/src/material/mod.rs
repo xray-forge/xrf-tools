@@ -1,5 +1,5 @@
-//! What a texture's `.thm` descriptor declares to the renderer: its bump pair, its detail association and its lighting
-//! model, read the way `CTextureDescrMngr` and `CRender::texture_load` read them.
+//! Declarations of a texture's `.thm` descriptor: its bump pair, detail texture and lighting model, read as
+//! `CTextureDescrMngr` and `CRender::texture_load` read them.
 
 mod bump;
 mod xray_detail_usage;

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// An opaque colour as CSS states it, eight bits a channel in sRGB.
+/// Opaque sRGB colour with 8 bits a channel, as in CSS.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct RenderColor {

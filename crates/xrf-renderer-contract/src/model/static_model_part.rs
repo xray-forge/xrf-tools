@@ -5,14 +5,14 @@ use xrf_visual::SectorSurface;
 
 use crate::model::static_mesh_cluster::StaticMeshCluster;
 
-/// One submesh of a packed model: its run of the model's indices, the clusters it is cut into, and what it wears.
+/// Submesh of a packed model.
 #[derive(Clone, Debug)]
 pub struct StaticModelPart {
-  /// Its run of the model's indices.
+  /// Range of the submesh in the model's indices.
   pub indices: Range<u32>,
-  /// The clusters of its run, counted in the model's indices.
+  /// Clusters of that range, counted in the model's indices.
   pub clusters: Vec<StaticMeshCluster>,
-  /// Its shader and base texture, as a sector names a surface.
+  /// Shader and base texture, named as in a sector's surface.
   pub surface: SectorSurface,
   pub descriptor: Option<XraySurfaceDescriptor>,
 }

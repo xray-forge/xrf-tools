@@ -2,8 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::objects::LevelPlacementFile;
 
-/// Level object id while the level is open, derived from its source; used by selection, picks, the Outliner and
-/// helpers.
+/// Id of a level object while the level is open, derived from its source.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Hash, Serialize)]
 #[serde(tag = "source", rename_all = "camelCase", rename_all_fields = "camelCase")]

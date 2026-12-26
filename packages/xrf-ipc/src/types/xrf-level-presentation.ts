@@ -259,7 +259,7 @@ export const LEVEL_OBJECT_KINDS: Array<LevelObjectKindEntry> = [
 /** Change event name of the particles part. */
 export const LEVEL_PARTICLES_PART = "particles" as const;
 
-/** Helper kind bit, after the kind table's, toggling sound emitter spheres at minimum and maximum distance. */
+/** Helper kind bit of the sound emitter spheres, following those of the kind table. */
 export const LEVEL_SOUND_EMITTERS_HELPER_KIND: number = 24;
 
 /** Change event name of the sound files part. */
@@ -330,10 +330,7 @@ export enum ELevelObjectId {
   LIGHT = "light",
 }
 
-/**
- * Level object id while the level is open, derived from its source; used by selection, picks, the Outliner and
- * helpers.
- */
+/** Id of a level object while the level is open, derived from its source. */
 export type LevelObjectId =
   /** Spawn object by index. */
   | { source: "spawn"; index: number }
@@ -348,7 +345,7 @@ export type LevelObjectId =
   /** Static light by index in the bundle. */
   | { source: "light"; index: number };
 
-/** Level object kind, by which the viewer lists, shows and draws helpers. */
+/** Kind of a level object, used to list objects and to switch and colour their helpers. */
 export enum ELevelObjectKind {
   PROPS = "props",
   ITEMS = "items",
@@ -410,8 +407,9 @@ export type LevelObjectKindEntry = {
 };
 
 /**
- * Static light from the bundle (`CLight_DB::Load`): spot flag, colour and range in metres. Engines light spots as
- * points, ignoring the cone.
+ * Static light from the bundle (`CLight_DB::Load`): spot flag, colour and range in metres.
+ *
+ * Engines light spots as points, ignoring the cone.
  */
 export type LevelObjectLight = {
   isSpot: boolean;
@@ -424,14 +422,11 @@ export type LevelObjectLight = {
 export type LevelObjectPatrol = {
   /** Point positions in renderer space, by index along the path. */
   points: Array<Vector3d>;
-  /** Links between points, excluding those reaching past the points. */
+  /** Links between points, without those to points the path lacks. */
   links: Array<LevelPatrolLink>;
 };
 
-/**
- * Patrol point spawn data beyond name and position: the flags logic schemes read, and its level and game graph
- * vertices.
- */
+/** Patrol point spawn data: the flags logic schemes read, and its level and game graph vertices. */
 export type LevelObjectPatrolPoint = {
   flags: number;
   levelVertex: number;
@@ -439,8 +434,9 @@ export type LevelObjectPatrolPoint = {
 };
 
 /**
- * Companion file data of a placement: its shapes in renderer space relative to the object, none at a point, and its
- * file details.
+ * Companion file data of a placement: its details, and its shapes in renderer space relative to the object.
+ *
+ * A placement at a point has no shapes.
  */
 export type LevelObjectPlacement = {
   shapes: Array<LevelObjectShape>;
@@ -487,7 +483,7 @@ export type LevelObjectsDescription = {
   objects: Array<LevelObject>;
 };
 
-/** Patrol link from a point: the target point index and its probability among the point's links. */
+/** Patrol link between two point indices, weighted against the other links of its start point. */
 export type LevelPatrolLink = {
   from: number;
   to: number;
@@ -498,18 +494,18 @@ export type LevelPatrolLink = {
 export enum ELevelPlacementDetails {
   /** Planted particle system, by effect or group. */
   PARTICLES = "particles",
-  /** Static sound (`SStaticSound`): sound, volume, frequency, and its windows of game hours, play length and pause. */
+  /** Static sound (`SStaticSound`) with its windows of game hours, play length and pause. */
   SOUND = "sound",
-  /** Reverb environment box: the environments outside and inside, by name. */
+  /** Names of the reverb environments outside and inside a box. */
   SOUND_ENVIRONMENT = "soundEnvironment",
-  /** Volumetric fog body: its profile under `$game_config$` and its obstacle count. */
+  /** Volumetric fog volume: its profile under `$game_config$` and its obstacle count. */
   FOG_VOLUME = "fogVolume",
   /**
-   * Environment modifier (`CEnvModifier`): its strength at the centre, fading to none at its radius, and the weather
-   * values it pulls toward.
+   * Environment modifier (`CEnvModifier`): the weather values it applies and its power at the centre, fading to zero
+   * at its radius.
    */
   ENV_MODIFIER = "envModifier",
-  /** Multiplayer respawn point: what it respawns, team, game type mask, and item preset (empty for others). */
+  /** Multiplayer respawn point: role, team, game type mask, and item preset, empty for other roles. */
   RESPAWN_POINT = "respawnPoint",
 }
 
@@ -517,7 +513,7 @@ export enum ELevelPlacementDetails {
 export type LevelPlacementDetails =
   /** Planted particle system, by effect or group. */
   | { kind: "particles"; effect: string }
-  /** Static sound (`SStaticSound`): sound, volume, frequency, and its windows of game hours, play length and pause. */
+  /** Static sound (`SStaticSound`) with its windows of game hours, play length and pause. */
   | {
       kind: "sound";
       sound: string;
@@ -527,13 +523,13 @@ export type LevelPlacementDetails =
       play: LevelSoundWindow;
       pause: LevelSoundWindow;
     }
-  /** Reverb environment box: the environments outside and inside, by name. */
+  /** Names of the reverb environments outside and inside a box. */
   | { kind: "soundEnvironment"; outer: string; inner: string }
-  /** Volumetric fog body: its profile under `$game_config$` and its obstacle count. */
+  /** Volumetric fog volume: its profile under `$game_config$` and its obstacle count. */
   | { kind: "fogVolume"; profile: string; obstacles: number }
   /**
-   * Environment modifier (`CEnvModifier`): its strength at the centre, fading to none at its radius, and the weather
-   * values it pulls toward.
+   * Environment modifier (`CEnvModifier`): the weather values it applies and its power at the centre, fading to zero
+   * at its radius.
    */
   | {
       kind: "envModifier";
@@ -546,7 +542,7 @@ export type LevelPlacementDetails =
       hemiColor: [number | null, number | null, number | null];
       affects: Array<string>;
     }
-  /** Multiplayer respawn point: what it respawns, team, game type mask, and item preset (empty for others). */
+  /** Multiplayer respawn point: role, team, game type mask, and item preset, empty for other roles. */
   | { kind: "respawnPoint"; role: string; team: number; gameTypes: number; profile: string };
 
 /** Companion file a placement is read from. */
@@ -582,8 +578,9 @@ export enum ELevelRestriction {
 export type LevelRestriction = `${ELevelRestriction}`;
 
 /**
- * Static sound window in milliseconds, compared against a clock by `SStaticSound`. Both ends zero mean the default:
- * all day, full length, looped without pause.
+ * Static sound window in milliseconds (`SStaticSound`).
+ *
+ * Both ends zero mean the default: active all day, played at full length, or looped without pause.
  */
 export type LevelSoundWindow = {
   from: number;

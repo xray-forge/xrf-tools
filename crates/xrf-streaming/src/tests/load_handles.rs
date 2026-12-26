@@ -12,7 +12,6 @@ use crate::{LoadHandle, LoadNode, LoadPriority, LoadWorkers, StreamingPriority};
 
 const WAIT: Duration = Duration::from_secs(10);
 
-/// A handle within the workers' own at `priority`, its changes reaching no queue.
 fn handle(priority: StreamingPriority) -> Arc<LoadHandleState> {
   let state: Arc<LoadHandleState> = Arc::new(LoadHandleState::within(Arc::new(LoadHandleState::root()), Weak::new()));
 
@@ -21,12 +20,10 @@ fn handle(priority: StreamingPriority) -> Arc<LoadHandleState> {
   state
 }
 
-/// Queues a submitted load under `handle`.
 fn push(loads: &mut QueuedLoads, handle: &Arc<LoadHandleState>, priority: LoadPriority) {
   loads.push(Arc::clone(handle), priority, true, false, Box::new(|| {}));
 }
 
-/// The loads in the order they are handed over, each by its place among those submitted.
 fn drain(loads: &mut QueuedLoads) -> Vec<u64> {
   std::iter::from_fn(|| loads.pop(usize::MAX))
     .map(|load: QueuedLoad| load.sequence)
@@ -117,8 +114,7 @@ fn a_handle_within_another_follows_its_priority_until_set_and_goes_with_it() {
   assert!(child.is_released());
 }
 
-// Loads queued behind a busy worker when their handle goes never run, and those handed to the pool before it went are
-// dropped as they start; a load launched under it still settles its node, which other handles may read.
+// Covers both loads still queued and loads already handed to the pool, which are dropped as they start.
 #[test]
 fn dropping_a_handle_drops_its_submitted_loads_unrun_and_runs_its_launched_ones() {
   let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(1)));
@@ -170,7 +166,7 @@ fn runs_a_shown_levels_loads_ahead_of_a_kept_ones_queued_first() {
   let (started, starts): (Sender<()>, Receiver<()>) = channel();
   let order: Arc<Mutex<Vec<&'static str>>> = Arc::new(Mutex::new(Vec::new()));
 
-  // Two loads hold the bound of two in flight, so the rest wait in the queue, keyed again as the priority changes.
+  // Two loads fill the bound of two, so the rest wait in the queue and are keyed again.
   for _ in 0..2 {
     let (gate, started) = (Arc::clone(&gate), started.clone());
 

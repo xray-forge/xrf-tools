@@ -26,7 +26,7 @@ fn drawn(shader_id: u16, drawables: Vec<u32>, start: u32) -> SectorSection {
   }
 }
 
-/// Four vertices drawn as two triangles, each its own section of shader 7; vertex 1 carries a fraction in its tangent.
+/// Vertex 1 carries a fraction in its tangent; the two triangles are separate sections of shader 7.
 fn package() -> SectorPackage {
   let mut buffer: Vec<u8> = vec![0; 48];
 
@@ -91,7 +91,7 @@ fn surface_tally_counts_an_entry_across_its_sections() {
       v_max: 2.0,
     })
   );
-  // The second triangle never reaches the vertex carrying the fraction, so it covers less.
+  // The second triangle does not use the vertex with the fraction, so it covers less.
   assert_eq!(
     measured[0].narrowest,
     Some(WorldSurfaceSpan {

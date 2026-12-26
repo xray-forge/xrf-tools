@@ -5,20 +5,18 @@ use crate::model::static_geometry_words::StaticGeometryWords;
 use crate::model::static_layout::StaticLayout;
 use crate::model::static_vertex_words::StaticVertexWords;
 
-/// A sector packed on a loader thread for the static scene: its package, and its baked geometry and each instanced
-/// mesh's as the scene's arenas hold them, converted beside the package so the renderer stages them for the GPU to copy
-/// as they are.
+/// Sector packed for the static scene on a loader thread, with its geometry already in the arenas' format.
 #[derive(Debug)]
 pub struct StaticSector {
   pub package: SectorPackage,
-  /// Its baked sections' geometry, in the baked layout.
+  /// Geometry of the baked sections, in the baked layout.
   pub baked: StaticGeometryWords,
-  /// Each instanced mesh's geometry, in the package's order, in its layout (`StaticSector::get_instance_layout`).
+  /// Geometry of each instanced mesh in package order, in the layout of `StaticSector::get_instance_layout`.
   pub instances: Vec<StaticGeometryWords>,
 }
 
 impl From<SectorPackage> for StaticSector {
-  /// Converts `package`'s geometries: a geometry of no indices, which draws nothing, is left empty.
+  /// Converts the package's geometries; one without indices becomes empty.
   fn from(package: SectorPackage) -> Self {
     let convert = |layout: StaticLayout, geometry: &SectorGeometry| -> StaticGeometryWords {
       if geometry.index_count == 0 {
@@ -47,8 +45,7 @@ impl From<SectorPackage> for StaticSector {
 }
 
 impl StaticSector {
-  /// The layout an instanced mesh's vertices take: a tree's carry a second texture coordinate pair, which only the tree
-  /// layout holds.
+  /// Returns the layout of an instanced mesh: `Tree` when it has a second pair of texture coordinates, else `Baked`.
   pub fn get_instance_layout(geometry: &SectorGeometry) -> StaticLayout {
     if geometry.uv_components >= 4 {
       StaticLayout::Tree

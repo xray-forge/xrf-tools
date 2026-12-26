@@ -12,7 +12,7 @@ use crate::level::effects::level_object_motions::LevelObjectMotions;
 use crate::tests::fixtures::TestLevelSource;
 use crate::tests::test_workers::create_workers;
 
-/// `line.anm`: two seconds carrying its object 3 metres a second along x.
+/// Two seconds that move the object 3 metres per second along x.
 pub(crate) fn create_line_motion() -> AnmFile {
   let key = |time: f32, value: f32| AnimationKey {
     value,
@@ -48,7 +48,6 @@ pub(crate) fn create_line_motion() -> AnmFile {
   }
 }
 
-/// A level with nothing but `line.anm`.
 fn create_source() -> Arc<dyn WorldLevelSource> {
   Arc::new(TestLevelSource {
     motions: HashMap::from([(String::from("line.anm"), create_line_motion())]),
@@ -56,7 +55,6 @@ fn create_source() -> Arc<dyn WorldLevelSource> {
   })
 }
 
-/// Asks for a motion until its loader has answered, a few seconds at most.
 fn read(motions: &mut LevelObjectMotions, name: &str) -> Option<RenderMotionPose> {
   let started: Instant = Instant::now();
 
@@ -73,7 +71,7 @@ fn read(motions: &mut LevelObjectMotions, name: &str) -> Option<RenderMotionPose
   }
 }
 
-// At 1.5 s the object stands 4.5 m along x, and since the frame at 1 s it moved 1.5 m in half a second.
+// At 1.5 s the object is 4.5 m along x, having moved 1.5 m in the half second since the last frame.
 #[test]
 fn moves_an_object_along_its_motion_with_its_velocity() {
   let source: Arc<dyn WorldLevelSource> = create_source();
@@ -94,7 +92,7 @@ fn moves_an_object_along_its_motion_with_its_velocity() {
   assert!(pose.velocity.abs_diff_eq(Vec3::new(3.0, 0.0, 0.0), 1e-3));
 }
 
-// From 1.9 s to 2.1 s the two-second motion wraps: it still moves at its 3 m a second, not back across the seam.
+// The two-second motion wraps between 1.9 s and 2.1 s; the velocity must not point back across the seam.
 #[test]
 fn keeps_an_object_s_velocity_across_its_loop_s_seam() {
   let source: Arc<dyn WorldLevelSource> = create_source();
@@ -108,7 +106,6 @@ fn keeps_an_object_s_velocity_across_its_loop_s_seam() {
   assert!(velocity.abs_diff_eq(Vec3::new(3.0, 0.0, 0.0), 1e-3), "{velocity}");
 }
 
-/// A next source of the same level, whose `line.anm` stands its object still at the start of its line.
 fn create_still_source() -> Arc<dyn WorldLevelSource> {
   let mut still: AnmFile = create_line_motion();
 

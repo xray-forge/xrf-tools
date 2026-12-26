@@ -29,8 +29,9 @@ pub struct LevelObjectsDescription {
 }
 
 impl LevelObjectsDescription {
-  /// Reads the open level's objects through `search`, with the time taken: spawn, then graph (skipped with a warning
-  /// when unreadable), then placements and static lights.
+  /// Reads the open level's objects through `search`, and logs their count and the time taken.
+  ///
+  /// An unreadable graph is skipped with a warning.
   ///
   /// # Errors
   ///

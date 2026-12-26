@@ -255,9 +255,9 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   },
 ];
 
-/// Helper kind bit, after the kind table's, toggling sound emitter spheres at minimum and maximum distance.
+/// Helper kind bit of the sound emitter spheres, following those of the kind table.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const LEVEL_SOUND_EMITTERS_HELPER_KIND: u32 = LEVEL_OBJECT_KINDS.len() as u32;
 
-// `RenderHelperOptions::kinds` holds one bit per kind, so a kind past its width would never draw: widen the mask first.
+// `RenderHelperOptions::kinds` holds one bit per kind; a kind past its width would never draw.
 const _: () = assert!(LEVEL_SOUND_EMITTERS_HELPER_KIND < u32::BITS);

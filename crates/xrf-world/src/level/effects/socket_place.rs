@@ -1,13 +1,13 @@
 use xrf_math::glam::{Mat4, Vec3};
 
-/// Where a socket stands in renderer space this frame.
+/// Place of a socket this frame, in renderer space.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SocketPlace {
-  /// Its true place in the world, turned as its bone: a first-person one's in the eye carried into the world, the
-  /// first-person lens left out.
+  /// True place in the world with the bone's rotation; for a first-person socket, its place at the eye carried into the
+  /// world without the first-person lens.
   pub transform: Mat4,
-  /// Where the driving camera shows it: its true place, or a first-person one's as the first-person lens magnifies it.
+  /// Place as the driving camera shows it, which for a first-person socket includes the first-person lens.
   pub shown: Vec3,
-  /// Whether its object is first-person.
+  /// Whether the socket's object is first-person.
   pub is_first_person: bool,
 }

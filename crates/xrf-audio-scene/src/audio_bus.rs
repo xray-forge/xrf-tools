@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// The categories a voice plays in, each with its own volume before the master's.
+/// Category of a voice, with its own volume before the master's.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,7 +20,7 @@ impl AudioBus {
 
   pub const COUNT: usize = Self::ALL.len();
 
-  /// The bus's place in [`Self::ALL`].
+  /// Returns the bus's index in [`Self::ALL`].
   pub fn get_index(self) -> usize {
     match self {
       Self::Music => 0,

@@ -1,4 +1,4 @@
-//! Thunderbolts the game's weather strikes with, as the open level finds them.
+//! Thunderbolts of the game's weather, as an open level reads them.
 
 use xrf_environment::{EnvironmentCatalog, EnvironmentValue, Thunderbolt, ThunderboltCollection, ThunderboltKey};
 use xrf_level_source::{LevelWeatherSource, fixtures};
@@ -62,7 +62,7 @@ fn reads_each_bolt_once_however_many_collections_name_it() {
   );
   let thunderbolts: LevelThunderbolts = read(&catalog);
 
-  // In the order first named; a bolt the game does not have is left out.
+  // In first-named order, without a bolt the game lacks.
   assert_eq!(
     thunderbolts
       .bolts
@@ -74,7 +74,7 @@ fn reads_each_bolt_once_however_many_collections_name_it() {
   assert_eq!(thunderbolts.collections.len(), 2);
 }
 
-// A model not in the game, a colour animation without `lanims.xr`, and a bolt naming neither all draw without.
+// Covers a missing model, a colour animation without `lanims.xr`, and a bolt naming neither.
 #[test]
 fn draws_a_bolt_without_what_the_game_does_not_hold() {
   let catalog: EnvironmentCatalog = new_catalog(

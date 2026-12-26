@@ -1,4 +1,4 @@
-// A level's static sounds against `SStaticSound::Update`.
+// Static sounds of a level, against `SStaticSound::Update`.
 
 use std::time::Duration;
 
@@ -52,7 +52,7 @@ fn loops_one_with_no_pause_for_ever_as_one_play() {
   );
 }
 
-// The gap from start to start is the sound's four seconds plus the drawn pause.
+// From start to start: the sound's four seconds plus the random pause.
 #[test]
 fn plays_one_through_and_waits_a_drawn_pause_after() {
   let mut sounds: StaticSounds = StaticSounds::new(vec![record([0, 0], [0, 0], [2000, 3000])]);
@@ -100,7 +100,7 @@ fn loops_one_until_its_drawn_stop_and_fades_it_out() {
   assert!(emitters.is_playing(id, Duration::from_millis(1099)));
   assert!(!emitters.is_playing(id, Duration::from_millis(1100)));
 
-  // Not played again until the pause after the stop has passed.
+  // Not played again until the pause after the stop is over.
   sounds.update(&mut emitters, XrayEngine::Vanilla, 0, seconds(5));
   emitters.retire(seconds(5));
 
@@ -129,7 +129,7 @@ fn follows_its_active_window_of_the_day() {
   assert_eq!(playing(&emitters, seconds(2))[0].emitter.stop, Some(seconds(2)));
 }
 
-// An infinite or NaN frequency is no speed at all, so the sound plays at its own.
+// An infinite or NaN frequency is ignored, so the sound plays at its own speed.
 #[test]
 fn plays_one_slowed_past_any_clock_without_an_end() {
   for (frequency, end) in [

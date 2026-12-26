@@ -15,9 +15,11 @@ use xrf_renderer_contract::raw_window_handle::{HasWindowHandle, RawWindowHandle}
 use crate::window_host::macos_window_host::MacosWindowHost;
 use crate::window_host::window_host_builder::WindowHostBuilder;
 
-/// Owned window viewports draw into, kept alive while the render thread may present into it. Drop it on the window's
-/// thread after `RenderQueue::wait_handled` confirms every viewport detached; dropping it while a host is held leaks
-/// the window and logs. Its host is low latency (`RenderWindowHost::is_low_latency`).
+/// Owned window that viewports draw into, kept alive while the render thread may present into it.
+///
+/// Drop it on the window's thread after `RenderQueue::wait_handled` confirms that every viewport detached. Dropping it
+/// while a host is held leaks the window and logs an error. Its host is low latency
+/// (`RenderWindowHost::is_low_latency`).
 pub struct HostedWindow<W: HasWindowHandle> {
   window: ManuallyDrop<W>,
   host: Arc<dyn RenderWindowHost>,
@@ -28,8 +30,8 @@ impl<W: HasWindowHandle> HostedWindow<W> {
   ///
   /// # Errors
   ///
-  /// Returns why the window cannot be drawn in: its handle is unavailable, its platform unsupported, or on macOS the
-  /// calling thread not the main one.
+  /// Returns an error when the handle is unavailable, the platform is unsupported, or on macOS the calling thread is
+  /// not the main one.
   pub fn new(window: W) -> Result<Self, String> {
     let host: Arc<dyn RenderWindowHost> = Self::create_host(&window)?;
 
@@ -39,7 +41,7 @@ impl<W: HasWindowHandle> HostedWindow<W> {
     })
   }
 
-  /// Returns the host to attach this window's viewports with.
+  /// Returns the host with which this window's viewports are attached.
   pub fn get_host(&self) -> Arc<dyn RenderWindowHost> {
     Arc::clone(&self.host)
   }
@@ -48,12 +50,12 @@ impl<W: HasWindowHandle> HostedWindow<W> {
     let handle: NonZeroIsize = Self::read_handle(window)?;
 
     // SAFETY: the window this handle names is owned by the value being made, which drops it only once no host of it is
-    // left, so it lives past the detach of every viewport drawn into it. Nothing else draws in it, so its frames wait
-    // for its image before reading their cameras.
+    // left, so it lives past the detach of every viewport drawn into it. Nothing else draws in it, so its frames can
+    // wait for its image before reading their cameras.
     unsafe { WindowHostBuilder::new(handle) }.with_low_latency().build()
   }
 
-  /// Reads the handle `WindowHostBuilder` takes on this platform out of the one `window` lends.
+  /// Returns the handle that `WindowHostBuilder` takes on this platform, from the one `window` lends.
   fn read_handle(window: &W) -> Result<NonZeroIsize, String> {
     match window
       .window_handle()
@@ -62,7 +64,7 @@ impl<W: HasWindowHandle> HostedWindow<W> {
     {
       #[cfg(windows)]
       RawWindowHandle::Win32(handle) => Ok(handle.hwnd),
-      // SAFETY: the view is of the window lending it, which is borrowed here and so alive.
+      // SAFETY: the view belongs to the window lending it, which is borrowed here and so alive.
       #[cfg(target_os = "macos")]
       RawWindowHandle::AppKit(handle) => unsafe { MacosWindowHost::find_window(handle.ns_view) },
       other => Err(format!("No window is drawn in through {other:?} on this platform")),
@@ -80,8 +82,8 @@ impl<W: HasWindowHandle> Deref for HostedWindow<W> {
 
 impl<W: HasWindowHandle> Drop for HostedWindow<W> {
   fn drop(&mut self) {
-    // Only this value hands out hosts, so being the last holder is final: no host can come back to present into the
-    // window. `get_mut` also sees what the render thread did before it let the last one go, which a count does not.
+    // Only this value hands out hosts, so once it holds the last one no other can appear and present into the window.
+    // Unlike a count, `get_mut` also synchronises with the render thread's release of its host.
     if Arc::get_mut(&mut self.host).is_none() {
       log::error!("A window was let go while the renderer may still draw into it, so it is kept open until exit");
 

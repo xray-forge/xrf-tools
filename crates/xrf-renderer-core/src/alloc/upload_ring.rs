@@ -1,7 +1,9 @@
 use crate::alloc::upload_slice::UploadSlice;
 
-/// One frame's uniforms and per-pass data packed into one buffer and uploaded in one write, each value bound at its
-/// dynamic offset. Values are pushed during the frame and valid from `flush` until the next frame's.
+/// One frame's uniforms and per-pass data, packed into one buffer, uploaded in one write and bound at dynamic offsets.
+///
+/// A value pushed during the frame is valid from its `flush` until the next frame's, which the queue orders after the
+/// frame that read it.
 pub struct UploadRing {
   label: &'static str,
   usage: wgpu::BufferUsages,
@@ -12,8 +14,9 @@ pub struct UploadRing {
 }
 
 impl UploadRing {
-  /// A ring of `capacity` bytes to start with, aligned for both uniform and storage dynamic offsets; `usage` gains
-  /// the copy its write needs.
+  /// Creates a ring of `capacity` initial bytes, aligned for both uniform and storage dynamic offsets.
+  ///
+  /// `usage` gains the copy usage its write needs.
   pub fn new(device: &wgpu::Device, label: &'static str, usage: wgpu::BufferUsages, capacity: u64) -> Self {
     let limits: wgpu::Limits = device.limits();
     let usage: wgpu::BufferUsages = usage | wgpu::BufferUsages::COPY_DST;
@@ -34,28 +37,28 @@ impl UploadRing {
     &self.buffer
   }
 
-  /// Changes each time `flush` replaces the buffer with a larger one, after which anything bound to it is stale.
+  /// Returns a counter bumped each time `flush` replaces the buffer with a larger one, which makes anything bound to it
+  /// stale.
   pub fn get_generation(&self) -> u64 {
     self.generation
   }
 
-  /// The offset every pushed value starts at a multiple of.
+  /// Returns the alignment of every pushed value's offset, in bytes.
   pub fn get_alignment(&self) -> u32 {
     self.alignment
   }
 
-  /// Bytes pushed this frame, padding included.
+  /// Returns the bytes pushed this frame, padding included.
   pub fn get_pushed(&self) -> u64 {
     self.staging.len() as u64
   }
 
-  /// Queues `value` at the ring's next aligned offset, answering where this frame's write puts it.
+  /// Queues `value` at the next aligned offset and returns its place in the buffer.
   pub fn push<T: bytemuck::Pod>(&mut self, value: &T) -> UploadSlice {
     self.push_bytes(bytemuck::bytes_of(value))
   }
 
-  /// Queues `bytes` at the ring's next offset aligned to the device's dynamic offset alignment, padded to whole words,
-  /// answering where this frame's write puts them.
+  /// Queues `bytes` at the next aligned offset, padded to whole words, and returns their place in the buffer.
   pub fn push_bytes(&mut self, bytes: &[u8]) -> UploadSlice {
     let offset: usize = self.staging.len().next_multiple_of(self.alignment as usize);
 
@@ -76,8 +79,7 @@ impl UploadRing {
     }
   }
 
-  /// Uploads what this frame pushed in one write, first replacing the buffer with one large enough, and starts the next
-  /// frame's pushing.
+  /// Uploads this frame's values in one write, first replacing a buffer too small for them, and starts the next frame.
   pub fn flush(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
     if self.staging.len() as u64 > self.buffer.size() {
       let capacity: u64 = (self.staging.len() as u64).next_power_of_two();
@@ -93,7 +95,7 @@ impl UploadRing {
     self.staging.clear();
   }
 
-  /// Drops what a frame that never executed pushed, so the next frame starts empty.
+  /// Drops the values of a frame that never executed, so the next frame starts empty.
   pub fn discard(&mut self) {
     self.staging.clear();
   }

@@ -28,47 +28,46 @@ const NOON: f32 = 12.0 * 60.0 * 60.0;
 /// Seconds in a day.
 const DAY: f32 = 24.0 * 60.0 * 60.0;
 
-/// The longest real step the clock takes at once, so a view shown again after a while does not skip hours.
+/// Longest real step of the clock, so a view shown again after a while does not skip hours.
 const LONGEST_STEP: Duration = Duration::from_secs(1);
 
-/// Maximum game seconds the host clock may advance in one frame before it counts as a seek, as after sleeping or
-/// skipping hours.
+/// Longest step of the host clock in one frame, in game seconds; a longer one is a seek, as after sleeping.
 const LONGEST_FOLLOW: f32 = 60.0 * 60.0;
 
-/// Metres the view moves before the modifiers are weighed again.
+/// Distance the view moves before the modifiers are weighed again, in metres.
 const VIEW_STEP: f32 = 0.5;
 
-/// The weather a viewport plays by itself: its clock, the engine's pair of keyframes kept from frame to frame, the
-/// effect over it, the mix seen from the view, and a fade from what was shown when another weather is handed over.
+/// Weather playback of a viewport: its clock, the engine's pair of keyframes, the effect over them, the mix at the
+/// view, and the fade after a change of weather.
 pub(crate) struct WeatherPlayer {
   weather: Option<PlayedWeather>,
   control: WorldWeatherControl,
-  /// Host clock followed this frame instead of its own.
+  /// Host clock followed this frame, if any, instead of the own clock.
   followed: Option<WorldHostClock>,
-  /// The rate the host last ran its day at, which holding the day keeps; none while it runs none.
+  /// Last rate at which the host ran its day, kept while the host holds the day; `None` while it runs none.
   followed_rate: Option<f32>,
-  /// Seconds since midnight.
+  /// Time of day, in seconds since midnight.
   time: f32,
   effect: Option<PlayingEffect>,
-  /// Where the view stood when the modifiers were last weighed, in engine space.
+  /// View position at which the modifiers were last weighed, in engine space.
   view: [f32; 3],
   mix: Option<WeatherMix>,
-  /// What was last drawn, which a fade starts from.
+  /// Lighting last drawn, from which a fade starts.
   shown: Option<RenderLighting>,
-  /// What the ambient effects play from as of the last mix.
+  /// Ambients of the last mix.
   ambients: WeatherAmbients,
   pair: WeatherPair,
   fader: WeatherFader,
   advanced_at: Option<Instant>,
   is_changed: bool,
-  /// Whether a pair the clock never walked to was set since the last frame, as an effect starting or ending sets one.
+  /// Whether the keyframe pair was set without the clock walking to it, as when an effect starts or ends.
   is_jumped: bool,
   thunder: WeatherThunder,
-  /// Whether the last frame was lit by a strike, which the frame after it ends lights without.
+  /// Whether a strike lit the last frame, so the frame after it must restore the lighting.
   is_flashing: bool,
-  /// What the clock the bolts strike by runs from: the first frame's time, none before it.
+  /// Origin of the thunder's clock, the time of the first frame.
   epoch: Option<Instant>,
-  /// How often what it shows cut to another lighting rather than crossed over to it.
+  /// Number of times the lighting was cut instead of blended.
   cuts: u64,
 }
 
@@ -99,23 +98,22 @@ impl Default for WeatherPlayer {
 }
 
 impl WeatherPlayer {
-  /// What the strikes are drawn from on every play, as the ambient effects' schedule is, so a driven capture strikes
-  /// the same bolts at the same moments.
+  /// Seed of the strikes on every play, so a driven capture repeats the same bolts at the same moments.
   const THUNDER_SEED: u64 = 0x7B0_17ED;
 
-  /// Whether a weather plays, lighting the scene in place of the default lighting.
+  /// Returns whether a weather plays in place of the default lighting.
   pub(crate) fn is_playing(&self) -> bool {
     self.weather.is_some()
   }
 
-  /// The keyframe the pair walks to next, whose skies are fetched before the clock reaches it.
+  /// Returns the next keyframe the clock walks to, whose skies are fetched ahead.
   pub(crate) fn get_next(&self) -> Option<&WeatherPlayedKeyframe> {
     let [_, to] = self.pair.get()?;
 
     WeatherPair::select_next(self.get_keyframes()?, to.time + 0.5)
   }
 
-  /// Plays a weather from now on, or nothing; it takes over from what was shown as the transition says.
+  /// Plays a weather from now on, or nothing, with the given transition from the lighting shown.
   pub(crate) fn take(&mut self, weather: Option<PlayedWeather>, transition: WorldWeatherTransition) {
     match &self.shown {
       Some(shown) if weather.is_some() => self.fader.start(shown.clone(), transition.get_duration()),
@@ -135,27 +133,27 @@ impl WeatherPlayer {
     }
   }
 
-  /// What the ambient effects play from: the ambients the keyframes played between name, none while nothing plays.
+  /// Returns the ambients of the current keyframes, empty while nothing plays.
   pub(crate) fn get_ambients(&self) -> &WeatherAmbients {
     &self.ambients
   }
 
-  /// The weather as last mixed, none while nothing plays.
+  /// Returns the last weather mix; `None` while nothing plays.
   pub(crate) fn get_mix(&self) -> Option<&WeatherMix> {
     self.weather.as_ref().and(self.mix.as_ref())
   }
 
-  /// How often what it shows cut to another lighting rather than crossed over to it.
+  /// Returns the number of times the lighting was cut instead of blended.
   pub(crate) fn get_cuts(&self) -> u64 {
     self.cuts
   }
 
-  /// Seconds since midnight.
+  /// Returns the time of day, in seconds since midnight.
   pub(crate) fn get_time(&self) -> f32 {
     self.time
   }
 
-  /// The strikes that thundered since the last take.
+  /// Takes the strikes that thundered since the last call.
   pub(crate) fn take_thunders(&mut self) -> std::vec::Drain<'_, StrikeThunder> {
     self.thunder.take_thunders()
   }
@@ -176,8 +174,9 @@ impl WeatherPlayer {
     }
   }
 
-  /// Follows the host clock, or its own clock for `None`. Forward steps advance the clock and effects; backward steps
-  /// or steps past [`LONGEST_FOLLOW`] seek.
+  /// Follows the host clock, or the own clock for `None`.
+  ///
+  /// Forward steps advance the clock and effects; backward steps, and steps longer than [`LONGEST_FOLLOW`], seek.
   pub(crate) fn follow_clock(&mut self, clock: Option<WorldHostClock>) {
     self.followed = clock;
 
@@ -199,22 +198,24 @@ impl WeatherPlayer {
 
     if ahead <= LONGEST_FOLLOW {
       self.run(ahead);
-      // Rounding across midnight could leave it past the host's clock, whose next reading would then be a step back.
+      // Rounding across midnight could leave the time ahead of the host's clock, whose next reading would then be a
+      // step back.
       self.time = WeatherTime::of_day(clock.time);
     } else {
       self.seek(clock.time);
     }
   }
 
-  /// A forced start from a time of day, which ends the effect playing: what was shown stays until the time's skies are
-  /// up, and is then cut from.
+  /// Jumps to a time of day and ends the current effect.
+  ///
+  /// The old lighting stays until the skies of the new time are loaded, and is then cut.
   pub(crate) fn seek(&mut self, time: f32) {
     self.time = WeatherTime::of_day(time);
     self.effect = None;
     self.pair.reset();
     self.is_changed = true;
 
-    // One already waiting goes on: a clock dragged along starts no wait again.
+    // A cut already waiting goes on, so dragging the clock does not restart the wait.
     if let Some(shown) = &self.shown
       && !self.fader.is_cutting()
     {
@@ -222,7 +223,8 @@ impl WeatherPlayer {
     }
   }
 
-  /// `SetWeatherFX`, or `StopWFX` for none: an effect already playing gives the cycle back first.
+  /// Plays a weather effect (`SetWeatherFX`), or stops it for `None` (`StopWFX`); one already playing first returns to
+  /// the cycle.
   pub(crate) fn play_effect(&mut self, name: Option<&str>) {
     self.stop_effect();
 
@@ -260,11 +262,11 @@ impl WeatherPlayer {
     self.is_jumped = true;
   }
 
-  /// Moves the clock on to a frame, mixes the weather again where anything changed, and strikes over it as `thunder`
-  /// lets it.
+  /// Advances the clock by a frame, mixes the weather again when anything changed, and adds the strikes `thunder`
+  /// allows.
   ///
-  /// Returns what the scene is lit by now, or none where that did not change or nothing plays. `is_up` says whether a
-  /// lighting's skies are up, which a fade waits for.
+  /// Returns the new lighting, or `None` when it did not change or nothing plays. `is_up` tells whether a lighting's
+  /// skies are loaded, which a fade waits for.
   pub(crate) fn advance(
     &mut self,
     now: Instant,
@@ -305,7 +307,8 @@ impl WeatherPlayer {
     self.flash(now, view, thunder, lighting)
   }
 
-  /// What is shown lit by the strike under way, what is shown once more the frame after one ends, or the same.
+  /// Returns the lighting under the current strike, the plain lighting in the frame after one ends, or `lighting`
+  /// unchanged.
   fn flash(
     &mut self,
     now: Instant,
@@ -337,7 +340,7 @@ impl WeatherPlayer {
     lighting
   }
 
-  /// Where the weather stands, or none while nothing plays.
+  /// Reports the weather's state; `None` while nothing plays.
   pub(crate) fn report(&self) -> Option<WorldWeatherReport> {
     let (mix, pair, weather) = (self.mix.as_ref()?, self.pair.get()?, self.weather.as_ref()?);
     let current: WeatherMix = WeatherMixer {
@@ -362,7 +365,7 @@ impl WeatherPlayer {
     })
   }
 
-  /// What plays now: the effect's keyframes while one plays, else the weather's.
+  /// Returns the keyframes playing now: the effect's while one plays, else the weather's.
   fn get_keyframes(&self) -> Option<&[WeatherPlayedKeyframe]> {
     match &self.effect {
       Some(effect) => Some(&effect.timeline.keyframes),
@@ -377,7 +380,7 @@ impl WeatherPlayer {
     }
   }
 
-  /// The weather mixed again and faded into from what was shown.
+  /// Mixes the weather again and applies the fade from the lighting shown.
   fn relight(&mut self, now: Instant, mut is_up: impl FnMut(&RenderLighting) -> bool) -> Option<RenderLighting> {
     self.is_changed = false;
 
@@ -401,7 +404,7 @@ impl WeatherPlayer {
 
     self.ambients = WeatherAmbients::of(pair, mix.weight);
 
-    // Faded over rather than cut to, as the skies of the engine's own blend never jump.
+    // Blended instead of cut, since the skies of the engine's own blend never jump.
     if self.is_jumped
       && !self.fader.is_fading()
       && let Some(shown) = &self.shown
@@ -425,7 +428,7 @@ impl WeatherPlayer {
     Some(lighting)
   }
 
-  /// Runs the clock on, and the effect playing with it, which gives the cycle back once it has run out.
+  /// Advances the clock and the current effect, which returns to the cycle once it runs out.
   fn run(&mut self, seconds: f32) {
     self.time = WeatherTime::of_day(self.time + seconds);
     self.is_changed = true;
@@ -439,7 +442,7 @@ impl WeatherPlayer {
     }
   }
 
-  /// `StopWFX`: the cycle takes over from the effect's end, blending its keyframe there and the one after.
+  /// Ends the effect (`StopWFX`): the cycle continues from its end time, blending the keyframe there with the next.
   fn stop_effect(&mut self) {
     if let Some(effect) = self.effect.take() {
       self.pair.set(effect.timeline.end);

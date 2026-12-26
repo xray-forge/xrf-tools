@@ -1,18 +1,19 @@
 use xrf_error::{XrfError, XrfResult};
 
-/// Makes buffers written as they are made, in place of wgpu's `create_buffer_init`, which panics where the device is
-/// lost or out of memory.
+/// Creates buffers with their contents, without the panic of wgpu's `create_buffer_init` on a lost device or one out of
+/// memory.
 pub struct BufferInit;
 
 impl BufferInit {
-  /// A buffer holding `descriptor`'s contents, padded with zeros to whole words. Where the GPU cannot make it, the
-  /// buffer is invalid, as `create_buffer` leaves one: the refusal goes to the device's error scopes or handler, and
-  /// what uses it draws nothing.
+  /// Creates a buffer holding `descriptor`'s contents, padded with zeros to whole four-byte words.
+  ///
+  /// A buffer the GPU cannot make is returned invalid, as `create_buffer` does: the error goes to the device's error
+  /// scopes or handler, and draws using the buffer draw nothing.
   pub fn create(device: &wgpu::Device, descriptor: &wgpu::util::BufferInitDescriptor<'_>) -> wgpu::Buffer {
     Self::create_filled(device, descriptor).0
   }
 
-  /// A buffer holding `descriptor`'s contents as `create` makes it, for what cannot go on without it.
+  /// Creates a buffer as [`Self::create`] does, but returns a failure instead of an invalid buffer.
   ///
   /// # Errors
   ///
@@ -26,7 +27,7 @@ impl BufferInit {
     Self::check(buffer, filled, descriptor.label.unwrap_or_default())
   }
 
-  /// A buffer holding `descriptor`'s contents, and whether they could be written.
+  /// Creates a buffer holding `descriptor`'s contents, and returns whether they could be written.
   fn create_filled(
     device: &wgpu::Device,
     descriptor: &wgpu::util::BufferInitDescriptor<'_>,
@@ -51,7 +52,9 @@ impl BufferInit {
     (buffer, filled)
   }
 
-  /// A staging buffer of `size` bytes, whole words and at least one, written by `fill`, for copies recorded later.
+  /// Creates a staging buffer of `size` bytes written by `fill`, for copies recorded later.
+  ///
+  /// `size` is a positive multiple of four.
   ///
   /// # Errors
   ///
@@ -74,7 +77,7 @@ impl BufferInit {
     Self::check(buffer, filled, label)
   }
 
-  /// The buffer where it was `filled`: refused only where the GPU could not make it, whose cause it reports apart.
+  /// Returns `buffer` when it could be filled, which fails only when the GPU could not make it.
   fn check(buffer: wgpu::Buffer, filled: Result<(), wgpu::MapRangeError>, label: &str) -> XrfResult<wgpu::Buffer> {
     match filled {
       Ok(()) => Ok(buffer),
@@ -96,7 +99,7 @@ impl BufferInit {
 
   /// Writes a buffer mapped at its creation and unmaps it.
   fn fill(buffer: &wgpu::Buffer, fill: impl FnOnce(&mut wgpu::BufferViewMut)) -> Result<(), wgpu::MapRangeError> {
-    // The view goes before the buffer is unmapped.
+    // The mapped view must be dropped before the buffer is unmapped.
     let filled: Result<(), wgpu::MapRangeError> = buffer.get_mapped_range_mut(..).map(|mut mapped| fill(&mut mapped));
 
     buffer.unmap();

@@ -1,19 +1,19 @@
 use crate::param::pass_binding::PassBinding;
 
-/// What one binding of a cached bind group binds, by the resource's identity.
+/// Identity of the resource behind one binding of a cached bind group.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum BindingKey {
-  /// A buffer, with the offset and size of the range bound where it binds one.
+  /// Buffer, with the offset and size of a bound range.
   Buffer(wgpu::Buffer, Option<(u64, u64)>),
   TextureView(wgpu::TextureView),
   TextureViewArray(Vec<wgpu::TextureView>),
   Sampler(wgpu::Sampler),
-  /// An acceleration structure, by the key it was made with.
+  /// Key the acceleration structure was created with.
   AccelerationStructure(u64),
 }
 
 impl BindingKey {
-  /// Whether it binds what `binding` names: the same resources, and a range's same offset and size.
+  /// Returns whether `binding` has the same resources and the same range.
   pub(crate) fn is_of(&self, binding: &PassBinding<'_>) -> bool {
     match (self, binding) {
       (Self::Buffer(buffer, None), PassBinding::Buffer(other)) => buffer == *other,

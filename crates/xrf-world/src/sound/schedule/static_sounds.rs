@@ -8,11 +8,12 @@ use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::sound_random::SoundRandom;
 
-/// What the static sounds' schedule draws from on every level open.
+/// Seed of the static sounds' schedule, the same on every level open.
 const SEED: u64 = 0x57A7_1C50;
 
-/// A level's static sounds as `SStaticSound::Update` plays them each frame, by the windows `WorldStaticSound` holds.
-/// One playing past its stop or outside its active window stops deferred.
+/// Static sounds of a level, played each frame as in `SStaticSound::Update` by the windows of `WorldStaticSound`.
+///
+/// A sound past its stop time or outside its active window gets a deferred stop.
 pub(crate) struct StaticSounds {
   sounds: Vec<StaticSound>,
   random: SoundRandom,
@@ -21,7 +22,7 @@ pub(crate) struct StaticSounds {
 struct StaticSound {
   record: WorldStaticSound,
   emitter: Option<u64>,
-  /// `m_NextTime` and `m_StopTime` in the sound's time; no stop time plays for ever.
+  /// `m_NextTime` and `m_StopTime` in the sound's time; without a stop time the sound plays forever.
   next: Duration,
   stop: Option<Duration>,
 }
@@ -42,12 +43,12 @@ impl StaticSounds {
     }
   }
 
-  /// The records, in the order the level holds them.
+  /// Iterates the records in the level's order.
   pub(crate) fn iter_records(&self) -> impl Iterator<Item = &WorldStaticSound> {
     self.sounds.iter().map(|sound| &sound.record)
   }
 
-  /// Plays each on to `now`, the sound's time, at `game_time`, milliseconds of the day.
+  /// Advances every sound to `now` in the sound's time; `game_time` is the time of day in milliseconds.
   pub(crate) fn update(&mut self, emitters: &mut SoundEmitters, engine: XrayEngine, game_time: u32, now: Duration) {
     for sound in &mut self.sounds {
       let record: &WorldStaticSound = &sound.record;
@@ -88,7 +89,7 @@ impl StaticSounds {
         sound.emitter = emitters.play(engine, play(!is_full_play));
 
         if is_full_play {
-          // The file's own length in whole milliseconds, whatever speed it plays at.
+          // Length of the file in whole milliseconds, whatever its playing speed.
           let length: Duration = record.sound.info.map_or(Duration::ZERO, |info| {
             Duration::from_millis(info.length.as_millis() as u64)
           });
@@ -105,7 +106,7 @@ impl StaticSounds {
     }
   }
 
-  /// Whether `game_time` falls in a window, `[from, to)`; both nought is always.
+  /// Returns whether `game_time` is in the window `[from, to)`; both zero means always.
   fn is_active([from, to]: [u32; 2], game_time: u32) -> bool {
     (from == 0 && to == 0) || (game_time >= from && game_time < to)
   }

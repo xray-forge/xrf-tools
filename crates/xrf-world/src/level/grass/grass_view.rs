@@ -4,7 +4,7 @@ use xrf_renderer_contract::{CameraFrame, RenderGrassBender};
 use crate::contract::settings::world_grass_settings::WorldGrassSettings;
 use crate::level::grass::view_cone::ViewCone;
 
-/// What picks a frame's grass benders: the settings, where the camera stands over the ground and what it sees.
+/// Inputs that select a frame's grass benders: the settings, and the camera's position and view.
 pub(crate) struct GrassView<'a> {
   pub settings: &'a WorldGrassSettings,
   eye: Vec2,
@@ -20,17 +20,17 @@ impl<'a> GrassView<'a> {
     }
   }
 
-  /// How many slots may bend, from one up to the grass draw's limit.
+  /// Returns the number of usable slots, from one to the grass draw's limit.
   pub(crate) fn get_limit(&self) -> usize {
     (self.settings.benders as usize).clamp(1, RenderGrassBender::LIMIT)
   }
 
-  /// Whether `position` is within the settings' distance of the camera over the ground.
+  /// Returns whether `position` is within the settings' ground distance of the camera.
   pub(crate) fn is_near(&self, position: Vec3) -> bool {
     position.xz().distance_squared(self.eye) <= self.settings.distance * self.settings.distance
   }
 
-  /// Whether any of a sphere at `centre` of `radius` metres is in view.
+  /// Returns whether any part of a sphere is in view; `radius` is in metres.
   pub(crate) fn is_seen(&self, centre: Vec3, radius: f32) -> bool {
     self.cone.reaches(centre, radius)
   }

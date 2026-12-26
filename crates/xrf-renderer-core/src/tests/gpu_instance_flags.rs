@@ -2,7 +2,7 @@ use wgpu::InstanceFlags;
 
 use crate::device::GpuInstanceFlags;
 
-/// Each wgpu switch, spelled apart from the table it is read through, and the flag it turns.
+/// Spelled out separately from the source's table, so a misspelled switch fails.
 const SWITCHES: [(&str, InstanceFlags); 7] = [
   ("WGPU_VALIDATION", InstanceFlags::VALIDATION),
   ("WGPU_DEBUG", InstanceFlags::DEBUG),

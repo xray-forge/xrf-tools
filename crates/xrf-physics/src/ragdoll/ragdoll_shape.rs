@@ -16,42 +16,42 @@ use crate::ragdoll::ragdoll_part::RagdollPart;
 use crate::ragdoll::rigid_body_state::RigidBodyState;
 use crate::ragdoll::still_body::StillBody;
 
-/// The jointed form of a body that falls limp, built once and shared by every body wearing it: its parts' solid forms,
-/// weights and joints. Built apart from any world.
+/// Jointed form of a body that falls limp: the solid forms, masses and joints of its parts. It belongs to no world and
+/// is shared by every body that uses it.
 pub struct RagdollShape {
   settings: RagdollSettings,
   shapes: Vec<ObstacleShape>,
   parents: Vec<Option<usize>>,
   masses: Vec<f32>,
-  /// Each part's centre of mass in its own space.
+  /// Centre of mass of each part, in its own space.
   centers: Vec<Vec3>,
   mass: f32,
 }
 
 impl RagdollShape {
-  /// Torque in N·m a kilogram of the part with which a joint resists turning, so a body crumples and comes to rest
-  /// rather than flails.
+  /// Friction torque of a joint in N·m for each kilogram of its part. It makes a body crumple and come to rest instead
+  /// of flailing.
   const JOINT_FRICTION: f32 = 0.3;
 
-  /// Friction of a part and of all it falls on, as cloth and hide drag: a body lies still on a slope of up to 38
+  /// Friction of a part and of everything it falls on, like cloth and hide: a body lies still on a slope of up to 38
   /// degrees.
   pub(crate) const FRICTION: f32 = 0.8;
 
-  /// Share of its spin a part loses a second.
+  /// Fraction of its spin a part loses each second.
   const ANGULAR_DAMPING: f32 = 0.1;
 
-  /// Most a blow spins a body at, in radians a second: about a turn a second, past which it tumbles like a toy.
+  /// Fastest spin a blow gives a body, in radians a second: about a turn a second, above which it tumbles like a toy.
   const MOST_THROW_SPIN: f32 = 6.0;
 
-  /// Inertia in m² of a part about its own centre, a ball 0.15 m in radius.
+  /// Inertia in m² of a part about its own centre, that of a ball 0.15 m in radius, for each kilogram.
   const BALL_INERTIA: f32 = 0.009;
 
-  /// Joins `parts` into one form, the root first and every other after the part it hangs from.
+  /// Joins `parts` into one form, the root first and every other part after the one it hangs from.
   ///
   /// # Errors
   ///
   /// Returns an error for no parts, a part named before its parent, or one the engine refuses: no pieces, or a size,
-  /// weight or place past its range.
+  /// mass or placement out of its range.
   pub fn new(parts: &[RagdollPart]) -> XrfResult<Self> {
     if parts.first().is_none_or(|root| root.parent.is_some()) {
       return Err(XrfError::invalid("A ragdoll needs a first part that hangs from none"));
@@ -105,22 +105,22 @@ impl RagdollShape {
     })
   }
 
-  /// How many parts it has.
+  /// Returns the number of parts.
   pub fn count_parts(&self) -> usize {
     self.shapes.len()
   }
 
-  /// Returns the part `part` hangs from; `None` for the root and past the last.
+  /// Returns the index of the part that `part` hangs from; `None` for the root and past the last part.
   pub fn get_parent(&self, part: usize) -> Option<usize> {
     self.parents.get(part).copied().flatten()
   }
 
-  /// Kilograms of all its parts.
+  /// Returns the mass of all parts, in kilograms.
   pub fn get_mass(&self) -> f32 {
     self.mass
   }
 
-  /// Returns where the mass of a body whose parts stand at `places` is centred.
+  /// Returns the centre of mass of a body whose parts are at `places`.
   pub fn find_center(&self, places: impl IntoIterator<Item = ObstaclePlace>) -> Vec3 {
     iter::zip(places, iter::zip(&self.centers, &self.masses))
       .map(|(place, (center, mass))| (place.position + place.rotation * *center) * *mass)
@@ -128,7 +128,8 @@ impl RagdollShape {
       / self.mass
   }
 
-  /// Returns how fast the whole of a body moving as `parts` goes, in m/s: only what it meets and gravity change it.
+  /// Returns the velocity of the centre of mass of a body whose parts are in the states `parts`, in m/s. Only contacts
+  /// and gravity change it.
   pub fn find_velocity(&self, parts: &[RigidBodyState]) -> Vec3 {
     iter::zip(parts, &self.masses)
       .map(|(part, mass)| part.linear_velocity * *mass)
@@ -136,8 +137,9 @@ impl RagdollShape {
       / self.mass
   }
 
-  /// Throws a body moving as `parts` by `change` m/s, as a blow does whose impulse is that times the body's mass: with
-  /// `struck`, given at that part's centre, it spins the body too, as far as [`Self::MOST_THROW_SPIN`].
+  /// Changes the velocity of a body whose parts are in the states `parts` by `change` m/s, as a blow whose impulse is
+  /// `change` times the body's mass. With `struck`, the blow is at that part's centre and also spins the body, by at
+  /// most 6 radians a second.
   pub fn throw(&self, parts: &mut [RigidBodyState], change: Vec3, struck: Option<usize>) {
     let center: Vec3 = self.find_center(parts.iter().map(RigidBodyState::get_place));
     let arms: Vec<Vec3> = iter::zip(&*parts, &self.centers)
@@ -156,7 +158,8 @@ impl RagdollShape {
     }
   }
 
-  /// The inertia of a body whose parts' centres lie `arms` from its own, each part taken as a small ball.
+  /// Returns the inertia of a body whose parts' centres are at the offsets `arms` from its own, taking each part as a
+  /// small ball.
   fn find_inertia(&self, arms: &[Vec3]) -> Mat3 {
     iter::zip(arms, &self.masses).fold(Mat3::ZERO, |inertia, (arm, mass)| {
       let across: Mat3 = Mat3::from_cols(*arm * arm.x, *arm * arm.y, *arm * arm.z);
@@ -166,13 +169,14 @@ impl RagdollShape {
     })
   }
 
-  /// Returns the parts of a body that stood as `from` and `seconds` later stands as `to`, going on as they went.
+  /// Returns the states of a body's parts at the places `to`, with the velocities that brought them there from `from`
+  /// in `seconds`.
   pub fn find_motion(&self, from: &[ObstaclePlace], to: &[ObstaclePlace], seconds: f32) -> Vec<RigidBodyState> {
     iter::zip(iter::zip(from, to), &self.centers)
       .map(|((from, to), center)| {
         let way: Vec3 = to.position + to.rotation * *center - (from.position + from.rotation * *center);
         let turn: Quat = to.rotation * from.rotation.inverse();
-        // The shorter way round.
+        // Takes the shorter way round.
         let turn: Quat = if turn.w < 0.0 { -turn } else { turn };
 
         RigidBodyState {
@@ -185,7 +189,7 @@ impl RagdollShape {
       .collect()
   }
 
-  /// The parts of a body lying as `parts`, as the ground others fall on.
+  /// Iterates over the parts of a body at rest in the states `parts`, as still bodies for others to fall on.
   pub fn iter_still<'a>(&'a self, parts: &'a [RigidBodyState]) -> impl Iterator<Item = StillBody<'a>> {
     iter::zip(&self.shapes, parts).map(|(shape, part)| StillBody {
       shape,
@@ -205,11 +209,12 @@ impl RagdollShape {
       .mass(part.mass)
       .friction(Self::FRICTION)
       .angular_damping(Self::ANGULAR_DAMPING)
-      // Thin limbs are swept, or a fast one ends under the ground.
+      // Thin limbs are swept, or a fast one would end a step under the ground.
       .motion_quality(MotionQuality::LinearCast)
   }
 
-  /// The joint at `part`'s origin about its own axes: a hinge where one axis alone is free, as an elbow or a knee.
+  /// Creates the joint at `part`'s origin about its own axes: a hinge, as for an elbow or a knee, when only one axis is
+  /// free.
   fn create_joint(part: &RagdollPart) -> RagdollJoint {
     let ranges: [JointRange; 3] = part.ranges.map(JointRange::clamped);
     let axes: [oxijolt::Vec3; 3] = [Vec3::X, Vec3::Y, Vec3::Z]
@@ -226,8 +231,8 @@ impl RagdollShape {
       );
     }
 
-    // The engine twists about its first axis and swings about the others, each kept in the part's own cyclic order so
-    // the frame stays right-handed.
+    // The engine twists about its first axis and swings about the others. The part's own cyclic order is kept, so the
+    // frame stays right-handed.
     let order: [usize; 3] = [0, 1, 2].map(|axis| (part.twist + axis) % 3);
     let settings: SixDofConstraintSettings = [
       SixDofConstraintAxis::TranslationX,

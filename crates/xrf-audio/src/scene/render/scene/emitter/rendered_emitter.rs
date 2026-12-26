@@ -16,7 +16,7 @@ use crate::scene::report::audio_scene_finding::AudioSceneFinding;
 use crate::voice::shared::voice_parameters::VoiceParameters;
 use crate::voice::shared::voice_spatial_parameters::VoiceSpatialParameters;
 
-/// An emitter as its scene plays it: its sound, how loud it is and where it moves, and the voice it holds.
+/// Playback state of an emitter: its sound, loudness and acoustics, and the voice it holds.
 pub(crate) struct RenderedEmitter {
   pub(crate) emitter: AudioSceneEmitter,
   pub(crate) sound: BankedSound,
@@ -26,20 +26,20 @@ pub(crate) struct RenderedEmitter {
   pub(crate) voice: Option<RealVoice>,
   /// Whether it ranked among the loudest at the last tick.
   pub(crate) is_ranked: bool,
-  /// How the walls shape its way to the listener as of the last tick.
+  /// Effect of the walls on its sound as of the last tick.
   pub(crate) acoustics: SourceAcoustics,
-  /// How the acoustics hear it as of the last tick, for the report; none where it plays dry.
+  /// Acoustics parameters as of the last tick, for the report; `None` when it plays dry.
   pub(crate) spatial: Option<VoiceSpatialParameters>,
-  /// Times its voice was started over where its clock says, having starved or ended early.
+  /// Times its voice was restarted at its due position after starving or ending early.
   pub(crate) restarts: u32,
-  /// Played out, faded out after a stop, or refused: nothing more plays of it.
+  /// Whether nothing more plays: the sound ended, faded out after a stop, or was refused.
   pub(crate) is_done: bool,
-  /// The frame that last named it, which a frame not naming it ends.
+  /// Generation of the last frame that named it; it ends once a newer frame does not.
   pub(crate) seen: u64,
 }
 
 impl RenderedEmitter {
-  /// `emitter` as the frame `generation` first names it, its sound not yet asked for.
+  /// Creates the state of `emitter`, first named by the frame `generation`, before its sound is requested.
   pub(crate) fn new(emitter: AudioSceneEmitter, generation: u64) -> Self {
     Self {
       emitter,
@@ -60,14 +60,16 @@ impl RenderedEmitter {
     }
   }
 
-  /// Whether the acoustics place its sound: a mono sound at a place in the scene, while they run. A stereo file plays
-  /// as it was recorded, as both engines play it.
+  /// Returns whether the acoustics place its sound: they run, and the sound is mono and not 2D. A stereo file plays as
+  /// recorded, as in both engines.
   pub(crate) fn is_placeable(&self, acoustics: &SceneAcoustics) -> bool {
     acoustics.is_running() && !self.emitter.is_2d && self.sound.get_channel_count() == Some(1)
   }
 
-  /// Moves it on to the moment's time, asking `bank` for its sound and noting a sound it cannot play in `findings`.
-  /// Answers whether it is a candidate for a target, as one starting within the horizon is, so its voice waits in the
+  /// Advances the emitter to the tick's time, requesting its sound from `bank` and recording an unplayable one in
+  /// `findings`.
+  ///
+  /// Returns whether it is a candidate for a target. One that starts within the horizon is, so its voice waits in the
   /// mixer.
   pub(crate) fn simulate(
     &mut self,
@@ -119,8 +121,8 @@ impl RenderedEmitter {
     self.culling.is_audible && !matches!(self.sound, BankedSound::Loading)
   }
 
-  /// Where its sound is at `now` by its start, offset, speed and loop; none once a sound played once is over, or while
-  /// it is still being read.
+  /// Returns the position in its sound at `now`, from its start, offset, speed and loop, or `None` while the sound
+  /// loads and once an unlooped one is over.
   pub(crate) fn locate(&self, now: Duration) -> Option<EmitterPosition> {
     let (frames, sample_rate): (u64, u32) = match &self.sound {
       BankedSound::Decoded(sound) => (sound.get_frames_count() as u64, sound.get_sample_rate()),

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_ltx::{Ltx, LtxProvenance, LtxResolution};
 
-/// One environment config, resolved: its logical path and what it resolved to.
+/// One resolved environment config, with its logical path.
 pub(crate) struct EnvironmentConfig {
   pub file: String,
   pub resolution: Arc<LtxResolution>,
@@ -13,7 +13,7 @@ impl EnvironmentConfig {
     &self.resolution.ltx
   }
 
-  /// Where each key came from, where the read recorded it.
+  /// Returns the origin of each key, where the read recorded it.
   pub(crate) fn get_provenance(&self) -> Option<&LtxProvenance> {
     Some(&self.resolution.provenance).filter(|provenance| !provenance.is_empty())
   }

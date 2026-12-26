@@ -12,20 +12,19 @@ use crate::mesh::tangent_directions::TangentDirections;
 /// faces around it disagree, then orders and shifts the vertices as the export leaves them.
 ///
 /// `CExportSkeleton::SSplit::CalculateTB` and `CObjectOGFCollectorPacked::CalculateTB` run NVIDIA's MeshMender (2003)
-/// with the same arguments: normals and existing vertex splits kept, a smoothing cosine of 0.5. The static export
-/// writes no tangents but keeps the vertices the pass split and ordered.
+/// with the same arguments: normals and existing vertex splits kept, and a smoothing cosine of 0.5. The static export
+/// writes no tangents but keeps the split and ordered vertices.
 ///
-/// The mender's final squaring to the normal only rescales each direction, and vanilla's OGFs carry that (binormals of
-/// length 1.0003, off square to the normal), so it is kept. One difference is deliberate: where the mender divides by a
-/// zero length into infinity or NaN, a zero length here leaves a zero vector, which the collapsed-basis fallback
-/// replaces.
+/// The mender's final squaring to the normal only rescales each direction. Vanilla's OGFs carry the result, binormals
+/// of length 1.0003 and off square to the normal, so it is kept. One difference is deliberate: where the mender divides
+/// by a zero length into infinity or NaN, the vector stays zero here and the collapsed-basis fallback replaces it.
 pub struct TangentBasis {
   vertices: Vec<MeshVertex>,
   triangles: Vec<MendedFace>,
 }
 
-/// One face being mended: its vertices, which splitting renumbers, its own directions, and where the grouping at the
-/// current position has put it.
+/// One face being mended: its vertices, which splitting renumbers, its own directions, and its group at the current
+/// position.
 struct MendedFace {
   indices: [usize; 3],
   directions: TangentDirections,
@@ -33,20 +32,20 @@ struct MendedFace {
   is_handled: bool,
 }
 
-/// Which of a vertex's directions a grouping pass smooths.
+/// The direction of a vertex that a grouping pass smooths.
 #[derive(Clone, Copy)]
 enum Direction {
   Tangent,
   Binormal,
 }
 
-/// A position as the mender's map orders and compares it: exactly, `x` then `y` then `z`, `-0` equal to `0`.
+/// A position as the mender's map orders and compares it: exactly, by `x`, `y`, then `z`, with `-0` equal to `0`.
 #[derive(Clone, Copy, Debug)]
 struct PositionKey([f32; 3]);
 
 impl PositionKey {
   fn of(position: &Vector3d) -> Self {
-    // Adding zero turns `-0` into `0`, which `==` already takes them for.
+    // Adding zero turns `-0` into `0`.
     Self(position.to_array().map(|component| component + 0.0))
   }
 }
@@ -77,29 +76,28 @@ impl Ord for PositionKey {
   }
 }
 
-/// The buffers one position's grouping works in, kept from one position to the next so a mesh's thousands of positions
-/// allocate once.
+/// The buffers of one position's grouping, reused from one position to the next.
 #[derive(Default)]
 struct Grouping {
   /// Each group's faces in the order they joined it; the first `count` are this position's.
   groups: Vec<Vec<usize>>,
   count: usize,
-  /// The faces [`TangentBasis::build_groups`] has still to visit.
+  /// Faces that [`TangentBasis::build_groups`] still has to visit.
   pending: Vec<usize>,
-  /// The vertices earlier groups have set, which a later group splits rather than overwrites.
+  /// Vertices set by earlier groups, which a later group splits instead of overwriting.
   taken: HashSet<usize>,
-  /// The vertices the current group sets.
+  /// Vertices set by the current group.
   used: Vec<usize>,
 }
 
 impl Grouping {
-  /// Starts a position, with no groups and no vertex taken.
+  /// Clears the groups and taken vertices for a new position.
   fn reset(&mut self) {
     self.count = 0;
     self.taken.clear();
   }
 
-  /// A new group holding `triangle`, by its number.
+  /// Opens a new group with `triangle` and returns its number.
   fn open(&mut self, triangle: usize) -> usize {
     if self.groups.len() == self.count {
       self.groups.push(Vec::new());
@@ -115,24 +113,24 @@ impl Grouping {
   }
 }
 
-/// A face's corner by where it lies, for gathering the faces around each position.
+/// A face's corner with its position, for gathering the faces around each position.
 struct CornerAt {
   position: PositionKey,
   triangle: usize,
 }
 
 impl TangentBasis {
-  /// How close two faces' tangents, or binormals, must lie to smooth together: the cosine of their angle.
+  /// Smallest cosine between two faces' tangents, or binormals, that smooth together.
   const SMOOTHING_COSINE: f32 = 0.5;
 
-  /// A texture mapping across a face whose determinant is this small is taken as degenerate, keeping its sign.
+  /// Determinant at or below which a face's texture mapping counts as degenerate, keeping its sign.
   const DEGENERATE_MAPPING: f32 = 1e-4;
 
-  /// Below this length a final tangent or binormal is no direction at all.
+  /// Length below which a final tangent or binormal is no direction.
   const COLLAPSED_LENGTH: f32 = 1e-3;
 
-  /// `mesh` with tangents, binormals, the vertices split where faces disagree, ordered by first use, and texture
-  /// coordinates moved by whole tiles.
+  /// Returns `mesh` with tangents and binormals, its vertices split where faces disagree and ordered by first use, and
+  /// its texture coordinates moved by whole tiles.
   ///
   /// # Errors
   ///
@@ -145,9 +143,9 @@ impl TangentBasis {
     Ok(mesh)
   }
 
-  /// `mesh` with tangents and binormals, a vertex split off where faces disagree appended after the others and its
-  /// faces pointed at it, the rest in place: the mender's own result, as xrLC's level pass takes it back
-  /// (`xrPhase_TangentBasis`), before the export orders and shifts it.
+  /// Returns `mesh` with tangents and binormals, keeping its vertices in place and appending those split off where
+  /// faces disagree. This is the mender's own result, as xrLC's level pass uses it (`xrPhase_TangentBasis`), before the
+  /// export orders and shifts it.
   pub fn mend_in_place(mesh: Mesh<u32>) -> Mesh<u32> {
     let basis: Self = Self::mend_directions(mesh);
 
@@ -161,7 +159,7 @@ impl TangentBasis {
     }
   }
 
-  /// The grouping, smoothing and squaring of every vertex's directions.
+  /// Groups, smooths and squares every vertex's directions.
   fn mend_directions(Mesh { vertices, faces }: Mesh<u32>) -> Self {
     let mut basis: Self = Self {
       triangles: faces
@@ -179,8 +177,8 @@ impl TangentBasis {
         .collect(),
       vertices,
     };
-    // Every face's corners by position, in the mender's map order; a stable sort keeps each position's faces in the
-    // order the map collects them.
+    // Corners by position in the mender's map order; the stable sort keeps each position's faces in the order the map
+    // collects them.
     let mut corners: Vec<CornerAt> = basis
       .triangles
       .iter()
@@ -211,7 +209,7 @@ impl TangentBasis {
     basis
   }
 
-  /// `GetGradients`: the directions `s` and `t` run in across a face, solved from its edges and their texture deltas.
+  /// Solves the directions of `s` and `t` across a face from its edges and their texture deltas (`GetGradients`).
   fn get_gradients([first, second, third]: [&MeshVertex; 3]) -> TangentDirections {
     let along: Vector3d = &second.position - &first.position;
     let across: Vector3d = &third.position - &first.position;
@@ -246,8 +244,8 @@ impl TangentBasis {
     }
   }
 
-  /// `ProcessTangents` and `ProcessBinormals`: groups the faces `around` a position by `direction`, then gives each
-  /// group's vertices at the position its smoothed direction, splitting a vertex an earlier group already took.
+  /// Groups the faces `around` a position by `direction`, then gives each group's vertices there its smoothed
+  /// direction, splitting a vertex that an earlier group took (`ProcessTangents`, `ProcessBinormals`).
   fn smooth(&mut self, grouping: &mut Grouping, position: PositionKey, around: &[usize], direction: Direction) {
     for triangle in around {
       self.triangles[*triangle].group = None;
@@ -312,12 +310,12 @@ impl TangentBasis {
     }
   }
 
-  /// `BuildGroups`: puts `triangle` in the group of its first, then its second neighbour where its direction is close
-  /// enough to theirs, or in a group of its own, then does the same for those neighbours.
+  /// Puts `triangle` in the group of its first or second neighbour where their directions are close enough, else in a
+  /// new group, then does the same for those neighbours (`BuildGroups`).
   fn build_groups(&mut self, grouping: &mut Grouping, triangle: usize, around: &[usize], direction: Direction) {
     grouping.pending.push(triangle);
 
-    // The mender recurses into the first neighbour, then the second; a stack taken in reverse keeps that order.
+    // The mender recurses into the first neighbour, then the second; pushing them in reverse keeps that order.
     while let Some(triangle) = grouping.pending.pop() {
       if self.triangles[triangle].is_handled {
         continue;
@@ -346,7 +344,7 @@ impl TangentBasis {
     }
   }
 
-  /// `FindNeighbors`: the first two faces `around` the position that share an edge with `triangle`, by vertex.
+  /// Finds the first two faces `around` the position that share an edge with `triangle` (`FindNeighbors`).
   fn find_neighbours(&self, triangle: usize, around: &[usize]) -> [Option<usize>; 2] {
     let mut found = around
       .iter()
@@ -356,7 +354,7 @@ impl TangentBasis {
     [found.next(), found.next()]
   }
 
-  /// `SharesEdgeRespectSplits`: whether two faces have an edge between the same two vertices.
+  /// Returns whether two faces have an edge between the same two vertices (`SharesEdgeRespectSplits`).
   fn shares_edge(&self, first: usize, second: usize) -> bool {
     let [a, b, c] = self.triangles[first].indices;
     let other: [usize; 3] = self.triangles[second].indices;
@@ -371,7 +369,7 @@ impl TangentBasis {
     has_edge(b, a) || has_edge(a, c) || has_edge(c, b)
   }
 
-  /// Whether two faces' directions lie within [`Self::SMOOTHING_COSINE`], or both are no direction at all.
+  /// Returns whether two faces' directions lie within [`Self::SMOOTHING_COSINE`], or neither has a direction.
   fn can_smooth(&self, first: usize, second: usize, direction: Direction) -> bool {
     let (own, other) = (
       Self::normalize(&self.get_direction(first, direction)),
@@ -381,7 +379,7 @@ impl TangentBasis {
     own.dot(&other) >= Self::SMOOTHING_COSINE || (own == Vector3d::ZERO && other == Vector3d::ZERO)
   }
 
-  /// `UpdateIndices`: points every face of `group` that used `from` at `to`.
+  /// Points every face of `group` that used `from` at `to` (`UpdateIndices`).
   fn renumber(&mut self, from: usize, to: usize, group: &[usize]) {
     for triangle in group {
       for index in &mut self.triangles[*triangle].indices {
@@ -406,8 +404,8 @@ impl TangentBasis {
     }
   }
 
-  /// `OrthogonalizeTangentsAndBinormals` as it runs: each smoothed tangent and binormal scaled by the inverse length of
-  /// its Gram-Schmidt square to the normal, with a basis built from the normal where either collapses.
+  /// Scales each smoothed tangent and binormal by the inverse length of its Gram-Schmidt square to the normal, as
+  /// `OrthogonalizeTangentsAndBinormals` does, and builds a basis from the normal where either collapses.
   fn orthogonalize(&mut self) {
     for vertex in &mut self.vertices {
       let normal: Vector3d = vertex.normal;
@@ -437,7 +435,7 @@ impl TangentBasis {
     }
   }
 
-  /// `t_remove_isolated_verts`: the vertices the faces use, in the order the faces first reach them.
+  /// Keeps the vertices the faces use, in the order the faces first reach them (`t_remove_isolated_verts`).
   ///
   /// # Errors
   ///
@@ -474,9 +472,9 @@ impl TangentBasis {
     })
   }
 
-  /// `OptimizeTextureCoordinates`: moves every texture coordinate by the whole tiles nearest the middle of the split's
-  /// span, so they lie near the origin. The span's upper end starts from the smallest positive float, as the export's
-  /// does, not from the lowest.
+  /// Moves every texture coordinate by the whole tiles nearest the middle of the split's span, so that they lie near
+  /// the origin (`OptimizeTextureCoordinates`). As in the export, the span's upper end starts from the smallest
+  /// positive float, not from the lowest.
   pub fn shift_texture_coordinates(vertices: &mut [MeshVertex]) {
     let mut low: Vector2d = Vector2d::new(f32::MAX, f32::MAX);
     let mut high: Vector2d = Vector2d::new(f32::MIN_POSITIVE, f32::MIN_POSITIVE);
@@ -505,14 +503,13 @@ impl TangentBasis {
     }
   }
 
-  /// The mender's normalisation of a vector into itself, except that a vector of no length stays zero rather than
-  /// turning into NaN.
+  /// Normalises a vector as the mender does, but leaves a zero vector zero instead of NaN.
   fn normalize(vector: &Vector3d) -> Vector3d {
     Self::scale_by_inverse_length(vector, vector)
   }
 
-  /// `Vec3Normalize(out, measured)` as the mender has it: `out`'s own components times the inverse length of
-  /// `measured`, zero where `measured` has no length.
+  /// Scales `out` by the inverse length of `measured`, as the mender's `Vec3Normalize(out, measured)` does; zero where
+  /// `measured` has no length.
   fn scale_by_inverse_length(out: &Vector3d, measured: &Vector3d) -> Vector3d {
     let length_squared: f32 = measured.length_squared();
 

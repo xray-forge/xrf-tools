@@ -4,7 +4,7 @@ use crate::graph::GraphBuffer;
 use crate::param::field::storage_field::StorageField;
 use crate::shader::ShaderType;
 
-/// A graph buffer a pass reads and writes as an array of `T`, whole or a range of its bytes.
+/// Graph buffer, or a byte range of one, that a pass reads and writes as an array of `T`.
 pub struct StorageArrayMut<T: ShaderType> {
   buffer: GraphBuffer,
   range: Option<(u64, u64)>,
@@ -20,7 +20,7 @@ impl<T: ShaderType> StorageArrayMut<T> {
     }
   }
 
-  /// `size` bytes of the buffer from `offset`, which is a multiple of the device's storage offset alignment.
+  /// Binds `size` bytes from `offset`, a multiple of the device's storage offset alignment.
   pub fn new_range(buffer: GraphBuffer, offset: u64, size: u64) -> Self {
     Self {
       buffer,

@@ -12,23 +12,23 @@ use crate::decode::stream::stream_pump_state::StreamPumpState;
 use crate::decode::stream::stream_reader::StreamReader;
 use crate::decode::stream::stream_shared::StreamShared;
 
-/// Streams a long sound from its compressed bytes: a [`StreamPump`] decodes ahead into a ring the voice reads, so music
-/// and previews never hold their whole audio.
+/// Streaming of a long sound: a [`StreamPump`] decodes ahead into a ring the voice reads, so the sound is never held
+/// whole.
 pub struct SoundStream;
 
 impl SoundStream {
-  /// Samples the ring holds: about 0.7 s of stereo at 48 kHz, enough to ride out a busy decoder thread.
+  /// Samples the ring holds: about 0.7 s of stereo at 48 kHz, to cover a busy decoder thread.
   const RING_SAMPLES: usize = 1 << 16;
 
-  /// How long the decoder thread waits once the ring is full.
+  /// Pause of the decoder thread while the ring is full.
   const FULL_WAIT: Duration = Duration::from_millis(2);
 
-  /// Starts decoding the sound in `bytes`, of `format`, from `start.frame` on a thread of its own; the reader goes to the
-  /// voice that plays it.
+  /// Starts decoding the sound in `bytes`, of `format`, from `start.frame` on its own thread, and returns the reader
+  /// for the voice that plays it.
   ///
-  /// The thread opens and seeks, so no caller waits on a seek, and the voice is silent until the first frames come. A
-  /// sound that cannot be opened or sought, or is not of `format`, ends the stream with
-  /// [`crate::StreamControl::get_failure`] saying why.
+  /// The thread also opens and seeks, so the caller never waits and the voice is silent until the first frames come. A
+  /// sound that cannot be opened or sought, or is not of `format`, ends the stream, and
+  /// [`crate::StreamControl::get_failure`] says why.
   ///
   /// # Errors
   ///
@@ -48,7 +48,7 @@ impl SoundStream {
     Ok(reader)
   }
 
-  /// The same stream with its pump handed back rather than run on a thread: whoever holds it fills the ring.
+  /// Creates the same stream without a thread; the caller fills the ring with the returned pump.
   pub fn start_pumped(bytes: Arc<[u8]>, format: SoundFormat, start: SoundStreamStart) -> (StreamReader, StreamPump) {
     let frame: u64 = start.frame.min(format.frames_count);
     let shared: Arc<StreamShared> = Arc::new(StreamShared::new(format, start.is_looped));

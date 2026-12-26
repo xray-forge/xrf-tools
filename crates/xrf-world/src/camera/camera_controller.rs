@@ -12,10 +12,9 @@ use crate::host::world_host_clock::WorldHostClock;
 use crate::host::world_host_pause::WorldHostPause;
 use crate::host::world_view_provider::WorldViewProvider;
 
-/// A viewport's camera: what drives it, and every jump it made since the viewport was made, which its frames carry.
+/// Camera of a viewport: its driver, and the count of jumps since the viewport was created.
 ///
-/// The counts outlive a change of driver, which is itself a cut, so no reader takes a new driver's first frame for a
-/// move from the last one's.
+/// The counts outlive a change of driver, which is itself a cut, so a new driver's first frame is never read as a move.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct CameraController {
   pub(crate) driver: CameraDriver,
@@ -23,21 +22,20 @@ pub(crate) struct CameraController {
 }
 
 impl CameraController {
-  /// Applies a description; a new start or kind of camera, or a hosted camera returning to the world, is a cut.
+  /// Applies a description; a new start, a new kind of camera, or a hosted camera returning to the world is a cut.
   pub(crate) fn describe(&mut self, description: WorldCamera) {
     if self.driver.describe(description) {
       self.jumps.count(CameraJump::Cut);
     }
   }
 
-  /// Hands the camera to the host's provider, a cut, until a description takes it back.
+  /// Hands the camera to the host's provider, as a cut, until a description takes it back.
   pub(crate) fn set_provider(&mut self, provider: Arc<dyn WorldViewProvider>) {
     self.driver.set_provider(provider);
     self.jumps.count(CameraJump::Cut);
   }
 
-  /// Lets go of the host's provider, the viewport's own default camera taking over with a cut; a world camera stays as
-  /// it is.
+  /// Releases the host's provider and cuts to the viewport's default camera; a world camera stays unchanged.
   pub(crate) fn release_provider(&mut self) {
     if self.driver.release_provider() {
       self.jumps.count(CameraJump::Cut);
@@ -55,8 +53,9 @@ impl CameraController {
     self.driver.input(event);
   }
 
-  /// Advances the camera to `now`, `delta` after the last frame, counting the jump its host declared; `height` is the
-  /// viewport height in CSS pixels.
+  /// Advances the camera to `now`, `delta` after the last frame, and counts the jump its host declared.
+  ///
+  /// `height` is the viewport height in CSS pixels.
   pub(crate) fn update(&mut self, now: Instant, delta: Duration, height: f32) {
     if let Some(jump) = self.driver.update(now, delta, height) {
       self.jumps.count(jump);
@@ -82,8 +81,8 @@ impl CameraController {
     self.driver.get_pose()
   }
 
-  /// Every jump it made since the viewport was made, the number its driver gave the latest cut, and whether its driver
-  /// declares them all.
+  /// Returns the count of jumps since the viewport was created, the driver's number for the latest cut, and whether the
+  /// driver declares every jump.
   pub(crate) fn get_jumps(&self) -> CameraJumps {
     CameraJumps {
       declared: self.driver.get_declared(),
@@ -92,7 +91,7 @@ impl CameraController {
     }
   }
 
-  /// Where it stands, what its lens is and the jumps it made to stand there this frame.
+  /// Returns the camera's position and lens this frame, with its jumps.
   pub(crate) fn get_frame(&self) -> CameraFrame {
     CameraFrame {
       jumps: self.get_jumps(),

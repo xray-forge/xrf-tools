@@ -3,14 +3,16 @@ use std::time::{Duration, Instant};
 
 use crate::mixer::clock::audio_clock_anchor::AudioClockAnchor;
 
-/// An [`AudioClockAnchor`] written by whoever renders the mixer and read from any thread, without a lock or an
-/// allocation: a sequence lock, odd while a write is under way, whose reader retries a read a write overlapped.
+/// [`AudioClockAnchor`] written by the thread that renders the mixer and read from any thread, without a lock or an
+/// allocation.
+///
+/// It is a sequence lock, odd during a write, whose reader retries a read that a write overlapped.
 #[derive(Debug)]
 pub(crate) struct ClockAnchorCell {
-  /// What the anchor's instants are kept as nanoseconds from, either side: one rendered with no device is anchored
-  /// before the moment it renders.
+  /// Origin of the anchor's instants, stored as nanoseconds. They can be negative, since a render without a device is
+  /// anchored before the moment it renders.
   base: Instant,
-  /// Twice the writes so far, plus one during a write; zero before the first.
+  /// Twice the number of writes, plus one during a write; zero before the first.
   sequence: AtomicU32,
   frame: AtomicU64,
   at: AtomicI64,
@@ -30,7 +32,9 @@ impl Default for ClockAnchorCell {
 }
 
 impl ClockAnchorCell {
-  /// The anchor last written, none before the first. One writer at a time: the mixer is rendered by one thread at once.
+  /// Returns the last anchor written, or `None` before the first.
+  ///
+  /// Only one thread writes at a time, since one thread renders the mixer.
   pub(crate) fn read(&self) -> Option<AudioClockAnchor> {
     loop {
       let before: u32 = self.sequence.load(Ordering::Acquire);

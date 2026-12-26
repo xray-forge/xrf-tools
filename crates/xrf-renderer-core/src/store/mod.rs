@@ -1,5 +1,5 @@
-//! A scene's items as stores: one kind of item each, dense records reached by generational handles, mirrored into a
-//! GPU buffer record for record, so the CPU records stay the source the GPU side can be rebuilt from.
+//! Stores of scene items, one kind each: dense CPU records reached by generational handles and mirrored into a GPU
+//! buffer, which can be rebuilt from them.
 
 mod proxy_allocator;
 mod proxy_handle;

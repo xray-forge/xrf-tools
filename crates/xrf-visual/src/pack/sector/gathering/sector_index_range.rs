@@ -6,7 +6,7 @@ use xrf_ogf::OgfGeometryContainerChunk;
 use crate::pack::buffer::visual_index_window::VisualIndexWindow;
 use crate::pack::visual_conversion::reverse_triangle_winding;
 
-/// The run of `level.geom` indices one drawable names.
+/// Run of `level.geom` indices that one drawable names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct SectorIndexRange {
   pub(crate) buffer: u32,
@@ -15,7 +15,7 @@ pub(crate) struct SectorIndexRange {
 }
 
 impl SectorIndexRange {
-  /// The run a geometry container declares.
+  /// Creates the range that a geometry container declares.
   pub(crate) const fn of(container: &OgfGeometryContainerChunk) -> Self {
     Self {
       base: container.index_base,
@@ -24,12 +24,11 @@ impl SectorIndexRange {
     }
   }
 
-  /// Reads one window of the run, checked against the run and against the `vertex_count` vertices it names, moved
-  /// onto the vertices packed from `onto` and wound for renderer space.
+  /// Reads one window of the range in renderer winding, with `onto` added to every index.
   ///
   /// # Errors
   ///
-  /// Returns an error when the window leaves the run or the buffer, or an index names a vertex past `vertex_count`.
+  /// Returns an error when the window leaves the range or the buffer, or an index is not below `vertex_count`.
   pub(crate) fn read_window<D: ChunkDataSource>(
     &self,
     source: &LevelGeomSource<D>,

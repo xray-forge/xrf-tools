@@ -1,5 +1,5 @@
-//! What welding a level's points costs, once for each corner placed as a level's parts are built and as its vertices
-//! are lit: every corner of a 128 by 128 cell ground, six a cell, onto its 16,641 points.
+//! Benchmarks of welding a level's points: every corner of a ground of 128 by 128 cells, six a cell, onto its 16,641
+//! points.
 
 use std::hint::black_box;
 

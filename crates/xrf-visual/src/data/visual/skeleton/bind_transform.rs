@@ -2,7 +2,7 @@ use xrf_math::{Quaternion, Vector3d};
 
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 
-/// A bone's transform: a rotation basis in row-vector order, and a translation.
+/// Bone transform: a rotation basis in row-vector order and a translation.
 #[derive(Clone, Debug)]
 pub(crate) struct BindTransform {
   pub(crate) i: Vector3d,
@@ -12,7 +12,7 @@ pub(crate) struct BindTransform {
 }
 
 impl BindTransform {
-  /// The transform a root bone composes against, which is what the engine walks down from.
+  /// Returns the identity, which root bones compose against.
   pub(crate) fn identity() -> Self {
     Self {
       i: Vector3d { x: 1.0, y: 0.0, z: 0.0 },
@@ -22,18 +22,18 @@ impl BindTransform {
     }
   }
 
-  /// One bone's bind transform, exactly as the engine composes it: `setXYZi`.
+  /// Creates a bone's bind transform as the engine composes it, `setXYZi`.
   pub(crate) fn from_bind(rotation: &Vector3d, position: &Vector3d) -> Self {
-    // The engine's own argument order, kept verbatim so this reads against `_matrix.h` rather than against intuition.
+    // Argument order of `setXYZi` in `_matrix.h`.
     Self::from_hpb(-rotation.y, -rotation.x, -rotation.z, position)
   }
 
-  /// An object's placement as `CGameObject::net_Spawn` sets it: `setXYZ(o_Angle)` at `o_Position`.
+  /// Creates an object's placement as `CGameObject::net_Spawn` sets it: `setXYZ(o_Angle)` at `o_Position`.
   pub(crate) fn from_angle(angle: &Vector3d, position: &Vector3d) -> Self {
     Self::from_hpb(angle.y, angle.x, angle.z, position)
   }
 
-  /// `Fmatrix::setHPB`, which every Euler setter of the engine comes to, at a translation.
+  /// Creates a transform by `Fmatrix::setHPB`, which every Euler setter of the engine calls, at `position`.
   fn from_hpb(h: f32, p: f32, b: f32, position: &Vector3d) -> Self {
     let (sh, ch) = (h.sin(), h.cos());
     let (sp, cp) = (p.sin(), p.cos());
@@ -61,7 +61,7 @@ impl BindTransform {
     }
   }
 
-  /// One bone's animated transform, from a motion key.
+  /// Creates a bone's animated transform from a motion key.
   pub(crate) fn from_key(rotation: &Quaternion, translation: &Vector3d) -> Self {
     let (x, y, z, w) = (rotation.x, rotation.y, rotation.z, rotation.w);
 
@@ -89,7 +89,7 @@ impl BindTransform {
     }
   }
 
-  /// This transform followed by `parent`, which is `Fmatrix::mul_43(parent, self)`.
+  /// Returns this transform followed by `parent`, `Fmatrix::mul_43(parent, self)`.
   pub(crate) fn then(&self, parent: &Self) -> Self {
     Self {
       i: parent.rotate(&self.i),
@@ -99,7 +99,7 @@ impl BindTransform {
     }
   }
 
-  /// The inverse of a rigid transform: its basis transposed, and its translation turned back by it.
+  /// Returns the inverse of a rigid transform.
   pub(crate) fn inverse(&self) -> Self {
     let transposed: Self = Self {
       i: Vector3d::new(self.i.x, self.j.x, self.k.x),
@@ -128,7 +128,6 @@ impl BindTransform {
         }
 
         let resolved: Option<Self> = match parents[index] {
-          // A root bone's parent is the identity, which is what the engine walks down from.
           None => Some(locals[index].then(&Self::identity())),
           Some(parent) => model[parent].as_ref().map(|it| locals[index].then(it)),
         };
@@ -145,7 +144,7 @@ impl BindTransform {
     }
   }
 
-  /// The same transform expressed in the renderer's mirrored space.
+  /// Returns the transform mirrored through `z`, which converts it between engine and renderer space.
   pub(crate) fn mirrored(&self) -> Self {
     Self {
       i: Vector3d {
@@ -171,8 +170,9 @@ impl BindTransform {
     }
   }
 
-  /// A transform as the wire carries it, in the renderer's space, taken back unchanged: composing in either space
-  /// gives the same, the mirror commuting with composition.
+  /// Creates a transform from one in renderer space without converting it.
+  ///
+  /// Composing in either space gives the same result, because the mirror commutes with composition.
   pub(crate) fn from_renderer_space(transform: &VisualTransform) -> Self {
     Self {
       i: transform.i,
@@ -182,7 +182,7 @@ impl BindTransform {
     }
   }
 
-  /// The transform as it stands, taken to the wire unchanged, for one already in the renderer's space.
+  /// Returns the public form of a transform already in renderer space, without converting it.
   pub(crate) fn to_visual(&self) -> VisualTransform {
     VisualTransform {
       i: self.i,
@@ -192,7 +192,7 @@ impl BindTransform {
     }
   }
 
-  /// The mirrored transform as the wire carries it, which is the only form that leaves this crate.
+  /// Converts an engine-space transform to its public form in renderer space.
   pub(crate) fn to_renderer_space(&self) -> VisualTransform {
     let mirrored: Self = self.mirrored();
 
@@ -257,9 +257,8 @@ mod tests {
 
   #[test]
   fn a_quarter_turn_about_y_follows_the_engines_euler_convention() {
-    // `setXYZi(x, y, z)` is `setHPB(-y, -x, -z)`, so a quarter turn about y enters `setHPB` as h = -pi/2. Worked
-    // through `matrix.cpp:437` by hand, that basis takes +x to -z. Getting the sign or the argument order wrong still
-    // produces a rotation, just the wrong one, which is why this asserts the basis rather than a round trip.
+    // `setXYZi(x, y, z)` is `setHPB(-y, -x, -z)`, so this turn enters `setHPB` as h = -pi/2, whose basis takes +x to -z
+    // (`matrix.cpp:437`, by hand). A wrong sign or order still gives a rotation, so the whole basis is checked.
     let transform: BindTransform = BindTransform::from_bind(&vector(0.0, FRAC_PI_2, 0.0), &vector(0.0, 0.0, 0.0));
 
     assert_close(&transform.i, vector(0.0, 0.0, -1.0));
@@ -270,8 +269,8 @@ mod tests {
 
   #[test]
   fn a_child_bind_is_composed_through_its_parent() {
-    // `mul_43(parent, child)` passes a point through the child first. Composing the other way round would put this
-    // joint at (1, 0, 0) instead, which is a plausible looking skeleton in the wrong pose.
+    // `mul_43(parent, child)` passes a point through the child first; the other order would put this joint at (1, 0,
+    // 0).
     let parent: BindTransform = BindTransform::from_bind(&vector(0.0, FRAC_PI_2, 0.0), &vector(0.0, 0.0, 0.0));
     let child: BindTransform = BindTransform::from_bind(&vector(0.0, 0.0, 0.0), &vector(1.0, 0.0, 0.0));
 
@@ -306,13 +305,9 @@ mod tests {
 
   #[test]
   fn a_quarter_turn_key_about_y_builds_the_basis_mk_xform_states() {
-    // Worked through `matrix.cpp:41` by hand for q = (0, sin45, 0, cos45): i = (0, 0, 1), j = (0, 1, 0),
-    // k = (-1, 0, 0), so +x goes to +z. Asserting the whole basis rather than one mapped vector is what would catch a
-    // transposition, which is still a valid rotation and so survives every numeric invariant.
-    //
-    // Intentionally the opposite direction to the euler test above, and not a contradiction: `setXYZi` negates its
-    // arguments (`setHPB(-y, -x, -z)`), so `setXYZi(0, pi/2, 0)` turns the other way. Expecting the two paths to agree
-    // for the same nominal angle is the trap here.
+    // By hand from `matrix.cpp:41` for q = (0, sin45, 0, cos45), +x goes to +z. The whole basis is checked, because a
+    // transposition is still a valid rotation. The Euler test above turns the other way, because `setXYZi` negates its
+    // arguments.
     let half: f32 = FRAC_PI_2 / 2.0;
     let transform: BindTransform = BindTransform::from_key(
       &Quaternion {
@@ -332,9 +327,8 @@ mod tests {
 
   #[test]
   fn mirroring_a_transform_agrees_with_mirroring_what_it_produces() {
-    // The property that makes a mirrored transform usable on mirrored geometry: posing a point and then converting it
-    // must land where converting the point and then posing it with the mirrored transform does. An asymmetric rotation
-    // and an off-axis translation, because a rotation about y alone survives the wrong mirror unnoticed.
+    // The rotation is asymmetric and the translation off-axis, because a turn about y alone also passes with the wrong
+    // mirror.
     let transform: BindTransform = BindTransform::from_bind(&vector(0.3, -0.7, 1.1), &vector(1.0, -2.0, 3.0));
     let point: Vector3d = vector(0.4, 0.5, -0.6);
 

@@ -4,16 +4,16 @@ use crate::host::weather::render_sky_textures::RenderSkyTextures;
 use crate::host::world::view::render_view_sequence_capture::RenderViewSequenceCapture;
 use crate::view::render_view_options::RenderViewOptions;
 
-/// What the renderer tells the world as it asks for a viewport's frame.
+/// State that the renderer gives the world to advance a viewport.
 pub struct RenderViewInput<'a> {
   pub now: Instant,
   /// Time since the last frame.
   pub delta: Duration,
-  /// The viewport's height in CSS pixels, which an orbit's drag is measured against.
+  /// Height of the viewport in CSS pixels, against which an orbit drag is measured.
   pub height: f32,
   pub options: &'a RenderViewOptions,
-  /// The weather's skies, asked for ahead of being drawn.
+  /// Requests for the weather's sky textures, made before they are drawn.
   pub skies: &'a mut dyn RenderSkyTextures,
-  /// The sequence drawn this frame at its own time; none on the frames' clock.
+  /// Sequence drawn at its own times this frame, or `None` when the frame follows the normal clock.
   pub sequence: Option<RenderViewSequenceCapture>,
 }

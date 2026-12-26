@@ -1,4 +1,4 @@
-//! How lit the camera stands comes with the level, not with its particles.
+//! The camera's hemi comes with the level, not with its particles.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -17,16 +17,13 @@ use crate::tests::fixtures::{SilentSink, TestLevelSource};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
 
-/// Longer than a test level's reads and a first estimate take on the test workers.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// `hemi_value` under open sky: every one of the 26 samples open, times 0.08.
+/// `hemi_value` under open sky: all 26 samples open, times 0.08.
 const OPEN_SKY: f32 = 0.08;
 
-/// What a level's reads are given to land before a test says none brought an estimator.
 const QUIET: Duration = Duration::from_millis(300);
 
-/// The camera's hemi the level's frames report, once one meets `until` or `wait` runs out.
 fn advance_until(source: TestLevelSource, wait: Duration, until: impl Fn(Option<f32>) -> bool) -> Option<f32> {
   let mut world: World = World::new(create_workers());
   let viewport: RenderViewportId = RenderViewportId(1);
@@ -54,8 +51,7 @@ fn advance_until(source: TestLevelSource, wait: Duration, until: impl Fn(Option<
   hemi
 }
 
-// The test level reads no particles, as a level whose `particles.xr` does not read: the fog's indoor share and the
-// ambient effects' indoor test still have the camera's hemi.
+// The test level reads no particles, as when `particles.xr` is unreadable; the camera's hemi must still be known.
 #[test]
 fn estimates_the_camera_hemi_of_a_level_whose_particles_do_not_read() {
   let open: BvhTracer = BvhTracer::new(&[], &[]);
@@ -81,10 +77,8 @@ fn reports_no_camera_hemi_for_a_level_without_an_estimator() {
   assert_eq!(hemi, None);
 }
 
-/// Where the camera stands under [`roofed`]'s roof.
 const EYE: Vec3 = Vec3::new(0.0, 1.0, 0.0);
 
-/// An estimator under a roof three metres up and a hundred across, lit by `lights`.
 fn roofed(lights: &[LevelLight]) -> Arc<HemiEstimator> {
   let corners: [Vec3; 4] = [
     Vec3::new(-50.0, 3.0, -50.0),
@@ -99,7 +93,6 @@ fn roofed(lights: &[LevelLight]) -> Arc<HemiEstimator> {
   ))
 }
 
-/// The camera's hemi at [`EYE`] once its first estimate is back.
 fn estimated(hemi: Arc<HemiEstimator>) -> CameraHemi {
   let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
     hemi: Some(hemi),
@@ -118,7 +111,7 @@ fn estimated(hemi: Arc<HemiEstimator>) -> CameraHemi {
   camera
 }
 
-// A hall lit by its lamps is as much indoors as a dark one: no gust starts in it, and the rain's loop is as quiet.
+// Lamps do not make a hall count as outdoors.
 #[test]
 fn stands_indoors_under_a_roof_however_bright_its_lamps() {
   let lamp: LevelLight = LevelLight {

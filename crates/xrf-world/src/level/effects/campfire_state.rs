@@ -1,4 +1,4 @@
-/// The state a campfire stands in or turns to: lit, or put out.
+/// State a campfire is in or turns to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum CampfireState {
   Lit,
@@ -6,7 +6,7 @@ pub(crate) enum CampfireState {
 }
 
 impl CampfireState {
-  /// Lit while `is_lit`, else out.
+  /// Returns `Lit` when `is_lit` is set, else `Out`.
   pub(crate) fn of(is_lit: bool) -> Self {
     if is_lit { Self::Lit } else { Self::Out }
   }

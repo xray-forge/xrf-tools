@@ -9,33 +9,30 @@ use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::level::world_level::WorldLevel;
 use crate::world_viewport::WorldViewport;
 
-/// Level played for every viewport showing it, or kept resident with none: streaming, posing and effects. Holds the
-/// source key, viewports in start order (the first drives simulation with its camera as the actor), and the host's
-/// object provider, if any. One neither shown nor kept is released: kept for a level asked again by its key until the
-/// renderer evicts it to keep its streaming pools.
+/// Level played for every viewport showing it, or kept resident without one: its streaming, poses and effects.
+///
+/// Viewports are in the order they started showing it; the first drives the simulation, with its camera as the actor. A
+/// scene neither shown nor resident is released: kept for a later request by its key until the renderer evicts it.
 pub(crate) struct WorldScene {
   pub level: WorldLevel,
-  /// What another source of the same level names, none for one no other shares.
+  /// Key shared by every source of the same level; `None` when the scene is not shared.
   pub key: Option<String>,
   pub viewers: Vec<RenderViewportId>,
-  /// Object provider replacing the level's spawn, kept so a restarted level uses it too.
+  /// Object provider that replaces the level's spawn, kept for level restarts.
   pub objects: Option<Arc<dyn WorldObjectProvider>>,
-  /// Whether the host keeps it loaded with no viewport showing it ([`crate::World::load_level`]): it then streams on,
-  /// nothing in it playing, rather than going with its last viewer.
+  /// Whether the host keeps the level loaded without a viewport ([`crate::World::load_level`]).
   pub is_resident: bool,
-  /// How soon its loads run while no viewport shows it ([`crate::World::set_level_priority`]); a level shown streams at
-  /// the highest.
+  /// Load priority while no viewport shows the scene ([`crate::World::set_level_priority`]).
   pub resident_priority: StreamingPriority,
 }
 
 impl WorldScene {
-  /// How soon its loads run now: the highest while a viewport shows it, what its host set while kept loaded, and the
-  /// lowest once released.
+  /// Returns the current load priority: highest while shown, the host's own while resident, lowest once released.
   pub(crate) fn get_priority(&self) -> StreamingPriority {
     Self::choose_priority(&self.viewers, self.is_resident, self.resident_priority)
   }
 
-  /// How soon a scene runs its loads, shown by `viewers`, kept loaded where `is_resident` at `resident`.
+  /// Returns the load priority of a scene shown by `viewers`, or kept resident at `resident` when `is_resident` is set.
   pub(crate) fn choose_priority(
     viewers: &[RenderViewportId],
     is_resident: bool,
@@ -50,22 +47,22 @@ impl WorldScene {
     }
   }
 
-  /// Whether it is neither shown nor kept loaded, kept only for a level asked again.
+  /// Returns whether the scene is neither shown nor resident.
   pub(crate) fn is_released(&self) -> bool {
     self.viewers.is_empty() && !self.is_resident
   }
 
-  /// Runs its loads at its priority now, after its viewers or its host's priority changed.
+  /// Applies the current load priority after the viewers or the host's priority changed.
   pub(crate) fn follow_priority(&self) {
     self.level.set_priority(self.get_priority());
   }
 
-  /// The viewport driving what it simulates: the first still showing it.
+  /// Returns the viewport that drives the simulation, the first one showing the scene.
   pub(crate) fn get_driver(&self) -> Option<RenderViewportId> {
     self.viewers.first().copied()
   }
 
-  /// Stands its skinned objects as its driver asks, as every other choice of a viewport reaches a shared scene.
+  /// Applies the driver's pose to the skinned objects.
   pub(crate) fn follow_driver(&mut self, viewports: &HashMap<RenderViewportId, WorldViewport>) {
     if let Some(driving) = self.get_driver().and_then(|driver| viewports.get(&driver)) {
       self.level.set_pose(&driving.pose);
@@ -78,7 +75,7 @@ impl WorldScene {
     self.objects = Some(provider);
   }
 
-  /// Reads `models` ahead of the objects that will stand as them (`World::preload_models`).
+  /// Reads `models` before the objects that use them arrive (`World::preload_models`).
   pub(crate) fn preload_models(&mut self, models: &[WorldObjectModel]) {
     self.level.preload_models(models);
   }

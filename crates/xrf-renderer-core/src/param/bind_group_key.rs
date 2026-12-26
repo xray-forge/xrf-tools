@@ -5,9 +5,9 @@ use xrf_hash::FxHasher;
 use crate::param::binding_key::BindingKey;
 use crate::param::pass_binding::PassBinding;
 
-/// What a cached bind group binds: its layout and each binding's resources by identity.
+/// Identity of a cached bind group: its layout and each binding's resources.
 ///
-/// A lookup reads a frame's bindings directly through `hash_of` and `is_of`; the key is made only for a new group.
+/// A lookup compares a frame's bindings directly through `hash_of` and `is_of`, so a key is made only for a new group.
 #[derive(Debug)]
 pub(crate) struct BindGroupKey {
   pub layout: wgpu::BindGroupLayout,
@@ -15,7 +15,7 @@ pub(crate) struct BindGroupKey {
 }
 
 impl BindGroupKey {
-  /// The key of a group binding `bindings` by `layout`, holding each resource.
+  /// Creates the key of a group binding `bindings` by `layout`, holding each resource.
   pub(crate) fn new(layout: &wgpu::BindGroupLayout, bindings: &[PassBinding<'_>]) -> Self {
     Self {
       layout: layout.clone(),
@@ -23,8 +23,7 @@ impl BindGroupKey {
     }
   }
 
-  /// The hash a group binding `bindings` by `layout` is cached under: each resource's identity, and a range's offset
-  /// and size.
+  /// Hashes `layout` and `bindings` by each resource's identity and each range's offset and size.
   pub(crate) fn hash_of(layout: &wgpu::BindGroupLayout, bindings: &[PassBinding<'_>]) -> u64 {
     let mut hasher: FxHasher = FxHasher::default();
 
@@ -44,7 +43,7 @@ impl BindGroupKey {
     hasher.finish()
   }
 
-  /// Whether it is the key of a group binding `bindings` by `layout`.
+  /// Returns whether this is the key of a group binding `bindings` by `layout`.
   pub(crate) fn is_of(&self, layout: &wgpu::BindGroupLayout, bindings: &[PassBinding<'_>]) -> bool {
     self.layout == *layout
       && self.bindings.len() == bindings.len()

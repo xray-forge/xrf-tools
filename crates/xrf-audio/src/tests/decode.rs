@@ -47,7 +47,7 @@ fn seeks_to_the_exact_frame_asked_for() {
   assert_eq!(get_frame(packet[0]), 3);
 }
 
-// A float WAV can hold any 32 bits, and one that is no number would otherwise reach the device and the reverb.
+// A float WAV can hold NaN, which would otherwise reach the device and the reverb.
 #[test]
 fn decodes_a_sample_that_is_no_number_as_silence() {
   let samples: [f32; 4] = [0.5, f32::NAN, f32::INFINITY, -0.25];

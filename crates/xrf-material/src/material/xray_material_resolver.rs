@@ -11,21 +11,22 @@ use crate::material::{
 };
 use crate::texture::XrayTextureScope;
 
-/// Reads a texture's descriptor and resolves what the renderer would bind from it.
+/// Reads a texture's descriptor and resolves the textures the renderer would bind from it.
 pub struct XrayMaterialResolver;
 
 impl XrayMaterialResolver {
-  /// Where `CTextureDescrMngr::LoadLTX` looks for the texture specification file: `textures.ltx` under
-  /// `$game_textures$` (`TextureDescrManager.cpp:37`).
+  /// Path of the texture specification file, `textures.ltx` under `$game_textures$`, as `CTextureDescrMngr::LoadLTX`
+  /// looks for it (`TextureDescrManager.cpp:37`).
   pub const TEXTURES_LTX_LOGICAL_PATH: &'static str = "textures\\textures.ltx";
 
-  /// The `textures.ltx` the engine would load beside the descriptors, when the roots hold one.
+  /// Finds the `textures.ltx` the engine would load beside the descriptors, when a root has one.
   pub fn find_textures_ltx(search: &XraySearch) -> Option<XrayAsset> {
     search.find(Self::TEXTURES_LTX_LOGICAL_PATH).ok().flatten()
   }
 
-  /// Describes the material of a texture named the way a mesh or a config names it, as the renderer holds it within
-  /// `scope`: `LoadTHM` reads the shared tree's descriptors and then the level's over them (`TextureDescrManager.cpp`).
+  /// Describes the material of a texture by its engine reference, as the renderer sees it within `scope`.
+  ///
+  /// `LoadTHM` reads the shared descriptors first, then the level's over them (`TextureDescrManager.cpp`).
   pub fn describe_texture(search: &XraySearch, scope: &XrayTextureScope, reference: &str) -> XrayMaterialDescriptor {
     let shared: Option<XrayMaterialDescriptor> = search
       .resolve(XrayAssetType::Thm, reference)
@@ -44,12 +45,12 @@ impl XrayMaterialResolver {
     }
   }
 
-  /// Describes the material a located descriptor declares, outside any level.
+  /// Describes the material of a located descriptor, outside any level.
   pub fn describe_descriptor(search: &XraySearch, descriptor: &XrayAsset) -> XrayMaterialDescriptor {
     Self::describe_within(search, &XrayTextureScope::shared(), descriptor)
   }
 
-  /// Describes the material a located descriptor declares, outside any level, from the read a caller already made.
+  /// Describes the material of a located descriptor that was already read, outside any level.
   pub fn describe_read_descriptor(
     search: &XraySearch,
     descriptor: &XrayAsset,
@@ -58,9 +59,10 @@ impl XrayMaterialResolver {
     Self::describe_read(search, &XrayTextureScope::shared(), descriptor, file)
   }
 
-  /// What `LoadTHM` leaves for one name once a level's descriptor is read over the shared one: one the type gate skips
-  /// changes nothing, and one it reads replaces the bump and the material whole and the detail only where it names a
-  /// live one.
+  /// Combines the two descriptors of one texture as `LoadTHM` does when it reads the level's after the shared one.
+  ///
+  /// A level descriptor skipped for its type changes nothing. Any other replaces the bump and the material, and
+  /// replaces a live detail only when it names a live one itself.
   fn layer(level: XrayMaterialDescriptor, shared: XrayMaterialDescriptor) -> XrayMaterialDescriptor {
     if level.is_engine_skipped() {
       return shared;
@@ -76,12 +78,12 @@ impl XrayMaterialResolver {
     }
   }
 
-  /// Describes a located descriptor, resolving what it declares within `scope`.
+  /// Reads and describes a located descriptor, resolving its textures within `scope`.
   fn describe_within(search: &XraySearch, scope: &XrayTextureScope, descriptor: &XrayAsset) -> XrayMaterialDescriptor {
     Self::describe_read(search, scope, descriptor, &Self::read_descriptor(search, descriptor))
   }
 
-  /// Describes a located descriptor from its read, resolving what it declares within `scope`.
+  /// Describes a descriptor that was already read, resolving its textures within `scope`.
   fn describe_read(
     search: &XraySearch,
     scope: &XrayTextureScope,
@@ -129,19 +131,19 @@ impl XrayMaterialResolver {
     }
   }
 
-  /// `float(tp.material) + tp.material_weight`, a chunk the descriptor lacks read as its defaults.
+  /// Returns `float(tp.material) + tp.material_weight`; the caller passes defaults for a missing chunk.
   fn describe_material(chunk: ThmMaterialChunk) -> f32 {
     u32::from(chunk.material) as f32 + chunk.weight
   }
 
-  /// A located descriptor as the engine's reader parses it, through the search's cache.
+  /// Reads and parses a located descriptor through the search's cache.
   pub fn read_descriptor(search: &XraySearch, descriptor: &XrayAsset) -> XrfResult<Arc<ThmFile>> {
     search.read_parsed(descriptor, |bytes| {
       ThmFile::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
     })
   }
 
-  /// The detail association the descriptor names, dead or live, for a descriptor the engine reads.
+  /// Returns the detail a descriptor names, whether or not a flag makes the engine apply it.
   fn describe_detail(file: &ThmFile) -> Option<XrayMaterialDetail> {
     file
       .detail
@@ -154,7 +156,7 @@ impl XrayMaterialResolver {
       })
   }
 
-  /// The bump chunk as the engine reads it.
+  /// Returns the declaration of a bump chunk, as the engine reads it.
   fn declare_bump(chunk: Option<&ThmBumpChunk>) -> XrayMaterialDeclaration {
     let Some(chunk) = chunk else {
       return XrayMaterialDeclaration::NoBumpChunk;
@@ -176,7 +178,7 @@ impl XrayMaterialResolver {
     }
   }
 
-  /// The pair the renderer binds for a declared bump, `None` for any other declaration.
+  /// Resolves the pair of a declared bump, or returns `None` for any other declaration.
   fn resolve_bump(
     search: &XraySearch,
     scope: &XrayTextureScope,
@@ -201,7 +203,7 @@ impl XrayMaterialResolver {
     })
   }
 
-  /// Resolves one bound input, substituting `fallback` as `texture_load` would for its name.
+  /// Resolves one bump texture, with `fallback` in its place when it is missing, as in `texture_load`.
   fn resolve_input(
     search: &XraySearch,
     scope: &XrayTextureScope,

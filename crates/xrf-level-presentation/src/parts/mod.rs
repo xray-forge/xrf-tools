@@ -1,6 +1,6 @@
-//! Parts an open level reads beside its bundle that only drawing reads, each kept as a session part with its inputs:
-//! the AI map and particles (`drawn`), and the spawned objects' hemi lighting (`spawn`). Each `LEVEL_*_PART` constant
-//! is its part's `SessionPart::NAME` for the generated bindings.
+//! Session parts that only drawing reads: the AI map, particles and spawned objects' hemi lighting.
+//!
+//! Each `LEVEL_*_PART` constant is its part's `SessionPart::NAME` for the generated bindings.
 
 mod drawn;
 mod spawn;

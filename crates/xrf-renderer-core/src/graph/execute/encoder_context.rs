@@ -2,7 +2,7 @@ use crate::graph::execute::graph_pass_scope::GraphPassScope;
 use crate::graph::execute::graph_resolved_texture::GraphResolvedTexture;
 use crate::graph::resource::{GraphBuffer, GraphTexture};
 
-/// What an encoder pass records with: the encode group's encoder and the resources the pass declared.
+/// Recording context of an encoder pass: the encode group's encoder and the resources it declared.
 pub struct EncoderContext<'c> {
   pub(crate) encoder: &'c mut wgpu::CommandEncoder,
   pub(crate) scope: GraphPassScope<'c>,
@@ -14,8 +14,8 @@ impl<'c> EncoderContext<'c> {
     self.encoder
   }
 
-  /// Commands recorded apart from the graph, submitted right after everything this pass and those before it recorded,
-  /// and before what the passes after it record.
+  /// Hands over commands recorded outside the graph, submitted after everything this and earlier passes recorded and
+  /// before the later passes.
   pub fn hand_over(&mut self, commands: wgpu::CommandBuffer) {
     self.handed.push(commands);
   }

@@ -3,22 +3,22 @@ use xrf_chunk::{ChunkDataSource, ChunkReader, NamedFlag, XrayRead};
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
-/// One compiler shader, `Shader_xrLC` (`utils/Shader_xrLC.h`).
+/// Settings of one shader for the level compiler, `Shader_xrLC` (`utils/Shader_xrLC.h`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShaderCompilerShader {
   pub name: String,
-  /// What the editor left in the name field past the terminator, kept so a library rewrites byte for byte.
+  /// Bytes after the terminator in the name field, kept so the table is written back byte for byte.
   pub name_trailing: Vec<u8>,
   pub flags: u32,
   pub vertex_translucency: f32,
   pub vertex_ambient: f32,
-  /// Lightmap texels per unit, which is what a surface costs to bake.
+  /// Lightmap texels per unit of length.
   pub lightmap_density: f32,
 }
 
 impl ShaderCompilerShader {
-  /// Flags a compiler shader carries, by the bit `Shader_xrLC` names it under, with a name to show.
+  /// Flags by their bit in `Shader_xrLC`, with display names.
   pub const FLAGS: [NamedFlag; 6] = [
     NamedFlag::new(Self::COLLISION, "collision"),
     NamedFlag::new(Self::RENDERING, "rendering"),
@@ -28,39 +28,38 @@ impl ShaderCompilerShader {
     NamedFlag::new(Self::SHARP_LIGHT, "sharp light"),
   ];
 
-  /// `bCollision`: xrLC puts a face of this shader into the level's collision form, `level.cform`.
+  /// `bCollision`: xrLC adds faces of this shader to the level's collision form, `level.cform`.
   pub const COLLISION: u32 = 1 << 0;
 
-  /// `bRendering`: xrLC draws a face of this shader, putting it into the level's visuals.
+  /// `bRendering`: xrLC adds faces of this shader to the level's visuals, so they are drawn.
   pub const RENDERING: u32 = 1 << 1;
 
-  /// `bOptimizeUV`: xrLC moves a visual's base coordinates by whole tiles toward the origin, a connected group at a
+  /// `bOptimizeUV`: xrLC moves a visual's base coordinates toward the origin by whole tiles, one connected group at a
   /// time.
   pub const OPTIMIZE_UV: u32 = 1 << 2;
 
-  /// `bLIGHT_Vertex`: a face of this shader is lit by vertex colours, not a lightmap.
+  /// `bLIGHT_Vertex`: faces of this shader are lit by vertex colours, not a lightmap.
   pub const VERTEX_LIGHTING: u32 = 1 << 3;
 
-  /// `bLIGHT_CastShadow`: the light compilers stop a ray at a face of this shader, or let it through when clear, and
-  /// xrLC puts it into the ray model, `build.cform`.
+  /// `bLIGHT_CastShadow`: faces of this shader stop the light compilers' rays, and xrLC adds them to the ray model,
+  /// `build.cform`.
   pub const CASTS_SHADOW: u32 = 1 << 4;
 
-  /// `bLIGHT_Sharp`: the light baker lights a face of this shader without softening.
+  /// `bLIGHT_Sharp`: the light baker lights faces of this shader without softening.
   pub const SHARP_LIGHT: u32 = 1 << 5;
 
-  /// Bytes the fixed name field occupies, which is `char Name[128]` whatever the name's own length.
+  /// Size of the fixed name field in bytes, `char Name[128]`.
   pub const NAME_SIZE: usize = 128;
 
-  /// Bytes one record occupies, which is what makes the file a plain array.
+  /// Size of one record in bytes.
   pub const SERIALIZED_SIZE: u64 = Self::NAME_SIZE as u64 + 4 * 4;
 
-  /// Reads one record: the name field, split into the name and the bytes trailing its terminator, then the flags and
-  /// the three lighting values.
+  /// Reads one record: the name field, split into the name and the bytes after its terminator, the flags and three
+  /// lighting values.
   ///
   /// # Errors
   ///
-  /// Returns an error when the record is short, or its name field carries no terminator or is not a Windows-1251
-  /// string.
+  /// Returns an error when the record is short, or its name has no terminator or is not Windows-1251.
   pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let field: Vec<u8> = reader.read_bytes(Self::NAME_SIZE)?;
     let Some(end) = field.iter().position(|byte| *byte == 0) else {
@@ -77,12 +76,11 @@ impl ShaderCompilerShader {
     })
   }
 
-  /// Rebuilds the name field out of the name and what trailed it.
+  /// Rebuilds the name field from the name and its trailing bytes.
   ///
   /// # Errors
   ///
-  /// Returns an error when the two do not fill the field exactly, which means one of them was changed without the
-  /// other.
+  /// Returns an error when the two do not fill the field exactly, because one was changed without the other.
   pub fn write_name(&self) -> XrfResult<Vec<u8>> {
     let mut bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(&self.name)?;
 
@@ -100,37 +98,37 @@ impl ShaderCompilerShader {
     Ok(bytes)
   }
 
-  /// Whether a face of this shader collides, [`Self::COLLISION`].
+  /// Returns whether faces of this shader collide ([`Self::COLLISION`]).
   pub fn is_collidable(&self) -> bool {
     self.flags & Self::COLLISION != 0
   }
 
-  /// Whether a face of this shader is drawn, [`Self::RENDERING`].
+  /// Returns whether faces of this shader are drawn ([`Self::RENDERING`]).
   pub fn is_rendered(&self) -> bool {
     self.flags & Self::RENDERING != 0
   }
 
-  /// Whether a visual of this shader has its base coordinates moved toward the origin, [`Self::OPTIMIZE_UV`].
+  /// Returns whether base coordinates of this shader are moved toward the origin ([`Self::OPTIMIZE_UV`]).
   pub fn optimizes_uv(&self) -> bool {
     self.flags & Self::OPTIMIZE_UV != 0
   }
 
-  /// Whether a face of this shader is lit by vertex colours, [`Self::VERTEX_LIGHTING`].
+  /// Returns whether faces of this shader are lit by vertex colours ([`Self::VERTEX_LIGHTING`]).
   pub fn is_vertex_lit(&self) -> bool {
     self.flags & Self::VERTEX_LIGHTING != 0
   }
 
-  /// Whether a face of this shader casts shadows, [`Self::CASTS_SHADOW`].
+  /// Returns whether faces of this shader cast shadows ([`Self::CASTS_SHADOW`]).
   pub fn casts_shadow(&self) -> bool {
     self.flags & Self::CASTS_SHADOW != 0
   }
 
-  /// Whether a face of this shader is lit without softening, [`Self::SHARP_LIGHT`].
+  /// Returns whether faces of this shader are lit without softening ([`Self::SHARP_LIGHT`]).
   pub fn is_sharply_lit(&self) -> bool {
     self.flags & Self::SHARP_LIGHT != 0
   }
 
-  /// The flags the shader sets, named.
+  /// Returns the names of the flags that are set.
   pub fn get_named_flags(&self) -> Vec<&'static str> {
     NamedFlag::list_set_names(&Self::FLAGS, self.flags)
   }

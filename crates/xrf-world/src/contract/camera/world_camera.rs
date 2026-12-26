@@ -1,34 +1,34 @@
 use serde::{Deserialize, Serialize};
 
-/// A camera a viewport is driven by, as its consumer describes it.
+/// Camera of a viewport, as its consumer describes it.
 ///
-/// Described again from the same start, a camera keeps where it has been moved and takes only the rest.
+/// Described again with the same start, a camera keeps its current place and takes only the other values.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum WorldCamera {
-  /// Flies free, turned by a drag and moved by the keys, as a level is walked.
+  /// Free camera, turned by dragging and moved by keys.
   Fly {
-    /// Where the camera starts, and returns to on reset.
+    /// Start position, restored on reset.
     position: [f32; 3],
-    /// What it looks at from there.
+    /// Point the camera looks at from its start.
     target: [f32; 3],
     /// Vertical field of view, in degrees.
     field_of_view: f32,
     near: f32,
     far: f32,
-    /// Metres a second at a walk.
+    /// Walking speed, in metres per second.
     speed: f32,
-    /// Times the speed while the boost key is held.
+    /// Speed multiplier while the boost key is held.
     boost: f32,
-    /// Radians of turn per CSS pixel dragged.
+    /// Turn per CSS pixel dragged, in radians.
     sensitivity: f32,
   },
-  /// Orbits a target, as a model or texture preview does.
+  /// Camera orbiting a target, as in a model or texture preview.
   Orbit {
-    /// Where the camera starts, and returns to on reset.
+    /// Start position, restored on reset.
     position: [f32; 3],
-    /// What the camera looks at and turns around.
+    /// Point the camera looks at and turns around.
     target: [f32; 3],
     /// Vertical field of view, in degrees.
     field_of_view: f32,
@@ -38,14 +38,14 @@ pub enum WorldCamera {
 }
 
 impl WorldCamera {
-  /// Where the camera starts and what it looks at.
+  /// Returns the start position and the target.
   pub fn get_start(&self) -> ([f32; 3], [f32; 3]) {
     match *self {
       Self::Fly { position, target, .. } | Self::Orbit { position, target, .. } => (position, target),
     }
   }
 
-  /// Vertical field of view in degrees, near and far.
+  /// Returns the vertical field of view in degrees, and the near and far planes.
   pub fn get_lens(&self) -> (f32, f32, f32) {
     match *self {
       Self::Fly {

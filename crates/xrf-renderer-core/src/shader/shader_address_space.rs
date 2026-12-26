@@ -1,5 +1,6 @@
-/// Where a shared struct is bound, which decides the layout rules it must also meet: uniform buffers add a sixteen-byte
-/// array stride and struct alignment that storage buffers do not ask.
+/// Address space a shared struct is bound in, which decides its layout rules.
+///
+/// Uniform buffers require a sixteen-byte array stride and struct alignment that storage buffers do not.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShaderAddressSpace {
   Uniform,

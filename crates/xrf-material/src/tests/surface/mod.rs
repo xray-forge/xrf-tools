@@ -1,4 +1,4 @@
-//! What a shader name comes to: by its blender's class, by its script, and in what its class binds beside the base.
+//! Tests of surfaces by class, by script and by what they bind.
 
 pub(crate) mod surface_search;
 

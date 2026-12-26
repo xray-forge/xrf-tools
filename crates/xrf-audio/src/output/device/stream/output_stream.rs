@@ -9,7 +9,7 @@ use crate::mixer::audio_mixer::AudioMixer;
 use crate::output::device::stream::mixer_holder::MixerHolder;
 use crate::output::device::stream::open_failure::OpenFailure;
 
-/// A device stream playing the mixer, with what its callbacks report.
+/// Device stream that plays the mixer, with the errors its callbacks report.
 pub(crate) struct OutputStream {
   stream: Stream,
   pub(crate) device_id: Option<String>,
@@ -19,10 +19,10 @@ pub(crate) struct OutputStream {
 }
 
 impl OutputStream {
-  /// How long closing waits for the callback to hand the mixer back.
+  /// Longest wait for the callback to return the mixer on closing.
   const RETURN_WAIT: Duration = Duration::from_secs(1);
 
-  /// Opens `device` at its default rate and channels and starts it playing `mixer`; a failure carries the mixer back.
+  /// Opens `device` at its default rate and channels and starts playing `mixer`; a failure carries the mixer back.
   pub(crate) fn open(
     device: &Device,
     device_id: Option<String>,
@@ -69,7 +69,7 @@ impl OutputStream {
         returned,
         errors,
       }),
-      // A stream that failed to build or start drops its callback, which hands the mixer back, late on some devices.
+      // A stream that failed to build or start drops its callback, which returns the mixer, late on some devices.
       Err(error) => Err(Box::new(OpenFailure {
         mixer: Self::await_mixer(returned),
         message: format!("Could not open the device: {error}"),
@@ -77,13 +77,13 @@ impl OutputStream {
     }
   }
 
-  /// Error kinds the stream reported since the last call.
+  /// Takes the error kinds the stream reported since the last call.
   pub(crate) fn take_errors(&mut self) -> Vec<ErrorKind> {
     std::iter::from_fn(|| self.errors.pop().ok()).collect()
   }
 
-  /// Stops the stream and takes the mixer back from its callback. A device slow to let it go answers with the ring the
-  /// callback hands it back through, to look in again later.
+  /// Stops the stream and returns the mixer from its callback, or the ring it returns through later when the device is
+  /// slow to drop the callback.
   pub(crate) fn close(self) -> Result<AudioMixer, Consumer<AudioMixer>> {
     let Self { stream, returned, .. } = self;
 
@@ -91,8 +91,7 @@ impl OutputStream {
     Self::await_mixer(returned)
   }
 
-  /// The mixer the callback hands back through `returned` within [`Self::RETURN_WAIT`], else the ring itself, to look
-  /// in again later.
+  /// Waits up to [`Self::RETURN_WAIT`] for the mixer in `returned`, or gives the ring back to check later.
   fn await_mixer(mut returned: Consumer<AudioMixer>) -> Result<AudioMixer, Consumer<AudioMixer>> {
     let deadline: Instant = Instant::now() + Self::RETURN_WAIT;
 

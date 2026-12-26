@@ -9,7 +9,7 @@ use crate::ngx::{feature::ngx_ray_reconstruction::NgxRayReconstruction, sdk::ngx
 use crate::reconstruction::dlss_ray_inputs::DlssRayInputs;
 use crate::reconstruction::dlss_ray_settings::DlssRaySettings;
 
-/// One view's DLSS ray reconstruction: what it is made for, and the render sizes it denoises and upscales from.
+/// DLSS ray reconstruction of one view, which denoises and upscales its frames.
 pub struct DlssRayReconstructor {
   settings: DlssRaySettings,
   #[cfg(xrf_dlss_sdk)]
@@ -21,12 +21,12 @@ pub struct DlssRayReconstructor {
 }
 
 impl DlssRayReconstructor {
-  /// Whether it is the reconstructor of `settings`, rather than another one being needed.
+  /// Returns whether it was created for `settings`; otherwise the view needs a new one.
   pub fn is_fitting(&self, settings: DlssRaySettings) -> bool {
     self.settings == settings
   }
 
-  /// The render sizes it upscales from.
+  /// Returns the render sizes it accepts.
   pub fn get_render_range(&self) -> DlssRenderRange {
     #[cfg(xrf_dlss_sdk)]
     {
@@ -37,13 +37,14 @@ impl DlssRayReconstructor {
     match self.never {}
   }
 
-  /// Records the reconstruction of `inputs`: their barriers into `encoder`, and NGX's work into the command buffer
-  /// answered, which is submitted right after `encoder`'s commands and before any recorded after them.
+  /// Records the barriers of `inputs` into `encoder` and returns NGX's work.
+  ///
+  /// Submit the returned buffer right after `encoder`'s commands and before anything recorded later.
   ///
   /// # Errors
   ///
-  /// Returns NGX's error where it refuses the inputs, or one where the GPU never made a texture of theirs, as when it was
-  /// out of memory; `encoder` stands as it was.
+  /// Returns an error when NGX refuses the inputs, or when the GPU never created one of their textures, for example
+  /// when it was out of memory; nothing is then recorded into `encoder`.
   pub fn record(
     &self,
     encoder: &mut wgpu::CommandEncoder,
@@ -62,8 +63,9 @@ impl DlssRayReconstructor {
     }
   }
 
-  /// NGX's ray reconstruction of `settings`: reversed hardware depth and motion at the render size, over colour of
-  /// linear light already exposed, as ray reconstruction exposes nothing itself.
+  /// Creates NGX's ray reconstruction for `settings`, with reversed hardware depth and motion at the render size.
+  ///
+  /// The colour must already be exposed, because ray reconstruction applies no exposure.
   #[cfg(xrf_dlss_sdk)]
   pub(crate) fn new(
     (sdk, adapter): (&Arc<Mutex<NgxSdk>>, &wgpu::Adapter),

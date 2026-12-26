@@ -8,10 +8,11 @@ use xrf_engine_target::XrayEngine;
 pub struct WeatherTime(u32);
 
 impl WeatherTime {
-  /// Seconds a day lasts, `DAY_LENGTH`.
+  /// Seconds in a day, `DAY_LENGTH`.
   pub const DAY: u32 = 24 * 60 * 60;
 
-  /// Reads a section name as `CEnvDescriptor::load` does, `sscanf(name, "%d:%d:%d")` with every field in range.
+  /// Reads a section name as `CEnvDescriptor::load` does, `sscanf(name, "%d:%d:%d")` with every field in range. The
+  /// vanilla engine needs all three fields; the extended one takes a missing field as zero.
   pub fn parse(name: &str, engine: XrayEngine) -> Option<Self> {
     let fields: Vec<i64> = Self::scan_fields(name);
 
@@ -29,22 +30,22 @@ impl WeatherTime {
     u32::try_from(hours * 3600 + minutes * 60 + seconds).ok().map(Self)
   }
 
-  /// A time from seconds since midnight, wrapped into the day.
+  /// Creates a time from seconds since midnight, wrapped into the day.
   pub fn from_seconds(seconds: u32) -> Self {
     Self(seconds % Self::DAY)
   }
 
-  /// Seconds since midnight.
+  /// Returns the seconds since midnight.
   pub fn get_seconds(self) -> u32 {
     self.0
   }
 
-  /// The time of day seconds fall at, any number of days either way, in seconds since midnight.
+  /// Wraps seconds, any number of days either way, to seconds since midnight.
   pub fn of_day(seconds: f32) -> f32 {
     seconds.rem_euclid(Self::DAY as f32)
   }
 
-  /// The integers `sscanf` converts from `%d:%d:%d`, stopping where the next does not follow a colon.
+  /// Returns the integers `sscanf` converts from `%d:%d:%d`, stopping where the next does not follow a colon.
   fn scan_fields(name: &str) -> Vec<i64> {
     let mut fields: Vec<i64> = Vec::with_capacity(3);
     let mut rest: &str = name;

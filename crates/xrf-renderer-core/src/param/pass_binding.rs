@@ -1,9 +1,9 @@
 use crate::param::acceleration_structure_binding::AccelerationStructureBinding;
 
-/// What one binding of a pass's parameters binds this frame.
+/// Resource of one binding for this frame.
 #[derive(Clone, Debug)]
 pub enum PassBinding<'r> {
-  /// A whole buffer, or the first `size` bytes of one bound at a dynamic offset.
+  /// Whole buffer.
   Buffer(&'r wgpu::Buffer),
   BufferRange {
     buffer: &'r wgpu::Buffer,
@@ -11,7 +11,7 @@ pub enum PassBinding<'r> {
     size: u64,
   },
   TextureView(&'r wgpu::TextureView),
-  /// A binding array's views, one an element.
+  /// Views of a binding array, one per element.
   TextureViewArray(Vec<&'r wgpu::TextureView>),
   Sampler(&'r wgpu::Sampler),
   AccelerationStructure(AccelerationStructureBinding<'r>),

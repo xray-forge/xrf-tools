@@ -5,7 +5,7 @@ use crate::host::object::world_object_key::WorldObjectKey;
 /// Lighting request for one object: its transform and model sphere.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct EstimateRequest {
-  /// Its number among the scene's requests, which its answer carries back.
+  /// Request number, returned with the result.
   pub number: u32,
   pub key: WorldObjectKey,
   /// `XFORM` in renderer space.

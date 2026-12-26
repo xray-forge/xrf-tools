@@ -8,8 +8,9 @@ use crate::items::ItemTree;
 use crate::renderer::IconRenderer;
 use crate::settings::{IconQuality, IconRenderConfig};
 
-/// The items of a tree drawn from their models, by section: how each is, or why its configs do not say. An item left
-/// out is not drawn.
+/// Items of a tree drawn from their models, each with its settings or the error in its configs.
+///
+/// Items that are absent are not drawn.
 pub struct ItemRenders<'a> {
   tree: &'a ItemTree,
   quality: IconQuality,
@@ -17,7 +18,7 @@ pub struct ItemRenders<'a> {
 }
 
 impl<'a> ItemRenders<'a> {
-  /// The items of `tree` drawn at `quality`, none yet.
+  /// Creates an empty set of renders for `tree` at `quality`.
   pub fn new(tree: &'a ItemTree, quality: IconQuality) -> Self {
     Self {
       tree,
@@ -26,8 +27,8 @@ impl<'a> ItemRenders<'a> {
     }
   }
 
-  /// Every item of `tree` drawn at `quality` as its configs say; one whose configs are wrong is kept with why, so it
-  /// fails alone.
+  /// Reads the settings of every item of `tree` from its configs; an item whose configs are wrong keeps the error, and
+  /// the others still draw.
   pub fn of_configs(tree: &'a ItemTree, quality: IconQuality) -> Self {
     let mut renders: Self = Self::new(tree, quality);
 
@@ -44,10 +45,10 @@ impl<'a> ItemRenders<'a> {
     renders
   }
 
-  /// The same with the items `unsaved` names drawn as it says, and every other as [`crate::ItemRenderEdit`] would leave
-  /// it once that is written: an item that inherits how it is drawn from one of them follows it. The editor's page
-  /// keeps the same rule as `EquipmentDocumentService.resolve`, its twin, to show what this draws; the two are tested
-  /// on the same cases.
+  /// Replaces the settings of the items in `unsaved`, and of the items that inherit from them, as
+  /// [`crate::ItemRenderEdit`] would once written.
+  ///
+  /// `EquipmentDocumentService.resolve` in the editor's page applies the same rule and is tested on the same cases.
   pub fn with_unsaved(mut self, unsaved: &HashMap<String, IconRenderConfig>) -> Self {
     let tree: &'a ItemTree = self.tree;
 
@@ -68,12 +69,12 @@ impl<'a> ItemRenders<'a> {
     self.quality
   }
 
-  /// Draws `item` as `render` says.
+  /// Sets the settings of `item`.
   pub fn insert(&mut self, item: &Item, render: IconRenderConfig) {
     self.renders.insert(item.section.clone(), Ok(render));
   }
 
-  /// The model `item` is drawn from, or `None` where it is not drawn.
+  /// Finds the model `item` is drawn from, or returns `None` when it is not drawn.
   pub fn find_model(&self, item: &Item) -> Option<XrayLogicalPath> {
     self.renders.get(&item.section)?;
 
@@ -83,23 +84,24 @@ impl<'a> ItemRenders<'a> {
       .or_else(|| item.visual.clone())
   }
 
-  /// How `item` is drawn, or why its configs do not say; `None` where it is not drawn. Two items alike in all else and
-  /// answering the same here are drawn alike from the same files.
+  /// Returns the settings of `item` or the error in its configs, or `None` when it is not drawn.
+  ///
+  /// Two items that are otherwise alike and return the same here are drawn alike from the same files.
   pub fn get_render(&self, item: &Item) -> Option<&Result<IconRenderConfig, String>> {
     self.renders.get(&item.section)
   }
 
-  /// How `item` is drawn, or `None` where it is not or its configs are wrong.
+  /// Finds the settings of `item`, or returns `None` when it is not drawn or its configs are wrong.
   pub(crate) fn find_render(&self, item: &Item) -> Option<&IconRenderConfig> {
     self.get_render(item)?.as_ref().ok()
   }
 
-  /// Draws `item` with `icons`, waiting for it.
+  /// Draws `item` with `icons` and waits for the picture.
   ///
   /// # Errors
   ///
-  /// Returns an error when its configs are wrong, its model does not read or shows nothing; an internal one where it is
-  /// not drawn at all or the renderer cannot draw.
+  /// Returns an error when the item's configs are wrong, or its model cannot be read or shows nothing, and an internal
+  /// error when the item is not drawn at all or the renderer cannot draw.
   pub fn draw(&self, item: &Item, icons: &mut IconRenderer) -> XrfResult<RgbaImage> {
     let render: &IconRenderConfig = self
       .renders

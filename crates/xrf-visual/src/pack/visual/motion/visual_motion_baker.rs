@@ -10,17 +10,17 @@ use crate::pack::visual::motion::visual_motion_bake::VisualMotionBake;
 use crate::pack::visual::motion::visual_motion_pose::VisualMotionPose;
 use crate::pack::visual::visual_skeleton::VisualSkeleton;
 
-/// Poses one motion onto a skeleton, given its bones and their binds, and the motion's partitions, definition and keys:
-/// every frame as model-space bone transforms in renderer space, [`VisualTransform::FLOATS`] floats a bone.
+/// Poses motions onto a skeleton as model-space bone transforms in renderer space, [`VisualTransform::FLOATS`] floats a
+/// bone.
 pub struct VisualMotionBaker;
 
 impl VisualMotionBaker {
-  /// Bakes every frame of one motion into model-space bone transforms.
+  /// Bakes every frame of one motion.
   ///
   /// # Errors
   ///
   /// Returns an error when the bind records do not match the bones, or the motion's key payload does not match the
-  /// partitions, which the decoder detects as bytes left over rather than as misassigned keys.
+  /// partitions.
   pub fn bake(
     bones: &[OgfBone],
     binds: &[OgfBoneIkData],
@@ -47,8 +47,7 @@ impl VisualMotionBaker {
         .collect();
 
       for transform in BindTransform::compose_chain(&locals, &parents) {
-        // A bone whose chain never reaches a root has no place to be posed; the identity is the only honest answer, and
-        // it leaves whatever is skinned to that bone sitting in model space rather than collapsed to a point.
+        // The identity keeps the skin of a bone without a root in model space instead of collapsing it to a point.
         let posed: VisualTransform = transform
           .as_ref()
           .unwrap_or(&BindTransform::identity())
@@ -64,12 +63,11 @@ impl VisualMotionBaker {
     })
   }
 
-  /// Describes one motion as [`Self::bake`] bakes it, its frames, bones and length, decoding its keys but posing no
-  /// frame.
+  /// Describes a motion as [`Self::bake`] would bake it, decoding its keys but posing no frame.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`Self::bake`] would.
+  /// Returns an error in the same cases as [`Self::bake`].
   pub fn describe(
     bones: &[OgfBone],
     binds: &[OgfBoneIkData],
@@ -81,7 +79,7 @@ impl VisualMotionBaker {
     Ok(Self::describe_runs(bones.len(), &motion.definition, &runs, &animated))
   }
 
-  /// A motion's key runs, and the run each bone is driven by.
+  /// Decodes a motion's key runs and finds the run that drives each bone.
   fn decode_runs(
     bones: &[OgfBone],
     binds: &[OgfBoneIkData],
@@ -102,15 +100,14 @@ impl VisualMotionBaker {
       .decode_bone_motions(SkeletonPart::count_bones(parts))
       .map_err(|error| XrfError::invalid(format!("Motion '{}' cannot be posed: {error}", motion.get_name())))?;
 
-    // Run index to bone index, by name: the payload is ordered by the motion's own indices, and the engine resolves each
-    // through `find_bone_id` (`SkeletonMotions.cpp:106`). Positional pairing would animate the wrong bones whenever a
-    // partition orders them differently from the bone chunk, which is the normal case.
+    // Runs are matched to bones by name, as `find_bone_id` does (`SkeletonMotions.cpp:106`), because partitions
+    // normally order bones differently from the bone chunk.
     let animated: Vec<Option<usize>> = Self::resolve_animated_bones(bones, parts, runs.len());
 
     Ok((runs, animated))
   }
 
-  /// What a bake of decoded runs holds, for a skeleton of `bones` bones.
+  /// Describes the bake of decoded runs for a skeleton of `bones` bones.
   fn describe_runs(
     bones: usize,
     definition: &SkeletonMotionDefinition,
@@ -130,7 +127,7 @@ impl VisualMotionBaker {
     }
   }
 
-  /// Frames the decoded runs can tell apart, which is how many distinct poses the payload paid for.
+  /// Returns the length of the longest key stream, or 1 without runs.
   fn count_posed_frames(runs: &[SkeletonBoneMotion]) -> usize {
     runs
       .iter()
@@ -139,7 +136,7 @@ impl VisualMotionBaker {
       .unwrap_or(1)
   }
 
-  /// Which bone each key run drives, resolved by name.
+  /// Finds the key run that drives each bone, by name.
   fn resolve_animated_bones(bones: &[OgfBone], parts: &[SkeletonPart], run_count: usize) -> Vec<Option<usize>> {
     let mut animated: Vec<Option<usize>> = vec![None; bones.len()];
 
@@ -151,8 +148,7 @@ impl VisualMotionBaker {
           continue;
         }
 
-        // Case-blind as the engine is, which lower-cases both names before `find_bone_id` compares them
-        // (`SkeletonMotions.cpp`, `SkeletonCustom.cpp`).
+        // The engine lowercases both names before comparing them (`SkeletonMotions.cpp`, `SkeletonCustom.cpp`).
         if let Some(bone) = bones.iter().position(|it| it.name.eq_ignore_ascii_case(name)) {
           animated[bone] = Some(run);
         }

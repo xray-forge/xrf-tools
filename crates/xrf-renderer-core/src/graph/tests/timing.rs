@@ -1,7 +1,6 @@
 use crate::graph::graph_owner::GraphOwner;
 use crate::graph::timing::{PassSpan, StampPlace, StampedPass, TimedPass};
 
-/// What each pass costs by its frame's `stamps`, passes laid between them as `ends` says.
 fn list_costs(ends: &[(&'static str, u32, u32)], stamps: &[u64]) -> Vec<(&'static str, u64)> {
   let passes: Vec<StampedPass> = ends
     .iter()
@@ -35,14 +34,14 @@ fn stamps_between_passes_where_the_device_can() {
 
 #[test]
 fn costs_the_gaps_between_stamps_shared_by_neighbours() {
-  // Two groups, the gap between them no pass's.
+  // The gap between the two groups belongs to no pass.
   let ends = [("first", 0, 1), ("second", 1, 2), ("third", 3, 4)];
 
   assert_eq!(
     list_costs(&ends, &[100, 130, 170, 200, 210]),
     [("first", 30), ("second", 40), ("third", 10)]
   );
-  // Ticks running backwards across a pass are a driver's, not a negative cost.
+  // A driver's ticks can run backwards across a pass, which must not give a negative cost.
   assert_eq!(
     list_costs(&ends, &[100, 130, 120, 200, 210]),
     [("first", 30), ("second", 0), ("third", 10)]

@@ -1,4 +1,4 @@
-//! The textures a surface binds beside its base: the detail, the terrain layers and a script's samplers.
+//! Textures a surface binds beside its base: the detail, the terrain layers and a script's samplers.
 
 mod xray_surface_detail;
 mod xray_surface_sampler;

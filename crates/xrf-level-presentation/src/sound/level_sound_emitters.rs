@@ -17,8 +17,9 @@ use crate::objects::{LEVEL_SOUND_EMITTERS_HELPER_KIND, LevelObjectId, LevelObjec
 use crate::report::LevelPresentationReport;
 use crate::sound::LevelSoundFiles;
 
-/// Level point sounds independent of weather: static sounds (`level.snd_static`) and zone sounds (`idle_sound`, a
-/// campfire's `disabled_sound`), named by their object's listing index.
+/// Point sounds of a level that do not depend on weather, named by their object's index in the listing.
+///
+/// They are static sounds (`level.snd_static`), zones' `idle_sound` and campfires' `disabled_sound`.
 pub(crate) struct LevelSoundEmitters {
   pub statics: Vec<WorldStaticSound>,
   pub zones: Vec<WorldZoneSound>,
@@ -31,8 +32,9 @@ impl LevelSoundEmitters {
   /// Camera distance in metres past which emitter spheres fade out.
   const HELPER_DRAW_DISTANCE: f32 = 300.0;
 
-  /// Reads the level's sound emitters, named by their index in `objects`. Without a readable spawn or configs there are
-  /// no zone sounds.
+  /// Reads the level's sound emitters, named by their index in `objects`.
+  ///
+  /// There are no zone sounds when the spawn or configs are unreadable.
   pub(crate) fn read(
     level: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
@@ -73,8 +75,9 @@ impl LevelSoundEmitters {
     Self { statics, zones }
   }
 
-  /// Builds each emitter's helper spheres at its minimum and maximum distance, following torrid zone motion. Skips
-  /// unnamed emitters and missing files.
+  /// Builds each emitter's helper spheres at its minimum and maximum distance, following torrid zone motion.
+  ///
+  /// Emitters without a listed object or a readable sound file are skipped.
   pub(crate) fn to_helpers(&self) -> Vec<RenderHelperObject> {
     let statics = self
       .statics
@@ -129,7 +132,8 @@ impl LevelSoundEmitters {
     }
   }
 
-  /// Reads each kept zone with an `idle_sound`, and each campfire, in spawn order (`CCustomZone::Load`).
+  /// Reads every kept zone with an `idle_sound` and campfire with a `disabled_sound`, in spawn order
+  /// (`CCustomZone::Load`).
   fn read_zones(
     spawn: &LevelSpawn,
     sections: &Ltx,

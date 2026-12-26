@@ -14,26 +14,27 @@ use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::sound_random::SoundRandom;
 use crate::weather::weather_ambients::WeatherAmbients;
 
-/// What the channels' schedule draws from on every level open.
+/// Seed of the channels' schedule, the same on every level open.
 const SEED: u64 = 0xC4A7_7E15;
 
-/// Metres above the camera a channel's sound plays.
+/// Height above the camera at which a channel's sound plays, in metres.
 const HEIGHT: f32 = 10.0;
 
-/// The weather ambient's sound channels as `CGamePersistent::WeathersUpdate` plays them, indoors too: each channel
-/// plays a random sound of its own around the camera, as `WorldSoundChannel` times and places it. Each update draws
-/// the ambient between the two keyframes' by how far the weather stands between them.
+/// Sound channels of the weather's ambient, as `CGamePersistent::WeathersUpdate` plays them, indoors too.
+///
+/// Each channel plays one of its sounds at random around the camera, with the timing and distance of
+/// `WorldSoundChannel`. Each update picks one of the two keyframes' ambients at random by the weather's blend weight.
 pub(crate) struct AmbientChannels {
-  /// `ambient_sound_next_time`, by the channel's place, which an ambient taking over keeps.
+  /// Next start per channel index, `ambient_sound_next_time`, which stays when another ambient takes over.
   next: Vec<Option<Duration>>,
-  /// Each channel's sounds' last plays, which a sound picked again while playing starts over.
+  /// Last play of each channel sound, replaced when the sound is picked again while playing.
   playing: HashMap<ChannelSound, u64>,
-  /// The ambient the last update played.
+  /// Ambient played in the last update.
   ambient: Option<String>,
   random: SoundRandom,
 }
 
-/// One of a channel's sounds: the channel's name, and the sound's place in its list.
+/// Sound of a channel, by the channel's name and the sound's index in it.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 struct ChannelSound {
   channel: String,
@@ -52,7 +53,7 @@ impl Default for AmbientChannels {
 }
 
 impl AmbientChannels {
-  /// Plays on to `now`, the sound's time, the camera standing at `eye` in engine space.
+  /// Advances the channels to `now` in the sound's time, around the camera at `eye` in engine space.
   pub(crate) fn update(
     &mut self,
     emitters: &mut SoundEmitters,
@@ -116,12 +117,12 @@ impl AmbientChannels {
     self.playing.retain(|_, id| emitters.is_playing(*id, now));
   }
 
-  /// The ambient the last update played, none while the weather names none.
+  /// Returns the ambient played in the last update; `None` while the weather names none.
   pub(crate) fn get_ambient(&self) -> Option<&str> {
     self.ambient.as_deref()
   }
 
-  /// How long until each channel of the ambient the last update played sounds next.
+  /// Reports the wait of each channel of the last ambient until its next sound.
   pub(crate) fn report(&self, level: Option<&WorldLevelWeather>, now: Duration) -> Vec<WorldSoundChannelReport> {
     let Some(ambient) = level
       .zip(self.ambient.as_deref())
@@ -146,8 +147,8 @@ impl AmbientChannels {
       .collect()
   }
 
-  /// `get_rnd_sound_first_time` from `first`, `get_rnd_sound_time` from `first + 2`: drawn where the range is not
-  /// empty, else nought.
+  /// Draws a wait: `get_rnd_sound_first_time` with `first` at 0, `get_rnd_sound_time` with `first` at 2; zero when the
+  /// range is empty.
   fn draw_period(random: &mut SoundRandom, period: [u32; 4], first: usize) -> Duration {
     let (least, most) = (period[first], period[first + 1]);
 
@@ -158,7 +159,7 @@ impl AmbientChannels {
     }
   }
 
-  /// A random direction on the level, a drawn distance out from the camera, and ten metres up.
+  /// Draws a position at a random horizontal direction and distance from the camera, ten metres above it.
   fn draw_position(&mut self, channel: &WorldSoundChannel, eye: Vec3) -> Vec3 {
     let angle: f32 = self.random.between(0.0, TAU);
     let [near, far] = channel.distance;
@@ -171,7 +172,7 @@ impl AmbientChannels {
     eye + Vec3::new(angle.cos() * distance, HEIGHT, angle.sin() * distance)
   }
 
-  /// The sound's length in whole milliseconds, `iFloor(get_length_sec() * 1000)`; nought for a missing file.
+  /// Returns the sound's length in whole milliseconds, `iFloor(get_length_sec() * 1000)`; zero for a missing file.
   fn get_length(sound: &WorldSound) -> Duration {
     sound.info.map_or(Duration::ZERO, |info| {
       Duration::from_millis(info.length.as_millis() as u64)

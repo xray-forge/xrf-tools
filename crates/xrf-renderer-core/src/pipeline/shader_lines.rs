@@ -1,24 +1,25 @@
-/// Where a composed shader's lines came from: each run of one module's lines starts with a marker naming the module and
-/// the run's first line in it, which the composed lines an error names are told back by.
+/// Maps lines of a composed shader back to their modules.
+///
+/// Each run of one module's lines starts with a marker comment naming the module and the run's first line in it.
 pub struct ShaderLines;
 
 impl ShaderLines {
-  /// What starts a run's marker, before the module's name, a colon and the run's first line.
+  /// Start of a marker, followed by the module's name, a colon and the run's first line.
   pub const MARKER: &'static str = "// module: ";
-  /// What a compiler's error names a composed line by, before the line and its column.
+  /// Prefix of a composed line and column in a compiler's error.
   const ERROR_PLACE: &'static str = "wgsl:";
 
-  /// The marker starting a run of `module`'s lines at its `line`, counted from one.
+  /// Returns the marker starting a run of `module` at its one-based `line`.
   pub fn mark(module: &str, line: usize) -> String {
     format!("{}{module}:{line}", Self::MARKER)
   }
 
-  /// A composed `line` and `column` written as a compiler's error names them, for `annotate` to tell back.
+  /// Writes a composed `line` and `column` as a compiler's error does, for `annotate` to find.
   pub fn name_place(line: u32, column: u32) -> String {
     format!("{}{line}:{column}", Self::ERROR_PLACE)
   }
 
-  /// The module and its line, counted from one, that the composed `line` came from; none where no marker precedes it.
+  /// Returns the module and one-based line behind the composed `line`, or `None` when no marker precedes it.
   pub fn locate(code: &str, line: usize) -> Option<(&str, usize)> {
     let lines: Vec<&str> = code.lines().take(line.saturating_sub(1)).collect();
 
@@ -29,7 +30,7 @@ impl ShaderLines {
     })
   }
 
-  /// `error` with each composed place it names, `wgsl:LINE:COLUMN`, followed by the module and line it came from.
+  /// Returns `error` with the module and line added after each composed place it names (`wgsl:LINE:COLUMN`).
   pub fn annotate(code: &str, error: &str) -> String {
     let mut annotated: String = String::with_capacity(error.len());
     let mut rest: &str = error;

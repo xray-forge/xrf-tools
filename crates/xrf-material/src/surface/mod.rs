@@ -1,5 +1,5 @@
-//! How the renderer draws a surface, from the shader name it declares: its renderer script, or else its blender in
-//! `shaders.xr` and the rules that blender's class compiles by.
+//! Drawing of a surface from its shader name: by its renderer script, or else by its blender in `shaders.xr` and the
+//! rules of the blender's class.
 
 mod binding;
 mod rule;

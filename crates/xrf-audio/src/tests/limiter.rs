@@ -13,7 +13,6 @@ use crate::mixer::tap::audio_tap::AudioTap;
 use crate::output::offline::offline_render::OfflineRender;
 use crate::tests::fixtures::{RATE, engine, looped, sine};
 
-/// `samples` samples of noise up to `peak` either way, the same every run.
 fn noise(samples: usize, peak: f32) -> Vec<f32> {
   let mut state: u32 = 0x9e37_79b9;
 
@@ -28,7 +27,6 @@ fn noise(samples: usize, peak: f32) -> Vec<f32> {
     .collect()
 }
 
-/// `samples` limited in calls of `frames` frames.
 fn limit(samples: &[f32], frames: usize) -> Vec<f32> {
   let mut limiter: PeakLimiter = PeakLimiter::new(RATE);
   let mut out: Vec<f32> = samples.to_vec();
@@ -123,7 +121,7 @@ fn silences_a_sample_that_is_no_number_and_holds_its_gain() {
   }
 }
 
-// The device never hears past full scale and the limiter allocates nothing, while a tap keeps the mix as loud as it is.
+// The device never gets samples past full scale, while a tap keeps the mix as loud as it is.
 #[test]
 fn limits_what_the_mixer_plays_and_not_what_is_tapped() {
   let sound: Arc<DecodedSound> = Arc::new(sine(RATE, RATE as usize, 1000.0, 0.8, SoundChannels::Stereo));

@@ -23,39 +23,41 @@ use crate::voice::shared::voice_status::VoiceStatus;
 use crate::voice::voice::Voice;
 use crate::voice::voice_spatial::VoiceSpatial;
 
-/// The control side of the audio: it starts, steers and stops voices on the mixer it was made with
-/// ([`crate::AudioEngineParts::new`]), from any one thread, without waiting on the audio thread.
+/// Control side of the audio, which starts, steers and stops voices on the mixer made with it
+/// ([`crate::AudioEngineParts::new`]).
+///
+/// One thread at a time uses it, and it never waits on the audio thread.
 pub struct AudioEngine {
   commands: Producer<MixerCommand>,
   retired: Consumer<Box<Voice>>,
-  /// Taps the mixer let go of, freed here.
+  /// Taps returned by the mixer, freed here.
   retired_taps: Consumer<Box<MixerTap>>,
   parameters: Arc<[VoiceParameters]>,
   statuses: Arc<[VoiceStatus]>,
   slots: VoiceSlots,
-  /// Each slot's voice's first frame, reported while the audio thread has not taken the voice up.
+  /// First frame of the voice in each slot, reported until the audio thread takes the voice up.
   start_frames: Box<[u64]>,
   meter: AudioMixerMeter,
   acoustics: AudioAcoustics,
-  /// The listener's reverb on the mixer.
+  /// Decay times of the listener's reverb, shared with the mixer.
   reverb: Arc<ReverbParameters>,
-  /// Voices let go of whose stop the audio thread had no room for, asked again by every call until it takes them.
+  /// Released voices whose stop did not fit the command ring, retried on every call.
   letting_go: Vec<AudioVoiceId>,
-  /// Taps handed to the mixer and not had back: the one it holds, and those it let go of on their way back.
+  /// Taps sent to the mixer and not yet returned.
   taps_out: usize,
 }
 
-/// What a voice the acoustics place starts with: its effects, and how they hear it at first.
+/// Effects of a new spatial voice and their first parameters.
 struct SpatialStart<'a> {
   spatial: Box<VoiceSpatial>,
   parameters: &'a VoiceSpatialParameters,
 }
 
 impl AudioEngine {
-  /// Taps the mixer may hold or be handing back at once, the ring they come back through.
+  /// Most taps the mixer may hold or be returning at once, which is the capacity of the return ring.
   pub(crate) const TAPS_MOST: usize = 2;
 
-  /// An engine whose World and Ambience voices hold at most `world_voices_count` of the pool together.
+  /// Creates an engine whose World and Ambience voices together hold at most `world_voices_count` of the pool.
   pub(crate) fn new(
     commands: Producer<MixerCommand>,
     retired: Consumer<Box<Voice>>,
@@ -89,31 +91,31 @@ impl AudioEngine {
     }
   }
 
-  /// The mixer's clock and load.
+  /// Returns the mixer's clock and load.
   pub fn get_meter(&self) -> &AudioMixerMeter {
     &self.meter
   }
 
-  /// The acoustics spatial voices are heard through.
+  /// Returns the acoustics of the spatial voices.
   pub fn get_acoustics(&self) -> &AudioAcoustics {
     &self.acoustics
   }
 
-  /// Starts a voice, which the audio thread takes up with the next buffer.
+  /// Starts a voice, which the audio thread takes up with the next block.
   ///
   /// # Errors
   ///
-  /// Refuses the voice when every slot plays, when a World or Ambience voice finds those buses holding every voice
-  /// they may, or when the audio thread has not taken its commands; the source is dropped.
+  /// Returns an [`AudioError`] and drops the source when every slot plays, the World and Ambience buses hold every
+  /// voice they may, or the command ring is full.
   pub fn play(&mut self, play: AudioPlay) -> Result<AudioVoiceId, AudioError> {
     self.start(play, None)
   }
 
-  /// Starts a voice the acoustics place through `spatial`, heard as `parameters` say until they are set again.
+  /// Starts a voice placed by the acoustics through `spatial`, with `parameters` until they are set again.
   ///
   /// # Errors
   ///
-  /// Refuses the voice as [`Self::play`] does.
+  /// Returns an error for the same reasons as [`Self::play`].
   pub(crate) fn play_spatial(
     &mut self,
     play: AudioPlay,
@@ -123,15 +125,14 @@ impl AudioEngine {
     self.start(play, Some(SpatialStart { spatial, parameters }))
   }
 
-  /// Moves a spatial voice to how `parameters` say it is heard, from its next block. A voice that has ended is left
-  /// alone.
+  /// Sets the acoustics parameters of a spatial voice from its next block; an ended voice is ignored.
   pub(crate) fn set_voice_spatial(&mut self, voice: AudioVoiceId, parameters: &VoiceSpatialParameters) {
     if let Some(block) = self.get_parameters(voice) {
       block.set_spatial(parameters);
     }
   }
 
-  /// Sets how the listener's reverb decays, each band's time in seconds; nought silences it.
+  /// Sets the decay time of the listener's reverb in each band, in seconds; zeros silence it.
   pub(crate) fn set_reverb_times(&self, times: [f32; 3]) {
     self.reverb.set_times(times);
   }
@@ -142,7 +143,7 @@ impl AudioEngine {
     let id: AudioVoiceId = self.slots.take(Self::is_capped(play.bus))?;
     let parameters: &VoiceParameters = &self.parameters[id.slot as usize];
 
-    // The slot is free, so no voice reads its block until this one starts with what is written here.
+    // The slot is free, so no voice reads its block until this one starts.
     parameters.set_gain(play.gain);
     parameters.set_rate(play.rate);
     parameters.set_pan(play.pan);
@@ -163,8 +164,8 @@ impl AudioEngine {
     Ok(id)
   }
 
-  /// Whether a voice on `bus` counts against the World and Ambience cap: a scene fills those buses up to its targets,
-  /// while music and previews play a few voices that must not wait for one of its sounds to end.
+  /// Returns whether a voice on `bus` counts against the World and Ambience cap. Music and previews do not, so they
+  /// never wait for a sound of the scene to end.
   fn is_capped(bus: AudioBus) -> bool {
     match bus {
       AudioBus::World | AudioBus::Ambience => true,
@@ -172,84 +173,85 @@ impl AudioEngine {
     }
   }
 
-  /// Fades the voice out and ends it. A voice that has ended already is left alone.
+  /// Fades the voice out and ends it; an ended voice is ignored.
   ///
   /// # Errors
   ///
-  /// Refuses when the audio thread has not taken its commands.
+  /// Returns [`AudioError::CommandsFull`] when the command ring is full.
   pub fn stop(&mut self, voice: AudioVoiceId) -> Result<(), AudioError> {
     self.send(MixerCommand::Stop(voice))
   }
 
-  /// Stops the voice for one that holds it no longer: a stop the audio thread has no room for is asked again by every
-  /// later call, so a looped voice let go of never plays on unheld.
+  /// Stops a voice its owner no longer holds. If the command ring is full, every later call retries the stop, so a
+  /// looped voice never plays on without an owner.
   pub fn let_go(&mut self, voice: AudioVoiceId) {
     if self.stop(voice).is_err() {
       self.letting_go.push(voice);
     }
   }
 
-  /// Fades the voice out and holds its place.
+  /// Fades the voice out and holds its position.
   ///
   /// # Errors
   ///
-  /// Refuses when the audio thread has not taken its commands.
+  /// Returns [`AudioError::CommandsFull`] when the command ring is full.
   pub fn pause(&mut self, voice: AudioVoiceId) -> Result<(), AudioError> {
     self.send(MixerCommand::Pause(voice))
   }
 
-  /// Fades a paused voice back in where it was.
+  /// Fades a paused voice back in where it stopped.
   ///
   /// # Errors
   ///
-  /// Refuses when the audio thread has not taken its commands.
+  /// Returns [`AudioError::CommandsFull`] when the command ring is full.
   pub fn resume(&mut self, voice: AudioVoiceId) -> Result<(), AudioError> {
     self.send(MixerCommand::Resume(voice))
   }
 
-  /// Moves the voice's linear gain to `gain` from the next buffer; below zero or not a number is silence. A voice
-  /// that has ended is left alone.
+  /// Sets the voice's linear gain from the next block. A negative or non-finite gain is silence; an ended voice is
+  /// ignored.
   pub fn set_voice_gain(&mut self, voice: AudioVoiceId, gain: f32) {
     if let Some(parameters) = self.get_parameters(voice) {
       parameters.set_gain(gain);
     }
   }
 
-  /// Moves the voice's left and right gains to `pan` from the next buffer. A voice that has ended is left alone.
+  /// Sets the voice's left and right gains from the next block; an ended voice is ignored.
   pub fn set_voice_pan(&mut self, voice: AudioVoiceId, pan: [f32; 2]) {
     if let Some(parameters) = self.get_parameters(voice) {
       parameters.set_pan(pan);
     }
   }
 
-  /// Sets the voice's playback speed from the next buffer, 1 at the source's own rate; not a number above zero plays
-  /// at 1. A voice that has ended is left alone.
+  /// Sets the voice's playback speed from the next block, 1 for the source's own rate. A value that is not above zero
+  /// plays at 1; an ended voice is ignored.
   pub fn set_voice_rate(&mut self, voice: AudioVoiceId, rate: f32) {
     if let Some(parameters) = self.get_parameters(voice) {
       parameters.set_rate(rate);
     }
   }
 
-  /// Moves the bus's linear gain to `gain`.
+  /// Sets the bus's linear gain.
   ///
   /// # Errors
   ///
-  /// Refuses when the audio thread has not taken its commands.
+  /// Returns [`AudioError::CommandsFull`] when the command ring is full.
   pub fn set_bus_gain(&mut self, bus: AudioBus, gain: f32) -> Result<(), AudioError> {
     self.send(MixerCommand::SetBusGain { bus, gain })
   }
 
-  /// Moves the linear gain of everything played to `gain`.
+  /// Sets the linear gain of the whole mix.
   ///
   /// # Errors
   ///
-  /// Refuses when the audio thread has not taken its commands.
+  /// Returns [`AudioError::CommandsFull`] when the command ring is full.
   pub fn set_master_gain(&mut self, gain: f32) -> Result<(), AudioError> {
     self.send(MixerCommand::SetMasterGain(gain))
   }
 
-  /// Where the voice is. A voice whose slot was freed has ended, whatever its last report said; the slot is checked
-  /// first, since only this side reuses it, so no other voice's report can be read while the voice holds it.
+  /// Returns the state and position of the voice; one whose slot was freed has ended.
+  ///
+  /// The slot is checked first, since only this side reuses it, so the report read cannot belong to another voice.
   pub fn get_playback(&self, voice: AudioVoiceId) -> AudioVoicePlayback {
     if !self.slots.is_current(voice) {
       return AudioVoicePlayback {
@@ -268,7 +270,7 @@ impl AudioEngine {
       })
   }
 
-  /// Voices playing or waiting to start, of [`Self::get_voices_count`].
+  /// Returns the number of voices playing or waiting to start, out of [`Self::get_voices_count`].
   pub fn get_playing_count(&self) -> usize {
     self.slots.get_playing_count()
   }
@@ -277,13 +279,13 @@ impl AudioEngine {
     self.slots.get_count()
   }
 
-  /// Taps the mix after the reverb and before the master from the mixer's next block, through a ring holding `length`
-  /// of it, in place of any tap set before.
+  /// Taps the mix after the reverb and before the master from the next block on, replacing any earlier tap. The ring
+  /// holds `length` of the mix.
   ///
   /// # Errors
   ///
-  /// Refuses when the audio thread has not taken its commands, or `Self::TAPS_MOST` taps are still out, since the
-  /// ring that hands them back must never be full.
+  /// Returns an error when the command ring is full, or `Self::TAPS_MOST` taps are still out, since the ring that
+  /// returns them must never be full.
   pub fn open_tap(&mut self, length: Duration) -> Result<AudioTap, AudioError> {
     self.collect();
 
@@ -299,8 +301,7 @@ impl AudioEngine {
     Ok(tap)
   }
 
-  /// Frees the voices the mixer is done with, and their slots, and the taps it let go of; asks again to stop the voices
-  /// let go of that are still playing.
+  /// Frees the voices and taps the mixer returned, and retries the stops of released voices.
   pub fn collect(&mut self) {
     while let Ok(voice) = self.retired.pop() {
       self.slots.give_back(voice.id);
@@ -320,8 +321,7 @@ impl AudioEngine {
     letting_go.retain(|voice| slots.is_current(*voice) && commands.push(MixerCommand::Stop(*voice)).is_err());
   }
 
-  /// The parameter block of `voice`, while its slot still holds it: a block is never written for a voice whose slot
-  /// another has taken.
+  /// Returns the parameter block of `voice`, or `None` when its slot no longer holds it.
   fn get_parameters(&mut self, voice: AudioVoiceId) -> Option<&VoiceParameters> {
     self.collect();
 

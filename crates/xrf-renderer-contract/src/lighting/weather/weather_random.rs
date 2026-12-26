@@ -1,4 +1,4 @@
-/// `Random.randF`: numbers in `[0, 1)` from a seed, the same run for the same seed.
+/// Random numbers in `[0, 1)`, as from `Random.randF`; the same seed gives the same sequence.
 #[derive(Clone, Debug)]
 pub struct WeatherRandom {
   state: u64,
@@ -9,7 +9,7 @@ impl WeatherRandom {
     Self { state: seed.max(1) }
   }
 
-  /// The next number, `xorshift64*`'s top 24 bits as a fraction.
+  /// Returns the next number, the top 24 bits of `xorshift64*` as a fraction.
   pub fn next_fraction(&mut self) -> f32 {
     self.state ^= self.state >> 12;
     self.state ^= self.state << 25;
@@ -18,7 +18,7 @@ impl WeatherRandom {
     (self.state.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 40) as f32 / (1u64 << 24) as f32
   }
 
-  /// `Random.randF(min, max)`.
+  /// Returns the next number between `min` and `max`, as `Random.randF(min, max)` does.
   pub fn between(&mut self, min: f32, max: f32) -> f32 {
     min + (max - min) * self.next_fraction()
   }

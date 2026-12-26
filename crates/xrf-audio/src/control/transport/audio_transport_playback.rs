@@ -1,14 +1,14 @@
 use serde::{Deserialize, Serialize};
 
-/// Whether a transport plays, as a media element's states name it.
+/// Playback state of a transport, as in a media element.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AudioTransportPlayback {
-  /// At the start, or put back there.
+  /// At the start, before playing or after a stop.
   Stopped,
   Playing,
-  /// Held where it was paused or sought to.
+  /// Held at a paused or sought position.
   Paused,
   /// Played to its end without looping; playing again starts over.
   Ended,

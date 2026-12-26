@@ -15,7 +15,7 @@ fn a_failure_stands_for_every_icon_until_the_renderer_recovers() {
   );
   assert_eq!(sink.get_failure(), failure);
 
-  // A scene reports on though its window cannot be drawn.
+  // A scene still reports events while its window cannot be drawn.
   RenderEventSink::send(
     &sink,
     RenderViewportEvent::Settle {

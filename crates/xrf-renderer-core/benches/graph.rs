@@ -1,11 +1,9 @@
-//! What one frame's graph costs the render thread before anything is recorded, over a frame declared here the size of a
-//! large level's: 114 passes in ten encode groups, drawing from 48 imported textures and 72 imported buffers into 66
-//! transients. Nothing needs a GPU: the passes record nothing.
+//! CPU cost of one frame's graph before recording, over a frame of a large level's size: 114 passes in ten encode
+//! groups, 48 imported textures, 72 imported buffers and 66 transients. The passes record nothing, so no GPU is needed.
 //!
-//! - **Declare.** The frame's resources and passes named, each pass with its accesses, its attachments and a recording.
-//! - **Compile.** The graph declared turned into one ready to execute, the declaring left out of the time.
-//! - **Describe.** What the compile made of it, told for a report, as a viewport reporting its graph asks four times a
-//!   second.
+//! - **Declare.** The frame's resources and passes with their accesses, attachments and recordings.
+//! - **Compile.** The declared graph compiled, without the time of declaring it.
+//! - **Describe.** The compiled graph's report, which a viewport reporting its graph asks for four times a second.
 
 use std::hint::black_box;
 
@@ -15,7 +13,7 @@ use xrf_renderer_core::{
   GraphCompileOptions, GraphDepthAttachment, GraphOwner, GraphTexture, GraphTextureAccess, GraphTextureDescriptor,
 };
 
-/// The encode groups, each drawing one block of the frame.
+/// Encode groups between the first and the last, each drawing its blocks of the frame.
 const GROUPS: [&str; 8] = [
   "occlusion",
   "scene",
@@ -27,7 +25,7 @@ const GROUPS: [&str; 8] = [
   "post",
 ];
 
-/// Blocks a group draws, each of [`PASSES_PER_BLOCK`] passes.
+/// Blocks per group, each of [`PASSES_PER_BLOCK`] passes.
 const BLOCKS_PER_GROUP: usize = 2;
 const PASSES_PER_BLOCK: usize = 7;
 
@@ -38,7 +36,7 @@ const IMPORTED_BUFFERS: usize = 72;
 const WIDTH: u32 = 3840;
 const HEIGHT: u32 = 2160;
 
-/// What the scene keeps, as a frame imports it.
+/// Scene resources as a frame imports them.
 struct Scene {
   textures: Vec<GraphTexture>,
   buffers: Vec<GraphBuffer>,
@@ -72,10 +70,10 @@ impl Scene {
   }
 }
 
-/// Declares one block: a dispatch listing what to draw, three draws of it into the block's own targets, two dispatches
-/// filtering them, and a draw of the result over the picture.
+/// Declares one block: a dispatch listing the draws, three draws into the block's own targets, two dispatches filtering
+/// them, and a draw of the result over the picture.
 fn declare_block(graph: &mut FrameGraph<'_>, scene: &Scene, picture: GraphTexture, depth: GraphTexture, block: usize) {
-  // Half the blocks run at half size, so two sizes of transient are pooled.
+  // Half the blocks run at half size, so transients of two sizes are pooled.
   let shift: u32 = (block % 2) as u32;
   let mut transient = |label: &'static str, format: wgpu::TextureFormat| {
     graph.create_texture(GraphTextureDescriptor::new_2d(
@@ -152,7 +150,7 @@ fn declare_block(graph: &mut FrameGraph<'_>, scene: &Scene, picture: GraphTextur
     .record(|_| {});
 }
 
-/// Declares the whole frame: its depth and picture started, every group's blocks, and the picture presented.
+/// Declares the whole frame: clearing depth and picture, every group's blocks, and presenting the picture.
 fn declare(graph: &mut FrameGraph<'static>) {
   let scene: Scene = Scene::import(graph);
   let window: GraphTexture = graph.import_texture(GraphTextureDescriptor::new_2d(

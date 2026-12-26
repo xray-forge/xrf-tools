@@ -10,27 +10,25 @@ use crate::host::sound::world_sound_info::WorldSoundInfo;
 use crate::sound::emitters::live_emitter::LiveEmitter;
 use crate::sound::emitters::sound_play::SoundPlay;
 
-/// The ids emitters take, unique across every scene and every restart of one, so the audio never mistakes a new play
-/// for an old one.
+/// Next emitter id, unique across all scenes and their restarts, so the audio never takes a new play for an old one.
 static NEXT_EMITTER: AtomicU64 = AtomicU64::new(1);
 
-/// How long a deferred stop fades before the engine's emitter lets go of its sound: `fade_volume` falls by ten a second
-/// from one (`update_culling`).
+/// Fade of a deferred stop: the engine's `fade_volume` falls from one by ten per second (`update_culling`).
 const STOP_FADE: Duration = Duration::from_millis(100);
 
-/// Each sound a scene started and has not ended in the sound's time (`SoundTime`, `_feedback()`).
+/// Sounds a scene has started that have not ended in the sound's time (`SoundTime`, `_feedback()`).
 #[derive(Default)]
 pub(crate) struct SoundEmitters {
-  /// Ascending by id, since ids only grow and plays are pushed last, so the per-frame lookups binary search.
+  /// Playing sounds in ascending order of ids, which the per-frame lookups binary search.
   live: Vec<LiveEmitter>,
 }
 
 impl SoundEmitters {
-  /// Starts a sound, answering its emitter, none for a sound whose file is missing, which the engine plays as nothing.
+  /// Starts a sound and returns its emitter; `None` for a missing file, which plays nothing.
   pub(crate) fn play(&mut self, engine: XrayEngine, play: SoundPlay<'_>) -> Option<u64> {
     let info: WorldSoundInfo = play.sound.info?;
     let id: u64 = NEXT_EMITTER.fetch_add(1, Ordering::Relaxed);
-    // A two-channel file always plays 2D, from the listener (`set_position`, `switch_to_2D`).
+    // A stereo file always plays 2D, from the listener (`set_position`, `switch_to_2D`).
     let is_2d: bool = play.is_2d || info.is_stereo;
     let position: [f32; 3] = if info.is_stereo { [0.0; 3] } else { play.position };
     let frequency: f32 = if play.frequency.is_finite() && play.frequency > 0.0 {
@@ -57,13 +55,13 @@ impl SoundEmitters {
         min_distance,
         max_distance,
         base_volume: info.base_volume,
-        // The extended engine plays its music `sm_Intro`, which sends nothing to the reverb.
+        // The extended engine plays its music with `sm_Intro`, which sends nothing to the reverb.
         has_reverb: !(play.kind == WorldSoundKind::Music && engine == XrayEngine::Extended),
       },
       kind: play.kind,
       object: play.object,
-      // `fTimeToStop`: what is left of the file at the sound's speed. A file's frequency can be slow enough that the
-      // sound outlasts any clock, which then never sees it end.
+      // `fTimeToStop`: the rest of the file at the sound's speed. A very slow sound can outlast any clock, and then
+      // never ends.
       end: (!play.is_looped).then(|| {
         let left: f64 = info.length.saturating_sub(play.offset).as_secs_f64() / f64::from(frequency);
 
@@ -75,12 +73,12 @@ impl SoundEmitters {
     Some(id)
   }
 
-  /// Whether the emitter still plays at `now`, `_feedback()`: started, not played out, and not faded out after a stop.
+  /// Returns whether the emitter still plays at `now` (`_feedback()`): neither played out nor faded out after a stop.
   pub(crate) fn is_playing(&self, id: u64, now: Duration) -> bool {
     self.find(id).is_some_and(|live| Self::is_alive(live, now))
   }
 
-  /// `stop_deferred`: fades it out from `now`; one stopping already fades on.
+  /// Fades the emitter out from `now` (`stop_deferred`); one already stopping keeps its fade.
   pub(crate) fn stop_deferred(&mut self, id: u64, now: Duration) {
     if let Some(live) = self.find_mut(id)
       && live.emitter.stop.is_none()
@@ -89,7 +87,7 @@ impl SoundEmitters {
     }
   }
 
-  /// `stop`: ends it at once.
+  /// Ends the emitter at once (`stop`).
   pub(crate) fn stop(&mut self, id: u64) {
     if let Ok(index) = self.live.binary_search_by_key(&id, |live| live.emitter.id) {
       self.live.remove(index);
@@ -102,7 +100,7 @@ impl SoundEmitters {
     }
   }
 
-  /// `set_position`: moves a spatial sound, in engine space, as fast as `velocity` says it goes; a 2D one stays at the
+  /// Moves a spatial sound to `position` in engine space with `velocity` (`set_position`); a 2D sound stays at the
   /// listener.
   pub(crate) fn set_position(&mut self, id: u64, position: [f32; 3], velocity: [f32; 3]) {
     if let Some(live) = self.find_mut(id)
@@ -113,13 +111,14 @@ impl SoundEmitters {
     }
   }
 
-  /// Lets go of what no longer plays at `now`, keeping what no frame has carried yet.
+  /// Drops the sounds that no longer play at `now`, except those no frame has carried yet.
   pub(crate) fn retire(&mut self, now: Duration) {
     self.live.retain(|live| live.is_new || Self::is_alive(live, now));
   }
 
-  /// Every emitter a frame at `now` carries: what plays, and what started since the last frame however short; each is
-  /// marked carried.
+  /// Adds every emitter of a frame at `now` to `out` and marks it carried.
+  ///
+  /// It includes sounds started since the last frame, however short.
   pub(crate) fn fill(&mut self, out: &mut Vec<AudioSceneEmitter>, now: Duration) {
     for live in &mut self.live {
       if live.is_new || Self::is_alive(live, now) {
@@ -130,12 +129,12 @@ impl SoundEmitters {
     }
   }
 
-  /// What plays at `now`.
+  /// Iterates the sounds playing at `now`.
   pub(crate) fn iter_playing(&self, now: Duration) -> impl Iterator<Item = &LiveEmitter> {
     self.live.iter().filter(move |live| Self::is_alive(live, now))
   }
 
-  /// A delayed sound plays from its start, as the engine's emitter holds the sound while it waits.
+  /// A delayed sound counts from its start, since the engine's emitter holds the sound while it waits.
   fn is_alive(live: &LiveEmitter, now: Duration) -> bool {
     live.end.is_none_or(|end| now < end) && live.emitter.stop.is_none_or(|stop| now < stop + STOP_FADE)
   }

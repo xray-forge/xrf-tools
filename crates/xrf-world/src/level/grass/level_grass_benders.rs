@@ -10,26 +10,26 @@ use crate::level::grass::grass_bender_slot::GrassBenderSlot;
 use crate::level::grass::grass_view::GrassView;
 use crate::level::grass::hosted_grass::HostedGrass;
 
-/// The level's grass benders besides the camera, as the extended engine's `IGame_Persistent` keeps them: the creatures
-/// moving through the grass near the camera and in view, each claiming the slot a ring points at and checked again some
-/// frames later, and the shots, each taking the first free slot and fading out. As many slots bend as the settings'
-/// `benders`, up to the grass draw's [`RenderGrassBender::LIMIT`]; each keeps its bender from frame to frame.
-/// Presentation only: nothing of it reaches the game.
+/// Grass benders of a level besides the camera, kept as the extended engine's `IGame_Persistent` keeps them.
+///
+/// A creature near the camera and in view tries the slot a ring points at, and is checked again some frames later. A
+/// shot takes the first free slot and fades out. The settings' `benders` limits the slots, up to
+/// [`RenderGrassBender::LIMIT`]. This is presentation only and never affects the game.
 pub(crate) struct LevelGrassBenders {
   slots: [GrassBenderSlot; RenderGrassBender::LIMIT],
-  /// The slot the next creature tries (`grass_data::index`).
+  /// Slot the next creature tries (`grass_data::index`).
   ring: usize,
-  /// Frames advanced, which creatures' checks are timed by.
+  /// Frames advanced so far, which time the creatures' checks.
   frame: u64,
   creatures: HashMap<u64, CreatureBender>,
 }
 
 impl LevelGrassBenders {
-  /// Frames a creature waits before its next check, at least and spread over (`Random.randI(10, 35)`).
+  /// Shortest wait between a creature's checks and the random spread added to it, in frames (`Random.randI(10, 35)`).
   const CHECK_WAIT: u64 = 10;
   const CHECK_SPREAD: u64 = 26;
 
-  /// Frames more a creature in view waits before its next check.
+  /// Extra frames before the next check of a creature in view.
   const IN_VIEW_WAIT: u64 = 60;
 
   pub(crate) fn new() -> Self {
@@ -41,9 +41,9 @@ impl LevelGrassBenders {
     }
   }
 
-  /// Moves the benders on by a frame `step` long as `view` picks them: the creatures `hosted` names are kept or claim
-  /// slots, those it no longer names free theirs, and its shots push the grass. Returns the slots as the grass draw
-  /// bends by them, up to the last one held.
+  /// Advances the benders by `step` and returns the slots for the grass draw, up to the last one held.
+  ///
+  /// Creatures in `hosted` keep or claim slots, creatures no longer in it free theirs, and its shots push the grass.
   pub(crate) fn advance(
     &mut self,
     view: &GrassView<'_>,
@@ -82,14 +82,14 @@ impl LevelGrassBenders {
       .collect()
   }
 
-  /// Frees every slot and forgets every creature, as the grass stops bending.
+  /// Frees every slot and forgets every creature.
   pub(crate) fn clear(&mut self) {
     self.slots = [GrassBenderSlot::default(); RenderGrassBender::LIMIT];
     self.ring = 0;
     self.creatures.clear();
   }
 
-  /// Frees the slots of the creatures `benders` no longer names, as one gone or dead lets its bender go
+  /// Frees the slots of creatures missing from `benders`, as a removed or dead one does
   /// (`CPHMovementControl::DestroyCharacter`).
   fn forget_gone(&mut self, benders: &[WorldHostGrassBender]) {
     let Self { slots, creatures, .. } = self;
@@ -105,15 +105,17 @@ impl LevelGrassBenders {
     });
   }
 
-  /// Keeps a creature's slot where it stands, and every few frames checks it is near and in view, freeing its slot when
-  /// not and claiming the ring's when it holds none, as `IGame_Persistent::GrassBendersUpdate` does.
+  /// Moves a creature's slot along with it, and every few frames checks that the creature is near and in view, as
+  /// `IGame_Persistent::GrassBendersUpdate` does.
+  ///
+  /// One that is not loses its slot; one without a slot tries the ring's.
   fn update_creature(&mut self, bender: &WorldHostGrassBender, view: &GrassView<'_>) {
     let limit: usize = view.get_limit();
     let frame: u64 = self.frame;
     let wait: u64 = Self::get_check_wait(bender.key, frame);
     let creature: &mut CreatureBender = self.creatures.entry(bender.key).or_default();
 
-    // A shot can take a creature's slot: it tries for another later.
+    // A shot can take a creature's slot; the creature then tries for another later.
     if let Some(slot) = creature.slot {
       if slot < limit && self.slots[slot].key == Some(bender.key) {
         self.slots[slot].position = bender.position;
@@ -156,8 +158,9 @@ impl LevelGrassBenders {
     }
   }
 
-  /// Pushes the grass ahead of a shot near the camera, strengthening the push its weapon's last shot left or taking the
-  /// first free slot, as `IGame_Persistent::GrassBendersAddShot` does.
+  /// Pushes the grass ahead of a shot near the camera, as `IGame_Persistent::GrassBendersAddShot` does.
+  ///
+  /// It strengthens the push left by the weapon's last shot, or takes the first free slot.
   fn add_shot(&mut self, shot: &WorldHostGrassShot, view: &GrassView<'_>) {
     let strength: f32 = view.settings.shot_strength;
     let radius: f32 = view.settings.shot_radius;
@@ -180,9 +183,10 @@ impl LevelGrassBenders {
     }
   }
 
-  /// Frames the creature at `key` waits from `frame` before its next check, spread by both so checks fall apart.
+  /// Returns the frames until the next check of the creature at `key`, varied by key and `frame` to spread the checks
+  /// out.
   fn get_check_wait(key: u64, frame: u64) -> u64 {
-    // SplitMix64's finaliser over the key and frame.
+    // SplitMix64's finaliser over the key and the frame.
     let mut mixed: u64 = key ^ frame.rotate_left(32);
 
     mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);

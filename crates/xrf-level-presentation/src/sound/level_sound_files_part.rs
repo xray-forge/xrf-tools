@@ -11,8 +11,9 @@ use crate::sound::{LevelSoundFileEntry, LevelSoundFiles};
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_SOUND_FILES_PART: &str = "soundFiles";
 
-/// Sound files a level names, each read on first request and kept per snapshot, shared by helpers, sounds and weather.
-/// Every read is recorded, so file changes invalidate this part and the renderer parts read from it.
+/// Session part holding the sound files a level names, each read on first request.
+///
+/// Every read is recorded, so a file change invalidates this part and the renderer parts read from it.
 pub(crate) struct LevelSoundFilesPart;
 
 impl SessionPart for LevelSoundFilesPart {
@@ -20,7 +21,7 @@ impl SessionPart for LevelSoundFilesPart {
 
   const NAME: &'static str = LEVEL_SOUND_FILES_PART;
 
-  // Built empty, so its build never reaches Rayon; each file is read later, as it is first asked for.
+  // The part is built empty, so its build never reaches Rayon.
   const IS_POOLED: bool = false;
 }
 

@@ -21,8 +21,9 @@ pub enum LevelObjectShape {
 }
 
 impl From<&Shape> for LevelObjectShape {
-  /// Converts an engine-space spawn shape, mirrored as the object transform is; the symmetric unit cube keeps its
-  /// corners.
+  /// Converts an engine-space spawn shape, mirrored as the object transform is.
+  ///
+  /// Mirroring keeps a box's corners, since its unit cube is symmetric.
   fn from(shape: &Shape) -> Self {
     match shape {
       Shape::Sphere(sphere) => Self::Sphere {

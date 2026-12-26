@@ -3,156 +3,155 @@
 import { Aabb, Sphere, Vector3d } from "#/types/xrf-math";
 import { XrayResolution } from "#/types/xrf-vfs";
 
-/** What one sector is and where it sits, before any of its geometry is read. */
+/** Identity and extent of one sector, taken from its visual headers without reading geometry. */
 export type SectorOutline = {
-  /** The sector, by its index in the sectors chunk. */
+  /** Index of the sector in the sectors chunk. */
   sector: number;
-  /** The visual the sector names, which is the root its drawables are reached through. */
+  /** Root visual of the sector. */
   root: number;
-  /** Drawables the root reaches, which is what packing the sector would pack. */
+  /** Number of drawables the root reaches. */
   drawables: number;
-  /** Extent the sector declares, absent when it reaches no drawable. */
+  /** Declared extent of the sector; absent when it reaches no drawable. */
   bounds: VisualBounds | null;
 };
 
-/** A drawable of a sector that produced no geometry, and why. */
+/** Drawable of a sector that produced no geometry, with the reason. */
 export type SectorSkip = {
-  /** The visual left out, by its index in the visuals run. */
+  /** Index of the drawable in the level's visuals. */
   drawable: number;
   cause: VisualSkipCause;
   reason: string;
 };
 
-/** One bone of a visual's skeleton, as a name and the name of its parent. */
+/** One bone of a visual's skeleton. */
 export type VisualBone = {
   name: string;
   parent: string;
-  /** Index of the parent in this same list, or `None` for a root or a parent no bone carries. */
+  /** Index of the parent in the same list, or `None` for a root or an unknown parent name. */
   parentIndex: number | null;
-  /** The bone's whole bind transform in model space, or `None` when the file carries no IK chunk. */
+  /** Bind transform in model space, or `None` when the file has no IK chunk. */
   bindTransform: VisualTransform | null;
 };
 
 /**
- * A visual's extent in renderer space, as a box and a sphere; `convert_declared_bounds` brings an OGF header's engine
- * space bounds here.
+ * Extent of a visual in renderer space, as a box and a sphere.
+ *
+ * Use `convert_declared_bounds` for the engine-space bounds of an OGF header.
  */
 export type VisualBounds = {
   boundingBox: Aabb;
   boundingSphere: Sphere;
 };
 
-/** Everything a visual needs from outside itself, resolved. */
+/** Resolved external textures and motions of a visual. */
 export type VisualDependencies = {
   textures: Array<VisualTextureDependency>;
   motions: Array<VisualMotionDependency>;
 };
 
-/** Everything about a packed visual except the bytes themselves. */
+/** Contents of a packed visual, without the buffer itself. */
 export type VisualDescription = {
   version: number;
   modelType: number;
   modelTypeLabel: string;
   shaderId: number;
-  /** Source object the OGF was built from, when the file records one. */
+  /** Source object of the OGF, when the file records one. */
   sourceFile: string | null;
-  /** Extent the header declares, converted into renderer space for comparison with the computed extent. */
+  /** Extent the header declares, in renderer space. */
   declaredBounds: VisualBounds;
-  /** Extent the packed geometry actually spans, absent when no submesh produced any. */
+  /** Extent of the packed geometry; absent when no submesh produced any. */
   computedBounds: VisualBounds | null;
   submeshes: Array<VisualSubmesh>;
   bones: Array<VisualBone>;
-  /** Logical paths of the omf files this visual animates from. */
+  /** Logical paths of the OMF files this visual plays motions from. */
   motionRefs: Array<string>;
-  /** Names of motions stored inside the visual itself, for a self animated model. */
+  /** Names of the motions stored in the visual itself. */
   embeddedMotions: Array<string>;
   bufferLength: number;
 };
 
-/** The slice of an index buffer that draws one detail level. */
+/** Index range that draws one detail level. */
 export type VisualDrawRange = {
   start: number;
   count: number;
 };
 
-/** Where one submesh's attributes sit inside the geometry buffer, and what to draw from them. */
+/** Buffer sections and draw ranges of one submesh. */
 export type VisualGeometry = {
   vertexCount: number;
   indexCount: number;
   positions: VisualSection;
   normals: VisualSection;
-  /** The authored tangent of every vertex, mirrored with the normal. */
+  /** Authored tangents, mirrored with the normals. */
   tangents: VisualSection;
-  /** The authored binormal of every vertex, mirrored with the normal; see [`Self::tangents`]. */
+  /** Authored binormals, mirrored with the normals. */
   binormals: VisualSection;
   uvs: VisualSection;
   indices: VisualSection;
-  /** Skinning links, or `None` for geometry that carries none and is therefore drawn as it is stored. */
+  /** Skinning links, or `None` for geometry drawn as stored. */
   skin: VisualSkin | null;
-  /** Every range a consumer may draw, finest first, and never empty. */
+  /** Index range of every detail level, finest first and never empty. */
   detailLevels: Array<VisualDrawRange>;
   bounds: VisualBounds;
 };
 
-/** What one baked motion is, beside the frames themselves. */
+/** Description of a baked motion, without its frames. */
 export type VisualMotionBake = {
   name: string;
-  /** Frames the buffer holds: the longest key stream the payload carries, not the count the motion declares. */
+  /** Number of baked frames: the length of the longest key stream, not the count the motion declares. */
   frameCount: number;
   boneCount: number;
-  /** Seconds playing the motion takes: its frames at the format's sample rate, over its playback speed. */
+  /** Playing time in seconds, at the format's sample rate and the engine's playback speed. */
   duration: number | null;
-  /** The playback speed the motion's definition declares, as stored. */
+  /** Playback speed as stored in the motion's definition. */
   speed: number | null;
-  /** How many bones the motion actually drives, the rest holding their bind pose. */
+  /** Number of bones the motion drives; the others keep their bind pose. */
   animatedBoneCount: number;
-  /** Floats one bone's transform occupies in the baked buffer, so a consumer indexes it without agreeing a constant. */
+  /** Floats per bone transform in the baked buffer. */
   floatsPerBone: number;
 };
 
-/** One motion file set a visual animates from, and what the reference came to. */
+/** Motion reference of a visual with its resolution. */
 export type VisualMotionDependency = {
   reference: string;
   resolution: XrayResolution;
 };
 
-/** Byte range of one packed attribute inside a visual's geometry buffer. */
+/** Byte range of one packed attribute in the geometry buffer. */
 export type VisualSection = {
   byteOffset: number;
   byteLength: number;
 };
 
 /**
- * Where one submesh's skinning links sit in the geometry buffer: [`VisualSkin::LINKS`] bone indices and as many
- * weights a vertex, a vertex of fewer links padded with bone nought at no weight.
+ * Buffer sections of one submesh's skinning links: [`VisualSkin::LINKS`] bone indices and as many weights per vertex.
+ *
+ * A vertex with fewer links is padded with bone 0 at weight 0.
  */
 export type VisualSkin = {
   indices: VisualSection;
   weights: VisualSection;
 };
 
-/** Why a submesh produced no geometry, graded so a caller does not read the message to find out. */
+/** Reason a submesh produced no geometry. */
 export enum EVisualSkipCause {
-  /**
-   * Geometry is stored in a form the packer does not handle, such as a shared vertex or index
-   * container living outside the file.
-   */
+  /** The storage form is not supported, such as a shared vertex or index container outside the file. */
   UNSUPPORTED = "unsupported",
-  /** Geometry contradicts itself, such as a detail level reaching past the index buffer it indexes. */
+  /** The geometry contradicts itself, such as a detail level reaching past its index buffer. */
   MALFORMED = "malformed",
 }
 
 /** Every `EVisualSkipCause` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type VisualSkipCause = `${EVisualSkipCause}`;
 
-/** One drawable piece of a visual: a child of a skeleton, or a whole single level visual. */
+/** One drawable part of a visual: a child of a skeleton, or a whole single-level visual. */
 export type VisualSubmesh = {
   index: number;
   modelType: number;
   modelTypeLabel: string;
   /**
-   * X-Ray logical texture path, without an extension. A skeleton keeps these on its children rather
-   * than at the top level, which is why a skeleton's own texture chunk is usually absent.
+   * X-Ray logical texture path, without an extension. A skeleton stores textures on its children, so its own texture
+   * chunk is usually absent.
    */
   textureName: string | null;
   shaderName: string | null;
@@ -165,18 +164,18 @@ export enum EVisualSubmeshContent {
   SKIPPED = "skipped",
 }
 
-/** Whether a submesh produced drawable geometry, and why not when it did not. */
+/** Packed geometry of a submesh, or the reason it has none. */
 export type VisualSubmeshContent =
   { kind: "packed"; geometry: VisualGeometry } | { kind: "skipped"; cause: VisualSkipCause; reason: string };
 
-/** One texture a visual's submesh declares, and what the reference came to. */
+/** Texture reference of a submesh with its resolution. */
 export type VisualTextureDependency = {
   submeshIndex: number;
   reference: string;
   resolution: XrayResolution;
 };
 
-/** One transform in renderer space: three basis vectors and a translation. */
+/** Transform in renderer space: three basis vectors and a translation. */
 export type VisualTransform = {
   i: Vector3d;
   j: Vector3d;

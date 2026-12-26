@@ -1,4 +1,4 @@
-//! The zones a level's spawn slows while the camera stands far, against `CCustomZone::net_Spawn`.
+//! Zones slowed while the camera is far, against `CCustomZone::net_Spawn`.
 
 use std::f32::consts::FRAC_PI_2;
 
@@ -15,8 +15,7 @@ use xrf_world::WorldZone;
 
 use crate::spawn::LevelSpawnZones;
 
-/// A torrid zone spawned as object `id`, turned a quarter about the vertical, with one sphere a metre along its own
-/// `+z` and `custom_data`.
+/// Turned a quarter about the vertical, with one sphere a metre along its own `+z`.
 fn new_torrid(id: u16, custom_data: &str) -> AlifeObject {
   let mut object: AlifeObject = new_object(
     "torrid",
@@ -53,8 +52,6 @@ fn new_torrid(id: u16, custom_data: &str) -> AlifeObject {
   object
 }
 
-// Every zone slows but one its custom data keeps always fast, a released one, and what is no zone; the sphere stays in
-// the zone's own space, which its spawn's turn carries into engine space.
 #[test]
 fn lists_the_kept_zones_that_slow_with_their_spheres() {
   let spawn: LevelSpawn = LevelSpawn {
@@ -83,7 +80,7 @@ fn lists_the_kept_zones_that_slow_with_their_spheres() {
       .abs_diff_eq(Vec3::new(1.0, 2.0, 3.0), 1e-5)
   );
 
-  // A metre along its own `+z`, turned a quarter, is a metre back along x from where it spawned.
+  // A metre along its own `+z`, turned a quarter, is a metre back along `x`.
   let sphere: Vec3 = zone.transform.transform_point3(zone.center);
 
   assert!(sphere.abs_diff_eq(Vec3::new(0.0, 2.0, 3.0), 1e-5), "{sphere}");

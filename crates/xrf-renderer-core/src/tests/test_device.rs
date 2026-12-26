@@ -2,8 +2,7 @@ use xrf_testing::GpuRequirement;
 
 use crate::device::GpuInstances;
 
-/// A device to execute graphs on: hardware where there is one, the software adapter (WARP under D3D12) otherwise, or
-/// `None`, said aloud, on a machine with neither.
+/// Returns `None` with a message on a machine without a hardware or software adapter (WARP under D3D12).
 pub(crate) fn create_device() -> Option<(wgpu::Device, wgpu::Queue)> {
   for backends in [wgpu::Backends::DX12, wgpu::Backends::VULKAN, wgpu::Backends::PRIMARY] {
     let mut descriptor: wgpu::InstanceDescriptor = wgpu::InstanceDescriptor::new_without_display_handle();
@@ -22,7 +21,7 @@ pub(crate) fn create_device() -> Option<(wgpu::Device, wgpu::Queue)> {
         continue;
       };
 
-      // Timestamps where the adapter writes them, so the graph's timer has something to time.
+      // Timestamps are requested when available, so the graph's timer has something to time.
       let features: wgpu::Features =
         adapter.features() & (wgpu::Features::TIMESTAMP_QUERY | wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS);
 

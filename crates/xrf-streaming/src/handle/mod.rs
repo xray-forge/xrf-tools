@@ -1,4 +1,4 @@
-//! Load handles: the owner's end of a set of loads, setting how soon they run against others' and releasing them.
+//! Load handles, which set the priority of a set of loads and release them.
 
 pub(crate) mod load_handle;
 pub(crate) mod load_handle_state;

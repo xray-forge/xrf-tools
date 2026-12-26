@@ -1,37 +1,29 @@
 # xrf-dlss
 
 NVIDIA DLSS super resolution and ray reconstruction for the renderer's views, through NGX on wgpu's Vulkan and D3D12
-backends.
-
-[xrf-renderer](../xrf-renderer/README.md) is its one user: it starts its devices through this crate and resolves a view
-with an upscaler or a ray reconstructor in place of its own upscaling.
+backends. [xrf-renderer](../xrf-renderer/README.md) starts its devices through this crate and resolves a view with an
+upscaler or a ray reconstructor instead of its own upscaling.
 
 ## The `sdk` feature
 
-A build has DLSS when `sdk` is on and the target is x86-64 Windows or Linux, the targets NGX's static library ships for.
-Other builds keep the same types without DLSS, so code using them compiles, and binaries enabling the feature build,
-for every target:
+A build includes DLSS when `sdk` is on and the target is x86-64 Windows or Linux, the targets NGX's static library ships
+for. Every other build has the same types without DLSS, so code using them still compiles: `DlssInstance` starts plain
+devices, and `DlssTask::get` always returns `None`. `Dlss::IS_BUILT` says which build it is. The renderer's `dlss`
+feature, which the editor and the game enable, turns `sdk` on.
 
-- `DlssInstance` starts plain devices.
-- `request_device` always answers a `DlssTask` with no DLSS.
-- `Dlss`, `DlssUpscaler` and `DlssRayReconstructor` cannot be made.
-- `Dlss::IS_BUILT` says which build this is.
+Building with it needs NVIDIA's DLSS SDK (`DLSS_SDK`), the Vulkan headers (`VULKAN_SDK`) and libclang (`LIBCLANG_PATH`).
+`cargo make fetch-sdks` puts them under `.sdks/`, where `.cargo/config.toml` points those variables, as
+[DEVELOPMENT.md](../../DEVELOPMENT.md) describes.
 
-The renderer's `dlss` feature, and through it the editor's and the game's, turns `sdk` on.
-
-Building with DLSS needs NVIDIA's DLSS SDK (`DLSS_SDK`), the Vulkan headers (`VULKAN_SDK`) and libclang
-(`LIBCLANG_PATH`). `cargo make fetch-sdks` places them under `.sdks/`, where `.cargo/config.toml` points those
-variables, as [DEVELOPMENT.md](../../DEVELOPMENT.md) describes.
-
-The build script binds NGX's C API with bindgen, compiles its inline helpers, links the static library, records the
-SDK runtime library's location, and sets the `xrf_dlss_sdk` cfg that gates the crate's code. Adding a target means
-updating that script's table, the manifest's `ash` dependency, and what `cli/sdks/fetch.mjs` fetches.
+The build script generates bindings of NGX's C API, compiles its inline helpers, links the static library and sets the
+`xrf_dlss_sdk` cfg. A new target needs an entry in that script's table, in the manifest's `ash` dependency and in
+`cli/sdks/fetch.mjs`.
 
 The NGX glue is derived from dlss_wgpu (MIT OR Apache-2.0, `LICENSE-dlss_wgpu-MIT` and `LICENSE-dlss_wgpu-APACHE`).
 
 ## Start DLSS on a device
 
-DLSS must be requested before the device exists, so the renderer makes its wgpu instance through `DlssInstance`.
+NGX needs its extensions before the device exists, so the wgpu instance is created through `DlssInstance`:
 
 ```rust,ignore
 let instance = DlssInstance::new(descriptor, true, Some(runtime_directory));
@@ -52,41 +44,28 @@ if let Some(dlss) = dlss.get() {
 }
 ```
 
-**`DlssInstance::new(descriptor, is_upscaled, runtime)`** makes the instance; `instance` is the plain `wgpu::Instance`.
+- `DlssInstance::new` prepares for DLSS only when asked to and when the descriptor's one backend is Vulkan or, on
+  Windows, D3D12. Its last argument is the directory the application ships NGX's runtime libraries in:
+  `Dlss::RUNTIME_LIBRARY` and ray reconstruction's beside it. NGX searches nowhere else, not even the SDK's directory.
+- `request_device` returns at once with a `DlssTask`, because NGX takes about a second to start on its own thread. Only
+  a failure to create the device is an error.
+- `DlssTask::get` waits for the start and returns `None`, with a log line, when the GPU or driver has no DLSS. Dropping
+  the task waits too.
+- `DlssTask::release_dropped`, called every frame, releases the features that views dropped once the GPU has finished
+  with them.
+- `Dlss` is cheap to clone and shared by a device's views. `has_ray_reconstruction` says whether the GPU and driver
+  support that as well.
 
-With `is_upscaled`:
-
-- with Vulkan as the only backend, it adds the instance extensions NGX needs;
-- with D3D12 as the only backend (Windows only), it prepares NGX for the device.
-
-Otherwise it gives a plain instance, as it does, with a warning, where NGX's Vulkan extensions fail.
-
-`runtime` is the directory the application ships NGX's runtime library in (`Dlss::RUNTIME_LIBRARY`, `nvngx_dlss.dll` on
-Windows, with ray reconstruction's beside it). NGX also searches the SDK the build used.
-
-**`request_device(adapter, descriptor)`** answers the device, its queue and a `DlssTask`.
-
-- On Vulkan it adds NGX's device extensions where the adapter has them; on D3D12 it starts NGX only on an NVIDIA
-  adapter.
-- NGX takes about a second to start, so it starts on its own thread (`xrf-dlss`) and the device is answered at once.
-- `DlssTask::get` waits for the rest of the start and answers `Option<Dlss>`: `None`, logged, for a GPU or driver
-  without DLSS. Dropping the task also waits for the start.
-- Only wgpu failing to create the device is an error.
-
-`DlssTask::release_dropped`, called each frame, releases the upscalers and reconstructors views dropped, once the GPU
-has finished with them.
-
-`Dlss` is cheap to clone and shares NGX between a device's views. `has_ray_reconstruction` says whether the GPU and
-driver also support ray reconstruction.
+The first start in a process also asks the driver to fetch newer DLSS libraries.
 
 ## Upscale a view
 
-Each view makes its own feature:
+Each view creates its own feature:
 
-- `create_upscaler(DlssUpscalerSettings)` makes a `DlssUpscaler` for super resolution. With `is_hdr`, the
-  colour is linear light and NGX applies exposure itself.
-- `create_ray_reconstructor(DlssRaySettings)` makes a `DlssRayReconstructor`, which denoises and upscales.
-  Its colour must be linear light already exposed: ray reconstruction applies no exposure.
+- `create_upscaler` returns a `DlssUpscaler` for super resolution. With `is_hdr` its colour is linear light, which NGX
+  exposes itself.
+- `create_ray_reconstructor` returns a `DlssRayReconstructor`, which denoises and upscales. Its colour must be linear
+  light already exposed.
 
 | `DlssQuality`      | Render size per side |
 | ------------------ | -------------------- |
@@ -96,46 +75,25 @@ Each view makes its own feature:
 | `Performance`      | 1/2                  |
 | `UltraPerformance` | 1/3                  |
 
-The preset is a `DlssPreset` or `DlssRayPreset`. `Default` is NVIDIA's pick, which a driver update may change.
+`DlssPreset` and `DlssRayPreset` choose NGX's model. `Default` is NVIDIA's choice, which a driver update may change.
 
-Both feature types answer:
+Both features have the same methods:
 
-- `get_render_range`: the render sizes they accept, a `DlssRenderRange`.
-- `is_fitting`: whether they still match a view's settings, or a new one is needed.
-- `record(encoder, inputs)`, each frame: writes the inputs' barriers into `encoder` and answers a command buffer of
-  NGX's work. Submit it right after `encoder`'s commands and before anything recorded later.
+- `get_render_range` returns the render sizes they accept.
+- `is_fitting` returns whether they still match a view's settings; otherwise the view needs a new one.
+- `record(encoder, inputs)` writes the inputs' barriers into `encoder` and returns a command buffer of NGX's work. Submit
+  it right after `encoder`'s commands and before anything recorded later.
 
-### Inputs
+`DlssInputs` and `DlssRayInputs` describe each input. Depth is reversed (one at the near plane), motion points back to
+the previous frame, and the output is a storage texture. Set `is_reset` on the first frame or after a cut. Ray
+reconstruction also takes albedo, normals with roughness, the rays' hit distances and the unjittered matrices.
 
-`DlssInputs` and `DlssRayInputs` hold texture views at the render size:
+There is no input for a current-colour bias mask (`pInBiasCurrentColorMask`): only super resolution's preset F uses one,
+and ray reconstruction's models E and F drew rain-rippled water the same with and without it.
 
-- the colour;
-- a reversed depth (one at the near plane);
-- each pixel's motion back to where it was the frame before, with `motion_scale` converting it to render pixels;
-- the sample jitter in render pixels, and the render size;
-- the output: a storage texture at the output size;
-- `is_reset`, which forgets the history on the first frame or after a cut.
-
-Ray reconstruction also takes:
-
-- diffuse and specular albedo;
-- normals, with roughness in the fourth channel;
-- hit distances of reflection and indirect rays, in metres;
-- the unjittered view and projection;
-- optionally, the frame before and after its transparent layers.
-
-Neither feature takes a current-colour bias mask (`pInBiasCurrentColorMask`). It serves super resolution's preset F
-alone; the transformer presets ignore it (DLSS Programming Guide, "Biasing the Current Frame"); and ray
-reconstruction's models E and F drew rain-rippled water the same with a 0.8 mask and without.
-
-NGX's own messages are logged under the `xrf_dlss::ngx` target while its debug level is on when NGX starts. The
-default filter holds it at warn, so NGX starts silent unless `RUST_LOG` lets it through, such as `xrf_dlss::ngx=debug`.
+NGX's own messages are logged under the `xrf_dlss::ngx` target, only when that target's debug level is on as NGX starts,
+for example with `RUST_LOG=xrf_dlss::ngx=debug`.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-dlss`; add `--features sdk` to build the NGX glue.
-
-Sources: the [instance](src/dlss_instance.rs), [the start's task](src/dlss_task.rs), [`Dlss`](src/dlss.rs), the
-[upscaler](src/upscaler/dlss_upscaler.rs), the [ray reconstructor](src/reconstruction/dlss_ray_reconstructor.rs), and
-the [build script](build.rs). The NGX glue under `src/ngx` is split into starting NGX on a device (`sdk`), the features
-it makes (`feature`), and the graphics APIs it runs on (`backend`).

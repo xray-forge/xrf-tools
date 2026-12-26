@@ -1,8 +1,7 @@
 use crate::section::key::declare_environment_keys;
 
 declare_environment_keys! {
-  /// The keys of a `thunderbolts.ltx` section, `SThunderboltDesc` (`xrEngine/thunderbolt.cpp`): one bolt a collection
-  /// strikes with.
+  /// Keys of a `thunderbolts.ltx` section (`SThunderboltDesc`, `xrEngine/thunderbolt.cpp`), which describes one bolt.
   pub enum ThunderboltKey {
     /// A light animation, `lanims.xr`, that colours the flash over the bolt's life.
     ColorAnim = "color_anim": Text, vanilla: Required(Text("")), extended: Required(Text(""));

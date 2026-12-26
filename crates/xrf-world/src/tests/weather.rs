@@ -24,7 +24,6 @@ use crate::weather::weather_player::WeatherPlayer;
 
 const NOON: u32 = 12 * 3600;
 
-/// A keyframe at a time of day, its sun of a colour straight down, everything else plain.
 fn keyframe(time: u32, sun: f32) -> WeatherDescriptor {
   WeatherDescriptor {
     time,
@@ -71,7 +70,6 @@ fn keyframe(time: u32, sun: f32) -> WeatherDescriptor {
   }
 }
 
-/// Noon lit at a half, two in the afternoon lit whole.
 fn afternoon() -> PlayedWeather {
   PlayedWeather::cycle(
     vec![keyframe(NOON, 0.5), keyframe(NOON + 7200, 1.0)],
@@ -97,7 +95,7 @@ fn plays_a_cycle_from_a_seek_and_runs_its_clock() {
   assert!((sun_of(&lit) - 0.5).abs() < 1e-3);
   assert_eq!(player.report().unwrap().between, [NOON as f32, (NOON + 7200) as f32]);
 
-  // An hour a second, one second on: halfway to two.
+  // An hour per second for one second reaches halfway to two o'clock.
   player.set_control(WorldWeatherControl {
     factor: 3600.0,
     is_paused: false,
@@ -111,7 +109,7 @@ fn plays_a_cycle_from_a_seek_and_runs_its_clock() {
 
   assert!((sun_of(&later) - 0.75).abs() < 1e-3);
   assert!((player.report().unwrap().time - (NOON + 3601) as f32).abs() < 1e-2);
-  // A paused clock lights nothing anew.
+  // A paused clock gives no new lighting.
   player.set_control(WorldWeatherControl::default());
   player.advance(start + Duration::from_secs(1), [0.0; 3], ThunderPlay::Held, |_| true);
   assert_eq!(
@@ -136,7 +134,7 @@ fn fades_into_another_weather_once_its_skies_are_up() {
 
   player.take(Some(bright), WorldWeatherTransition::Fade);
 
-  // Its skies still going up, it waits on what was shown.
+  // While its skies are loading, the fade keeps the old lighting.
   let waiting: RenderLighting = player.advance(start, [0.0; 3], ThunderPlay::Held, |_| false).unwrap();
 
   assert!((sun_of(&waiting) - 0.5).abs() < 1e-6);
@@ -162,7 +160,7 @@ fn fades_into_another_weather_once_its_skies_are_up() {
   assert!((sun_of(&done) - 1.5).abs() < 1e-6);
 }
 
-// A cut shows nothing of a sky still going up: what was shown stays until it is, then the cut is counted as it lands.
+// The cut is counted when the new lighting is shown, not when it is requested.
 #[test]
 fn cuts_to_another_weather_and_time_once_their_skies_are_up() {
   let start: Instant = Instant::now();
@@ -199,7 +197,7 @@ fn cuts_to_another_weather_and_time_once_their_skies_are_up() {
 
   assert_eq!(show(&mut player, 40, false), (0.5, 3));
 
-  // A clock dragged along seeks again before its skies are up, and the wait it began with still ends it.
+  // Seeking again before the skies are loaded does not restart the wait.
   player.seek((NOON + 7100) as f32);
 
   assert_eq!(show(&mut player, 1000, false).1, 3);
@@ -212,7 +210,7 @@ fn cuts_to_another_weather_and_time_once_their_skies_are_up() {
     "after two seconds, whatever is up"
   );
 
-  // A fade crosses over, which cuts nothing.
+  // A fade is not counted as a cut.
   player.take(Some(afternoon()), WorldWeatherTransition::Fade);
 
   for after in [2100, 3000, 6000] {
@@ -224,8 +222,8 @@ fn cuts_to_another_weather_and_time_once_their_skies_are_up() {
   assert_eq!(player.get_cuts(), 5, "to the default lighting");
 }
 
-// What a cut waits with is what was shown to the last value, the hour, the fog and the wind among them: an hour ahead of
-// its sky would light the old sky by the new sun.
+// Everything is held, including the time of day, fog and wind: a new time of day would light the old sky by the new
+// sun.
 #[test]
 fn holds_what_was_shown_whole_while_a_cut_waits_for_its_skies() {
   let start: Instant = Instant::now();
@@ -248,7 +246,6 @@ fn holds_what_was_shown_whole_while_a_cut_waits_for_its_skies() {
   assert_eq!(show(20, true).time_of_day, (NOON + 7200) as f32);
 }
 
-/// A plain cycle on a level whose effect `fx` lasts a minute.
 fn with_effect() -> PlayedWeather {
   let effect: Vec<WeatherDescriptor> = vec![keyframe(0, 2.0), keyframe(60, 2.0)];
 
@@ -275,7 +272,7 @@ fn lays_an_effect_over_the_cycle_and_gives_the_cycle_back() {
   let playing = player.report().unwrap().effect.unwrap();
 
   assert_eq!(playing.name, "fx");
-  // A lead-in, its own minute, and a lead-in back, at twelve game seconds a real one.
+  // A lead-in, the effect's own minute, and a lead-out, at twelve game seconds per real second.
   assert!((playing.remaining - (60.0 + 2.0 * 5.0 * 12.0)).abs() < 1e-3);
 
   player.set_control(WorldWeatherControl {
@@ -293,7 +290,7 @@ fn lays_an_effect_over_the_cycle_and_gives_the_cycle_back() {
   assert_eq!(player.report().unwrap().effect, None);
 }
 
-// The lead-in takes five real seconds at the rate the host runs its day, which a pause of the host does not shorten.
+// The lead-in takes five real seconds at the host's rate, which a pause of the host does not shorten.
 #[test]
 fn leads_an_effect_in_by_the_rate_the_host_runs_its_day() {
   let start: Instant = Instant::now();
@@ -345,7 +342,7 @@ fn walks_the_skies_from_one_pair_to_the_other_in_thirds() {
     (faded.sky.textures.map(Option::unwrap), faded.sky.blend)
   };
 
-  // Leaving the old pair on its heavier half, then from that half to the new pair's heavier, then to its own blend.
+  // First to the old pair's heavier half, then to the new pair's heavier half, then to its own blend.
   assert_eq!(at(0.0), (["a".into(), "b".into()], 0.8));
   assert_eq!(at(0.5).0, ["b".to_owned(), "c".to_owned()]);
   assert!((at(0.5).1 - 0.5).abs() < 1e-5);
@@ -424,14 +421,14 @@ fn strikes_a_bolt_of_the_collection_each_period_and_lights_by_its_colour() {
   let mut strikes: WeatherThunder = WeatherThunder::new(7);
   let mut struck: Vec<f32> = Vec::new();
 
-  // A period half again at most after the weather names the collection, then a strike lasting about half a second.
+  // A strike comes at most 1.5 periods after the weather names the collection, and lasts about half a second.
   for step in 0..200 {
     let now: Duration = Duration::from_millis(step * 50);
 
     if let Some(flash) = strikes.advance(&thunder, &mix, ThunderPlay::Striking, now, Vec3::ZERO) {
       assert_eq!(flash.strike.bolt, "bolt");
       assert!(flash.color.distance(Vec3::new(1.0, 128.0 / 255.0, 0.0)) < 1e-5);
-      // It strikes beyond the view, from above the ground.
+      // The strike starts beyond the view and above the ground.
       assert!(flash.strike.position.y > 0.0);
       struck.push(now.as_secs_f32());
     }
@@ -462,7 +459,7 @@ fn lists_a_keyframes_sky_textures_as_its_lighting_samples_them() {
     clouds_texture: String::from(r"sky\clouds"),
     ..keyframe(NOON, 1.0)
   };
-  // An irradiance cube without a sky names only its suffix, which the lighting leaves out.
+  // An irradiance cube without a sky has only its suffix, which the lighting leaves out.
   let skyless: WeatherDescriptor = WeatherDescriptor {
     sky_texture: String::new(),
     ..keyframe(NOON, 1.0)

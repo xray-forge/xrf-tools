@@ -9,20 +9,20 @@ use xrf_extension::XrayExtension;
 use xrf_renderer::{CaptureEvent, CaptureShot, ObjectPicture};
 use xrf_texture::ImageFileWriter;
 
-/// The picture of an icon: received from the capture drawing it, and encoded as the file it is kept in.
+/// Receives the picture of an icon from its capture, and encodes it as a file.
 pub struct IconPicture;
 
 impl IconPicture {
-  /// How often a wait looks whether the renderer failed, which no capture tells.
+  /// Interval at which a wait checks for a renderer failure, which the capture does not report.
   const LOOK: Duration = Duration::from_millis(100);
 
-  /// Receives the picture from what its capture tells, given up once nothing is told for `stall` or `find_failure`
-  /// says why the renderer draws nothing.
+  /// Waits for the picture of a capture, until no event arrives for `stall` or `find_failure` returns why the renderer
+  /// cannot draw.
   ///
   /// # Errors
   ///
-  /// Returns what stopped the capture, an invalid error where it is the model that shows nothing; an internal one where
-  /// the renderer fails or goes silent.
+  /// Returns the error that stopped the capture, an invalid one when the model shows nothing, and an internal error
+  /// when the renderer fails, stops or sends nothing for `stall`.
   pub fn receive(
     events: &Receiver<CaptureEvent>,
     stall: Duration,
@@ -70,16 +70,16 @@ impl IconPicture {
     }
   }
 
-  /// Whether `path` names a file an icon is written as: a `.dds` or a `.png`.
+  /// Returns whether `path` has an extension an icon can be written as, `.dds` or `.png`.
   pub fn is_supported(path: &Path) -> bool {
     XrayExtension::Dds.matches_path(path) || XrayExtension::Png.matches_path(path)
   }
 
-  /// `icon` as the file `path` names: a `.dds` as the texture an item's icon is read from, anything else as a PNG.
+  /// Encodes `icon` for the file `path`: a `.dds` as a BC7 interface texture, anything else as a PNG.
   ///
   /// # Errors
   ///
-  /// Returns an error when it cannot be encoded.
+  /// Returns an error when the icon cannot be encoded.
   pub fn encode(icon: &RgbaImage, path: &Path) -> XrfResult<Vec<u8>> {
     if XrayExtension::Dds.matches_path(path) {
       ImageFileWriter::encode_dds(icon, ImageFormat::BC7RgbaUnorm, ImageFileWriter::UI_MIPMAPS)?.write_to_bytes()
@@ -88,20 +88,20 @@ impl IconPicture {
     }
   }
 
-  /// `icon` as a PNG, which loses nothing of it.
+  /// Encodes `icon` as a PNG, which is lossless.
   ///
   /// # Errors
   ///
-  /// Returns an error when it cannot be encoded.
+  /// Returns an error when the icon cannot be encoded.
   pub fn encode_png(icon: &RgbaImage) -> XrfResult<Vec<u8>> {
     Ok(DdsPng::encode(icon)?.bytes)
   }
 
-  /// The icon a PNG holds.
+  /// Decodes an icon from a PNG.
   ///
   /// # Errors
   ///
-  /// Returns an error when `bytes` are no PNG that decodes.
+  /// Returns an error when `bytes` are not a valid PNG.
   pub fn decode_png(bytes: &[u8]) -> XrfResult<RgbaImage> {
     image::load_from_memory_with_format(bytes, PictureFormat::Png)
       .map(|icon| icon.into_rgba8())

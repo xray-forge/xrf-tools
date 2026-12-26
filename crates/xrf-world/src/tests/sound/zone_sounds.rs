@@ -1,4 +1,4 @@
-// A level's zones' sounds against `CCustomZone` and `CZoneCampfire`.
+// Sounds of a level's zones, against `CCustomZone` and `CZoneCampfire`.
 
 use std::time::Duration;
 
@@ -21,7 +21,6 @@ use crate::tests::sound::{found, missing, seconds};
 #[derive(Default)]
 struct States {
   campfires: LevelCampfires,
-  /// The zones whose slow mode stops their idle, by id.
   stopped: HashSet<u16>,
   poses: HashMap<String, RenderMotionPose>,
 }
@@ -40,7 +39,6 @@ impl ZoneStates for States {
   }
 }
 
-/// A motion's pose at `place`, going at `velocity`.
 fn pose(place: Vec3, velocity: Vec3) -> RenderMotionPose {
   RenderMotionPose {
     transform: Mat4::from_translation(place),
@@ -71,7 +69,7 @@ fn campfire() -> WorldZoneSound {
   }
 }
 
-// Leaves out what fades after a stop.
+// Leaves out sounds that fade after a stop.
 fn playing(emitters: &SoundEmitters, now: Duration) -> Vec<LiveEmitter> {
   emitters
     .iter_playing(now)
@@ -108,8 +106,7 @@ fn hums_from_the_first_frame_looped_at_the_zone_as_its_object() {
   assert_eq!(hum[0].emitter.position, [0.0; 3]);
 }
 
-// The idle stops while its zone's slow mode stops it and plays afresh once it no longer does (`StopIdleParticles`,
-// `PlayIdleParticles`).
+// The idle restarts from its beginning once slow mode ends (`StopIdleParticles`, `PlayIdleParticles`).
 #[test]
 fn falls_silent_while_its_zones_slow_mode_stops_its_idle() {
   let mut zones: ZoneSounds = ZoneSounds::new(vec![anomaly()]);
@@ -124,7 +121,7 @@ fn falls_silent_while_its_zones_slow_mode_stops_its_idle() {
   zones.update(&mut emitters, XrayEngine::Extended, &mut states, seconds(2));
   emitters.retire(seconds(2));
   assert!(playing(&emitters, seconds(2)).is_empty());
-  // A stopped idle fades out over a tenth of a second rather than cuts.
+  // A stopped idle fades out over 0.1 seconds.
   assert!(emitters.is_playing(near, Duration::from_millis(2099)));
   assert!(!emitters.is_playing(near, Duration::from_millis(2100)));
 
@@ -165,11 +162,11 @@ fn moves_a_torrid_zones_sound_with_its_motion() {
 
   assert_eq!(moved[0].emitter.id, id);
   assert_eq!(moved[0].emitter.position, [4.0, 2.0, 3.0]);
-  // As fast as its motion goes along its path, never the leap from where it stood a frame before.
+  // The velocity is the motion's own, not the jump since the last frame.
   assert_eq!(moved[0].emitter.velocity, [0.0, 0.0, -1.0]);
 }
 
-// Put out, the idle stops half a second into the turn; lit again, the idle waits for the turn's last second.
+// Turning off, the idle stops after half a second; turning on, it starts in the turn's last second.
 #[test]
 fn switches_a_campfires_sounds_as_it_is_put_out_and_lit_again() {
   let mut zones: ZoneSounds = ZoneSounds::new(vec![campfire()]);
@@ -195,7 +192,7 @@ fn switches_a_campfires_sounds_as_it_is_put_out_and_lit_again() {
   assert_eq!(step(CampfireState::Lit, 22_100), ["ambient\\fire"]);
 }
 
-// The level's clock runs ahead of the engine's after a long frame: the idle still follows the campfire's own turn.
+// After a long frame the level's clock is ahead of the engine's; the idle still follows the campfire's own turn.
 #[test]
 fn stops_a_campfires_idle_by_its_turn_however_far_the_levels_clock_ran_ahead() {
   let mut zones: ZoneSounds = ZoneSounds::new(vec![campfire()]);

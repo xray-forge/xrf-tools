@@ -10,7 +10,7 @@ pub(crate) mod scene;
 mod tests;
 pub(crate) mod voice;
 
-// What a host tells the audio of a scene, so a host playing one names it here beside the server it plays through.
+// Types a host describes a scene with, so it needs no dependency on `xrf-audio-scene`.
 pub use xrf_audio_scene::{
   AudioBus, AudioEngineProfile, AudioGains, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneProducer,
 };

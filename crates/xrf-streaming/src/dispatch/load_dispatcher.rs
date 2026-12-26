@@ -7,23 +7,24 @@ use crate::dispatch::load_priority::LoadPriority;
 use crate::dispatch::load_queue::LoadQueue;
 use crate::handle::load_handle_state::LoadHandleState;
 
-/// The thread that hands the workers' queued loads to their pool by priority, two rounds of the pool's width in flight
-/// at most: one running, one waiting in the pool's own queue, so a worker that finishes a load takes the next at once,
-/// and a load of a higher class waits behind one round at most.
+/// Thread that hands queued loads to the pool by priority, with at most two rounds of the pool's width in flight.
 ///
-/// It hands them over from outside the pool on purpose: a job spawned from one of the pool's threads goes to that
-/// thread's own queue, which the pool runs before anything queued from outside, so loads that started their followers
-/// would hold every other job on the pool back until the queue ran dry. A load whose handle's release drops it is
-/// dropped as it starts where it was handed over before the release. Dropped, it lets go of the loads not handed over
-/// yet and ends its thread, waiting for it unless the drop runs on that thread, as when a load dropped there held the
-/// last workers.
+/// One round runs and one waits in the pool's own queue, so a worker that finishes a load takes the next at once, and a
+/// load of a higher class waits behind one round at most.
+///
+/// Loads are handed over from outside the pool because a job spawned from a pool thread goes to that thread's own
+/// queue, which runs before anything queued from outside. Loads starting their followers there would hold back every
+/// other job on the pool.
+///
+/// Dropping the dispatcher drops the loads not handed over yet and ends the thread. It waits for the thread unless the
+/// drop runs on it, as when a load dropped there held the last workers.
 pub(crate) struct LoadDispatcher {
   queue: Arc<LoadQueue>,
   thread: Option<JoinHandle<()>>,
 }
 
 impl LoadDispatcher {
-  /// Starts handing loads to `pool`, those that stage held back while `staging_budget` bytes are staged.
+  /// Starts handing loads to `pool`, holding back staging loads while `staging_budget` bytes are staged.
   pub(crate) fn start(pool: Arc<ThreadPool>, staging_budget: u64) -> Self {
     let queue: Arc<LoadQueue> = Arc::new(LoadQueue::new(staging_budget));
     let bound: usize = pool.current_num_threads().max(1) * 2;

@@ -1,5 +1,5 @@
-//! The one read that fills a catalog: each config resolved, each section read by its kind's table, then every name a
-//! section writes checked against what the engine finds and loads.
+//! The read that fills a catalog: it resolves each config, reads each section by its key table, then checks the names
+//! the sections write.
 
 pub(crate) mod environment_config;
 pub(crate) mod environment_definitions;

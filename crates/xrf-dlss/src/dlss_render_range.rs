@@ -1,4 +1,4 @@
-/// The render sizes a DLSS feature accepts, both ends included.
+/// Render sizes a DLSS feature accepts, in pixels, both ends included.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DlssRenderRange {
   pub min: (u32, u32),
@@ -6,7 +6,7 @@ pub struct DlssRenderRange {
 }
 
 impl DlssRenderRange {
-  /// Whether `render` pixels lie within it on each side.
+  /// Returns whether `render` is within the range on both axes.
   pub fn contains(self, render: (u32, u32)) -> bool {
     (self.min.0..=self.max.0).contains(&render.0) && (self.min.1..=self.max.1).contains(&render.1)
   }

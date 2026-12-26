@@ -13,28 +13,29 @@ use crate::pack::visual::motion::visual_motion_baker::VisualMotionBaker;
 use crate::pack::visual::motion::visual_motion_pose::VisualMotionPose;
 use crate::resolve::visual_dependencies::VisualDependencies;
 
-/// What reads one motion onto a skeleton, given its bones and their binds, and the motion with its bank's partitions.
+/// Function that reads one motion onto a skeleton of bones and binds, with the partitions of the motion's bank.
 type MotionReader<T> = fn(&[OgfBone], &[OgfBoneIkData], &[SkeletonPart], &SkeletonMotion) -> XrfResult<T>;
 
-/// What posing a visual needs from its file, read once so a motion costs no re-read: its bones with their binds, and the
-/// motions it carries itself. Motions it references are read from the animation files its dependencies located.
+/// Skeleton, embedded motions and user data of a visual, kept so that posing a motion does not read the file again.
+///
+/// Referenced motions are read from the animation files that [`VisualDependencies`] located.
 pub struct VisualMotions {
   pub bones: Vec<OgfBone>,
   pub binds: Vec<OgfBoneIkData>,
-  /// The motions the file carries itself, none when it animates only from referenced omf files.
+  /// Motions stored in the file, or `None` when it only references OMF files.
   pub embedded: Option<SkeletonMotionBank>,
-  /// Ini text the visual carries for its owner (`LL_UserData`).
+  /// Ini text of the visual (`LL_UserData`).
   pub user_data: Option<String>,
 }
 
 impl VisualMotions {
-  /// What a visual offers for posing, or nothing when it carries no bind pose to pose from.
+  /// Creates the motions of a visual, or returns `None` when it has no bind pose.
   pub fn of(file: &OgfFile) -> Option<Self> {
     Self::assemble(file.bones.as_ref()?, file.ik_data.as_ref()?, file.motions.as_ref())
       .map(|motions| motions.with_user_data(file.user_data.as_ref()))
   }
 
-  /// What a visual's skeleton chunks offer for posing, read without its meshes; nothing without a bind pose.
+  /// Creates the motions of a visual from its skeleton chunks alone, or returns `None` when it has no bind pose.
   pub fn of_skeleton(skeleton: &OgfSkeleton) -> Option<Self> {
     Self::assemble(
       skeleton.bones.as_ref()?,
@@ -44,7 +45,7 @@ impl VisualMotions {
     .map(|motions| motions.with_user_data(skeleton.user_data.as_ref()))
   }
 
-  /// Bones paired with their binds, and the embedded motions; nothing when the bones and binds do not pair.
+  /// Pairs the bones with their binds, or returns `None` when they do not match.
   fn assemble(bones: &OgfBonesChunk, binds: &OgfIkDataChunk, embedded: Option<&SkeletonMotionBank>) -> Option<Self> {
     if bones.bones.len() != binds.bones.len() {
       return None;
@@ -58,18 +59,18 @@ impl VisualMotions {
     })
   }
 
-  /// Keeps the visual's `user_data` chunk text.
+  /// Sets the text of the visual's `user_data` chunk.
   fn with_user_data(mut self, user_data: Option<&OgfUserDataChunk>) -> Self {
     self.user_data = user_data.map(|chunk| chunk.user_data.clone());
     self
   }
 
-  /// Bakes one named motion onto the skeleton.
+  /// Bakes one motion by name onto the skeleton.
   ///
   /// # Errors
   ///
-  /// Returns an error when no source the visual names carries the motion, or when the one that does cannot be posed onto
-  /// this skeleton.
+  /// Returns an error when neither the visual nor its animation files hold the motion, or it cannot be posed on this
+  /// skeleton.
   pub fn bake_named(
     &self,
     search: &XraySearch,
@@ -79,11 +80,11 @@ impl VisualMotions {
     self.read_named(search, dependencies, (name, "pose"), VisualMotionBaker::bake)
   }
 
-  /// Describes one named motion as a bake of it onto the skeleton would hold it, posing no frame.
+  /// Describes one motion by name without posing a frame.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`Self::bake_named`] would.
+  /// Returns an error in the same cases as [`Self::bake_named`].
   pub fn describe_named(
     &self,
     search: &XraySearch,
@@ -93,13 +94,13 @@ impl VisualMotions {
     self.read_named(search, dependencies, (name, "describe"), VisualMotionBaker::describe)
   }
 
-  /// What the visual plays motions on while a game runs: its skeleton with the motions it embeds, then each referenced
-  /// animation file's, every file parsed once through the search's cache for every visual naming it. A file that cannot
-  /// be read is left out and logged.
+  /// Creates the skeleton that plays the embedded motions, then those of each referenced animation file.
+  ///
+  /// Files are parsed once and shared through the search's cache. A file that cannot be read is logged and left out.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bind records do not pair with the bones.
+  /// Returns an error when the bind records do not match the bones.
   pub fn read_skeleton(&self, search: &XraySearch, dependencies: &VisualDependencies) -> XrfResult<AnimatedSkeleton> {
     let embedded: Option<AnimationLibrary> = self
       .embedded
@@ -122,7 +123,7 @@ impl VisualMotions {
       .map(|skeleton| skeleton.with_user_data(self.user_data.clone()))
   }
 
-  /// Every motion name the visual can play, embedded ones first then each referenced file's.
+  /// Returns every playable motion name once, embedded ones first; unreadable files are left out.
   pub fn list_names(&self, search: &XraySearch, dependencies: &VisualDependencies) -> Vec<String> {
     let mut names: Vec<String> = self
       .embedded
@@ -148,8 +149,9 @@ impl VisualMotions {
     names
   }
 
-  /// Reads one named motion through `read`: the embedded one of that name first, then the first referenced file's;
-  /// `verb` says what was done in a refusal.
+  /// Reads one motion by name with `read`, from the embedded motions first, then from the referenced files.
+  ///
+  /// `verb` names the action in error messages.
   fn read_named<T>(
     &self,
     search: &XraySearch,
@@ -186,7 +188,7 @@ impl VisualMotions {
     )))
   }
 
-  /// One animation file a dependency located, read and parsed.
+  /// Reads and parses one animation file.
   fn read_omf(search: &XraySearch, asset: &XrayAsset) -> XrfResult<OmfFile> {
     let bytes: Vec<u8> = search
       .read_asset(asset)

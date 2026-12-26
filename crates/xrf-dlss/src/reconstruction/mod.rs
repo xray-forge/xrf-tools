@@ -1,4 +1,4 @@
-//! DLSS ray reconstruction of one view: the reconstructor, what a frame gives it, and the model it runs.
+//! DLSS ray reconstruction of one view: the reconstructor, its settings and models, and a frame's inputs.
 
 pub(crate) mod dlss_ray_inputs;
 pub(crate) mod dlss_ray_preset;

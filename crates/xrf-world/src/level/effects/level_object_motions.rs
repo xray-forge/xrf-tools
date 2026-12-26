@@ -13,14 +13,15 @@ use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::loading::loader_slots::LoaderSlots;
 
-/// The object motions a level's moving zones follow, each read once on a loader thread the first time something it
-/// carries asks, and played looping from when the level began opening (`CObjectAnimator::Play(true)` at spawn), one
-/// clock for every zone, so a zone's idle effect and its idle light move together.
+/// Object motions followed by a level's moving zones, each read once on a loader thread when first requested.
+///
+/// They loop from the moment the level began opening, as `CObjectAnimator::Play(true)` at spawn. All zones share one
+/// clock, so a zone's idle effect and idle light move together.
 pub(crate) struct LevelObjectMotions {
   source: Arc<dyn WorldLevelSource>,
   workers: LoadWorkers,
   motions: LoaderSlots<AnmFile>,
-  /// The level's clock at this frame and at the one before.
+  /// Level's clock at this frame and at the last one.
   now: Duration,
   previous: Duration,
 }
@@ -36,8 +37,9 @@ impl LevelObjectMotions {
     }
   }
 
-  /// Reads from `source`, a next source of the same level, from now on: where `reload` names the motions, every motion
-  /// read before is let go and read again from it the next time something asks, else each stays as it was read.
+  /// Reads from `source`, a newer source of the same level, from now on.
+  ///
+  /// When `reload` names the motions, those already read are dropped and read again on their next request.
   pub(crate) fn follow(&mut self, source: &Arc<dyn WorldLevelSource>, reload: LevelParts) {
     self.source = Arc::clone(source);
 
@@ -46,14 +48,16 @@ impl LevelObjectMotions {
     }
   }
 
-  /// Moves on to `now`, the level's clock.
+  /// Advances to `now` on the level's clock.
   pub(crate) fn prepare(&mut self, now: Duration) {
     self.previous = self.now;
     self.now = now;
   }
 
-  /// Where a motion has its object this frame, in engine space, and how fast it moved since the frame before
-  /// (`CCustomZone::OnMove`); none while the motion is read, or where it cannot be, which leaves the object standing.
+  /// Returns the pose of a motion this frame in engine space and its speed since the last frame
+  /// (`CCustomZone::OnMove`).
+  ///
+  /// `None` while the motion is read or if it cannot be, which leaves the object in place.
   pub(crate) fn get_pose(&mut self, name: &str) -> Option<RenderMotionPose> {
     let (now, previous) = (self.now, self.previous);
     let motion: &AnmFile = self.get(name)?;
@@ -65,8 +69,8 @@ impl LevelObjectMotions {
     let transform: Mat4 =
       Mat4::from_cols_array(&VisualTransform::of_motion(&position, &rotation).mirrored().to_matrix());
     let elapsed: f32 = now.saturating_sub(previous).as_secs_f32();
-    // Across the loop's seam the two times lie at its two ends: the motion is measured over this frame's stretch
-    // ahead instead, rather than over the whole path back to its start.
+    // Across the loop's seam the two times are at opposite ends, so measure over this frame's stretch ahead instead of
+    // the whole path back to the start.
     let (from, to) = if looped_before > looped {
       (position, motion.evaluate_position(looped + elapsed))
     } else {
@@ -81,13 +85,13 @@ impl LevelObjectMotions {
     Some(RenderMotionPose { transform, velocity })
   }
 
-  /// Whether the motion `name` is still on its way from its loader.
+  /// Returns whether the motion `name` is still being read.
   #[cfg(test)]
   pub(crate) fn is_pending(&self, name: &str) -> bool {
     self.motions.is_pending(name)
   }
 
-  /// The motion by its name once it is read, asking for it the first time.
+  /// Returns the motion `name` once it is read, requesting it on the first call.
   fn get(&mut self, name: &str) -> Option<&AnmFile> {
     let (source, workers) = (&self.source, &self.workers);
 

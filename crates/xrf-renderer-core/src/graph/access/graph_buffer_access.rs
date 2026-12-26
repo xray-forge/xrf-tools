@@ -1,10 +1,10 @@
-/// How a pass uses a buffer.
+/// Declared use of a buffer by a pass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum GraphBufferAccess {
   Uniform,
   Vertex,
   Index,
-  /// Read as a draw's or a dispatch's arguments.
+  /// Read as the arguments of a draw or a dispatch.
   Indirect,
   StorageRead,
   StorageWrite,
@@ -25,7 +25,7 @@ impl GraphBufferAccess {
     )
   }
 
-  /// The usage a buffer accessed so needs.
+  /// Returns the buffer usage this access needs.
   pub fn get_usage(self) -> wgpu::BufferUsages {
     match self {
       Self::Uniform => wgpu::BufferUsages::UNIFORM,

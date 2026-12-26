@@ -1,5 +1,5 @@
-//! Compiling a declared frame graph: culling, ordering the lifetimes, pooling the transients, merging render passes and
-//! cutting the encode groups, and then executing what that made.
+//! Compilation of a declared frame graph: culling, lifetimes, pooling, render pass merging and encode groups, and the
+//! compiled graph it gives.
 
 mod compiled_graph;
 mod compiled_pass;

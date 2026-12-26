@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-/// A tick on the scene's clock: its time, how far ahead a sound starting is given its voice, and the seconds since the
-/// last tick.
+/// Tick on the scene's clock: its time, the horizon up to which starting sounds get their voice, and the seconds since
+/// the last tick.
 #[derive(Clone, Copy)]
 pub(crate) struct TickTime {
   pub(crate) now: Duration,

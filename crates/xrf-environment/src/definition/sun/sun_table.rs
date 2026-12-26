@@ -7,15 +7,15 @@ use crate::definition::sun::sun_position_key::SunPositionKey;
 use crate::section::finding::EnvironmentRule;
 use crate::section::{EnvironmentSection, EnvironmentSectionReader};
 
-/// The extended engine's `environment\sun_positions.ltx`: where the sun stands at each whole hour, lerped by the
-/// minute (`calculate_config_sun_dir`) in place of any keyframe's.
+/// The extended engine's `environment\sun_positions.ltx`: the sun's position at each whole hour, lerped by the minute
+/// in place of any keyframe's (`calculate_config_sun_dir`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SunTable {
   /// The config, as a logical path.
   pub file: String,
-  /// Twenty-four hours, midnight first; an hour the config does not write is left empty, at the engine's zero.
+  /// Twenty-four hours from midnight. An hour the config does not write is empty, and the engine reads it as zero.
   pub hours: Vec<EnvironmentSection<SunPositionKey>>,
 }
 
@@ -48,7 +48,7 @@ impl SunTable {
     }
   }
 
-  /// Where the sun stands at a whole hour.
+  /// Returns the sun's position at a whole hour.
   pub fn get_hour(&self, hour: usize) -> SunPosition {
     self
       .hours
@@ -59,7 +59,7 @@ impl SunTable {
       })
   }
 
-  /// Every hour's position, midnight first.
+  /// Lists every hour's position from midnight.
   pub fn list_positions(&self) -> Vec<SunPosition> {
     (0..Self::HOURS).map(|hour| self.get_hour(hour)).collect()
   }

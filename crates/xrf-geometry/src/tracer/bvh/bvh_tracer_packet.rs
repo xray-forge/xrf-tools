@@ -12,8 +12,8 @@ use crate::tracer::bvh::bvh8_node::Bvh8Node;
 use crate::tracer::trace_hit::TraceHit;
 
 impl BvhTracer {
-  /// One packet of at most [`Self::PACKET_RAYS`] rays through the hierarchy: each node is come to once for the packet,
-  /// and its boxes tested for each ray still active in it.
+  /// Traces one packet of at most [`Self::PACKET_RAYS`] rays: each node is visited once for the packet, and its boxes
+  /// are tested for each ray still active in it.
   pub(super) fn trace_packet(&self, rays: &[Ray], visit: impl FnMut(usize, TraceHit)) {
     debug_assert!(
       rays.len() <= Self::PACKET_RAYS,
@@ -26,7 +26,7 @@ impl BvhTracer {
     }
   }
 
-  /// [`Self::trace_packet`] on the processor's vectors.
+  /// Walks as [`Self::trace_packet`] on the processor's vectors.
   #[inline(always)]
   fn walk_packet<S: Simd>(&self, simd: S, rays: &[Ray], mut visit: impl FnMut(usize, TraceHit)) {
     let slabs: Vec<SlabRay> = rays.iter().map(|ray| SlabRay::new(ray.origin, ray.direction)).collect();
@@ -74,7 +74,7 @@ impl BvhTracer {
         }
       }
 
-      // The last child first, so the first is the next one walked.
+      // Pushes the last child first, so that the first is walked next.
       while left != 0 {
         let slot: usize = left.ilog2() as usize;
 

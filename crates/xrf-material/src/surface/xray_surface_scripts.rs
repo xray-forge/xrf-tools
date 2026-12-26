@@ -5,18 +5,19 @@ use xrf_vfs::XraySearch;
 
 use crate::surface::{XraySurfaceScript, XraySurfaceScriptFile};
 
-/// The renderer scripts one resolver has read, by shader name, each read and parsed once for as long as the resolver
-/// lives: a level asks for the same few scripts surface after surface, and the engine compiles each shader once by
-/// name. A name the roots answer with no script, or with one that does not parse, is remembered as none.
+/// Cache of the renderer scripts a resolver has read, by shader name.
+///
+/// Each script is read and parsed once, as the engine compiles each shader once. A name without a script that parses is
+/// remembered as `None`.
 #[derive(Default)]
 pub(crate) struct XraySurfaceScripts {
   loaded: RwLock<HashMap<String, Option<Arc<XraySurfaceScriptFile>>>>,
 }
 
 impl XraySurfaceScripts {
-  /// The script `shader_name` resolves to in `search`, read the first time it is asked for.
+  /// Returns the script of a shader name, reading it on first use.
   pub(crate) fn get(&self, search: &XraySearch, shader_name: &str) -> Option<Arc<XraySurfaceScriptFile>> {
-    // A poisoned map holds only whole entries: each is inserted complete, after its script was read.
+    // A poisoned map is still valid, because entries are inserted only once complete.
     if let Some(loaded) = self
       .loaded
       .read()

@@ -1,4 +1,4 @@
-//! The questions a surface asks of a resolved material, answered here once so no consumer re-derives them.
+//! Tests of the queries on a resolved material.
 
 use xrf_thm::{ThmTextureFlag, ThmTextureType};
 

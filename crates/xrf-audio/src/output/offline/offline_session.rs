@@ -21,11 +21,10 @@ use crate::scene::render::bank::sound_bank::SoundBank;
 use crate::scene::render::stream_launcher::StreamLauncher;
 use crate::scene::report::audio_scene_report::AudioSceneReport;
 
-/// The audio's whole runtime with no device or thread, clocked by the frames it renders: what tests and captures play
-/// scenes through.
+/// Audio runtime without a device or a control thread, clocked by the frames it renders.
 ///
-/// The control side ticks every 10 ms of frames however the renders are cut, sounds read and streams decoded before
-/// each tick, so a render with scenes and streams comes out the same every time.
+/// The control side ticks every 10 ms of frames however the renders are cut, and sounds are read and streams decoded
+/// inline at each tick, so a render with scenes and streams repeats exactly.
 pub struct OfflineSession {
   control: AudioControl,
   render: OfflineRender,
@@ -33,29 +32,29 @@ pub struct OfflineSession {
   tick_frames: usize,
   /// Frames left before the next tick.
   until_tick: usize,
-  /// Frames rendered so far: the session's clock.
+  /// Frames rendered so far, the session's clock.
   rendered: u64,
-  /// The instant its clock stood at nought, which its ticks are stamped from.
+  /// Instant of frame zero, from which ticks are timed.
   began: Instant,
 }
 
 impl OfflineSession {
-  /// How often the control side ticks, as the control thread does.
+  /// Interval between control ticks, the same as the control thread's.
   const TICK: Duration = Duration::from_millis(10);
 
-  /// A session playing dry.
+  /// Creates a session with dry sound.
   pub fn new(settings: AudioEngineSettings, output_rate: u32) -> Self {
     Self::with_acoustics(settings, output_rate, AudioAcoustics::default())
   }
 
-  /// A session whose spatial voices are heard through `acoustics`. The acoustics' simulation still runs on its own
-  /// thread in real time, so what it hears arrives a few ticks later, however fast the session renders.
+  /// Creates a session with spatial voices placed by `acoustics`. Their simulation still runs on its own thread in real
+  /// time, so its results arrive a few ticks later, however fast the session renders.
   pub fn with_acoustics(settings: AudioEngineSettings, output_rate: u32, acoustics: AudioAcoustics) -> Self {
     Self::open(settings, output_rate, acoustics, SimulationPace::RealTime)
   }
 
-  /// A session whose spatial voices are heard through `acoustics`, simulated inline at their live cadence on the
-  /// session's clock, so what they hear depends on the frames sent alone. A scene's walls are built as it opens.
+  /// Creates a session with spatial voices placed by `acoustics`, simulated inline at the live intervals on the
+  /// session's clock, so the result depends only on the frames sent. A scene's walls are built when it opens.
   pub fn with_stepped_acoustics(settings: AudioEngineSettings, output_rate: u32, acoustics: AudioAcoustics) -> Self {
     Self::open(settings, output_rate, acoustics, SimulationPace::Stepped)
   }
@@ -85,7 +84,7 @@ impl OfflineSession {
     }
   }
 
-  /// Opens a scene fed through the returned producer, its sounds read through `assets` and its walls from `geometry`.
+  /// Opens a scene fed through the returned producer, with sounds from `assets` and walls from `geometry`.
   pub fn open_scene(
     &mut self,
     assets: Arc<dyn AudioAssetSource>,
@@ -93,7 +92,7 @@ impl OfflineSession {
   ) -> AudioSceneProducer {
     let (producer, consumer) = AudioSceneProducer::open();
 
-    // Only a shut-down breaks the control's flow.
+    // Only a shutdown breaks the control's flow.
     let _ = self.control.handle(ControlRequest::OpenScene {
       consumer,
       assets,
@@ -108,7 +107,7 @@ impl OfflineSession {
     let _ = self.control.handle(ControlRequest::SetSpatialization(spatialization));
   }
 
-  /// Moves the master and bus gains to `gains`.
+  /// Sets the master and bus gains.
   pub fn set_gains(&mut self, gains: AudioGains) {
     let _ = self.control.handle(ControlRequest::SetGains(gains));
   }
@@ -117,13 +116,13 @@ impl OfflineSession {
     self.render.get_output_rate()
   }
 
-  /// How many frames ahead of its time a scene's frame is sent for each sound it starts to land on its frame: a tick
-  /// and a mixer block.
+  /// Returns how many frames early a scene's frame must be sent for its sounds to start exactly on time: one tick and
+  /// one mixer block.
   pub fn get_lead_frames(&self) -> u64 {
     (self.tick_frames + AudioMixer::BLOCK_FRAMES) as u64
   }
 
-  /// The next `frames` stereo frames, interleaved.
+  /// Renders the next `frames` stereo frames, interleaved.
   pub fn render(&mut self, frames: usize) -> Vec<f32> {
     let mut out: Vec<f32> = vec![0.0; frames * 2];
 
@@ -155,7 +154,7 @@ impl OfflineSession {
     }
   }
 
-  /// How the scene the host names `scene` plays as of the last tick.
+  /// Returns the report of the host's scene `scene` as of the last tick, or `None` when it is not open.
   pub fn describe_scene(&self, scene: u32) -> Option<AudioSceneReport> {
     self.control.describe_scene(scene)
   }

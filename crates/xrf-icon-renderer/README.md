@@ -30,10 +30,9 @@ all draw through it, so the same settings give the same picture in each.
 
 An icon measures the item's cells times `IconQuality::density` pixels, so one model gives icons at any resolution. The
 default quality is the best available: 200 pixels per cell (4 times the game's 50-pixel cell), full-size textures and
-the default texture filtering. It never follows the renderer's own settings, so the game and the editor draw the same
-icon whatever their viewport quality.
+the default texture filtering. It ignores the renderer's own settings, so viewport quality never changes an icon.
 
-Pick the entry point by what the host already runs:
+Choose the entry point by the renderer the host already runs:
 
 - A host showing the model in a viewport captures it there and reads the result with `IconPicture`.
 - A host running a renderer for something else, as the game does, passes it to `IconRenderer::attach`. Icons draw in a
@@ -51,7 +50,8 @@ An item starts from its category's view and look in code (`IconRenderConfig::of_
 - An outfit or helmet is seen from its front. Where its model lies on its back, the front faces up.
 - A long model in wide cells is laid along them, whatever its category.
 - Ammo is lit at 0.8 of the default light.
-- An artefact's glow is 3 times stronger, and its fill and rim lights take the colour it emits (`trail_light_color`).
+- An artefact's glow is 3 times the default, and its fill and rim lights take the colour it emits
+  (`trail_light_color`).
 
 `ModelShape` decides the outfit and long-model cases from the model's bounds.
 
@@ -116,8 +116,9 @@ Items inheriting from the changed item follow it unless they name their own sect
 
 ## Limits
 
-Icons do not show an artefact's particles or anything outside the item's model, such as an outfit as worn.
+An icon shows only the item's model: no particles of an artefact, and no outfit as worn.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-icon-renderer`. Drawing needs a GPU, so the tests cover everything around it.
+Run `cargo test --locked -p xrf-icon-renderer`. The test that draws icons runs only on macOS and is skipped without a
+GPU.

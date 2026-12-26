@@ -1,17 +1,17 @@
 use serde::{Deserialize, Serialize};
 
-/// The grass as planted.
+/// Grass as planted.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAppliedGrass {
-  /// Metres around the camera it is planted to, in whole slots.
+  /// Planting radius around the camera in metres, in whole slots.
   pub radius: f32,
-  /// How far apart a slot's candidates stand, held to the engine's bounds.
+  /// Spacing of the grass, held to the engine's bounds; lower is denser.
   pub density: f32,
   pub height: f32,
-  /// Tufts the lists hold at most.
+  /// Most tufts that the buffers hold.
   pub tufts: u32,
-  /// Tufts the radius and density would plant: more than `tufts` where a GPU buffer cannot hold them all.
+  /// Tufts that the radius and density ask for; more than `tufts` when a GPU buffer cannot hold them all.
   pub wanted: u32,
 }

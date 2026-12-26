@@ -3,14 +3,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::decode::sound_format::SoundFormat;
 
-/// What a stream's decoder thread, the voice reading it and its control share.
+/// State shared by a stream's decoder, the voice reading it and its control.
 #[derive(Debug)]
 pub(crate) struct StreamShared {
   pub(crate) format: SoundFormat,
   is_looped: AtomicBool,
-  /// Set once the thread has pushed its last sample: the sound ended and does not loop, or it failed.
+  /// Set after the last sample is pushed, when the sound ended without looping or the decoder failed.
   is_ended: AtomicBool,
-  /// Why the thread stopped early. Written once by the thread and read by the control side, never by the audio thread.
+  /// Reason decoding stopped early, written once by the decoder and never read by the audio thread.
   failure: Mutex<Option<String>>,
 }
 

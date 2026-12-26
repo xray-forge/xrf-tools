@@ -1,8 +1,8 @@
 # xrf-audio
 
 Plays sound for the XRF tools: a mixer of preallocated voices on the audio thread, the control side that steers it,
-decoding and streaming of the game's sounds, and the output device. It depends on no Tauri and no VFS: the caller hands
-it bytes, so an editor, a CLI or a game can use it.
+decoding and streaming of the game's sounds, and the output device. It depends on neither Tauri nor the VFS. The caller
+passes sounds as bytes, so an editor, a CLI or a game can use it.
 
 ## Play a sound
 
@@ -41,12 +41,8 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-`AudioEngine::play` answers an `AudioVoiceId`. Pass it to `stop`, `pause`, `resume`, `set_voice_gain`,
-`set_voice_rate` and `get_playback`.
-
-- A call for a voice whose slot has since played another sound is ignored, so a late call never reaches the wrong voice.
-- `get_playback` reports the state and the source frame the audio thread last published, once per buffer. Before the
-  audio thread takes a voice up, it reports the frame the voice starts at.
+`AudioEngine::play` returns an `AudioVoiceId` for `stop`, `pause`, `resume`, `set_voice_gain`, `set_voice_rate` and
+`get_playback`. A call with the id of a voice whose slot has since played another sound is ignored.
 
 ## Pick a layer
 
@@ -61,146 +57,103 @@ fn main() -> xrf_error::XrfResult {
 
 ## The audio thread
 
-`AudioMixer::render` takes no lock and allocates nothing; a test renders every command under `assert_no_alloc`. The
-control side builds and boxes each voice, and the mixer moves it into a preallocated slot. A finished voice returns
-through a ring and is freed on the engine's next call, or by `AudioEngine::collect`.
+`AudioMixer::render` takes no lock and allocates nothing. The control side allocates each voice, and the mixer moves it
+into a preallocated slot. A finished voice returns through a ring and is freed on the engine's next call, or by
+`AudioEngine::collect`.
 
-The control side reaches the audio thread two ways:
+The control side reaches the audio thread in two ways:
 
 | Way                    | Carries                                                | When it is full                                 |
 | ---------------------- | ------------------------------------------------------ | ----------------------------------------------- |
 | Command ring           | A voice's start, pause, resume, stop; bus and master   | Refused with `AudioError::CommandsFull`         |
 | Slot's parameter block | Gain, rate, pan, and a spatial voice's acoustics block | Never: the latest write wins, read once a block |
 
-Voice controls never queue: a level's emitters change them every frame, and a device may not be taking buffers at all.
 A full voice pool refuses a voice with `AudioError::VoicesExhausted`.
 
-### Blocks and timing
+- The mixer renders in blocks of `AudioMixer::BLOCK_FRAMES` frames and takes commands and parameters before each one, so
+  a command waits at most one block, whatever the device's buffer.
+- `AudioPlay::at` sets the mixer frame at which a voice starts. If that frame has passed, the voice starts as far into
+  the sound as it would have reached.
+- Gains move over 10 ms, and a pause, resume or stop fades over 5 ms, so nothing clicks.
+- The four buses (`Music`, `Ambience`, `World`, `Previews`) are scaled and summed under the master, whose peak limiter
+  keeps the output within full scale.
+- A device with more than two channels gets silence past the first two; a mono device gets the average of the two.
+- `AudioMixerMeter` (`AudioEngine::get_meter`) reads the mixer's clock, load, overruns and held voices.
 
-- The mixer renders in blocks of `AudioMixer::BLOCK_FRAMES` frames and takes commands and parameters before each, so a
-  command waits at most one block whatever the device's buffer.
-- `AudioPlay::at` names the mixer frame a voice's first frame plays at. A frame still ahead waits in silence, inside its
-  block; a frame already passed plays from as far on as the voice would have got.
-- `AudioMixerMeter` (from `AudioEngine::get_meter`) reads the frames rendered (the mixer's clock) and its load: a
-  buffer's render time over the time it plays for, the peak since the last read, overruns, and the voices held.
-
-Each block renders a voice in two steps:
-
-1. **Render** its source into a block of the source's own channels, resampled to the output rate times its playback
-   rate with a four-point Hermite curve. A mono sound stays mono here.
-2. **Output** that block to its bus at its gain and fade; a mono block is heard alike in both channels. 3D placement,
-   occlusion filtering and the reverb send belong to this step and leave the first alone.
-
-The four buses (`Music`, `Ambience`, `World`, `Previews`) are scaled and summed under the master. Gains move over 10 ms
-and a pause, resume or stop fades over 5 ms, so nothing clicks. A device with more than two channels gets silence past
-the first two; a mono device gets the two averaged.
-
-A peak limiter keeps the master output within full scale. A pair that would exceed it lowers the gain of both channels
-at once, and the gain recovers with a 0.1-second time constant. A mix that stays within full scale passes bit for bit.
-A sample that is not a finite number leaves as silence.
-
-### Record the mix
-
-`AudioServer::open_tap` hands a recorder the mix before the master, so the editor's volume stays out of the recording:
-
-- Whole blocks arrive, each with its first frame, through a ring the control side makes.
-- A block the reader has no room for is dropped and counted, never waited for.
-- The stream ends with `AudioTapEnd::RateChanged` when another device opens at another rate.
-- `AudioMixerMeter::get_anchor` says when a frame plays, to line sound up with the picture: each device buffer anchors
-  it with the device's latency, and without a device the render pace does.
+`AudioServer::open_tap` gives a recorder the mix before the master, so the editor's volume stays out of the recording.
+A block that the reader has no room for is dropped and counted. The stream ends with `AudioTapEnd::RateChanged` when a
+device opens at another rate. `AudioMixerMeter::get_anchor` gives the playback time of a frame, to align the sound with
+the picture.
 
 ## Sounds
 
-`SoundDecoder` reads two formats through [xrf-sound](../xrf-sound/README.md)'s `SoundSource`, which decodes every sound
-file this crate plays:
+`SoundDecoder` reads two formats through [xrf-sound](../xrf-sound/README.md)'s `SoundSource`:
 
-- Ogg/Vorbis, as the game ships sounds (`VorbisDecoder`).
-- PCM WAV (16-bit, 24-bit or float), as the SDK keeps sources (`WaveDecoder`).
+- Ogg/Vorbis, as the game ships sounds.
+- PCM WAV (16-bit, 24-bit or float), as the SDK keeps sources.
 
-Only one or two channels are accepted, as the engines play nothing else. A sound's length is the engine's count
-(`ov_pcm_total`) for Ogg/Vorbis and the track's stated length for WAV, but decoding gives every frame the container
-holds. Seeking is exact to the frame.
+Only one or two channels are accepted, as in the game engines. A sound's length is the engine's count (`ov_pcm_total`)
+for Ogg/Vorbis and the track's stated length for WAV, but decoding gives every frame in the container. Seeking is exact
+to the frame.
 
-A sound is held one of three ways:
+A sound is held in one of three ways:
 
-- `DecodedSound` holds it whole, interleaved at its own rate; most voices play short sounds this way.
-- `SoundStream::start` takes the sound's `SoundFormat` (from `SoundDecoder::get_format` or a header) and returns at
-  once. Its thread decodes about 0.7 s ahead into a ring the voice reads, and the voice plays silence until the first
-  frames come. A sound that cannot be opened, sought, or does not match the format ends the voice;
-  `StreamControl::get_failure` says why. The thread ends when its voice is freed.
-- `SoundPeaks::read` streams a sound into the loudest sample of each of a number of stretches, for a waveform, without
-  holding it.
+- `DecodedSound` holds it whole, interleaved at its own rate, for short sounds.
+- `SoundStream` decodes a long one on its own thread, about 0.7 s ahead of the voice. The voice plays silence until the
+  first frames arrive, and ends when the sound cannot be opened or sought, or does not match its `SoundFormat`;
+  `StreamControl::get_failure` gives the reason.
+- `SoundPeaks::read` reduces it to the loudest sample of each stretch, for a waveform, without holding it.
 
 ## The device
 
-`AudioOutput` plays the mixer over cpal from a thread of its own, at the device's default rate and channels.
+`AudioOutput` plays the mixer over cpal from its own thread, at the device's default rate and channels.
+`AudioDevices::list` returns the names of the system's output devices.
 
-- It follows the system default, or the device `AudioOutputChoice::Device` names while that device is present, and
-  opens a new stream when the device goes. The same mixer, and so the same voices, carry over.
-- With no device it renders the mixer at a device's pace and drops the result, so commands are taken, voices play out
-  and the clock runs on. It retries a device every 2 s; `AudioOutput::get_status` says why none plays.
-- A closed stream whose device has not handed the mixer back leaves it unrendered, voices and clock held, and no device
-  is tried until the mixer comes back.
+- It uses the system default, or the device in `AudioOutputChoice::Device` while that one is present. When the device
+  goes, a new stream opens with the same mixer and voices.
+- Without a device it renders the mixer at a device's pace and drops the result, so commands are taken and voices play
+  out. It retries a device every 2 s; `AudioOutput::get_status` gives the reason none plays.
+- When a closed stream's device still holds the mixer, voices and clock stand still, and no device is tried until the
+  mixer comes back.
 - On macOS it does not list devices during playback and relies on the stream's own rerouting and loss errors.
-
-`AudioDevices::list` names the system's output devices.
-
-## A player's transport
-
-`AudioTransport` plays one sound the way a media element does:
-
-| Call         | Effect                                                                     |
-| ------------ | -------------------------------------------------------------------------- |
-| `open`       | Probes the bytes and refuses what is not a sound                           |
-| `play`       | Streams from where it holds, or from the start once it has `Ended`         |
-| `pause`      | Ends the voice and remembers the frame                                     |
-| `seek`       | Ends the voice and remembers the frame; while playing, plays on from there |
-| `stop`       | Goes back to the start                                                     |
-| `set_looped` | Reaches the playing stream                                                 |
-| `describe`   | Answers an `AudioTransportState`, first taking in a voice that ended since |
-
-`AudioTransportState` carries the playback, position and duration (milliseconds on the wire), looping, and why it
-failed. Every call takes the engine, so transports live where the engine does: on the control thread.
 
 ## The control thread
 
-`AudioServer` sits between a host and the mixer. `AudioServer::start` makes the engine, starts its `AudioOutput`, and
-starts a thread, `xrf-audio-control`, that owns the `AudioEngine` and every transport. Its clones are handles to that
-thread, usable from any thread.
+`AudioServer::start` makes the engine, starts its `AudioOutput`, and starts the thread `xrf-audio-control`, which owns
+the `AudioEngine`, every `AudioTransport` and every scene. Clones of the server are handles to that thread, usable from
+any thread.
 
-- `open_transport` probes the sound on the caller's thread and hands the transport over.
-- `steer_transport` (an `AudioTransportCommand`) and `describe_transport` wait for the thread's answer, two seconds at
-  most. `set_gains` (`AudioGains`: the master and each bus) and `close_transport` return at once.
-- Every 10 ms the thread frees the voices the mixer is done with and sends each transport's changed state to the host's
-  `AudioEventSink`: playback, looping or failure at once, the position every `AudioServer::POSITION_INTERVAL` while it
-  plays. `resend_transport` sends it again for a new watcher.
-- The device and the mixer's meter are read without the thread.
-- `AudioServer::start_on` runs a server over an engine whose mixer the caller renders, as tests do. `shut_down` closes
-  the transports and ends the thread.
+- `open_transport` probes the sound on the caller's thread, then passes the transport to the control thread.
+- `steer_transport` (an `AudioTransportCommand`) and `describe_transport` wait for the thread's reply, two seconds at
+  most. `set_gains` and `close_transport` return at once.
+- Every 10 ms the thread frees finished voices and sends each transport's changed state to the host's `AudioEventSink`.
+  Playback, looping and failures are sent at once, the position every `AudioServer::POSITION_INTERVAL` while playing.
+- `AudioServer::start_on` runs a server over an engine whose mixer the caller renders. `shut_down` closes the
+  transports and scenes and ends the thread.
 
 The sink must hold no server handle, or the thread would keep itself alive.
 
 ## Scenes and acoustics
 
-`AudioServer::open_scene` opens a level's sound on the control thread. The host sends `AudioSceneFrame`s (the emitters
-playing, the listener, the clock) through the returned `AudioSceneProducer`, never waiting. These types come from
-[xrf-audio-scene](../xrf-audio-scene/README.md) and are re-exported here, so a host that only schedules sound need not
-depend on the device.
+`AudioServer::open_scene` opens a level's sound on the control thread. The host sends `AudioSceneFrame`s (the playing
+emitters, the listener and the clock) through the returned `AudioSceneProducer`, without waiting. These types come from
+[xrf-audio-scene](../xrf-audio-scene/README.md) and are re-exported here.
 
-The thread plays the loudest emitters by priority, up to the engine's voice targets, each placed where the scene's
-clock says and stamped to the mixer frame it starts on.
+The thread plays the loudest emitters by priority, up to the engine's voice targets. Each starts on the mixer frame that
+the scene's clock gives it.
 
-With the `steam-audio` feature, `AudioAcoustics::load` brings in Steam Audio: a spatial mono voice is heard through its
-distance, air absorption, the walls `AudioSceneGeometry` builds and both ears, with the listener's reverb. Without the
+With the `steam-audio` feature, `AudioAcoustics::load` loads Steam Audio. A spatial mono voice then gets distance, air
+absorption, occlusion by the walls of `AudioSceneGeometry`, binaural rendering and the listener's reverb. Without the
 feature, or when the library does not load, sound plays dry with one distance curve and panning.
 
-`OfflineSession` runs all of this without a device or a thread, on a clock of the frames it renders, so rendering the
-same frames gives the same result. `with_stepped_acoustics` also runs the acoustics simulation inline on that clock.
+`OfflineSession` runs all of this without a device or a thread, on a clock of the frames it renders, so the same frames
+give the same result. `with_stepped_acoustics` also runs the acoustics simulation inline on that clock.
 
 ## Known limitation
 
-A spatial voice keeps the effects made at the mixer rate it started under. After a device opens at another rate, the
-voice plays through effects tuned to the old rate until it starts over.
+When a device opens at another rate, playing spatial voices get new effects for it. A spatial voice created at the old
+rate that reaches the mixer only after the change keeps the old rate's effects until it starts over, as does a playing
+one whose new effects cannot be made.
 
 ## Checks
 

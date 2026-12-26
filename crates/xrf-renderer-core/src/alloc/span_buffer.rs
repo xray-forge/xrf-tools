@@ -6,10 +6,12 @@ use crate::alloc::span_copy::SpanCopy;
 use crate::alloc::span_lane::SpanLane;
 use crate::alloc::span_writes::SpanWrites;
 
-/// GPU buffers of fixed-size elements that ranges are taken from and given back to, so a scene's contents can be added
-/// and removed. Its lanes are parallel arrays sharing one allocator, so a range addresses the same elements of each.
-/// Growing copies each lane into one twice the size; a held range keeps its offset. Writes wait for `flush`, which
-/// uploads them as few contiguous runs, and so do copies from buffers filled elsewhere, which land after the writes.
+/// GPU buffers of fixed-size elements from which ranges are allocated and freed, for data that persists and changes.
+///
+/// The lanes are parallel arrays sharing one allocator, so a range addresses the same elements of each. Growing copies
+/// each lane into a larger buffer, and a held range keeps its offset.
+///
+/// Writes wait for [`Self::flush`], which uploads them as contiguous runs, then submits the queued copies.
 pub struct SpanBuffer {
   usage: wgpu::BufferUsages,
   lanes: Vec<LaneBuffer>,
@@ -17,7 +19,7 @@ pub struct SpanBuffer {
   generation: u64,
 }
 
-/// One lane's buffer and the writes and copies waiting for it.
+/// A lane's buffer with its queued writes and copies.
 struct LaneBuffer {
   lane: SpanLane,
   buffer: wgpu::Buffer,
@@ -26,11 +28,11 @@ struct LaneBuffer {
 }
 
 impl SpanBuffer {
-  /// A buffer of `capacity` elements of `stride` bytes; `usage` gains the copies growing needs.
+  /// Creates a buffer of `capacity` elements of `stride` bytes; `usage` gains the copy usages growing needs.
   ///
   /// # Panics
   ///
-  /// When `stride` is not a whole number of the four bytes a copy moves.
+  /// Panics when `stride` is not a multiple of four bytes, the unit of a copy.
   pub fn new(
     device: &wgpu::Device,
     label: &'static str,
@@ -41,11 +43,11 @@ impl SpanBuffer {
     Self::with_lanes(device, &[SpanLane::new(label, stride)], usage, capacity)
   }
 
-  /// Parallel buffers of `capacity` elements, one a lane, each element of the size its lane gives.
+  /// Creates one buffer of `capacity` elements per lane, each with its lane's stride.
   ///
   /// # Panics
   ///
-  /// When there is no lane, or a lane's stride is not a whole number of the four bytes a copy moves.
+  /// Panics when there is no lane, or a lane's stride is not a multiple of four bytes, the unit of a copy.
   pub fn with_lanes(device: &wgpu::Device, lanes: &[SpanLane], usage: wgpu::BufferUsages, capacity: u32) -> Self {
     assert!(!lanes.is_empty(), "A span buffer holds a lane at least");
 
@@ -78,17 +80,18 @@ impl SpanBuffer {
     }
   }
 
-  /// The first lane's buffer.
+  /// Returns the first lane's buffer.
   pub fn get_buffer(&self) -> &wgpu::Buffer {
     self.get_lane(0)
   }
 
-  /// A lane's buffer, by its place in the lanes it was made with.
+  /// Returns a lane's buffer by its index in the lanes given at creation.
   pub fn get_lane(&self, lane: usize) -> &wgpu::Buffer {
     &self.lanes[lane].buffer
   }
 
-  /// Changes each time the buffers are replaced by larger ones, after which anything bound to the old ones is stale.
+  /// Returns a counter bumped each time larger buffers replace the current ones, which makes anything bound to the old
+  /// ones stale.
   pub fn get_generation(&self) -> u64 {
     self.generation
   }
@@ -101,17 +104,19 @@ impl SpanBuffer {
     self.allocator.get_free()
   }
 
-  /// Bytes its lanes hold on the GPU, held or free.
+  /// Returns the bytes of every lane on the GPU, held or free.
   pub fn get_bytes(&self) -> u64 {
     self.lanes.iter().map(|lane| lane.buffer.size()).sum()
   }
 
-  /// A range of `count` elements, growing the buffers when no region has room. Growing submits its copies at once;
-  /// writes still queued go to the grown buffers at the next `flush`, after the copies.
+  /// Allocates `count` elements, growing the buffers when no region has room.
+  ///
+  /// Growing submits its copies at once. Writes still queued go to the grown buffers at the next `flush`, after the
+  /// copies.
   ///
   /// # Errors
   ///
-  /// Returns an error when a lane would outgrow what the device allows.
+  /// Returns an error when a lane would grow past the device's `max_buffer_size`.
   pub fn allocate(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, count: u32) -> XrfResult<Span> {
     if let Some(span) = self.allocator.allocate(count) {
       return Ok(span);
@@ -127,13 +132,15 @@ impl SpanBuffer {
     })
   }
 
-  /// Grows once, where its free room is short of `count` elements, by a region of `count`, as when what is coming is
-  /// known ahead: one copy rather than doublings and copies as it arrives. A span never straddles two regions, so the
-  /// new region holds what is coming on its own, and the free room left in the others stays for later spans.
+  /// Grows the buffers once by `count` elements when fewer are free, instead of repeated doublings as the elements
+  /// arrive.
+  ///
+  /// A span never straddles two regions, so the new region holds all `count` on its own, and room free in the others
+  /// stays for later spans.
   ///
   /// # Errors
   ///
-  /// Returns an error when a lane would outgrow what the device allows.
+  /// Returns an error when a lane would grow past the device's `max_buffer_size`.
   pub fn reserve(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, count: u32) -> XrfResult<()> {
     if self.allocator.get_free() < count {
       self.grow_to(device, queue, self.allocator.get_capacity().saturating_add(count))?;
@@ -142,7 +149,7 @@ impl SpanBuffer {
     Ok(())
   }
 
-  /// Makes every lane `capacity` elements long, copying what it held and submitting the copies at once.
+  /// Grows every lane to `capacity` elements, submitting the copies of the old contents at once.
   fn grow_to(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, capacity: u32) -> XrfResult<()> {
     for lane in &self.lanes {
       let bytes: u64 = u64::from(capacity) * lane.lane.stride;
@@ -174,26 +181,27 @@ impl SpanBuffer {
     Ok(())
   }
 
-  /// Gives a span's elements back for a later allocation; what it held stays in the buffer until overwritten, so
-  /// `clear` it first where a reader walks the whole buffer.
+  /// Frees a span's elements for later allocations.
+  ///
+  /// Its bytes stay in the buffer until overwritten, so [`Self::clear`] it first when a shader walks the whole buffer.
   pub fn free(&mut self, span: Span) {
     self.allocator.free(span);
   }
 
-  /// Queues `bytes` for the first lane's elements of the span from its `first`, written at the next `flush`.
+  /// Queues `bytes` for the first lane, starting at the span's element `first`, for the next `flush`.
   ///
   /// # Panics
   ///
-  /// When the bytes reach past the span or do not fill whole elements.
+  /// Panics when the bytes reach past the span or do not fill whole elements.
   pub fn write(&mut self, span: &Span, first: u32, bytes: &[u8]) {
     self.write_lane(span, 0, first, bytes);
   }
 
-  /// Queues `bytes` for a lane's elements of the span from its `first`, written at the next `flush`.
+  /// Queues `bytes` for one lane, starting at the span's element `first`, for the next `flush`.
   ///
   /// # Panics
   ///
-  /// When the bytes reach past the span or do not fill whole elements.
+  /// Panics when the bytes reach past the span or do not fill whole elements.
   pub fn write_lane(&mut self, span: &Span, lane: usize, first: u32, bytes: &[u8]) {
     let lane: &mut LaneBuffer = &mut self.lanes[lane];
     let stride: u64 = lane.lane.stride;
@@ -212,13 +220,15 @@ impl SpanBuffer {
       .push((u64::from(span.offset) + u64::from(first)) * stride, bytes);
   }
 
-  /// Queues a copy of `count` elements of `source` from `source_offset` bytes into the first lane's elements of the
-  /// span from its `first`, made at the next `flush` after its writes: what a loader thread staged lands with no copy
-  /// on the calling thread.
+  /// Queues a copy of `count` elements from byte `source_offset` of `source` into the first lane, starting at the
+  /// span's element `first`.
+  ///
+  /// The next `flush` submits it after the writes. A buffer staged by a loader thread lands this way without a copy on
+  /// the calling thread.
   ///
   /// # Panics
   ///
-  /// When the elements reach past the span or past `source`.
+  /// Panics when the elements reach past the span or past `source`.
   pub fn copy(&mut self, span: &Span, first: u32, source: &wgpu::Buffer, source_offset: u64, count: u32) {
     if count == 0 {
       return;
@@ -243,8 +253,8 @@ impl SpanBuffer {
     });
   }
 
-  /// Queues zeros over every lane's elements of the span, so what a shader walking the whole buffer meets there reads
-  /// as nothing once the span is freed.
+  /// Queues zeros over the span in every lane, so a shader walking the whole buffer reads nothing there after it is
+  /// freed.
   pub fn clear(&mut self, span: &Span) {
     for lane in &mut self.lanes {
       let zeros: Vec<u8> = vec![0; (u64::from(span.count) * lane.lane.stride) as usize];
@@ -253,8 +263,7 @@ impl SpanBuffer {
     }
   }
 
-  /// Uploads the queued writes, a run of contiguous bytes at a time, then submits the queued copies, which land after
-  /// them.
+  /// Uploads the queued writes as contiguous runs, then submits the queued copies, which land after them.
   pub fn flush(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
     for lane in &mut self.lanes {
       for (offset, bytes) in lane.writes.take_runs() {

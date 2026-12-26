@@ -1,4 +1,4 @@
-//! Holds the handedness contract: what mirroring Z does to a vector, a uv pair, and a box.
+//! Tests of converting vectors, uvs, boxes and placements to renderer space.
 
 use xrf_math::{Aabb, Matrix4x4, Sphere, Vector3d};
 
@@ -15,15 +15,12 @@ fn mirrors_z_and_leaves_the_other_axes_alone() {
 
 #[test]
 fn leaves_uvs_as_the_file_stores_them() {
-  // A compressed texture cannot be flipped on upload, so its rows stay top first and Direct3D V already samples them
-  // correctly. Flipping here would render every texture upside down.
   assert_eq!(convert_uvs(0.25, 0.75), (0.25, 0.75));
 }
 
 #[test]
 fn reorders_a_declared_box_after_mirroring_z() {
-  // Mirroring Z swaps which face is nearest, so a box converted corner by corner would come out with
-  // its minimum Z above its maximum and read as empty.
+  // Converting the corners alone would leave the minimum z above the maximum.
   let bounds: VisualBounds = convert_declared_bounds(
     &Aabb {
       min: vector(-1.0, -2.0, -3.0),
@@ -68,8 +65,7 @@ fn swaps_the_second_and_third_index_of_every_triangle() {
 
 #[test]
 fn keeps_every_triangle_at_its_own_offset() {
-  // Reversing the array would give each triangle the same winding while moving all of them, which
-  // silently invalidates every detail table offset. Winding must be a local swap.
+  // Reversing the whole array instead would move the triangles and break every detail table offset.
   let mut indices: Vec<u16> = vec![0, 1, 2, 3, 4, 5];
 
   reverse_triangle_winding(&mut indices);
@@ -78,9 +74,6 @@ fn keeps_every_triangle_at_its_own_offset() {
   assert_eq!(&indices[3..6], &[3, 5, 4], "expect the second triangle to stay second");
 }
 
-// A placed vertex has to land in the same place whether it is placed and then converted, or converted and then placed
-// by the converted transform. Getting this wrong mirrors every tree of a level about the level's own z axis, which
-// looks plausible until it is compared with the game.
 #[test]
 fn places_a_converted_vertex_where_converting_a_placed_one_lands() {
   let placement: Matrix4x4 = Matrix4x4 {

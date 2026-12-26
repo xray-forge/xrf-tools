@@ -1,10 +1,9 @@
-//! What describing a surface costs, over a gamedata tree made here: the answer a visual pack and a level open ask once
-//! a surface.
+//! Measures describing a surface over a generated gamedata tree, as packing a visual or opening a level does once per
+//! surface.
 //!
-//! The tree holds an 800-blender library, 200 base textures with their descriptors, and 40 renderer scripts. The 1,000
-//! surfaces described name library blenders (four in five) and scripted shaders (one in five), each dressed with a base
-//! texture. The search keeps what the editor's keeps, configs and texture descriptors, so a descriptor is read once,
-//! before the first measurement, and a figure is the resolution, not the disk.
+//! The tree holds a library of 800 blenders, 200 base textures with descriptors and 40 renderer scripts. Of the 1,000
+//! surfaces described, four in five name a blender and one in five a script. The search caches texture descriptors as
+//! the editor's does, and they are read before the first measurement, so the figures leave out the disk.
 
 use std::hint::black_box;
 
@@ -14,19 +13,19 @@ use xrf_material::{XraySurfaceDeclaration, XraySurfaceResolver, XrayTextureScope
 use xrf_shaders::fixtures::ShaderBlenderFixture;
 use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
 
-/// Blenders the library holds.
+/// Number of blenders in the library.
 const BLENDERS: usize = 800;
 
-/// Base textures, each with a descriptor.
+/// Number of base textures, each with a descriptor.
 const TEXTURES: usize = 200;
 
-/// Shaders that are renderer scripts.
+/// Number of shaders with a renderer script.
 const SCRIPTS: usize = 40;
 
-/// Surfaces described a measurement.
+/// Number of surfaces described in one measurement.
 const SURFACES: usize = 1_000;
 
-/// A renderer script of a base pass and its detailed variant, as `def_shaders\def_vertex.s` ships.
+/// Renderer script with a base pass and its detailed variant, as in `def_shaders\def_vertex.s`.
 const SCRIPT: &str = r#"
 function normal (shader, t_base, t_second, t_detail)
   shader:begin ("deffer_base_flat","deffer_base_flat")
@@ -73,7 +72,7 @@ fn tree() -> FixtureTree {
   )
 }
 
-/// Surface `index`: a scripted shader one in five, else a library blender, dressed with a base texture.
+/// Returns the shader and textures of surface `index`: every fifth names a scripted shader, the others a blender.
 fn surface(index: usize) -> (String, Vec<String>) {
   let shader: String = if index.is_multiple_of(5) {
     format!("bench_scripted\\shader_{:02}", index / 5 % SCRIPTS)

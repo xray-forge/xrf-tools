@@ -1,5 +1,4 @@
-//! The level's grass benders: creatures near the camera and in view claim the ring's slot and ease to full strength,
-//! shots take the first free slot and fade out, and a creature gone frees its slot.
+//! Slots of a level's grass benders, claimed by creatures and shots.
 
 use std::time::Duration;
 
@@ -16,7 +15,6 @@ use crate::level::grass::level_grass_benders::LevelGrassBenders;
 
 const STEP: Duration = Duration::from_millis(100);
 
-/// A creature at `position`, the camera standing at the origin looking down negative `z`.
 fn creature(key: u64, position: Vec3) -> WorldHostGrassBender {
   WorldHostGrassBender { key, position }
 }
@@ -47,7 +45,7 @@ fn claims_a_slot_for_a_creature_ahead_and_eases_it_to_full_strength_by_the_setti
   assert_eq!(first.len(), 1);
   assert_eq!(first[0].position, Vec3::new(0.0, 0.0, -5.0));
   assert_eq!((first[0].direction, first[0].reach), (None, None));
-  // Twice a second, eased by at most half the gap: a tenth from nothing.
+  // The rate is 2 per second and the gap is capped at a half: 0.1 in the first step.
   assert!((first[0].strength - 0.1).abs() < 1e-6, "{first:?}");
 
   let moved: [WorldHostGrassBender; 1] = [creature(4, Vec3::new(1.0, 0.0, -5.0))];
@@ -58,7 +56,7 @@ fn claims_a_slot_for_a_creature_ahead_and_eases_it_to_full_strength_by_the_setti
   }
 
   assert_eq!(last[0].position, Vec3::new(1.0, 0.0, -5.0), "follows it between checks");
-  // A fifth of the gap a step once within half of it: near full strength, never past it.
+  // Within half the gap each step covers a fifth of it, so the strength never passes 1.
   assert!(last[0].strength > 0.999 && last[0].strength <= 1.0, "{last:?}");
 }
 
@@ -114,7 +112,7 @@ fn takes_no_more_slots_than_the_settings_let_bend() {
     .collect();
   let bent: Vec<RenderGrassBender> = advance(&mut benders, &two, &three, &[]);
 
-  // The third tries the ring's first slot again, held by the first.
+  // The third creature tries the ring's first slot again, which the first one holds.
   assert_eq!(
     bent.iter().map(|bender| bender.position.x).collect::<Vec<f32>>(),
     [1.0, 2.0]
@@ -134,7 +132,7 @@ fn pushes_the_grass_ahead_of_a_shot_over_its_radius_then_fades_it_out() {
 
   assert_eq!(first.len(), 1);
   assert_eq!(first[0].direction, Some(Vec3::NEG_Z));
-  // Twenty times a second, its whole radius within the step.
+  // At a speed of 20 per second the whole radius is reached within one step.
   assert_eq!(first[0].reach, Some(2.0));
   assert!(first[0].strength > 0.3, "rises past its target in one step: {first:?}");
 

@@ -1,6 +1,6 @@
 use crate::source::{XrayShader, XrayShaderImportReference};
 
-/// A resolved shader source imported by another shader source.
+/// Resolved include of a shader source, with the path and line it was written with.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct XrayShaderImport {
   line_number: usize,

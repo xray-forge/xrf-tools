@@ -6,7 +6,7 @@ use crate::level::atmosfear_cycle::AtmosfearCycle;
 use crate::level::weather_graph::WeatherGraph;
 use crate::level::weather_graph_state::WeatherGraphState;
 
-/// `environment\dynamic_weather_graphs.ltx`, which the weather scripts choose a level's cycle from; the engine never
+/// `environment\dynamic_weather_graphs.ltx`, which the weather scripts pick a level's cycle from; the engine never
 /// reads it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -19,11 +19,12 @@ pub struct WeatherGraphs {
 }
 
 impl WeatherGraphs {
-  /// The key a level writes to be played by Atmosfear, and the section listing its states.
+  /// The `weathers` value that has Atmosfear pick a level's cycle.
   pub const ATMOSFEAR: &'static str = "atmosfear";
+  /// The section listing Atmosfear's states.
   const ATMOSFEAR_CYCLES: &'static str = "weather_cycles";
 
-  /// Reads the graphs, and Atmosfear's states where the engine is the extended one.
+  /// Reads the graphs, and on the extended engine Atmosfear's states.
   pub(crate) fn read(ltx: &Ltx, engine: XrayEngine) -> Self {
     let graphs: Vec<WeatherGraph> = ltx
       .iter()
@@ -57,12 +58,12 @@ impl WeatherGraphs {
     Self { graphs, atmosfear }
   }
 
-  /// The graph of a name, where there is one.
+  /// Returns the graph of a name.
   pub fn find_graph(&self, name: &str) -> Option<&WeatherGraph> {
     self.graphs.iter().find(|graph| graph.name == name)
   }
 
-  /// Whether a section is a graph: every line a state and a number, as the script reads its weights.
+  /// Returns whether a section is a graph: every line a state and a number.
   fn is_graph(section: &Section) -> bool {
     section.iter().all(|(_, weight)| {
       let weight: &str = weight.trim();

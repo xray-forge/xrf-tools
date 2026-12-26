@@ -2,50 +2,52 @@ use std::time::Duration;
 
 use xrf_math::glam::Mat4;
 
-/// What a view's frame gives DLSS ray reconstruction to denoise and upscale: what super resolution takes, and the
-/// guides telling the network what each pixel's surface is.
+/// Inputs of one frame for DLSS ray reconstruction: super resolution's, and guides describing each pixel's surface.
 pub struct DlssRayInputs<'a> {
-  /// The frame as drawn, of linear light, at the render size.
+  /// Rendered frame in exposed linear light, at the render size.
   pub color: &'a wgpu::TextureView,
-  /// Its depth, reversed: one at the near plane.
+  /// Reversed depth: one at the near plane.
   pub depth: &'a wgpu::TextureView,
-  /// Each pixel's motion at the render size, which `motion_scale` turns into render pixels from where it stands now
-  /// back to where it stood the frame before.
+  /// Motion of each pixel back to its position in the previous frame, at the render size; `motion_scale` converts it to
+  /// render pixels.
   pub motion: &'a wgpu::TextureView,
   pub motion_scale: [f32; 2],
-  /// The share of light each surface scatters diffusely.
+  /// Share of light each surface scatters diffusely.
   pub diffuse_albedo: &'a wgpu::TextureView,
-  /// The share of the light around it each surface reflects: its environment BRDF over its reflectance.
+  /// Share of the surrounding light each surface reflects: its environment BRDF over its reflectance.
   pub specular_albedo: &'a wgpu::TextureView,
-  /// Each surface's world normal, its linear roughness in the fourth channel.
+  /// World normal of each surface, with linear roughness in the fourth channel.
   pub normals: &'a wgpu::TextureView,
-  /// How far each surface's reflection ray went before it met what it reflects, in metres.
+  /// Distance each surface's reflection ray travelled to its hit, in metres.
   pub specular_hit_distance: &'a wgpu::TextureView,
-  /// How far each surface's indirect light ray went before it met what lights it, in metres, where that is traced.
+  /// Distance each surface's indirect light ray travelled to its hit, in metres; `None` when indirect light is not
+  /// traced.
   pub diffuse_hit_distance: Option<&'a wgpu::TextureView>,
-  /// The frame before and after its transparent layers drew (water, glass, particles, rain), at the render size, so
-  /// the network tells them from what it reconstructs: none to leave them in the frame.
+  /// Frame before and after its transparent layers (water, glass, particles, rain), at the render size.
+  ///
+  /// They let the network separate those layers from what it reconstructs; `None` leaves them in the frame.
   pub transparency: Option<(&'a wgpu::TextureView, &'a wgpu::TextureView)>,
-  /// The unjittered view and projection the hit distances are placed through.
+  /// Unjittered world-to-view matrix, used with `view_to_clip` to place the hit distances.
   pub world_to_view: Mat4,
   pub view_to_clip: Mat4,
-  /// Where this frame's samples sit within their pixels, in render pixels.
+  /// Offset of this frame's samples within their pixels, in render pixels.
   pub jitter: [f32; 2],
-  /// The render size, within the reconstructor's range.
+  /// Render size in pixels, within the reconstructor's range.
   pub render: (u32, u32),
-  /// The texture DLSS writes the reconstructed frame into, at the output's size, bound as storage.
+  /// Storage texture DLSS writes the reconstructed frame to, at the output size.
   pub output: &'a wgpu::TextureView,
-  /// Whether the frames before are forgotten: the first frame, or one after a cut.
+  /// Whether to discard the history, on the first frame or after a cut.
   pub is_reset: bool,
-  /// The time since the frame before, which DLSS reads the motion's speed by when it weighs how much to denoise.
+  /// Time since the previous frame, from which DLSS gets the motion's speed when it decides how much to denoise.
   pub frame_time: Duration,
-  /// The scale the frame's colour was written at, which DLSS divides out so a history kept at the last frame's scale
-  /// still matches it; one for colour written as it is.
+  /// Scale already applied to the frame's colour, one for none.
+  ///
+  /// DLSS divides it out, so a history kept at another frame's scale still matches.
   pub pre_exposure: f32,
 }
 
 impl DlssRayInputs<'_> {
-  /// The views NGX reads.
+  /// Returns the views NGX reads.
   #[cfg(xrf_dlss_sdk)]
   pub(crate) fn get_read(&self) -> Vec<&wgpu::TextureView> {
     let mut views: Vec<&wgpu::TextureView> = vec![

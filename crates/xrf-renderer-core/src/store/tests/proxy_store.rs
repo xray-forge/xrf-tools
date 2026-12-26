@@ -100,7 +100,7 @@ fn lists_a_record_changed_again_and_again_only_once_while_nothing_takes_it() {
   );
 }
 
-// Only a store with a mirror has its changes taken; the others come and go for as long as their scene lives.
+// Nothing takes the changes of a store without a mirror, so its list must not grow for the scene's lifetime.
 #[test]
 fn lists_no_more_records_than_it_held_while_items_come_and_go_and_nothing_takes_them() {
   let mut store: ProxyStore<u32> = ProxyStore::new();
@@ -140,7 +140,7 @@ fn holds_items_at_the_handles_an_allocator_gave_out() {
   let mut store: ProxyStore<&str> = ProxyStore::new();
   let (first, second): (ProxyHandle<&str>, ProxyHandle<&str>) = (allocator.allocate(), allocator.allocate());
 
-  // Posted out of order, as a world's adds may be applied.
+  // Inserted out of allocation order, as a world's adds may be applied.
   store.insert(second, "second");
   store.insert(first, "first");
 

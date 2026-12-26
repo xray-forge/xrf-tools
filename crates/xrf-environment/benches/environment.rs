@@ -1,9 +1,8 @@
-//! What reading the environment catalog and mixing weather cost, over a tree made here.
+//! Benchmarks of reading the environment catalog and mixing weather, over a generated tree.
 //!
 //! The tree holds 20 weather cycles of 24 hourly keyframes each, and the suns, thunderbolts, ambients, sound channels
-//! and effects they name, about a modded game's `configs\environment`. It is served through a search that keeps parsed
-//! configs, as the game's does. Mixing runs a frame at a time: a cycle's keyframes mixed at the time of day, as the
-//! renderer asks every frame.
+//! and effects they name, about a modded game's `configs\environment`. It is served through a search that caches parsed
+//! configs. Mixing runs a frame at a time, as a renderer does.
 
 use std::fmt::Write;
 use std::hint::black_box;
@@ -23,7 +22,7 @@ const CYCLES: usize = 20;
 /// Seconds a frame advances the time of day, a minute of game time at the game's default time factor of 10 a second.
 const FRAME_SECONDS: f32 = 1.0;
 
-/// A vanilla keyframe at `hour`, writing every key the vanilla engine requires, its values moving with the hour.
+/// Writes a vanilla keyframe at `hour` with every key the vanilla engine requires, its values moving with the hour.
 fn keyframe(hour: usize, cycle: usize) -> String {
   let light: f32 = (hour as f32 / 24.0 * std::f32::consts::TAU).sin() * 0.5 + 0.5;
   let mut text: String = String::new();

@@ -2,7 +2,7 @@ use crate::definition::thunderbolt::ThunderboltCollection;
 use crate::section::EnvironmentSection;
 use crate::section::key::EnvironmentKey;
 
-/// What a list `system.ltx` can add to is keyed by: a section's name and the config it came from.
+/// A definition identified by its section's name and the config it came from, in a list `system.ltx` can add to.
 pub(crate) trait EnvironmentNamed {
   fn get_name(&self) -> &str;
   fn get_file(&self) -> &str;

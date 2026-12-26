@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec3;
 
-/// A strike's thunder: the bolt's section, where it struck from in engine space, and how far from the view.
+/// Thunder of a strike: the bolt's section, its position in engine space, and its distance from the view.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct StrikeThunder {
   pub bolt: String,

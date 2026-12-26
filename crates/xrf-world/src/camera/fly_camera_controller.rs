@@ -14,49 +14,49 @@ use crate::contract::camera::world_input_buttons::WorldInputButtons;
 use crate::contract::camera::world_input_event::WorldInputEvent;
 use crate::contract::camera::world_input_modifiers::WorldInputModifiers;
 
-/// Just short of straight up, so looking at the sky never flips the horizon over.
+/// Largest pitch, just short of vertical so the horizon never flips.
 const MAX_PITCH: f32 = FRAC_PI_2 - 0.001;
 
-/// Radians a second a held arrow key turns the camera by: an eighth of a turn.
+/// Turn rate of a held arrow key, in radians per second.
 const TURN_SPEED: f32 = FRAC_PI_4;
 
-/// The longest step one frame moves by, so a frame after a stall does not throw the camera across the level.
+/// Longest time step of one frame, so a stall does not throw the camera across the level.
 const MAX_DELTA: Duration = Duration::from_millis(250);
 
-/// Seconds of flight a pixel of a walking or panning drag is worth: a hundred pixels go as far as a second of a key.
+/// Seconds of flight per pixel of a walking or panning drag.
 const DRAG_TRAVEL: f32 = 0.01;
 
-/// Seconds of flight a pixel of wheel is worth: a notch of a hundred pixels, a quarter of a second.
+/// Seconds of flight per pixel of wheel; a notch is about a hundred pixels.
 const WHEEL_TRAVEL: f32 = 0.0025;
 
-/// Pixels of wheel a step of speed is worth while flying: a mouse's notch.
+/// Pixels of wheel per step of fly speed, about one mouse notch.
 const SPEED_WHEEL: f32 = 100.0;
 
-/// What a pixel of a dollying drag multiplies the distance to the pivot by: a hundred pixels, two fifths closer.
+/// Multiplier on the pivot distance per pixel of a dollying drag; a hundred pixels leave about 0.6 of it.
 const DOLLY_BASE: f32 = 0.995;
 
-/// The nearest the pivot comes, so a camera moved towards it stops short rather than passing through it.
+/// Shortest pivot distance, in metres, so the camera stops before passing through the pivot.
 const MIN_FOCUS: f32 = 0.25;
 
-/// What a drag does to a flying camera, by the buttons it holds and whether Alt was held as it began.
+/// Effect of a drag on a flying camera, from the buttons held and whether Alt was held at its start.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum FlyDrag {
-  /// The secondary button: looks around, and the movement keys fly.
+  /// Secondary button: looks around while the movement keys fly.
   Fly,
-  /// The main button: forward and back along the ground, turning left and right.
+  /// Main button: moves forward and back along the ground, and turns left and right.
   Walk,
-  /// The main and secondary buttons together, or the auxiliary: sideways along the ground, and up and down.
+  /// Main and secondary buttons together, or the auxiliary: moves sideways along the ground, and up and down.
   Pan,
   /// Alt and the main button: turns around the pivot.
   Orbit,
-  /// Alt and the secondary button: towards the pivot and away from it.
+  /// Alt and the secondary button: moves towards the pivot or away from it.
   Dolly,
-  /// Alt and the auxiliary button: carries the camera and its pivot across the view.
+  /// Alt and the auxiliary button: moves the camera and its pivot across the view.
   Track,
 }
 
 impl FlyDrag {
-  /// What a drag holding these buttons does, or none for buttons nothing is mapped to.
+  /// Returns the drag for these buttons and modifiers, or `None` when nothing is mapped to them.
   fn of(buttons: WorldInputButtons, modifiers: WorldInputModifiers) -> Option<Self> {
     Some(match (modifiers.alt_key, buttons) {
       (false, WorldInputButtons::SECONDARY) => Self::Fly,
@@ -70,28 +70,28 @@ impl FlyDrag {
   }
 }
 
-/// A free camera driven like an editor viewport, its drags mapped by `FlyDrag`; the wheel moves it forward, or sets its
-/// speed while the secondary button flies it.
+/// Free camera controlled like an editor viewport, with drags mapped by `FlyDrag`.
 ///
-/// It holds yaw and pitch itself, since a rotation read back cannot tell `+π` from `-π`.
+/// The wheel moves it forward, or sets its speed while the secondary button is held. Yaw and pitch are stored directly,
+/// since a rotation read back cannot tell `+π` from `-π`.
 #[derive(Clone, Debug)]
 pub(crate) struct FlyCameraController {
   description: WorldCamera,
   position: Vec3,
   yaw: f32,
   pitch: f32,
-  /// How far ahead the pivot stands: as far as the target it was last described or reset with, carried as it flies.
+  /// Distance to the pivot ahead, taken from the target at the last description or reset.
   focus: f32,
-  /// The viewport's height in CSS pixels, which a track is measured against.
+  /// Viewport height in CSS pixels, which scales a tracking drag.
   height: f32,
   held: HashSet<FlyKey>,
-  /// The modifiers held as the drag began, which keep what it does while its buttons change.
+  /// Modifiers held when the drag began; they apply until it ends, even when its buttons change.
   modifiers: WorldInputModifiers,
-  /// What the drag going on does, while one does.
+  /// Current drag, if any.
   drag: Option<FlyDrag>,
-  /// Pixels of wheel turned towards the person while flying, short of a whole step of speed.
+  /// Pixels of wheel turned towards the user while flying, not yet a whole speed step.
   wheeled: f32,
-  /// Steps of speed asked for and not yet taken, positive faster.
+  /// Speed steps requested and not yet taken, positive for faster.
   speed_steps: i32,
 }
 
@@ -130,7 +130,7 @@ impl FlyCameraController {
     controller
   }
 
-  /// Takes a new description, answering whether the camera jumped to its start rather than keeping where it stands.
+  /// Applies a new description and returns whether the camera jumped to its start instead of keeping its place.
   pub(crate) fn describe(&mut self, description: WorldCamera) -> bool {
     let is_moved: bool = description.get_start() != self.description.get_start();
 
@@ -149,7 +149,7 @@ impl FlyCameraController {
     }
   }
 
-  /// Takes the viewport's height in CSS pixels, at least one.
+  /// Sets the viewport height in CSS pixels, at least one.
   pub(crate) fn resize(&mut self, height: f32) {
     self.height = height.max(1.0);
   }
@@ -169,7 +169,7 @@ impl FlyCameraController {
       } => {
         let pixels: f32 = WheelDelta::get_pixels(*delta_y, *delta_mode, self.height);
 
-        // While the secondary button flies the camera, the wheel asks for its speed rather than moving it.
+        // While the secondary button is held, the wheel changes the speed instead of moving the camera.
         if self.drag == Some(FlyDrag::Fly) {
           self.step_speed(pixels);
         } else {
@@ -186,7 +186,7 @@ impl FlyCameraController {
           self.held.remove(&key);
         }
       }
-      // A key whose release will never arrive would otherwise fly the camera away unattended.
+      // A key whose release never arrives would otherwise keep the camera flying.
       WorldInputEvent::ReleaseAll => {
         self.held.clear();
         self.drag = None;
@@ -195,24 +195,25 @@ impl FlyCameraController {
     }
   }
 
-  /// The steps of speed the wheel asked for since they were last taken, positive faster. The speed is the page's
-  /// setting, which describes the camera again with the speed it chose.
+  /// Takes the speed steps the wheel requested since the last call, positive for faster.
+  ///
+  /// The page owns the speed setting and describes the camera again with the new speed.
   pub(crate) fn take_speed_steps(&mut self) -> i32 {
     std::mem::take(&mut self.speed_steps)
   }
 
-  /// Advances the camera by a frame's time.
+  /// Advances the camera by one frame of `delta`.
   pub(crate) fn update(&mut self, delta: Duration) {
     let step: f32 = delta.min(MAX_DELTA).as_secs_f32();
     let turned: f32 = TURN_SPEED * step;
 
-    // Turning before moving, because where the camera flies is where it faces.
+    // Turn before moving, because the camera flies where it faces.
     self.turn(
       self.axis(FlyKey::TurnLeft, FlyKey::TurnRight) * turned,
       self.axis(FlyKey::LookUp, FlyKey::LookDown) * turned,
     );
 
-    // The movement keys are heard all along, so one pressed first flies as soon as the secondary button goes down.
+    // The movement keys are always tracked, so one pressed first flies as soon as the secondary button goes down.
     if self.drag != Some(FlyDrag::Fly) {
       return;
     }
@@ -233,7 +234,7 @@ impl FlyCameraController {
       + Vec3::Y * (rise * distance);
   }
 
-  /// Whether a key or a drag is held.
+  /// Returns whether a key or a drag is held.
   #[cfg(test)]
   pub(crate) fn is_moving(&self) -> bool {
     !self.held.is_empty() || self.drag.is_some()
@@ -248,7 +249,7 @@ impl FlyCameraController {
     }
   }
 
-  /// Where it stands and what its lens is this frame.
+  /// Returns the camera's position and lens this frame.
   pub(crate) fn get_frame(&self) -> CameraFrame {
     let (field_of_view, near, far) = self.description.get_lens();
     let world: Mat4 = Mat4::from_rotation_translation(self.get_rotation(), self.position);
@@ -265,7 +266,7 @@ impl FlyCameraController {
     }
   }
 
-  /// Back to the start, looking at its target, which becomes the pivot.
+  /// Returns the camera to its start, facing its target, which becomes the pivot.
   fn reset(&mut self) {
     let (position, target) = self.description.get_start();
     let position: Vec3 = Vec3::from_array(position);
@@ -273,7 +274,7 @@ impl FlyCameraController {
 
     self.position = position;
 
-    // A camera told to look at where it stands keeps whatever it was pointing at.
+    // A target equal to the position gives no direction, so the camera keeps facing as before.
     if direction.length_squared() > 0.0 {
       self.yaw = (-direction.x).atan2(-direction.z);
       self.pitch = direction.y.atan2(direction.x.hypot(direction.z));
@@ -291,7 +292,7 @@ impl FlyCameraController {
       FlyDrag::Fly => self.turn(-dx * sensitivity, -dy * sensitivity),
       FlyDrag::Walk => {
         self.turn(-dx * sensitivity, 0.0);
-        // Pushed away, the pointer walks forward.
+        // Pushing the pointer away walks forward.
         self.position += self.get_heading() * Vec3::NEG_Z * (-dy * self.get_speed() * DRAG_TRAVEL);
       }
       FlyDrag::Pan => {
@@ -308,13 +309,13 @@ impl FlyCameraController {
       FlyDrag::Dolly => {
         let pivot: Vec3 = self.get_pivot();
 
-        // Dragged right or up, it closes in.
+        // Dragging right or up moves closer.
         self.focus = (self.focus * DOLLY_BASE.powf(dx - dy)).max(MIN_FOCUS);
         self.position = pivot - self.get_rotation() * Vec3::NEG_Z * self.focus;
       }
       FlyDrag::Track => {
         let (field_of_view, ..) = self.description.get_lens();
-        // What a pixel spans at the pivot's distance, so the pivot follows the pointer.
+        // World size of a pixel at the pivot's distance, so the pivot follows the pointer.
         let per_pixel: f32 = 2.0 * self.focus * (field_of_view.to_radians() / 2.0).tan() / self.height;
         let rotation: Quat = self.get_rotation();
 
@@ -323,8 +324,8 @@ impl FlyCameraController {
     }
   }
 
-  /// Moves forward by a wheel's pixels turned towards the person, back by those turned away, keeping the pivot where it
-  /// stands until the camera reaches it.
+  /// Moves back for wheel pixels turned towards the user and forward for the others; the pivot stays in place until the
+  /// camera reaches it.
   fn wheel(&mut self, pixels: f32) {
     let travel: f32 = -pixels * self.get_speed() * WHEEL_TRAVEL;
 
@@ -332,15 +333,14 @@ impl FlyCameraController {
     self.focus = (self.focus - travel).max(MIN_FOCUS);
   }
 
-  /// Gathers a wheel's pixels turned while flying into whole steps of speed, a part of one waiting for the rest of it
-  /// within the same flight.
+  /// Adds up wheel pixels turned while flying into whole speed steps; a partial step is kept until the flight ends.
   fn step_speed(&mut self, pixels: f32) {
     self.wheeled += pixels;
 
     let steps: f32 = (self.wheeled / SPEED_WHEEL).trunc();
 
     self.wheeled -= steps * SPEED_WHEEL;
-    // Turned towards the person, slower.
+    // Turning towards the user slows the camera.
     self.speed_steps -= steps as i32;
   }
 
@@ -349,7 +349,7 @@ impl FlyCameraController {
     self.pitch = (self.pitch + pitch).clamp(-MAX_PITCH, MAX_PITCH);
   }
 
-  /// Metres a second, times the boost while its key is held.
+  /// Returns the speed in metres per second, with the boost while its key is held.
   fn get_speed(&self) -> f32 {
     let WorldCamera::Fly { speed, boost, .. } = self.description else {
       return 0.0;
@@ -366,7 +366,7 @@ impl FlyCameraController {
     sensitivity
   }
 
-  /// The point Alt drags turn around and move towards.
+  /// Returns the point that Alt drags turn around and move towards.
   fn get_pivot(&self) -> Vec3 {
     self.position + self.get_rotation() * Vec3::NEG_Z * self.focus
   }
@@ -375,7 +375,7 @@ impl FlyCameraController {
     Quat::from_euler(EulerRot::YXZ, self.yaw, self.pitch, 0.0)
   }
 
-  /// The camera's turn alone, level with the ground.
+  /// Returns the camera's yaw alone, level with the ground.
   fn get_heading(&self) -> Quat {
     Quat::from_rotation_y(self.yaw)
   }

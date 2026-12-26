@@ -1,5 +1,4 @@
-//! One config section as authored: the key vocabulary every section kind is read with, its values as the engine reads
-//! them, the keys it does not read, where each came from, and what the read found wrong.
+//! One config section as authored: its key table, its values with their origins, and the problems found in it.
 
 pub(crate) mod environment_origin;
 pub(crate) mod environment_section;

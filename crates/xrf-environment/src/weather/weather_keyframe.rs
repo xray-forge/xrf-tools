@@ -13,7 +13,7 @@ use crate::weather::weather_time::WeatherTime;
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WeatherKeyframe {
-  /// When it applies; none for a section name the engine refuses.
+  /// Time of day it applies at; `None` for a section name the engine refuses.
   pub time: Option<WeatherTime>,
   pub section: EnvironmentSection<WeatherKey>,
 }
@@ -31,7 +31,7 @@ impl WeatherKeyframe {
     WeatherKey::SunColor,
   ];
 
-  /// Values a negative one of makes no sense for: a distance, a speed, a period.
+  /// Values that make no sense below zero: a distance, a speed, a period.
   const NON_NEGATIVE: [WeatherKey; 5] = [
     WeatherKey::FarPlane,
     WeatherKey::FogDistance,
@@ -40,7 +40,7 @@ impl WeatherKeyframe {
     WeatherKey::ThunderboltDuration,
   ];
 
-  /// Reads one keyframe and says everything its engine would refuse, misread or warn about.
+  /// Reads one keyframe and reports everything its engine would refuse, misread or warn about.
   pub(crate) fn read(reader: &mut EnvironmentSectionReader<'_>, name: &str, section: &Section) -> Self {
     let engine: XrayEngine = reader.get_engine();
     let keyframe: Self = Self {
@@ -118,7 +118,7 @@ impl WeatherKeyframe {
     }
   }
 
-  /// `C_CHECK`: a colour component past what the engine takes for valid, which it warns about.
+  /// Reports each colour component outside the engine's valid range, which its `C_CHECK` warns about.
   fn judge_colors(&self, reader: &mut EnvironmentSectionReader<'_>) {
     let section: &EnvironmentSection<WeatherKey> = &self.section;
     let engine: XrayEngine = reader.get_engine();
@@ -151,7 +151,7 @@ impl WeatherKeyframe {
     }
   }
 
-  /// A value that means nothing below zero.
+  /// Reports each negative value that makes no sense below zero.
   fn judge_signs(&self, reader: &mut EnvironmentSectionReader<'_>) {
     let name: &str = &self.section.name;
 
@@ -166,7 +166,7 @@ impl WeatherKeyframe {
     }
   }
 
-  /// A value the engine clamps into its range as it loads the keyframe.
+  /// Reports each value the engine clamps as it loads the keyframe.
   fn judge_clamped(&self, reader: &mut EnvironmentSectionReader<'_>) {
     let section: &EnvironmentSection<WeatherKey> = &self.section;
     let name: &str = &section.name;
@@ -199,7 +199,7 @@ impl WeatherKeyframe {
     }
   }
 
-  /// Whether a section name is spelled `HH:MM:SS`, two digits a field.
+  /// Returns whether a section name is spelled `HH:MM:SS`, two digits a field.
   fn is_canonical_time(name: &str) -> bool {
     let bytes: &[u8] = name.as_bytes();
 

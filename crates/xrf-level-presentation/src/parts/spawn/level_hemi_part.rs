@@ -15,7 +15,8 @@ use crate::report::LevelPresentationReport;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_HEMI_PART: &str = "hemi";
 
-/// Spawned object and camera lighting: `CROS_impl`'s estimate over the collision form and compiled lights.
+/// Session part holding the hemi estimator of spawned objects and the camera (`CROS_impl`), built over the collision
+/// form and compiled lights.
 pub struct LevelHemiPart;
 
 impl SessionPart for LevelHemiPart {
@@ -27,14 +28,14 @@ impl SessionPart for LevelHemiPart {
 }
 
 impl LevelHemiPart {
-  /// Compiled lights whose point lights light dynamic objects (`CLight_DB::LoadHemi`).
+  /// File of the compiled lights that light dynamic objects (`CLight_DB::LoadHemi`).
   pub(crate) const LIGHTS_FILE: &'static str = "build.lights";
 
   /// Returns the open level's estimator, built on first request and kept.
   ///
   /// # Errors
   ///
-  /// Returns the collision form read error, repeated on later requests.
+  /// Returns an error when the collision form cannot be read; the error is kept and returned again on later requests.
   pub(crate) fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<HemiEstimator>> {
     current.parts.get_or_record::<Self>(search, |search| {
       Self::read(current, search).inspect_err(|error| LevelPresentationReport::missing_hemi(&current.source, error))

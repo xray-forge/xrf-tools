@@ -1,6 +1,6 @@
 #![doc = include_str!("../README.md")]
 
-// The derives name this crate by its path, which resolves inside it too.
+// The derives name this crate by its path, which must resolve inside it too.
 extern crate self as xrf_renderer_core;
 
 mod alloc;

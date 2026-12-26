@@ -1,33 +1,33 @@
 use serde::{Deserialize, Serialize};
 
-/// What of a scene a view shows, each feeding which passes its frame graph declares: the sky and what crosses it, the
-/// fog, the sun's flares and shafts, the wall marks, the particles, and the surfaces that cut out or blend.
+/// Parts of a scene a view shows, which also decide the passes its frame graph declares.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderShowFlags {
-  /// Whether the weather's sky is drawn behind the level, rather than a plain backdrop.
+  /// Whether the weather's sky is drawn, rather than a plain backdrop.
   pub is_sky_visible: bool,
-  /// Whether the weather's clouds cross the sky.
+  /// Whether the weather's clouds are drawn over the sky.
   pub is_clouded: bool,
-  /// Whether the distance fades into the sky's haze rather than into the sky itself.
+  /// Whether distant surfaces fade into the sky's haze rather than into the sky itself.
   pub is_sky_hazed: bool,
-  /// Whether the weather's fog hides the distance.
+  /// Whether the weather's fog is drawn.
   pub is_fogged: bool,
-  /// Whether the sun's lens flares are drawn over the frame, `disable_lens_flare 0`; its sprite and gradient are drawn
-  /// either way.
+  /// Whether the sun's lens flares are drawn (`disable_lens_flare 0`); its sprite and gradient are always drawn.
   pub is_lens_flared: bool,
-  /// Whether the sun's light shafts are drawn through its shadow, `r2_sun_shafts` (`r2_sunshafts_mode volumetric` on
-  /// the extended engine) at its highest quality.
+  /// Whether the sun's light shafts are drawn, at the highest quality of `r2_sun_shafts` or the extended engine's
+  /// `r2_sunshafts_mode volumetric`.
   pub is_sun_shafted: bool,
-  /// Whether the level's wall marks are laid over its surfaces.
+  /// Whether the level's wall marks are drawn.
   pub is_wallmarked: bool,
-  /// Whether the level's particle systems play and draw.
+  /// Whether the level's particle systems play and are drawn.
   pub is_particled: bool,
-  /// Whether surfaces cut out and blend as their shaders ask, or draw solid.
+  /// Whether surfaces cut out and blend as their shaders ask; when off they are drawn solid.
   pub is_alpha_visible: bool,
-  /// Whether calibration props stand ahead of where the camera stood when they were first shown: a grey sphere of a
-  /// grey card's albedo, a white one, a metal mirror and a colour chart, lit as the level's surfaces are.
+  /// Whether calibration props are drawn ahead of the camera's position when they were first shown.
+  ///
+  /// They are a sphere with a grey card's albedo, a white sphere, a metal mirror and a colour chart, lit as the level's
+  /// surfaces are.
   pub is_calibration_visible: bool,
 }
 

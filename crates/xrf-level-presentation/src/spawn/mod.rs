@@ -1,4 +1,4 @@
-//! Spawn drawing: draw categories, the objects the renderer draws and the zones the world slows.
+//! Spawn objects for the renderer: draw categories, drawn objects and zones slowed at a distance.
 
 mod level_spawn_category;
 mod level_spawn_render;

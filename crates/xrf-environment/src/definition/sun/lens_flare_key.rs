@@ -45,7 +45,7 @@ declare_environment_keys! {
 }
 
 impl LensFlareKey {
-  /// The keys the sprite is drawn with, under either name.
+  /// Keys the sprite needs in the `source` spelling.
   const SOURCE_PARTS: [Self; 4] = [
     Self::SourceShader,
     Self::SourceTexture,
@@ -67,13 +67,13 @@ impl LensFlareKey {
     Self::GradientOpacity,
   ];
 
-  /// Reads one lens flare and says what its engine would refuse.
+  /// Reads one lens flare and reports what its engine would refuse.
   pub(crate) fn read(reader: &mut EnvironmentSectionReader<'_>, name: &str, section: &Section) -> LensFlare {
     let engine: XrayEngine = reader.get_engine();
     let flare: LensFlare = reader.read::<Self>(name, section);
 
-    // The vanilla engine reads `source` where it is written, then `sun` over it where that is written too; `sun` alone
-    // otherwise.
+    // The vanilla engine reads `source` where written, then `sun` over it where that is written too; without `source`
+    // it reads `sun` alone.
     if engine == XrayEngine::Vanilla && flare.has(Self::Source) {
       Self::require_parts(reader, &flare, Self::Source, &Self::SOURCE_PARTS);
 
@@ -81,8 +81,7 @@ impl LensFlareKey {
         Self::require_parts(reader, &flare, Self::Sun, &Self::SUN_PARTS);
       }
     } else {
-      // Required outright on the extended engine, which the table already says; on the vanilla engine only for want
-      // of `source`.
+      // The key table already requires it on the extended engine; the vanilla engine requires it only without `source`.
       if engine == XrayEngine::Vanilla {
         reader.require(&flare, Self::Sun);
       }
@@ -100,7 +99,7 @@ impl LensFlareKey {
     flare
   }
 
-  /// Requires the keys a switch turns on, where it is on.
+  /// Reports each missing key of a part whose switch is on.
   fn require_parts(reader: &mut EnvironmentSectionReader<'_>, flare: &LensFlare, switch: Self, parts: &[Self]) {
     if flare.get_flag(switch, reader.get_engine()) {
       for part in parts {
@@ -109,7 +108,8 @@ impl LensFlareKey {
     }
   }
 
-  /// The engine reads a radius, an opacity and a position for each texture, a zero for any it does not find.
+  /// Reports flare lists shorter than the textures: the engine reads a radius, an opacity and a position for each
+  /// texture, and zero for a missing one.
   fn judge_flare_lists(reader: &mut EnvironmentSectionReader<'_>, flare: &EnvironmentSection<Self>) {
     let textures: usize = flare.get_list(Self::FlareTextures).len();
 

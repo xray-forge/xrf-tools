@@ -1,9 +1,9 @@
-//! What preparing one split costs as an object compiles, each step once per split in the export's order: its corners
-//! packed into vertices, the tangent pass, the cut into children 16-bit indices reach, the vertex cache order, and a
-//! progressive object's coarser levels.
+//! Benchmarks of preparing one split, each step in the export's order: packing its corners into vertices, the tangent
+//! pass, the cut into children 16-bit indices reach, the vertex cache order, and the coarser levels of a progressive
+//! object.
 //!
-//! The split is a character's body: a tube 80 quads around and 39 up, its seam column doubled for the texture, 3,240
-//! corners standing for 3,200 places, 6,240 faces, each vertex following two bones.
+//! The split is a character's body: a tube 80 quads around and 39 up, its seam column doubled for the texture. It has
+//! 3,240 corners at 3,200 positions and 6,240 faces, and each vertex follows two bones.
 
 use std::hint::black_box;
 
@@ -18,7 +18,7 @@ use xrf_math::{Aabb, Vector2d, Vector3d};
 const AROUND: usize = 80;
 const RINGS: usize = 40;
 
-/// What three coarser levels of a body may stray by: half a pixel where the engine takes each over.
+/// Tolerances of a body's three coarser levels: half a pixel at the distance where the engine switches to each.
 const TOLERANCES: [LevelTolerance; 3] = [
   LevelTolerance {
     distance: 0.014,
@@ -61,7 +61,7 @@ fn corner(column: usize, ring: usize) -> MeshVertex {
   }
 }
 
-/// Each face's corners, as the export hands them to the packer.
+/// Lists each face's corners, as the export hands them to the packer.
 fn faces() -> Vec<[MeshVertex; 3]> {
   let mut faces: Vec<[MeshVertex; 3]> = Vec::with_capacity(AROUND * (RINGS - 1) * 2);
 

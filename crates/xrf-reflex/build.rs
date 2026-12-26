@@ -1,5 +1,7 @@
-/// Compiles the layout probe of NVAPI's headers where the `sdk` feature asks for it on Windows, and sets the
-/// `xrf_reflex_sdk` cfg that gates the tests comparing the bindings with it. NVAPI ships for Windows alone.
+/// Compiles the layout probe of NVAPI's headers and sets the `xrf_reflex_sdk` cfg, which enables the tests that compare
+/// the bindings with them.
+///
+/// Only for Windows targets with the `sdk` feature: NVAPI exists only on Windows.
 fn main() {
   println!("cargo::rustc-check-cfg=cfg(xrf_reflex_sdk)");
   println!("cargo::rerun-if-env-changed=NVAPI_SDK");

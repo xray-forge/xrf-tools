@@ -12,36 +12,40 @@ use xrf_math::{Aabb, Vector3d};
 
 use crate::level::face_kind::FaceKind;
 
-/// Level collision for a [`crate::PhysicsWorld`], one triangle mesh per game material. Each mesh carries its material
-/// id, so contacts and rays report the surface material. Passable faces the character walks through but stands in,
-/// such as water and bushes, are kept apart, for asking what the character is in; injurious passable faces apart again,
-/// for rays alone. Its meshes build across the caller's pool, a large level in under half a second on 12 cores, so it
-/// runs off the game loop.
+/// Level collision for a [`crate::PhysicsWorld`], one triangle mesh per game material.
+///
+/// Each mesh carries its material id, so contacts and rays report the surface material. Passable faces, such as water
+/// and bushes, are kept apart, to find the material a character is in; injurious passable faces are apart again, for
+/// rays only.
+///
+/// The meshes build across the caller's pool. A large level takes under half a second on 12 cores, too long for the
+/// game loop.
 pub struct PhysicsLevel {
-  /// Shared with the worlds its solid faces stand in.
+  /// Solid faces, shared with the worlds that hold them.
   pub(crate) shape: Arc<Shape>,
-  /// Passable faces of non-injurious materials, which the character passes through; `None` when the level has none.
+  /// Passable faces of non-injurious materials; `None` when the level has none.
   pub(crate) passable_shape: Option<Shape>,
-  /// Passable faces of injurious materials, which only rays see; `None` when the level has none.
+  /// Passable faces of injurious materials, seen only by rays; `None` when the level has none.
   pub(crate) injurious_shape: Option<Shape>,
-  /// Faces left out of the collision as passable, such as bushes.
+  /// Number of faces left out of the solid collision as passable, injurious ones included.
   pub(crate) passable: usize,
-  /// Faces the engine dropped as too small or thin.
+  /// Number of faces the engine dropped as too small or thin.
   pub(crate) dropped: usize,
-  /// The box around every vertex of the collision, `ObjectSpace.GetBoundingVolume`.
+  /// Box around every vertex of the collision form, as `ObjectSpace.GetBoundingVolume` gives it.
   pub(crate) bounds: Aabb,
 }
 
 impl PhysicsLevel {
   /// Builds the collision of `geometry` (a `level.cform`) with the game materials of `materials` (a `gamemtl.xr`).
-  /// Passable faces are left out unless the material is an actor obstacle, as in X-Ray (`flPassable`,
-  /// `flActorObstacle`); faces of unknown materials are kept. Those left out of non-injurious materials make the
-  /// passable shape, as X-Ray's character takes such a material for its own (`foot_material_update`); those of
-  /// injurious materials make the injurious shape, as X-Ray's bullets still cross every face (`firetrace_callback`).
+  ///
+  /// Faces are solid unless their material is passable and no actor obstacle, as in X-Ray (`flPassable`,
+  /// `flActorObstacle`); faces of unknown materials are solid. Passable faces of non-injurious materials make the
+  /// passable shape, as X-Ray's character takes such a material for its own (`foot_material_update`). Those of
+  /// injurious materials make the injurious shape, as X-Ray's bullets cross every face (`firetrace_callback`).
   ///
   /// # Errors
   ///
-  /// Returns an error when no face is left or the engine refuses a mesh.
+  /// Returns an error when no solid face is left or the engine refuses a mesh.
   pub fn of_cform(geometry: &LevelCformGeometry, materials: &GameMtlFile) -> XrfResult<Self> {
     let kinds: Vec<FaceKind> = Self::find_kinds(materials);
     let mut by_material: BTreeMap<u16, Vec<&LevelCformFace>> = BTreeMap::new();
@@ -75,7 +79,7 @@ impl PhysicsLevel {
     })
   }
 
-  /// The box around `vertices`, empty at the origin for none.
+  /// Returns the box around `vertices`, empty at the origin when there are none.
   fn find_bounds(vertices: &[Vector3d<f32>]) -> Aabb {
     Aabb::from_points(vertices).unwrap_or(Aabb {
       min: Vector3d::ZERO,
@@ -83,22 +87,21 @@ impl PhysicsLevel {
     })
   }
 
-  /// Returns how many faces were left out as passable.
+  /// Returns the number of faces left out of the solid collision as passable, injurious ones included.
   pub fn get_passable(&self) -> usize {
     self.passable
   }
 
-  /// Returns how many faces the engine dropped as too small or thin.
+  /// Returns the number of faces the engine dropped as too small or thin.
   pub fn get_dropped(&self) -> usize {
     self.dropped
   }
 
-  /// Builds a mesh of each material's faces in `by_material`, returned in the materials' order, each of the kind its
-  /// material has in `kinds` ([`Self::find_kinds`]); an unknown material is solid.
+  /// Builds a mesh from each material's faces in `by_material` and returns them in the materials' order. `kinds` gives
+  /// the kind of each material ([`Self::find_kinds`]); an unknown material is solid.
   ///
-  /// Each mesh is a task on the caller's pool, as Jolt builds each on the thread that asks for it, every kind in one
-  /// list. The largest go first, since the last mesh to finish ends the build: a large level's largest material holds
-  /// about a quarter of its faces.
+  /// Each mesh is one task on the caller's pool, since Jolt builds a mesh on the calling thread. The largest go first,
+  /// as the last mesh to finish ends the build: a large level's largest material holds about a quarter of its faces.
   fn build_meshes(
     vertices: &[Vector3d<f32>],
     by_material: &BTreeMap<u16, Vec<&LevelCformFace>>,
@@ -135,8 +138,8 @@ impl PhysicsLevel {
     Ok(meshes)
   }
 
-  /// Builds one compound of the `meshes` of `kind`, a child a material in the materials' order, each naming its
-  /// material in its user data.
+  /// Builds one compound of the `meshes` of `kind`, with a child for each material in the materials' order. Each child
+  /// holds its material id as user data.
   fn build_compound(meshes: &[MaterialMesh], kind: FaceKind) -> XrfResult<Shape> {
     let children: Vec<CompoundChild<'_>> = meshes
       .iter()
@@ -175,8 +178,8 @@ impl PhysicsLevel {
 
       remap[index]
     };
-    // X-Ray winds a face clockwise seen from its front in left-handed space, and Jolt counter-clockwise in
-    // right-handed: the same order, whose edges' cross product points out of the front.
+    // X-Ray winds a face clockwise seen from its front in left-handed space, Jolt counter-clockwise in right-handed
+    // space. Both are the same vertex order, with the edges' cross product pointing out of the front.
     let triangles: Vec<[u32; 3]> = faces
       .iter()
       .map(|face| {
@@ -194,7 +197,7 @@ impl PhysicsLevel {
     built
   }
 
-  /// Returns what becomes of each material's faces, indexed by material id; an unknown material is solid.
+  /// Returns the kind of each material's faces, indexed by material id; an unknown material is solid.
   pub(crate) fn find_kinds(materials: &GameMtlFile) -> Vec<FaceKind> {
     let mut kinds: Vec<FaceKind> = vec![FaceKind::Solid; usize::from(u16::MAX) + 1];
 
@@ -226,14 +229,14 @@ impl fmt::Debug for PhysicsLevel {
   }
 }
 
-/// One material's mesh, built on a worker of its own.
+/// Mesh of one material.
 struct MaterialMesh {
   material: u16,
-  /// What the material's faces become.
+  /// Kind of the material's faces.
   kind: FaceKind,
   shape: Shape,
-  /// Faces of the material handed to the engine.
+  /// Number of the material's faces given to the engine.
   faces: usize,
-  /// Faces the engine dropped from it as too small or thin.
+  /// Number of those faces the engine dropped as too small or thin.
   dropped: usize,
 }

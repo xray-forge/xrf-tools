@@ -5,11 +5,12 @@ use syn::{Error, Expr, Type};
 use crate::bound_field::BoundField;
 use crate::parameter_binding::{Access, Dimension, ParameterBinding, Sample, SamplerKind, StorageFormat};
 
-/// The code a parameters struct's fields add to its trait's methods: a statement each, every one adding to the list its
-/// method builds through a `&mut Vec` of the same name (`entries`, `lines`, `accesses`, `bindings`, `offsets`) or
-/// declaring into `declarations`, and the compile-time checks the struct asserts beside them.
+/// Code the fields of a parameters struct add to its trait's methods, and the struct's compile-time checks.
+///
+/// Each field adds a statement that pushes to the `&mut Vec` its method builds (`entries`, `lines`, `accesses`,
+/// `bindings`, `offsets`), or declares into `declarations`.
 pub(crate) struct ParameterExpansion<'a> {
-  /// The struct the fields belong to, and the expression its bindings' group is.
+  /// Struct the fields belong to.
   owner: &'a Ident,
   group: TokenStream,
   pub layout_entries: Vec<TokenStream>,
@@ -23,7 +24,7 @@ pub(crate) struct ParameterExpansion<'a> {
 }
 
 impl<'a> ParameterExpansion<'a> {
-  /// No code yet for the fields of `owner`, whose bindings are of the group the expression `group` is.
+  /// Creates an empty expansion for the fields of `owner`, bound in the group of the expression `group`.
   pub(crate) fn new(owner: &'a Ident, group: TokenStream) -> Self {
     Self {
       owner,
@@ -39,7 +40,7 @@ impl<'a> ParameterExpansion<'a> {
     }
   }
 
-  /// Adds the field bound as `binding`.
+  /// Adds a field bound as `binding`.
   pub(crate) fn add_binding(&mut self, field: &BoundField<'_>, binding: &ParameterBinding) -> syn::Result<()> {
     match binding {
       ParameterBinding::Uniform => self.add_uniform(field),
@@ -109,8 +110,8 @@ impl<'a> ParameterExpansion<'a> {
       accesses.push((#core::StorageField::get_buffer(&self.#ident), #core::StorageField::get_access(&self.#ident)));
     });
 
-    // WGSL steps through an array at its element's size rounded up to its alignment, Rust at its size: a `vec3`
-    // is sixteen bytes apart in one and twelve in the other.
+    // WGSL's array stride is the element's size rounded up to its alignment, Rust's is the size: sixteen bytes and
+    // twelve for a `vec3`.
     let stride_message: String = format!(
       "`{owner}.{ident}` is an array whose element stride differs between WGSL and Rust: \
        use an element whose size is a multiple of its alignment"
@@ -133,7 +134,7 @@ impl<'a> ParameterExpansion<'a> {
       .push(quote!(bindings.push(#core::StorageField::get_binding(&self.#ident, resources));));
   }
 
-  /// A sampled texture, or a binding array of them where the field is an array.
+  /// Adds a sampled texture, or a binding array of them when the field is an array.
   fn add_texture(&mut self, field: &BoundField<'_>, dimension: Dimension, sample: Sample) -> syn::Result<()> {
     let BoundField { ident, ty, index, name } = field;
     let (core, prefix): (TokenStream, TokenStream) = (Self::get_core(), self.get_var_prefix(field));
@@ -147,7 +148,6 @@ impl<'a> ParameterExpansion<'a> {
     let wgsl_type: String = sample.format_texture(dimension);
 
     match ty {
-      // Every element sampled, bound as one array of views.
       Type::Array(array) => {
         let length: &Expr = &array.len;
 
@@ -282,8 +282,8 @@ impl<'a> ParameterExpansion<'a> {
       .push(quote!(bindings.push(#core::PassBinding::AccelerationStructure(self.#ident));));
   }
 
-  /// Adds the field `ident`, an included struct typed `ty`, its run of bindings from the expression `first` and named
-  /// under the string expression `name` in WGSL.
+  /// Adds the field `ident` of the included struct `ty`, whose bindings start at the expression `first` and whose WGSL
+  /// names start with the string expression `name`.
   pub(crate) fn add_included(&mut self, ident: &Ident, ty: &Type, first: &TokenStream, name: &TokenStream) {
     let group: &TokenStream = &self.group;
     let included: TokenStream = quote!(<#ty as ::xrf_renderer_core::IncludedParameters>);
@@ -309,7 +309,7 @@ impl<'a> ParameterExpansion<'a> {
       .push(quote!(#included::add_dynamic_offsets(&self.#ident, offsets);));
   }
 
-  /// What a field's WGSL declaration opens with: where it is bound, then `var`.
+  /// Returns the start of a field's WGSL declaration: its group, its binding and `var`.
   fn get_var_prefix(&self, BoundField { index, .. }: &BoundField<'_>) -> TokenStream {
     let group: &TokenStream = &self.group;
 

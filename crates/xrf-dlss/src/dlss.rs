@@ -10,7 +10,9 @@ use crate::reconstruction::dlss_ray_settings::DlssRaySettings;
 use crate::upscaler::dlss_upscaler::DlssUpscaler;
 use crate::upscaler::dlss_upscaler_settings::DlssUpscalerSettings;
 
-/// DLSS started on a device: NGX, which each view makes its upscaler or ray reconstructor from.
+/// DLSS started on a device, from which each view creates its upscaler or ray reconstructor.
+///
+/// Cheap to clone; clones share one NGX.
 #[derive(Clone)]
 pub struct Dlss {
   #[cfg(xrf_dlss_sdk)]
@@ -26,19 +28,19 @@ pub struct Dlss {
 }
 
 impl Dlss {
-  /// Whether the build has DLSS, built against its SDK.
+  /// Whether this build includes DLSS: the `sdk` feature on a target NVIDIA ships the SDK for.
   pub const IS_BUILT: bool = cfg!(xrf_dlss_sdk);
 
-  /// The file name of the runtime library NGX loads super resolution from, which an application ships, ray
-  /// reconstruction's beside it.
+  /// File name of NGX's super resolution runtime library, which an application ships with ray reconstruction's beside
+  /// it.
   pub const RUNTIME_LIBRARY: &'static str = if cfg!(target_os = "windows") {
     "nvngx_dlss.dll"
   } else {
     "libnvidia-ngx-dlss.so.310.9.16"
   };
 
-  /// NGX on a device: a Vulkan one opened with its instance and device extensions, or a D3D12 one; none where the GPU
-  /// or driver has no DLSS.
+  /// Starts NGX on a D3D12 device, or on a Vulkan one opened with NGX's extensions; returns `None` when the GPU or
+  /// driver has no DLSS.
   #[cfg(xrf_dlss_sdk)]
   pub(crate) fn start(
     application: &NgxApplication,
@@ -60,7 +62,7 @@ impl Dlss {
     }
   }
 
-  /// Releases the features views dropped, once the device has finished their work; NGX's lock is taken only then.
+  /// Releases dropped features whose work the device has finished, taking NGX's lock only when there are any.
   #[cfg(xrf_dlss_sdk)]
   pub(crate) fn release_dropped(&self) {
     let has_finished: bool = self
@@ -74,7 +76,7 @@ impl Dlss {
     }
   }
 
-  /// Whether the GPU and its driver reconstruct rays as well as they upscale.
+  /// Returns whether the GPU and driver also support ray reconstruction.
   pub fn has_ray_reconstruction(&self) -> bool {
     #[cfg(xrf_dlss_sdk)]
     {
@@ -89,11 +91,11 @@ impl Dlss {
     match self.never {}
   }
 
-  /// A ray reconstructor of one view, over colour of linear light already exposed.
+  /// Creates a ray reconstructor for one view, whose colour must be linear light already exposed.
   ///
   /// # Errors
   ///
-  /// Returns NGX's error where the reconstructor cannot be made.
+  /// Returns NGX's error when it cannot create the reconstructor.
   pub fn create_ray_reconstructor(&self, settings: DlssRaySettings) -> XrfResult<DlssRayReconstructor> {
     #[cfg(xrf_dlss_sdk)]
     {
@@ -108,11 +110,11 @@ impl Dlss {
     }
   }
 
-  /// An upscaler of one view.
+  /// Creates an upscaler for one view.
   ///
   /// # Errors
   ///
-  /// Returns NGX's error where the upscaler cannot be made.
+  /// Returns NGX's error when it cannot create the upscaler.
   pub fn create_upscaler(&self, settings: DlssUpscalerSettings) -> XrfResult<DlssUpscaler> {
     #[cfg(xrf_dlss_sdk)]
     {
@@ -132,7 +134,6 @@ impl Dlss {
 mod tests {
   use super::Dlss;
 
-  /// Only the build script enables DLSS, so a supported target missing the SDK would silently build without it.
   #[test]
   fn is_built_where_the_sdk_is_asked_for_and_ships() {
     let is_shipped: bool = cfg!(all(target_arch = "x86_64", any(windows, target_os = "linux")));

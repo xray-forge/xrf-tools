@@ -7,8 +7,8 @@ use crate::nvapi::nv_set_sleep_mode_params::NvSetSleepModeParams;
 use crate::nvapi::nvapi_interface_id::NvapiInterfaceId;
 use crate::reflex_marker::ReflexMarker;
 
-// Each struct's size and version word as the pinned `nvapi.h` lays it out under its `#pragma pack(push, 8)`: a struct
-// the driver reads with another size refuses the call (`NVAPI_INCOMPATIBLE_STRUCT_VERSION`).
+// Sizes and version words of the pinned `nvapi.h`, laid out under its `#pragma pack(push, 8)`. The driver refuses a
+// struct of another size (`NVAPI_INCOMPATIBLE_STRUCT_VERSION`).
 #[test]
 fn lays_each_struct_out_at_the_size_and_version_nvapi_declares() {
   assert_eq!(size_of::<NvSetSleepModeParams>(), 44);

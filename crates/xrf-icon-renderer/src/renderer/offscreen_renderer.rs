@@ -11,7 +11,7 @@ use xrf_world::World;
 
 use crate::renderer::IconRenderer;
 
-/// A renderer drawing icons alone, for a host that runs none. It stops as this is dropped.
+/// Renderer that draws only icons, for a host that runs none; it stops on drop.
 pub struct OffscreenRenderer {
   queue: RenderQueue,
   icons: IconRenderer,
@@ -20,17 +20,17 @@ pub struct OffscreenRenderer {
 impl OffscreenRenderer {
   const VIEWPORT: RenderViewportId = RenderViewportId(1);
 
-  /// How long the GPU may take to be let go.
+  /// Longest wait for the GPU to be released.
   const STOP: Duration = Duration::from_secs(5);
 
-  /// Opens a renderer working on `workers`, its native libraries found by `libraries`.
+  /// Starts a renderer that works on `workers` and finds its native libraries through `libraries`.
   pub fn new(workers: LoadWorkers, libraries: Arc<dyn LibraryLocator>) -> Self {
     let world: Arc<Mutex<World>> = Arc::new(Mutex::new(World::new(workers.clone())));
     let queue: RenderQueue = RenderQueue::new(workers, libraries, Arc::clone(&world) as Arc<Mutex<dyn RenderWorld>>);
 
     queue.send(RenderCommand::Settings {
       settings: RenderSettings {
-        // Nobody watches its frames, so none waits for a display.
+        // No frame is displayed, so none waits for a display.
         frame_rate: RenderFrameRate {
           is_vsync: false,
           ..RenderFrameRate::default()
@@ -45,7 +45,7 @@ impl OffscreenRenderer {
     }
   }
 
-  /// Draws with the shader sources the tree `search` reads holds, as the game and the editor draw it.
+  /// Replaces the built-in shaders with the sources in the tree behind `search`, as the game and the editor do.
   ///
   /// # Errors
   ///
@@ -58,7 +58,7 @@ impl OffscreenRenderer {
     Ok(())
   }
 
-  /// What draws its icons.
+  /// Returns the icon renderer.
   pub fn get_icons(&mut self) -> &mut IconRenderer {
     &mut self.icons
   }

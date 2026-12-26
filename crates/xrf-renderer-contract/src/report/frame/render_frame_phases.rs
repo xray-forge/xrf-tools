@@ -1,27 +1,26 @@
 use serde::{Deserialize, Serialize};
 
-/// Where the render thread's time goes a frame, mean milliseconds over a report's span.
+/// Render thread time a frame by phase, as means in milliseconds over the report's span.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderFramePhases {
-  /// Moving the cameras and weathers on, feeding the scenes what the world posted, and uploading the textures that
-  /// arrived.
+  /// Advancing cameras and weathers, passing the world's updates to the scenes, and uploading textures that arrived.
   pub update: f32,
   /// Waiting for the window's next image.
   pub acquire: f32,
-  /// Asking for what each view draws with: its overlays, its weather's textures and the heights its parallax reads.
+  /// Requesting what each view draws with: overlays, weather textures and parallax heights.
   pub load: f32,
-  /// Readying the frame: its uniforms, culling arguments, lights, particles and water.
+  /// Preparing the frame: uniforms, culling arguments, lights, particles and water.
   pub prepare: f32,
-  /// Recording the level's passes and the window's own pass, which every viewport's picture is drawn into.
+  /// Recording the level's passes and the window's own pass.
   pub record: f32,
-  /// Readying the window pass's pipelines for each window's image format.
+  /// Preparing the window pass's pipelines for each window's image format.
   pub compose: f32,
-  /// Encoding what was recorded into the graphics API's commands, which wgpu leaves until the encoder is finished.
+  /// Encoding the recorded passes into the graphics API's commands, which wgpu does when an encoder finishes.
   pub encode: f32,
-  /// Handing the encoded frame to the queue.
+  /// Submitting the encoded frame to the queue.
   pub submit: f32,
-  /// Presenting it.
+  /// Presenting the frame.
   pub present: f32,
 }

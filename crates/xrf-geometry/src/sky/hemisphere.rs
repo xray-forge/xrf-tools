@@ -2,14 +2,14 @@ use xrf_math::Vector3d;
 
 use crate::sky::sky_light::SkyLight;
 
-/// The directions a level's sky is lit from, `xrHemisphereBuild` (`xrEngine/xrHemisphere.cpp`): a table of points on
-/// the upper hemisphere per quality, each turned around into the direction its light travels, and the energy shared
-/// evenly among them, which [`crate::Sky`] builds a level's sky from.
+/// Directions a level's sky is lit from, `xrHemisphereBuild` (`xrEngine/xrHemisphere.cpp`): a table of points on the
+/// upper hemisphere for each quality, each reversed into the direction its light travels, with the energy shared
+/// evenly.
 pub(crate) struct Hemisphere;
 
 impl Hemisphere {
-  /// Each light of the table of `quality` (1 to 3: 26, 91 or 196 lights); none for another quality, which
-  /// `xrHemisphereVertices` leaves to `NODEFAULT`.
+  /// Returns the lights of `quality` 1 to 3, 26, 91 or 196 of them. Another quality gives none; `xrHemisphereVertices`
+  /// leaves it to `NODEFAULT`.
   pub(crate) fn get_lights(quality: u8, energy: f32) -> Vec<SkyLight> {
     let table: &[[f32; 3]] = match quality {
       1 => &HEMI_1,
@@ -160,7 +160,7 @@ const HEMI_2: [[f32; 3]; 91] = [
   [0.809021, 0.000000, -0.587788],
 ];
 
-/// `hemi_3`, super high quality: points on a sphere of radius 0.5, which the build makes unit.
+/// `hemi_3`, super high quality: points on a sphere of radius 0.5, normalised when the lights are made.
 const HEMI_3: [[f32; 3]; 196] = [
   [0.0000, 0.5000, 0.0000],
   [0.2629, 0.4253, 0.0000],

@@ -1,10 +1,5 @@
-//! What listing a level's objects costs each time its spawn is read, over a level made here about the size of Zaton's:
-//! 4096 spawned objects of 128 sections, 512 patrol paths of eight points, and 256 graph points.
-//!
-//! - **Describe.** The listing the viewer shows, in source order.
-//! - **Helpers.** The listing as the shapes the renderer draws for it.
-//!
-//! Everything else the crate reads goes through a mounted file system, where the disk decides.
+//! Cost of listing a level's objects and building their helpers, over a synthetic level about the size of Zaton: 4096
+//! spawned objects of 128 sections, 512 patrol paths of eight points, and 256 graph points.
 
 use std::hint::black_box;
 
@@ -32,7 +27,7 @@ fn spawn() -> LevelSpawn {
   }
 }
 
-/// A path walked point to point and back to its first.
+/// Creates a closed patrol path, each point linked to the next.
 fn patrol(index: usize) -> Patrol {
   Patrol {
     name: format!("zat_walk_{index:03}"),

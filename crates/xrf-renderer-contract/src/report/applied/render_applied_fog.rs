@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-/// Distance fog as drawn.
+/// Distance fog in use.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAppliedFog {
   pub color: [f32; 3],
-  /// Metres to where it is total, or the far plane where that is nearer.
+  /// Distance at which the fog is total, or the far plane when that is nearer, in metres.
   pub distance: f32,
-  /// How near the camera it starts, a share of its distance.
+  /// Density of the fog; a higher value starts it nearer to the camera, as a share of its distance.
   pub density: f32,
 }

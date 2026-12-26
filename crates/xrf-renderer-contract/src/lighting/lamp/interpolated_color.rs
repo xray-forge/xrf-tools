@@ -1,15 +1,16 @@
 use xrf_math::glam::Vec3;
 use xrf_visual::LightAnimatorDescription;
 
-/// `CLAItem::InterpolateRGB`: a key's own colour on its frame, the last key's past the last, and between two keys the
-/// two blended by how far the frame stands between them.
+/// Returns a light animator's colour at `frame`, as `CLAItem::InterpolateRGB` does.
+///
+/// It blends linearly between two keys, holds the last key's colour past the end, and is black without keys.
 pub fn get_interpolated_color(animator: &LightAnimatorDescription, frame: f32) -> Vec3 {
   let keys = &animator.keys;
   let next: Option<usize> = keys.iter().position(|key| key.frame as f32 > frame);
 
   match (next, keys.first(), keys.last()) {
     (_, None, _) | (_, _, None) => Vec3::ZERO,
-    // Past the last key, or on the first one with nothing before it to blend from.
+    // `None` is past the last key; `Some(0)` has no key before it to blend from.
     (None, _, Some(last)) => Vec3::from(last.color),
     (Some(0), Some(first), _) => Vec3::from(first.color),
     (Some(next), _, _) => {

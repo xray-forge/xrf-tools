@@ -3,13 +3,14 @@ use xrf_renderer_contract::{
   RenderClouds, RenderFog, RenderLighting, RenderRainfall, RenderSky, RenderTreeWind, RenderWind,
 };
 
-/// A fade between two lightings, a step of it at a time.
+/// Blend between two lightings.
 pub(crate) struct WeatherFade;
 
 impl WeatherFade {
-  /// What a fade shows at one step: every value blended from what was shown to what the weather shows now, and the
-  /// skies walked from one pair to the other in thirds, so the sky's two slots never show a cube they did not show a
-  /// moment before.
+  /// Returns the lighting at `progress` of a fade, with every value blended.
+  ///
+  /// The skies move from one pair to the other in thirds, so neither sky slot switches to a new cube while it is
+  /// visible.
   pub(crate) fn blend(from: &RenderLighting, to: &RenderLighting, progress: f32) -> RenderLighting {
     let t: f32 = progress.clamp(0.0, 1.0);
 
@@ -55,13 +56,12 @@ impl WeatherFade {
       },
       engine: to.engine,
       thunderbolt: to.thunderbolt.clone(),
-      // Both lightings stand at the same moment: a fade changes the weather, not the clock, whose jumps are cuts.
+      // Both lightings have the same time of day: a fade changes the weather, and jumps of the clock are cuts.
       time_of_day: to.time_of_day,
     }
   }
 
-  /// Rain that starts or stops fades from or to nothing, as though it had been falling at no density; under `EPS_L` it
-  /// does not rain at all.
+  /// Blends rain, taking missing rain as zero density; below `EPS_L` there is no rain.
   fn fade_rain(from: Option<RenderRainfall>, to: Option<RenderRainfall>, t: f32) -> Option<RenderRainfall> {
     let either: RenderRainfall = to.or(from)?;
     let lerp = |a: f32, b: f32| a + (b - a) * t;
@@ -75,7 +75,7 @@ impl WeatherFade {
   }
 
   fn fade_sky(from: &RenderSky, to: &RenderSky, t: f32) -> RenderSky {
-    // One blend drives every slot in the shader, so every slot walks, or none does.
+    // One blend weight drives every slot in the shader, so either all slots are walked or none.
     let is_walked: bool = from.textures != to.textures
       || from.environments != to.environments
       || from.clouds.textures != to.clouds.textures;
@@ -97,7 +97,7 @@ impl WeatherFade {
     };
     let (textures, blend) = walked(&from.textures, &to.textures);
     let (environments, _) = walked(&from.environments, &to.environments);
-    // The clouds walk with the skies, whose blend they share in the shader.
+    // Clouds are walked with the skies, whose blend weight they share in the shader.
     let (clouds, _) = walked(&from.clouds.textures, &to.clouds.textures);
 
     RenderSky {
@@ -115,13 +115,15 @@ impl WeatherFade {
     }
   }
 
-  /// Two slots of pairs that stay the same: only their blend moves.
+  /// Moves only the blend weight of two slots whose pairs stay the same.
   fn move_blend(from: Slots<'_>, to: Slots<'_>, t: f32) -> ([Option<String>; 2], f32) {
     (to.pair.clone(), from.blend + (to.blend - from.blend) * t)
   }
 
-  /// Two slots walked from one pair to another: the first third leaves the old pair on its heavier half, the second
-  /// blends that half to the new pair's heavier one, the last brings the new pair to its own blend.
+  /// Walks two slots from one pair to another.
+  ///
+  /// The first third moves the old pair to its heavier half, the second blends that half to the new pair's heavier one,
+  /// and the last moves the new pair to its own blend.
   fn walk(from: Slots<'_>, to: Slots<'_>, t: f32) -> ([Option<String>; 2], f32) {
     let mix = |a: f32, b: f32, t: f32| a + (b - a) * t;
     let phase: f32 = t * 3.0;
@@ -141,7 +143,7 @@ impl WeatherFade {
   }
 }
 
-/// Two of what a sky slot holds, and how far from the first to the second the shader blends.
+/// Contents of the two sky slots, and the weight of the blend from the first to the second.
 struct Slots<'a> {
   pair: &'a [Option<String>; 2],
   blend: f32,

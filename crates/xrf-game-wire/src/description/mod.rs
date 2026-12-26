@@ -1,5 +1,5 @@
-//! The game's machine-readable account of its own interfaces (`GameDescription`), a section each: the command line it
-//! starts with, its console's commands and its reads, with the digest a bridge compares one build's by.
+//! The game's machine-readable description of its command line, console commands and reads, with the digest that
+//! identifies it.
 
 pub(crate) mod game_availability;
 pub(crate) mod game_console_command_description;

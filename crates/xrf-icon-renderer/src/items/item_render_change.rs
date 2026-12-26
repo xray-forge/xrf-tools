@@ -2,14 +2,14 @@ use serde::Deserialize;
 
 use crate::settings::IconRenderConfig;
 
-/// How an item's icon is to be drawn in place of how it was.
+/// New icon settings of an item, with the ones they replace.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ItemRenderChange {
-  /// The section declaring the item.
+  /// Section that declares the item.
   pub section: String,
-  /// As the configs said when it was read, which they have to say still for it to be changed.
+  /// Settings the configs held when they were read; the change is refused when they hold others by now.
   pub read: IconRenderConfig,
   pub render: IconRenderConfig,
 }

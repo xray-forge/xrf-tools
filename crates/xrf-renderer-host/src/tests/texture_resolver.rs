@@ -9,8 +9,6 @@ use crate::texture::texture_resolver::TextureResolver;
 
 const REFERENCE: &str = "prop\\prop_fence";
 
-/// A resolved reference, including a miss, stays cached until its file name is forgotten; the next read then sees new
-/// files.
 #[test]
 fn resolves_a_reference_once_and_again_after_forget() {
   let root: PathBuf = GeneratedResources::path("render/texture_resolver");
@@ -49,9 +47,6 @@ fn resolves_a_reference_once_and_again_after_forget() {
   );
 }
 
-/// A level's texture found in the shared tree, or nowhere, resolves in the tree's scope, which every source over the
-/// same roots states for it, and one beside the level in the level's own: from the first ask on, and as it is read again
-/// once its file changed.
 #[test]
 fn states_the_shared_trees_scope_for_a_texture_found_there() {
   let root: PathBuf = GeneratedResources::path("render/texture_scopes");
@@ -92,13 +87,12 @@ fn states_the_shared_trees_scope_for_a_texture_found_there() {
       jupiter.get_texture_scope(&host, "map")
     );
 
-    // Its file changed, so it is looked for again.
+    // Forgets both, as after a file change, so they are resolved again.
     zaton.forget(&["wood", "map"].map(get_texture_name));
   }
 }
 
-/// A loose texture has its file's stamp before its first read, the one a load records and a later check compares, so an
-/// unchanged file is not read again. One found nowhere has none.
+/// The stamp must not depend on a first read, or an unchanged file would be read again.
 #[test]
 fn stamps_a_file_not_read_yet() {
   let root: PathBuf = GeneratedResources::path("render/texture_stamps");

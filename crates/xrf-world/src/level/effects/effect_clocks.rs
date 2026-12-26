@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-/// The two clocks a level's effects move by at a frame: the level's, which a sequence may set and a function of time
-/// reads, and the engine's (`EngineClock`), which never jumps and what steps or waits reads.
+/// Clocks of a level's effects at a frame: the level's, for functions of time, which a sequence may set, and the
+/// engine's (`EngineClock`), for steps and waits, which never jumps.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct EffectClocks {
   pub level: Duration,

@@ -3,15 +3,16 @@ use xrf_collections::HashMap;
 use crate::graph::access::GraphTarget;
 use crate::param::BindGroupCache;
 
-/// Views of one mip and layer of the textures render passes draw into, kept across frames by the texture they view: a
-/// view no frame asked for in longer than the cache's patience is dropped, and its hold on the texture with it.
+/// Views of single mips and layers used as attachments, kept across frames by their texture.
+///
+/// A view unused for longer than the idle limit is dropped, releasing its texture.
 #[derive(Default)]
 pub struct AttachmentViewCache {
   views: HashMap<AttachmentViewKey, CachedView>,
   frame: u64,
 }
 
-/// What an attachment's view is of.
+/// Texture, mip and layer of an attachment view.
 #[derive(PartialEq, Eq, Hash)]
 struct AttachmentViewKey {
   texture: wgpu::Texture,
@@ -19,17 +20,17 @@ struct AttachmentViewKey {
   array_layer: u32,
 }
 
-/// A view kept, and the last frame that asked for it.
+/// Kept view and the last frame that used it.
 struct CachedView {
   view: wgpu::TextureView,
   last_frame: u64,
 }
 
 impl AttachmentViewCache {
-  /// Frames an unused view is kept for before it is dropped: as long as the bind groups made over it.
+  /// Frames an unused view is kept, as long as an unused bind group.
   pub const MAX_IDLE_FRAMES: u64 = BindGroupCache::MAX_IDLE_FRAMES;
 
-  /// Starts a frame: drops the views the frames before it left unused for too long.
+  /// Starts a frame, dropping the views unused for too long.
   pub(crate) fn begin_frame(&mut self) {
     self.frame += 1;
 
@@ -40,20 +41,19 @@ impl AttachmentViewCache {
       .retain(|_, cached| frame - cached.last_frame <= Self::MAX_IDLE_FRAMES);
   }
 
-  /// Drops the views the current frame did not ask for, and their hold on their textures.
+  /// Drops the views the current frame did not use, releasing their textures.
   pub(crate) fn forget_unused(&mut self) {
     let frame: u64 = self.frame;
 
     self.views.retain(|_, cached| cached.last_frame == frame);
   }
 
-  /// Drops every view, and its hold on its texture, for a renderer drawing no frames.
+  /// Drops every view, releasing its texture, for a renderer that draws no frames.
   pub(crate) fn clear(&mut self) {
     self.views.clear();
   }
 
-  /// The two-dimensional view of the mip and layer of `texture` that `target`, which stands for it in the graph, names,
-  /// made the first time a frame asks for it.
+  /// Returns the two-dimensional view of `texture` at the mip and layer of `target`, creating it on first use.
   pub(crate) fn get_view(&mut self, texture: &wgpu::Texture, target: GraphTarget, label: &str) -> wgpu::TextureView {
     let frame: u64 = self.frame;
     let (mip_level, array_layer): (u32, u32) = (target.get_mip_level(), target.get_array_layer());

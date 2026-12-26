@@ -3,8 +3,8 @@ use xrf_renderer_contract::RenderLoadFailure;
 
 use crate::contract::level::world_sector_skip::WorldSectorSkip;
 
-/// What a viewport's level could not draw the way the level asked: drawables left out of the sectors resident, sectors
-/// that could not be read, and spawned models that could not be.
+/// Parts of a viewport's level that could not be drawn as asked: drawables left out of the resident sectors, unreadable
+/// sectors and unreadable spawned models.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

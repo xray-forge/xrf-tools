@@ -15,7 +15,7 @@
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
-// The Vulkan types NGX's signatures name, which bindgen leaves to ash.
+// Vulkan types in NGX's signatures, which bindgen leaves to ash.
 type PFN_vkGetDeviceProcAddr = ash::vk::PFN_vkGetDeviceProcAddr;
 type PFN_vkGetInstanceProcAddr = ash::vk::PFN_vkGetInstanceProcAddr;
 type VkBuffer = ash::vk::Buffer;

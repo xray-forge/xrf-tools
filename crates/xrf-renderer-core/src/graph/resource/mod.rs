@@ -1,4 +1,4 @@
-//! The resources a frame graph knows, by handle, and what each is.
+//! Handles and descriptors of a frame graph's resources.
 
 mod graph_buffer;
 mod graph_buffer_descriptor;

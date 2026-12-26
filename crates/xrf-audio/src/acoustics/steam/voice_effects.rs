@@ -11,21 +11,22 @@ use crate::acoustics::effects::stereo_buffers::StereoBuffers;
 use crate::mixer::audio_mixer::AudioMixer;
 use crate::voice::shared::voice_spatial_parameters::VoiceSpatialParameters;
 
-/// A spatial voice's Steam Audio effects, made on the control side and run on the audio thread a block at a time: the
-/// direct path (distance, air, occlusion and what the walls let through), then both ears, through the HRTF or panned.
+/// Steam Audio effects of a spatial voice, made on the control side and run on the audio thread one block at a time.
+///
+/// The direct path applies distance, air, occlusion and transmission; the HRTF or panning then renders both ears.
 pub(crate) struct VoiceEffects {
   direct: DirectEffect,
   binaural: BinauralEffect,
-  /// Kept whole, so a block only moves its direction rather than taking another hold on the HRTF.
+  /// Kept between blocks, so a block only sets the direction and takes no new reference to the HRTF.
   binaural_params: BinauralEffectParams,
   panning: PanningEffect,
-  /// The block after the direct path.
+  /// Block after the direct path.
   direct_out: Box<[f32]>,
   /// Both ears, the left's frames then the right's.
   stereo: Box<[f32]>,
-  /// Both ears through the way the last block took, faded out over a block that switches between the HRTF and panning.
+  /// Both ears by the previous method, faded out over a block that switches between the HRTF and panning.
   fading: Box<[f32]>,
-  /// How the last block reached the ears, none before the first.
+  /// Spatialization of the last block, `None` before the first.
   last_ears: Option<AudioSpatialization>,
   /// Mixer rate the effects are tuned to.
   rate: u32,
@@ -41,8 +42,7 @@ impl std::fmt::Debug for VoiceEffects {
 }
 
 impl VoiceEffects {
-  /// Creates the effects `acoustics` give a spatial voice at `rate`; `None` when they cannot be made and the voice
-  /// plays dry.
+  /// Creates the effects of a spatial voice at `rate`, or `None` when they cannot be made and the voice plays dry.
   pub(crate) fn for_acoustics(acoustics: &AudioAcoustics, rate: u32) -> Option<Box<Self>> {
     acoustics
       .get_steam()?
@@ -93,8 +93,8 @@ impl VoiceEffects {
 
   /// Renders one mono block of [`AudioMixer::BLOCK_FRAMES`] frames through the direct path and onto both ears.
   ///
-  /// A block that switches between the HRTF and panning crossfades over its frames, the new effect started afresh, so
-  /// the switch neither clicks nor replays an old tail.
+  /// A block that switches between the HRTF and panning crossfades over its frames. The new effect is reset first, so
+  /// it replays no old tail.
   pub(crate) fn apply(&mut self, parameters: &VoiceSpatialParameters, mono: &[f32]) -> SpatialBlock<'_> {
     let direct: DirectEffectParams = DirectEffectParams {
       distance_attenuation: Some(parameters.attenuation),
@@ -105,7 +105,7 @@ impl VoiceEffects {
     };
     let [x, y, z] = parameters.direction;
 
-    // Buffers of the block's length and the effects' channel counts are always accepted, so the answers carry nothing.
+    // Buffers of the block's length and the effects' channel counts are always accepted, so the results are ignored.
     if let (Ok(input), Ok(mut output)) = (
       AudioBufferRef::try_from(mono),
       AudioBufferMut::try_from(&mut self.direct_out[..]),
@@ -144,9 +144,9 @@ impl VoiceEffects {
     }
   }
 
-  /// Puts the direct path's block onto both ears as `ears` says, from `direction` in the listener's space.
+  /// Renders the direct path's block onto both ears by `ears`, from `direction` in the listener's space.
   fn render_ears(&mut self, ears: AudioSpatialization, [x, y, z]: [f32; 3]) {
-    // Buffers of the block's length and the effects' channel counts are always accepted, so the answers carry nothing.
+    // Buffers of the block's length and the effects' channel counts are always accepted, so the results are ignored.
     if let (Ok(input), Ok(mut output)) = (
       AudioBufferRef::try_from(&self.direct_out[..]),
       AudioBufferMut::try_new(&mut self.stereo[..], 2),
@@ -167,7 +167,7 @@ impl VoiceEffects {
     }
   }
 
-  /// Crosses each ear from the faded way's block to the new one's over the block's frames.
+  /// Crossfades each ear from the faded block to the new one over the block's frames.
   fn cross_from_fading(&mut self) {
     let frames: usize = AudioMixer::BLOCK_FRAMES;
 

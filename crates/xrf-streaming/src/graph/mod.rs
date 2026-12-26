@@ -1,5 +1,4 @@
-//! Loads that wait on others: a load's node, which settles with what it read, the loads it takes as inputs, and the
-//! continuations that queue a load once every input settled, so no load waits inside the pool.
+//! Loads that wait on others: nodes, their inputs, and the continuations that queue a load once every input settled.
 
 pub(crate) mod load_cell;
 pub(crate) mod load_node;

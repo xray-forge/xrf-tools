@@ -1,15 +1,17 @@
 use xrf_streaming::{LoadNode, LoadPrerequisite, LoadPriority, LoadWorkers};
 
-/// One thing read once on the workers and taken once: what its load read, none while it is on its way, once taken,
-/// where it read nothing, or where the load ended without answering. Its node is what later loads take as an input.
+/// Value read once on the workers and taken once; its node can be an input of later loads.
+///
+/// It gives `None` while the load runs, after it was taken, and when the load read nothing or was dropped.
 pub(crate) struct LoaderOnce<T> {
-  /// The load on its way or not yet taken, none once taken.
+  /// Load still running or not yet taken.
   node: Option<LoadNode<Option<T>>>,
 }
 
 impl<T: Send + Sync + 'static> LoaderOnce<T> {
-  /// Starts reading it on the workers ahead of their other loads, since what reads once is what others wait for, once
-  /// `inputs` settled; `read` answers none where there is nothing to read, a failure logged by it.
+  /// Starts the read once `inputs` have settled, ahead of the workers' other loads, since those often wait for it.
+  ///
+  /// `read` returns `None` when there is nothing to read, and logs its own failures.
   pub(crate) fn spawn(
     workers: &LoadWorkers,
     what: &'static str,
@@ -21,7 +23,7 @@ impl<T: Send + Sync + 'static> LoaderOnce<T> {
     }
   }
 
-  /// What was read, once its load settled and no other handle reads it; none before, and none after it was taken.
+  /// Takes the value once its load has settled and no other handle reads it.
   pub(crate) fn take(&mut self) -> Option<T> {
     let node: LoadNode<Option<T>> = self.node.take_if(|node| !node.is_pending())?;
     let what: &'static str = node.get_what();
@@ -41,7 +43,7 @@ impl<T: Send + Sync + 'static> LoaderOnce<T> {
     }
   }
 
-  /// Whether its load has not been taken yet.
+  /// Returns whether the load has not been taken yet.
   pub(crate) fn is_pending(&self) -> bool {
     self.node.is_some()
   }

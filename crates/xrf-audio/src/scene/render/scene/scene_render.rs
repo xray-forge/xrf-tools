@@ -37,64 +37,64 @@ use crate::voice::shared::voice_spatial_parameters::VoiceSpatialParameters;
 use crate::voice::voice_source::VoiceSource;
 use crate::voice::voice_spatial::VoiceSpatial;
 
-/// One scene as the control thread plays it: every emitter its frames name simulates on the scene's clock, and the
-/// loudest, up to the engine's targets, hold a voice placed where that clock says.
+/// Playback of one scene on the control thread. Every emitter advances on the scene's clock, and the loudest, up to the
+/// engine profile's targets, hold a voice at the position that clock gives.
 ///
-/// Where the acoustics run, a spatial mono sound is heard through them: distance, air, the walls in its way, both ears
-/// and its reverb share. Elsewhere it plays dry, by the distance curve and panning. Its pitch follows its own motion
-/// and the listener's.
+/// While the acoustics run, they place each spatial mono sound with distance, air, occlusion, both ears and reverb.
+/// Otherwise it plays dry, by the distance curve and panning. The pitch follows the motion of the sound and the
+/// listener.
 pub(crate) struct SceneRender {
   scene: u32,
   profile: AudioEngineProfile,
   clock: SceneClock,
   listener: AudioListener,
   is_audible: bool,
-  /// Whether the host named its room the one the mixer's reverb follows.
+  /// Whether the mixer's reverb follows this scene's room, as the host marked it.
   is_room_heard: bool,
   heard: [bool; AudioBus::COUNT],
-  /// How much of it is heard, moving toward heard or silent over [`Self::FADE`].
+  /// Gain of the whole scene, fading between silent and heard over [`Self::FADE`].
   presence: f32,
   emitters: HashMap<u64, RenderedEmitter>,
   acoustics: SceneAcoustics,
-  /// The scene's time at the last tick.
+  /// Scene time of the last tick.
   ticked_at: Option<Duration>,
   findings: Vec<AudioSceneFinding>,
-  /// Candidates for a target at the last tick, loudest first.
+  /// Emitters given a target at the last tick, loudest first.
   ranked: Vec<RankedEmitter>,
-  /// The spatial sounds handed to the simulation at the last tick.
+  /// Spatial sounds given to the simulation at the last tick.
   simulated: Vec<SimulatedSource>,
   real_voices: u32,
 }
 
-/// A candidate for a target, and how much it deserves one.
+/// Candidate for a target, with its priority.
 struct RankedEmitter {
   priority: f32,
   id: u64,
 }
 
 impl RankedEmitter {
-  /// The more deserving first, equals by their ids: the emitters are kept in no order, and the ranking decides which
-  /// voices start in which order, so a scene played twice from the same frames comes out the same.
+  /// Orders by falling priority, then by id. The emitters are stored in no order, so the id makes a scene played twice
+  /// from the same frames start its voices alike.
   fn compare(a: &Self, b: &Self) -> std::cmp::Ordering {
     b.priority.total_cmp(&a.priority).then(a.id.cmp(&b.id))
   }
 }
 
 impl SceneRender {
-  /// How long a scene takes to fall silent or be heard again as the listener moves between scenes.
+  /// Time a scene takes to fade out or in as the listener moves between scenes.
   const FADE: Duration = Duration::from_millis(250);
 
-  /// The spatial voices heard through the HRTF on headphones, the loudest first; the rest are panned, which costs 0.2
-  /// as much.
+  /// Most spatial voices rendered through the HRTF on headphones, loudest first. The rest are panned, at 0.2 of the
+  /// cost.
   const BINAURAL_VOICES: usize = 64;
 
-  /// Ranks past the last of [`Self::BINAURAL_VOICES`] a voice heard through the HRTF may fall and keep it.
+  /// Ranks past [`Self::BINAURAL_VOICES`] that a voice already on the HRTF may fall and keep it.
   const BINAURAL_GRACE: usize = 8;
 
-  /// How much of a spatial sound the listener's reverb hears.
+  /// Gain of a spatial sound's send to the listener's reverb.
   const REVERB_SEND: f32 = 0.5;
 
-  /// A scene heard through `acoustics`, its walls where `geometry` has them, simulated at `pace`.
+  /// Creates a scene placed by `acoustics`, with the walls of `geometry` when it has them, simulated at `pace`.
   pub(crate) fn new(
     acoustics: &AudioAcoustics,
     geometry: Option<Arc<dyn AudioSceneGeometry>>,
@@ -123,8 +123,8 @@ impl SceneRender {
     self.scene
   }
 
-  /// Takes the scene's latest frame, arriving at mixer frame `mixer_frame` of `rate`: its emitters replace the ones
-  /// before, a play no longer named ending.
+  /// Takes the scene's latest frame, which arrived at mixer frame `mixer_frame` of `rate`, and marks the emitters it
+  /// names with `generation`.
   pub(crate) fn take(&mut self, frame: &AudioSceneFrame, mixer_frame: u64, rate: u32, generation: u64) {
     self.scene = frame.scene;
     self.profile = frame.profile;
@@ -149,8 +149,8 @@ impl SceneRender {
     }
   }
 
-  /// Plays the scene on to the tick's mixer frame, its sounds read through `assets`, ending the plays the last frame
-  /// did not name and handing the acoustics where the spatial ones are.
+  /// Advances the scene to the tick's mixer frame, reading sounds through `assets` and ending the emitters the frame of
+  /// `generation` does not name.
   pub(crate) fn tick(&mut self, mut tick: SceneTick<'_>, assets: &SceneAssets, generation: u64) {
     self.let_go_unnamed(tick.engine, generation);
 
@@ -176,7 +176,7 @@ impl SceneRender {
     self.let_go_unranked(tick.engine);
   }
 
-  /// Ends the plays the frame of `generation` no longer names, letting go of their voices.
+  /// Removes the emitters the frame of `generation` does not name, and stops their voices.
   fn let_go_unnamed(&mut self, engine: &mut AudioEngine, generation: u64) {
     self.emitters.retain(|_, rendered| {
       let is_named: bool = rendered.seen == generation;
@@ -189,8 +189,8 @@ impl SceneRender {
     });
   }
 
-  /// Simulates every emitter on to `moment` and ranks the candidates, the loudest up to the engine's targets, marking
-  /// each ranked one and listing the spatial ones for the acoustics.
+  /// Advances every emitter to `moment`, marks the loudest candidates up to the engine profile's targets as ranked, and
+  /// lists the spatial ones among them for the acoustics.
   fn rank(&mut self, moment: TickTime, bank: &mut SoundBank, assets: &SceneAssets) {
     self.ranked.clear();
 
@@ -205,8 +205,8 @@ impl SceneRender {
 
     let targets: usize = self.profile.get_targets();
 
-    // A scene faded out holds no voice: its emitters simulate on, and take voices again where their clocks say once it
-    // is heard, so silent scenes never crowd the pool.
+    // A faded-out scene holds no voices, so silent scenes never crowd the pool. Its emitters still advance, and get
+    // voices again at their current positions once it is heard.
     if self.presence <= 0.0 {
       self.ranked.clear();
     }
@@ -238,18 +238,18 @@ impl SceneRender {
     }
   }
 
-  /// Gives each ranked emitter its voice, loudest first, the places heard through the HRTF going to those that hold
-  /// one and then to the loudest of the rest.
+  /// Gives each ranked emitter a voice, loudest first. HRTF places go first to the voices that hold one, then to the
+  /// loudest of the rest.
   fn realize_ranked(&mut self, tick: &mut SceneTick<'_>, now: Duration, seconds: f32) {
-    // Taken out for the while, so each emitter is realized against the scene it belongs to.
+    // Taken out of `self` for the loop, since realizing an emitter borrows the whole scene.
     let mut emitters: HashMap<u64, RenderedEmitter> = std::mem::take(&mut self.emitters);
     let ranked: Vec<RankedEmitter> = std::mem::take(&mut self.ranked);
     let binaural: usize = match tick.spatialization {
       AudioSpatialization::Headphones => Self::BINAURAL_VOICES,
       AudioSpatialization::Speakers => 0,
     };
-    // A voice heard through the HRTF keeps its place while it ranks within a few of the last, so voices whose loudness
-    // hovers about the last place do not trade it every tick; the places it leaves go to the loudest of the rest.
+    // A voice on the HRTF keeps its place within a few ranks past the last, so voices of similar loudness do not swap
+    // it every tick.
     let is_holding = |index: usize, rendered: &RenderedEmitter| {
       index < binaural + Self::BINAURAL_GRACE
         && rendered.voice.is_some()
@@ -299,7 +299,7 @@ impl SceneRender {
     self.ranked = ranked;
   }
 
-  /// Lets go of the voices of emitters that fell out of the ranking or are done, and of how the acoustics heard them.
+  /// Stops the voices of emitters that are not ranked or are done, and clears their acoustics parameters.
   fn let_go_unranked(&mut self, engine: &mut AudioEngine) {
     for rendered in self.emitters.values_mut() {
       if !rendered.is_ranked || rendered.is_done {
@@ -312,13 +312,13 @@ impl SceneRender {
     }
   }
 
-  /// The decay times of its room, each band's in seconds, where the host named its room the one heard and its acoustics
-  /// run; none otherwise. The mixer has one reverb, which follows that room alone.
+  /// Returns the reverb time of its room in each band, in seconds, or `None` when the host did not mark the room as
+  /// heard or the acoustics do not run.
   pub(crate) fn get_listener_reverb_times(&self) -> Option<[f32; 3]> {
     (self.is_room_heard && self.acoustics.is_running()).then(|| self.acoustics.get_reverb_times())
   }
 
-  /// Ends every voice, as a scene closing does.
+  /// Ends every voice and removes the emitters.
   pub(crate) fn close(&mut self, engine: &mut AudioEngine) {
     for rendered in self.emitters.values_mut() {
       if let Some(voice) = rendered.voice.take() {
@@ -343,7 +343,7 @@ impl SceneRender {
 
           AudioEmitterReport {
             id: rendered.emitter.id,
-            // One culled, past its range or below the cull, is silent whatever its voice would be handed.
+            // A culled emitter is silent whatever its voice is given.
             gain: rendered
               .loudness
               .filter(|_| rendered.culling.is_audible)
@@ -370,9 +370,10 @@ impl SceneRender {
     }
   }
 
-  /// Gives an emitter a voice where its clock puts its sound at `now`, starting one where it has none or its voice
-  /// ended or starved, and sets how it is heard: through the HRTF or panned as `ears` says, the walls eased over
-  /// `seconds`. Answers whether it holds a voice.
+  /// Updates an emitter's voice, starting one at the position due at `now` when it has none or the last one ended or
+  /// starved. Returns whether the emitter holds a voice.
+  ///
+  /// `ears` picks the HRTF or panning, and the effect of the walls eases over `seconds`.
   fn realize(
     &mut self,
     rendered: &mut RenderedEmitter,
@@ -402,7 +403,7 @@ impl SceneRender {
       rendered.restarts += 1;
     }
 
-    // A voice keeps how it started: one whose effects could not be made plays dry to its end.
+    // A voice stays as it started: one whose effects could not be made plays dry to its end.
     let mut is_spatial: bool = match &rendered.voice {
       Some(voice) => voice.is_spatial,
       None => rendered.is_placeable(&self.acoustics),
@@ -426,7 +427,7 @@ impl SceneRender {
       frequency * ListenerSpace::get_doppler(&self.listener, emitter.position, emitter.velocity)
     };
 
-    // A voice starting takes the walls as they stand; one playing eases toward each new simulation.
+    // A starting voice takes the current occlusion; a playing one eases toward each new simulation.
     rendered.acoustics = match (is_spatial, rendered.voice.is_some()) {
       (true, true) => {
         let mut acoustics: SourceAcoustics = rendered.acoustics;
@@ -447,7 +448,7 @@ impl SceneRender {
       is_binaural: ears == AudioSpatialization::Headphones,
     });
 
-    // A spatial voice takes its distance through the acoustics; a dry one in its gain, panned.
+    // The acoustics apply distance to a spatial voice; a dry one has it in its gain.
     let gain: f32 = if is_spatial { scale } else { scale * attenuation };
     let pan: [f32; 2] = if is_spatial || rendered.sound.get_channel_count() == Some(2) {
       [1.0, 1.0]
@@ -495,7 +496,7 @@ impl SceneRender {
       }
     };
     let stream: Option<StreamControl> = source.get_stream_control();
-    // Its first frame plays at the mixer frame its clock puts it at: where it stands now, or where it starts ahead.
+    // The first frame plays now, or at the emitter's start when that is still ahead.
     let at: u64 = self
       .clock
       .get_frame(now.max(rendered.emitter.start), tick.rate)
@@ -537,11 +538,11 @@ impl SceneRender {
     }
   }
 
-  /// Whether a voice ended while its emitter plays on, or lags its own reckoning by more than [`SceneClock::DRIFT`],
-  /// as a stream its decoder has not fed does.
+  /// Returns whether a voice ended while its emitter plays on, or lags its due position by more than
+  /// [`SceneClock::DRIFT`], as a starved stream does.
   ///
-  /// The lag is measured from the voice's own start at the rates it was set to, never the scene's clock, so neither a
-  /// re-anchored clock nor a Doppler shift moves a voice. A voice the mixer has not taken up is never starved.
+  /// The lag is measured from the voice's own start and rates, not from the scene's clock, so neither a clock anchored
+  /// anew nor a Doppler shift restarts a voice. A voice the mixer has not taken up is never starved.
   fn is_starved(
     playback: AudioVoicePlayback,
     voice: &RealVoice,
@@ -557,20 +558,20 @@ impl SceneRender {
         let behind: i64 = (due - playback.frame.cast_signed()).rem_euclid(frames);
         let allowed: f64 = SceneClock::DRIFT.as_secs_f64() * f64::from(place.sample_rate) * f64::from(voice.rate);
 
-        // A lag past half the sound is the voice ahead across the loop seam, not behind.
+        // A lag over half the sound means the voice is ahead across the loop seam.
         behind < frames / 2 && behind as f64 > allowed
       }
     }
   }
 
-  /// Ends an emitter for good, its sound refused for `reason`.
+  /// Ends an emitter for good and records `reason` against its sound.
   fn refuse(&mut self, rendered: &mut RenderedEmitter, reason: String) {
     rendered.is_done = true;
     rendered.voice = None;
     AudioSceneFinding::record(&mut self.findings, &rendered.emitter.sound, reason);
   }
 
-  /// How much of the scene is heard `seconds` on, moving toward heard or silent.
+  /// Returns the scene's gain after `seconds` more of fading toward heard or silent.
   fn approach_presence(&self, seconds: f32) -> f32 {
     let step: f32 = seconds / Self::FADE.as_secs_f32();
 

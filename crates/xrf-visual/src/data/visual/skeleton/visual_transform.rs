@@ -3,7 +3,7 @@ use xrf_math::Vector3d;
 
 use crate::data::visual::skeleton::bind_transform::BindTransform;
 
-/// One transform in renderer space: three basis vectors and a translation.
+/// Transform in renderer space: three basis vectors and a translation.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -15,26 +15,26 @@ pub struct VisualTransform {
 }
 
 impl VisualTransform {
-  /// Floats one transform takes: its basis, then its translation.
+  /// Floats per transform: the basis, then the translation.
   pub const FLOATS: usize = 12;
 
-  /// Where a spawned object stands, `CGameObject::net_Spawn`'s `XFORM`: `setXYZ(o_Angle)` at `o_Position`.
+  /// Creates the placement of a spawned object as `CGameObject::net_Spawn` does: `setXYZ(o_Angle)` at `o_Position`.
   pub fn of_spawn(position: &Vector3d, angle: &Vector3d) -> Self {
     BindTransform::from_angle(angle, position).to_renderer_space()
   }
 
-  /// Where an object animator stands its object, `CObjectAnimator::Update`'s `XFORM`: `setXYZi(rotation)` at
-  /// `position`, both as `COMotion::_Evaluate` gives them.
+  /// Creates the placement of an animated object as `CObjectAnimator::Update` does: `setXYZi(rotation)` at `position`,
+  /// both from `COMotion::_Evaluate`.
   pub fn of_motion(position: &Vector3d, rotation: &Vector3d) -> Self {
     BindTransform::from_bind(rotation, position).to_renderer_space()
   }
 
-  /// The same transform mirrored through `z`, which takes it between renderer and engine space either way.
+  /// Returns the transform mirrored through `z`, which converts it between renderer and engine space.
   pub fn mirrored(&self) -> Self {
     BindTransform::from_renderer_space(self).mirrored().to_visual()
   }
 
-  /// Its basis and translation as a matrix's sixteen floats, column by column.
+  /// Returns the transform as a 4x4 matrix, column by column.
   pub fn to_matrix(&self) -> [f32; 16] {
     let Self { i, j, k, c } = self;
 
@@ -43,7 +43,7 @@ impl VisualTransform {
     ]
   }
 
-  /// A transform out of its twelve floats, basis then translation, as a baked motion's frame holds one.
+  /// Creates a transform from twelve floats, basis then translation.
   pub fn from_floats(floats: &[f32; Self::FLOATS]) -> Self {
     Self {
       i: Vector3d::new(floats[0], floats[1], floats[2]),
@@ -53,31 +53,31 @@ impl VisualTransform {
     }
   }
 
-  /// Its twelve floats, basis then translation.
+  /// Returns the transform as twelve floats, basis then translation.
   pub fn to_floats(&self) -> [f32; Self::FLOATS] {
     let Self { i, j, k, c } = self;
 
     [i.x, i.y, i.z, j.x, j.y, j.z, k.x, k.y, k.z, c.x, c.y, c.z]
   }
 
-  /// This transform followed by `outer`: a point taken by it, then by `outer`.
+  /// Returns this transform followed by `outer`.
   pub(crate) fn then(&self, outer: &Self) -> Self {
     BindTransform::from_renderer_space(self)
       .then(&BindTransform::from_renderer_space(outer))
       .to_visual()
   }
 
-  /// The inverse of a rigid transform: its basis transposed, and its translation turned back by it.
+  /// Returns the inverse of a rigid transform.
   pub(crate) fn inverse(&self) -> Self {
     BindTransform::from_renderer_space(self).inverse().to_visual()
   }
 
-  /// A vector turned by its basis, its translation left out.
+  /// Rotates a vector by the basis, without the translation.
   pub(crate) fn rotate(&self, vector: &Vector3d) -> Vector3d {
     BindTransform::from_renderer_space(self).rotate(vector)
   }
 
-  /// A point of its own space where the transform stands it, `transform_tiny`.
+  /// Transforms a point, `transform_tiny`.
   pub fn apply_to_point(&self, point: &Vector3d) -> Vector3d {
     let Self { i, j, k, c } = self;
 

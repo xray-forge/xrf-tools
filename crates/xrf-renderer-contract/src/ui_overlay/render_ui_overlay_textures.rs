@@ -1,8 +1,9 @@
 use crate::ui_overlay::render_ui_overlay_texture::RenderUiOverlayTexture;
 use crate::ui_overlay::render_ui_overlay_texture_id::RenderUiOverlayTextureId;
 
-/// UI overlay texture changes in order: pixel writes, then frees. Unlike a UI overlay, each is applied in order rather
-/// than replaced, since a glyph atlas grows by building on earlier regions.
+/// Texture changes of a UI overlay, applied in order: pixel writes, then frees.
+///
+/// None may be skipped, since a glyph atlas grows region by region.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RenderUiOverlayTextures {
   pub set: Vec<RenderUiOverlayTexture>,

@@ -1,5 +1,4 @@
-/// What a graph texture is: its shape, its format and how its passes view it whole. Its usage is not stated; the graph
-/// gathers it from the accesses.
+/// Shape, format and whole view of a graph texture; the graph gathers its usage from the accesses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct GraphTextureDescriptor {
   pub label: &'static str,
@@ -12,7 +11,7 @@ pub struct GraphTextureDescriptor {
 }
 
 impl GraphTextureDescriptor {
-  /// A two-dimensional texture of one mip and one layer.
+  /// Creates a two-dimensional texture of one mip and one layer.
   pub fn new_2d(label: &'static str, width: u32, height: u32, format: wgpu::TextureFormat) -> Self {
     Self {
       label,
@@ -29,7 +28,7 @@ impl GraphTextureDescriptor {
     }
   }
 
-  /// What `texture` is, as an import of it is declared.
+  /// Creates the descriptor of an existing `texture`, for importing it.
   pub fn from_texture(label: &'static str, texture: &wgpu::Texture) -> Self {
     Self {
       label,
@@ -52,14 +51,14 @@ impl GraphTextureDescriptor {
     self
   }
 
-  /// A two-dimensional array of `count` layers, viewed as an array however few it holds.
+  /// Makes it an array of `count` layers, viewed as an array even when `count` is one.
   pub fn with_array_layer_count(mut self, count: u32) -> Self {
     self.size.depth_or_array_layers = count;
     self.view_dimension = wgpu::TextureViewDimension::D2Array;
     self
   }
 
-  /// Bytes its texels take over every mip and layer, as near as the format says; for the graph's report.
+  /// Returns the approximate bytes of its texels over every mip and layer.
   pub fn get_byte_size(&self) -> u64 {
     let (block_width, block_height) = self.format.block_dimensions();
     let block_bytes: u64 = u64::from(

@@ -1,4 +1,4 @@
-//! The features NGX makes on a device, super resolution and ray reconstruction, and how they are released.
+//! Super resolution and ray reconstruction features made by NGX on a device, and their release.
 
 pub(crate) mod ngx_commands;
 pub(crate) mod ngx_feature;

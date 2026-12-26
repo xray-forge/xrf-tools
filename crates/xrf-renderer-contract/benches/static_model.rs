@@ -1,11 +1,10 @@
-//! What packing a spawned visual for the static scene costs the loader thread that read it, over a visual made here: its
-//! submeshes' vertices laid out as the scene's arena holds them, their indices moved past one another, and their
-//! clusters or, where it moves with bones, its vertices' links.
+//! Loader-thread cost of packing a spawned visual for the static scene, over a generated visual.
 //!
-//! A visual is [`SUBMESHES`] sheets of [`SIDE`] by [`SIDE`] vertices, a detailed creature's or weapon's order of size.
+//! The visual is [`SUBMESHES`] sheets of [`SIDE`] by [`SIDE`] vertices, about the size of a detailed creature or
+//! weapon.
 //!
-//! `stand` is a spawned object's whole way there: a progressive visual of [`LEVELS`] detail levels moved from its bind
-//! to its pose, then packed at its finest level.
+//! `stand` measures a spawned object's whole path: a progressive visual of [`LEVELS`] detail levels is posed from its
+//! bind pose, then packed at its finest level.
 
 use std::hint::black_box;
 use std::time::Duration;
@@ -18,14 +17,14 @@ use xrf_visual::{
   VisualPoser, VisualRestPose, VisualSkin, VisualSubmesh, VisualTransform,
 };
 
-/// Submeshes of the visual, and vertices along a side of each.
+/// Submeshes of the visual, and vertices along a side of each in `SIDE`.
 const SUBMESHES: u32 = 3;
 const SIDE: u32 = 64;
 
-/// Detail levels a progressive sheet can be drawn at, each a triangle fewer than the one before.
+/// Detail levels of a progressive sheet, each one triangle fewer than the one before.
 const LEVELS: u32 = 100;
 
-/// Bones a skinned sheet hangs from.
+/// Bones of a skinned sheet.
 const BONES: u32 = 45;
 
 fn bounds() -> VisualBounds {
@@ -41,7 +40,7 @@ fn bounds() -> VisualBounds {
   }
 }
 
-/// A sheet of two triangles a cell, drawn as it is stored, or its vertices each hung from four bones.
+/// Builds a sheet of two triangles a cell, either rigid or with each vertex linked to four bones.
 fn sheet(builder: &mut VisualBufferBuilder, is_skinned: bool, levels: u32) -> VisualGeometry {
   let count: u32 = SIDE * SIDE;
   let positions: Vec<[f32; 3]> = (0..count)
@@ -135,7 +134,7 @@ fn visual(is_skinned: bool, levels: u32) -> VisualPackage {
   }
 }
 
-/// The bones a skinned sheet hangs from, each bound where the visual stands.
+/// Returns the bones of a skinned sheet, each bound where the visual stands.
 fn bones() -> Vec<VisualBone> {
   (0..BONES)
     .map(|bone| VisualBone {
@@ -147,7 +146,7 @@ fn bones() -> Vec<VisualBone> {
     .collect()
 }
 
-/// Every bone turned and raised, no two alike.
+/// Returns a pose that turns and raises every bone differently.
 fn pose() -> VisualRestPose {
   let transforms: Vec<VisualTransform> = (0..BONES)
     .map(|bone| {

@@ -4,24 +4,23 @@ use crate::host::world_host_camera::WorldHostCamera;
 use crate::host::world_host_clock::WorldHostClock;
 use crate::host::world_host_pause::WorldHostPause;
 
-/// Frame view from a [`crate::WorldViewProvider`]: the camera, the game clock when the host runs the day, which the
-/// viewport's weather then follows, the host's pause, and the camera's jump.
+/// View of one frame from a [`crate::WorldViewProvider`]: the camera, and the host's clock, pause and camera jump.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct WorldHostView {
   pub camera: WorldHostCamera,
   pub clock: Option<WorldHostClock>,
-  /// The host's pause, which holds the world the view shows: its weather, wind, effects and sound stand still, what
-  /// sounds falls silent where it stands (`pause_emitters`), and all go on from there once it ends. The camera still
-  /// moves as the host places it. `None` while the host plays.
+  /// Pause of the host, which holds the world's weather, wind, effects and sound; playing sounds fall silent in place
+  /// (`pause_emitters`) and continue after it. The camera still moves. `None` while the host plays.
   pub pause: Option<WorldHostPause>,
-  /// How the camera left where it stood at the host's last read, as the host declares it: `None` for a move, and for a
-  /// host that declares nothing, whose jumps the renderer can only guess from the camera.
+  /// Jump of the camera since the host's last read, as the host declares it. `None` for a move, and for a host that
+  /// declares no jumps, which the renderer then has to guess.
   pub jump: Option<CameraJump>,
-  /// The host's number for the latest cut it declared, counting up from 1 and 0 before any, which the renderer tells
-  /// back once a frame drew it whole (`RenderSettleReport::settled`), so the host waits for the cut it made and no
-  /// earlier one.
+  /// Host's number for its latest declared cut, counting from 1, and 0 before any.
+  ///
+  /// The renderer reports it once a frame has fully drawn it (`RenderSettleReport::settled`), so the host can wait for
+  /// that very cut.
   pub cut: u64,
-  /// How far the frame drawing this camera fades to black, from 0 for none to 1 whole (`CameraFrame::fade`), as the
-  /// host covers a jump; read with the camera, so a jump read covered is drawn covered.
+  /// Fade to black of the frame drawing this camera, from 0 for none to 1 for full (`CameraFrame::fade`). It is read
+  /// with the camera, so a jump the host covers is never drawn uncovered.
   pub fade: f32,
 }

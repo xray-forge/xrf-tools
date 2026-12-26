@@ -1,4 +1,4 @@
-/// A value a WGSL `override` constant takes: its WGSL type and the number a pipeline is given for it.
+/// Type a WGSL `override` constant can take, with its WGSL name and the number a pipeline is given.
 pub trait ShaderOverride {
   const WGSL_TYPE: &'static str;
 

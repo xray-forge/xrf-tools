@@ -31,10 +31,10 @@ use crate::host::world_level_weather::WorldLevelWeather;
 use crate::host::world_view_provider::WorldViewProvider;
 use crate::host::zone::world_level_zones::WorldLevelZones;
 
-/// How a test level packs a sector.
+/// Function that packs a sector of a test level.
 pub(crate) type TestSectorPack = Box<dyn Fn(u32) -> XrfResult<SectorPackage> + Send + Sync>;
 
-/// How many times each read of a test level, or of the sources sharing its count, was asked for.
+/// Read counts of a test level, or of the sources sharing them.
 #[derive(Default)]
 pub(crate) struct TestLevelReads {
   pub lights: AtomicU32,
@@ -42,51 +42,51 @@ pub(crate) struct TestLevelReads {
   pub spawn: AtomicU32,
   pub particles: AtomicU32,
   pub details: AtomicU32,
-  /// Batches of models, which its spawn's visuals are read in.
+  /// Batches of models the spawn's visuals were read in.
   pub models: AtomicU32,
 }
 
 impl TestLevelReads {
-  /// The lights, weather, spawn, particles and grass reads asked for so far.
+  /// Returns the number of lights, weather, spawn, particle and grass reads so far.
   pub(crate) fn count(&self) -> [u32; 5] {
     [&self.lights, &self.weather, &self.spawn, &self.particles, &self.details].map(|count| count.load(Ordering::SeqCst))
   }
 }
 
-/// A level holding only what a test gives it; anything else it is asked for is not found, each ask counted in `reads`.
+/// Level holding only what a test gives it; any other read fails, and every read is counted in `reads`.
 pub(crate) struct TestLevelSource {
   pub key: Option<String>,
   pub sectors: u32,
   pub pack: TestSectorPack,
-  /// Called as a load's packing finishes; nothing by default.
+  /// Called when a load's packing finishes; does nothing by default.
   pub finish_packing: Box<dyn Fn() + Send + Sync>,
-  /// The sectors' size it answers, none by default.
+  /// Sizes of the sectors, none by default.
   pub size: Option<Vec<SectorSize>>,
   pub motions: HashMap<String, AnmFile>,
   pub sounds: WorldLevelSounds,
   pub zones: WorldLevelZones,
-  /// The sink the scene's sound frames go to, taken by the first scene asking.
+  /// Sink of the scene's sound frames, taken by the first scene that asks.
   pub sound_sink: Mutex<Option<Box<dyn WorldSoundSink>>>,
   pub reads: Arc<TestLevelReads>,
-  /// How long reading its helpers takes, standing for a slow worker on a loaded machine.
+  /// Time taken to read the helpers, for a slow worker on a loaded machine.
   pub helpers_delay: Duration,
-  /// How long reading its AI map takes, likewise.
+  /// Time taken to read the AI map.
   pub ai_map_delay: Duration,
-  /// The camera's hemi estimator it answers, none by default.
+  /// Estimator of the camera's hemi, none by default.
   pub hemi: Option<Arc<HemiEstimator>>,
-  /// The lighting objects stand in without an estimator, none by default.
+  /// Lighting of objects without an estimator, none by default.
   pub fallback: Option<StaticObjectHemisphere>,
-  /// Spawn to return; `None` by default.
+  /// Spawn to return, none by default.
   pub spawn: Option<RenderLevelSpawn>,
-  /// Visuals it reads as empty models, every other one failing; none by default.
+  /// Visuals read as empty models, empty by default; any other fails.
   pub visuals: Vec<String>,
-  /// What its visuals play motions on, by name, every other one failing; none by default.
+  /// Skeletons of the visuals by name, empty by default; any other fails.
   pub skeletons: HashMap<String, Arc<AnimatedSkeleton>>,
-  /// How long reading a batch of models takes, likewise.
+  /// Time taken to read a batch of models.
   pub models_delay: Duration,
   /// Whether a batch of models fails as a whole rather than visual by visual.
   pub is_models_failing: bool,
-  /// The nodes it answers as a read's inputs, by read; none by default.
+  /// Nodes returned as the inputs of each read, none by default.
   pub inputs: HashMap<WorldLevelRead, Vec<LoadNode<()>>>,
 }
 
@@ -118,7 +118,7 @@ impl Default for TestLevelSource {
 }
 
 impl TestLevelSource {
-  /// What it answers for whatever it does not hold.
+  /// Returns the error of a read of something the level does not hold.
   pub(crate) fn none() -> XrfError {
     XrfError::not_found("nothing")
   }
@@ -224,21 +224,21 @@ impl WorldLevelSource for TestLevelSource {
     self.spawn.clone().ok_or_else(Self::none)
   }
 
-  /// No level objects, answered after `helpers_delay`.
+  /// Returns no level objects, after `helpers_delay`.
   fn read_helpers(&self) -> XrfResult<RenderLevelHelpers> {
     std::thread::sleep(self.helpers_delay);
 
     Ok(RenderLevelHelpers::default())
   }
 
-  /// No AI map, answered after `ai_map_delay`.
+  /// Returns no AI map, after `ai_map_delay`.
   fn read_ai_map(&self) -> XrfResult<Option<RenderLevelAiMap>> {
     std::thread::sleep(self.ai_map_delay);
 
     Ok(None)
   }
 
-  /// Returns each held visual as an empty model, every other one failed, for any pose, unlit, after `models_delay`.
+  /// Returns each held visual as an empty unlit model for any pose, and fails every other one, after `models_delay`.
   fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
     self.reads.models.fetch_add(1, Ordering::SeqCst);
     std::thread::sleep(self.models_delay);
@@ -307,7 +307,7 @@ impl WorldLevelSource for TestLevelSource {
   }
 }
 
-/// A viewport's world events sent nowhere, for a test attaching a viewport only to show it a level.
+/// Event sink that drops every event.
 pub(crate) struct SilentSink;
 
 impl WorldEventSink for SilentSink {
@@ -332,7 +332,7 @@ impl WorldViewProvider for HeldViewProvider {
   }
 }
 
-/// Skies asked for by a viewport whose frames no GPU draws.
+/// Skies of a viewport whose frames no GPU draws.
 pub(crate) struct NoSkies;
 
 impl RenderSkyTextures for NoSkies {

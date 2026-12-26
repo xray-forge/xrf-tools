@@ -18,33 +18,38 @@ use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::host::zone::world_level_zones::WorldLevelZones;
 
-/// An open level as the world plays it: the application reads its parts on demand, on the renderer's loader threads,
-/// and the world hands what the scene draws to the renderer, which reads the rest through [`RenderLevelSource`].
+/// Source of an open level for the world: the application reads its parts on demand, on loader threads.
+///
+/// Each part is read when the level opens, and again when a newer source reloads it. Calls may come from several
+/// threads at once. The renderer reads the rest through [`RenderLevelSource`].
 pub trait WorldLevelSource: RenderLevelSource {
-  /// What every source of the same level names, a next source of it included, so the viewports showing it share one
-  /// scene and a next source moves onto it; none for a source no other shares, as a model posed for one viewport is.
+  /// Returns the key shared by every source of the same level, so viewports showing it share one scene and a newer
+  /// source can take it over. `None` for a source that is not shared.
   fn get_scene_key(&self) -> Option<String> {
     None
   }
 
-  /// Launches on `workers` the shared reads `read` takes, each once while it is on its way, and returns their nodes,
-  /// called on the thread that starts a load: the load runs only once they settled, so it finds them built rather than
-  /// waiting on another load's build inside the pool. A shared read is one several loads, or the jobs of one, read
-  /// through the source; its failure is the load's to report, as it reads it again. None by default.
+  /// Launches on `workers` the shared reads that `read` depends on, each at most once at a time, and returns their
+  /// nodes.
+  ///
+  /// A shared read is one that several loads, or several jobs of one load, take from the source. The load runs only
+  /// after the nodes settle, so it never waits on another load inside the pool. A failed input is reported by the load,
+  /// which reads it again. Called on the thread that starts the load; returns none by default.
   fn launch_inputs(&self, _workers: &LoadWorkers, _read: WorldLevelRead) -> Vec<LoadNode<()>> {
     Vec::new()
   }
 
-  /// One sector's geometry, packed, called from loader threads side by side.
+  /// Packs the geometry of one sector; called from several loader threads at once.
   ///
   /// # Errors
   ///
   /// Returns an error when the sector cannot be packed.
   fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage>;
 
-  /// The most geometry packing each sector yields, in sector order, called from a loader thread as the level opens
-  /// before any sector is packed: the largest are packed first and the scene sizes its geometry once by their sum. None
-  /// where the source cannot tell, as by default: the sectors are packed in order and the scene grows as they land.
+  /// Reads the upper bound of the geometry each sector packs into, in sector order, before any sector is packed.
+  ///
+  /// The largest sectors are then packed first, and the scene allocates its geometry once from the sum. With `None`,
+  /// the default, sectors are packed in order and the scene grows as they arrive.
   ///
   /// # Errors
   ///
@@ -53,46 +58,46 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(None)
   }
 
-  /// Lets go of what only [`WorldLevelSource::pack_sector`] reads, called from a loader thread once every sector of a
-  /// load was packed or failed; a load of no sectors, or one dropped before its end, does not call it. A sector may
-  /// still be packed after or meanwhile, by another load of the source, and must not fail for it. Nothing by default.
+  /// Releases the data that only [`WorldLevelSource::pack_sector`] reads, once a load has packed or failed every
+  /// sector.
+  ///
+  /// It is not called for a load without sectors or one dropped early. Another load of the source may still pack
+  /// sectors during or after the call, which must not fail. Does nothing by default.
   fn finish_packing(&self) {}
 
-  /// The level's lights, its own and its spawned lamps', called from a loader thread as the level opens and again for a
-  /// next source that reloads them; their projectors are read through
-  /// [`xrf_renderer_contract::RenderAssetSource::read_texture`] after.
+  /// Reads the level's own lights and those of its spawned lamps.
+  ///
+  /// Their projector textures are read later through [`xrf_renderer_contract::RenderAssetSource::read_texture`].
   ///
   /// # Errors
   ///
-  /// Returns an error when they cannot be collected.
+  /// Returns an error when the lights cannot be collected.
   fn read_lights(&self) -> XrfResult<LightsDescription>;
 
-  /// What every weather of the level plays with, called from a loader thread as a viewport shows the level and again
-  /// for a next source that reloads it; its skies are read through
-  /// [`xrf_renderer_contract::RenderAssetSource::read_texture`] after.
+  /// Reads the data shared by every weather of the level, when a viewport shows the level.
+  ///
+  /// Skies are read later through [`xrf_renderer_contract::RenderAssetSource::read_texture`].
   ///
   /// # Errors
   ///
   /// Returns an error when the game's environment configs cannot be read.
   fn read_weather(&self) -> XrfResult<WorldLevelWeather>;
 
-  /// One cycle of the level's game by name, its keyframes sorted by time, called from a loader thread.
+  /// Reads a named weather cycle of the level's game, with its keyframes sorted by time.
   ///
   /// # Errors
   ///
   /// Returns an error for a cycle the game does not have, or configs that cannot be read.
   fn read_weather_cycle(&self, name: &str) -> XrfResult<Vec<WeatherDescriptor>>;
 
-  /// The objects of the level's spawn the viewer draws, called from a loader thread as the level opens and again for a
-  /// next source that reloads them.
+  /// Reads the objects of the level's spawn that the viewer draws.
   ///
   /// # Errors
   ///
   /// Returns an error when the level's spawn cannot be read.
   fn read_spawn(&self) -> XrfResult<RenderLevelSpawn>;
 
-  /// The level objects the viewer draws helpers for, called from a loader thread as the level opens and again with
-  /// the spawn for a next source that reloads it; none for a source with no level objects.
+  /// Reads the level objects drawn as helpers, reloaded together with the spawn; none by default.
   ///
   /// # Errors
   ///
@@ -101,20 +106,21 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(RenderLevelHelpers::default())
   }
 
-  /// Reads and poses a batch of visuals named by [`WorldLevelSource::read_spawn`] or a provider, on loader threads; the
-  /// world lights the objects standing as them ([`WorldLevelSource::read_hemi`]). Unreadable visuals are skipped and
-  /// reported by the application.
-  /// `pose` names the posing cycle (a provider passes a creature's), defaulting to `idle`; visuals without it use the
-  /// bind pose.
+  /// Reads and poses a batch of visuals named by [`WorldLevelSource::read_spawn`] or a provider.
+  ///
+  /// `pose` names the cycle whose first frame poses them, `idle` for `None`; a visual without it uses the bind pose. An
+  /// unreadable visual is skipped and reported by the application. The world lights the objects itself
+  /// ([`WorldLevelSource::read_hemi`]).
   ///
   /// # Errors
   ///
   /// Returns an error when no visual can be read for a shared reason.
   fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels>;
 
-  /// Reads a batch of visuals a provider animates ([`crate::WorldObjectModel::is_animated`]) as
-  /// [`WorldLevelSource::read_spawn_models`] does, a skinned one's skin kept with its skeleton for the renderer to pose
-  /// by [`WorldLevelSource::read_animations`]. The default reads them in their `idle` instead, standing still.
+  /// Reads a batch of visuals that a provider animates ([`crate::WorldObjectModel::is_animated`]).
+  ///
+  /// A skinned one keeps its skin and skeleton, for the renderer to pose by [`WorldLevelSource::read_animations`]. The
+  /// default reads them in their `idle` pose, not animated.
   ///
   /// # Errors
   ///
@@ -123,35 +129,34 @@ pub trait WorldLevelSource: RenderLevelSource {
     self.read_spawn_models(names, None)
   }
 
-  /// The level's grass, its slots planted onto its collision form and its models dressed, called from a loader thread
-  /// as the level opens and again for a next source that reloads it; none for a level without a detail library.
+  /// Reads the level's grass, with its slots planted on the collision form; `None` for a level without a detail
+  /// library.
   ///
   /// # Errors
   ///
   /// Returns an error when the library or the collision form cannot be read.
   fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>>;
 
-  /// The level's AI map, which the debug views show over the ground, called from a loader thread as the level opens and
-  /// again for a next source that reloads it; none for a level without one or a source with no level.
+  /// Reads the level's AI map for the debug views; `None` for a level without one or a source without a level.
   ///
   /// # Errors
   ///
-  /// Returns an error when the map is there and cannot be read.
+  /// Returns an error when the map exists but cannot be read.
   fn read_ai_map(&self) -> XrfResult<Option<RenderLevelAiMap>> {
     Ok(None)
   }
 
-  /// The level's particle systems, planted and played by its zones, called from a loader thread as the level opens and
-  /// again for a next source that reloads them; none for a source with no level.
+  /// Reads the level's particle systems, placed ones and those of its zones; `None` for a source without a level.
   ///
   /// # Errors
   ///
   /// Returns an error when the game's particle library cannot be read.
   fn read_particles(&self) -> XrfResult<Option<RenderLevelParticles>>;
 
-  /// The level's zones that slow while the camera stands far, which their idle lights, particles and sounds follow,
-  /// called from a loader thread as the level opens and again with the spawn for a next source that reloads it; none
-  /// for a source with no level.
+  /// Reads the level's zones that slow down far from the camera, reloaded together with the spawn; none for a source
+  /// without a level.
+  ///
+  /// Their idle lights, particles and sounds follow them.
   ///
   /// # Errors
   ///
@@ -160,24 +165,25 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(WorldLevelZones::default())
   }
 
-  /// How the level lights an object standing anywhere, `CROS_impl`'s estimate, whose sky the camera's hemi is read
-  /// from: the fog's indoor share, the ambient effects' indoor test and the rain's loudness. Called from a loader
-  /// thread as the level opens and again with the particles for a next source that reloads them, apart from them, so a
-  /// level whose particles do not read still has it; none where it cannot be built, its failure reported by the
-  /// application, which leaves the camera always outdoors.
+  /// Reads the estimator of the light an object receives anywhere in the level, as `CROS_impl` computes it.
+  ///
+  /// Its sky value at the camera sets the indoor share of the fog, the indoor test of ambient effects and the loudness
+  /// of rain. It is reloaded with the particles but read separately, so a level with unreadable particles still has it.
+  /// `None` leaves the camera always outdoors; the application reports the failure.
   fn read_hemi(&self) -> Option<Arc<HemiEstimator>> {
     None
   }
 
-  /// The lighting every object stands in where [`WorldLevelSource::read_hemi`] has no estimator: a viewer's open sky
-  /// ([`StaticObjectHemisphere::OPEN`]) where no level stands about its objects. The default, none, leaves each model's
-  /// own vertex lighting.
+  /// Returns the lighting of every object when [`WorldLevelSource::read_hemi`] gives no estimator.
+  ///
+  /// A viewer without a level uses an open sky ([`StaticObjectHemisphere::OPEN`]). `None`, the default, keeps each
+  /// model's own vertex lighting.
   fn get_fallback_hemisphere(&self) -> Option<StaticObjectHemisphere> {
     None
   }
 
-  /// What a skinned visual plays motions on, its skeleton and the libraries it names, each library parsed once for
-  /// every visual naming it, called from a loader thread for a visual whose model came with a skeleton.
+  /// Reads the skeleton of a skinned visual and the motion libraries it names, each library parsed once for all
+  /// visuals.
   ///
   /// # Errors
   ///
@@ -186,8 +192,7 @@ pub trait WorldLevelSource: RenderLevelSource {
     Err(XrfError::not_found(format!("No motions for '{visual}' to play")))
   }
 
-  /// The box around a visual its header declares (`ogf_header::bb`), in engine-space model terms, called from a loader
-  /// thread; it reads the header alone.
+  /// Reads the bounding box a visual declares in its header (`ogf_header::bb`), in engine-space model coordinates.
   ///
   /// # Errors
   ///
@@ -196,8 +201,7 @@ pub trait WorldLevelSource: RenderLevelSource {
     Err(XrfError::not_found(format!("No bounds for '{visual}'")))
   }
 
-  /// An object motion a spawned object moves along (`CObjectAnimator::Load`), by the name its spawn gives, called from
-  /// a loader thread.
+  /// Reads the object motion that moves a spawned object (`CObjectAnimator::Load`), by the name its spawn gives.
   ///
   /// # Errors
   ///
@@ -206,8 +210,8 @@ pub trait WorldLevelSource: RenderLevelSource {
     Err(XrfError::not_found(format!("No object motion '{name}' to play")))
   }
 
-  /// The level's static sounds and music tracks, each sound's file read for what the engine reads of it, called from
-  /// a loader thread as the level opens; none for a source with no level.
+  /// Reads the level's static sounds and music tracks, with the info of each sound's file; empty for a source without a
+  /// level.
   ///
   /// # Errors
   ///
@@ -216,15 +220,17 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(WorldLevelSounds::default())
   }
 
-  /// Reads the sound `reference` names (relative to `sounds\`, no extension) for a host one-shot sound; without info
-  /// when the file is missing or the source plays no sounds.
+  /// Reads the sound `reference` names (relative to `sounds\`, no extension) for a host one-shot sound.
+  ///
+  /// It has no info when the file is missing or the source plays no sounds.
   fn read_sound(&self, reference: &str) -> WorldSound {
     WorldSound::new(reference, None)
   }
 
-  /// Where the scene's sound frames go, asked once, the first time a viewport shows its level; none for a source that
-  /// is not heard.
-  /// What the sound reads in parallel runs on the pool given.
+  /// Opens the sink of the scene's sound frames, once, when a viewport first shows the level; `None` for a silent
+  /// source.
+  ///
+  /// Parallel reads of the sound run on `workers`.
   fn open_sound(&self, _workers: &LoadWorkers) -> Option<Box<dyn WorldSoundSink>> {
     None
   }

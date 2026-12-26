@@ -1,4 +1,4 @@
-//! What one property reads as, and where a field's width is the contract.
+//! Properties read and written, and the sizes of their fields.
 
 use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
@@ -73,8 +73,7 @@ fn reads_each_type_as_the_value_its_payload_holds() -> XrfResult {
 
 #[test]
 fn keeps_each_type_apart_so_a_writer_can_put_it_back() -> XrfResult {
-  // The five name-carrying types share a payload and differ only in their discriminant, which is what a writer has to
-  // reproduce; folding them into one string variant would lose it.
+  // The five types that hold a name differ only in their discriminant, which the writer must keep.
   for kind in [
     ShaderBlenderPropertyKind::Matrix,
     ShaderBlenderPropertyKind::Constant,
@@ -94,7 +93,7 @@ fn keeps_each_type_apart_so_a_writer_can_put_it_back() -> XrfResult {
 
 #[test]
 fn reads_a_fixed_field_up_to_its_terminator() -> XrfResult {
-  // Whatever an authoring tool left in the rest of the buffer is not part of the value.
+  // Bytes left after the terminator are not part of the value.
   let mut bytes: Vec<u8> = fixtures::raw_property(ShaderBlenderPropertyKind::Texture.raw(), "Name", b"lmap\0");
 
   bytes.extend_from_slice(&[b'x'; ShaderBlenderPropertyKind::TEXT_SIZE - 5]);
@@ -135,7 +134,7 @@ fn refuses_a_value_too_long_for_its_fixed_field() {
 
 #[test]
 fn refuses_a_token_list_longer_than_its_chunk() -> XrfResult {
-  // A file-derived count, so it is bounded by the bytes behind it before anything is reserved.
+  // The count comes from the file, so it is checked against the remaining bytes before anything is reserved.
   let bytes: Vec<u8> = fixtures::raw_property(
     ShaderBlenderPropertyKind::Token.raw(),
     "Tessellation",

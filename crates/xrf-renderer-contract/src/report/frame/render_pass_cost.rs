@@ -1,12 +1,12 @@
 use serde::{Deserialize, Serialize};
 
-/// What one pass of a viewport's frames cost on the GPU.
+/// GPU cost of one pass in a viewport's frames.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderPassCost {
-  /// The pass, as the frame names it.
+  /// Name of the pass in the frame.
   pub name: String,
-  /// Mean GPU milliseconds a frame over the report's span, a frame it did not run in counting nought.
+  /// Mean GPU time a frame in milliseconds over the report's span; a frame without the pass counts as zero.
   pub gpu_time: f32,
 }

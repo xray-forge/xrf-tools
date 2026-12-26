@@ -4,12 +4,10 @@ use crate::LoadPriority;
 use crate::dispatch::queued_loads::QueuedLoads;
 use crate::handle::load_handle_state::LoadHandleState;
 
-/// Queues one load per name, each recording its name in `ran` when run.
 fn queue(loads: &mut QueuedLoads, ran: &Arc<Mutex<Vec<&'static str>>>, queued: &[(&'static str, LoadPriority)]) {
   queue_as(loads, ran, queued, false);
 }
 
-/// Queues one load per name as [`queue`] does, `is_staging` saying whether each stages for the GPU.
 fn queue_as(
   loads: &mut QueuedLoads,
   ran: &Arc<Mutex<Vec<&'static str>>>,

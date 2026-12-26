@@ -1,4 +1,4 @@
-//! What a shader name a renderer script answers comes to, which the engine prefers over the blender library.
+//! Tests of surfaces drawn by a renderer script.
 
 use xrf_shaders::ShaderBlenderClass;
 use xrf_shaders::fixtures::ShaderBlenderFixture;
@@ -10,7 +10,7 @@ use crate::surface::{
 };
 use crate::tests::surface::surface_search::{describe, describe_dressed, library};
 
-/// The pass `shaders/r3/effects_lightplanes.s` declares, which is what a lamp's light planes are drawn with.
+/// Pass of `shaders/r3/effects_lightplanes.s`, which draws a lamp's light planes.
 const LIGHT_PLANES_SCRIPT: &str = r#"
 function normal (shader, t_base, t_second, t_detail)
   shader:begin ("base_lplanes","base_lplanes")
@@ -22,9 +22,8 @@ function normal (shader, t_base, t_second, t_detail)
 end
 "#;
 
-// The whole reason this path exists: `effects\lightplanes` is class `V` in every shipped `shaders.xr`, which the
-// deferred renderers map to an opaque blender, and its script makes it additive. Reading the class alone drew a lamp's
-// light planes as a black cross.
+// `effects\lightplanes` has class `V` in every shipped `shaders.xr`, which is opaque in the deferred renderers, while
+// its script is additive.
 #[test]
 fn a_shader_with_a_script_is_drawn_by_the_script_rather_than_by_its_class() {
   let tree: FixtureTree = library(
@@ -38,7 +37,7 @@ fn a_shader_with_a_script_is_drawn_by_the_script_rather_than_by_its_class() {
 
   let descriptor: XraySurfaceDescriptor = describe(&tree, "effects\\lightplanes");
 
-  // `blend(true, blend.srcalpha, blend.one)`: the planes are added by their own alpha, not whole.
+  // `blend(true, blend.srcalpha, blend.one)`: added, weighted by the source alpha.
   assert_eq!(
     descriptor.draw,
     XraySurfaceDraw::Added {
@@ -52,7 +51,6 @@ fn a_shader_with_a_script_is_drawn_by_the_script_rather_than_by_its_class() {
   ));
 }
 
-// The engine only looks for a script of the undecorated name, so a class keeps answering for every shader without one.
 #[test]
 fn a_shader_without_a_script_is_still_drawn_by_its_class() {
   let tree: FixtureTree = library(
@@ -73,7 +71,7 @@ fn a_shader_without_a_script_is_still_drawn_by_its_class() {
   ));
 }
 
-// `selflight.s`: source times zero over destination times one keeps the destination, so nothing of the surface lands.
+// `selflight.s`: source times zero plus destination times one keeps the destination.
 #[test]
 fn a_script_that_keeps_the_destination_draws_nothing() {
   let tree: FixtureTree = library(
@@ -92,7 +90,7 @@ end
   assert_eq!(describe(&tree, "selflight").draw, XraySurfaceDraw::Invisible);
 }
 
-// `effects_water.s` and `effects_waterstuden.s`: the programs say water, and the scripts' own textures come along.
+// The scripts are `effects_water.s` and `effects_waterstuden.s`.
 #[test]
 fn a_water_script_is_water_with_the_textures_each_of_its_passes_binds() {
   let soft: FixtureTree = library("surface_script_water_soft", &[]).with_shader_script(
@@ -152,7 +150,7 @@ end
   );
 }
 
-// The extended tree's `effects_waterstuden.s` draws by a program of its own, blended as vanilla's soft water is.
+// `effects_waterstuden.s` of the extended engine has a water program of its own and blends.
 #[test]
 fn a_water_program_of_another_name_is_water_too_and_soft_where_it_blends() {
   let extended: FixtureTree = library("surface_script_water_extended", &[]).with_shader_script(
@@ -186,7 +184,7 @@ end
   );
 }
 
-// `effects_wallmarkblend.s` and `effects_wallmarkmult.s`, the two a level lays its marks with.
+// `effects_wallmarkblend.s` and `effects_wallmarkmult.s`, which draw a level's wall marks.
 #[test]
 fn a_wall_mark_script_composites_the_way_it_says() {
   let blended: FixtureTree = library("surface_script_wmark_blend", &[]).with_shader_script(
@@ -218,10 +216,8 @@ end
   );
 }
 
-// `aref(true, 0)` grants no discard. DX10 and DX11 have no alpha test state: the reference is bound as a shader
-// constant and a pass cuts only where its pixel shader calls `clip`, which the `*_aref_*` deferred shaders do and
-// `simple.ps` - the shader every wall mark pass names - does not. A wall mark multiplies anyway, and `MUL_2X` never
-// reads alpha.
+// `aref(true, 0)` discards nothing on DX10 and DX11, which cut only where a pixel shader calls `clip`. The `*_aref_*`
+// deferred shaders do; `simple.ps`, which every wall mark pass names, does not. `MUL_2X` never reads alpha.
 #[test]
 fn a_wall_mark_asks_for_a_test_and_is_granted_none() {
   let tree: FixtureTree = library("surface_script_wmark_aref", &[]).with_shader_script(
@@ -239,13 +235,11 @@ end
     panic!("Expect the wall mark to be read from its script");
   };
 
-  // Reported, because the pass does ask for one and a reader of the panel should see that it did.
+  // The declaration still reports the test the pass asks for.
   assert!(is_alpha_tested);
-  // Drawn without one, because the renderer the game runs grants it nothing.
   assert_eq!(descriptor.draw, XraySurfaceDraw::Multiplied { is_doubled: true });
 }
 
-// The same for a pass that writes rather than composites: a reference of zero leaves nothing to cut.
 #[test]
 fn an_opaque_pass_tested_against_zero_discards_nothing() {
   let tree: FixtureTree = library("surface_script_opaque_aref", &[]).with_shader_script(
@@ -260,7 +254,7 @@ end
   assert_eq!(describe(&tree, "details\\blend").draw, XraySurfaceDraw::Opaque);
 }
 
-// `_lua_HasShader` takes a script declaring only `l_special` as the shader: it distorts and draws nothing of its own.
+// `_lua_HasShader` accepts a script with only `l_special`.
 #[test]
 fn a_script_with_only_a_distortion_pass_is_the_shader_and_draws_nothing() {
   let tree: FixtureTree = library(
@@ -289,9 +283,8 @@ end
   assert_eq!(descriptor.fade, None);
 }
 
-// `models_xdistort*.s`: a base pass beginning `model_distort` or `model_distort_inv` into a particle program draws the
-// model unlit by its fade, its texel or its alpha alone, the programs named in any case; one into a lit program does
-// not fade, whatever its special pass begins.
+// `models_xdistort*.s`: `model_distort` or `model_distort_inv` with a particle program fades, whatever the case of the
+// names. With a lit program it does not, whatever its special pass begins.
 #[test]
 fn a_distortion_models_base_pass_fades_it_by_its_programs() {
   let scripts: [(&str, &str, &str); 4] = [
@@ -343,7 +336,7 @@ end
   );
 }
 
-// `models_selflight.s`: a self-lit base pass, whose special pass fills the light it gathers rather than distorting.
+// `models_selflight.s`: the special pass writes light instead of distorting.
 #[test]
 fn a_self_lit_script_fills_its_light_and_distorts_nothing() {
   let tree: FixtureTree = library("surface_script_self_lit", &[]).with_shader_script(
@@ -363,11 +356,11 @@ end
   assert_eq!(descriptor.draw, XraySurfaceDraw::Opaque);
   assert_eq!(descriptor.emission, Some(XraySurfaceEmission::Bright));
   assert!(!descriptor.is_distorting);
-  // Without an `l_point` it has no shadow element, so the lamp never shadows its own light.
+  // Without `l_point` there is no shadow element, so a lamp does not shadow its own light.
   assert!(descriptor.is_shadowless);
 }
 
-// `models_selflightl.s`: the same, its special pass `accum_emissivel`, which fills one rather than sixteen.
+// `models_selflightl.s`: its special pass is `accum_emissivel`, which writes 1 instead of 16.
 #[test]
 fn a_dim_self_lit_script_fills_one() {
   let tree: FixtureTree = library("surface_script_self_lit_dim", &[]).with_shader_script(
@@ -389,7 +382,7 @@ end
   assert_eq!(XraySurfaceEmission::Bright.get_light(), 16.0);
 }
 
-// `_lua_Compile` hands a function its first two textures after the compiler, whatever the script names them.
+// `_lua_Compile` passes the first two textures after the compiler, whatever the script names them.
 #[test]
 fn a_script_parameter_binds_the_surfaces_texture_at_its_position() {
   let tree: FixtureTree = library("surface_script_parameters", &[]).with_shader_script(

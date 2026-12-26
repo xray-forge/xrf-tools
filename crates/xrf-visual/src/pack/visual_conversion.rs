@@ -2,7 +2,7 @@ use xrf_math::{Aabb, Matrix4x4, Sphere, Vector3d};
 
 use crate::data::visual::bounds::visual_bounds::VisualBounds;
 
-/// Convert one X-Ray position or direction into renderer space, whose `z` runs the other way.
+/// Converts a position or direction between engine and renderer space by negating `z`.
 pub fn convert_vector(vector: &Vector3d) -> Vector3d {
   Vector3d {
     x: vector.x,
@@ -11,18 +11,18 @@ pub fn convert_vector(vector: &Vector3d) -> Vector3d {
   }
 }
 
-/// Convert one texture coordinate pair, which is to leave it alone.
+/// Returns a texture coordinate unchanged: texture rows stay top first, as Direct3D's `v` expects.
 pub fn convert_uvs(u: f32, v: f32) -> (f32, f32) {
   (u, v)
 }
 
-/// Convert the extent an OGF header declares, so it compares against measured geometry.
+/// Converts the extent of an OGF header to renderer space.
 pub fn convert_declared_bounds(bounding_box: &Aabb, bounding_sphere: &Sphere) -> VisualBounds {
   let min: Vector3d = convert_vector(&bounding_box.min);
   let max: Vector3d = convert_vector(&bounding_box.max);
 
   VisualBounds {
-    // Mirroring `z` swaps which corner is lowest along it, and only along it.
+    // Negating `z` swaps the minimum and maximum along it.
     bounding_box: Aabb {
       min: Vector3d {
         x: min.x,
@@ -42,14 +42,14 @@ pub fn convert_declared_bounds(bounding_box: &Aabb, bounding_sphere: &Sphere) ->
   }
 }
 
-/// Reverse the winding of every triangle in place.
+/// Reverses the winding of every triangle in place.
 pub(crate) fn reverse_triangle_winding<T>(indices: &mut [T]) {
   for triangle in indices.as_chunks_mut::<3>().0 {
     triangle.swap(1, 2);
   }
 }
 
-/// Convert a placement into renderer space, so it places already converted vertices.
+/// Converts a placement matrix so that it places converted vertices.
 pub(crate) fn convert_placement(placement: &Matrix4x4) -> Matrix4x4 {
   const Z: usize = 2;
 

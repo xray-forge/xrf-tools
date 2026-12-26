@@ -11,8 +11,7 @@ use crate::host::world_host_pause::WorldHostPause;
 use crate::host::world_host_view::WorldHostView;
 use crate::host::world_view_provider::WorldViewProvider;
 
-/// Camera placed by its host through a [`WorldViewProvider`], read once per frame. Input and commands do not move it; a
-/// camera description takes the viewport back.
+/// Camera placed by its host through a [`WorldViewProvider`], read once per frame; input and commands do not move it.
 #[derive(Clone)]
 pub(crate) struct HostCameraController {
   provider: Arc<dyn WorldViewProvider>,
@@ -36,12 +35,12 @@ impl HostCameraController {
     }
   }
 
-  /// Whether its host declares every jump of the camera.
+  /// Returns whether the host declares every jump of the camera.
   pub(crate) fn declares_jumps(&self) -> bool {
     self.provider.declares_jumps()
   }
 
-  /// Reads the view to draw at `now`, answering the jump its host declared since the last read.
+  /// Reads the view to draw at `now` and returns the jump the host declared since the last read.
   pub(crate) fn update(&mut self, now: Instant) -> Option<CameraJump> {
     self.view = self.provider.read(now);
     self.view.jump

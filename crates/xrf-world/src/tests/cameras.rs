@@ -70,7 +70,7 @@ fn drag_end() -> WorldInputEvent {
   }
 }
 
-// Pixels, positive towards the person.
+// Pixels, positive towards the user.
 fn wheel(delta_y: f32) -> WorldInputEvent {
   WorldInputEvent::Wheel {
     delta_x: 0.0,
@@ -106,7 +106,7 @@ fn fly_flies_where_it_faces_by_the_keys_while_the_secondary_button_is_held() {
   camera.update(Duration::from_millis(100));
   assert_near(camera.get_pose().position, [0.0, 2.0, -5.0]);
 
-  // A long stall moves no further than a quarter second would.
+  // A long stall moves no further than a quarter of a second would.
   camera.input(&key_up("ShiftLeft"));
   camera.update(Duration::from_secs(10));
   assert_near(camera.get_pose().position, [0.0, 2.0, -7.5]);
@@ -176,11 +176,11 @@ fn fly_walks_along_the_ground_and_turns_by_a_main_drag() {
   let mut camera: FlyCameraController = FlyCameraController::new(fly([0.0, 10.0, 0.0], [0.0, 0.0, -10.0]));
 
   camera.input(&drag_start(WorldInputButtons::MAIN));
-  // Pushed away a hundred pixels, it walks a second's flight forward and keeps its height.
+  // A drag of a hundred pixels away walks one second of flight forward and keeps the height.
   camera.input(&drag_move(0.0, -100.0));
   assert_near(camera.get_pose().position, [0.0, 10.0, -10.0]);
 
-  // Across, it turns a quarter to the right without moving.
+  // A sideways drag turns a quarter to the right without moving.
   camera.input(&drag_move(FRAC_PI_2 * 100.0, 0.0));
   assert_near(camera.get_pose().position, [0.0, 10.0, -10.0]);
 
@@ -215,7 +215,7 @@ fn fly_drag_follows_its_buttons_as_they_change() {
   camera.input(&drag_move(100.0, 0.0));
   assert_near(camera.get_pose().position, [10.0, 0.0, 0.0]);
 
-  // The secondary alone flies by the key held.
+  // The secondary button alone flies by the held key.
   camera.input(&WorldInputEvent::DragButtons {
     buttons: WorldInputButtons::SECONDARY,
   });
@@ -227,7 +227,7 @@ fn fly_drag_follows_its_buttons_as_they_change() {
 fn fly_wheel_moves_forward_unless_the_secondary_button_flies() {
   let mut camera: FlyCameraController = FlyCameraController::new(fly([0.0, 0.0, 0.0], [0.0, 0.0, -1.0]));
 
-  // A notch away from the person goes a quarter second's flight forward.
+  // A notch away from the user moves a quarter of a second of flight forward.
   camera.input(&wheel(-100.0));
   assert_near(camera.get_pose().position, [0.0, 0.0, -2.5]);
 
@@ -244,7 +244,7 @@ fn fly_wheel_asks_for_speed_in_whole_steps_while_the_secondary_button_flies() {
   assert_eq!(camera.take_speed_steps(), 0);
 
   camera.input(&drag_start(WorldInputButtons::SECONDARY));
-  // Two notches away, then a third of one back that waits for the rest of it.
+  // Two notches away, then a third of one back, which waits for a whole notch.
   camera.input(&wheel(-100.0));
   camera.input(&wheel(-100.0));
   camera.input(&WorldInputEvent::Wheel {
@@ -308,7 +308,7 @@ fn fly_tracks_its_pivot_under_the_pointer_by_an_alt_auxiliary_drag() {
 
   assert_near(camera.get_pose().position, [shift, 0.0, 4.0]);
 
-  // The pivot went with it.
+  // The pivot moved with the camera.
   camera.input(&alt_drag_start(WorldInputButtons::MAIN));
   camera.input(&drag_move(FRAC_PI_2 * 100.0, 0.0));
   assert_near(camera.get_pose().position, [shift - 4.0, 0.0, 0.0]);

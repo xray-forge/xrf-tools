@@ -1,4 +1,4 @@
-//! A loaded level's own descriptors and textures, read over the shared tree's the way `LoadTHM` and `texture_load` do.
+//! Tests of a level's own descriptors and textures, read over the shared ones.
 
 use xrf_shaders::ShaderBlenderClass;
 use xrf_shaders::fixtures::ShaderBlenderFixture;
@@ -25,7 +25,6 @@ fn level_scope() -> XrayTextureScope {
   XrayTextureScope::of_level(XrayLogicalPath::new(DIRECTORY).expect("a level directory"))
 }
 
-/// Describes the base texture of `tree` within `scope`.
 fn describe_within(tree: &FixtureTree, scope: &XrayTextureScope) -> XrayMaterialDescriptor {
   let mut vfs: XrayVfs = XrayVfs::new();
   let id: XrayMountId = vfs.mount_directory("", tree.root()).expect("tree mounts");
@@ -44,7 +43,6 @@ fn descriptor_path(descriptor: &XrayMaterialDescriptor) -> Option<&str> {
     .map(|asset| asset.get_logical_path().as_str())
 }
 
-/// A shared descriptor declaring no bump, at the SDK's default model, and the pair a level's may declare.
 fn shared_flat_tree(case: &str) -> FixtureTree {
   FixtureTree::new(case)
     .with_engine_dummies()
@@ -105,7 +103,7 @@ fn a_level_descriptor_with_no_shared_twin_is_read_alone() {
 
 #[test]
 fn a_level_descriptor_switching_its_bump_off_erases_the_shared_bump() {
-  // A descriptor the type gate admits assigns `m_spec` whatever its bump says, `tbmNone` included.
+  // Any descriptor the engine reads sets `m_spec`, even with `tbmNone`.
   let descriptor: XrayMaterialDescriptor = describe_in_level(
     &FixtureTree::new("level_bump_off")
       .with_texture(BASE)
@@ -145,7 +143,7 @@ fn a_level_descriptor_the_type_gate_skips_leaves_the_shared_one_standing() {
 
 #[test]
 fn a_level_descriptor_naming_no_live_detail_keeps_the_shared_detail() {
-  // `LoadTHM` replaces the association only for a descriptor naming a detail with a usage flag set.
+  // `LoadTHM` replaces the detail only for a descriptor that names one with a usage flag set.
   let descriptor: XrayMaterialDescriptor = describe_in_level(
     &shared_flat_tree("level_detail_kept")
       .with_descriptor(
@@ -219,7 +217,7 @@ fn outside_a_level_a_level_descriptor_is_never_read() {
 
 #[test]
 fn a_level_copy_of_a_bump_pair_is_the_resolution_reported() {
-  // `texture_load` searches `$level$` first for a bump too, once `$game_textures$` holds it.
+  // `texture_load` searches `$level$` first for a bump too, once `$game_textures$` has it.
   let descriptor: XrayMaterialDescriptor = describe_in_level(
     &FixtureTree::new("level_bump_copy")
       .with_texture(BASE)
@@ -244,7 +242,7 @@ fn a_level_copy_of_a_bump_pair_is_the_resolution_reported() {
 
 #[test]
 fn a_bump_pair_only_the_level_holds_resolves_to_the_dummy() {
-  // `texture_load` asks `$game_textures$` alone whether a `_bump` name exists.
+  // `texture_load` checks only `$game_textures$` for a `_bump` name.
   let descriptor: XrayMaterialDescriptor = describe_in_level(
     &FixtureTree::new("level_bump_level_only")
       .with_engine_dummies()

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// A rectangle of a window's client area, in device pixels from its top left corner.
+/// Rectangle of a window's client area, in device pixels from its top left corner.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -12,7 +12,7 @@ pub struct RenderRect {
 }
 
 impl RenderRect {
-  /// The part of the rectangle inside a surface of the given size, or `None` where nothing of it is.
+  /// Returns the part of the rectangle inside a surface of the given size, or `None` when they do not overlap.
   pub fn clip(&self, width: u32, height: u32) -> Option<Self> {
     let left: i64 = i64::from(self.x).max(0);
     let top: i64 = i64::from(self.y).max(0);

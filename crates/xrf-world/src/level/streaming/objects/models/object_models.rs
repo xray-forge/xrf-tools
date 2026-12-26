@@ -12,11 +12,13 @@ use crate::level::streaming::objects::models::model_load::ModelLoad;
 use crate::level::streaming::objects::models::model_reader::ModelReader;
 use crate::level::streaming::objects::models::object_model::ObjectModel;
 
-/// The models a scene's objects stand as, by visual and pose: each read once, posted a few a frame, and let go once
-/// no object has stood as it for a while. One the scene refused is neither let go nor read again.
+/// Models of a scene's objects by visual and pose, each read once, posted a few per frame, and dropped after a while
+/// without use.
+///
+/// A model the scene refused is neither dropped nor read again.
 pub(crate) struct ObjectModels {
   models: HashMap<WorldObjectModel, ObjectModel>,
-  /// Posted models no object stands as, each with when it was found so, oldest first.
+  /// Posted models without an object, with the time each became unused, oldest first.
   unused: VecDeque<(WorldObjectModel, Instant)>,
   reader: ModelReader,
   handles: ProxyAllocator<RenderModel>,
@@ -27,21 +29,18 @@ pub(crate) struct ObjectModels {
 }
 
 impl ObjectModels {
-  /// Most models posted a frame, and most while the host covers the picture, when the scene's cost of taking them in
-  /// shows nowhere.
+  /// Most models posted per frame, normally and while the host covers the picture, when a slow frame is not seen.
   const POSTED_PER_FRAME: usize = 16;
   const POSTED_PER_COVERED_FRAME: usize = 128;
-  /// How long an unused model is kept: an object a host takes out and puts back soon finds its model still read, and a
-  /// model read ahead is claimed by the host's first frames.
+  /// Time an unused model is kept, so an object that returns soon, or the first frames of a host, find it already read.
   pub(crate) const UNUSED_GRACE: Duration = Duration::from_secs(30);
-  /// Most unused models kept within their grace; past it the oldest leave at once, so a host whose objects churn holds
-  /// a bounded set of models it does not draw.
+  /// Most unused models kept; beyond it the oldest are dropped at once, which bounds the memory of a host whose objects
+  /// change often.
   pub(crate) const MOST_UNUSED: usize = 128;
-  /// Most unused models let go a frame, so a host emptying a scene frees its models over a few frames rather than all
-  /// in one.
+  /// Most unused models dropped per frame, so emptying a scene spreads its cost over several frames.
   pub(crate) const LET_GO_PER_FRAME: usize = 16;
 
-  /// No models yet, those asked for read from `source` on `workers`.
+  /// Creates an empty set that reads requested models from `source` on `workers`.
   pub(crate) fn new(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     Self {
       models: HashMap::new(),
@@ -53,8 +52,7 @@ impl ObjectModels {
     }
   }
 
-  /// Removes every model from the scene with the objects standing as it, and reads those asked for from now on from
-  /// `source`.
+  /// Removes every model and its objects from the scene; later requests are read from `source`.
   pub(crate) fn clear(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -74,17 +72,17 @@ impl ObjectModels {
     self.reader = ModelReader::new(Arc::clone(source), workers);
   }
 
-  /// Packs models asked for from now on at `detail` down their collapse chains.
+  /// Sets the collapse chain level for models requested from now on.
   pub(crate) fn set_detail(&mut self, detail: f32) {
     self.reader.set_detail(detail);
   }
 
-  /// Says whether the host covers the picture, which raises how many models a frame posts.
+  /// Sets whether the host covers the picture, which raises the number of models posted per frame.
   pub(crate) fn set_covered(&mut self, is_covered: bool) {
     self.is_covered = is_covered;
   }
 
-  /// Reads `name` unless it was asked for before.
+  /// Requests the model `name` unless it was requested before.
   pub(crate) fn ask(&mut self, name: &WorldObjectModel) {
     if !self.models.contains_key(name) {
       self.models.insert(name.clone(), ObjectModel::Reading);
@@ -92,8 +90,9 @@ impl ObjectModels {
     }
   }
 
-  /// Reads `names` ahead of the objects that will stand as them, and returns whether any was held unused: it is no
-  /// longer, so the next [`Self::find_unused`] starts its grace afresh.
+  /// Requests `names` before the objects that use them arrive, and returns whether any was held unused.
+  ///
+  /// Such a model is no longer marked unused, so the next [`Self::find_unused`] restarts its grace period.
   pub(crate) fn preload(&mut self, names: &[WorldObjectModel]) -> bool {
     let count: usize = self.unused.len();
 
@@ -106,12 +105,12 @@ impl ObjectModels {
     self.unused.len() < count
   }
 
-  /// The state of `name`, once asked for.
+  /// Returns the state of `name`, if it was requested.
   pub(crate) fn find(&self, name: &WorldObjectModel) -> Option<&ObjectModel> {
     self.models.get(name)
   }
 
-  /// Posts a few of the models read since, and returns whether there were any.
+  /// Posts a few of the models read since the last call, and returns whether there were any.
   pub(crate) fn post(&mut self, updates: &mut Vec<RenderSceneUpdate>) -> bool {
     let limit: usize = match self.is_covered {
       true => Self::POSTED_PER_COVERED_FRAME,
@@ -137,7 +136,7 @@ impl ObjectModels {
     is_any
   }
 
-  /// Takes the scene's word that it refused a model, and returns which; `None` for one let go since.
+  /// Records that the scene refused a model, and returns which; `None` for one dropped since.
   pub(crate) fn refuse(&mut self, failure: RenderModelFailure) -> Option<WorldObjectModel> {
     let (name, model) = self
       .models
@@ -146,7 +145,7 @@ impl ObjectModels {
 
     *model = ObjectModel::Refused;
     self.handles.free(failure.handle);
-    // Out of the scene already, it has no grace to wait out: letting it go would forget that it was refused.
+    // The scene does not hold a refused model, and dropping it as unused would forget the refusal.
     self.unused.retain(|(unused, _)| unused != name);
     self.refused.push(RenderLoadFailure {
       name: name.visual.to_string(),
@@ -156,7 +155,7 @@ impl ObjectModels {
     Some(name.clone())
   }
 
-  /// Notes at `now` each posted model that is not among `used`, and forgets those used again.
+  /// Marks each posted model not in `used` as unused at `now`, and unmarks those used again.
   pub(crate) fn find_unused(&mut self, used: &HashSet<&WorldObjectModel>, now: Instant) {
     self.unused.retain(|(name, _)| !used.contains(name));
 
@@ -173,8 +172,10 @@ impl ObjectModels {
     self.unused.extend(found.into_iter().map(|name| (name, now)));
   }
 
-  /// Takes out of the scene, oldest first and at most [`Self::LET_GO_PER_FRAME`], each model unused for
-  /// [`Self::UNUSED_GRACE`] by `now` or past [`Self::MOST_UNUSED`]; an object wanting it later reads it again.
+  /// Removes from the scene, oldest first and at most [`Self::LET_GO_PER_FRAME`], the models unused for
+  /// [`Self::UNUSED_GRACE`] by `now` or beyond [`Self::MOST_UNUSED`].
+  ///
+  /// An object that needs one later reads it again.
   pub(crate) fn let_go_unused(&mut self, updates: &mut Vec<RenderSceneUpdate>, now: Instant) {
     for _ in 0..Self::LET_GO_PER_FRAME {
       let is_due: bool = self.unused.len() > Self::MOST_UNUSED
@@ -193,17 +194,17 @@ impl ObjectModels {
     }
   }
 
-  /// Whether every model asked for was posted or could not be read.
+  /// Returns whether every requested model was posted or failed.
   pub(crate) fn is_done(&self) -> bool {
     self.reader.is_done()
   }
 
-  /// How many models were posted or failed, and how many were asked for so far.
+  /// Counts the models posted or failed, and the models requested so far.
   pub(crate) fn count(&self) -> (u32, u32) {
     (self.reader.count_read(), self.reader.get_total())
   }
 
-  /// The visuals that could not be read and the models the scene refused so far.
+  /// Lists the unreadable visuals and the models the scene refused so far.
   pub(crate) fn list_failures(&self) -> Vec<RenderLoadFailure> {
     let mut failures: Vec<RenderLoadFailure> = self.reader.list_failures();
 

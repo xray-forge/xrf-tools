@@ -5,16 +5,16 @@ import { RenderObjectLook } from "#/types/xrf-renderer-contract";
 import { SettingNode } from "#/types/xrf-setting-schema";
 import { XrayLogicalPath } from "#/types/xrf-vfs";
 
-/** Pixels a cell is drawn with unless asked otherwise. */
+/** Returns the default density, in pixels per cell side. */
 export const DEFAULT_ICON_DENSITY: number = 200;
 
-/** The view of a model that is no item's. */
+/** Returns the view of a model that belongs to no item. */
 export const DEFAULT_ICON_VIEW: IconView = { fieldOfView: 24.0, margin: 0.04, pitch: 14.0, roll: 0.0, yaw: 112.0 };
 
-/** Pixels a cell is offered to be drawn with on each side. */
+/** Returns the densities offered, in pixels per cell side. */
 export const ICON_DENSITIES: Array<number> = [50, 100, 200];
 
-/** The looks offered to start from, the default first. */
+/** Returns the presets offered, the default first. */
 export const ICON_PRESETS: Array<IconPresetEntry> = [
   {
     label: "Neutral",
@@ -81,7 +81,7 @@ export const ICON_PRESETS: Array<IconPresetEntry> = [
   },
 ];
 
-/** How an icon's model may be turned, and between which bounds. */
+/** Returns the schema of the icon view settings, with their bounds. */
 export const ICON_VIEW_SCHEMA: SettingNode = {
   fieldOfView: {
     isInteger: false,
@@ -135,23 +135,20 @@ export const ICON_VIEW_SCHEMA: SettingNode = {
   },
 };
 
-/** A look to start an icon from. */
+/** Look that an icon starts from. */
 export enum EIconPreset {
-  /** The renderer's own: white light, under which a texture keeps its own colours. */
+  /** The renderer's default: white light, which keeps the colours of the textures. */
   NEUTRAL = "neutral",
-  /** An orange edge and richer colours, which set grey metal off and redden skin or cloth. */
+  /** Orange rim light and richer colours. It suits grey metal, but reddens skin and cloth. */
   WARM = "warm",
-  /**
-   * Blackened metal and dark wood: the warm look under harder light, with a brighter edge, which would bleach anything
-   * pale.
-   */
+  /** Warm look with stronger light and a brighter rim, for blackened metal and dark wood. It bleaches pale models. */
   DARK_METAL = "darkMetal",
 }
 
 /** Every `EIconPreset` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type IconPreset = `${EIconPreset}`;
 
-/** Preset table row: what every view calls a preset, and the look it starts from. */
+/** Preset with its name, label and look. */
 export type IconPresetEntry = {
   preset: IconPreset;
   label: string;
@@ -159,14 +156,15 @@ export type IconPresetEntry = {
 };
 
 /**
- * How a config draws an item's icon from a model, as the section the item names (`inv_icon_render`) says it. Every key
- * may be left out, and what it decides then stays as it was before the section was read:
+ * Settings that draw an item's icon from a model, as written in the section the item names (`inv_icon_render`).
  *
- * - each of [`IconView`]'s settings in snake case (`yaw`, `field_of_view`);
- * - `look`, the preset the look starts from, then each of [`RenderObjectLook`]'s settings, a light's after its name
+ * Every key is optional, and a missing one keeps the value it had before the section was read:
+ *
+ * - each setting of [`IconView`] in snake case (`yaw`, `field_of_view`);
+ * - `look`, the starting preset, then each setting of [`RenderObjectLook`], with a light's name before its own
  *   (`contrast`, `rim_intensity`);
- * - `visual`, the model drawn in place of the one the item lies in the world as;
- * - `hide_bones`, the bones left out with all that hangs from them, comma-separated.
+ * - `visual`, a model to draw instead of the item's own;
+ * - `hide_bones`, a comma-separated list of bones to hide with every bone under them.
  */
 export type IconRenderConfig = {
   view: IconView;
@@ -175,42 +173,39 @@ export type IconRenderConfig = {
   hiddenBones: Array<string>;
 };
 
-/** How a model is turned towards an icon's viewer, and how it fills the picture. */
+/** Camera angle on a model, and its framing in the icon. */
 export type IconView = {
-  /** Degrees the viewer stands around the model. */
+  /** Angle of the camera around the model, in degrees. */
   yaw: number | null;
-  /** Degrees the viewer stands above it. */
+  /** Angle of the camera above the model, in degrees. */
   pitch: number | null;
-  /** Degrees it is turned counter-clockwise on the picture. */
+  /** Counter-clockwise rotation of the model in the picture, in degrees. */
   roll: number | null;
-  /** Degrees of the lens, zero for parallel rays. */
+  /** Field of view in degrees; 0 is orthographic. */
   fieldOfView: number | null;
-  /** The share of the picture kept empty along each edge. */
+  /** Share of the picture left empty along each edge. */
   margin: number | null;
 };
 
-/** An item and how its icon is drawn from a model. */
+/** Item with the settings that draw its icon from a model. */
 export type ItemIconSettings = {
   item: Item;
-  /** As its configs say; the standard where they say nothing, or keep it from being drawn. */
+  /** Settings from the item's configs; equal to `standard` when they set nothing or keep the icon from being drawn. */
   configured: IconRenderConfig;
-  /**
-   * As any item of its category and model is drawn unless its own configs say otherwise, what the configs say of its
-   * category included.
-   */
+  /** Settings of any item with the same category and model, including what the configs set for the category. */
   standard: IconRenderConfig;
   /**
-   * The sections it is drawn as while its own says nothing of that, the first to say anything deciding: giving one of
-   * them another render gives it to this item too. None where it says it itself.
+   * Sections the item inherits its render from, nearest first; changing the render of one of them changes this item
+   * too. Empty when the item names its own render.
    */
   follows: Array<string>;
 };
 
-/** How an item's icon is to be drawn in place of how it was. */
+/** New icon settings of an item, with the ones they replace. */
 export type ItemRenderChange = {
-  /** The section declaring the item. */
+  /** Section that declares the item. */
   section: string;
-  /** As the configs said when it was read, which they have to say still for it to be changed. */
+  /** Settings the configs held when they were read; the change is refused when they hold others by now. */
   read: IconRenderConfig;
   render: IconRenderConfig;
 };

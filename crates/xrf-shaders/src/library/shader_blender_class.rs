@@ -1,11 +1,11 @@
 use std::fmt::{Display, Formatter, Result as FormatResult};
 
-/// The eight character class tag of a blender, `CLASS_ID` as the engine packs it (`xrCore/clsid.h`).
+/// Eight-character class tag of a blender, packed into a `u64` like the engine's `CLASS_ID` (`xrCore/clsid.h`).
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct ShaderBlenderClass(u64);
 
 impl ShaderBlenderClass {
-  /// Characters one tag occupies, which is also the field's size on disk.
+  /// Characters in a tag, and its size on disk in bytes.
   pub const TAG_SIZE: usize = 8;
 
   // Level surfaces.
@@ -16,21 +16,20 @@ impl ShaderBlenderClass {
   pub const LM_BMM_D: Self = Self::of(b"LmBmmD  ");
   pub const LA_EM_B: Self = Self::of(b"LaEmB   ");
   pub const LM_EB_B: Self = Self::of(b"LmEbB   ");
-  /// The engine's `B_B`, which no deferred renderer builds a blender for (`r2_blenders.cpp`), whatever its tag
-  /// suggests.
+  /// Engine's `B_B`, despite its tag; no deferred renderer creates a blender for it (`r2_blenders.cpp`).
   pub const BMM_D: Self = Self::of(b"BmmD    ");
-  /// The engine's `B_BmmD`, the terrain class `CBlender_BmmD` (`Blender_CLSID.h`), despite the `old` in its tag.
+  /// Engine's `B_BmmD`, the terrain class `CBlender_BmmD` (`Blender_CLSID.h`), despite the `old` in its tag.
   pub const BMM_D_OLD: Self = Self::of(b"BmmDold ");
 
   // Model surfaces.
   pub const MODEL: Self = Self::of(b"MODEL   ");
   pub const MODEL_EB_B: Self = Self::of(b"MODELEbB");
 
-  // Scenery grown or scattered by the renderer rather than placed as a visual.
+  // Scenery the renderer grows or scatters itself, not placed as visuals.
   pub const DETAIL: Self = Self::of(b"D_STILL ");
   pub const TREE: Self = Self::of(b"D_TREE  ");
 
-  // Effects and passes that are not surfaces of a mesh.
+  // Effects and passes that are not mesh surfaces.
   pub const PARTICLE: Self = Self::of(b"PARTICLE");
   pub const SCREEN_SET: Self = Self::of(b"S_SET   ");
   pub const SCREEN_GRAY: Self = Self::of(b"S_GRAY  ");
@@ -39,11 +38,11 @@ impl ShaderBlenderClass {
   pub const SHADOW_TEXTURE: Self = Self::of(b"SH_TEX  ");
   pub const SHADOW_WORLD: Self = Self::of(b"SH_WORLD");
 
-  // Editor overlays, which ship in the library the game reads.
+  // Editor overlays, which are in the game's library too.
   pub const EDITOR_WIRE: Self = Self::of(b"E_WIRE  ");
   pub const EDITOR_SELECTION: Self = Self::of(b"E_SEL   ");
 
-  /// Packs eight characters the way `make_clsid` does.
+  /// Packs eight characters as `make_clsid` does, the first in the most significant byte.
   pub const fn of(tag: &[u8; Self::TAG_SIZE]) -> Self {
     let mut raw: u64 = 0;
     let mut index: usize = 0;
@@ -64,10 +63,11 @@ impl ShaderBlenderClass {
     self.0
   }
 
-  /// Whether the class draws static geometry lit from a lightmap, `IBlender::canBeLMAPped`, as the SDK's renderer
-  /// builds it (`FStaticRender_Blenders.cpp`): its level surface classes but the vertex-lit ones, and the terrain
-  /// class. The level editor refuses a breakable surface of such a shader, since a breakable is a model with no
-  /// lightmap.
+  /// Returns whether the class draws static geometry lit from a lightmap, `IBlender::canBeLMAPped` in the SDK's
+  /// renderer (`FStaticRender_Blenders.cpp`).
+  ///
+  /// These are the terrain class and the level surface classes that are not lit by vertex colours. The level editor
+  /// refuses such a shader on a breakable surface, because a breakable is a model without a lightmap.
   pub fn can_be_lightmapped(self) -> bool {
     [
       Self::DEFAULT,
@@ -79,7 +79,7 @@ impl ShaderBlenderClass {
     .contains(&self)
   }
 
-  /// The tag as it was authored, without the padding that fills it out to eight characters.
+  /// Returns the tag without its padding.
   pub fn tag(self) -> String {
     let bytes: [u8; Self::TAG_SIZE] = self.0.to_be_bytes();
     let padding: usize = bytes

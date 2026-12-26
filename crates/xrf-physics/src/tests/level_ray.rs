@@ -6,8 +6,6 @@ use crate::level::level_ray_hit::LevelRayHit;
 use crate::tests::form::Form;
 use crate::world::physics_world::PhysicsWorld;
 
-/// A floor with a wall of each kind across the way: a bush at 2 m, an injurious field at 4 m, water at 6 m and a solid
-/// wall at 8 m.
 fn build_walls() -> PhysicsWorld {
   Form::default()
     .made_of(Form::SOLID)
@@ -23,7 +21,6 @@ fn build_walls() -> PhysicsWorld {
     .build()
 }
 
-/// The materials of `hits` with their distances rounded to the millimetre.
 fn read_materials(hits: &[LevelRayHit]) -> Vec<(u16, f32)> {
   hits
     .iter()
@@ -66,7 +63,7 @@ fn reports_where_it_crossed_and_the_face_normal() {
     ahead[0]
   );
   assert!(ahead[0].normal.abs_diff_eq(Vec3::NEG_X, 1e-4), "{:?}", ahead[0]);
-  // From behind the normal is still the face's, along the ray.
+  // From behind, the normal is still the face's and points along the ray.
   assert_eq!(behind.len(), 1);
   assert!(behind[0].normal.abs_diff_eq(Vec3::NEG_X, 1e-4), "{:?}", behind[0]);
 }
@@ -102,7 +99,7 @@ fn never_hits_a_character() {
   assert_eq!(read_materials(&hits), vec![(Form::BUSH, 2.0)]);
 }
 
-// The floor spans 40 m square at the ground and the walls rise 3 m; a world without a level has no box.
+// The floor is 40 m square and the walls are 3 m high.
 #[test]
 fn keeps_the_box_around_the_level() {
   assert_eq!(
@@ -121,7 +118,6 @@ fn refuses_a_zero_direction() {
   assert!(build_walls().cast_solid_ray(Vec3::ONE, Vec3::ZERO).is_err());
 }
 
-// The bush, the field and the water are seen through, and a character in the way too.
 #[test]
 fn sees_through_all_but_the_first_solid_face() {
   let mut world: PhysicsWorld = build_walls();

@@ -12,33 +12,32 @@ use crate::simplify::surface::simplified_surface::SimplifiedSurface;
 use crate::simplify::surface::surface_edge::SurfaceEdge;
 use crate::simplify::surface_collapse::SurfaceCollapse;
 
-/// A mesh losing vertices edge by edge, coarser with every tolerance it is simplified to.
+/// Collapses a mesh's edges, making it coarser with every tolerance it is simplified to.
 ///
-/// A collapse moves a point, every vertex standing at one position, onto a neighbour: each vertex onto the one its own
+/// A point is every vertex at one position. A collapse moves a point onto a neighbour, each vertex onto the one its own
 /// faces reach there, so texture seams, creases and the two sides of a sheet collapse along themselves and never
-/// across. Collapses go cheapest first by [`PlaneQuadric`], and one is made only where every vertex the mesh has lost
-/// around it stays within the tolerance of the surface left ([`SurfaceCollapse::plan`]), so a level's error is held to
-/// the whole mesh rather than to the level before.
+/// across. Collapses go cheapest first by [`PlaneQuadric`].
 ///
-/// An open edge keeps its line, and where another child goes on from one, its every vertex: the two would otherwise
-/// part between them.
+/// A collapse is made only where every vertex the mesh has lost around it stays within the tolerance of the remaining
+/// surface ([`SurfaceCollapse::plan`]), so a level's error is measured against the whole mesh and not the level before.
+/// An open edge keeps its line, and one another child continues from keeps every vertex, or the two would part.
 pub(crate) struct MeshSimplifier<'a> {
   surface: SimplifiedSurface<'a>,
-  /// Whether each point stays, as another child goes on from the open edge it stands on.
+  /// Whether each point stays, as another child continues from its open edge.
   is_pinned: Vec<bool>,
-  /// What moving each point costs, by the planes of every point it took in.
+  /// Cost of moving each point, by the planes of every point merged into it.
   quadrics: Vec<PlaneQuadric>,
-  /// Raised whenever a point takes another in or is lost, which makes the collapses weighed before stale.
+  /// Raised whenever a point takes another in or is lost, which makes its earlier candidates stale.
   versions: Vec<u32>,
   queue: BinaryHeap<Reverse<Candidate>>,
-  /// The collapses the last tolerance refused, tried again at the next.
+  /// Collapses the last tolerance refused, tried again at the next.
   deferred: Vec<Candidate>,
-  /// The edges and the collapse last looked at, kept for their buffers.
+  /// Buffers for the edges and the collapse being planned.
   edges: Vec<SurfaceEdge>,
   collapse: SurfaceCollapse,
 }
 
-/// A collapse weighed: its error, the points it moves and the version each had.
+/// A possible collapse: its error, the points it moves and the version of each.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Candidate {
   error: f64,
@@ -49,7 +48,7 @@ struct Candidate {
 impl Eq for Candidate {}
 
 impl Ord for Candidate {
-  /// Cheapest first, then by points, so one mesh always simplifies alike.
+  /// Orders the cheapest first, then by points, so that one mesh always simplifies the same way.
   fn cmp(&self, other: &Self) -> Ordering {
     self
       .error
@@ -66,13 +65,13 @@ impl PartialOrd for Candidate {
 }
 
 impl<'a> MeshSimplifier<'a> {
-  /// How much more an open edge's line weighs than a face's plane of the same size.
+  /// Weight of an open edge's line against a face's plane of the same size.
   const OPEN_EDGE_WEIGHT: f32 = 10.0;
 
-  /// The weight of a collapse's length beside its planes' error, which orders the collapses over a flat surface.
+  /// Weight of a collapse's squared length beside its planes' error, which orders the collapses over a flat surface.
   const LENGTH_WEIGHT: f64 = 1e-3;
 
-  /// The whole of `mesh`, where `is_shared` finds the vertices another child has one at the place of.
+  /// Creates a simplifier over the whole `mesh`. `is_shared` finds the vertices where another child has one too.
   pub(crate) fn new(mesh: &'a Mesh<u16>, is_shared: impl Fn(&MeshVertex) -> bool) -> Self {
     let surface: SimplifiedSurface<'a> = SimplifiedSurface::of(mesh);
     let points: usize = surface.get_points_count();
@@ -127,12 +126,12 @@ impl<'a> MeshSimplifier<'a> {
     }
   }
 
-  /// The faces left, over the mesh's own vertices.
+  /// Lists the remaining faces, over the mesh's own vertices.
   pub(crate) fn list_faces(&self) -> Vec<[u16; 3]> {
     self.surface.list_faces().collect()
   }
 
-  /// Each point's planes: those of its faces, and at an open edge one standing on it square to its face.
+  /// Returns each point's planes: those of its faces, and at each open edge one through the edge, square to its face.
   fn weigh_surface(surface: &SimplifiedSurface<'_>) -> Vec<PlaneQuadric> {
     let mut quadrics: Vec<PlaneQuadric> = vec![PlaneQuadric::default(); surface.get_points_count()];
     let mut edges: Vec<SurfaceEdge> = Vec::new();
@@ -166,7 +165,7 @@ impl<'a> MeshSimplifier<'a> {
     quadrics
   }
 
-  /// Gives the point kept the planes of the one now moved onto it, and weighs the collapses along its edges anew.
+  /// Adds the lost point's planes to the kept one, and queues the collapses along its edges again.
   fn follow_collapse(&mut self, PointMove { lost, kept }: PointMove) {
     let planes: PlaneQuadric = self.quadrics[lost as usize];
 
@@ -186,7 +185,7 @@ impl<'a> MeshSimplifier<'a> {
     }
   }
 
-  /// Files the collapse that moves `points`, unless the one it would lose stays.
+  /// Queues the collapse that moves `points`, unless the lost point must stay.
   fn weigh_collapse(&mut self, points: PointMove) {
     let PointMove { lost, kept } = points;
 
@@ -204,7 +203,7 @@ impl<'a> MeshSimplifier<'a> {
     }));
   }
 
-  /// The version of the point lost, and of the one kept.
+  /// Returns the versions of the lost and the kept point.
   fn get_versions(&self, PointMove { lost, kept }: PointMove) -> [u32; 2] {
     [self.versions[lost as usize], self.versions[kept as usize]]
   }

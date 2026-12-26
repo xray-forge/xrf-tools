@@ -8,18 +8,18 @@ pub(crate) struct ProgressiveQuadric {
 }
 
 impl ProgressiveQuadric {
-  /// A position's three and a texture coordinate's two.
+  /// Three of the position and two of the texture coordinate.
   pub(crate) const DIMENSIONS: usize = 5;
 
-  /// The quadric of no triangle, which a sum starts from.
+  /// The quadric of no triangle.
   pub(crate) const ZERO: Self = Self {
     tensor: [[0.0; Self::DIMENSIONS]; Self::DIMENSIONS],
     vector: [0.0; Self::DIMENSIONS],
     offset: 0.0,
   };
 
-  /// The quadric of the triangle through three points: the identity less the plane's two unit directions' outer
-  /// products, so it measures the squared distance off the plane.
+  /// Creates the quadric of the triangle through three points, which measures the squared distance off its plane: the
+  /// identity less the outer products of the plane's two unit directions.
   pub(crate) fn of_triangle(
     first: &[f64; Self::DIMENSIONS],
     second: &[f64; Self::DIMENSIONS],
@@ -51,7 +51,7 @@ impl ProgressiveQuadric {
     quadric
   }
 
-  /// This quadric and `other` summed.
+  /// Adds `other` to this quadric.
   pub(crate) fn add(&mut self, other: &Self) {
     for row in 0..Self::DIMENSIONS {
       for column in 0..Self::DIMENSIONS {
@@ -64,7 +64,7 @@ impl ProgressiveQuadric {
     self.offset += other.offset;
   }
 
-  /// The error of a point at `point`: `pᵀ A p + 2 b·p + c`.
+  /// Returns the error at `point`, `pᵀ A p + 2 b·p + c`.
   pub(crate) fn evaluate(&self, point: &[f64; Self::DIMENSIONS]) -> f64 {
     let mut product: f64 = 0.0;
 
@@ -83,7 +83,7 @@ impl ProgressiveQuadric {
     first.iter().zip(second).map(|(first, second)| first * second).sum()
   }
 
-  /// `vector` scaled to unit length, left as it is when of no length (`unitize`, `MxVector.h`).
+  /// Scales `vector` to unit length, leaving a zero vector unchanged (`unitize`, `MxVector.h`).
   fn unitize(vector: [f64; Self::DIMENSIONS]) -> [f64; Self::DIMENSIONS] {
     let length_squared: f64 = Self::dot(&vector, &vector);
 

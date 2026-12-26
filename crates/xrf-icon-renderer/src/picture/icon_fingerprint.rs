@@ -8,23 +8,22 @@ use xrf_renderer_host::TextureResolver;
 use crate::scene::{IconModel, SceneModel};
 use crate::settings::IconSettings;
 
-/// What names an icon by everything it is drawn from, so one kept on disk is found again and never shown once its
-/// model, a texture or a setting changed.
+/// Hashes everything an icon is drawn from, so that an icon cached on disk is not reused after its model, a texture or
+/// a setting changed.
 pub struct IconFingerprint;
 
 impl IconFingerprint {
-  /// How this code draws an icon from what is hashed. Raise it with a change to that which changes pictures, or those
-  /// kept from before go on showing.
+  /// Version of the drawing code. Raise it when a change to the code changes pictures, or old cached icons stay in use.
   const REVISION: u32 = 1;
 
-  /// The digest of the icon of `model` over `cells`, which names it in a cache; `renderer` is the hash of what else
-  /// the host draws it by, as its shaders.
+  /// Returns the hash of the icon of `model` over `cells`; `renderer` is the host's hash of its other inputs, such as
+  /// the shaders.
   ///
-  /// Textures are hashed by their bytes, so one changed in place or moved into an archive is told as what it holds.
+  /// Textures are hashed by content, so one changed in place counts as changed and one moved into an archive does not.
   ///
   /// # Errors
   ///
-  /// Returns an error when a texture the tree holds cannot be read.
+  /// Returns an error when a texture of the tree cannot be read.
   pub fn of(model: &IconModel, settings: &IconSettings, cells: ItemCells, renderer: [u8; 16]) -> XrfResult<[u8; 16]> {
     let scene: &SceneModel = model.get_scene();
     let textures: TextureResolver = TextureResolver::new(scene.roots.clone(), XrayTextureScope::shared(), []);
@@ -40,7 +39,7 @@ impl IconFingerprint {
     ];
 
     for reference in scene.surfaces.iter().flat_map(XraySurfaceDescriptor::list_textures) {
-      // One the tree lacks is drawn as missing, which is what its absence says here.
+      // A missing texture is hashed as empty.
       parts.push(ContentKey::of(
         &textures.read(model.get_vfs(), reference)?.unwrap_or_default(),
       ));

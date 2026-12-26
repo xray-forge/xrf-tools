@@ -40,7 +40,6 @@ fn traces_only_in_screen_space_with_an_intensity_and_a_distance() {
   );
 }
 
-// The explicit parameters are held to their ranges, and the trace size halves the frame or keeps it.
 #[test]
 fn holds_the_parameters_to_their_ranges() {
   let mut wild: RenderReflectionSettings = RenderReflectionSettings {

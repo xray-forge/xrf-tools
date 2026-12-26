@@ -1,9 +1,10 @@
-/// Catches what the GPU refuses of the calls made on this thread between `push` and `pop`, for want of memory or as
-/// invalid. Uncaught, a refusal is only logged, or ends the process on a device without a handler for it, and what was
-/// asked for is left invalid.
+/// Catches validation and out-of-memory errors of GPU calls made on this thread between `push` and `pop`.
+///
+/// An uncaught error is only logged, or ends the process on a device without a handler. Either way the requested object
+/// is left invalid.
 #[must_use = "what the GPU refused is known only once popped"]
 pub struct GpuErrorScopes {
-  // Dropped in this order where never popped: the last pushed first, as wgpu asks.
+  // When never popped, the fields drop in this order: the last pushed scope first, as wgpu requires.
   validation: wgpu::ErrorScopeGuard,
   out_of_memory: wgpu::ErrorScopeGuard,
 }
@@ -19,8 +20,9 @@ impl GpuErrorScopes {
     }
   }
 
-  /// The first thing refused, invalid calls before those out of memory. None on a lost device, which reports its loss
-  /// apart.
+  /// Closes the scopes and returns the first error, a validation error before one of memory.
+  ///
+  /// A lost device returns `None`; it reports its loss separately.
   pub fn pop(self) -> Option<wgpu::Error> {
     let validation: Option<wgpu::Error> = pollster::block_on(self.validation.pop());
     let out_of_memory: Option<wgpu::Error> = pollster::block_on(self.out_of_memory.pop());

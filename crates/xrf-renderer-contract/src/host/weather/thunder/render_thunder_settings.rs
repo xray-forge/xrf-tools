@@ -1,17 +1,17 @@
-/// Where bolts strike and how far a strike lights the scene, as `CEffect_Thunderbolt` loads them: angles in radians.
+/// Settings of thunderbolt strikes, as `CEffect_Thunderbolt` loads them; angles are in radians.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RenderThunderSettings {
-  /// Above the horizon, the least and the most.
+  /// Lowest and highest angle above the horizon.
   pub altitude: [f32; 2],
-  /// Either way of the heading opposite the sun.
+  /// Largest angle to either side of the heading opposite the sun.
   pub delta_longitude: f32,
-  /// The nearest a bolt strikes, of the far plane.
+  /// Shortest distance of a strike, as a share of the far plane.
   pub min_distance: f32,
-  /// The most a bolt leans off the vertical.
+  /// Largest tilt of a bolt from the vertical.
   pub tilt: f32,
-  /// The chance a strike is followed at once by another.
+  /// Chance that a second strike follows at once.
   pub second_probability: f32,
-  /// How much of the strike's colour the sky, the sun and the fog are lit by.
+  /// Shares of the strike's colour that light the sky, the sun and the fog.
   pub sky_color: f32,
   pub sun_color: f32,
   pub fog_color: f32,

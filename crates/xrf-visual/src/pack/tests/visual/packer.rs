@@ -1,5 +1,4 @@
-//! Holds what a packed visual promises: the right triangles, in the right space, with a reason for
-//! every piece that produced none.
+//! Tests of packing OGF visuals.
 
 use xrf_ogf::{OgfFile, OgfGeometry, OgfVertex, OgfVertexData, OgfVertexLink, OgfVertexLinks};
 
@@ -88,9 +87,8 @@ fn draws_the_whole_index_buffer_of_a_static_submesh() {
 
 #[test]
 fn draws_only_detail_level_zero_of_a_progressive_submesh() {
-  // The whole point of the crate. Level zero is the tail of the buffer here, mirroring the measured
-  // case in `gamedata`, so drawing everything would render four triangles instead of two and stack the
-  // coarse shell over the fine mesh.
+  // Level 0 is at the end of the indices, as in shipped files, so drawing them all would give four triangles instead of
+  // two.
   let package: VisualPackage = VisualPacker::pack(&skeleton(vec![progressive_child()]));
   let geometry: &VisualGeometry = only_geometry(&package);
 
@@ -110,8 +108,6 @@ fn draws_only_detail_level_zero_of_a_progressive_submesh() {
 
 #[test]
 fn ships_the_whole_index_buffer_and_every_usable_level_of_a_progressive_submesh() {
-  // Nothing is discarded at the boundary: the detail level picker changes a draw range rather than
-  // re-reading the file, so the coarse levels have to survive packing.
   let package: VisualPackage = VisualPacker::pack(&skeleton(vec![progressive_child()]));
   let geometry: &VisualGeometry = only_geometry(&package);
 
@@ -133,8 +129,6 @@ fn ships_the_whole_index_buffer_and_every_usable_level_of_a_progressive_submesh(
 
 #[test]
 fn drops_an_unusable_coarse_level_without_failing_the_submesh() {
-  // A bad coarse level costs the option, not the mesh: the finest level is what the model is, and the
-  // viewer can still draw it. Reaching past the index buffer is the shape this takes in the wild.
   let package: VisualPackage = VisualPacker::pack(&skeleton(vec![progressive_child_with_windows(vec![
     window(PROGRESSIVE_FINE_OFFSET, PROGRESSIVE_FINE_TRIANGLES, 6),
     window(0, 64, 4),
@@ -152,8 +146,7 @@ fn drops_an_unusable_coarse_level_without_failing_the_submesh() {
 
 #[test]
 fn winds_each_triangle_in_place_so_detail_offsets_stay_valid() {
-  // Read back from the buffer rather than from the fixture: the drawn range must still name the two
-  // fine triangles after winding, which is only true if winding never moved a triangle.
+  // Read back from the buffer, because the range names the fine triangles only if winding never moved one.
   let package: VisualPackage = VisualPacker::pack(&skeleton(vec![progressive_child()]));
   let geometry: &VisualGeometry = only_geometry(&package);
   let indices: Vec<u16> = package.read_u16_section(geometry.indices);
@@ -175,8 +168,7 @@ fn winds_each_triangle_in_place_so_detail_offsets_stay_valid() {
 
 #[test]
 fn mirrors_z_on_positions_and_every_basis_vector() {
-  // The fixture vertex carries tangent (1, 0, 0) and binormal (0, 0, 1): the tangent lies in the mirror plane and
-  // survives, the binormal points along Z and flips, so a basis that stopped being mirrored with the normal would show.
+  // The fixture's tangent (1, 0, 0) lies in the mirror plane and stays; its binormal (0, 0, 1) flips.
   let child: OgfFile = OgfFile {
     geometry: Some(geometry(
       vec![vertex(vector(1.0, 2.0, 3.0), vector(0.0, 0.0, 1.0), 0.0, 0.0)],
@@ -223,9 +215,8 @@ fn keeps_the_uvs_of_every_vertex() {
 
 #[test]
 fn measures_bounds_over_the_drawn_range_only() {
-  // A progressive buffer also holds vertices only the coarse levels reach. Vertex 3 here is one of
-  // them, and it sits furthest out, so measuring the whole buffer would report a box a third larger
-  // than the mesh actually on screen.
+  // Only the coarse levels use vertex 3, the farthest out, so measuring the whole buffer would give a box a third
+  // larger.
   let package: VisualPackage = VisualPacker::pack(&skeleton(vec![progressive_child()]));
   let geometry: &VisualGeometry = only_geometry(&package);
 
@@ -254,8 +245,6 @@ fn measures_bounds_from_converted_geometry() {
 
 #[test]
 fn keeps_declared_and_computed_bounds_apart() {
-  // Unreconciled on purpose: a file whose header disagrees with its vertices should show the
-  // disagreement rather than have one silently stand in for the other.
   let package: VisualPackage = VisualPacker::pack(&skeleton(vec![static_triangle_child()]));
 
   assert_eq!(
@@ -311,7 +300,6 @@ fn has_no_computed_bounds_when_nothing_packed() {
 
 #[test]
 fn keeps_packing_after_a_skipped_child() {
-  // One broken piece must not hide the rest of a model, which is the reason a failure is a value here.
   let package: VisualPackage =
     VisualPacker::pack(&skeleton(vec![visual(MODEL_TYPE_GEOMDEF_ST), static_triangle_child()]));
 
@@ -414,8 +402,6 @@ fn treats_an_empty_source_file_as_absent() {
 
 #[test]
 fn grades_a_coverage_gap_apart_from_a_broken_file() {
-  // A sweep fails on the second and only notes the first, so the two must be distinguishable without
-  // reading the message.
   let unsupported: OgfFile = OgfFile {
     geometry: Some(geometry_of_unknown_format(0xdead_beef, vec![0, 1, 2])),
     ..visual(MODEL_TYPE_GEOMDEF_ST)
@@ -502,8 +488,7 @@ fn skips_a_child_whose_index_count_is_not_whole_triangles() {
 
 #[test]
 fn skips_a_progressive_child_with_no_detail_table() {
-  // Falling back to the whole buffer would draw every detail level at once, which looks like a fatter
-  // model rather than an error. Refusing is louder, and the reference trees say this does not occur.
+  // Drawing the whole buffer instead would draw every detail level at once.
   let child: OgfFile = OgfFile {
     swi_data: None,
     ..progressive_child()
@@ -543,7 +528,7 @@ fn skips_a_progressive_child_whose_detail_level_starts_inside_a_triangle() {
 
 #[test]
 fn skips_a_progressive_child_whose_detail_level_wraps_past_what_32_bits_hold() {
-  // An offset that wraps back inside the buffer when added in 32 bits is still past its end.
+  // Added in 32 bits, the offset would wrap back inside the buffer.
   let child: OgfFile = OgfFile {
     swi_data: Some(swi(vec![window(u32::MAX, 2, 6)])),
     ..progressive_child()
@@ -580,8 +565,6 @@ fn skips_a_child_whose_drawn_range_addresses_a_missing_vertex() {
 
 #[test]
 fn ignores_an_out_of_range_index_outside_the_drawn_range() {
-  // Coarse levels are shipped untouched and never dereferenced, so a bad index in one must not cost the
-  // model its full detail mesh.
   let child: OgfFile = OgfFile {
     geometry: Some(geometry(
       (0..6)
@@ -604,7 +587,7 @@ fn ignores_an_out_of_range_index_outside_the_drawn_range() {
 
 #[test]
 fn drops_a_coarse_level_addressing_a_missing_vertex() {
-  // A run naming a missing vertex vouches for no window, so each is checked on its own.
+  // The run names a missing vertex, so each window is checked on its own.
   let child: OgfFile = OgfFile {
     geometry: Some(geometry(
       (0..6)
@@ -626,8 +609,7 @@ fn drops_a_coarse_level_addressing_a_missing_vertex() {
 
 #[test]
 fn packs_four_skinning_links_per_vertex_whatever_the_vertex_carries() {
-  // Widening is the point: one vertex links two bones and the other one, and both must come back four wide with the
-  // padding weighted to nothing, because a renderer reads them as one `vec4` pair.
+  // One vertex links two bones and the other one; both are padded to four links with zero weights.
   let mut two_link: OgfVertex = vertex(vector(0.0, 0.0, 0.0), vector(0.0, 0.0, 1.0), 0.0, 0.0);
 
   two_link.links = OgfVertexLinks::from([
@@ -671,7 +653,6 @@ fn packs_four_skinning_links_per_vertex_whatever_the_vertex_carries() {
 
 #[test]
 fn leaves_a_visual_with_no_bones_unskinned() {
-  // A link is an index into the bone list, so without one it names nothing. The geometry still draws.
   let package: VisualPackage = VisualPacker::pack(&skeleton(vec![static_triangle_child()]));
 
   assert_eq!(only_geometry(&package).skin, None);

@@ -5,19 +5,19 @@ use crate::host::weather::render_level_weather::RenderLevelWeather;
 use crate::host::world::render_scene_id::RenderSceneId;
 use crate::lighting::weather::render_lighting::RenderLighting;
 
-/// What the world gives a viewport's frame: the scene it asks to show, where its camera stands, and one frame's
-/// environment.
+/// State that the world gives a viewport for a frame.
 #[derive(Default)]
 pub struct RenderViewFrame {
-  /// The scene the viewport asks to show, none for nothing.
+  /// Scene the viewport shows, or `None` for an empty one.
   pub scene: Option<RenderSceneId>,
   pub camera: CameraFrame,
   pub lighting: RenderLighting,
-  /// How often its lighting cut to another rather than crossed over to it, as a forced clock or weather does. A reader
-  /// keeps the count it last saw, so one that skips frames still hears of every cut.
+  /// Number of times the lighting changed at once instead of blending, as when a clock or weather is forced.
+  ///
+  /// A reader compares it with the count it last saw, so it misses no change when it skips frames.
   pub lighting_cuts: u64,
-  /// The level's weather the lighting was played from, whose rain, bolts and models the frame draws.
+  /// Weather assets that belong to the lighting: rain, bolts and models.
   pub weather: Option<Arc<RenderLevelWeather>>,
-  /// Game seconds the weather's clock runs a real second.
+  /// Game seconds that pass on the weather's clock in a real second.
   pub clock_rate: f32,
 }

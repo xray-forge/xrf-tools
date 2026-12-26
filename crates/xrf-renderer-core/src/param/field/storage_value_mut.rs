@@ -4,7 +4,7 @@ use crate::graph::GraphBuffer;
 use crate::param::field::storage_field::StorageField;
 use crate::shader::ShaderType;
 
-/// A graph buffer a pass reads and writes as one `T` from its head, the rest of the buffer past it unread.
+/// Graph buffer a pass reads and writes as one `T` at its start.
 pub struct StorageValueMut<T: ShaderType> {
   buffer: GraphBuffer,
   value: PhantomData<T>,

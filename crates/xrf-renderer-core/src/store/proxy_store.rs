@@ -3,23 +3,27 @@ use std::marker::PhantomData;
 use crate::store::proxy_handle::ProxyHandle;
 use crate::store::proxy_slot::ProxySlot;
 
-/// One kind of a scene's items, kept as dense records the GPU mirrors element for element: an add appends, a remove
-/// moves the last record into the gap, and every record added, changed or moved is noted for the mirror to upload.
-/// Items are reached by generational handles, which outlive neither their item nor a slot reused since. They name the
-/// item itself, or a `K` standing for it, so what hands them out need not know what the store keeps.
+/// Scene items of one kind, kept as dense records that the GPU mirrors element for element.
+///
+/// An add appends, a remove moves the last record into the gap, and every record added, changed or moved is noted for
+/// [`StoreMirror`](crate::StoreMirror) to upload.
+///
+/// Handles are generational and stop working once their item is removed. They are typed by `K`, by default the item
+/// itself, so whoever allocates them need not know the stored type.
 pub struct ProxyStore<T, K = T> {
   items: Vec<T>,
-  /// The slot each dense record is held through.
+  /// Slot of each dense record.
   owners: Vec<u32>,
   slots: Vec<ProxySlot>,
-  /// Slots no item holds, reused before new ones; kept only while `add` gives the handles out.
+  /// Free slots, reused before new ones; tracked only when `add` allocates the handles.
   free: Vec<u32>,
-  /// Whether a `ProxyAllocator` gives the handles out, so no slot freed is reused here.
+  /// Whether a `ProxyAllocator` allocates the handles, so freed slots are not reused here.
   is_allocated: bool,
-  /// Places of dense records added, changed or moved since the mirror last took them, each listed once while it is
-  /// marked, so a store no mirror takes from never lists more than it once held.
+  /// Dense indices added, changed or moved since the last `take_changed`.
+  ///
+  /// Each is listed once, so the list of a store without a mirror stays bounded by the most records it has held.
   changed: Vec<u32>,
-  /// Whether `changed` lists each place, kept past the last record for a place listed before its record went.
+  /// Whether `changed` lists each dense index, including indices past the current last record.
   marked: Vec<bool>,
   key: PhantomData<fn() -> K>,
 }
@@ -52,7 +56,7 @@ impl<T, K> ProxyStore<T, K> {
     self.items.is_empty()
   }
 
-  /// Puts an item in, at the end of the dense records.
+  /// Appends an item to the dense records and returns its handle.
   pub fn add(&mut self, item: T) -> ProxyHandle<K> {
     debug_assert!(!self.is_allocated, "a store an allocator fills takes no add");
 
@@ -75,12 +79,14 @@ impl<T, K> ProxyStore<T, K> {
     ProxyHandle::new(slot, self.slots[slot as usize].generation)
   }
 
-  /// Puts an item in at a handle a `ProxyAllocator` gave out, at the end of the dense records. A store takes its
-  /// handles either from `add` or from an allocator, never both, so the two never hand out one slot.
+  /// Appends an item at a handle from a `ProxyAllocator`.
+  ///
+  /// A store takes its handles either from `add` or from an allocator, never both, or the two would allocate the same
+  /// slot.
   ///
   /// # Panics
   ///
-  /// When the handle's slot holds an item, which a caller rules out first with `is_held`.
+  /// Panics when the handle's slot already holds an item, which [`Self::is_held`] checks.
   pub fn insert(&mut self, handle: ProxyHandle<K>, item: T) {
     let slot: usize = handle.slot as usize;
 
@@ -109,7 +115,7 @@ impl<T, K> ProxyStore<T, K> {
     self.mark(dense);
   }
 
-  /// Takes an item out, the last record moving into its place; nothing for a handle whose item is gone.
+  /// Removes and returns an item, moving the last record into its place; returns `None` when the item is gone.
   pub fn remove(&mut self, handle: ProxyHandle<K>) -> Option<T> {
     let dense: u32 = self.get_index(handle)?;
     let last: u32 = (self.items.len() - 1) as u32;
@@ -134,7 +140,7 @@ impl<T, K> ProxyStore<T, K> {
     Some(item)
   }
 
-  /// Whether the handle's slot holds an item, its own or one of another generation: where `insert` would refuse it.
+  /// Returns whether the handle's slot holds an item of any generation, which `insert` would refuse.
   pub fn is_held(&self, handle: ProxyHandle<K>) -> bool {
     self
       .slots
@@ -146,7 +152,7 @@ impl<T, K> ProxyStore<T, K> {
     self.get_index(handle).is_some()
   }
 
-  /// Where an item's record stands among the dense records, which is where the GPU mirror holds it.
+  /// Returns the index of an item's record, the same in the dense records and the GPU mirror.
   pub fn get_index(&self, handle: ProxyHandle<K>) -> Option<u32> {
     self
       .slots
@@ -159,7 +165,7 @@ impl<T, K> ProxyStore<T, K> {
     self.get_index(handle).map(|dense| &self.items[dense as usize])
   }
 
-  /// The item to change, its record noted for the mirror.
+  /// Returns an item for changing and notes its record for the mirror.
   pub fn get_mut(&mut self, handle: ProxyHandle<K>) -> Option<&mut T> {
     let dense: u32 = self.get_index(handle)?;
 
@@ -168,12 +174,12 @@ impl<T, K> ProxyStore<T, K> {
     Some(&mut self.items[dense as usize])
   }
 
-  /// The dense records, in the order the GPU mirror holds them.
+  /// Returns the dense records, in the GPU mirror's order.
   pub fn as_slice(&self) -> &[T] {
     &self.items
   }
 
-  /// Each item with the handle it is held by, in dense order.
+  /// Iterates over the items with their handles, in dense order.
   pub fn iter(&self) -> impl Iterator<Item = (ProxyHandle<K>, &T)> {
     self
       .items
@@ -182,12 +188,12 @@ impl<T, K> ProxyStore<T, K> {
       .map(|(item, slot)| (ProxyHandle::new(*slot, self.slots[*slot as usize].generation), item))
   }
 
-  /// The dense records to change in place, none noted: for a store no GPU mirror reads.
+  /// Returns the dense records for changing in place without noting them, for a store without a GPU mirror.
   pub fn as_mut_slice(&mut self) -> &mut [T] {
     &mut self.items
   }
 
-  /// Each item to change with the handle it is held by, in dense order, none noted: for a store no GPU mirror reads.
+  /// Iterates mutably over the items with their handles without noting changes, for a store without a GPU mirror.
   pub fn iter_mut(&mut self) -> impl Iterator<Item = (ProxyHandle<K>, &mut T)> {
     let slots: &[ProxySlot] = &self.slots;
 
@@ -198,7 +204,8 @@ impl<T, K> ProxyStore<T, K> {
       .map(|(item, slot)| (ProxyHandle::new(*slot, slots[*slot as usize].generation), item))
   }
 
-  /// The dense records added, changed or moved since the last call, each once and in order, still standing.
+  /// Takes the sorted indices of records added, changed or moved since the last call, leaving out those no longer
+  /// present.
   pub fn take_changed(&mut self) -> Vec<u32> {
     let mut changed: Vec<u32> = std::mem::take(&mut self.changed);
     let count: u32 = self.items.len() as u32;

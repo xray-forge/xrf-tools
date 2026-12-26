@@ -1,11 +1,11 @@
-/// The copy of a frame's stamps out of its query set, to where the CPU reads them.
+/// Copy of a frame's stamps from its query set to a buffer the CPU reads.
 #[derive(Clone)]
 pub(crate) struct StampResolve {
   pub queries: wgpu::QuerySet,
-  /// The buffer the queries resolve to, which cannot be mapped itself.
+  /// Buffer the queries resolve into, which cannot itself be mapped.
   pub resolved: wgpu::Buffer,
   pub read: wgpu::Buffer,
-  /// The frame's stamps.
+  /// Number of stamps in the frame.
   pub count: u32,
 }
 

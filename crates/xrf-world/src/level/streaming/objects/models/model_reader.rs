@@ -12,37 +12,36 @@ use crate::level::streaming::objects::models::asked_visual::AskedVisual;
 use crate::level::streaming::objects::models::model_batch::ModelBatch;
 use crate::level::streaming::objects::models::model_load::ModelLoad;
 
-/// Reads scene object visuals on loader threads by name and pose, in single-pose batches in request order, submitted as
-/// the render thread takes models each frame, the workers' one bound holding them with every other load
-/// (`LoadWorkers::submit`), under a handle of its own within its level's, so dropping it drops the batches not read
-/// yet.
+/// Reader of object visuals by name and pose on the loader threads, in single-pose batches in request order.
+///
+/// Batches are submitted as the render thread takes models each frame. They run under their own handle within the
+/// level's, so dropping the reader drops the batches not started yet.
 pub(crate) struct ModelReader {
   source: Arc<dyn WorldLevelSource>,
   workers: LoadWorkers,
-  /// Collapse chain level to pack at: zero finest, one coarsest.
+  /// Detail level to pack at along the collapse chain: zero is finest, one coarsest.
   detail: f32,
   /// Requested visuals not yet batched, in request order.
   asked: VecDeque<AskedVisual>,
-  /// Number of requested visuals, which numbers the next colour.
+  /// Number of requested visuals, which numbers the next one's colour.
   count: u32,
   sender: Sender<ModelBatch>,
   receiver: LoaderReceiver<ModelBatch>,
-  /// Batches submitted and taken.
+  /// Batches submitted, and batches taken.
   submitted: u32,
   taken: u32,
-  /// Visuals the taken batches were asked for.
+  /// Visuals requested by the batches taken so far.
   answered: u32,
   /// Taken models not yet handed out, in read order.
   landed: VecDeque<ModelLoad>,
   /// Unreadable visuals.
   failures: Arc<Mutex<Vec<RenderLoadFailure>>>,
-  /// The handle its batches go under, released as it goes.
+  /// Handle of the batches, released on drop.
   _handle: LoadHandle,
 }
 
 impl ModelReader {
-  /// Visuals per loader batch: enough that a batch's shared reads pay off, few enough that objects appear while the
-  /// rest load.
+  /// Visuals per loader batch: enough to share reads, few enough that objects appear while the rest load.
   const VISUALS_PER_BATCH: usize = 16;
 
   pub(crate) fn new(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
@@ -66,12 +65,12 @@ impl ModelReader {
     }
   }
 
-  /// Packs visuals requested from now on at `detail` down their collapse chains.
+  /// Sets the collapse chain level for visuals requested from now on.
   pub(crate) fn set_detail(&mut self, detail: f32) {
     self.detail = detail;
   }
 
-  /// Requests one more visual and pose; callers request each once.
+  /// Requests one more visual and pose; call it once for each.
   pub(crate) fn ask(&mut self, name: WorldObjectModel) {
     self.asked.push_back(AskedVisual {
       name,
@@ -85,12 +84,12 @@ impl ModelReader {
     self.failures.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }
 
-  /// Number of requested visuals.
+  /// Returns the number of requested visuals.
   pub(crate) fn get_total(&self) -> u32 {
     self.count
   }
 
-  /// Number of requested visuals read or failed whose model, if any, was handed out; it never falls.
+  /// Counts the requested visuals that failed or whose model was handed out; it never decreases.
   pub(crate) fn count_read(&self) -> u32 {
     self.answered - self.landed.len() as u32
   }
@@ -100,7 +99,7 @@ impl ModelReader {
     self.asked.is_empty() && self.taken == self.submitted && self.landed.is_empty()
   }
 
-  /// Takes up to `limit` models finished since the last call, and submits the visuals asked for since.
+  /// Takes up to `limit` models finished since the last call, and submits the visuals requested since.
   pub(crate) fn take(&mut self, limit: usize) -> Vec<ModelLoad> {
     for batch in self.receiver.try_iter() {
       self.taken += 1;
@@ -116,10 +115,10 @@ impl ModelReader {
     taken
   }
 
-  /// Submits the visuals asked for, in batches.
+  /// Submits the requested visuals in batches.
   fn submit(&mut self) {
     while !self.asked.is_empty() {
-      // A batch is read in one pose, so it takes the asks of the first one's pose that follow it.
+      // A batch has one pose, so it takes the following requests that share the first one's.
       let (pose, is_animated) = self
         .asked
         .front()

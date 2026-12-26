@@ -11,7 +11,7 @@ The crate defines four contracts and names no game command or game type:
 | ------------- | ----------------- | ------------------------------------------------------------------------------------- |
 | Line protocol | `GameRequest`     | Requests, answers and events, one JSON object per line, with every stateless bound.   |
 | Launch        | `GameLaunch`      | The options a bridge starts the game with, and the command line they produce.         |
-| Attach file   | `GameAttach`      | What a `--listen` game writes to `attach.json` so a bridge can find it.               |
+| Attach file   | `GameAttach`      | The details a `--listen` game writes to `attach.json` for a bridge.                   |
 | Description   | `GameDescription` | The game's self-description, from which the bridge builds its read and command tools. |
 
 ## Use
@@ -34,7 +34,7 @@ assert!(matches!(GameLine::parse(&answer), Some(GameLine::Response(_))));
 
 ## Line protocol
 
-Each line is one JSON object. Each side skips lines it cannot read (`GameRequest::parse`, `GameLine::parse`). The one
+Each line is one JSON object. Each side skips lines it cannot read (`GameRequest::parse`, `GameLine::parse`), with one
 exception: the game answers a line that has a string `id` but is not a readable request (`GameRequest::read`), so a
 mismatched bridge and game notice at once. The game's log file holds every record; its standard error only explains a
 refused command line or a failed run.
@@ -70,39 +70,36 @@ attached connection ends, the bridge has left; the game keeps running.
 ### Bounds
 
 `GameRequestKind::check` holds every stateless bound. The bridge runs it before sending and the game runs it again on
-receipt. For `read` and `command`, the check covers only shape: a non-blank name, an object of values, each value
-within a console line's bound. The game judges the name and values themselves.
+receipt. For `read` and `command` it covers only the shape: a non-blank name and an object of values, each at most a
+console line long when written. The game checks the name and values themselves.
 
 Limits refuse rather than clamp. Numbers must be finite, since an out-of-range `f32` would serialize as JSON `null`.
 Lengths count characters, not bytes.
 
-| Bound                                      | Limit                                           |
-| ------------------------------------------ | ----------------------------------------------- |
-| Mouse counts, pointer position             | 100,000                                         |
-| Wheel step                                 | 1,000 lines                                     |
-| One request's input (`GameInput::LONGEST`) | 20 s, under the 30 s `GameRequest::ANSWER_WAIT` |
-| Wait timeout                               | 120 s                                           |
-| Wait log text                              | 200 characters                                  |
-| Console line, typed text                   | 32,768 characters                               |
-| Key name                                   | 64 characters                                   |
+| Bound                                               | Limit                                           |
+| --------------------------------------------------- | ----------------------------------------------- |
+| Mouse counts, pointer position                      | 100,000                                         |
+| Wheel step                                          | 1,000 lines                                     |
+| One request's input (`GameInput::LONGEST`)          | 20 s, under the 30 s `GameRequest::ANSWER_WAIT` |
+| Wait timeout                                        | 120 s                                           |
+| Wait log text, level name                           | 200 characters, not empty                       |
+| Console line, typed text, a call's name, its values | 32,768 characters                               |
+| Key name                                            | 64 characters                                   |
 
 A console line's bound is never below the command model's longest rest-of-line argument (`CommandKind::LONGEST_REST`),
-so any line the console accepts fits on the wire. The game's tests, which link both crates, assert this
-(`bin/xrf-game/crates/xrf-game-tools/src/tests/game_control_layer.rs`).
+so any line the console accepts fits on the wire.
 
 ### Request kinds
 
-**`read`** answers a read the game describes, by `name`, with `values` holding its arguments by name:
-`{"id":"7","kind":"read","name":"alife","values":{"rows":50}}`. The wire names no reads. The game's description lists
-them with their arguments (`GameDescription::reads`), and the game refuses unknown names and invalid values in the
-console's words. The content of each read is defined by the game ([xrf-game](../../bin/xrf-game/README.md)).
+**`read`** answers a read by `name`, with `values` holding its arguments by name:
+`{"id":"7","kind":"read","name":"alife","values":{"rows":50}}`. The game's description lists the reads with their
+arguments (`GameDescription::reads`), and the game refuses unknown names and invalid values in the console's words. The
+game defines the content of each read ([xrf-game](../../bin/xrf-game/README.md)).
 
-**`command`** runs a command the game's description exposes (its `exposure`), by full `name`, with `values` holding its
-arguments by name. The game reads the values against the command's signature and refuses in the console's words
-([Exposed commands](#exposed-commands)). The answer has the console's lines and the typed answer
-(`GameConsoleResult`: `lines`, plus `value` when the command declares an answer). It arrives when the command answers:
-`camera pose` (`game_pose`) answers at the tick that takes the actor's pose, or at once while paused or for the free
-camera.
+**`command`** runs an exposed command by full `name`, with `values` holding its arguments by name
+([Exposed commands](#exposed-commands)). The answer is a `GameConsoleResult`: the console's `lines`, plus `value` when
+the command declares a typed answer. It arrives when the command answers: `camera pose` (`game_pose`) answers at the
+tick that takes the actor's pose, or at once while paused or for the free camera.
 
 **`describe`** (`{"id":"4","kind":"describe"}`) answers `GameDescribeResult`: `description`, the full
 `GameDescription` exactly as `xrf-game help --json` prints it, built once at the run's start, and `development`, the
@@ -116,14 +113,11 @@ run's level.
 | `press`, `down`, `up`            | SDL scancode names (`W`, `Grave`, `Return`, `Left Shift`). `press` holds 40 ms (`GameInput::PRESS`, four ticks), moving the actor about 4.4 cm. To walk, send `down` `W`, `wait`, `up` `W` (about 2.8 m/s). |
 | `turn`                           | `dx`, `dy` mouse counts over `ms` (default 300), one motion per 10 ms tick. A count is 0.0025 rad at default sensitivity; 628 is a quarter turn right. Also turns a flying free camera.                     |
 | `move`                           | Turns by the whole count in one event; with both `x` and `y` it also positions the pointer.                                                                                                                 |
-| `drag`                           | From `x`, `y` to `to_x`, `to_y` with `button` over `ms`: press, move in steps at least 25 ms apart, release.                                                                                                |
+| `drag`                           | From `x`, `y` to `to_x`, `to_y` with `button` over `ms` (default 300): press, move in steps at least 25 ms apart, release.                                                                                  |
+| `mouse_down`, `mouse_up`         | Hold and release `button` at `x`, `y`. A drag made of them needs a wait of about 50 ms before the first move and after the last, since steps without waits arrive in one frame.                             |
 | `text`, `click`, `wheel`, `wait` | Typed text, a click, a wheel step, a pause.                                                                                                                                                                 |
 
-Hand-built `mouse_down`/`mouse_up` sequences need a wait of about 50 ms before the first move and after the last;
-steps without waits arrive in one frame.
-
-**`console`** runs a line as the drawer does and answers with the console's lines, plus the typed answer when the
-command declares one (`GameConsoleResult`).
+**`console`** runs a line as the drawer does and answers with a `GameConsoleResult`.
 
 **`wait`** (`GameWaitRequest`) waits for one `goal` (`GameWaitUntil`):
 
@@ -165,7 +159,6 @@ the `metadata` stored in the PNG's `xrf-game` text chunk.
 
 - Unset fields take the game's defaults. The exception is `draw_hidden`: a windowed game gets `--draw-hidden` unless it
   is `false`.
-- `offscreen` passes `--offscreen`.
 - Development options (`mode`, `paused`) are written only when set.
 - `development` writes `--development` when true and `--no-development` when false, on windowed command lines only.
   Unset, the game runs at its build's default level.
@@ -176,15 +169,15 @@ the `metadata` stored in the PNG's `xrf-game` text chunk.
 
 `GameLaunch::check` refuses an out-of-bound value before any process runs:
 
-- paths over 1,024 characters, names over 128;
+- an empty text, a path over 1,024 characters or a name over 128;
 - a seed above 2^53 - 1;
+- a `save_every` above 1,000,000 ticks;
 - more than 64 settings, or one over 512 characters;
 - a `set` entry not in `path=value` form.
 
-Which options combine is the game's decision alone. It reads its command line into its launch plan and refuses a
-contradiction (`replay` with `spawn`, `verify` with `preset`) by exiting with `GameLaunch::USAGE_EXIT_CODE` (64) before
-the run starts, with the reason on standard error, which a bridge reads until `ready`. The bridge's tests check every
-verb, option and enumerated value `GameLaunch` writes against the `launch` section of the game's pinned description.
+The game alone decides which options combine. It refuses a contradiction (`replay` with `spawn`, `verify` with
+`preset`) by exiting with `GameLaunch::USAGE_EXIT_CODE` (64) before the run starts, with the reason on standard error,
+which a bridge reads until `ready`.
 
 A game started with `exit_at_end` exits at its replay's end with the verdict as its exit code:
 
@@ -204,15 +197,14 @@ as an option of its own name (`--seed=7` beside `load`, `--spawn=all` beside `re
 ## Attach file
 
 A game started with `--listen` writes `GameAttach` as JSON to `GameAttach::FILE_NAME` (`attach.json`) in its directory
-and removes it on exit. The file holds the loopback port, a per-run token, the process id, the description digest and
-the run's `development` flag, as `ready` carries them. A bridge reads it to attach.
+and removes it on exit. The file holds the loopback `port`, a per-run `token`, the `process` id, and the
+`description_digest` and `development` flag that `ready` carries. A bridge reads it to attach and sends the token first.
 
 ## Exposed commands
 
-The wire declares no commands. A command's declaration in the game names its exposure
-(`CommandDeclaration::EXPOSURE`, for example the call `pose` for `camera pose`), and the description carries it as the
-command's `exposure`. From the description alone, the bridge lists one tool per exposed command, named `game_<call>`
-(`game_pose`).
+A command's declaration in the game names its exposure (`CommandDeclaration::EXPOSURE`, for example the call `pose` for
+`camera pose`), and the description carries it as the command's `exposure`. From the description alone, the bridge
+lists one tool per exposed command, named `game_<call>` (`game_pose`).
 
 A call is a `command` request with the tool's arguments as values.
 
@@ -220,14 +212,13 @@ A call is a `command` request with the tool's arguments as values.
 2. The game refuses a name its description does not expose, and values the signature refuses
    (`CommandValues::read_json`).
 3. The game runs the values through `ConsoleRegistry::execute_values`, the same `run` a console line reaches.
-4. It answers with the console's lines and, for a command with a typed answer (`CommandAnswering`), that answer as
-   `GameConsoleResult::value`. The bridge returns it as the call's structured content.
+4. The bridge returns the answer's `GameConsoleResult::value`, if any, as the call's structured content.
 
 ## Description
 
 `GameDescription` is the game's machine-readable account of its interfaces, printed by `xrf-game help --json`.
-Documentation, script annotations and agent tools are all generated from this one value. It is plain data naming no
-game type, with a `format_version` (`GameDescription::FORMAT_VERSION`) and one section per interface:
+Documentation, script annotations and agent tools are generated from it. It has a `format_version`
+(`GameDescription::FORMAT_VERSION`) and one section per interface:
 
 - **`launch`** (`GameLaunchDescription`): the bare command line's `options` (the menu run), including `--help` and
   `--version`, and its `verbs` (`GameLaunchVerbDescription`), including `help`. Each verb has `name`, `about`,
@@ -241,12 +232,12 @@ game type, with a `format_version` (`GameDescription::FORMAT_VERSION`) and one s
   and `input` (its arguments as JSON Schema). Every run answers them. Reads sharing an argument name give it the same
   kind and bounds, so a bridge can merge them into one tool.
 
-The game builds the description from what it holds, so its order is stable and it contains no path, time or machine
-detail. `GameDescriptionDigest::of` hashes its canonical JSON (compact, sorted keys) with 64-bit FNV-1a, written as 16
-hexadecimal digits; `ready` and the attach file carry it, and a test pins one digest. The description lists the build's
-whole catalog in every run, so each build has one digest. A run's level travels beside the description, never inside
-it. A bridge builds its tools from `help --json` at startup and asks a driven game to `describe` itself when the
-reported digest differs. Future sections, such as the script API, become fields beside these.
+The order is stable, and the description contains no path, time or machine detail. `GameDescriptionDigest::of` hashes
+its canonical JSON (compact, sorted keys) with 64-bit FNV-1a, written as 16 hexadecimal digits.
+
+The description lists the build's whole catalog in every run, so each build has one digest; a run's level travels
+beside the description, never inside it. A bridge builds its tools from `help --json` at startup and asks a driven game
+to `describe` itself when the digest in `ready` or the attach file differs.
 
 ## Checks
 
@@ -256,4 +247,6 @@ From the repository root:
 cargo test --locked -p xrf-game-wire
 ```
 
-The bridge's tests check the enums and bounds in its own tool schemas against this crate's types and constants.
+The bridge's tests check its tool schemas against this crate's enums and bounds, and the command lines `GameLaunch`
+writes against the game's pinned description. The game's tests, which link the command model too, check the console
+line's bound (`bin/xrf-game/crates/xrf-game-tools/src/tests/game_control_layer.rs`).

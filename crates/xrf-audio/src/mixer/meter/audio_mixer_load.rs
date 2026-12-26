@@ -1,13 +1,13 @@
-/// How the mixer keeps up, as the audio thread last reported it.
+/// Load of the mixer, as last reported by the audio thread.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct AudioMixerLoad {
-  /// Frames rendered since the mixer was made: the mixer's clock, running through a device loss.
+  /// Frames rendered since the mixer was created. This is the mixer's clock and runs on through a device loss.
   pub frames: u64,
-  /// The last buffer's render time over the time it plays for: 1 is a buffer that took as long as it lasts.
+  /// Render time of the last buffer divided by its playing time; 1 means it took as long as it lasts.
   pub load: f32,
-  /// The highest load since the last time the load was read.
+  /// Highest load since the previous read.
   pub peak_load: f32,
-  /// Buffers whose render took longer than they play for, since the mixer was made.
+  /// Buffers that took longer to render than to play, since the mixer was created.
   pub overruns: u64,
   /// Voices the mixer held after the last buffer.
   pub voices: u32,

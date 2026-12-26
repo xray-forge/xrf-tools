@@ -15,8 +15,10 @@ use objc2_quartz_core::{CALayer, CAMetalLayer};
 use xrf_renderer_contract::{RenderWindowHost, SurfaceTargetUnsafe};
 
 define_class!(
-  /// Layer-backed Metal view under the window's other views that viewports draw in. Backing keeps the layer's bounds in
-  /// sync, and the view updates its scale to the window's backing scale as `MTKView` does.
+  /// Layer-backed Metal view that viewports draw in, placed under the window's other views.
+  ///
+  /// Backing keeps the layer's bounds in sync, and the view sets its scale to the window's backing scale, as `MTKView`
+  /// does.
   // SAFETY: `NSView` asks nothing of a subclass that overrides `makeBackingLayer` and `viewDidChangeBackingProperties`,
   // calling the latter's own first, and this one has no `Drop`.
   #[unsafe(super(NSView))]
@@ -32,7 +34,7 @@ define_class!(
 
     #[unsafe(method(viewDidChangeBackingProperties))]
     fn view_did_change_backing_properties(&self) {
-      // SAFETY: `NSView`'s own implementation, which takes nothing and answers nothing.
+      // SAFETY: `NSView`'s own implementation, which takes no arguments and returns nothing.
       let _: () = unsafe { msg_send![super(self), viewDidChangeBackingProperties] };
 
       self.follow_backing_scale();
@@ -49,24 +51,24 @@ impl RendererView {
   }
 }
 
-/// macOS window viewports draw into through the Metal layer of a view under the window's other views. A webview above
-/// shows it through transparent pixels; the view is created on the main thread when a host attaches, since wgpu needs
-/// that there.
+/// macOS window that viewports draw into, through the Metal layer of a view under the window's other views.
+///
+/// A webview above shows the picture through its transparent pixels. The view is created on the main thread when a host
+/// attaches, as wgpu requires.
 pub(crate) struct MacosWindowHost {
   window: NonZeroIsize,
   view: NonZeroIsize,
   layer: NonZeroIsize,
-  /// Whether its frames wait for the window's image before reading their cameras (`RenderWindowHost::is_low_latency`).
+  /// Whether frames wait for the window's image before reading their cameras (`RenderWindowHost::is_low_latency`).
   is_low_latency: bool,
 }
 
 impl MacosWindowHost {
-  /// Attaches to the `NSWindow` at `window`, placing the renderer view on first attach and finding it afterwards; its
-  /// frames wait for its image first where `is_low_latency`.
+  /// Attaches to the `NSWindow` at `window`, placing the renderer view on the first attach and reusing it later.
   ///
   /// # Errors
   ///
-  /// Returns an error off the main thread or for a window without a content view.
+  /// Returns an error off the main thread, or for a window without a content view.
   pub(crate) fn attach(window: NonZeroIsize, is_low_latency: bool) -> Result<Self, String> {
     let marker: MainThreadMarker =
       MainThreadMarker::new().ok_or_else(|| "A native viewport attaches on the main thread only".to_string())?;
@@ -84,14 +86,15 @@ impl MacosWindowHost {
     Ok(Self {
       window,
       view: Self::get_handle(Retained::as_ptr(&view).cast()),
-      // The view keeps it while it is in the window; its class makes every backing layer a Metal one.
+      // The view keeps the layer while it is in the window, and its class makes every backing layer a Metal one.
       layer: Self::get_handle(Retained::as_ptr(&layer).cast()),
       is_low_latency,
     })
   }
 
-  /// Returns the `NSWindow` that `view`, an `NSView`, is in, as `attach` takes it: window libraries hand out a
-  /// window's content view rather than the window.
+  /// Returns the `NSWindow` that contains `view`, an `NSView`, in the form `attach` takes.
+  ///
+  /// Window libraries hand out a window's content view rather than the window.
   ///
   /// # Errors
   ///
@@ -99,7 +102,7 @@ impl MacosWindowHost {
   ///
   /// # Safety
   ///
-  /// `view` names a live `NSView` of this process.
+  /// `view` must name a live `NSView` of this process.
   pub(crate) unsafe fn find_window(view: NonNull<c_void>) -> Result<NonZeroIsize, String> {
     MainThreadMarker::new().ok_or_else(|| "A window's view is read on the main thread only".to_string())?;
 
@@ -128,7 +131,7 @@ impl MacosWindowHost {
     view
       .setAutoresizingMask(NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable);
     content.addSubview_positioned_relativeTo(&view, NSWindowOrderingMode::Below, None);
-    // The first placement need not count as a change of backing properties, so the scale is given now as well.
+    // The first placement may not count as a change of backing properties, so the scale is also set here.
     view.follow_backing_scale();
 
     Retained::into_super(view)

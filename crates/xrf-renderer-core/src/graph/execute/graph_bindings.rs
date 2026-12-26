@@ -4,7 +4,7 @@ use crate::graph::execute::graph_resolved_texture::GraphResolvedTexture;
 use crate::graph::frame_graph::FrameGraph;
 use crate::graph::resource::{GraphBuffer, GraphBufferDescriptor, GraphTexture, GraphTextureDescriptor};
 
-/// The real resources behind a graph's imports, given when it executes.
+/// Real resources behind a graph's imports, given at execution.
 #[derive(Default)]
 pub struct GraphBindings<'r> {
   pub(crate) textures: HashMap<GraphTexture, GraphResolvedTexture<'r>>,
@@ -16,23 +16,22 @@ impl<'r> GraphBindings<'r> {
     Self::default()
   }
 
-  /// Binds an imported `texture` handle to the view and texture it stands for this frame.
+  /// Binds an imported texture to its view and texture for this frame.
   pub fn bind_texture(&mut self, texture: GraphTexture, resolved: GraphResolvedTexture<'r>) -> &mut Self {
     self.textures.insert(texture, resolved);
     self
   }
 
-  /// Binds an imported `buffer` handle to the buffer it stands for this frame.
+  /// Binds an imported buffer to its buffer for this frame.
   pub fn bind_buffer(&mut self, buffer: GraphBuffer, resolved: &'r wgpu::Buffer) -> &mut Self {
     self.buffers.insert(buffer, resolved);
     self
   }
 
-  /// Imports the texture behind `view` into `graph`, declared as it is, and binds it to that view.
+  /// Imports the texture behind `view` into `graph` with its own descriptor, and binds it to that view.
   ///
-  /// A pass reading it binds `view`, but a render pass drawing into a texture of several mips or layers attaches the
-  /// mip and layer its attachment names, whatever part `view` shows. Import an array whole and name the layer a draw
-  /// goes into.
+  /// A pass reading the texture binds `view`. A render pass drawing into a texture of several mips or layers uses the
+  /// mip and layer its attachment names instead, whatever `view` shows, so import an array whole.
   pub fn import_view(
     &mut self,
     graph: &mut FrameGraph<'_>,
@@ -46,7 +45,7 @@ impl<'r> GraphBindings<'r> {
     texture
   }
 
-  /// Imports `buffer` into `graph`, declared at its size, and binds it.
+  /// Imports `buffer` into `graph` at its full size and binds it.
   pub fn import_buffer(
     &mut self,
     graph: &mut FrameGraph<'_>,

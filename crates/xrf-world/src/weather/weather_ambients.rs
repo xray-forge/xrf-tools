@@ -1,16 +1,15 @@
 use xrf_environment::WeatherPlayedKeyframe;
 
-/// The ambients the two keyframes the weather plays between name, `ambient`, and how far it stands from the first to
-/// the second.
+/// Ambients named by the two keyframes being blended (`ambient`), with the blend weight.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct WeatherAmbients {
   pub names: [Option<String>; 2],
-  /// `CurrentEnv->weight`: none at the first keyframe, one at the second.
+  /// Blend weight, `CurrentEnv->weight`: zero at the first keyframe, one at the second.
   pub weight: f32,
 }
 
 impl WeatherAmbients {
-  /// What a pair of keyframes names, `weight` of the way from the first to the second.
+  /// Creates the ambients of a pair of keyframes at blend weight `weight`.
   pub(crate) fn of([a, b]: &[WeatherPlayedKeyframe; 2], weight: f32) -> Self {
     Self {
       names: [a.descriptor.ambient.clone(), b.descriptor.ambient.clone()],
@@ -18,13 +17,14 @@ impl WeatherAmbients {
     }
   }
 
-  /// The ambient one frame plays, `Current[data_set]->env_ambient`: the first keyframe's while `chance`, a number in
-  /// `[0, 1)`, falls under what remains of the way to the second, else the second's.
+  /// Picks the ambient of one frame, `Current[data_set]->env_ambient`.
+  ///
+  /// It is the first keyframe's while `chance`, in `[0, 1)`, is below the remaining weight, else the second's.
   pub(crate) fn pick(&self, chance: f32) -> Option<&str> {
     self.names[usize::from(chance >= 1.0 - self.weight)].as_deref()
   }
 
-  /// Whether both keyframes name the same ambient, which needs no chance to pick.
+  /// Returns whether both keyframes name the same ambient, so that no random pick is needed.
   pub(crate) fn is_settled(&self) -> bool {
     self.names[0] == self.names[1]
   }

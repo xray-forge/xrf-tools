@@ -3,21 +3,23 @@ use xrf_error::XrfResult;
 use xrf_renderer_contract::RenderShaderFile;
 use xrf_vfs::XraySearch;
 
-/// The renderer's shader sources a game tree holds, shipped or overriding: each module's file under `shaders\xrf`,
-/// mirroring the module's name (`RenderShaderFile`), read through the tree as any game file is, archives included.
+/// Renderer shader sources of a game tree, shipped or overriding.
+///
+/// Each module's file lies under `shaders\xrf` at the path of its name (`RenderShaderFile`). It is read like any game
+/// file, archives included.
 pub struct ShaderOverrides;
 
 impl ShaderOverrides {
-  /// Directory of the shader sources under the tree's `gamedata`.
+  /// Directory of the shader sources in the tree's `gamedata`.
   pub const DIRECTORY: &'static str = "shaders\\xrf";
 
-  /// Reads the file `search` finds of each module `names` lists, the renderer's embedded ones, by module name, for
-  /// `RenderCommand::ShaderOverrides`; the renderer leaves out those the same as its embedded modules. A file that is
-  /// not UTF-8 is warned of and left out.
+  /// Reads the files found for the embedded modules in `names`, by module name, for `RenderCommand::ShaderOverrides`.
+  ///
+  /// The renderer leaves out files that match its embedded modules. A file that is not UTF-8 is skipped with a warning.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file found cannot be read.
+  /// Returns an error when a file that was found cannot be read.
   pub fn read<'a>(
     search: &XraySearch,
     names: impl IntoIterator<Item = &'a str>,
@@ -42,7 +44,7 @@ impl ShaderOverrides {
     Ok(overrides)
   }
 
-  /// The tree path of module `name`'s file.
+  /// Returns the tree path of the file for module `name`.
   pub fn get_path(name: &str) -> String {
     format!(
       "{}\\{}",

@@ -1,4 +1,4 @@
-//! The ray and box queries over a set of triangles, and the two trees that answer them.
+//! Ray and box queries over a set of triangles, and the two trees behind them.
 
 pub(crate) mod bvh;
 pub(crate) mod face_walk;

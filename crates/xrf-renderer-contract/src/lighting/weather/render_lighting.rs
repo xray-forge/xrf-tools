@@ -17,97 +17,99 @@ use crate::lighting::wind::render_tree_wind::RenderTreeWind;
 use crate::lighting::wind::render_wind::RenderWind;
 use crate::view::asset::render_asset_lighting::RenderAssetLighting;
 
-/// The floor `phase_combine` keeps ambient above.
+/// Lowest ambient light that `phase_combine` allows.
 const MINIMUM_AMBIENT: f32 = 0.001;
 
-/// The sky `default_clear` names at noon, and its irradiance cube.
+/// Sky texture of `default_clear` at noon, and its irradiance cube below.
 const DEFAULT_SKY: &str = "sky\\sky_7_cube";
 const DEFAULT_SKY_ENVIRONMENT: &str = "sky\\sky_7_cube#small";
 
-/// What a scene is lit by, in the terms a weather keyframe uses.
+/// Lighting of a scene, in the terms of a weather keyframe.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RenderLighting {
-  /// The direction sunlight travels, in renderer space, of length one.
+  /// Direction sunlight travels, in renderer space, of unit length.
   pub sun_direction: Vec3,
-  /// `sun_color`.
+  /// Colour of the sun (`sun_color`).
   pub sun_color: Vec3,
-  /// What lights the scene from afar beside the sun; none in a level's weather.
+  /// Directional lights beside the sun; a level's weather has none.
   pub directional_lights: Vec<RenderDirectionalLight>,
-  /// How strongly surfaces reflect the light panels of a studio about the viewer, zero for none, as in any weather.
+  /// Strength of reflections of studio light panels around the viewer; 0 for none, as in any weather.
   pub studio: f32,
-  /// `hemisphere_color`.
+  /// Colour of the hemisphere light (`hemisphere_color`).
   pub hemisphere_color: Vec3,
-  /// `ambient_color`.
+  /// Colour of the ambient light (`ambient_color`).
   pub ambient_color: Vec3,
-  /// What the sky's irradiance cube returns, standing in for it while it is not up.
+  /// Mean colour of the sky's irradiance, used while the irradiance cube is not loaded.
   pub sky_irradiance: Vec3,
-  /// Distance fog, or none.
+  /// Distance fog, or `None`.
   pub fog: Option<RenderFog>,
   pub sky: RenderSky,
-  /// How the trees sway, or none for trees standing still.
+  /// Sway of the trees, or `None` when they stand still.
   pub trees: Option<RenderTreeWind>,
-  /// `water_intensity`: how bright the depth of soft water and its foam are, one by a clear day.
+  /// `water_intensity`: brightness of soft water's depth and foam, 1 on a clear day.
   pub water_intensity: f32,
-  /// `sun_shafts_intensity`: how dense the light shafts through the sun's shadow are, none at zero.
+  /// `sun_shafts_intensity`: density of the sun's light shafts, 0 for none.
   pub sun_shafts: f32,
-  /// How hard it rains, or none for a dry sky.
+  /// Rain, or `None` in dry weather.
   pub rain: Option<RenderRainfall>,
-  /// The weather's wind, which leans the rain and drives the refractive water's waves.
+  /// Wind, which moves the foliage, tilts the rain and drives refractive water.
   pub wind: RenderWind,
-  /// Whose shaders the scene is drawn by: its sky, and its surfaces' reflections.
+  /// Engine whose shaders draw the sky and the surfaces' reflections.
   pub engine: XrayEngine,
-  /// The bolt striking this frame, or none.
+  /// Bolt that strikes this frame, or `None`.
   pub thunderbolt: Option<RenderThunderboltStrike>,
-  /// Seconds since midnight the weather stands at, which the physical light levels read the sun's height by.
+  /// Weather time in seconds since midnight; the physical light level takes the sun's height from it.
   pub time_of_day: f32,
 }
 
 impl RenderLighting {
-  /// The sun direction the passes bind: normalised, a zero one left zero since it points nowhere.
+  /// Returns the normalised sun direction, or zero when it is zero.
   pub fn get_sun_direction(&self) -> Vec3 {
     self.sun_direction.normalize_or_zero()
   }
 
-  /// The sun's colour as the sun and the forward passes are lit by it: the weather's, times `r2_sun_lumscale`.
+  /// Returns the sun's colour times `r2_sun_lumscale`.
   pub fn get_sun_color(&self, scales: &RenderLightScales) -> Vec3 {
     self.sun_color * scales.sun
   }
 
-  /// `Ldynamic_color.w`: what the sun contributes to specular, `u_diffuse2s` of its scaled colour (`r2_types.h`), as
-  /// the engine's light and the authored levels weigh it; the physical levels' sun is the world's daylight.
+  /// Returns the sun's specular strength (`Ldynamic_color.w`): `u_diffuse2s` of its scaled colour (`r2_types.h`).
+  ///
+  /// The engine's lighting and the authored light level use it; the physical level has its own daylight.
   pub fn get_sun_specular(&self, scales: &RenderLightScales) -> f32 {
     get_light_specular(self.get_sun_color(scales), false)
   }
 
-  /// The density the sun's shafts are drawn with: the keyframes', lifted by `r2_sunshafts_min` after the mix.
+  /// Returns the density of the sun's shafts, raised by `r2_sunshafts_min`.
   pub fn get_sun_shafts(&self, shafts: &RenderSunShafts) -> f32 {
     self.sun_shafts * (1.0 - shafts.minimum) + shafts.minimum
   }
 
-  /// `L_ambient` as combine binds it: doubled, floored, times `r2_sun_lumscale_amb`.
+  /// Returns `L_ambient` as combine binds it: doubled, held above a minimum, times `r2_sun_lumscale_amb`.
   pub fn get_ambient(&self, scales: &RenderLightScales) -> Vec3 {
     (self.ambient_color * 2.0).max(Vec3::splat(MINIMUM_AMBIENT)) * scales.ambient
   }
 
-  /// `env_color.rgb` as combine binds it.
+  /// Returns `env_color.rgb` as combine binds it.
   ///
-  /// `CEnvDescriptorMixer::lerp` adds `EPS` so a black hemisphere is never exactly zero, then `phase_combine` doubles
-  /// it times `r2_sun_lumscale_hemi`.
+  /// `CEnvDescriptorMixer::lerp` adds `EPS`, so a black hemisphere is never exactly zero, and `phase_combine` then
+  /// doubles it times `r2_sun_lumscale_hemi`.
   pub fn get_environment(&self, scales: &RenderLightScales) -> Vec3 {
     (self.hemisphere_color * 2.0 + EPS) * 2.0 * scales.hemi
   }
 }
 
 impl RenderLighting {
-  /// An asset viewer's light: the default noon turned grey, so an asset shows its own colours, each part tinted and
-  /// scaled by the viewer's rig; no fog, no sky, no wind, no rain.
+  /// Returns the lighting of an asset viewer: the default noon in grey, tinted and scaled by `rig`.
+  ///
+  /// The grey light shows an asset's own colours. There is no fog, wind or rain, and trees stand still.
   pub fn for_asset(rig: &RenderAssetLighting) -> Self {
     let noon: Self = Self::default();
     let grey = |color: Vec3| -> Vec3 { Vec3::splat(luminance(color)) };
     let tinted = |color: Vec3, tint: [f32; 3], intensity: f32| -> Vec3 { grey(color) * Vec3::from(tint) * intensity };
     let elevation: f32 = rig.sun_elevation.to_radians();
     let azimuth: f32 = rig.sun_azimuth.to_radians();
-    // Where the light stands, turned into the way its light travels.
+    // Position of the light, negated below to give the direction it travels.
     let position: Vec3 = Vec3::new(
       elevation.cos() * azimuth.sin(),
       elevation.sin(),
@@ -130,8 +132,7 @@ impl RenderLighting {
 }
 
 impl Default for RenderLighting {
-  /// Noon of `default_clear` without its fog; the sky irradiance is the measured mean of that keyframe's
-  /// `sky_7_cube#small`.
+  /// Returns noon of `default_clear` without its fog; the irradiance is the measured mean of its `sky_7_cube#small`.
   fn default() -> Self {
     Self {
       sun_direction: get_renderer_sun_direction(-68.999985, -30.0),

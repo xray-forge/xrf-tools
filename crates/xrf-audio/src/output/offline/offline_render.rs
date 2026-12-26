@@ -1,7 +1,7 @@
 use crate::mixer::audio_mixer::AudioMixer;
 use crate::mixer::meter::audio_mixer_meter::AudioMixerMeter;
 
-/// Renders a mixer without a device, as many frames as asked and as fast as the machine allows: what tests listen to.
+/// Renderer of a mixer without a device, as fast as the machine allows.
 pub struct OfflineRender {
   mixer: AudioMixer,
 }
@@ -17,7 +17,7 @@ impl OfflineRender {
     self.mixer.get_output_rate()
   }
 
-  /// The next `frames` stereo frames, interleaved.
+  /// Renders the next `frames` stereo frames, interleaved.
   pub fn render(&mut self, frames: usize) -> Vec<f32> {
     let mut out: Vec<f32> = vec![0.0; frames * 2];
 
@@ -25,12 +25,12 @@ impl OfflineRender {
     out
   }
 
-  /// Fills `out` with the next stereo frames, interleaved, allocating nothing.
+  /// Fills `out` with the next stereo frames, interleaved, without allocating.
   pub fn render_into(&mut self, out: &mut [f32]) {
     self.mixer.render(out, 2);
   }
 
-  /// The mixer's clock and load.
+  /// Returns the mixer's clock and load.
   pub fn get_meter(&self) -> &AudioMixerMeter {
     self.mixer.get_meter()
   }

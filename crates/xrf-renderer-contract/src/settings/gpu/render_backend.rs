@@ -2,8 +2,10 @@ use serde::{Deserialize, Serialize};
 use xrf_env_flags::EnvFlags;
 use xrf_setting_schema::SettingSchema;
 
-/// The graphics API the renderer draws with: every one any platform builds, so settings and reports read alike
-/// everywhere; `ALL` is what this platform builds, and the default is its first.
+/// Graphics API the renderer draws with.
+///
+/// It lists the backends of every platform, so settings and reports read the same everywhere; [`Self::ALL`] holds those
+/// of this platform. The default is the first of them.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
@@ -11,38 +13,40 @@ pub enum RenderBackend {
   #[cfg_attr(not(target_vendor = "apple"), default)]
   D3d12,
   Vulkan,
-  /// Apple's API: experimental, as no CI job builds or tests it.
+  /// Apple's API; experimental, as no CI job builds or tests it.
   #[cfg_attr(target_vendor = "apple", default)]
   Metal,
 }
 
 impl RenderBackend {
-  /// Every backend this platform builds, in the order one is fallen back on when the one asked for cannot start.
+  /// Backends this platform builds, in the order they are tried when the requested one cannot start.
   #[cfg(not(target_vendor = "apple"))]
   pub const ALL: &'static [Self] = &[Self::D3d12, Self::Vulkan];
-  /// Every backend this platform builds: Metal alone, as wgpu builds no D3D12 here, and Vulkan only through MoltenVK's
-  /// portability layer, which the workspace leaves off.
+  /// Backends this platform builds: Metal only.
+  ///
+  /// wgpu has no D3D12 on Apple platforms, and Vulkan would need MoltenVK's portability layer, which the workspace
+  /// leaves off.
   #[cfg(target_vendor = "apple")]
   pub const ALL: &'static [Self] = &[Self::Metal];
 
-  /// The backend asked for: the environment's where it names one, else the settings' `chosen`, none for automatic.
+  /// Returns the backend named by the environment, else the settings' `chosen`, or `None` for automatic.
   pub fn get_asked(chosen: Option<Self>) -> Option<Self> {
     Self::get_forced().or(chosen)
   }
 
-  /// The backend the GPU starts on where it can: the one asked for where this platform builds it, else the first in
-  /// `ALL`.
+  /// Returns the backend to start with: the requested one if this platform builds it, else the first in `ALL`.
   pub fn get_preferred(asked: Option<Self>) -> Self {
     asked.filter(|it| it.is_built()).unwrap_or(Self::ALL[0])
   }
 
-  /// Whether this platform builds the backend, so the renderer can try it.
+  /// Returns whether this platform builds the backend, so the renderer can try it.
   pub fn is_built(self) -> bool {
     Self::ALL.contains(&self)
   }
 
-  /// The backend `XRF_RENDER_BACKEND` names, over the settings' choice; read at each context start, none where it names
-  /// none.
+  /// Returns the backend named by `XRF_RENDER_BACKEND`, which overrides the settings, or `None` when it is unset.
+  ///
+  /// The variable is read each time a context starts.
   pub fn get_forced() -> Option<Self> {
     match EnvFlags::RENDER_BACKEND.read_choice()? {
       "vulkan" => Some(Self::Vulkan),
@@ -51,7 +55,7 @@ impl RenderBackend {
     }
   }
 
-  /// The backends to try in order: the preferred one first, then every other in `ALL`'s order.
+  /// Returns the backends to try, the preferred one first and the rest in the order of `ALL`.
   pub fn list_tried(asked: Option<Self>) -> Vec<Self> {
     let preferred: Self = Self::get_preferred(asked);
 
@@ -60,7 +64,7 @@ impl RenderBackend {
       .collect()
   }
 
-  /// The backends a wgpu instance is made for to start on this one alone.
+  /// Returns the wgpu flag of this backend alone.
   pub fn to_backends(self) -> wgpu::Backends {
     match self {
       Self::D3d12 => wgpu::Backends::DX12,

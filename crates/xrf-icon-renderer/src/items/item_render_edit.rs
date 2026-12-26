@@ -7,31 +7,31 @@ use xrf_ltx_project::LtxTreeEditor;
 use crate::items::{ItemRenderChange, ItemTree};
 use crate::settings::IconRenderConfig;
 
-/// Writing how items are drawn into the configs of their tree: for each a section saying it, and the item naming that
-/// section.
+/// Writes how items are drawn into the configs of their tree.
 ///
-/// The section is the one the item names already where no other item is drawn by it, else one of the item's own beside
-/// it (`icon_<item>`), so an item is never changed with another. Only those that inherit its naming a section follow it,
-/// unless they are given a render of their own, which takes them apart. A section is given only the fields it reads
-/// otherwise, each in its line where it has one; one of the item's own holds only what differs from how the item is
-/// drawn without it.
+/// Each item names a section with its settings: the one it already names when no other item uses it, or else a new
+/// `icon_<item>` beside the item. So changing one item never changes another, except those that inherit its naming and
+/// have no render of their own.
+///
+/// Only fields that change are written, each on its existing line when it has one. A new section holds only what
+/// differs from how the item is drawn without it.
 pub struct ItemRenderEdit<'a> {
   tree: &'a ItemTree,
 }
 
 impl<'a> ItemRenderEdit<'a> {
-  /// Writes into the configs of `tree`.
+  /// Creates an edit of the configs of `tree`.
   pub fn new(tree: &'a ItemTree) -> Self {
     Self { tree }
   }
 
-  /// Has `editor` write every one of `changes`, in that order.
+  /// Writes all `changes` through `editor`, in order.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the item when there is none of that name or it is changed twice, when its configs no
-  /// longer say what was read of them, and when the section it would be drawn by draws another item or is of something
-  /// else.
+  /// Returns an error naming the item when it does not exist, is changed twice, or its configs changed since they were
+  /// read, and when its `icon_<item>` section draws another item, inherits fields or holds keys that are not icon
+  /// settings.
   pub fn apply(&self, editor: &mut LtxTreeEditor<'_>, changes: &[ItemRenderChange]) -> XrfResult {
     let mut changed: HashSet<&str> = HashSet::default();
 
@@ -57,7 +57,7 @@ impl<'a> ItemRenderEdit<'a> {
     Ok(())
   }
 
-  /// Has `editor` make `item`, drawn as `read` now, drawn as `render`.
+  /// Changes the settings of `item` from `read` to `render`.
   fn write(
     &self,
     editor: &mut LtxTreeEditor<'_>,
@@ -90,7 +90,7 @@ impl<'a> ItemRenderEdit<'a> {
     editor.set_section(&section, &item.section, &render.list_edits(&without, &[]))
   }
 
-  /// Another item the section `render` draws, beside `item` and those that inherit its naming it.
+  /// Finds an item drawn by the section `render`, other than `item` and those that inherit the naming from it.
   fn find_other(&self, item: &Item, render: &str) -> Option<&Item> {
     self
       .tree
@@ -110,8 +110,8 @@ impl<'a> ItemRenderEdit<'a> {
       })
   }
 
-  /// Requires `held`, a section named `name` already, to be one that draws `item` alone and to say all it says itself,
-  /// so making it say what `render` does loses nothing else and is read back whole.
+  /// Checks that the existing section `held` can be rewritten without losing anything: it draws only `item`, inherits
+  /// no fields and holds only icon settings.
   fn require_replaceable(&self, item: &Item, held: &Section, name: &str, render: &IconRenderConfig) -> XrfResult {
     if let Some(other) = self.find_other(item, name) {
       return Err(XrfError::invalid(format!(
@@ -132,7 +132,7 @@ impl<'a> ItemRenderEdit<'a> {
       .map_err(|refusal| XrfError::invalid(format!("[{name}] is there already and draws no icon: {refusal}")))
   }
 
-  /// Whether `section` writes every field it holds itself, inheriting none.
+  /// Returns whether `section` inherits none of its fields.
   fn is_whole(&self, section: &str) -> bool {
     !self
       .tree

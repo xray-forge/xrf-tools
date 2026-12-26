@@ -13,83 +13,89 @@ use crate::report::scene::render_meter_reading::RenderMeterReading;
 use crate::report::scene::render_particles_report::RenderParticlesReport;
 use crate::report::scene::render_static_report::RenderStaticReport;
 
-/// What a viewport's recent frames cost, reported a few times a second while it draws. The GPU drawing them is the
-/// renderer's `RenderDeviceReport`, the same for every viewport.
+/// Cost of a viewport's recent frames, sent a few times a second while it draws.
+///
+/// The GPU is reported once for all viewports, in `RenderDeviceReport`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderFrameReport {
-  /// Frames presented a second over the reported span.
+  /// Presented frames a second over the reported span.
   pub frames_per_second: f32,
-  /// Mean milliseconds between presented frames.
+  /// Mean time between presented frames, in milliseconds.
   pub frame_time: f32,
-  /// Longest milliseconds between two presented frames.
+  /// Longest time between two presented frames, in milliseconds.
   pub frame_time_max: f32,
-  /// Milliseconds between each two presented frames over the span, in order.
+  /// Each time between two presented frames in the span, in order, in milliseconds.
   pub frame_times: Vec<f32>,
-  /// Mean milliseconds of the render thread's own work a frame: recording and submitting, not waiting.
+  /// Mean render thread work a frame in milliseconds, recording and submitting without the waits.
   pub cpu_time: f32,
-  /// Milliseconds of the render thread's own work each frame over the span, in order.
+  /// Render thread work of each frame in the span, in order, in milliseconds.
   pub cpu_times: Vec<f32>,
-  /// Mean milliseconds the GPU spent on a frame from its first command to its last, whether or not its passes are
-  /// timed; none where the device cannot time it.
+  /// Mean GPU time of a frame from its first command to its last, in milliseconds.
+  ///
+  /// It does not depend on pass timing, and is `None` when the device cannot measure it.
   pub gpu_time: Option<f32>,
-  /// Milliseconds the GPU spent on each frame read back over the span, in order; each comes back a few frames late.
+  /// GPU time of each frame read back in the span, in order, in milliseconds; results arrive a few frames late.
   pub gpu_times: Vec<f32>,
-  /// Mean render latency over the frames read back: milliseconds from a frame's camera read to the GPU finishing its
-  /// last command, so the render thread's work, the queue and the GPU's, never the present queue or the display's
-  /// scanout; none where the GPU's clock cannot be placed on the CPU's (D3D12 alone can) or the device cannot time it.
+  /// Mean time from reading a frame's camera to the GPU finishing its last command, in milliseconds.
+  ///
+  /// It leaves out the present queue and the display's scanout. `None` when the device cannot time frames or match the
+  /// GPU's clock to the CPU's, which only D3D12 can.
   pub render_latency: Option<f32>,
-  /// Whether NVIDIA Reflex paced the frames when the span was reported.
+  /// Whether NVIDIA Reflex paced the frames at the time of the report.
   pub is_reflex: bool,
-  /// NVIDIA's game-to-render latency from the driver's report of its recent frames: mean milliseconds from a frame's
-  /// simulation start, its sleep done, to the GPU finishing it; none while Reflex does not pace the frames or before
-  /// the driver has whole ones.
+  /// Game-to-render latency reported by NVIDIA's driver: mean milliseconds from a frame's simulation start to the GPU
+  /// finishing it.
+  ///
+  /// `None` while Reflex does not pace the frames or the driver has no complete ones yet.
   pub reflex_latency: Option<f32>,
-  /// Where the render thread's time goes a frame, waiting for the window's image and presenting included.
+  /// Render thread time a frame by phase, including the wait for the window's image and presenting.
   pub phases: RenderFramePhases,
-  /// What each encode group cost the render thread a frame, in the order the frame records them.
+  /// Render thread cost of each encode group, in recording order.
   pub groups: Vec<RenderGroupCost>,
-  /// Drawn width, in device pixels.
+  /// Width of the drawn picture, in device pixels.
   pub width: u32,
-  /// Drawn height, in device pixels.
+  /// Height of the drawn picture, in device pixels.
   pub height: u32,
-  /// The scene's width as rendered, smaller than the drawn one where it is upscaled.
+  /// Width the scene is rendered at, smaller than `width` when it is upscaled.
   pub render_width: u32,
-  /// And its height.
+  /// Height the scene is rendered at.
   pub render_height: u32,
-  /// The width the frame is resolved at before it is rescaled to the drawn one.
+  /// Width the frame is resolved at before it is rescaled to `width`.
   pub output_width: u32,
-  /// And its height.
+  /// Height the frame is resolved at before it is rescaled to `height`.
   pub output_height: u32,
-  /// What smooths the frame, and upscales it where it resolves temporally.
+  /// Antialiasing in use, which also upscales the frame when it is temporal.
   pub antialiasing: RenderAntialiasing,
-  /// Whether DLSS reconstructs rays as it upscales the frame.
+  /// Whether DLSS ray reconstruction is in use.
   pub is_ray_reconstructed: bool,
-  /// Whether its passes were timed on the GPU over the span.
+  /// Whether the passes were timed on the GPU over the span.
   pub is_gpu_timed: bool,
-  /// What each pass cost on the GPU, in frame order; none while untimed. Copies and structure builds are left out where
-  /// the device stamps passes' own ends alone, as Apple's GPUs do.
+  /// GPU cost of each pass in frame order, empty while passes are not timed.
+  ///
+  /// Copies and acceleration structure builds are missing on devices that only time render and compute passes, such as
+  /// Apple's GPUs.
   pub passes: Vec<RenderPassCost>,
-  /// Pipelines made on first use since the renderer drew its first frame, each stalling the frame that asked for it;
-  /// those a shader reload makes again are not counted.
+  /// Pipelines created on first use since the first frame, each of which stalled a frame; shader reloads are not
+  /// counted.
   pub late_pipelines: u32,
-  /// The level's static draws' pools and cull, empty without a level.
+  /// Pools and culling of the level's static draws, empty without a level.
   pub static_draws: RenderStaticReport,
-  /// The level's local lights, empty without a level.
+  /// Local lights of the level, empty without a level.
   pub lights: RenderLightsReport,
-  /// The level's particle systems, empty without a level.
+  /// Particle systems of the level, empty without a level.
   pub particles: RenderParticlesReport,
-  /// Each drawable kind beside the static scene the view holds, the grass among them; none without a level.
+  /// Drawables beside the static scene, such as the grass; empty without a level.
   pub drawables: Vec<RenderDrawableReport>,
-  /// Milliseconds the last sector taken in took to put into the scene, on the render thread.
+  /// Render thread time to put the latest sector into the scene, in milliseconds.
   pub sector_time: f32,
-  /// What the renderer holds on the GPU.
+  /// GPU memory in use.
   pub memory: RenderMemoryReport,
-  /// What the view's spot meter read, a frame or more late; none while it does not meter.
+  /// Reading of the view's spot meter, a frame or more late, or `None` while metering is off.
   pub meter: Option<RenderMeterReading>,
-  /// What the frame graph made of its latest frame, none before its first.
+  /// Frame graph of the latest frame, or `None` before the first.
   pub graph: Option<Box<RenderGraphReport>>,
-  /// The long job the viewport runs, if any.
+  /// Long job that the viewport runs, or `None`.
   pub job: Option<RenderViewportJob>,
 }

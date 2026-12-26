@@ -1,4 +1,4 @@
-/// The stamps a pass is to write where it begins and ends.
+/// Timestamps a pass writes at its own beginning and end.
 pub(crate) struct PassStamps {
   pub queries: wgpu::QuerySet,
   pub begin: u32,

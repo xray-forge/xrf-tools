@@ -1,10 +1,9 @@
-//! What one mixer period costs with every voice of the pool playing: the cost gate's scene, 1024 looping mono voices at
-//! a hundredth of their gain over every bus, rendered at 48 kHz in 480-frame periods.
+//! Cost of one mixer period with 1024 looping mono voices at a hundredth of their gain over every bus, rendered at 48
+//! kHz in 480-frame periods.
 //!
-//! A source at 44.1 kHz is resampled, one at 48 kHz copied, and one at no gain skipped. Moving, every copied voice
-//! takes a new gain and pan before each period, as a level's do while the listener walks. The limiter's two play one
-//! voice, within full scale and at four times it, so its own cost shows. The gate's own figures, as a share of the
-//! period, are `benchmarks/xrf-audio/20261104053000-block-wise-resampler.md`.
+//! A source at 44.1 kHz is resampled, one at 48 kHz copied, and one at no gain skipped. In the moving case every copied
+//! voice takes a new gain and pan before each period, as in a level while the listener walks. The limiter cases play
+//! one voice, within full scale and at four times it, so its own cost shows.
 
 use std::f32::consts::TAU;
 use std::hint::black_box;
@@ -16,7 +15,7 @@ use xrf_audio::{
 };
 use xrf_bench::{Criterion, bench_main};
 
-/// The output rate, and frames a period renders.
+/// Output rate, in frames a second.
 const RATE: u32 = 48_000;
 const PERIOD: usize = 480;
 
@@ -26,7 +25,7 @@ const VOICES: usize = 1024;
 /// Periods rendered before measuring, so every voice is taken up and its ramps settled.
 const WARM_PERIODS: usize = 50;
 
-/// Six seconds of a mono tone at `rate`, long enough that no voice wraps inside a measured run's first loop.
+/// Creates six seconds of a mono tone at `rate`, long enough that no voice wraps inside a measured run's first loop.
 fn tone(rate: u32) -> Arc<DecodedSound> {
   let frames: usize = rate as usize * 6;
   let samples: Vec<f32> = (0..frames)
@@ -36,15 +35,14 @@ fn tone(rate: u32) -> Arc<DecodedSound> {
   Arc::new(DecodedSound::new(rate, SoundChannels::Mono, samples))
 }
 
-/// The mixer rendering, the engine that owns its voices, kept beside it so none is retired while it is measured, and
-/// the voices it plays.
+/// Mixer being rendered, with its voices and the engine that owns them, kept so that none is retired while measured.
 struct Playing {
   render: OfflineRender,
   engine: AudioEngine,
   voices: Vec<AudioVoiceId>,
 }
 
-/// A mixer with `voices` voices looping `sound` at `gain`, warmed past its first periods.
+/// Creates a mixer with `voices` voices looping `sound` at `gain`, past its first periods.
 fn playing(sound: &Arc<DecodedSound>, voices: usize, gain: f32) -> Playing {
   let AudioEngineParts { mut engine, mixer } = AudioEngineParts::new(AudioEngineSettings::default());
 

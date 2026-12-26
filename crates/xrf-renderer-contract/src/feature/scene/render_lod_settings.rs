@@ -1,34 +1,35 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// What decides how much of a level's static geometry draws at a distance: the engine's screen area thresholds, each in
-/// pixels of a 90 degree lens before `r__geometry_lod` scales them.
+/// Level of detail of static geometry: the engine's screen area thresholds, in pixels of a 90 degree lens.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderLodSettings {
-  /// Whether distant trees are drawn as their impostors.
+  /// Whether distant trees are drawn as impostors.
   pub is_impostors: bool,
-  /// `r__geometry_lod`: every screen area threshold scales with it.
+  /// `r__geometry_lod`: a higher value lowers every threshold, so full detail is kept to a greater distance.
   #[setting(min = 0.1, max = 2)]
   pub geometry_lod: f32,
-  /// `r_ssaLOD_A` and `r_ssaLOD_B`: a clump's impostor draws below the first, its trees above the second.
+  /// `r_ssaLOD_A`: a clump of trees draws its impostor below this size.
   #[setting(min = 16, max = 96)]
   pub ssa_a: f32,
+  /// `r_ssaLOD_B`: a clump of trees draws its trees above this size.
   #[setting(min = 16, max = 64)]
   pub ssa_b: f32,
-  /// `r_ssaDISCARD`: an instanced place smaller on screen than this is not drawn.
+  /// `r_ssaDISCARD`: an instanced object smaller than this on screen is not drawn.
   #[setting(min = 1, max = 10)]
   pub ssa_discard: f32,
-  /// `r_ssaGLOD_start` and `r_ssaGLOD_end`: a progressive mesh is whole above the first, coarsest below the second.
+  /// `r_ssaGLOD_start`: a progressive mesh draws at full detail above this size.
   #[setting(min = 128, max = 512)]
   pub ssa_glod_start: f32,
+  /// `r_ssaGLOD_end`: a progressive mesh draws at its coarsest below this size.
   #[setting(min = 16, max = 96)]
   pub ssa_glod_end: f32,
 }
 
 impl Default for RenderLodSettings {
-  /// The engine's own.
+  /// Returns the engine's thresholds.
   fn default() -> Self {
     Self {
       is_impostors: true,

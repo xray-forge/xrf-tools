@@ -3,7 +3,7 @@ use xrf_math::glam::Vec3;
 use crate::ragdoll::falling_ragdoll::FallingRagdoll;
 use crate::ragdoll::still_body::StillBody;
 
-/// The box a body stays within over one step, by which bodies that cannot touch are told apart.
+/// Box a body stays within over one step, used to find the bodies that cannot touch.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct StepBounds {
   min: Vec3,
@@ -11,10 +11,10 @@ pub(crate) struct StepBounds {
 }
 
 impl StepBounds {
-  /// How much further than its speed takes it a part may go in a step, in metres, pushed by what it meets.
+  /// Extra distance in metres a part may move in a step beyond its speed, pushed by what it meets.
   const MARGIN: f32 = 0.1;
 
-  /// Where the parts of `ragdoll` get in `step` seconds, at the speed each goes.
+  /// Returns the box the parts of `ragdoll` stay within over `step` seconds at their current speeds.
   pub(crate) fn of_ragdoll(ragdoll: &FallingRagdoll<'_>, step: f32) -> Self {
     ragdoll
       .shape
@@ -32,12 +32,12 @@ impl StepBounds {
       .unwrap_or_else(|| Self::around(Vec3::ZERO, 0.0))
   }
 
-  /// Where `body` stands.
+  /// Returns the box around `body`.
   pub(crate) fn of_still(body: &StillBody<'_>) -> Self {
     Self::around(body.place.position, body.shape.get_reach())
   }
 
-  /// The box round both.
+  /// Returns the box around both.
   fn merge(self, other: Self) -> Self {
     Self {
       min: self.min.min(other.min),

@@ -91,7 +91,6 @@ fn refuses_a_line_with_an_id_but_no_request_it_reads_by_its_kind_and_skips_one_w
   );
 }
 
-/// Returns why the game cannot read `line`, which carries an id, so it is answered.
 fn refuse_line(line: &str) -> String {
   GameRequest::read(line)
     .expect_err("no request")
@@ -451,7 +450,7 @@ fn refuses_a_console_line_typed_text_or_key_name_past_its_length_counted_in_char
     [key_past.clone(), key_past.clone(), key_past]
   );
 
-  // A multi-byte character counts as one, as a find's text counts them.
+  // Lengths count characters, so a multi-byte one counts as one.
   assert_eq!(console("ы".repeat(GameRequestKind::MOST_LINE_CHARS)), None);
   assert_eq!(wait("ы".repeat(GameRequestKind::MOST_LINE_CHARS)), None);
   assert_eq!(text("ы".repeat(GameInput::MOST_TEXT_CHARS)), None);

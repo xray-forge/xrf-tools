@@ -1,11 +1,11 @@
-/// How much a memory report asked of the renderer reads.
+/// Detail of a requested memory report.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RenderMemoryDetail {
-  /// The totals wgpu keeps as resources are made and freed, and what the GPU's own memory holds and allows: a few
-  /// reads, cheap enough for a poll.
+  /// Totals only: wgpu's own counters and the GPU's memory figures, cheap enough to poll.
   Totals,
-  /// The totals, and the allocator walked for its reserve and its allocations by name. The walk copies every
-  /// allocation's name under the lock every resource made or freed takes, 0.3 ms of the frame it runs in at a level's
-  /// few thousand, so it is for a view showing the sections while it shows them.
+  /// Totals, the allocator's reserve and its allocations by name.
+  ///
+  /// The walk copies every allocation's name under the lock that creating or freeing a resource takes. That costs 0.3
+  /// ms of a frame at a level's few thousand allocations, so request it only while the sections are shown.
   Sections,
 }

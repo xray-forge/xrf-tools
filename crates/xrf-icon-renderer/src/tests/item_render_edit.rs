@@ -1,4 +1,4 @@
-//! What saving an item's render writes into its configs, read back from the files it left.
+//! Tests of saving item renders into configs, read back from the files.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -17,7 +17,6 @@ use crate::settings::{IconPreset, IconQuality, IconRenderConfig, IconView};
 
 const CELLS: &str = "inv_grid_x = 0\r\ninv_grid_y = 0\r\ninv_grid_width = 1\r\ninv_grid_height = 1\r\n";
 
-/// A tree of configs one case writes into.
 struct Configs {
   root: PathBuf,
   vfs: Arc<XrayVfsHost>,
@@ -53,7 +52,6 @@ impl Configs {
     .expect("the configs resolve")
   }
 
-  /// Saves every item of `renders` as it says in place of what the configs say now, and answers the files written.
   fn save(&self, renders: &[(&str, &IconRenderConfig)]) -> XrfResult<Vec<String>> {
     let tree: ItemTree = self.open();
     let changes: Vec<ItemRenderChange> = renders
@@ -70,7 +68,6 @@ impl Configs {
     self.save_read(&tree, &changes)
   }
 
-  /// Saves `changes` into `tree`.
   fn save_read(&self, tree: &ItemTree, changes: &[ItemRenderChange]) -> XrfResult<Vec<String>> {
     let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&tree.configs, tree.files.get_search())?;
 
@@ -83,7 +80,6 @@ impl Configs {
     Ok(files)
   }
 
-  /// How the configs draw `item`, and the section saying it.
   fn read(&self, item: &str) -> (String, IconRenderConfig) {
     let settings: ItemIconSettings = self.open().read_icon(item).expect("it reads");
     let section: String = match settings.item.icon_render {
@@ -107,7 +103,6 @@ fn warm() -> IconRenderConfig {
   }
 }
 
-/// `icon` as the item naming it is read.
 fn drawn_by(icon: &str, render: &IconRenderConfig) -> (String, IconRenderConfig) {
   (String::from(icon), render.clone())
 }
@@ -132,7 +127,7 @@ fn an_item_is_given_a_section_of_its_own_holding_what_differs_which_those_inheri
   );
   assert_eq!(configs.read_file("icons.ltx"), "; none\r\n");
 
-  // The second save changes the section the first made, which is the item's still.
+  // The second save changes the section the first one created.
   let turned: IconRenderConfig = IconRenderConfig::from(IconView::SMALL);
 
   configs.save(&[("bread", &turned)]).expect("saved again");
@@ -219,7 +214,7 @@ fn nothing_is_written_where_one_item_cannot_be() {
   assert!(refuse("medkit").contains("'shared'"), "the section draws another item");
   assert!(refuse("kolbasa").contains("kolbasa"), "there is no such item");
 
-  // Read before another save changed it.
+  // Read before another save changes it.
   let tree: ItemTree = configs.open();
   let change = |read: IconRenderConfig| ItemRenderChange {
     section: String::from("vodka"),

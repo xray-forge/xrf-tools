@@ -7,14 +7,14 @@ use crate::tracer::xrlc::xrlc_node::XrlcNode;
 use crate::tracer::xrlc::xrlc_tracer::XrlcTracer;
 use crate::triangle::triangle::Triangle;
 
-/// A run of the face list a node is built over, and where its index goes once it has one.
+/// A run of the face list to build a node over, and the side that takes its index.
 struct Pending {
   run: Range<usize>,
-  /// The side naming it; none for the root.
+  /// Side of the parent node; `None` for the root.
   parent: Option<PendingParent>,
 }
 
-/// The side of a node a pending node hangs from.
+/// The parent's side that a pending node belongs to.
 struct PendingParent {
   node: u32,
   side: usize,
@@ -24,10 +24,11 @@ impl XrlcTracer {
   /// `1 / 3` as Opcode writes it (`INV3`), in single precision.
   const THIRD: f32 = 1.0 / 3.0;
 
-  /// The nodes of Opcode's complete tree over `triangles` as `MODEL::build_internal` asks for it, no leaves and not
-  /// quantized: the root first, each node's first side and all below it before its second (`_BuildNoLeafTree`).
+  /// Builds the nodes of Opcode's complete tree over `triangles`, without leaves and not quantized, as
+  /// `MODEL::build_internal` asks. The root comes first, and each node's first side with all below it before its second
+  /// (`_BuildNoLeafTree`).
   ///
-  /// Built without recursion, as a split can leave one face a side all the way down.
+  /// The build does not recurse, as a split can leave one face on a side all the way down.
   pub(crate) fn build_nodes(triangles: &[Triangle]) -> Vec<XrlcNode> {
     if triangles.len() < 2 {
       return Vec::new();
@@ -54,7 +55,7 @@ impl XrlcTracer {
         if side.len() == 1 {
           XrlcChild::Face(faces[side.start])
         } else {
-          // Numbered once walked to.
+          // Set once the walk numbers the node.
           XrlcChild::Node(u32::MAX)
         }
       });
@@ -65,7 +66,7 @@ impl XrlcTracer {
         nodes[node as usize].children[side] = XrlcChild::Node(index);
       }
 
-      // The second side waits under the first, so the first and everything below it are numbered before it.
+      // The second side waits under the first, so the first and all below it are numbered before it.
       for (side, run) in sides.into_iter().enumerate().rev() {
         if run.len() > 1 {
           pending.push(Pending {
@@ -79,7 +80,7 @@ impl XrlcTracer {
     nodes
   }
 
-  /// The least and the greatest corner of a node's faces (`AABBTreeOfTrianglesBuilder::ComputeGlobalBox`).
+  /// Returns the lowest and the highest corner of a node's faces (`AABBTreeOfTrianglesBuilder::ComputeGlobalBox`).
   fn get_bounds(corners: &[[Vec3; 3]], faces: &[u32]) -> [Vec3; 2] {
     faces.iter().flat_map(|face| corners[*face as usize]).fold(
       [Vec3::splat(f32::MAX), Vec3::splat(-f32::MAX)],
@@ -87,19 +88,19 @@ impl XrlcTracer {
     )
   }
 
-  /// A face's centre on `axis` (`AABBTreeOfTrianglesBuilder::GetSplittingValue`).
+  /// Returns a face's centre on `axis` (`AABBTreeOfTrianglesBuilder::GetSplittingValue`).
   fn get_center(corners: &[[Vec3; 3]], face: u32, axis: usize) -> f32 {
     let [first, second, third] = corners[face as usize];
 
     (first[axis] + second[axis] + third[axis]) * Self::THIRD
   }
 
-  /// Reorders a node's faces on the axis their centres vary most along, those whose centre lies above `center` first,
-  /// and returns how many those are, or half the faces where all fall on one side (`AABBTreeNode::Subdivide` under
+  /// Reorders a node's faces on the axis their centres vary most along, those with a centre above `center` first.
+  /// Returns the number of those, or half the faces where all fall on one side (`AABBTreeNode::Subdivide` under
   /// `SPLIT_SPLATTERPOINTS`).
   ///
-  /// The split is the box middle, though xrCDB asks for `SPLIT_GEOMCENTER`: the triangles' builder misnames its
-  /// override `GetSplittingValue`, so `AABBTreeBuilder::GetSplittingValueEx` answers with the base builder's middle.
+  /// The split is at the box's middle, though xrCDB asks for `SPLIT_GEOMCENTER`: the triangles' builder misnames its
+  /// override `GetSplittingValue`, so `AABBTreeBuilder::GetSplittingValueEx` returns the base builder's middle.
   fn split(corners: &[[Vec3; 3]], faces: &mut [u32], center: Vec3) -> usize {
     let count: usize = faces.len();
     let mut means: [f32; 3] = [0.0; 3];

@@ -4,30 +4,29 @@ use xrf_audio_scene::AudioSceneEmitter;
 
 use crate::sound::level::sound_clock::SoundClock;
 
-/// The one time a level's sound is kept in, its schedules' waits and every emitter's start and end alike: the level's
-/// clock added up a frame at a time, which goes on from where it stands when a sequence hands that clock back.
+/// Time of a level's sound, used by every schedule and emitter: the level's clock accumulated frame by frame,
+/// continuing after a sequence.
 ///
-/// It takes each step whole, unlike `EngineClock`, whose longest is clamped: the audio plays on through a long frame,
-/// so a sound timed by clamped steps would be held to play after it had ended. The audio, which hears a clock of its
-/// own, is told when a sound starts and stops by how long ago or ahead that is ([`Self::place`]).
+/// Steps are not clamped as in `EngineClock`: the audio plays on through a long frame, so clamped steps would play a
+/// sound after its end. Emitter times are converted to the audio's clock by [`Self::place`].
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct SoundTime {
   now: Duration,
-  /// The last step taken.
+  /// Length of the last step.
   step: Duration,
-  /// The level's clock at the last step.
+  /// Level's clock at the last step.
   level: Duration,
-  /// The audio's clock now.
+  /// Audio's clock at the last step.
   audio: Duration,
 }
 
 impl SoundTime {
-  /// Steps to the frame at `clock` by the time the level's clock passed, none where it went back.
+  /// Steps to the frame at `clock`; no time passes when the level's clock went back.
   pub(crate) fn advance(&mut self, clock: SoundClock) {
     self.step_by(clock.level.saturating_sub(self.level), clock);
   }
 
-  /// Stands at the frame at `clock`, the first after a sequence, whichever way the level's clock jumped to it.
+  /// Continues at the frame at `clock`, the first after a sequence, wherever the level's clock jumped.
   pub(crate) fn resume(&mut self, clock: SoundClock) {
     self.step_by(Duration::ZERO, clock);
   }
@@ -36,7 +35,7 @@ impl SoundTime {
     self.now
   }
 
-  /// The last step taken, none on the first frame after a sequence.
+  /// Returns the length of the last step, zero on the first frame after a sequence.
   pub(crate) fn get_step(&self) -> Duration {
     self.step
   }
@@ -45,8 +44,10 @@ impl SoundTime {
     self.audio
   }
 
-  /// Puts an emitter's start and stop on the audio's clock. One that started before that clock's nought, as a sequence
-  /// longer than the level has played leaves them, starts there as far into its sound as it has played.
+  /// Converts an emitter's start and stop to the audio's clock.
+  ///
+  /// An emitter that would start before zero on that clock, as after a sequence longer than the level has played,
+  /// starts at zero, that much further into its sound.
   pub(crate) fn place(&self, emitter: &mut AudioSceneEmitter) {
     let early: Duration = self.now.saturating_sub(self.audio + emitter.start);
 
@@ -57,7 +58,7 @@ impl SoundTime {
     emitter.stop = emitter.stop.map(|stop| self.get_audio_time(stop));
   }
 
-  /// When `at` falls on the audio's clock, its nought where that is earlier.
+  /// Returns `at` on the audio's clock, or zero when it falls before it.
   fn get_audio_time(&self, at: Duration) -> Duration {
     (self.audio + at).saturating_sub(self.now)
   }

@@ -14,14 +14,14 @@ use crate::tracer::bvh::bvh8_hierarchy::Bvh8Hierarchy;
 use crate::tracer::bvh::bvh8_pending::Bvh8Pending;
 use crate::triangle::triangle::Triangle;
 
-/// A node of a hierarchy eight wide: the boxes of up to eight children, a lane each, so one step tests them all.
+/// A node with the boxes of up to eight children, a lane each, so that one step tests them all.
 #[derive(Clone, Copy, Debug)]
 #[repr(C, align(64))]
 pub(crate) struct Bvh8Node {
-  /// Each axis' low and high planes of the children's boxes.
+  /// Low and high planes of the children's boxes across each axis.
   pub(crate) planes: [[[f32; Self::WIDTH]; 2]; 3],
   pub(crate) children: [Bvh8Child; Self::WIDTH],
-  /// The slots holding a child, a bit each from the lowest.
+  /// Slots with a child, one bit each from the lowest.
   pub(crate) held: u8,
 }
 
@@ -34,15 +34,16 @@ impl Bvh8Node {
     held: 0,
   };
 
-  /// The hierarchy of the binary one `bvh` over `triangles`, its root first, and its leaves. Each node takes its binary
-  /// node's children, the largest opened into its own two, in place, until eight are held or only leaves are left.
+  /// Collapses the binary hierarchy `bvh` over `triangles` into nodes of eight boxes and their leaves. Each node takes
+  /// its binary node's children and opens the largest into its own two, in place, until it holds eight or only leaves
+  /// are left.
   ///
-  /// The leaves keep their order, and a ray reaching a box reaches every box around it, so a walk visits the faces the
-  /// binary hierarchy's walk would, in the same order.
+  /// The leaves keep their order, and a ray that reaches a box reaches every box around it. A walk therefore visits the
+  /// same faces as a walk of the binary hierarchy, in the same order.
   pub(crate) fn collapse(bvh: &Bvh2, triangles: &[Triangle]) -> Bvh8Hierarchy {
     let nodes: &[Bvh2Node] = &bvh.nodes;
     let mut wide: Vec<Self> = Vec::new();
-    // Each leaf's run of the binary hierarchy's faces.
+    // Run of the binary hierarchy's faces for each leaf.
     let mut runs: Vec<Range<usize>> = Vec::new();
     let mut block_count: usize = 0;
 
@@ -97,7 +98,8 @@ impl Bvh8Node {
     Bvh8Hierarchy { nodes: wide, blocks }
   }
 
-  /// The binary nodes standing for the children of `root`, left in `children`: itself alone where it is a leaf.
+  /// Fills `children` with the binary nodes that become the children of `root`, or with `root` alone where it is a
+  /// leaf.
   fn select_children(nodes: &[Bvh2Node], root: u32, children: &mut Vec<u32>) {
     children.clear();
     children.push(root);
@@ -120,7 +122,7 @@ impl Bvh8Node {
     }
   }
 
-  /// Puts `child` in `slot`, its box `bounds`.
+  /// Puts `child`, with its box `bounds`, in `slot`.
   fn set(&mut self, slot: usize, bounds: &Aabb, child: Bvh8Child) {
     for (axis, [low, high]) in self.planes.iter_mut().enumerate() {
       low[slot] = bounds.min[axis];
@@ -131,7 +133,7 @@ impl Bvh8Node {
     self.held |= 1 << slot;
   }
 
-  /// The children whose boxes touch the box from `low` to `high`, a bit each from the lowest.
+  /// Returns the children whose boxes touch the box from `low` to `high`, one bit each from the lowest.
   #[inline(always)]
   pub(crate) fn get_overlapping<S: Simd>(&self, simd: S, low: Vec3A, high: Vec3A) -> u8 {
     let mut overlapping: u64 = u64::from(self.held);

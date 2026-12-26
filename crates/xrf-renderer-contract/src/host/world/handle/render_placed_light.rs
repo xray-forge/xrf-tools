@@ -1,2 +1,2 @@
-/// A light placed beside a level's own, as the handles the world gives out name it: never made.
+/// Marker for handles of lights placed beside a level's own; it has no values.
 pub enum RenderPlacedLight {}

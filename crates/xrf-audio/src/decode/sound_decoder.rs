@@ -7,17 +7,16 @@ use xrf_sound::SoundSource;
 use crate::decode::sound_channels::SoundChannels;
 use crate::decode::sound_format::SoundFormat;
 
-/// A sound's audio decoded packet by packet from its bytes: Ogg/Vorbis as the game ships, or WAV as the SDK keeps
-/// sources.
+/// Decoder of a sound's audio, one packet at a time: Ogg/Vorbis as the game ships it, or WAV as the SDK keeps sources.
 pub struct SoundDecoder {
   source: SoundSource,
   sample_rate: u32,
   channels: SoundChannels,
   frames_count: u64,
-  /// The first frame the next decoded packet may give: frames before it, left by a seek landing on a packet that
-  /// starts earlier, are dropped.
+  /// First frame the next decoded packet may give. A seek can land on a packet that starts earlier; the frames before
+  /// this one are dropped.
   next_frame: u64,
-  /// Set by a seek to the sound's end, which containers refuse as out of range: there is nothing left to decode.
+  /// Set by a seek to the sound's end, which containers refuse as out of range, so nothing is left to decode.
   is_at_end: bool,
 }
 
@@ -26,8 +25,8 @@ impl SoundDecoder {
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are neither an Ogg/Vorbis sound libvorbis opens nor a WAV symphonia reads, or
-  /// carry a sound without a sample rate, a length, or one or two channels.
+  /// Returns an error when the bytes are neither an Ogg/Vorbis sound libvorbis opens nor a WAV symphonia reads, or the
+  /// sound has no sample rate, no length, or other than one or two channels.
   pub fn open(bytes: Arc<[u8]>) -> XrfResult<Self> {
     let source: SoundSource = SoundSource::open(bytes)?;
     let channels_count: usize = usize::from(source.get_channels());
@@ -52,8 +51,10 @@ impl SoundDecoder {
     self.channels
   }
 
-  /// Frames each channel plays: `ov_pcm_total` for Ogg/Vorbis, as the engine counts it, and the track's stated length
-  /// for WAV. Decoding is not cut to it: [`Self::decode_next`] gives every frame the container holds.
+  /// Returns the number of frames in each channel: `ov_pcm_total` for Ogg/Vorbis, as the engine counts them, or the
+  /// track's stated length for WAV.
+  ///
+  /// Decoding is not cut to it: [`Self::decode_next`] gives every frame the container holds.
   pub fn get_frames_count(&self) -> u64 {
     self.frames_count
   }
@@ -62,7 +63,7 @@ impl SoundDecoder {
     Duration::from_secs_f64(self.frames_count as f64 / f64::from(self.sample_rate))
   }
 
-  /// The sound's rate, channels and length together.
+  /// Returns the sound's rate, channels and length.
   pub fn get_format(&self) -> SoundFormat {
     SoundFormat {
       sample_rate: self.sample_rate,
@@ -71,7 +72,7 @@ impl SoundDecoder {
     }
   }
 
-  /// Moves to `frame`: the next decoded samples start exactly there, and a frame at or past the sound's end leaves
+  /// Seeks to `frame`, so the next decoded samples start exactly there. A frame at or past the sound's end leaves
   /// nothing to decode.
   ///
   /// # Errors
@@ -91,11 +92,11 @@ impl SoundDecoder {
     Ok(())
   }
 
-  /// Decodes the next packet of audio into `samples`, interleaved, replacing what it held. Answers `false` once the
-  /// sound has no audio left, leaving `samples` empty.
+  /// Decodes the next packet of audio into `samples`, interleaved, replacing its contents. Returns `false` with
+  /// `samples` empty once no audio is left.
   ///
-  /// A packet the codec refuses as corrupt is skipped, as players do; any other failure ends the decode. A sample that
-  /// is not a finite number becomes silence.
+  /// A corrupt packet is skipped, as players do; any other failure ends the decode. A non-finite sample becomes
+  /// silence.
   ///
   /// # Errors
   ///
@@ -114,7 +115,7 @@ impl SoundDecoder {
       samples.drain(..(skipped * channels).min(samples.len()));
       self.next_frame = self.next_frame.max(first_frame) + (samples.len() / channels) as u64;
 
-      // A float file can hold NaN or infinity, which the mix would carry to the device and into the reverb's state.
+      // A float file can hold NaN or infinity, which would reach the device and stay in the reverb's state.
       for sample in samples.iter_mut().filter(|sample| !sample.is_finite()) {
         *sample = 0.0;
       }

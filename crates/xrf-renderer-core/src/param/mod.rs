@@ -1,5 +1,5 @@
-//! A pass's parameters: one bind group declared as a struct, from which its layout, WGSL declarations, graph accesses
-//! and bindings come, the runs of bindings such structs take in together, and the cache its bind groups are kept in.
+//! Pass parameters: one bind group declared as a struct, which gives its layout, WGSL declarations, graph accesses and
+//! bindings, and the cache of bind groups.
 
 mod acceleration_structure_binding;
 mod bind_group_cache;

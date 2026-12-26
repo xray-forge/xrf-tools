@@ -7,7 +7,6 @@ use crate::mixer::WeatherMixer;
 use crate::playback::{WeatherEffectStart, WeatherEffectTimeline, WeatherPair, WeatherPlayedKeyframe};
 use crate::weather::WeatherDescriptor;
 
-/// Midnight, six, noon and nine at night.
 fn cycle() -> Vec<WeatherPlayedKeyframe> {
   read_cycle(&vanilla_fixture(), XrayEngine::Vanilla)
     .0
@@ -16,7 +15,7 @@ fn cycle() -> Vec<WeatherPlayedKeyframe> {
     .collect()
 }
 
-/// The same day with every keyframe an hour later and its fog a metre off, as another cycle.
+/// The same day an hour later with its fog a metre off, as another cycle.
 fn other() -> Vec<WeatherPlayedKeyframe> {
   cycle()
     .into_iter()
@@ -100,7 +99,7 @@ fn stays_on_the_one_keyframe_of_a_cycle_of_one() {
   assert_eq!(pair.get(), Some(&[manual[0].clone(), manual[0].clone()]));
 }
 
-/// An effect a minute a keyframe, its own first replaced by the cycle's next as the engine replaces it.
+/// One keyframe a minute, the first replaced by the cycle's next, as the engine does.
 fn effect(cycle: &[WeatherPlayedKeyframe]) -> Vec<WeatherPlayedKeyframe> {
   [0u32, 60, 120]
     .into_iter()

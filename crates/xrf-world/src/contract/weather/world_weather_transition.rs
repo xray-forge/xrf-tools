@@ -2,22 +2,22 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-/// How a weather handed to a viewport takes over from what it shows.
+/// Transition from a viewport's current weather to a new one.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum WorldWeatherTransition {
-  /// At once, as the first weather a level shows does.
+  /// Immediate, as for the first weather of a level.
   #[default]
   Cut,
-  /// Briefly, as an edit of a keyframe set by hand does.
+  /// Short, as for an edit of a keyframe set by hand.
   Ease,
-  /// Slowly, as another cycle chosen does.
+  /// Slow, as for a change of cycle.
   Fade,
 }
 
 impl WorldWeatherTransition {
-  /// Real time it takes.
+  /// Returns the real time the transition takes.
   pub fn get_duration(self) -> Duration {
     match self {
       Self::Cut => Duration::ZERO,

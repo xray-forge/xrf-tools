@@ -4,17 +4,17 @@ use xrf_error::XrfResult;
 
 use crate::pipeline::pipeline_cache::PipelineCache;
 
-/// The pipelines a pass draws with and the cache's generation they were made in: made again once the cache is
-/// invalidated past it (a shader reload), the last made kept where the cache refuses the remake, which is not tried again
-/// before the cache changes. `T` is what the pass draws with: one pipeline, an array of them, or a struct naming each;
-/// it reads them through `Deref`.
+/// Pipelines of a pass with the cache generation they were made in, read through `Deref`.
+///
+/// `T` is one pipeline, an array of them, or a struct naming each. [`Self::refresh`] remakes them after the cache is
+/// invalidated, as by a shader reload.
 pub struct PipelineSet<T> {
   pipelines: T,
   generation: u64,
 }
 
 impl<T> PipelineSet<T> {
-  /// `pipelines`, made from `cache` as it stands.
+  /// Wraps `pipelines` made from `cache` at its current generation.
   pub fn new(cache: &PipelineCache, pipelines: T) -> Self {
     Self {
       pipelines,
@@ -22,11 +22,11 @@ impl<T> PipelineSet<T> {
     }
   }
 
-  /// Makes the pipelines again with `make` where `cache` was invalidated since they were made.
+  /// Remakes the pipelines with `make` once `cache` has been invalidated since they were made.
   ///
   /// # Errors
   ///
-  /// Returns `make`'s error, the last made kept.
+  /// Returns the error of `make`, keeping the last pipelines and not trying again until the cache changes.
   pub fn refresh(&mut self, cache: &PipelineCache, make: impl FnOnce() -> XrfResult<T>) -> XrfResult {
     let generation: u64 = cache.get_generation();
 

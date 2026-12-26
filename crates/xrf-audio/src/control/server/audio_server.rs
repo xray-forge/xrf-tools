@@ -29,11 +29,11 @@ use crate::scene::host::audio_asset_source::AudioAssetSource;
 use crate::scene::host::audio_scene_geometry::AudioSceneGeometry;
 use crate::scene::report::audio_scene_report::AudioSceneReport;
 
-/// The audio's control tier: a thread owning the [`AudioEngine`] and every transport, taking requests from any thread
-/// and reporting changes through an [`AudioEventSink`].
+/// Handle to the audio's control thread, which owns the [`AudioEngine`] and every transport, takes requests from any
+/// thread and reports changes through an [`AudioEventSink`].
 ///
-/// A clone is a handle on the same thread, which ends when the last handle goes or [`Self::shut_down`] runs. The sink
-/// must hold no handle, or the thread keeps itself alive.
+/// Clones share one thread, which ends when the last handle drops or [`Self::shut_down`] runs. The sink must hold no
+/// handle, or the thread keeps itself alive.
 #[derive(Clone)]
 pub struct AudioServer {
   shared: Arc<ServerShared>,
@@ -43,7 +43,7 @@ struct ServerShared {
   requests: SyncSender<ControlRequest>,
   output: Option<AudioOutput>,
   meter: AudioMixerMeter,
-  /// What spatial voices are heard through, and for which ears as last set.
+  /// Acoustics of the spatial voices.
   acoustics: AudioAcoustics,
   spatialization: Mutex<AudioSpatialization>,
   next_transport: AtomicU32,
@@ -51,20 +51,20 @@ struct ServerShared {
 }
 
 impl AudioServer {
-  /// The longest a playing transport's position goes unsent.
+  /// Interval between reports of a playing transport's position.
   pub const POSITION_INTERVAL: Duration = Duration::from_millis(50);
 
-  /// How often the control thread looks at its transports and frees the voices the mixer is done with.
+  /// Interval at which the control thread checks its transports and frees finished voices.
   const TICK_INTERVAL: Duration = Duration::from_millis(10);
 
-  /// The longest a request waits for the thread's answer.
+  /// Longest a request waits for the thread's reply.
   const ANSWER_WAIT: Duration = Duration::from_secs(2);
 
   /// Requests that queue before a sender waits for the thread.
   const REQUESTS_COUNT: usize = 256;
 
-  /// A server playing on the device `choice` names, with an engine sized by `settings` whose spatial voices are heard
-  /// through `acoustics`. A device that cannot start leaves the server playing to nothing, and the reason in the log.
+  /// Starts a server playing on the device of `choice`, with an engine sized by `settings` and spatial voices placed by
+  /// `acoustics`. When the device cannot start, the server runs without one and logs the reason.
   ///
   /// # Errors
   ///
@@ -83,7 +83,7 @@ impl AudioServer {
     Self::start_on(engine, output, events)
   }
 
-  /// A server steering `engine`, whose mixer `output` plays, or a caller renders itself when it is `None`.
+  /// Starts a server over `engine`, whose mixer plays on `output`, or is rendered by the caller when that is `None`.
   ///
   /// # Errors
   ///
@@ -116,13 +116,13 @@ impl AudioServer {
     })
   }
 
-  /// Moves the master and bus gains to `gains`.
+  /// Sets the master and bus gains.
   pub fn set_gains(&self, gains: AudioGains) {
     self.post(ControlRequest::SetGains(gains));
   }
 
   /// Opens the sound in `bytes` as a transport on `bus`, stopped at its start. The sound is probed on the caller's
-  /// thread, so a sound the server cannot play is refused here.
+  /// thread.
   ///
   /// # Errors
   ///
@@ -138,39 +138,39 @@ impl AudioServer {
     }
   }
 
-  /// Steers the transport and waits for it to take the command.
+  /// Sends the transport a command and waits until it is carried out.
   ///
   /// # Errors
   ///
-  /// Returns an error for a transport not open, when the transport refuses the command (see [`AudioTransport`]), or
-  /// when the control thread does not answer.
+  /// Returns an error when the transport is not open or refuses the command (see [`AudioTransport`]), or the control
+  /// thread does not reply.
   pub fn steer_transport(&self, id: AudioTransportId, command: AudioTransportCommand) -> XrfResult<()> {
     self.ask(|answer| ControlRequest::SteerTransport { id, command, answer })?
   }
 
-  /// Where the transport is now.
+  /// Returns the current state of the transport.
   ///
   /// # Errors
   ///
-  /// Returns an error for a transport not open, or when the control thread does not answer.
+  /// Returns an error when the transport is not open, or the control thread does not reply.
   pub fn describe_transport(&self, id: AudioTransportId) -> XrfResult<AudioTransportState> {
     self
       .ask(|answer| ControlRequest::DescribeTransport { id, answer })?
       .ok_or_else(|| XrfError::internal(format!("No transport {id:?} is open")))
   }
 
-  /// Sends the transport's state on the next tick whether or not it changed, for a watcher that has just come.
+  /// Sends the transport's state on the next tick even if it has not changed, for a new watcher.
   pub fn resend_transport(&self, id: AudioTransportId) {
     self.post(ControlRequest::ResendTransport(id));
   }
 
-  /// Stops and forgets the transport; one already closed is left alone.
+  /// Stops and removes the transport; one already closed is ignored.
   pub fn close_transport(&self, id: AudioTransportId) {
     self.post(ControlRequest::CloseTransport(id));
   }
 
-  /// Opens a scene the control thread plays from the frames sent through the producer answered, its sounds read through
-  /// `assets`, its walls and rooms from `geometry` where the host has it. Dropping the producer closes the scene.
+  /// Opens a scene played from the frames sent through the returned producer, with sounds from `assets` and walls from
+  /// `geometry` when the host has it. Dropping the producer closes the scene.
   ///
   /// # Errors
   ///
@@ -203,7 +203,7 @@ impl AudioServer {
     self.post(ControlRequest::SetSpatialization(spatialization));
   }
 
-  /// Whether sounds are placed for headphones or speakers, as last set.
+  /// Returns the placement last set, for headphones or speakers.
   pub fn get_spatialization(&self) -> AudioSpatialization {
     *self
       .shared
@@ -212,21 +212,21 @@ impl AudioServer {
       .unwrap_or_else(PoisonError::into_inner)
   }
 
-  /// The acoustics spatial voices are heard through, which an offline render of the same scenes shares.
+  /// Returns the acoustics of the spatial voices, which an offline render of the same scenes can share.
   pub fn get_acoustics(&self) -> &AudioAcoustics {
     &self.shared.acoustics
   }
 
-  /// How the scene the host names `scene` plays now, none for a scene not open.
+  /// Returns the report of the host's scene `scene`, or `None` when it is not open.
   ///
   /// # Errors
   ///
-  /// Returns an error when the control thread does not answer.
+  /// Returns an error when the control thread does not reply.
   pub fn describe_scene(&self, scene: u32) -> XrfResult<Option<AudioSceneReport>> {
     self.ask(|answer| ControlRequest::DescribeScene { scene, answer })
   }
 
-  /// The device the mixer plays on, or `None` when it could not start.
+  /// Returns the output the mixer plays on, or `None` when it could not start.
   pub fn get_output(&self) -> Option<&AudioOutput> {
     self.shared.output.as_ref()
   }
@@ -241,24 +241,25 @@ impl AudioServer {
     }
   }
 
-  /// The mixer's clock and load, and where its frames play.
+  /// Returns the mixer's clock, load and playback times.
   pub fn get_meter(&self) -> &AudioMixerMeter {
     &self.shared.meter
   }
 
-  /// Taps the mix after the reverb and before the master through a ring holding `length` of it, in place of any tap
-  /// open before; a recorder takes its sound here, without the editor's master volume or background share.
+  /// Taps the mix after the reverb and before the master, so a recording is free of the editor's volume, replacing any
+  /// earlier tap. The ring holds `length` of the mix.
   ///
   /// # Errors
   ///
-  /// Returns an error when the audio thread is not taking commands, or the control thread does not answer.
+  /// Returns an error when the command ring is full, earlier taps are still out, or the control thread does not reply.
   pub fn open_tap(&self, length: Duration) -> XrfResult<AudioTap> {
     self
       .ask(|answer| ControlRequest::OpenTap { length, answer })?
       .map_err(|refusal| XrfError::internal(format!("The mix cannot be tapped: {refusal}")))
   }
 
-  /// Closes every transport and ends the control thread, waiting for it; later requests are refused or dropped.
+  /// Closes every transport and scene, then ends the control thread and waits for it. Later requests are refused or
+  /// dropped.
   pub fn shut_down(&self) {
     self.shared.shut_down();
   }
@@ -289,7 +290,7 @@ impl AudioServer {
     }
   }
 
-  /// Sends `request`, answering whether the thread took it.
+  /// Sends `request`, and returns whether the thread took it.
   fn post(&self, request: ControlRequest) -> bool {
     self.shared.requests.send(request).is_ok()
   }

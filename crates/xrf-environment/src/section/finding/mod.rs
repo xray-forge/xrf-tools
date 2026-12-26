@@ -1,4 +1,4 @@
-//! What a read found wrong, where, and by which rule.
+//! Problems a read found, each with its place and rule.
 
 pub(crate) mod environment_finding;
 pub(crate) mod environment_rule;

@@ -1,23 +1,23 @@
-/// A part of a level the world reads and streams into its scene: what its reloads read again, what its progress counts
-/// finished, and what its load report times.
+/// Part of a level that the world reads and streams into its scene, and that reloads, progress and load reports refer
+/// to.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum LevelPart {
-  /// Its sectors, streamed a few a frame.
+  /// Sectors, streamed a few a frame.
   Sectors,
-  /// Its spawned objects and their models, with the hemisphere cubes they are lit by.
+  /// Spawned objects and their models, with the hemisphere cubes that light them.
   Spawn,
   Lights,
-  /// Its grass, planted again by every view once read.
+  /// Grass; reading it again makes every view plant it again.
   Grass,
-  /// The level objects the viewer draws helpers for.
+  /// Level objects that have helpers.
   Helpers,
-  /// Its particle systems, every placement played afresh.
+  /// Particle systems; reading them again restarts every one.
   Particles,
-  /// What every weather of the level plays with, the clock and the request of each viewport showing it kept.
+  /// Assets shared by the level's weathers; reading them again keeps each viewport's clock and requested weather.
   Weather,
-  /// The object motions its moving zones follow, each read again the next time something it carries asks.
+  /// Object motions of the moving zones, each read again when next needed.
   Motions,
-  /// Its AI map, for the debug views.
+  /// AI map of the debug views.
   AiMap,
 }
 
@@ -35,10 +35,10 @@ impl LevelPart {
     Self::AiMap,
   ];
 
-  /// The parts a level's load waits for beside its textures, in the order its report names them.
+  /// Parts a level's load waits for beside its textures, in the order of its report.
   pub const LOADED: [Self; 5] = [Self::Sectors, Self::Spawn, Self::Lights, Self::Particles, Self::Grass];
 
-  /// Its name, as logs and reports say it.
+  /// Returns the part's name in logs and reports.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Sectors => "sectors",
@@ -53,7 +53,7 @@ impl LevelPart {
     }
   }
 
-  /// Its bit in a set of parts.
+  /// Returns the part's bit in a set of parts.
   pub(super) fn get_bit(self) -> u16 {
     1 << self as u16
   }

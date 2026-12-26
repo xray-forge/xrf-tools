@@ -15,13 +15,13 @@ use crate::scene::host::audio_scene_geometry::AudioSceneGeometry;
 use crate::scene::report::audio_acoustics_report::AudioAcousticsReport;
 use crate::voice::voice_spatial::VoiceSpatial;
 
-/// A scene's acoustics on the control thread: where the acoustics run and the host gave the scene's geometry, a
-/// simulation hears each spatial sound's way through the walls and the listener's reverb; the control thread hands it
-/// the sounds each tick and reads what it last heard, never waiting on one in real time.
+/// Acoustics of a scene on the control thread, with a simulation when they run and the host gave the scene's geometry.
+///
+/// Each tick hands the simulation the spatial sounds and reads its latest result; in real time it never waits for one.
 pub(crate) struct SceneAcoustics {
   #[cfg(feature = "steam-audio")]
   acoustics: AudioAcoustics,
-  /// Why the scene plays dry; none while the acoustics run.
+  /// Reason the scene plays dry, or `None` while the acoustics run.
   failure: Option<String>,
   #[cfg(feature = "steam-audio")]
   simulation: Option<SceneSimulation>,
@@ -29,7 +29,7 @@ pub(crate) struct SceneAcoustics {
 }
 
 impl SceneAcoustics {
-  /// The acoustics of a scene whose walls `geometry` holds, simulated at `pace`.
+  /// Opens the acoustics of a scene with the walls of `geometry`, simulated at `pace`.
   pub(crate) fn open(
     acoustics: &AudioAcoustics,
     geometry: Option<Arc<dyn AudioSceneGeometry>>,
@@ -71,12 +71,12 @@ impl SceneAcoustics {
     }
   }
 
-  /// Whether spatial sounds are heard through the acoustics.
+  /// Returns whether spatial sounds are heard through the acoustics.
   pub(crate) fn is_running(&self) -> bool {
     self.failure.is_none()
   }
 
-  /// A spatial voice's effects at the mixer's `rate`, none where they cannot be made, when the voice plays dry.
+  /// Creates the effects of a spatial voice at the mixer's `rate`, or `None` when they cannot be made and it plays dry.
   pub(crate) fn create_voice_spatial(&self, rate: u32) -> Option<Box<VoiceSpatial>> {
     #[cfg(feature = "steam-audio")]
     {
@@ -91,7 +91,7 @@ impl SceneAcoustics {
     }
   }
 
-  /// What the air lets through in each band between `listener` and a sound at `position`.
+  /// Returns the share of each band the air lets through between `listener` and a sound at `position`.
   pub(crate) fn get_air_absorption(&self, listener: &AudioListener, position: [f32; 3]) -> [f32; 3] {
     #[cfg(feature = "steam-audio")]
     if let Some(steam) = self.acoustics.get_steam() {
@@ -103,8 +103,7 @@ impl SceneAcoustics {
     [1.0; 3]
   }
 
-  /// Hands the simulation where the listener and `sources` are at `now` on the scene's clock, and takes what it last
-  /// heard.
+  /// Gives the simulation the listener and `sources` at `now` on the scene's clock, and takes its latest result.
   pub(crate) fn simulate(&mut self, listener: &AudioListener, sources: &[SimulatedSource], now: Duration) {
     #[cfg(feature = "steam-audio")]
     if let Some(simulation) = &mut self.simulation {
@@ -119,7 +118,7 @@ impl SceneAcoustics {
     let _ = (listener, sources, now);
   }
 
-  /// How the walls shape the source `id`'s way to the listener, unobstructed until the simulation has heard it.
+  /// Returns the occlusion of source `id`, unobstructed until the simulation covers it.
   pub(crate) fn get_source(&self, id: u64) -> SourceAcoustics {
     self.latest.sources.get(&id).copied().unwrap_or_default()
   }

@@ -3,8 +3,7 @@ use crate::RenderStreamingPools;
 const MEBIBYTE: u64 = 1024 * 1024;
 const GIBIBYTE: u64 = 1024 * MEBIBYTE;
 
-// The defaults are sized for a 6 GB card or an 8 GB unified machine: there the driver's budget decides, and the floor
-// holds where it tells nothing.
+// The defaults are sized for a 6 GB card or an 8 GB unified machine.
 #[test]
 fn sizes_each_pool_from_the_drivers_budget_between_its_floor_and_most() {
   let pools: RenderStreamingPools = RenderStreamingPools::default();

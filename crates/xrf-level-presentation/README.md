@@ -2,10 +2,7 @@
 
 Draws and plays a level that [xrf-level-source](../xrf-level-source/README.md) opened. It provides the
 `WorldLevelSource` that [xrf-world](../xrf-world/README.md) plays and [xrf-renderer](../xrf-renderer/README.md) draws,
-plus the level's sound, objects, helpers and draw-only parts.
-
-Every type here depends on a renderer, world, audio or particle crate, or serves one that does. Level data stays in
-`xrf-level-source`, so a host that only simulates builds on that crate alone.
+plus the level's sound, objects, helpers and draw-only parts. A host that only simulates needs `xrf-level-source` alone.
 
 ## Show a level
 
@@ -17,25 +14,10 @@ Every type here depends on a renderer, world, audio or particle crate, or serves
    reload.
 
 `convert_texture_reference` turns a `LevelTextureReference` into the `ResolvedTexture` the renderer's texture resolver
-reads. Hosts that draw their own spawned visuals use it.
+reads, for hosts that draw their own spawned visuals.
 
-## Layout
-
-| Module           | Contents                                                                                                    |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| `render`         | The render source, `LevelRenderParts`, `LevelAudio`, the particle collider and texture conversion           |
-| `parts`          | Draw-only session parts: the AI map and particles (`drawn`), spawned objects' hemi lighting (`spawn`)       |
-| `objects`        | `LevelObject` values keyed by `LevelObjectId` for the Outliner, picks and helpers, with the kind table      |
-| `spawn`          | Draw categories (`LevelSpawnCategory`), spawn objects the renderer draws, zones the world slows             |
-| `weather`        | The weather the world plays and its ambients                                                                |
-| `weather/render` | Renderer-only rain, wet surfaces, lens flares and thunderbolts                                              |
-| `sound`          | Emitters and music (`LevelWorldSounds`), sound files, acoustic geometry, the audio sink, `SequenceSoundTee` |
-| `helpers`        | Helper link lines and kind colours                                                                          |
-| `report`         | Log messages for showing and playing levels (`LevelPresentationReport`)                                     |
-
-`objects` reads level objects from the spawn, companion files and static lights, and gives each kind a helper icon.
-`sound` builds collision geometry with material acoustics (`LevelSoundGeometry`) and the sound file list
-(`LevelSoundFilesPart`).
+Level objects, the `LevelObject` values an outliner, picks and helpers share, come from the spawn, the companion files
+and the static lights. Each has a `LevelObjectId`, and its kind gives the helper icon.
 
 Readers return `XrfResult`, as those of `xrf-level-source` do, and the renderer and world traits pass the errors on
 unchanged.

@@ -1,13 +1,13 @@
 use xrf_material::XraySurfaceDraw;
 
-/// A glow a bolt draws facing the view, `SThunderboltDesc::SFlare`: at its top, or at its middle.
+/// Glow at a bolt's top or middle that always faces the view (`SThunderboltDesc::SFlare`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct RenderThunderboltGradient {
-  /// Times the strike's phase.
+  /// Opacity, multiplied by the strike's phase.
   pub opacity: f32,
-  /// Across and up, as fractions of the bolt's length.
+  /// Width and height as shares of the bolt's length, each a radius.
   pub radius: [f32; 2],
   pub texture: String,
-  /// How its shader composites it.
+  /// Compositing of its shader.
   pub draw: XraySurfaceDraw,
 }

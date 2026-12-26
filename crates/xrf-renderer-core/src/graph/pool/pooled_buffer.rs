@@ -1,4 +1,4 @@
-/// A buffer the pool keeps between frames, and the frame that last used it.
+/// Pooled buffer and the last frame that used it.
 pub(crate) struct PooledBuffer {
   pub buffer: wgpu::Buffer,
   pub last_frame: u64,

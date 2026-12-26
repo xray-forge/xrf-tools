@@ -9,8 +9,7 @@ use crate::level::WeatherGraphs;
 use crate::section::finding::EnvironmentFinding;
 use crate::weather::{WeatherCycle, WeatherCycleId, WeatherCycleKind, WeatherKey};
 
-/// A game's environment configs, everything under `configs\environment` that its engine reads, read as that engine
-/// reads them, with every problem found on the way.
+/// A game's environment configs under `configs\environment` as its engine reads them, with every problem found.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -29,8 +28,8 @@ pub struct EnvironmentCatalog {
   pub sun_table: Option<SunTable>,
   pub thunderbolt_collections: Vec<ThunderboltCollection>,
   pub thunderbolts: Vec<Thunderbolt>,
-  /// `environment.ltx`'s `[environment]`, or the vanilla engine's `system.ltx` `[thunderbolt_common]` in its
-  /// place.
+  /// `environment.ltx`'s `[environment]`, or `system.ltx`'s `[thunderbolt_common]` on the vanilla engine without that
+  /// file.
   pub thunderbolt_settings: Option<ThunderboltSettings>,
   pub ambients: Vec<Ambient>,
   /// Each level's own ambients, `environment\ambients\<level>.ltx`.
@@ -42,7 +41,7 @@ pub struct EnvironmentCatalog {
 }
 
 impl EnvironmentCatalog {
-  /// The findings read out of one config file, in the order they were found.
+  /// Returns the findings of one config file, in the catalog's order.
   pub fn list_findings_of<'a>(&'a self, file: &str) -> impl Iterator<Item = &'a EnvironmentFinding> {
     self.findings.iter().filter(move |finding| finding.file == file)
   }
@@ -55,7 +54,7 @@ impl EnvironmentCatalog {
     self.effects.iter().find(|effect| effect.name == name)
   }
 
-  /// The cycle or effect an id names.
+  /// Returns the cycle or effect of an id.
   pub fn find_by_id(&self, id: &WeatherCycleId) -> Option<&WeatherCycle> {
     match id.kind {
       WeatherCycleKind::Cycle => self.find_cycle(&id.name),
@@ -86,8 +85,10 @@ impl EnvironmentCatalog {
     self.level_ambients.iter().find(|ambients| ambients.level == level)
   }
 
-  /// The ambient a keyframe names, as it plays on a level: `load_level_specific_ambients` reads the level's own section
-  /// of the name over a shared one, and only over one, since the shared ambients are the ones the engine loaded.
+  /// Returns the ambient a keyframe names, as it plays on a level.
+  ///
+  /// The level's own section replaces the shared one of its name, as in `load_level_specific_ambients`. A name without
+  /// a shared section finds nothing.
   pub fn find_level_ambient(&self, level: &str, name: &str) -> Option<&Ambient> {
     let shared: &Ambient = self.find_ambient(name)?;
 
@@ -107,7 +108,7 @@ impl EnvironmentCatalog {
     self.ambient_effects.iter().find(|effect| effect.name == name)
   }
 
-  /// Every value of a text key the cycles and effects write, each once, with how many keyframes write it.
+  /// Counts the keyframes of the cycles and effects that write each value of a text key, leaving out empty values.
   pub fn count_texts(&self, key: WeatherKey) -> BTreeMap<String, u32> {
     let mut counts: BTreeMap<String, u32> = BTreeMap::new();
 

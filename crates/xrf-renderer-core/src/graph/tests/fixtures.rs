@@ -21,7 +21,7 @@ pub(super) fn load(texture: GraphTexture) -> GraphColorAttachment {
   GraphColorAttachment::new(texture, wgpu::LoadOp::Load)
 }
 
-/// A raster pass clearing `target` and sampling `sources`.
+/// Declares a raster pass clearing `target` and sampling `sources`.
 pub(super) fn draw(graph: &mut FrameGraph<'_>, name: &'static str, target: GraphTexture, sources: &[GraphTexture]) {
   let mut builder = graph.add_raster_pass(name).color(clear(target));
 
@@ -32,7 +32,7 @@ pub(super) fn draw(graph: &mut FrameGraph<'_>, name: &'static str, target: Graph
   builder.record(|_| {});
 }
 
-/// An encoder pass copying `source` into an imported buffer, which keeps it and whatever it reads.
+/// Declares an encoder pass copying `source` into an imported buffer, which keeps it and everything it reads.
 pub(super) fn present(graph: &mut FrameGraph<'_>, source: GraphTexture) {
   let output = graph.import_buffer(GraphBufferDescriptor::new("output", 64 * 64 * 4));
 

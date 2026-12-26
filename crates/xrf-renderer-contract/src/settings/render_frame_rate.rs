@@ -3,29 +3,32 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// How often a viewport's frames are drawn and how they are presented.
+/// Frame rate limits and presentation of a viewport.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderFrameRate {
-  /// Frames a second drawn at most, up to `MOST`, or none (or zero) for no cap: presented at the display's refresh
-  /// while `is_vsync`, and as fast as a frame is drawn otherwise.
+  /// Most frames a second, up to `MOST`; `None` or 0 for no limit.
+  ///
+  /// Without a limit frames follow the display's refresh when `is_vsync` is on, and otherwise come as fast as they are
+  /// drawn.
   #[setting(min = 0, max = RenderFrameRate::MOST, none = "no limit")]
   pub limit: Option<u32>,
-  /// Frames a second drawn at most while the application is in the background, up to `MOST` and never more than
-  /// `limit`; none, or zero, draws by `limit` there too. Settings stored before it read as none.
+  /// Most frames a second while the application is in the background, up to `MOST` and never above `limit`.
+  ///
+  /// `None` or 0 applies `limit` there too; settings stored without the field read as `None`.
   #[serde(default)]
   #[setting(min = 0, max = RenderFrameRate::MOST, none = "the foreground limit")]
   pub background_limit: Option<u32>,
-  /// Whether a frame waits for a refresh of the display to be presented, which a faster limit stops at.
+  /// Whether a frame waits for the display's refresh, which also caps the frame rate at the refresh rate.
   pub is_vsync: bool,
 }
 
 impl RenderFrameRate {
-  /// The most frames a second a limit takes, the fastest refresh displays have.
+  /// Highest limit in frames a second, the fastest refresh rate of displays.
   pub const MOST: u32 = 360;
 
-  /// The least time between two frames, or none for no cap; a cap of zero is none.
+  /// Returns the least time between two frames, or `None` without a limit.
   pub fn get_interval(self) -> Option<Duration> {
     self
       .limit
@@ -33,8 +36,7 @@ impl RenderFrameRate {
       .map(|limit| Duration::from_secs_f64(1.0 / f64::from(limit)))
   }
 
-  /// The frame rate in force: in the background, its background limit where it has one, held beneath `limit`;
-  /// otherwise this one.
+  /// Returns the frame rate in force, which in the background is `background_limit` held to `limit`.
   pub fn get_applied(self, is_background: bool) -> Self {
     let Some(background) = self.background_limit.filter(|limit| is_background && *limit > 0) else {
       return self;
@@ -50,9 +52,9 @@ impl RenderFrameRate {
     }
   }
 
-  /// The frame rate frames are paced by while nobody sees their picture, a loading view or a cover hiding it: `MOST`,
-  /// whatever the cap or the background limit, so the histories warming beneath reach their settled frames sooner, yet
-  /// bounded, as a level opening beneath draws little each frame. Presented as this one.
+  /// Returns the frame rate used while a loading view or cover hides the picture: `MOST`, whatever the limits.
+  ///
+  /// It lets the hidden frames settle sooner, yet stays bounded, as an opening level draws little each frame.
   pub fn get_covered(self) -> Self {
     Self {
       limit: Some(Self::MOST),
@@ -63,7 +65,7 @@ impl RenderFrameRate {
 }
 
 impl Default for RenderFrameRate {
-  /// The display's own refresh rate: no cap, presented at each refresh, in the background as well.
+  /// Returns the display's own refresh rate: vsync without a limit, in the background too.
   fn default() -> Self {
     Self {
       limit: None,

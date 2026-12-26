@@ -1,4 +1,4 @@
-//! Holds how keys interpolate and mix: slerped by the shorter arc, translations lerped, heaviest first.
+//! Tests of interpolating and mixing keys.
 
 use xrf_math::Quaternion;
 
@@ -47,7 +47,7 @@ fn mixes_three_keys_each_taking_its_share_of_the_weight_so_far() {
     (key(Quaternion::IDENTITY, 6.0), 0.25),
   ];
 
-  // 0 at half, then 3 a third of the way for its quarter of three quarters, then 6 a quarter of the way: 1, then 2.25.
+  // Starts at 0 with weight 0.5, moves a third of the way to 3, then a quarter of the way to 6: 0, 1, 2.25.
   assert_near(
     BoneKey::mix(&mut keys).expect("expect a mixed key").translation.x,
     1.0 + (6.0 - 1.0) * 0.25,

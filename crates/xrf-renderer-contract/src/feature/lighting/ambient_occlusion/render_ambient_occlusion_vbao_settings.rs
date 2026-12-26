@@ -1,13 +1,11 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// Frames VBAO accumulates over at most.
+/// Highest number of frames VBAO accumulates over.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_MAX_AMBIENT_OCCLUSION_ACCUMULATION: u32 = 32;
 
-/// VBAO's search and strengths: the slices it turns about a pixel and the steps along each, how deep an occluder is
-/// taken to be, how much light bounces back off a surface into its own creases, and over how many frames it is
-/// gathered.
+/// Settings of VBAO: `slices` directions around a pixel with `steps` depth reads along each, and the fields below.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
@@ -26,20 +24,21 @@ pub struct RenderAmbientOcclusionVbaoSettings {
     wasted_above = 12
   )]
   pub steps: u32,
-  /// Metres behind what the depth shows that it is taken to be solid: light passes behind anything thinner.
-  // The renderer's own: past two metres a thickness lets nothing through that a horizon would not.
+  /// Depth behind a visible surface that counts as solid, in metres; light passes behind anything thinner.
+  ///
+  /// Above two metres it no longer differs from an infinitely thick occluder.
   #[setting(min = 0.01, max = 2)]
   pub thickness: f32,
-  /// How much of the light a surface's colour bounces between the sides of its creases comes back, one all of it.
+  /// Share of the light bounced between the sides of a surface's creases that is added back.
   #[setting(min = 0, max = 1)]
   pub bounce: f32,
-  /// Frames each pixel's occlusion is averaged over at most; one gathers none, its noise then holding still.
+  /// Most frames each pixel's occlusion is averaged over; 1 averages none, which leaves the noise visible but still.
   #[setting(min = 1, max = RENDER_MAX_AMBIENT_OCCLUSION_ACCUMULATION, recommended = [4, 16])]
   pub accumulation: u32,
 }
 
 impl Default for RenderAmbientOcclusionVbaoSettings {
-  /// One slice of eight steps, a grass clump's depth, every bounce, and eight frames.
+  /// Returns one slice of eight steps, the thickness of a grass clump, full bounce and eight frames.
   fn default() -> Self {
     Self {
       slices: 1,
@@ -52,7 +51,7 @@ impl Default for RenderAmbientOcclusionVbaoSettings {
 }
 
 impl RenderAmbientOcclusionVbaoSettings {
-  /// The least and most slices, and steps, it searches.
+  /// Allowed ranges of `slices` and `steps`.
   pub const SLICES_RANGE: (u32, u32) = (1, 4);
   pub const STEPS_RANGE: (u32, u32) = (2, 16);
 }

@@ -4,66 +4,71 @@ use xrf_setting_schema::SettingSchema;
 use crate::capture::object::render_object_look::RenderObjectLook;
 use crate::view::render_texture_filtering::RenderTextureFiltering;
 
-/// Pixels an object's picture spans on a side at most.
+/// Largest width or height of an object picture, in pixels.
 pub const RENDER_OBJECT_MOST_PIXELS: u32 = 4096;
 
-/// Times over an object's picture is drawn at most.
+/// Highest supersampling factor of an object picture, on each side.
 pub const RENDER_OBJECT_MOST_SUPERSAMPLING: u32 = 8;
 
-/// Times over an object's picture is drawn where nothing asks for another number: edges past this look the same.
+/// Default supersampling factor of an object picture; higher factors do not visibly improve edges.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_OBJECT_DEFAULT_SUPERSAMPLING: u32 = 4;
 
-/// Frames an object's shading gathers over before its picture is kept, where nothing asks for another number.
+/// Default number of frames an object's shading accumulates before its picture is kept.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_OBJECT_DEFAULT_SETTLE_FRAMES: u32 = 8;
 
-/// How an object's textures are sampled where nothing asks for another way: the sharpest, as its picture is drawn once.
+/// Default texture filtering of an object picture, the sharpest one, as the picture is drawn once.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING: RenderTextureFiltering = RenderTextureFiltering::Anisotropic16;
 
-/// Degrees an object's lens spans at most.
+/// Widest field of view of an object picture, in degrees.
 pub const RENDER_OBJECT_MOST_FIELD_OF_VIEW: f32 = 90.0;
 
-/// A picture asked of a viewport of the one object its scene holds: cut out of its background, turned as asked, and
-/// fitted to `width` by `height` pixels by what is seen of it rather than by its bounds.
+/// Request for a picture of the one object in a viewport's scene, cut out of its background.
+///
+/// The object is turned as asked and fitted to `width` by `height` pixels by its visible extent, not by its bounds.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderObjectCapture {
-  /// A sphere holding all the object shows, in renderer space: how far the viewer stands follows its radius, so a
-  /// loose one flattens the perspective and fits less finely.
+  /// Centre of a sphere that holds everything the object shows, in renderer space.
+  ///
+  /// The viewer's distance follows `radius`, so a loose sphere flattens the perspective and fits less finely.
   pub center: [f32; 3],
   pub radius: f32,
-  /// Degrees the viewer stands around the vertical from the object's renderer `+z`, towards its `+x`.
+  /// Degrees the viewer is turned around the vertical, from the object's renderer `+z` towards its `+x`.
   pub yaw: f32,
-  /// Degrees the viewer stands above the object's middle.
+  /// Degrees the viewer is raised above the object's middle.
   pub pitch: f32,
-  /// Degrees the object is turned counter-clockwise on the picture.
+  /// Degrees the object is turned counter-clockwise in the picture.
   pub roll: f32,
-  /// Degrees of the lens that just holds the sphere, setting the perspective whatever the picture is fitted to; zero
-  /// for parallel rays.
+  /// Field of view that just holds the sphere, in degrees; zero gives an orthographic view.
+  ///
+  /// It sets the perspective only, whatever the picture is then fitted to.
   pub field_of_view: f32,
-  /// Seconds into the object's texture animations it is taken at, which stand still there.
+  /// Time at which the object's texture animations are held, in seconds.
   pub time: f32,
-  /// The picture's pixels across and down.
+  /// Picture size in pixels.
   pub width: u32,
   pub height: u32,
-  /// The share of the picture kept empty along each edge, under a half.
+  /// Share of the picture kept empty along each edge, under 0.5.
   pub margin: f32,
-  /// Times over on each side the picture is drawn before it is reduced to its pixels.
+  /// Supersampling factor on each side, reduced to the picture's pixels afterwards.
   pub supersampling: u32,
-  /// Frames the picture is drawn before the one kept, for what builds over frames to settle.
+  /// Frames drawn before the one that is kept, so effects that accumulate over frames settle.
   pub settle_frames: u32,
-  /// How its textures are sampled, whatever the renderer samples its viewports' with. How finely they load is their
-  /// scene's to say (`RenderAssetSource::get_texture_lod`).
+  /// Texture filtering of the picture, independent of the viewports' own.
+  ///
+  /// The scene sets which mips load (`RenderAssetSource::get_texture_lod`).
   pub texture_filtering: RenderTextureFiltering,
   pub look: RenderObjectLook,
 }
 
 impl RenderObjectCapture {
-  /// Clamps its look to its schema bounds, as the renderer does on receipt, whether it is shown live or taken. A
-  /// sphere, turn or size nothing can be drawn by is refused instead.
+  /// Clamps the look to its schema bounds, as the renderer does on receipt.
+  ///
+  /// A sphere, turn or size that cannot be drawn is not clamped; the renderer refuses it.
   pub fn hold_to_bounds(&mut self) {
     self.look.hold_to_bounds();
   }

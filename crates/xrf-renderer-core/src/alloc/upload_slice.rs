@@ -1,4 +1,4 @@
-/// Where a value pushed to an upload ring lies this frame: the dynamic offset it is bound at, and its size.
+/// Place of a pushed value in the upload ring this frame: its dynamic offset and size in bytes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct UploadSlice {
   pub offset: u32,

@@ -95,7 +95,7 @@ fn object(name: &str, lamp: AlifeObjectHangingLamp) -> AlifeObject {
       script_game_id: 0,
       script_rp: 0,
       position: vector(10.0, 2.0, 5.0),
-      // Turned a quarter about y, which `setXYZ` enters as a heading of pi/2 and turns +z to -x.
+      // A quarter turn about y, which `setXYZ` reads as a heading of pi/2 and which turns +z to -x.
       direction: vector(0.0, FRAC_PI_2, 0.0),
       respawn_time: 0,
       parent_id: u16::MAX,
@@ -112,7 +112,6 @@ fn object(name: &str, lamp: AlifeObjectHangingLamp) -> AlifeObject {
   }
 }
 
-/// A lamp's visual: its light bone a metre above the root, its ambient bone half a metre below the light.
 fn lamp_visual() -> OgfFile {
   OgfFile {
     bones: Some(bones(&[
@@ -152,9 +151,9 @@ fn places_a_spot_on_its_bone_turned_with_the_object_into_renderer_space() {
 
   assert_eq!(description.lights.len(), 1);
   assert_eq!(light.kind, LightKind::Spot);
-  // The bone's metre up, at the object's place, with the engine's z mirrored.
+  // One metre up to the bone, with the engine's z negated.
   assert_close(&light.position, vector(10.0, 3.0, -5.0));
-  // The bone's third axis, turned from +z to -x by the object's heading.
+  // The bone's third axis, turned from +z to -x.
   assert_close(&light.direction, vector(-1.0, 0.0, 0.0));
   assert_close(&light.right, vector(0.0, 0.0, -1.0));
   assert_eq!(
@@ -166,7 +165,7 @@ fn places_a_spot_on_its_bone_turned_with_the_object_into_renderer_space() {
   assert_eq!(light.near, 0.1);
   assert!(light.is_shadowed);
   assert_eq!(light.source, LightSource::Lamp);
-  // No projector of its own: the engine's default.
+  // The engine's default projector.
   assert_eq!(light.projector, Some(0));
   assert_eq!(description.projectors, vec![String::from("lights\\lights_spot01")]);
 }
@@ -237,7 +236,6 @@ fn lights_each_lamp_of_the_objects_by_the_visual_it_names() {
 
   let description: LightsDescription = packer.pack();
 
-  // In the objects' order, each a metre up its own lamp's bone.
   assert_eq!(description.lights.len(), 2);
   assert_close(&description.lights[0].position, vector(10.0, 3.0, -5.0));
   assert_close(&description.lights[1].position, vector(20.0, 3.0, -5.0));
@@ -260,7 +258,6 @@ fn asks_for_no_visual_where_a_lamp_names_none() {
   });
 
   assert_eq!(reads, 0);
-  // Stood at the object itself.
   assert_close(&packer.pack().lights[0].position, vector(10.0, 2.0, -5.0));
 }
 
@@ -345,7 +342,7 @@ fn keeps_the_level_files_point_lights_and_leaves_its_sun() {
   };
   let mut packer: LightsPacker<'_> = LightsPacker::new(None);
 
-  // A spot record lights as a point too: the loader turns every light that is not the sun into one.
+  // The loader turns every light except the sun into a point, spots included.
   packer.add_level_lights(&[
     light(LevelDynamicLight::KIND_DIRECTIONAL),
     light(LevelDynamicLight::KIND_SPOT),
@@ -362,7 +359,6 @@ fn keeps_the_level_files_point_lights_and_leaves_its_sun() {
   assert_eq!(only.range, 12.0);
   assert!(only.is_shadowed);
   assert_eq!(only.source, LightSource::Level);
-  // The level's own lights never set their shafts, so not even the extended engine's forcing gives them any.
   assert_eq!(only.volumetric, None);
 }
 
@@ -481,19 +477,16 @@ fn lights_a_zone_its_section_lights_over_it_by_its_animation_alone() {
   };
 
   assert_eq!(fire.kind, LightKind::Point);
-  // Its height over the zone, in renderer space.
   assert_close(&fire.position, vector(10.0, 2.7, -5.0));
   assert_eq!(fire.range, 8.0);
   assert_eq!(fire.range_jitter, 0.25);
   assert_eq!(fire.animator, Some(0));
   assert_eq!(fire.animator_scale, 1.0 / 255.0);
-  // `idle_light_shadow` is on unless the section says otherwise.
+  // `idle_light_shadow` is on by default.
   assert!(fire.is_shadowed);
-  // A `Z_CFIRE` section's light switches with its campfire, which no motion carries.
   assert_eq!(fire.source, LightSource::Campfire { id: 7 });
 }
 
-/// A torrid zone with one shape, spawned with custom data.
 fn torrid(shape: Shape, custom_data: &str) -> AlifeObjectTorridZone {
   AlifeObjectTorridZone {
     base: AlifeObjectCustomZone {
@@ -524,15 +517,13 @@ fn torrid(shape: Shape, custom_data: &str) -> AlifeObjectTorridZone {
   }
 }
 
-// A torrid zone's light rides its motion, standing the section's height over where the motion has the zone, and names
-// its zone, whose slow mode puts it out. A campfire's section makes the engine's object a campfire, which no motion
-// carries, whatever its spawn.
+// The `campfire` section makes the engine's object a campfire, which no motion moves, whatever its spawn.
 #[test]
 fn carries_a_torrid_zones_light_along_its_motion() {
   let ltx: Ltx = sections();
   let animations: LightAnimFile = animations();
   let mut packer: LightsPacker<'_> = LightsPacker::new(Some(&animations)).with_sections(&ltx);
-  // A sphere a metre along the zone's own +z, which its quarter turn stands along the engine's -x.
+  // The zone's quarter turn puts this offset along the engine's -x.
   let torrid: AlifeObjectTorridZone = torrid(
     Shape::Sphere(Sphere {
       center: vector(0.0, 0.0, 1.0),
@@ -566,7 +557,6 @@ fn carries_a_torrid_zones_light_along_its_motion() {
   assert_eq!(campfire.source, LightSource::Campfire { id: 7 });
 }
 
-// Only a torrid zone puts its idle light out in slow mode (`light_in_slow_mode`); any other zone's stays lit.
 #[test]
 fn keeps_a_still_zones_light_on_in_slow_mode() {
   let ltx: Ltx = sections();
@@ -591,7 +581,6 @@ fn keeps_a_still_zones_light_on_in_slow_mode() {
   assert_eq!(description.lights[0].source.get_slow_mode_zone(), None);
 }
 
-// The engine refuses a zone whose animation `LALib` lacks, and a level read without `lanims.xr` lacks every one.
 #[test]
 fn lights_no_zone_without_a_library_to_find_its_animation_in() {
   let ltx: Ltx = sections();
@@ -640,7 +629,7 @@ fn shadows_the_ambient_point_where_its_section_asks() {
     panic!("expected two lights, got {:?}", description.lights)
   };
 
-  // The main light keeps the flag, which this lamp leaves unset.
+  // The main light follows its spawn flag, which this lamp leaves unset.
   assert!(!main.is_shadowed);
   assert!(ambient.is_shadowed);
 }
@@ -650,7 +639,7 @@ fn knows_a_signal_rocket_by_its_binder_where_the_configs_are_read() {
   let ltx: Ltx = sections();
   let mut packer: LightsPacker<'_> = LightsPacker::new(None).with_sections(&ltx);
 
-  // A mod's rocket under a section of its own, and vanilla's section rebound to a lamp that stays lit.
+  // A rocket under a section of its own, and the vanilla rocket section bound to a lamp that stays lit.
   for (section, x) in [("flare_rocket", 10.0), ("lights_signal_light", 20.0)] {
     let mut object: AlifeObject = object(section, lamp(FLAG_R2, 0));
 
@@ -669,12 +658,9 @@ fn knows_a_signal_rocket_by_its_binder_where_the_configs_are_read() {
     panic!("expected the rebound lamp alone, got {:?}", description.lights)
   };
 
-  // The rebound lamp, which stands at 20.
   assert_close(&lit.position, vector(20.0, 3.0, -5.0));
 }
 
-// A lamp's main light sets its shafts, asked for by the spawn's flag and carrying the spawn's values; its ambient light
-// sets them unasked with the light's own, which only the extended engine's forcing turns on.
 #[test]
 fn sets_a_lamps_shafts_asked_by_its_flag_and_its_ambients_unasked() {
   let mut asking: AlifeObjectHangingLamp = lamp(FLAG_R2 | FLAG_CAST_SHADOW | FLAG_POINT_AMBIENT | FLAG_VOLUMETRIC, 0);
@@ -712,8 +698,6 @@ fn sets_a_lamps_shafts_asked_by_its_flag_and_its_ambients_unasked() {
   assert_eq!(quiet.lights[0].volumetric.as_ref().map(|it| it.is_asked), Some(false));
 }
 
-// A zone sets its idle light's shafts only where its section asks, and the vanilla engine gives them no values of the
-// section's.
 #[test]
 fn sets_a_zones_shafts_only_where_its_section_asks() {
   let ltx: Ltx = sections();
@@ -733,7 +717,6 @@ fn sets_a_zones_shafts_only_where_its_section_asks() {
   };
 
   assert_eq!(fire.volumetric, None);
-  // A zone of any class but `Z_CFIRE` gives a zone's light, which no campfire switches.
   assert!(matches!(
     volumetric.source,
     LightSource::Zone {
@@ -753,7 +736,6 @@ fn sets_a_zones_shafts_only_where_its_section_asks() {
   );
 }
 
-/// An artefact of `section` standing at `x` along the level, held by `parent_id`.
 fn artefact(section: &str, x: f32, parent_id: u16) -> AlifeObject {
   let mut object: AlifeObject = object(section, lamp(FLAG_R2, 0));
 
@@ -773,7 +755,6 @@ fn artefact(section: &str, x: f32, parent_id: u16) -> AlifeObject {
   object
 }
 
-/// The lights of `objects` packed with the test sections, or without configs.
 fn pack_objects(objects: &[AlifeObject], sections: Option<&Ltx>) -> LightsDescription {
   let mut packer: LightsPacker<'_> = LightsPacker::new(None);
 
@@ -785,9 +766,6 @@ fn pack_objects(objects: &[AlifeObject], sections: Option<&Ltx>) -> LightsDescri
   packer.pack()
 }
 
-// Every artefact its section lights, a detector-hidden one as much as one always shown: a point at its origin where its
-// visual cannot be read, its colour raw up to a trailing comment, unshadowed unless its section asks, unanimated and
-// without shafts.
 #[test]
 fn lights_each_artefact_its_section_lights_at_its_origin_without_its_visual() {
   let ltx: Ltx = sections();
@@ -816,13 +794,11 @@ fn lights_each_artefact_its_section_lights_at_its_origin_without_its_visual() {
   assert_close(&junk.position, vector(20.0, 2.0, -5.0));
   assert_eq!(junk.color, [0.4, 0.4, 0.4]);
   assert!(junk.is_shadowed);
-  // A controlled artefact of rank 1 lies hidden until a detector reveals it; one of rank 0 never hides.
+  // An artefact of rank 1 hides until a detector reveals it; one of rank 0 never hides.
   assert!(lit.source.is_detector_hidden());
   assert!(!junk.source.is_detector_hidden());
 }
 
-// Lit from its middle, its visual's root bone, rather than the origin its model stands on: carried with the object's
-// place into renderer space.
 #[test]
 fn lights_an_artefact_at_its_visuals_root_bone() {
   let ltx: Ltx = sections();
@@ -844,11 +820,10 @@ fn lights_an_artefact_at_its_visuals_root_bone() {
 
   let description: LightsDescription = packer.pack();
 
-  // The root a quarter metre up, which the object's quarter turn about `y` leaves where it stands.
+  // The root bone is a quarter of a metre up, which the object's turn about y does not move.
   assert_close(&description.lights[0].position, vector(10.0, 2.25, -5.0));
 }
 
-// The engine would refuse a colour of fewer than three numbers or a missing range; the viewer lights nothing instead.
 #[test]
 fn lights_no_artefact_whose_section_the_engine_would_refuse() {
   let ltx: Ltx = sections();
@@ -863,7 +838,6 @@ fn lights_no_artefact_whose_section_the_engine_would_refuse() {
   assert!(description.lights.is_empty());
 }
 
-// An artefact anything holds puts its light out (`OnH_A_Chield`), and one read without configs has no section to ask.
 #[test]
 fn lights_no_artefact_held_or_read_without_configs() {
   let ltx: Ltx = sections();

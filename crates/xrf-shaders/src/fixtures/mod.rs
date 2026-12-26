@@ -1,4 +1,4 @@
-//! Files for tests, with the shapes this crate pins itself against.
+//! Blenders and libraries for tests.
 
 pub(crate) mod shader_blender_fixture;
 pub(crate) mod shader_library_fixture;

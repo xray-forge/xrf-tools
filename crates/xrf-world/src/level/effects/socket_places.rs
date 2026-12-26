@@ -10,8 +10,7 @@ use crate::level::effects::socket_place::SocketPlace;
 use crate::level::streaming::objects::level_objects::LevelObjects;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 
-/// Finds where sockets stand this frame, once the scene's objects are posed: a world object's in the world, a
-/// first-person one's before the driving camera.
+/// Finder of socket places this frame, used after the scene's objects are posed.
 pub(crate) struct SocketPlaces<'a> {
   pub objects: &'a LevelObjects,
   pub animation: &'a mut LevelAnimation,
@@ -20,8 +19,8 @@ pub(crate) struct SocketPlaces<'a> {
 }
 
 impl SocketPlaces<'_> {
-  /// Where `socket` stands; none while its object or bone is not there, or for a first-person object while the camera
-  /// has no first-person lens.
+  /// Finds the place of `socket`; `None` when its object or bone is missing, or for a first-person object when the
+  /// camera has no first-person lens.
   pub(crate) fn find(&mut self, socket: &WorldHostSocket) -> Option<SocketPlace> {
     let object: &WantedObject = self.objects.find_object(socket.object)?;
     let bone: Mat4 = self.animation.find_bone(object.standing?, &socket.bone, self.source)?;

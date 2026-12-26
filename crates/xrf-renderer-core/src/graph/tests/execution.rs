@@ -13,7 +13,6 @@ use crate::tests::test_device::create_device;
 const SIZE: u32 = 64;
 const BYTES: u64 = (SIZE * SIZE * 4) as u64;
 
-/// Clears a transient red, draws over it in a pass sharing its render pass, and copies it into an imported buffer.
 fn declare<'a>(graph: &mut FrameGraph<'a>, drawn: &'a AtomicUsize) -> crate::graph::GraphBuffer {
   let scene = graph.create_texture(color_texture("scene"));
   let output = graph.import_buffer(GraphBufferDescriptor::new("output", BYTES));
@@ -174,7 +173,7 @@ fn refuses_an_import_bound_to_a_mismatched_texture() {
   );
 }
 
-/// What `device` times of the passes `declare` adds: a copy has no ends of its own to stamp.
+/// Without stamps between passes a copy goes untimed, having no ends of its own to stamp.
 fn list_timed(device: &wgpu::Device) -> &'static [&'static str] {
   if StampPlace::of(device.features()) == Some(StampPlace::BetweenPasses) {
     &["clear + over", "copy"]
@@ -284,7 +283,7 @@ fn sums_each_owners_passes_apart() {
   };
 
   assert_eq!(names(GraphOwner::View(0), &mut runtime), list_timed(&device));
-  // Taking one owner's leaves the other's to be taken.
+  // Taking one owner's times leaves the other's.
   assert_eq!(names(GraphOwner::View(1), &mut runtime), list_timed(&device));
   assert!(names(GraphOwner::View(0), &mut runtime).is_empty());
   assert!(names(GraphOwner::Frame, &mut runtime).is_empty());
@@ -305,7 +304,7 @@ fn records_encode_groups_apart_and_returns_them_in_order() {
   let drawn: AtomicUsize = AtomicUsize::new(0);
   let mut graph: FrameGraph<'_> = FrameGraph::new();
 
-  // The draws in one group and the copy in another, the second reading what the first drew.
+  // The copy is in another group than the draws whose result it reads.
   graph.begin_group("draw");
 
   let output = declare_grouped(&mut graph, &drawn);
@@ -331,7 +330,6 @@ fn records_encode_groups_apart_and_returns_them_in_order() {
   assert_eq!(&texels[..4], &[255, 0, 0, 255]);
 }
 
-/// `declare`'s passes with its copy in a group of its own.
 fn declare_grouped<'a>(graph: &mut FrameGraph<'a>, drawn: &'a AtomicUsize) -> crate::graph::GraphBuffer {
   let scene = graph.create_texture(color_texture("scene"));
   let output = graph.import_buffer(GraphBufferDescriptor::new("output", BYTES));
@@ -404,7 +402,7 @@ fn drops_a_frame_any_group_of_which_wgpu_refuses() {
     .record(move |context| {
       let (source, destination) = (context.get_buffer(source), context.get_buffer(destination));
 
-      // Past both buffers' ends, which wgpu refuses.
+      // Past the end of both buffers, which wgpu refuses.
       context
         .get_encoder()
         .copy_buffer_to_buffer(source, 0, destination, 0, 64);
@@ -510,7 +508,7 @@ fn submits_handed_over_commands_between_the_passes_around_them() {
   queue.write_buffer(&ones, 0, &[1; 4]);
   queue.write_buffer(&twos, 0, &[2; 4]);
 
-  // Recorded before the graph, and copying the target between the pass filling it and the pass overwriting it.
+  // Recorded before the graph, and copies the target between the pass filling it and the pass overwriting it.
   let mut external: wgpu::CommandEncoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
 
   external.copy_buffer_to_buffer(&target, 0, &snapshot, 0, Some(4));

@@ -1,5 +1,4 @@
-//! Level object model: every discrete thing placed in a level, with a stable id and kind, read once for the Outliner,
-//! Inspector, map and helpers.
+//! Level object model: every discrete thing placed in a level, with a stable id and kind.
 
 mod kind;
 mod level_object;

@@ -10,17 +10,19 @@ use crate::level::face_kind::FaceKind;
 use crate::level::physics_level::PhysicsLevel;
 
 impl PhysicsLevel {
-  /// Opens every saved state.
+  /// Magic at the start of every saved state.
   const STATE_MAGIC: [u8; 8] = *b"XRFPHYS\0";
-  /// How this crate builds a level from its form and materials. Raise it with a change to what a level holds once
-  /// built, such as the winding, the face kinds or the mesh settings, or states saved before go on being restored.
+  /// Revision of the way this crate builds a level from its form and materials. Raise it with every change to what a
+  /// built level holds, such as the winding, the face kinds or the mesh settings; otherwise older states are still
+  /// restored.
   const STATE_REVISION: u32 = 3;
 
-  /// What names the level built from the collision form keyed `form` (the `ContentKey` of the form as read,
-  /// `LevelCformGeometry::hash_content`) with `materials`: the build's revision, the kind each material makes of its
-  /// faces, and the form. A saved state is restored only for the fingerprint it was saved with. The engine's own build
-  /// is checked apart, in each shape's header: a state another build saved is refused, and the level built again is
-  /// saved under the same fingerprint in its place.
+  /// Returns the fingerprint of the level built from the collision form keyed `form` with `materials`. `form` is the
+  /// `ContentKey` of the form as read (`LevelCformGeometry::hash_content`).
+  ///
+  /// It covers the build's revision, the face kind of each material and the form. A saved state is restored only under
+  /// the fingerprint it was saved with. The engine's build is not part of it: each shape's own header holds that, so a
+  /// state from another build is refused, and the level built again is saved under the same fingerprint.
   pub fn fingerprint(form: &[u8; 16], materials: &GameMtlFile) -> [u8; 16] {
     let kinds: Vec<u8> = Self::find_kinds(materials)
       .iter()
@@ -41,8 +43,8 @@ impl PhysicsLevel {
     )
   }
 
-  /// The level as bytes that [`Self::restore_state`] turns back into it, named by `fingerprint`
-  /// ([`Self::fingerprint`]): its counts, its bounds and each shape as the engine saves it.
+  /// Saves the level as bytes for [`Self::restore_state`], under `fingerprint` ([`Self::fingerprint`]): its counts, its
+  /// bounds and each shape in the engine's format.
   ///
   /// # Errors
   ///
@@ -80,23 +82,22 @@ impl PhysicsLevel {
     Ok(bytes)
   }
 
-  /// Restores the level [`Self::save_state`] saved as `bytes` under `fingerprint`, in a few milliseconds where building
-  /// a large level takes several hundred on 12 cores.
+  /// Restores the level [`Self::save_state`] saved as `bytes` under `fingerprint`. It takes a few milliseconds, where
+  /// building a large level takes several hundred on 12 cores.
   ///
   /// The bytes are checked before the engine reads them: the magic, the revision and the fingerprint here, then each
   /// shape's header and checksum, which refuse another build of the engine, truncated bytes and damage.
   ///
   /// # Errors
   ///
-  /// Returns an error for bytes of another revision or fingerprint, truncated or damaged bytes, or bytes of another
-  /// build of the engine. Any of them means building the level from its form instead.
+  /// Returns an error for bytes of another revision, fingerprint or engine build, and for truncated or damaged bytes;
+  /// the level must then be built from its form.
   ///
   /// # Safety
   ///
-  /// `bytes` must be what `save_state` wrote, or what came of it by accident, as a truncated, damaged or older file,
-  /// which the checks refuse. The engine does not check the inside of its own records, so bytes crafted to pass the
-  /// checks could make it read and write out of bounds: never restore bytes whose writer is not trusted as the game
-  /// itself is.
+  /// `bytes` must be what `save_state` wrote, or an accidentally truncated, damaged or outdated copy of it, which the
+  /// checks refuse. The engine does not validate the inside of its own records, so bytes crafted to pass the checks
+  /// could make it read and write out of bounds. Never restore bytes whose writer is not trusted as the game itself is.
   #[expect(
     unsafe_code,
     reason = "the engine restores its saved shapes only through an unsafe call"
@@ -133,8 +134,8 @@ impl PhysicsLevel {
       let saved: &[u8] = reader.take(length)?;
 
       if !saved.is_empty() {
-        // SAFETY: the caller vouches for where `bytes` came from; the engine's checks refuse what came of it by accident
-        // before reading it.
+        // SAFETY: the caller guarantees that `bytes` came from `save_state`; the engine's checks refuse accidental
+        // damage to them before reading the records.
         let restored: Shape = unsafe { Shape::restore_binary_state(saved) }
           .map_err(|error| XrfError::invalid(format!("the saved collision does not restore: {error}")))?;
 
@@ -162,13 +163,13 @@ impl PhysicsLevel {
   }
 }
 
-/// Reads a saved state from its start, refusing a read past its end.
+/// Reader of a saved state from its start, which refuses a read past the end.
 struct StateReader<'a> {
   rest: &'a [u8],
 }
 
 impl<'a> StateReader<'a> {
-  /// The next `length` bytes.
+  /// Takes the next `length` bytes.
   fn take(&mut self, length: usize) -> XrfResult<&'a [u8]> {
     let (taken, rest) = self
       .rest
@@ -180,14 +181,14 @@ impl<'a> StateReader<'a> {
     Ok(taken)
   }
 
-  /// The next count, a little-endian `u64`.
+  /// Reads the next count, a little-endian `u64`.
   fn read_count(&mut self) -> XrfResult<usize> {
     let word: [u8; 8] = self.take(8)?.try_into().map_err(|_| Self::invalid("is truncated"))?;
 
     usize::try_from(u64::from_le_bytes(word)).map_err(|_| Self::invalid("holds a count past this machine's range"))
   }
 
-  /// The next little-endian `f32`.
+  /// Reads the next little-endian `f32`.
   fn read_f32(&mut self) -> XrfResult<f32> {
     let word: [u8; 4] = self.take(4)?.try_into().map_err(|_| Self::invalid("is truncated"))?;
 

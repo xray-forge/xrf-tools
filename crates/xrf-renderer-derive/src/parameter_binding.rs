@@ -2,7 +2,7 @@ use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 use syn::{Attribute, Error, LitInt, Meta};
 
-/// One field's binding, read from its attribute.
+/// Binding of one field, read from its attribute.
 pub(crate) enum ParameterBinding {
   Uniform,
   Storage,
@@ -53,22 +53,22 @@ pub(crate) enum SamplerKind {
   Comparison,
 }
 
-/// A storage texture's format: the variant wgpu names it by, and the WGSL texel format.
+/// Format of a storage texture: its `wgpu::TextureFormat` variant and its WGSL texel format.
 pub(crate) struct StorageFormat {
   pub variant: Ident,
   pub wgsl: &'static str,
 }
 
-/// The words a texture names its dimension by.
+/// Words for a texture's dimension.
 const DIMENSIONS: &[&str] = &["d2", "d2_array", "cube", "cube_array", "d3"];
-/// The words a sampled texture names what it samples by.
+/// Words for a sampled texture's sample type.
 const SAMPLES: &[&str] = &["float", "unfilterable", "uint", "sint", "depth"];
-/// The words a storage texture names its access by.
+/// Words for a storage texture's access.
 const ACCESSES: &[&str] = &["read", "write", "read_write"];
-/// The words a sampler names its kind by.
+/// Words for a sampler's kind.
 const SAMPLER_KINDS: &[&str] = &["filtering", "non_filtering", "comparison"];
 
-/// The storage texture formats a parameter may name: the wgpu variant and the WGSL texel format.
+/// Storage texture formats a parameter may use: the attribute's word, the wgpu variant and the WGSL texel format.
 const STORAGE_FORMATS: &[(&str, &str, &str)] = &[
   ("rgba8unorm", "Rgba8Unorm", "rgba8unorm"),
   ("rgba16float", "Rgba16Float", "rgba16float"),
@@ -81,7 +81,7 @@ const STORAGE_FORMATS: &[(&str, &str, &str)] = &[
 ];
 
 impl Dimension {
-  /// The view dimension it binds as.
+  /// Returns the expression of the wgpu view dimension.
   pub(crate) fn to_view(self) -> TokenStream {
     let variant: TokenStream = match self {
       Self::D2 => quote!(D2),
@@ -94,7 +94,7 @@ impl Dimension {
     quote!(::xrf_renderer_core::wgpu::TextureViewDimension::#variant)
   }
 
-  /// What a WGSL texture type names it.
+  /// Returns the dimension's part of a WGSL texture type name.
   pub(crate) fn get_wgsl_name(self) -> &'static str {
     match self {
       Self::D2 => "2d",
@@ -107,7 +107,7 @@ impl Dimension {
 }
 
 impl Sample {
-  /// The sample type it binds as.
+  /// Returns the expression of the wgpu sample type.
   pub(crate) fn to_type(self) -> TokenStream {
     let variant: TokenStream = match self {
       Self::Float => quote!(Float { filterable: true }),
@@ -120,7 +120,7 @@ impl Sample {
     quote!(::xrf_renderer_core::wgpu::TextureSampleType::#variant)
   }
 
-  /// The WGSL type of a texture of `dimension` sampled so.
+  /// Formats the WGSL type of a texture of `dimension` with this sample type.
   pub(crate) fn format_texture(self, dimension: Dimension) -> String {
     let name: &str = dimension.get_wgsl_name();
 
@@ -134,7 +134,7 @@ impl Sample {
 }
 
 impl Access {
-  /// What a WGSL storage texture type names it.
+  /// Returns the access word of a WGSL storage texture type.
   pub(crate) fn get_wgsl_name(self) -> &'static str {
     match self {
       Self::Read => "read",
@@ -145,7 +145,7 @@ impl Access {
 }
 
 impl ParameterBinding {
-  /// The binding `attr` declares, if it is a binding kind's attribute.
+  /// Parses the binding `attr` declares, or returns `None` when it is not a binding attribute.
   pub(crate) fn parse(attr: &Attribute) -> syn::Result<Option<Self>> {
     let path = attr.path();
 
@@ -220,7 +220,7 @@ impl ParameterBinding {
   }
 }
 
-/// The index `#[binding(N)]` gives a field, if it gives one.
+/// Reads the index of a field's `#[binding(N)]`, if it has one.
 pub(crate) fn read_index(attrs: &[Attribute]) -> syn::Result<Option<u32>> {
   let mut index: Option<u32> = None;
 
@@ -235,7 +235,7 @@ pub(crate) fn read_index(attrs: &[Attribute]) -> syn::Result<Option<u32>> {
   Ok(index)
 }
 
-/// The words inside an attribute's parentheses, as `d2, float`.
+/// Reads the words inside an attribute's parentheses, such as `d2, float`.
 fn read_words(attr: &Attribute) -> syn::Result<Vec<String>> {
   let mut words: Vec<String> = Vec::new();
 
@@ -255,7 +255,7 @@ fn read_words(attr: &Attribute) -> syn::Result<Vec<String>> {
   Ok(words)
 }
 
-/// Refuses arguments to a binding kind that takes none, which would otherwise be dropped unread.
+/// Refuses arguments to a binding kind that takes none, which would otherwise be ignored.
 pub(crate) fn require_bare(attr: &Attribute) -> syn::Result<()> {
   match &attr.meta {
     Meta::Path(_) => Ok(()),
@@ -263,8 +263,7 @@ pub(crate) fn require_bare(attr: &Attribute) -> syn::Result<()> {
   }
 }
 
-/// Refuses a word no group of `groups` holds, and a second word of one group, so none is dropped unread or lost to the
-/// first.
+/// Refuses a word that is in none of `groups`, and a second word of the same group.
 fn check_words(attr: &Attribute, words: &[String], groups: &[&[&str]]) -> syn::Result<()> {
   let mut seen: Vec<usize> = Vec::new();
 

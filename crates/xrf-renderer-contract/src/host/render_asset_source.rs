@@ -1,30 +1,33 @@
 use xrf_error::XrfResult;
 
-/// Where the renderer's files come from: the application reads them, the renderer never opens one.
+/// Source of the renderer's files; the application reads them, and the renderer never opens one itself.
 pub trait RenderAssetSource: Send + Sync + 'static {
-  /// What a texture reference resolves within: two sources stating the same scope for a reference read the same file
-  /// for it, so the renderer loads it once for both, and two stating different ones are never given each other's. A
-  /// level's texture found in the shared tree states the shared tree's scope, so the levels over one tree share it. It
-  /// changes only where the file moved (`forget_textures`), so a texture is never loaded under two.
+  /// Returns the scope a texture reference resolves in.
+  ///
+  /// Two sources with the same scope for a reference read the same file, so the renderer loads it once for both. A
+  /// level's texture found in the shared tree has the shared tree's scope. The scope changes only when the file moves
+  /// (`forget_textures`).
   fn get_texture_scope(&self, reference: &str) -> &str;
 
-  /// How coarsely its textures load whatever the renderer is set to, nought to four as `RenderSettings::texture_lod`;
-  /// `None` for a source that follows the renderer. Sources of one scope share a texture only where they say the same.
-  /// One never changes while its source lives, nor does its scope: its textures are kept by both.
+  /// Returns the texture coarseness of this source from 0 to 4, or `None` to follow `RenderSettings::texture_lod`.
+  ///
+  /// Sources of one scope share a texture only when they return the same value. The value must not change while the
+  /// source lives.
   fn get_texture_lod(&self) -> Option<u32> {
     None
   }
 
-  /// The bytes of the texture a surface names by reference, or `None` for a reference the roots hold nothing for.
+  /// Reads the texture that a surface names, or returns `None` when the roots hold none.
   ///
   /// # Errors
   ///
   /// Returns an error when the texture exists but cannot be read.
   fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>>;
 
-  /// The bytes of the frame list (`textures\<reference>.seq`) that makes a texture a sequence, as `CTexture::Load`
-  /// looks for it in the shared tree before the texture itself; `None` for a texture with none, which loads as
-  /// itself.
+  /// Reads the frame list (`textures\<reference>.seq`) that makes a texture a sequence, or returns `None` when it has
+  /// none.
+  ///
+  /// Like `CTexture::Load`, it looks in the shared tree before the texture itself.
   ///
   /// # Errors
   ///
@@ -33,25 +36,24 @@ pub trait RenderAssetSource: Send + Sync + 'static {
     Ok(None)
   }
 
-  /// Whether the game loads a texture a step coarser than the rest at the same texture quality, as its
-  /// `reduce_lod_texture_list` names it by part of its reference.
+  /// Returns whether the game loads a texture one step coarser than the others, as its `reduce_lod_texture_list` asks
+  /// by part of the reference.
   fn is_texture_reduced(&self, _reference: &str) -> bool {
     false
   }
 
-  /// Forgets where the textures of these file names (lowercase, without directory or extension) resolved, found or not,
-  /// so the next read finds them afresh: their files changed.
+  /// Forgets where textures with these file names resolved, found or not, so the next read finds their changed files.
+  ///
+  /// The names are lowercase, without directory or extension.
   fn forget_textures(&self, _names: &[String]) {}
 
-  /// A stamp of the file a texture reads from, which changes whenever the file does; none where the texture has no
-  /// file of its own (one in an archive, or none found).
+  /// Returns a stamp that changes with the texture's file, or `None` for a texture in an archive or not found.
   fn get_texture_stamp(&self, _reference: &str) -> Option<u64> {
     None
   }
 }
 
-/// A texture reference's file name, lowercase, as a change of its file names it: its last part, without its
-/// directories.
+/// Returns the lowercase file name of a texture reference, without its directories.
 pub fn get_texture_name(reference: &str) -> String {
   reference.rsplit(['\\', '/']).next().unwrap_or(reference).to_lowercase()
 }

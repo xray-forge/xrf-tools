@@ -1,15 +1,17 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// What a glossy surface reflects: the sky's cube alone, or what the frame shows where a ray finds it.
+/// Reflections of glossy surfaces.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderReflectionMode {
-  /// The engine's own: the irradiance cube along the reflection, weighed by the surface's gloss.
+  /// Engine reflections: the irradiance cube along the reflected direction, weighted by the surface's gloss.
   #[default]
   CubeMap,
-  /// Screen-space reflections: each glossy pixel blended towards what its reflected ray meets over the frame's depth,
-  /// by its gloss and a Fresnel term, towards the cube where the ray meets nothing.
+  /// Screen-space reflections: a ray over the frame's depth finds the reflected colour, blended in by gloss and
+  /// Fresnel.
+  ///
+  /// A ray that hits nothing falls back to the cube.
   ScreenSpace,
 }

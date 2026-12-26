@@ -10,27 +10,26 @@ use xrf_math::glam::{Quat, Vec3};
 use crate::jolt::jolt_vectors::JoltVectors;
 use crate::obstacle::obstacle_part::ObstaclePart;
 
-/// The solid form of an obstacle, its parts joined once into one engine shape that every obstacle of the form shares,
-/// as every object wearing one visual shares its shell's form. Built apart from any world, so it can be kept with a
-/// game's other data read from its files.
+/// Solid form of an obstacle, its parts joined into one engine shape that every obstacle of the form shares. It belongs
+/// to no world, so it can be cached with other data read from game files.
 #[derive(Clone)]
 pub struct ObstacleShape {
   shape: Arc<Shape>,
   parts: usize,
-  /// How far from its own space's origin it reaches, in metres.
+  /// Bound on the distance from the origin of its own space to any point, in metres.
   reach: f32,
 }
 
 impl ObstacleShape {
-  /// Most rounding of a box's or cylinder's edges, Jolt's default, narrowed for a part thinner than it.
+  /// Edge rounding of a box or cylinder in metres, Jolt's default. A thinner part gets a smaller one.
   const CONVEX_RADIUS: f32 = 0.05;
 
   /// Joins `parts` into one form.
   ///
   /// # Errors
   ///
-  /// Returns an error for no parts, or a part the engine refuses: a size not positive or past its range, a rotation
-  /// not unit.
+  /// Returns an error for no parts, or a part the engine refuses: a size not positive or out of its range, or a
+  /// rotation that is not unit.
   pub fn new(parts: &[ObstaclePart]) -> XrfResult<Self> {
     if parts.is_empty() {
       return Err(XrfError::invalid("An obstacle needs at least one solid part"));
@@ -43,7 +42,7 @@ impl ObstacleShape {
         shape: &part.shape,
         position: JoltVectors::create_vector(part.center),
         rotation: JoltVectors::create_rotation(part.rotation),
-        // No game material: a character standing on it names none.
+        // Not a game material, so a character standing on it reports none.
         user_data: u32::MAX,
       })
       .collect();
@@ -53,7 +52,7 @@ impl ObstacleShape {
     let corner: Vec3 = JoltVectors::read_vector(min)
       .abs()
       .max(JoltVectors::read_vector(max).abs());
-    // The engine tells a compound's bounds about its centre of mass.
+    // The engine gives a compound's bounds relative to its centre of mass.
     let reach: f32 = JoltVectors::read_vector(shape.center_of_mass()).length() + corner.length();
 
     Ok(Self {
@@ -63,12 +62,12 @@ impl ObstacleShape {
     })
   }
 
-  /// How many parts the form joins.
+  /// Returns the number of parts in the form.
   pub fn get_parts(&self) -> usize {
     self.parts
   }
 
-  /// How far from its own space's origin it reaches at most, in metres.
+  /// Returns a bound on the distance from the origin of its own space to any point of the form, in metres.
   pub fn get_reach(&self) -> f32 {
     self.reach
   }
@@ -77,7 +76,7 @@ impl ObstacleShape {
     &self.shape
   }
 
-  /// The engine shape of `part` about its own centre, with where it stands in the form.
+  /// Creates the engine shape of `part` about its own centre, with its placement in the form.
   fn create_part(part: &ObstaclePart) -> XrfResult<PartShape> {
     let created = match *part {
       ObstaclePart::Box {
@@ -117,7 +116,7 @@ impl ObstacleShape {
   }
 }
 
-/// One part's engine shape about its own centre, with where it stands in the form.
+/// Engine shape of one part about its own centre, with its placement in the form.
 struct PartShape {
   shape: Shape,
   center: Vec3,
@@ -135,7 +134,7 @@ impl PartShape {
 }
 
 impl Serialize for ObstacleShape {
-  /// Writes the form by its extents, which is an outline of it: the engine keeps its parts.
+  /// Writes the number of parts, the reach, the centre of mass and the bounds; the parts themselves are not written.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
     let (min, max) = self.shape.local_bounds();
     let mut fields: S::SerializeStruct = serializer.serialize_struct("ObstacleShape", 5)?;

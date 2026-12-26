@@ -7,12 +7,14 @@ use xrf_renderer_contract::{
   WeatherTextureKind,
 };
 
-/// A weather's mix as the lighting the scene is drawn with.
+/// Conversion of a weather mix into scene lighting.
 pub(crate) struct WeatherLighting;
 
 impl WeatherLighting {
-  /// A weather's mix as the scene is lit by it, in renderer space: the skies and clouds of both keyframes by their
-  /// references, the sky's irradiance stood in for until its cubes are up.
+  /// Returns the lighting of a weather mix in renderer space.
+  ///
+  /// Skies and clouds of both keyframes are given by reference; the sky's irradiance is approximated until its cubes
+  /// are loaded.
   pub(crate) fn of(mix: &WeatherMix, [a, b]: &[WeatherPlayedKeyframe; 2], engine: XrayEngine) -> RenderLighting {
     let [a, b]: [&WeatherDescriptor; 2] = [&a.descriptor, &b.descriptor];
 
@@ -51,7 +53,7 @@ impl WeatherLighting {
       }),
       water_intensity: mix.water_intensity,
       sun_shafts: mix.sun_shafts_intensity,
-      // Under `EPS_L` it does not rain at all.
+      // Below `EPS_L` there is no rain.
       rain: (mix.rain_density >= EPS_L).then(|| RenderRainfall {
         color: Vec3::from(mix.rain_color),
         density: mix.rain_density,
@@ -66,8 +68,8 @@ impl WeatherLighting {
     }
   }
 
-  /// The sky textures a keyframe's lighting samples, as `of` takes them from it: its cube, its irradiance cube and its
-  /// clouds' layer, each only where the keyframe names it.
+  /// Lists the sky textures a keyframe's lighting samples: its cube, irradiance cube and cloud layer, where it names
+  /// them.
   pub(crate) fn list_sky_textures(keyframe: &WeatherDescriptor) -> impl Iterator<Item = (String, WeatherTextureKind)> {
     [
       (Self::find_named(&keyframe.sky_texture), WeatherTextureKind::Cube),
@@ -82,7 +84,7 @@ impl WeatherLighting {
     Some(reference.to_owned()).filter(|it| !it.is_empty())
   }
 
-  /// A keyframe's irradiance cube; one without a sky names only its suffix, which nothing answers to.
+  /// Returns a keyframe's irradiance cube; a keyframe without a sky has only the suffix, which names no texture.
   fn find_environment(keyframe: &WeatherDescriptor) -> Option<String> {
     Self::find_named(&keyframe.sky_texture).and_then(|_| Self::find_named(&keyframe.sky_texture_env))
   }

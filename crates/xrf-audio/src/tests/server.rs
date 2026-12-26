@@ -63,7 +63,7 @@ fn steers_a_transport_through_the_control_thread_and_pushes_its_state() {
       .any(|state| state.position > Duration::ZERO)
   });
 
-  // A tick may push the transport's Stopped state between its opening and the play; from the play on, it plays.
+  // A tick may send the transport's Stopped state between its opening and the play.
   let states: Vec<AudioTransportState> = sent_states(&events, id)
     .into_iter()
     .skip_while(|state| state.playback == AudioTransportPlayback::Stopped)
@@ -123,7 +123,7 @@ fn applies_gains_in_the_order_they_were_sent() {
     .steer_transport(id, AudioTransportCommand::Play)
     .expect("the transport plays");
 
-  // The play was answered, so the gains sent before it reached the mixer's ring before the voice did.
+  // Gains sent before an answered play reach the mixer before the voice does.
   render_until(&mut render, || {
     server
       .describe_transport(id)

@@ -13,17 +13,17 @@ use objc2::runtime::{NSObjectProtocol, ProtocolObject};
 #[cfg(target_os = "macos")]
 use objc2_foundation::{NSActivityOptions, NSProcessInfo, NSString};
 
-/// Keeps the process running at full pace while held, as work nobody watches but whose results are awaited needs: on
-/// macOS an activity of the process, user-initiated and latency-critical, so App Nap does not throttle the timers and
-/// CPU of an application whose windows are all covered, though the system may still sleep when idle; nothing
-/// elsewhere. Ended when dropped.
+/// Activity that keeps the process at full speed until it is dropped, for unwatched work whose results are awaited.
+///
+/// On macOS it is a user-initiated, latency-critical process activity, so App Nap does not throttle timers and CPU
+/// while every window is covered. The system may still sleep when idle. On other platforms it does nothing.
 pub struct ProcessActivity {
   #[cfg(target_os = "macos")]
   activity: Retained<ProtocolObject<dyn NSObjectProtocol>>,
 }
 
 impl ProcessActivity {
-  /// Begins the activity, `reason` saying why for the system's diagnostics.
+  /// Begins the activity; `reason` appears in the system's diagnostics.
   pub fn hold(reason: &str) -> Self {
     #[cfg(target_os = "macos")]
     {
@@ -47,7 +47,7 @@ impl ProcessActivity {
 #[cfg(target_os = "macos")]
 impl Drop for ProcessActivity {
   fn drop(&mut self) {
-    // SAFETY: the activity is the one `beginActivityWithOptions:reason:` answered, ended once, here.
+    // SAFETY: the activity is the one `beginActivityWithOptions:reason:` returned, ended once, here.
     unsafe { NSProcessInfo::processInfo().endActivity(&self.activity) };
   }
 }

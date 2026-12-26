@@ -2,7 +2,7 @@ use xrf_renderer_contract::StaticSector;
 
 use crate::level::streaming::surface_tally::SurfaceTally;
 
-/// One sector packed for the renderer, its geometry converted as the scene holds it, with what its surfaces draw.
+/// Sector packed for the renderer, with its geometry converted to the scene's form and measured by surface.
 pub(crate) struct PackedSector {
   pub sector: StaticSector,
   pub tally: SurfaceTally,

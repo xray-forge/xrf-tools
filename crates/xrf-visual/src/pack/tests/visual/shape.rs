@@ -1,5 +1,4 @@
-//! Holds what a built body promises: faces seen from outside, a tangent basis running along its uvs, and a reason for a
-//! mesh that packs nothing.
+//! Tests of shapes and meshes built in code.
 
 use xrf_math::Vector3d;
 
@@ -13,7 +12,6 @@ fn list_vectors(values: &[f32]) -> Vec<Vector3d> {
   values.as_chunks::<3>().0.iter().map(|it| Vector3d::from(*it)).collect()
 }
 
-/// Every triangle of a packed submesh, wound as stored, beside the normal of its first corner.
 fn list_triangles(package: &VisualPackage, geometry: &VisualGeometry) -> Vec<([Vector3d; 3], Vector3d)> {
   let positions: Vec<Vector3d> = list_vectors(&package.read_f32_section(geometry.positions));
   let normals: Vec<Vector3d> = list_vectors(&package.read_f32_section(geometry.normals));
@@ -52,7 +50,7 @@ fn a_box_packs_a_face_a_submesh_each_wound_to_face_out() {
 
     for ([a, b, c], normal) in list_triangles(&package, geometry) {
       assert_eq!(normal, outward);
-      // Counter-clockwise seen from outside, which is the front face a packed visual draws.
+      // Counter-clockwise from outside is the front face of a packed visual.
       assert!((&b - &a).cross(&(&c - &a)).dot(&outward) > 0.0);
     }
   }
@@ -75,7 +73,7 @@ fn a_sphere_runs_its_tangent_along_u_at_right_angles_to_its_normal() {
     assert!((tangent.length() - 1.0).abs() < 1e-4);
   }
 
-  // On the equator at `u` zero the surface faces `-x`, and growing `u` turns it towards `+z`.
+  // On the equator at `u` zero the surface faces `-x`, and a growing `u` turns it toward `+z`.
   let equator: usize = 4 * 17;
 
   assert!(tangents[equator].z > 0.9);
@@ -96,7 +94,6 @@ fn a_mesh_without_whole_triangles_is_skipped_with_a_reason() {
   );
 }
 
-// A sphere of too few segments divides by none, and one of too many wraps its 16-bit indices.
 #[test]
 fn makes_no_sphere_of_too_few_or_too_many_segments() {
   assert!(VisualShape::create_sphere(1.0, 2, 8).is_none());

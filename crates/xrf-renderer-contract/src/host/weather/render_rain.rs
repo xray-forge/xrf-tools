@@ -1,9 +1,9 @@
 use crate::host::weather::render_weather_model::RenderWeatherModel;
 
-/// What rain is drawn with, as `dxRainRender` loads it: the streaks' texture and the splash's model.
+/// Assets of rain, as `dxRainRender` loads them: the streaks' texture and the splash's model.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RenderRain {
   pub streak: String,
-  /// None where the model is not there, which draws no splashes.
+  /// Splash model, or `None` when it is missing, which draws no splashes.
   pub drop: Option<RenderWeatherModel>,
 }

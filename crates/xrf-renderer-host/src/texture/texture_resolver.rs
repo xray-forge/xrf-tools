@@ -7,14 +7,15 @@ use xrf_vfs::{XrayAssetContainer, XrayAssetType, XrayFileStamp, XrayLogicalPath,
 use crate::texture::located_textures::LocatedTextures;
 use crate::texture::resolved_texture::ResolvedTexture;
 
-/// Resolver of a render source's texture references over its roots and texture scope. Files are resolved up front or on
-/// first request.
+/// Resolver of a render source's texture references within its roots and texture scope.
+///
+/// References are resolved up front or on first request.
 pub struct TextureResolver {
   roots: XrayRoots,
   scope: XrayTextureScope,
-  /// Key separating what this source reads from what other roots or levels read: its roots, then its level.
+  /// Key of this source's own files: its roots, then its level.
   scope_key: String,
-  /// Key of what this source reads from the shared tree: its roots alone, which every level over them reads alike.
+  /// Key of files read from the shared tree: the roots alone, so every level over them has the same.
   shared_key: String,
   located: RwLock<LocatedTextures>,
 }
@@ -37,21 +38,22 @@ impl TextureResolver {
     }
   }
 
-  /// Returns the key of what this source reads from the shared tree alone, as its sounds: its roots.
+  /// Returns the key of files read from the shared tree alone, such as sounds.
   pub fn get_shared_key(&self) -> &str {
     &self.shared_key
   }
 
-  /// Returns the key a texture reference resolves within, finding it through `host` where it is not yet: the shared
-  /// tree's where it lies there or nowhere, so the levels over these roots load it once, and this source's own beside
-  /// the level.
+  /// Returns the key a texture reference resolves within, looking it up through `host` when it is not resolved yet.
+  ///
+  /// A texture in the shared tree, or found nowhere, has the shared key, so levels over the same roots load it once. A
+  /// texture beside the level has this source's own key.
   pub fn get_texture_scope(&self, host: &XrayVfsHost, reference: &str) -> &str {
     let Some(level) = self.scope.get_level() else {
       return &self.scope_key;
     };
     let is_own = |logical_path: Option<&str>| logical_path.is_some_and(|path| Self::is_beside(path, level));
     let known: Option<bool> = self.read_located().get(reference).map(is_own);
-    // Roots that cannot be mounted hold it nowhere.
+    // When the roots cannot be mounted, the texture counts as found nowhere.
     let is_own: bool = known.unwrap_or_else(|| {
       self
         .locate(host, reference)
@@ -61,18 +63,18 @@ impl TextureResolver {
     if is_own { &self.scope_key } else { &self.shared_key }
   }
 
-  /// Adds references resolved elsewhere, such as a level's lights, details, particles and spawned models.
+  /// Adds references resolved elsewhere, such as those of a level's lights, grass, particles and spawned models.
   pub fn extend(&self, known: impl IntoIterator<Item = ResolvedTexture>) {
     self.write_located().extend(known);
   }
 
-  /// Forgets how these file names resolved, so the next read resolves them again.
+  /// Forgets the references with these file names, so the next read resolves them again.
   pub fn forget(&self, names: &[String]) {
     self.write_located().forget(names);
   }
 
-  /// Returns a stamp of the loose file a texture is read from, from its size and modification time; `None` when archived
-  /// or nowhere.
+  /// Returns a stamp of a texture's loose file, from its size and modification time, or `None` when it is archived or
+  /// not found.
   pub fn get_stamp(&self, host: &XrayVfsHost, reference: &str) -> Option<u64> {
     let logical_path: String = self.locate(host, reference).ok()??;
     let stamp: Option<XrayFileStamp> = match host
@@ -91,8 +93,8 @@ impl TextureResolver {
     stamp.map(|stamp| stamp.get_fingerprint())
   }
 
-  /// Reads a texture's bytes, resolving it as the engine loader does on first request; `None` when it resolves to
-  /// nothing.
+  /// Reads a texture's bytes, resolving it on first request as the engine's loader does, or returns `None` when it is
+  /// not found.
   ///
   /// # Errors
   ///
@@ -104,8 +106,10 @@ impl TextureResolver {
     }
   }
 
-  /// Reads a texture's frame list, `textures\<reference>.seq`, from the shared tree only (`$game_textures$`), as
-  /// `CTexture::Load` does; `None` when missing or unnameable.
+  /// Reads a texture's frame list, `textures\<reference>.seq`, or returns `None` when it is missing or its name is
+  /// invalid.
+  ///
+  /// Like `CTexture::Load`, it looks in the shared tree only (`$game_textures$`).
   ///
   /// # Errors
   ///
@@ -124,8 +128,9 @@ impl TextureResolver {
     logical_path.map(|path| search.read(&path)).transpose()
   }
 
-  /// Returns the logical path a reference resolves to, `None` for nowhere: as found before, else looked for as the engine
-  /// loader does and kept, unless it was forgotten meanwhile.
+  /// Returns the logical path of a reference, or `None` when it is found nowhere.
+  ///
+  /// A new result is kept unless names were forgotten during the lookup.
   fn locate(&self, host: &XrayVfsHost, reference: &str) -> XrfResult<Option<String>> {
     let epoch: u64 = {
       let located: RwLockReadGuard<'_, LocatedTextures> = self.read_located();
@@ -143,15 +148,16 @@ impl TextureResolver {
     Ok(found)
   }
 
-  /// Returns a search over the roots, with failures as asset errors.
+  /// Returns a search over the roots, with mount failures as asset errors.
   fn search(&self, host: &XrayVfsHost) -> XrfResult<XraySearch> {
     host
       .search(&self.roots)
       .map_err(|error| XrfError::invalid(error.to_string()))
   }
 
-  /// Formats roots as a key: subject asset, then each root's path and mount mode in order, ending in a space a level's
-  /// directory follows in its own key.
+  /// Formats the roots as a key: the subject asset, then each root's path and mount mode in order.
+  ///
+  /// It ends in a space, after which a level's own key appends its directory.
   fn format_shared_key(roots: &XrayRoots) -> String {
     let mut key: String = format!("{:?}", roots.asset);
 
@@ -164,14 +170,14 @@ impl TextureResolver {
     key
   }
 
-  /// Whether a logical path lies in the level's own directory rather than the shared tree.
+  /// Returns whether a logical path lies in the level's own directory rather than the shared tree.
   fn is_beside(logical_path: &str, level: &XrayLogicalPath) -> bool {
     logical_path
       .strip_prefix(level.as_str())
       .is_some_and(|rest| rest.starts_with('\\'))
   }
 
-  // What is located changes only whole entry by whole entry, so what a panic left behind is still whole.
+  // Entries change only as a whole, so the map is still valid after a panic poisoned the lock.
   fn read_located(&self) -> RwLockReadGuard<'_, LocatedTextures> {
     self.located.read().unwrap_or_else(PoisonError::into_inner)
   }

@@ -1,4 +1,4 @@
-/// One of the axes of a model's own space, the engine's: `y` up.
+/// Axis of a model in engine space, where `y` is up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelAxis {
   X,

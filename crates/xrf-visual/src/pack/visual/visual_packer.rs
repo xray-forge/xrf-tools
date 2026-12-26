@@ -20,22 +20,21 @@ use crate::pack::visual::visual_skip::VisualSkip;
 use crate::pack::visual::visual_tangent_basis::VisualTangentBasis;
 use crate::pack::visual_conversion::{convert_declared_bounds, convert_uvs, convert_vector, reverse_triangle_winding};
 
-/// Flattens a parsed OGF visual into renderer ready buffers.
+/// Packs a parsed OGF visual into buffers for a renderer.
 pub struct VisualPacker {}
 
 impl VisualPacker {
-  /// The model type a built mesh is packed as: `MT_NORMAL`, drawn whole as it is stored.
+  /// Model type of a mesh built in code: `MT_NORMAL`.
   const BUILT_MODEL_TYPE: u8 = 0;
 
-  /// The OGF version a built visual describes itself as, the one every visual the engine loads carries.
+  /// OGF version of a visual built in code, the same as every visual the engine loads.
   const BUILT_VERSION: u8 = 4;
 
-  /// Converts an OGF visual into a description and one interleaved byte buffer.
+  /// Packs an OGF visual into a description and one buffer; a submesh that cannot be packed is recorded as skipped.
   pub fn pack(file: &OgfFile) -> VisualPackage {
     let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
 
-    // Skinning links name bones of the whole visual, so validating one needs the model's bone count rather than
-    // anything the child carries.
+    // Skinning links name bones of the whole visual, not of the child that holds them.
     let bone_count: usize = file.bones.as_ref().map_or(0, |it| it.bones.len());
 
     let submeshes: Vec<VisualSubmesh> = Self::submesh_sources(file)
@@ -68,7 +67,7 @@ impl VisualPacker {
         .as_ref()
         .map(|it| it.motion_refs.clone())
         .unwrap_or_default(),
-      // Names come from the motion definitions; a payload's own label is not what the engine resolves.
+      // The engine finds a motion by its definition's name, not by its payload's label.
       embedded_motions: file
         .motions
         .iter()
@@ -84,7 +83,7 @@ impl VisualPacker {
     }
   }
 
-  /// Packs meshes built rather than read, a submesh each, in the order given, as an OGF visual packs.
+  /// Packs meshes built in code, one submesh each, in the same form as an OGF visual.
   pub fn pack_meshes(meshes: &[VisualMesh]) -> VisualPackage {
     let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
     let submeshes: Vec<VisualSubmesh> = meshes
@@ -109,7 +108,7 @@ impl VisualPacker {
         model_type_label: OgfModelType::label(Self::BUILT_MODEL_TYPE),
         shader_id: 0,
         source_file: None,
-        // A built mesh declares nothing of itself: what it spans is all there is to declare.
+        // A built mesh declares no bounds of its own.
         declared_bounds: computed_bounds.clone().unwrap_or(VisualBounds {
           bounding_box: Aabb::of_point(&Vector3d::ZERO),
           bounding_sphere: Sphere {
@@ -128,7 +127,7 @@ impl VisualPacker {
     }
   }
 
-  /// One built mesh's attributes, its tangent basis derived from its uvs.
+  /// Packs one built mesh, deriving its tangents and binormals from its uvs.
   fn pack_mesh(builder: &mut VisualBufferBuilder, mesh: &VisualMesh) -> Result<VisualGeometry, VisualSkip> {
     let count: usize = mesh.positions.len();
 
@@ -171,8 +170,9 @@ impl VisualPacker {
     })
   }
 
-  /// Whether a piece of `file` holds the skinned vertices [`Self::pack`] packs, the only ones it does: a visual of static
-  /// vertices alone, a level's or a rigid object's, packs to no geometry. Read from the parsed file, without packing.
+  /// Returns whether any part of `file` holds skinned vertices, the only ones [`Self::pack`] packs.
+  ///
+  /// A visual with static vertices alone, such as a level's or a rigid object's, packs to no geometry.
   pub fn holds_skinned_vertices(file: &OgfFile) -> bool {
     Self::submesh_sources(file).into_iter().any(|source| {
       matches!(
@@ -182,7 +182,7 @@ impl VisualPacker {
     })
   }
 
-  /// Drawable pieces of a visual, in the order the file stores them.
+  /// Returns the drawable parts of a visual, in file order.
   fn submesh_sources(file: &OgfFile) -> Vec<&OgfFile> {
     match file.children.as_ref().map(|it| it.nested.as_slice()) {
       Some(nested) if !nested.is_empty() => nested.iter().collect(),
@@ -204,7 +204,7 @@ impl VisualPacker {
     }
   }
 
-  /// The extent every packed submesh spans together, or `None` when none produced geometry.
+  /// Returns the merged extent of the packed submeshes, or `None` when none has geometry.
   fn compute_bounds(submeshes: &[VisualSubmesh]) -> Option<VisualBounds> {
     submeshes
       .iter()
@@ -213,14 +213,14 @@ impl VisualPacker {
       .reduce(VisualBounds::merge)
   }
 
-  /// Convert and append one submesh's attributes, or say why it has none.
+  /// Converts and appends the attributes of one submesh, or returns the reason it has none.
   fn pack_geometry(
     builder: &mut VisualBufferBuilder,
     source: &OgfFile,
     bone_count: usize,
   ) -> Result<VisualGeometry, VisualSkip> {
-    // Geometry can live in a shared vertex or index container outside the file, in which case the
-    // chunk is legitimately absent rather than missing, so none of these are malformed files.
+    // Geometry can live in a shared container outside the file, so a missing chunk is unsupported rather than
+    // malformed.
     let geometry: &OgfGeometry = source
       .geometry
       .as_ref()
@@ -310,7 +310,7 @@ impl VisualPacker {
     })
   }
 
-  /// One direction of every vertex, converted into renderer space and laid out flat.
+  /// Returns one direction of every vertex in renderer space, three floats each.
   fn flatten_directions(vertices: &[OgfVertex], direction: impl Fn(&OgfVertex) -> &Vector3d) -> Vec<f32> {
     vertices
       .iter()
@@ -322,18 +322,16 @@ impl VisualPacker {
       .collect()
   }
 
-  /// Every vertex's skinning links, widened to four, or `None` when the geometry carries none.
+  /// Returns the skinning links of every vertex, padded to four, or `None` when the geometry has none.
   ///
   /// # Errors
   ///
-  /// A link naming a bone the visual does not have is malformed: the engine would index its bone array out of bounds,
-  /// and `MeshAssetsVerifier` already reports the same thing as a finding.
+  /// Returns a malformed skip when a link names a bone the visual does not have; the engine would index out of bounds.
   fn flatten_skin(vertices: &[OgfVertex], bone_count: usize) -> Result<Option<FlatSkin>, VisualSkip> {
     if bone_count == 0 || vertices.iter().all(|it| it.links.is_empty()) {
       return Ok(None);
     }
 
-    // A vertex holds no more links than the widest skin layout stores, so every one fits the four this widens to.
     const { assert!(OgfVertexLinks::CAPACITY <= VisualSkin::LINKS) };
 
     let mut indices: Vec<u16> = Vec::with_capacity(vertices.len() * VisualSkin::LINKS);
@@ -361,7 +359,8 @@ impl VisualPacker {
     Ok(Some(FlatSkin { indices, weights }))
   }
 
-  /// The index ranges a submesh may be drawn at, finest first: the whole buffer, or a progressive mesh's usable windows.
+  /// Returns the index ranges a submesh can be drawn at, finest first: all indices, or the usable windows of a
+  /// progressive mesh.
   fn resolve_detail_levels(
     source: &OgfFile,
     indices: &[u16],
@@ -382,8 +381,7 @@ impl VisualPacker {
       return Ok(vec![whole]);
     }
 
-    // Falling back to the whole buffer would draw every detail level at once, which reads as a fatter
-    // model rather than as an error, so a progressive submesh without its table is refused instead.
+    // Drawing the whole buffer instead would draw every detail level at once.
     let windows: &[OgfSlideWindow] = source
       .swi_data
       .as_ref()
@@ -403,8 +401,7 @@ impl VisualPacker {
 
       match Self::check_level(&run, range) {
         Ok(()) => levels.push(range),
-        // The finest level is what the model is: without it there is nothing honest to draw. A coarser one is an
-        // option the viewer offers, so a bad one costs the option rather than the submesh.
+        // A submesh is unusable without its finest level, while a bad coarser level is only dropped.
         Err(reason) => {
           if level == 0 {
             return Err(VisualSkip::malformed(format!("Detail level 0 {reason}")));
@@ -418,7 +415,7 @@ impl VisualPacker {
     Ok(levels)
   }
 
-  /// Refuses a range that leaves the index buffer or addresses a vertex the submesh does not have, saying why.
+  /// Checks that a range lies within the indices and names only existing vertices; the error is the reason.
   fn check_level(run: &VisualIndexRun<'_>, range: VisualDrawRange) -> Result<(), String> {
     run
       .check(VisualIndexWindow {

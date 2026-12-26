@@ -1,35 +1,33 @@
 # xrf-reflex
 
-NVIDIA Reflex Low Latency for the renderer's D3D12 device, through the NVAPI NVIDIA's driver installs.
+NVIDIA Reflex Low Latency for the renderer's D3D12 device, through the NVAPI that NVIDIA's driver installs.
 
-[xrf-renderer](../xrf-renderer/README.md) is its one user: while a low-latency window draws and the setting asks for
-it, the driver's sleep starts each frame just in time for the GPU, after the renderer's own pacer has held any frame
-rate limit.
+[xrf-renderer](../xrf-renderer/README.md) uses it while a low-latency window draws and the setting is on. The renderer's
+own pacer applies any frame rate limit first, then the driver's sleep starts the frame just in time for the GPU.
 
-## Running
+## Usage
 
-Nothing of NVAPI is linked or shipped. `Reflex::start` loads the driver's `nvapi64.dll`, resolves the functions it
-calls through `nvapi_QueryInterface` and starts NVAPI; it answers why it cannot instead (Vulkan, no NVIDIA driver, a
-driver without a function, a failed start), never panicking. The calls, all on the render thread:
+`Reflex::start` loads the driver's `nvapi64.dll` and resolves the functions it needs; nothing of NVAPI is linked or
+shipped. On another platform, Vulkan, a non-NVIDIA GPU or an old driver it returns the reason as an error, and the
+renderer keeps its own pacing.
 
-- `set_sleep_mode(ReflexSleepMode)`: Low Latency and Boost, on a change only. The driver's own frame rate limit is left
-  off: the renderer's pacer keeps the limit.
-- `sleep()`: once at each frame's very start, where the driver waits for the frame's moment.
-- `set_marker(frame, ReflexMarker)`: the frame's simulation, input sample, render submit and present, its id strictly
-  increasing over the run.
-- `get_latency()`: the driver's report of the recent frames, `ReflexLatencyReport::game_to_render_latency` the mean
-  from simulation start to the GPU finishing the frame.
+Make every call on the render thread:
 
-A non-NVIDIA GPU, Vulkan, or another platform answers an error from `start`, and the renderer keeps its own pacing.
+- `set_sleep_mode(ReflexSleepMode)` sets Low Latency and Boost. Call it only when the mode changes. The driver's own
+  frame rate limit stays off.
+- `sleep()` waits for the driver's moment to start the frame. Call it once at the start of each frame.
+- `set_marker(frame, ReflexMarker)` reports the frame's simulation, input sample, render submit and present. Frame
+  numbers must strictly increase.
+- `get_latency()` returns the mean time from simulation start to the GPU finishing the frame, over recent frames.
 
 ## The `sdk` feature
 
-The bindings in `src/nvapi` are written against NVAPI's headers, pinned by commit in `cli/sdks/fetch.mjs` and placed
-under `.sdks/nvapi` (`NVAPI_SDK`). With `sdk`, the build script compiles a probe of those headers
-(`src/nvapi/nvapi_layout.c`), and the tests compare each struct's size, field offsets and version word, the marker
-numbers and the interface ids with it. Without it the tests still pin the same numbers as literals.
+The bindings in `src/nvapi` are written by hand from NVAPI's headers (MIT, `LICENSE-nvapi-MIT`), pinned by commit in
+`cli/sdks/fetch.mjs` and fetched to `.sdks/nvapi` (`NVAPI_SDK`).
 
-The bindings derive from NVAPI's headers (MIT, `LICENSE-nvapi-MIT`).
+On Windows with `sdk`, the build script compiles a probe of those headers (`src/nvapi/nvapi_layout.c`), and the tests
+compare each struct's size, field offsets and version word, the marker numbers and the interface IDs with it. Without
+the feature the tests check the same numbers against literals.
 
 ## Checks
 

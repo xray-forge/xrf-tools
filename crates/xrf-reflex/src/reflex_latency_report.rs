@@ -3,19 +3,18 @@ use crate::nvapi::nv_latency_frame_report::NvLatencyFrameReport;
 #[cfg(any(windows, test))]
 use crate::nvapi::nv_latency_result_params::NvLatencyResultParams;
 
-/// What the driver's latency report says of the recent frames it has whole.
+/// Summary of the driver's latency report over its recent complete frames.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ReflexLatencyReport {
-  /// Frames the figures are the means of.
+  /// Frames averaged.
   pub frames: u32,
-  /// Mean milliseconds from a frame's simulation start to the GPU finishing it: NVIDIA's game-to-render latency.
+  /// Mean milliseconds from a frame's simulation start to the GPU finishing it, NVIDIA's game-to-render latency.
   pub game_to_render_latency: f32,
 }
 
 #[cfg(any(windows, test))]
 impl ReflexLatencyReport {
-  /// The report of the driver's `result`, its times in microseconds, over the frames it has both ends of; none where
-  /// it has no such frame yet.
+  /// Averages the frames of `result` that have both a start and a GPU end time; returns `None` when there are none.
   pub(crate) fn of(result: &NvLatencyResultParams) -> Option<Self> {
     let latencies: Vec<u64> = result
       .frame_report

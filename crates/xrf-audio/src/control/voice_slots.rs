@@ -1,15 +1,15 @@
 use crate::control::audio_error::AudioError;
 use crate::voice::audio_voice_id::AudioVoiceId;
 
-/// Which of the mixer's slots hold a voice, and how many voices each has held, kept by the control side alone.
+/// Mixer slots that hold a voice, with a count of the voices each has held, kept by the control side alone.
 ///
 /// Capped voices hold at most a set number of slots together, so the rest of the pool stays free for the others.
 #[derive(Debug)]
 pub(crate) struct VoiceSlots {
-  /// Each slot's latest generation; the first voice in a slot is generation 1, so a status never written reads 0.
+  /// Latest generation of each slot. The first voice in a slot is generation 1, so a status never written reads 0.
   generations: Box<[u32]>,
   is_used: Box<[bool]>,
-  /// Whether the voice a slot holds counts against the cap.
+  /// Whether the voice in each slot counts against the cap.
   is_capped: Box<[bool]>,
   free: Vec<u32>,
   capped_most: usize,
@@ -17,7 +17,7 @@ pub(crate) struct VoiceSlots {
 }
 
 impl VoiceSlots {
-  /// `count` slots, of which capped voices hold at most `capped_most`.
+  /// Creates `count` free slots, of which capped voices hold at most `capped_most`.
   pub(crate) fn new(count: usize, capped_most: usize) -> Self {
     let count: u32 = u32::try_from(count).expect("a mixer has fewer voices than u32 counts");
 
@@ -32,12 +32,12 @@ impl VoiceSlots {
     }
   }
 
-  /// A free slot's next voice, counted against the cap when `is_capped`.
+  /// Takes a free slot for a new voice, counted against the cap when `is_capped`.
   ///
   /// # Errors
   ///
-  /// Refuses with [`AudioError::VoicesExhausted`] when every slot plays, and with [`AudioError::VoicesCapped`] when
-  /// a capped voice finds the cap held.
+  /// Returns [`AudioError::VoicesExhausted`] when every slot plays, or [`AudioError::VoicesCapped`] when capped voices
+  /// hold all they may.
   pub(crate) fn take(&mut self, is_capped: bool) -> Result<AudioVoiceId, AudioError> {
     if is_capped && self.capped_playing >= self.capped_most {
       return Err(AudioError::VoicesCapped);
@@ -68,7 +68,7 @@ impl VoiceSlots {
     }
   }
 
-  /// Whether `id` is the voice its slot holds now.
+  /// Returns whether `id` is the voice its slot holds now.
   pub(crate) fn is_current(&self, id: AudioVoiceId) -> bool {
     let slot: usize = id.slot as usize;
 

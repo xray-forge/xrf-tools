@@ -4,119 +4,115 @@ use serde_json::Value;
 use crate::launch::game_launch_mode::GameLaunchMode;
 use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 
-/// Game start options, one field per game command-line option the bridge may pass: tree `root`, the `spawn` started at
-/// once or the save file opened at once (`load`), movement mode, seed, difficulty, replay or record file, start paused,
-/// a replay fast-forwarded, ending the game or saved and loaded back every so many ticks, no caches, a verified replay,
-/// preset, run settings, window input, a hidden window drawn or no window at all, and the run's level. Unset fields
-/// keep the game's defaults: no game started, walking, a clock seed, the game's difficulty, running, a replay at the
-/// game's rate played on past its end, a window, the settings file, window input on and the build's level; but a
-/// windowed game's hidden window is drawn unless `draw_hidden` is false, as an agent captures the game wherever its
-/// window is. No development option (`mode`, `paused`) is written unless set, so a release run refuses only what was
-/// asked of it. Values are bounded before any process starts (`check`); which options go together, which a run's level
-/// takes and which names a difficulty takes are the game's to judge, a refused start exiting with
-/// [`Self::USAGE_EXIT_CODE`] and its reason on standard error. The game starts with an argument list, never a shell
-/// (`create_command_line`).
+/// Start options of a game, one field for each command-line option a bridge may pass.
+///
+/// An unset field keeps the game's default. The one exception is `draw_hidden`: a windowed game draws its hidden window
+/// unless the field is false, so an agent can capture it wherever the window is. Development options (`mode`, `paused`)
+/// are written only when set, so a release run refuses only what was asked for.
+///
+/// [`Self::check`] bounds the values before a process starts. The game alone decides which options go together, which
+/// ones a run's level takes and which difficulty names exist; it refuses a start by exiting with
+/// [`Self::USAGE_EXIT_CODE`] and the reason on standard error. The game starts from an argument list, never through a
+/// shell ([`Self::create_command_line`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameLaunch {
-  /// Game tree root directory.
+  /// Root directory of the game tree.
   pub root: String,
-  /// Spawn a new game starts from at once (`all`), passed to `start`; `None` starts no game,
-  /// or the replay's or save's.
+  /// Spawn that a new game starts from at once (`all`), passed to `start`; `None` starts the replay's or save's game,
+  /// or none.
   pub spawn: Option<String>,
-  /// Save file a game opens from at once, its spawn and seed its own, passed to `load`.
+  /// Save file that a game opens from at once, with the save's spawn and seed, passed to `load`.
   pub load: Option<String>,
   /// Movement mode; walking when unset.
   pub mode: Option<GameLaunchMode>,
-  /// Seed of the game `spawn` starts; from the clock when unset.
+  /// Seed of the game started from `spawn`; taken from the clock when unset.
   pub seed: Option<u64>,
-  /// Difficulty the game `spawn` starts is played at, by a name the game's description lists for `start`; the game's
-  /// own default when unset. The game judges the name.
+  /// Difficulty of the game started from `spawn`, by a name that the game's description lists for `start`; the game's
+  /// default when unset. The game checks the name.
   pub difficulty: Option<String>,
-  /// Recording to replay, supplying spawn, seed and mode, passed to `replay`, or to `verify` in a headless run.
+  /// Recording to replay, which gives the spawn, seed and mode. It is passed to `replay`, or to `verify` in a headless
+  /// run.
   pub replay: Option<String>,
-  /// File to record the game `spawn` or `load` starts to, overwritten; beside `replay`, the replay recorded again to
-  /// its end with this build's state digests.
+  /// File that the game started from `spawn` or `load` is recorded to, overwritten. With `replay`, the replay is
+  /// recorded again to its end with this build's state digests.
   pub record: Option<String>,
-  /// Whether the game `spawn`, `load` or `replay` starts is held at its first tick.
+  /// Whether the game started from `spawn`, `load` or `replay` is held at its first tick.
   #[serde(default, rename = "paused")]
   pub is_paused: bool,
-  /// Whether the replay's ticks step back to back rather than at the game's rate, until its end.
+  /// Whether the replay's ticks run back to back until its end, instead of at the game's rate.
   #[serde(default, rename = "fast_forward")]
   pub is_fast_forward: bool,
-  /// Whether the game exits at the replay's end, its exit code the verdict (`--exit-at-end`).
+  /// Whether the game exits at the replay's end with the verdict as its exit code (`--exit-at-end`).
   #[serde(default, rename = "exit_at_end")]
   pub is_exit_at_end: bool,
-  /// Whether every load derives its data from the tree again, reading and keeping nothing in the game's caches
-  /// (`--no-cache`), as a test reading only the tree wants; the game's caches are used unless given.
+  /// Whether every load derives its data from the tree again, without reading or writing the game's caches
+  /// (`--no-cache`).
   #[serde(default, rename = "no_cache")]
   pub is_uncached: bool,
-  /// Ticks between two saves of the replay's state loaded back in memory (`--save-every`), checking that a loaded game
-  /// steps on as the saved one; none unless given.
+  /// Ticks between two saves of the replay's state that are loaded back in memory (`--save-every`), to check that a
+  /// loaded game continues as the saved one; none when unset.
   pub save_every: Option<u64>,
-  /// Whether the game verifies the replay to its end with no window, settings or endpoint (`verify`), as a bridge
-  /// checks a recording; set by the bridge alone, never read from a tool's arguments, so no start of a driven game can
-  /// ask for it.
+  /// Whether the game verifies the replay to its end with no window, settings or endpoint (`verify`). Only the bridge
+  /// sets it; it is never read from a tool's arguments, so no `game_start` can request it.
   #[serde(skip)]
   pub is_headless: bool,
-  /// Game preset replacing the settings file's.
+  /// Game preset that replaces the one in the settings file.
   pub preset: Option<String>,
   /// Run settings as `path=value`, applied in order over the settings file.
   #[serde(default, rename = "set")]
   pub sets: Vec<String>,
-  /// Whether window input plays; on when unset.
+  /// Whether window input reaches the game; on when unset.
   pub window_input: Option<GameLaunchWindowInput>,
-  /// Whether the window's frames are drawn while it is hidden, covered or minimised on macOS, so loads settle and
-  /// captures answer wherever it is (`--draw-hidden`); on in a windowed game unless false, a player's own run drawing
-  /// nothing hidden, and off in a headless one unless true.
+  /// Whether frames are drawn while the window is covered, or minimised on macOS, so loads settle and captures work
+  /// wherever it is (`--draw-hidden`). Unset, it is on for a windowed game and off for a headless or offscreen one.
   pub draw_hidden: Option<bool>,
-  /// Whether the game opens no window and is drawn offscreen, seen in captures alone (`--offscreen`), on a machine
-  /// with a desktop or without one; a window unless asked.
+  /// Whether the game opens no window and is drawn offscreen, visible only in captures (`--offscreen`). It works with
+  /// or without a desktop.
   #[serde(default, rename = "offscreen")]
   pub is_offscreen: bool,
-  /// Whether a windowed game runs as a development one, running the development commands and options
-  /// (`--development`), or as a release one refusing them (`--no-development`); the build's own level when unset, a
-  /// development one in a build with debug assertions.
+  /// Whether a windowed game is a development run, which takes the development commands and options (`--development`),
+  /// or a release run, which refuses them (`--no-development`). Unset, the build decides: a development run with debug
+  /// assertions.
   pub development: Option<bool>,
 }
 
 impl GameLaunch {
-  /// Log target of a bridge's whole session: the endpoint's requests, answers, attaches and leaves, and the game's
-  /// window input switched, so one filter (`log level xrf_game::control debug`) shows it.
+  /// Log target of a bridge's whole session: the endpoint's requests, answers, attaches and detaches, and the switches
+  /// of the game's window input. The console line `log level xrf_game::control debug` shows it.
   pub const LOG_TARGET: &'static str = "xrf_game::control";
 
-  /// The verb starting a new game from `spawn`, whose arguments a game's description lists, a difficulty's names
-  /// among them.
+  /// Verb that starts a new game from `spawn`. The game's description lists its arguments, with the difficulty names.
   pub const START_VERB: &'static str = "start";
 
-  /// Maximum path length in characters for root, load, replay and record.
+  /// Maximum path length in characters, for root, load, replay and record.
   pub const LONGEST_PATH: usize = 1_024;
 
-  /// Maximum spawn, difficulty or preset name length in characters.
+  /// Maximum length in characters of a spawn, difficulty or preset name.
   pub const LONGEST_NAME: usize = 128;
 
-  /// Maximum settings per start.
+  /// Maximum number of settings in one start.
   pub const MOST_SETS: usize = 64;
 
   /// Maximum length of one setting in characters.
   pub const LONGEST_SET: usize = 512;
 
-  /// Maximum ticks between two saves loaded back while replaying: about three hours of play.
+  /// Maximum ticks between two saves loaded back during a replay, about three hours of play.
   pub const MOST_SAVE_EVERY: u64 = 1_000_000;
 
-  /// Maximum seed: the largest integer JSON clients write exactly, so the game plays the seed the agent passed.
+  /// Maximum seed, the largest integer every JSON client writes exactly.
   pub const MOST_SEED: u64 = (1 << 53) - 1;
 
-  /// Exit code of a game that ended at its replay's end (`exit_at_end`) having parted from the recording, unless it
-  /// recorded the replay again; 0 when it passed, 1 when the run failed.
+  /// Exit code of a game that ended with its replay (`exit_at_end`) after diverging from the recording, unless it
+  /// recorded the replay again. The code is 0 when the replay passed and 1 when the run failed.
   pub const PARTED_EXIT_CODE: u8 = 2;
 
-  /// Exit code of a game that refused its command line before anything of a run started: an option it does not take,
-  /// a value it does not read, or options that cannot go together, its reason on standard error. BSD's `EX_USAGE`, so
-  /// no exit code of a run means it.
+  /// Exit code of a game that refused its command line before the run started: an option it does not take, a value it
+  /// cannot read, or options that contradict each other. The reason is on standard error. The value is BSD's
+  /// `EX_USAGE`, which no exit of a run uses.
   pub const USAGE_EXIT_CODE: u8 = 64;
 
-  /// Creates a start of a new game from `spawn` on the tree at `root` with default options.
+  /// Creates the start of a new game from `spawn` on the tree at `root`, with default options.
   pub fn new(root: impl Into<String>, spawn: impl Into<String>) -> Self {
     Self {
       root: root.into(),
@@ -125,7 +121,7 @@ impl GameLaunch {
     }
   }
 
-  /// Parses start `arguments` without checking them.
+  /// Parses the start `arguments` without checking their bounds.
   ///
   /// # Errors
   ///
@@ -134,8 +130,9 @@ impl GameLaunch {
     Self::deserialize(arguments).map_err(|error| format!("the arguments do not read: {error}"))
   }
 
-  /// Returns why the game cannot start with these values, if so: an empty or oversized value, or a setting not in
-  /// `path=value` form. Whether the options go together is the game's to judge.
+  /// Returns the reason the values are out of bounds: an empty or overlong text, a seed above [`Self::MOST_SEED`],
+  /// `save_every` above [`Self::MOST_SAVE_EVERY`], too many settings, or one not in `path=value` form. `None` when
+  /// valid. The game checks whether the options go together.
   pub fn check(&self) -> Option<String> {
     Self::check_text("root", &self.root, Self::LONGEST_PATH)
       .or_else(|| {
@@ -170,13 +167,16 @@ impl GameLaunch {
       .or_else(|| self.check_sets())
   }
 
-  /// Returns the command line: the verb the start names, `verify` for a headless run, else `replay`, `load` or `start`
-  /// for the first of `replay`, `load` and `spawn` given, none for the menu; then one word per option (`--name=value`)
-  /// in documented order, the run's level where set and `--mcp` on a windowed game's, which serves the bridge over its
-  /// standard streams; and after `--` the verb's own values, so a value starting with a dash stays a value: `start`'s
-  /// spawn, seed and difficulty in the console's order, a difficulty without a seed passed over it as the console
-  /// passes it. A field the verb takes no value for is written as the option of its own name (`--seed=7` beside
-  /// `load`), for the game to refuse.
+  /// Creates the command line of the start.
+  ///
+  /// The verb comes first: `verify` for a headless run, otherwise `replay`, `load` or `start` for the first set of
+  /// `replay`, `load` and `spawn`, and none for the menu. Then each option is one word (`--name=value`), in a fixed
+  /// order that ends with the run's level and, for a windowed game, `--mcp`, which serves the bridge over the standard
+  /// streams.
+  ///
+  /// The verb's own values follow `--`, so a value starting with a dash stays a value. For `start` they are the spawn,
+  /// the seed and the difficulty, where an unset seed is left out. A field the verb takes no value for is written as
+  /// the option of its name (`--seed=7` with `load`), which the game refuses.
   pub fn create_command_line(&self) -> Vec<String> {
     let verb: GameLaunchVerb = GameLaunchVerb::of(self);
     let mut line: Vec<String> = verb.get_name().map(String::from).into_iter().collect();
@@ -264,14 +264,14 @@ impl GameLaunch {
     line
   }
 
-  /// Returns whether the game is told to draw its window while hidden: as `draw_hidden` says, else unless headless or
-  /// offscreen, since such a game opens no window to hide.
+  /// Returns whether the game draws its window while hidden: the value of `draw_hidden`, otherwise true for a game that
+  /// opens a window.
   pub fn is_drawn_hidden(&self) -> bool {
     self.draw_hidden.unwrap_or(!self.is_headless && !self.is_offscreen)
   }
 
-  /// Returns why the run settings are invalid, if so: too many, too long, or not `path=value` with a path, as the game
-  /// reads `--set`.
+  /// Returns the reason the run settings are invalid: too many, one too long, or one that is not `path=value` with a
+  /// path, the form of `--set`. `None` when valid.
   fn check_sets(&self) -> Option<String> {
     if self.sets.len() > Self::MOST_SETS {
       return Some(format!(
@@ -297,7 +297,8 @@ impl GameLaunch {
     })
   }
 
-  /// Returns why field `name`'s `value` is invalid, if so: empty or longer than `longest` characters.
+  /// Returns the reason `value` of the field `name` is invalid: blank or longer than `longest` characters. `None` when
+  /// valid.
   fn check_text(name: &str, value: &str, longest: usize) -> Option<String> {
     let length: usize = value.chars().count();
 
@@ -309,10 +310,10 @@ impl GameLaunch {
   }
 }
 
-/// The verb a start's command line names, chosen by its fields alone; the game judges what goes with it.
+/// Verb of a start's command line, chosen by the fields alone; the game checks what goes with it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum GameLaunchVerb {
-  /// No verb: the window opens on the menu.
+  /// No verb, which opens the window on the menu.
   Menu,
   /// `start <spawn> [seed] [difficulty]`.
   Start,
@@ -325,7 +326,8 @@ enum GameLaunchVerb {
 }
 
 impl GameLaunchVerb {
-  /// Returns the verb `launch` names: `verify` when headless, else that of the first of its replay, save and spawn.
+  /// Returns the verb of `launch`: `verify` when headless, otherwise that of the first set of its replay, save and
+  /// spawn.
   fn of(launch: &GameLaunch) -> Self {
     if launch.is_headless {
       Self::Verify
@@ -340,7 +342,7 @@ impl GameLaunchVerb {
     }
   }
 
-  /// Returns the verb's word; `None` for the menu, which is the bare command line.
+  /// Returns the word of the verb; `None` for the menu, which is the bare command line.
   fn get_name(self) -> Option<&'static str> {
     match self {
       Self::Menu => None,
@@ -351,7 +353,7 @@ impl GameLaunchVerb {
     }
   }
 
-  /// Returns whether the verb replays the recording `replay` names.
+  /// Returns whether the verb replays the recording in `replay`.
   fn is_replay(self) -> bool {
     matches!(self, Self::Replay | Self::Verify)
   }

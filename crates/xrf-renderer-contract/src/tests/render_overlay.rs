@@ -33,7 +33,6 @@ fn reads_overlays_as_the_viewers_send_them() {
   );
 }
 
-/// A segment without its other end, or a point short of a coordinate, is refused rather than dropped.
 #[test]
 fn refuses_a_partial_segment_or_point() {
   assert!(

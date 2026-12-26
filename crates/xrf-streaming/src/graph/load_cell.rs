@@ -1,14 +1,15 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
-/// Where a load's value lands, shared by its producer, its readers and the loads waiting on it: empty until it
-/// settles, then what it read, or nothing where it ended without answering, and the continuations waiting till then.
+/// Slot for a load's value, shared by its producer, its readers and the loads waiting on it.
+///
+/// It settles once, with a value or with nothing, and then runs the continuations waiting on it.
 pub(crate) struct LoadCell<T> {
-  /// What it reads, as logs name it.
+  /// Name of the loaded thing for logs.
   what: &'static str,
   value: OnceLock<T>,
   is_settled: AtomicBool,
-  /// What runs once it settles; emptied as it does.
+  /// Continuations to run on settling, emptied then.
   waiting: Mutex<Vec<Box<dyn FnOnce() + Send>>>,
 }
 
@@ -26,7 +27,7 @@ impl<T> LoadCell<T> {
     self.what
   }
 
-  /// What it read, once settled with a value.
+  /// Returns the value, once settled with one.
   pub(crate) fn get(&self) -> Option<&T> {
     self.value.get()
   }
@@ -35,8 +36,9 @@ impl<T> LoadCell<T> {
     self.is_settled.load(Ordering::Acquire)
   }
 
-  /// Settles it with `value`, none where its load ended without answering, then runs what waited, on this thread. A
-  /// cell settles once; a second settle changes nothing.
+  /// Settles the cell with `value`, `None` when the load gave none, then runs the waiting continuations on this thread.
+  ///
+  /// A second settle changes nothing.
   pub(crate) fn settle(&self, value: Option<T>) {
     let waiting: Vec<Box<dyn FnOnce() + Send>> = {
       let mut waiting: MutexGuard<'_, Vec<Box<dyn FnOnce() + Send>>> = self.lock_waiting();
@@ -58,12 +60,12 @@ impl<T> LoadCell<T> {
     }
   }
 
-  /// What it read, taken with the cell.
+  /// Consumes the cell and returns its value.
   pub(crate) fn into_value(self) -> Option<T> {
     self.value.into_inner()
   }
 
-  /// Runs `continuation` once settled: at once where it is, else on the thread that settles it.
+  /// Runs `continuation` at once when settled, else later on the thread that settles the cell.
   pub(crate) fn when_settled(&self, continuation: Box<dyn FnOnce() + Send>) {
     let mut waiting: MutexGuard<'_, Vec<Box<dyn FnOnce() + Send>>> = self.lock_waiting();
 
@@ -75,7 +77,7 @@ impl<T> LoadCell<T> {
     }
   }
 
-  // The list holds only boxed continuations, each whole or not yet pushed, so a holder's panic leaves it sound.
+  // A poisoned lock is safe to use: the list holds whole boxed continuations only.
   fn lock_waiting(&self) -> MutexGuard<'_, Vec<Box<dyn FnOnce() + Send>>> {
     self.waiting.lock().unwrap_or_else(PoisonError::into_inner)
   }

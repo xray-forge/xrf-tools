@@ -4,16 +4,15 @@ use xrf_audio_scene::AudioSceneEmitter;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 
-/// One sound a scene plays, as the world schedules it. Whether it still plays follows from the clock, never from what
-/// was heard.
+/// Sound a scene plays, as the world schedules it; the clock alone decides whether it still plays, never the audio.
 #[derive(Clone, Debug)]
 pub(crate) struct LiveEmitter {
   pub(crate) emitter: AudioSceneEmitter,
   pub(crate) kind: WorldSoundKind,
-  /// The level object it plays at, by the id its helper carries; none for a sound of no object.
+  /// Helper id of the level object it plays at, if any.
   pub(crate) object: Option<u32>,
-  /// When it plays out in the sound's time, none while looped.
+  /// End of the play in the sound's time; `None` while looped.
   pub(crate) end: Option<Duration>,
-  /// Whether no frame has carried it yet, which keeps a short sound for the next frame even once it is over.
+  /// Whether no frame has carried it yet, so that a short sound is sent even once it is over.
   pub(crate) is_new: bool,
 }

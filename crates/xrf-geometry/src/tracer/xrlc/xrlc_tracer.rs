@@ -12,15 +12,15 @@ use crate::tracer::xrlc::xrlc_child::XrlcChild;
 use crate::tracer::xrlc::xrlc_node::XrlcNode;
 use crate::triangle::triangle::Triangle;
 
-/// xrLC's ray model: the tree xrCDB builds with Opcode (`MODEL::build_internal`), walked as `COLLIDER::ray_query`
-/// walks it, for the passes that must miss what xrLC misses.
+/// xrLC's ray model: the tree xrCDB builds with Opcode (`MODEL::build_internal`), walked as in `COLLIDER::ray_query`,
+/// for the passes that must miss what xrLC misses.
 ///
-/// It answers as testing every face would, except for a ray running exactly along a node's face: a node's box can end
-/// a rounding short of a corner it holds, and such a ray misses the node and every face below it, as in xrLC.
-/// [`crate::BvhTracer`] finds those faces, and is the faster of the two.
+/// It finds the same faces as testing every one, except for a ray running exactly along a node's face. A node's box can
+/// end a rounding short of a corner it holds, and such a ray misses every face below the node, as in xrLC.
+/// [`crate::BvhTracer`] finds those faces and is faster.
 ///
-/// Faces are visited in the tree's order, each node's first side before its second; a model of one face, which xrCDB
-/// refuses to build, has no node here, and its face is tested alone.
+/// Faces are visited in the tree's order, each node's first side before its second. xrCDB refuses to build a model of
+/// one face; here it has no node, and its face is tested alone.
 pub struct XrlcTracer {
   /// Each face, in the order given.
   pub(crate) triangles: Vec<Triangle>,
@@ -33,7 +33,7 @@ impl XrlcTracer {
   ///
   /// # Panics
   ///
-  /// Panics when a face names a vertex `vertices` does not hold, or as [`Self::of_triangles`] does.
+  /// Panics when a face names a vertex outside `vertices`, or as [`Self::of_triangles`] does.
   pub fn new(vertices: &[Vec3], faces: &[[u32; 3]]) -> Self {
     Self::of_triangles(
       faces
@@ -43,12 +43,12 @@ impl XrlcTracer {
     )
   }
 
-  /// Builds the tree over the triangles given, each face named by its index among them. The tree depends on their
-  /// order, as Opcode's does on the model's.
+  /// Builds the tree over the given triangles, each face named by its index among them. The tree depends on their
+  /// order, as Opcode's does.
   ///
   /// # Panics
   ///
-  /// Panics when the triangles are more than a `u32` face index names.
+  /// Panics on more triangles than a `u32` face index can name.
   pub fn of_triangles(triangles: Vec<Triangle>) -> Self {
     assert!(
       u32::try_from(triangles.len()).is_ok(),
@@ -64,8 +64,8 @@ impl XrlcTracer {
 }
 
 impl FaceWalk for XrlcTracer {
-  /// `_stab`, its box test `_box_sse` with the reach the query's `rRange`: a node is tested when the walk comes to it,
-  /// so a hit in its first side narrows the test of its second.
+  /// Walks as `_stab` does, with the box test of `_box_sse` and the query's `rRange` as the reach. A node is tested
+  /// when the walk comes to it, so a hit in its first side narrows the test of its second.
   fn walk(&self, ray: &Ray, facing: Facing, mut visit: impl FnMut(TraceHit, &mut f32) -> bool) {
     let mut reach: f32 = ray.range;
     let mut visit_face = |face: u32, reach: &mut f32| {
@@ -82,7 +82,7 @@ impl FaceWalk for XrlcTracer {
       return;
     }
 
-    // `ray_collider::_init`: each component's inverse as single precision division gives it, a zero's infinite.
+    // `ray_collider::_init`: each component's inverse by single precision division, infinite for a zero.
     let inverse: Vec3A = Vec3A::ONE / ray.direction;
     let mut stack: WalkStack<XrlcChild> = WalkStack::new(XrlcChild::Node(0));
 
@@ -164,7 +164,7 @@ impl Tracer for XrlcTracer {
     }
   }
 
-  /// `_prim` under `bNearest`: a nearer hit replaces the kept one and shortens the reach the boxes are tested within.
+  /// Finds the nearest hit as `_prim` does under `bNearest`: a nearer hit replaces the kept one and shortens the reach.
   fn get_nearest_hit(&self, ray: &Ray) -> Option<TraceHit> {
     self.walk_nearest_hit(ray)
   }

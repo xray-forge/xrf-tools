@@ -1,4 +1,4 @@
-//! A cycle mixed at a time of day as the engine mixes it, which the renderer's weather plays.
+//! A cycle mixed at a time of day, as the engine mixes it.
 
 pub(crate) mod weather_dynamic_sun;
 pub(crate) mod weather_mix;

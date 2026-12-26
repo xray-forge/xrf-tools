@@ -13,16 +13,16 @@ use crate::contract::camera::world_input_buttons::WorldInputButtons;
 use crate::contract::camera::world_input_event::WorldInputEvent;
 use crate::contract::camera::world_input_modifiers::WorldInputModifiers;
 
-/// Keeps the camera off the poles, where turning around the target would flip it over.
+/// Angle kept from the poles, in radians, where orbiting would flip the camera over.
 const POLE_MARGIN: f32 = 1e-4;
 
-/// What one wheel notch of a hundred units changes the distance by: a twentieth of it.
+/// Multiplier on the distance per wheel notch of a hundred units.
 const ZOOM_BASE: f32 = 0.95;
 
-/// What a pixel of a dollying drag multiplies the distance by: a hundred pixels, two fifths closer.
+/// Multiplier on the distance per pixel of a dollying drag; a hundred pixels leave about 0.6 of it.
 const DOLLY_BASE: f32 = 0.995;
 
-/// How a drag moves an orbiting camera.
+/// Effect of a drag on an orbiting camera.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum OrbitDrag {
   Rotate,
@@ -31,8 +31,10 @@ enum OrbitDrag {
 }
 
 impl OrbitDrag {
-  /// The main button alone rotates and every other drag pans, unless Alt picks the editor's own: Alt and the main
-  /// button rotate, Alt and the secondary dolly, Alt and the auxiliary pan.
+  /// Returns the drag for these buttons and modifiers.
+  ///
+  /// The main button alone rotates and any other drag pans. With Alt held, the main button rotates, the secondary
+  /// dollies and the auxiliary pans.
   fn of(buttons: WorldInputButtons, modifiers: WorldInputModifiers) -> Option<Self> {
     Some(match (modifiers.alt_key, buttons) {
       (true, WorldInputButtons::MAIN) => Self::Rotate,
@@ -45,15 +47,15 @@ impl OrbitDrag {
   }
 }
 
-/// A camera orbiting a target, its drags mapped by `OrbitDrag`; the wheel dollies.
+/// Camera orbiting a target, with drags mapped by `OrbitDrag`; the wheel dollies.
 #[derive(Clone, Debug)]
 pub(crate) struct OrbitCameraController {
   description: WorldCamera,
   position: Vec3,
   target: Vec3,
-  /// The viewport's height in CSS pixels, which a drag is measured against.
+  /// Viewport height in CSS pixels, which scales a drag.
   height: f32,
-  /// The modifiers held as the drag began, which keep what it does while its buttons change.
+  /// Modifiers held when the drag began; they apply until it ends, even when its buttons change.
   modifiers: WorldInputModifiers,
   dragged: Option<OrbitDrag>,
 }
@@ -84,7 +86,7 @@ impl OrbitCameraController {
     }
   }
 
-  /// Takes a new description, answering whether the camera jumped to its start rather than keeping where it stands.
+  /// Applies a new description and returns whether the camera jumped to its start instead of keeping its place.
   pub(crate) fn describe(&mut self, description: WorldCamera) -> bool {
     let is_moved: bool = description.get_start() != self.description.get_start();
 
@@ -104,7 +106,7 @@ impl OrbitCameraController {
     }
   }
 
-  /// The viewport's height in CSS pixels, against which drags are measured.
+  /// Sets the viewport height in CSS pixels, which scales drags.
   pub(crate) fn resize(&mut self, height: f32) {
     self.height = height.max(1.0);
   }
@@ -119,7 +121,7 @@ impl OrbitCameraController {
       WorldInputEvent::DragMove { dx, dy } => match self.dragged {
         Some(OrbitDrag::Rotate) => self.rotate(*dx, *dy),
         Some(OrbitDrag::Pan) => self.pan(*dx, *dy),
-        // Dragged right or up, it closes in.
+        // Dragging right or up moves closer.
         Some(OrbitDrag::Dolly) => self.dolly(DOLLY_BASE.powf(*dx - *dy)),
         None => {}
       },
@@ -148,7 +150,7 @@ impl OrbitCameraController {
     }
   }
 
-  /// Where it stands and what its lens is this frame.
+  /// Returns the camera's position and lens this frame.
   pub(crate) fn get_frame(&self) -> CameraFrame {
     let (field_of_view, near, far) = self.description.get_lens();
 
@@ -171,7 +173,7 @@ impl OrbitCameraController {
     self.target = Vec3::from_array(target);
   }
 
-  /// Turns around the target: a drag across the whole viewport height is a full turn.
+  /// Rotates around the target; a drag across the whole viewport height is a full turn.
   fn rotate(&mut self, dx: f32, dy: f32) {
     let offset: Vec3 = self.position - self.target;
     let radius: f32 = offset.length();
@@ -192,7 +194,7 @@ impl OrbitCameraController {
       );
   }
 
-  /// Moves the camera and its target together, so what was under the pointer stays under it.
+  /// Moves the camera and its target together, so the point under the pointer stays under it.
   fn pan(&mut self, dx: f32, dy: f32) {
     let (field_of_view, ..) = self.description.get_lens();
     let offset: Vec3 = self.position - self.target;
@@ -206,11 +208,11 @@ impl OrbitCameraController {
     self.target += shift;
   }
 
-  /// Towards the target or away from it, by a multiplier on the distance: above one moves away.
+  /// Multiplies the distance to the target by `step`; above one moves away.
   fn dolly(&mut self, step: f32) {
     let offset: Vec3 = self.position - self.target;
 
-    // A camera sitting exactly on what it orbits has no direction to be moved along.
+    // A camera exactly on its target has no direction to move along.
     if offset.length_squared() > 0.0 && step > 0.0 {
       self.position = self.target + offset * step;
     }

@@ -7,7 +7,7 @@ use crate::pack::sector::gathering::sector_section_gathering::SectorSectionGathe
 use crate::pack::sector::sector_impostor_arrays::SectorImpostorArrays;
 use crate::pack::sector::sector_vertex_arrays::SectorVertexArrays;
 
-/// Everything a walk of one sector gathered, for its buffer to be built from.
+/// Everything gathered while walking one sector, from which its buffer is built.
 pub(crate) struct SectorGathering {
   pub(crate) arrays: SectorVertexArrays,
   pub(crate) sections: BTreeMap<u16, SectorSectionGathering>,

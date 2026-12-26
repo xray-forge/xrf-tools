@@ -1,25 +1,25 @@
 use xrf_error::XrfResult;
 
-/// Where a pipeline cache reads its WGSL from: a module by name, its imports resolved, with any overrides of the
-/// shipped modules composed in.
+/// Source of a pipeline cache's WGSL: modules by name with their imports resolved, with or without overrides of the
+/// shipped ones.
 pub trait ShaderSource {
-  /// The module's whole source, overrides composed in.
+  /// Composes a module's whole source, overrides included.
   ///
   /// # Errors
   ///
-  /// Returns an error for a module, or an import of it, the source does not have.
+  /// Returns an error when the source lacks the module or one of its imports.
   fn compose(&self, module: &str) -> XrfResult<String>;
 
-  /// The overridden modules `module` composes from, itself included; empty when its whole source is the shipped one.
+  /// Returns the overridden modules `module` composes from, itself included; empty when its source is all shipped.
   fn list_overrides(&self, _module: &str) -> Vec<String> {
     Vec::new()
   }
 
-  /// The module's whole source as shipped, every override left out.
+  /// Composes a module's whole source as shipped, without overrides.
   ///
   /// # Errors
   ///
-  /// Returns an error for a module, or an import of it, the source does not have.
+  /// Returns an error when the source lacks the module or one of its imports.
   fn compose_shipped(&self, module: &str) -> XrfResult<String> {
     self.compose(module)
   }

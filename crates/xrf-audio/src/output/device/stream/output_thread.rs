@@ -14,48 +14,50 @@ use crate::output::device::stream::output_mixer::OutputMixer;
 use crate::output::device::stream::output_request::OutputRequest;
 use crate::output::device::stream::output_stream::OutputStream;
 
-/// The thread behind [`crate::AudioOutput`] that owns the device stream, keeping one mixer, and so the same voices,
-/// across every stream it opens.
+/// Thread behind [`crate::AudioOutput`] that owns the device stream. It keeps one mixer, and so the same voices, across
+/// every stream it opens.
 ///
 /// While no device plays, it renders the mixer to nothing at a device's pace, so commands are taken, voices end and
 /// free their slots, and the mixer's clock runs on.
 pub(crate) struct OutputThread {
-  /// The mixer while no stream plays it, or the way it comes back from a device that has not let it go yet.
+  /// Mixer while no stream plays it, or the ring a slow device returns it through.
   mixer: OutputMixer,
   stream: Option<OutputStream>,
   choice: AudioOutputChoice,
   requests: Receiver<OutputRequest>,
   status: Arc<Mutex<AudioOutputStatus>>,
-  /// When to try opening a device again after a failure.
+  /// Time of the next attempt to open a device after a failure.
   retry_at: Instant,
-  /// Where the mixer renders while no device plays it.
+  /// Scratch buffer for rendering without a device.
   silent_buffer: Box<[f32]>,
-  /// When the mixer was last rendered without a device, or `None` while a device plays it.
+  /// Time up to which the mixer is rendered without a device, or `None` while a device plays it.
   silent_since: Option<Instant>,
 }
 
 impl OutputThread {
-  /// How often the thread looks at the devices and the stream's errors.
+  /// Interval between checks of the devices and the stream's errors.
   const CHECK_INTERVAL: Duration = Duration::from_millis(500);
 
-  /// How often the thread renders the mixer while no device plays it.
+  /// Interval between renders while no device plays the mixer.
   const SILENT_INTERVAL: Duration = Duration::from_millis(10);
 
-  /// The most time one silent render catches up on, so a thread held up for long does not render seconds at once.
+  /// Longest gap one silent render catches up on, so a stalled thread does not render seconds at once.
   const SILENT_MOST: Duration = Duration::from_millis(250);
 
-  /// How far the frames rendered with no device may drift from the clock's anchor before it moves.
+  /// Drift allowed between the frames rendered without a device and the clock's anchor before the anchor moves.
   const MOST_DRIFT: Duration = Duration::from_millis(5);
 
-  /// Frames rendered at a time while no device plays.
+  /// Frames per silent render call.
   const SILENT_FRAMES: usize = AudioMixer::BLOCK_FRAMES * 4;
 
-  /// How long to wait before trying a device again after it failed to open.
+  /// Wait before trying a device again after it failed to open.
   const RETRY_INTERVAL: Duration = Duration::from_secs(2);
 
-  /// Whether the thread lists the devices while a stream plays, to follow a new default or a chosen device coming
-  /// back. Listing CoreAudio's devices during playback is reported to glitch it, so macOS relies on the stream's own
-  /// rerouting and device-loss errors alone.
+  /// Whether the thread lists the devices while a stream plays, to follow a new default or the return of a chosen
+  /// device.
+  ///
+  /// Listing CoreAudio's devices during playback is reported to glitch it, so macOS relies on the stream's own
+  /// rerouting and device-loss errors.
   const IS_POLLING_DEVICES: bool = !cfg!(target_os = "macos");
 
   pub(crate) fn new(
@@ -115,7 +117,7 @@ impl OutputThread {
       return;
     };
     let now: Instant = Instant::now();
-    // A thread held up past the most it catches up on starts counting again from that far back.
+    // A thread stalled past `SILENT_MOST` drops the gap and restarts one interval back.
     let since: Instant = self
       .silent_since
       .filter(|since| now.duration_since(*since) <= Self::SILENT_MOST)
@@ -124,7 +126,7 @@ impl OutputThread {
     let frames: usize = (now.duration_since(since).as_secs_f64() * rate) as usize;
     let mut left: usize = frames;
 
-    // The frames rendered now would have played from `since` on, with no latency.
+    // These frames would have played from `since` on, with no latency.
     mixer.get_meter().follow_anchor(since, Self::MOST_DRIFT);
 
     while left > 0 {
@@ -134,11 +136,11 @@ impl OutputThread {
       left -= count;
     }
 
-    // Counting on from the frames rendered, not from now, keeps the part of a frame left over for the next render.
+    // Counting from the frames rendered, not from now, keeps the leftover part of a frame for the next render.
     self.silent_since = Some(since + Duration::from_secs_f64(frames as f64 / rate));
   }
 
-  /// Closes the stream when its device went, or when it no longer plays on the device the choice names.
+  /// Closes the stream when its device went, or when the choice now means another device.
   fn check_stream(&mut self) {
     let Some(stream) = &mut self.stream else {
       return;
@@ -179,8 +181,7 @@ impl OutputThread {
     }
   }
 
-  /// Opens the device the choice names, unless a device still holds the mixer: then the device stays failed until the
-  /// mixer comes back.
+  /// Opens the chosen device, or does nothing while a device still holds the mixer, which leaves the failure reported.
   fn open_stream(&mut self) {
     let Some(mixer) = self.mixer.lend() else {
       return;
@@ -239,7 +240,7 @@ impl OutputThread {
     }
   }
 
-  /// Takes the mixer back from a stream's callback that let it go late, however late, so audio plays again.
+  /// Takes the mixer back from a callback that returned it late, however late, so audio plays again.
   fn take_back_mixer(&mut self) {
     if self.mixer.take_up_late() {
       log::info!("The audio device handed the mixer back late");

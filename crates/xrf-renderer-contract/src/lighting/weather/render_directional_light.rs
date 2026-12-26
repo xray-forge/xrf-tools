@@ -1,10 +1,10 @@
 use xrf_math::glam::Vec3;
 
-/// A light as far away as the sun that lights a scene beside it, casting no shadow: a studio's fill or rim.
+/// Directional light beside the sun that casts no shadow, such as a studio's fill or rim light.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RenderDirectionalLight {
-  /// The direction its light travels, in renderer space, of length one.
+  /// Direction the light travels, in renderer space, of unit length.
   pub direction: Vec3,
-  /// Its colour as authored, as a lamp's is.
+  /// Colour as authored, like a lamp's.
   pub color: Vec3,
 }

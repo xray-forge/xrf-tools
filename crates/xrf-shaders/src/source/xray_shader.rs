@@ -9,7 +9,7 @@ use crate::source::{
   XrayShaderSourceLoader,
 };
 
-/// A fully resolved X-Ray shader source file and its nested imports.
+/// Shader source with all of its includes resolved.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct XrayShader {
   imports: Vec<XrayShaderImport>,
@@ -18,7 +18,7 @@ pub struct XrayShader {
 }
 
 impl XrayShader {
-  /// File extensions the engine treats as renderer shader sources.
+  /// Extensions of the shader sources the engine compiles or includes.
   pub const SOURCE_FILE_EXTENSIONS: &[XrayExtension] = &[
     XrayExtension::H,
     XrayExtension::Vs,
@@ -29,18 +29,18 @@ impl XrayShader {
     XrayExtension::Gs,
   ];
 
-  /// Whether a name has a shader source extension recognized by the engine.
-  ///
-  /// Takes the engine identity rather than a `Path` because that is what every caller holds: a shader tree is enumerated
-  /// through the VFS, whose listings are logical paths, and the one caller passes a listing's name straight in.
+  /// Returns whether a logical file name has one of [`Self::SOURCE_FILE_EXTENSIONS`], ignoring ASCII case.
   pub fn is_source_path(name: &str) -> bool {
     XrayExtensionOf::of(name)
       .known()
       .is_some_and(|extension| Self::SOURCE_FILE_EXTENSIONS.contains(&extension))
   }
 
-  /// Load a shader and recursively resolve all of its renderer-specific
-  /// imports through the provided source loader.
+  /// Loads a shader and, recursively, every file it includes, by the rules of `renderer`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file is missing or unreadable, an `#include` is malformed, or includes form a cycle.
   pub fn load<P, L>(
     path: P,
     renderer: ShaderRenderer,
@@ -56,7 +56,7 @@ impl XrayShader {
     Self::load_from_path(path.as_ref(), renderer, shaders_root, loader, &mut active_paths)
   }
 
-  /// Compile this resolved shader through a renderer-specific compiler.
+  /// Compiles the shader for `renderer` with `compiler`.
   pub fn compile<C>(&self, renderer: ShaderRenderer, compiler: &C) -> XrfResult
   where
     C: XrayShaderCompiler,
@@ -298,7 +298,7 @@ mod tests {
 
   #[test]
   fn a_script_is_not_a_source_and_neither_is_anything_else_beside_them() {
-    // Scripts are Lua the renderer runs, not HLSL it compiles, so the two sets stay apart.
+    // Scripts are Lua the renderer runs, not sources it compiles.
     assert!(!XrayShader::is_source_path("shaders\\r3\\basic.s"));
     assert!(!XrayShader::is_source_path("shaders\\r3\\basic.s_"));
     assert!(!XrayShader::is_source_path("shaders\\r3\\readme.txt"));

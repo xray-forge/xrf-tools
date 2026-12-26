@@ -1,4 +1,4 @@
-/// What a loudness update answers: whether the emitter is loud enough for a voice, and how much it deserves one.
+/// Result of a loudness update: whether the emitter is loud enough for a voice, and its priority for one.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct EmitterCulling {
   pub(crate) is_audible: bool,

@@ -3,23 +3,22 @@ use serde::{Deserialize, Serialize};
 use crate::view::output::render_debug_view::RenderDebugView;
 use crate::view::render_surface_color::RenderSurfaceColor;
 
-/// How a view shades what it shows: lit or as its albedo, filled or as its edges, what colours the surfaces, whether
-/// bumps bend them, and which picture it shows.
+/// Shading of a view: lighting, wireframe, surface colours, normal maps and debug views.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderViewMode {
-  /// Whether the scene is lit, else shown as its raw albedo.
+  /// Whether the scene is lit; when off its raw albedo shows.
   pub is_lit: bool,
-  /// Whether every static surface draws as its triangles' edges.
+  /// Whether static surfaces are drawn as the edges of their triangles.
   pub is_wireframe: bool,
-  /// What colour surfaces' albedo is drawn with: their textures, clay, or their shader's tint.
+  /// Source of the surfaces' albedo colour: textures, clay or a tint of their shader.
   pub surface_color: RenderSurfaceColor,
-  /// Whether bump textures bend the normal.
+  /// Whether bump textures change the surfaces' normals.
   pub is_normal_mapped: bool,
-  /// Which picture the viewport shows: its frame, or one of the targets the frame was built from.
+  /// Picture the viewport shows: the finished frame, or a debug view.
   pub debug_view: RenderDebugView,
-  /// Whether a spot meter reads the light at the view's centre into its frame reports.
+  /// Whether a spot meter reads the light at the view's centre into the frame reports.
   pub is_metered: bool,
 }
 

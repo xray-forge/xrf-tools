@@ -14,7 +14,6 @@ fn workers() -> LoadWorkers {
   LoadWorkers::new(Arc::new(create_test_pool(2)))
 }
 
-/// A node settled by hand, standing for a load still on its way.
 fn held(what: &'static str) -> (Arc<LoadCell<u32>>, LoadNode<u32>) {
   let cell: Arc<LoadCell<u32>> = Arc::new(LoadCell::new(what));
 
@@ -71,7 +70,7 @@ fn runs_a_load_whose_input_ended_without_answering_reading_nothing_of_it() {
   let answer: LoadNode<Option<u32>> =
     workers.launch(LoadPriority::Normal, "answer", &[&input], move || read.get().copied());
 
-  // Its work dropped unrun, as a closing queue drops it, the input settles with nothing.
+  // Dropping the producer settles the input with nothing, as a closing queue does.
   drop(LoadProducer::new(cell));
   wait_settled(&answer);
 
@@ -92,7 +91,7 @@ fn moves_its_value_out_only_through_its_last_handle() {
 
   drop(other);
 
-  // Its producer lets go a moment after settling.
+  // The producer drops its handle a moment after settling.
   let deadline: std::time::Instant = std::time::Instant::now() + WAIT;
   let mut node: LoadNode<String> = read;
 

@@ -3,13 +3,13 @@
 use std::alloc::Layout;
 use std::ffi::c_void;
 
-/// Steam Audio's memory, taken from the process's own allocator, so what it allocates is what Rust's allocator sees,
-/// and an allocation on the audio thread is caught as any other is. Each block carries its layout ahead of it, since
-/// Steam Audio frees by the pointer alone.
+/// Steam Audio's memory, taken from Rust's allocator, so allocation checks on the audio thread also cover Steam Audio.
+///
+/// Each block carries its layout ahead of it, since Steam Audio frees by the pointer alone.
 pub(crate) struct SteamAllocator;
 
 impl SteamAllocator {
-  /// Bytes kept ahead of each block, holding its layout.
+  /// Bytes reserved ahead of each block for its layout.
   const HEADER: usize = 64;
 
   pub(crate) unsafe extern "C" fn allocate(size: usize, alignment: usize) -> *mut c_void {

@@ -1,11 +1,9 @@
-/// How a scene's acoustics simulation keeps up with it.
+/// Pacing of a scene's acoustics simulation.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) enum SimulationPace {
-  /// On a thread of its own as fast as the wall clock allows, the control side taking what it last heard: what plays
-  /// live.
+  /// On its own thread by the wall clock, for live playback; the control side reads the latest result.
   #[default]
   RealTime,
-  /// Inline on the control side as it ticks, at the same cadence on the scene's own clock, so what is heard depends on
-  /// the scene's frames alone: what an offline render repeats.
+  /// Inline on each control tick at the same intervals on the scene's clock, so an offline render repeats exactly.
   Stepped,
 }

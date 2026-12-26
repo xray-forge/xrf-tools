@@ -11,26 +11,24 @@ use crate::mixer::meter::audio_mixer_meter::AudioMixerMeter;
 use crate::voice::shared::voice_parameters::VoiceParameters;
 use crate::voice::shared::voice_status::VoiceStatus;
 
-/// A new engine's two halves: the control side kept by the caller, and the mixer handed to a device or an offline
-/// render.
+/// Two halves of a new engine: the control side for the caller, and the mixer for a device or an offline render.
 pub struct AudioEngineParts {
   pub engine: AudioEngine,
   pub mixer: AudioMixer,
 }
 
 impl AudioEngineParts {
-  /// An engine and the mixer it drives, sized by `settings`, playing dry.
+  /// Creates an engine and its mixer, sized by `settings`, with dry sound.
   pub fn new(settings: AudioEngineSettings) -> Self {
     Self::with_acoustics(settings, AudioAcoustics::default())
   }
 
-  /// An engine and the mixer it drives, sized by `settings`, its spatial voices heard through `acoustics`.
+  /// Creates an engine and its mixer, sized by `settings`, with spatial voices placed by `acoustics`.
   pub fn with_acoustics(settings: AudioEngineSettings, acoustics: AudioAcoustics) -> Self {
     let voices_count: usize = settings.voices_count.max(1);
     let (commands, mixer_commands) = RingBuffer::new(settings.commands_count.max(1));
     let (mixer_retired, retired) = RingBuffer::new(voices_count);
-    // A tap set while another is held hands that one back, and one let go comes back too; the engine never has more out
-    // than the ring holds.
+    // Every tap comes back through this ring, and the engine never has more out than it holds.
     let (mixer_retired_taps, retired_taps) = RingBuffer::new(AudioEngine::TAPS_MOST);
     let shared: EngineShared = EngineShared {
       parameters: (0..voices_count).map(|_| VoiceParameters::default()).collect(),

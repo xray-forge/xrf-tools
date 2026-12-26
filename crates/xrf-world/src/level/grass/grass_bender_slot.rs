@@ -4,32 +4,32 @@ use xrf_renderer_contract::RenderGrassBender;
 use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 use crate::level::grass::grass_bender_animation::GrassBenderAnimation;
 
-/// One of the level's grass bender slots, as `IGame_Persistent::grass_data` holds each, in renderer space. A free slot
-/// holds no key and bends nothing.
+/// Grass bender slot of a level, as in `IGame_Persistent::grass_data`, in renderer space; a free slot has no key and
+/// bends nothing.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct GrassBenderSlot {
-  /// The creature's or the weapon's key it bends for, none while free.
+  /// Key of the creature or weapon that holds the slot; `None` while free.
   pub key: Option<u64>,
   pub animation: GrassBenderAnimation,
   pub position: Vec3,
-  /// The way it pushes, none for every way.
+  /// Direction of the push; `None` pushes in every direction.
   pub direction: Option<Vec3>,
-  /// Metres its bend grows to, under nought for the settings' radius and nought while free (`radius`).
+  /// Final radius of the bend in metres (`radius`); negative for the settings' radius, zero while free.
   pub radius: f32,
-  /// Metres it bends to this frame, under nought for the settings' radius (`radius_curr`).
+  /// Radius of the bend this frame in metres (`radius_curr`); negative for the settings' radius.
   pub reach: f32,
-  /// How hard it bends this frame and the strength it moves to (`str`, `str_target`).
+  /// Current strength and the strength it moves to (`str`, `str_target`).
   pub strength: f32,
   pub target: f32,
-  /// Seconds its growth has run, times its speed (`time`).
+  /// Growth time in seconds, multiplied by the speed (`time`).
   pub time: f32,
-  /// How fast its strength falls and rises, and its radius grows (`fade`, `speed`).
+  /// Rate at which the strength falls, and rate at which the strength and radius grow (`fade`, `speed`).
   pub fade: f32,
   pub speed: f32,
 }
 
 impl GrassBenderSlot {
-  /// A creature's bender at `position`, bending by the settings' radius at no strength yet, easing to full strength.
+  /// Creates a creature's bender at `position` with the settings' radius, easing from no strength to full.
   pub(crate) fn creature(key: u64, position: Vec3) -> Self {
     Self {
       key: Some(key),
@@ -41,8 +41,8 @@ impl GrassBenderSlot {
     }
   }
 
-  /// A shot's bender pushing along it over `radius` metres towards strength `target`, just begun, as
-  /// `IGame_Persistent::GrassBendersAddShot` sets it: a fade of three and a speed of twenty.
+  /// Creates a shot's bender that pushes along the shot over `radius` metres towards strength `target`, with the fade
+  /// of 3 and speed of 20 of `IGame_Persistent::GrassBendersAddShot`.
   pub(crate) fn shot(shot: &WorldHostGrassShot, radius: f32, target: f32) -> Self {
     Self {
       key: Some(shot.key),
@@ -59,7 +59,7 @@ impl GrassBenderSlot {
     }
   }
 
-  /// The same bender `step` seconds on, freed once an explosion has faded out.
+  /// Advances the bender by `step` seconds, and frees an explosion that has faded out.
   pub(crate) fn animate(&mut self, step: f32) {
     if self.key.is_none() {
       return;
@@ -93,7 +93,7 @@ impl GrassBenderSlot {
     }
   }
 
-  /// The bender as the grass draw bends by it; a free slot bends nothing.
+  /// Returns the bender for the grass draw; a free slot has no strength.
   pub(crate) fn to_render_bender(self) -> RenderGrassBender {
     RenderGrassBender {
       position: self.position,
@@ -103,8 +103,8 @@ impl GrassBenderSlot {
     }
   }
 
-  /// `current` moved towards `target` by `rate`, eased to at most half the gap a second
-  /// (`IGame_Persistent::GrassBenderToValue`), settling on the target once within a step of it.
+  /// Moves `current` towards `target` by `rate` times the gap, capped at half (`IGame_Persistent::GrassBenderToValue`),
+  /// and returns the target once within a step of it.
   fn ease(current: f32, target: f32, rate: f32) -> f32 {
     let gap: f32 = (current - target).abs();
     let moved: f32 = rate * gap.min(0.5);

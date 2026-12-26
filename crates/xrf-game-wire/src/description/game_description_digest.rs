@@ -7,23 +7,23 @@ use xrf_hash::Fnv1a;
 
 use crate::description::game_description::GameDescription;
 
-/// Hash of a game's description, so a bridge tells by one number whether the game it drives describes the interfaces
-/// it listed: 64-bit FNV-1a over the description's canonical JSON, compact with every object's keys in order, stable
-/// across builds and platforms. A test pins the digest of a fixed description. It is written as its sixteen hexadecimal
-/// digits, as the game's `ready` event and attach file carry it, since a JSON number past 2^53 does not read back
-/// whole everywhere.
+/// Hash of a game's description, by which a bridge finds out whether the game it drives has the interfaces it listed.
+///
+/// It is the 64-bit FNV-1a of the description's canonical JSON: compact, with every object's keys sorted, so it is
+/// stable across builds and platforms. It is written as sixteen hexadecimal digits, since not every reader keeps a JSON
+/// number above 2^53 exact. The game's `ready` event and attach file carry it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct GameDescriptionDigest(u64);
 
 impl GameDescriptionDigest {
-  /// Hexadecimal digits the digest is written in.
+  /// Number of hexadecimal digits in the written digest.
   const DIGITS: usize = 16;
 
   /// Computes the digest of `description`.
   ///
   /// # Panics
   ///
-  /// Never: a description is plain data with string keys, which always writes as JSON.
+  /// Never: a description is plain data with string keys, which always serializes as JSON.
   pub fn of(description: &GameDescription) -> Self {
     let value: Value = serde_json::to_value(description).expect("a description writes as JSON");
     let canonical: Vec<u8> = serde_json::to_vec(&Self::sort_keys(value)).expect("a JSON value writes");
@@ -31,16 +31,16 @@ impl GameDescriptionDigest {
     Self(Fnv1a::of(&canonical))
   }
 
-  /// The digest as a number.
+  /// Returns the digest as a number.
   pub fn get_value(self) -> u64 {
     self.0
   }
 
-  /// The digest `text` writes, as [`Display`] writes it.
+  /// Parses the digest from `text`, in the form [`Display`] writes.
   ///
   /// # Errors
   ///
-  /// Refuses text that is not sixteen hexadecimal digits.
+  /// Returns an error for text that is not sixteen hexadecimal digits.
   pub fn parse(text: &str) -> Result<Self, String> {
     if text.len() != Self::DIGITS || !text.bytes().all(|byte| byte.is_ascii_hexdigit()) {
       return Err(format!(
@@ -54,7 +54,7 @@ impl GameDescriptionDigest {
       .map_err(|error| error.to_string())
   }
 
-  /// `value` with every object's keys in order, whichever order the JSON map keeps them in.
+  /// Returns `value` with every object's keys sorted, whatever order the JSON map keeps them in.
   fn sort_keys(value: Value) -> Value {
     match value {
       Value::Object(object) => {

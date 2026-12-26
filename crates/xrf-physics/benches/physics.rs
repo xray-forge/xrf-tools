@@ -1,8 +1,8 @@
-//! What building a level's physics, casting rays and moving characters cost, over a level made here.
+//! Cost of building a level's physics, casting rays and moving characters, over a level made here.
 //!
-//! The level is a hilly terrain of 1,024² cells, two faces a cell, about 2 million faces as Zaton's collision form has,
-//! of 40 materials of which every tenth is a passable bush. Rays are bullets fired level across the terrain; characters
-//! walk across it at X-Ray's 100 Hz step.
+//! The level is a hilly terrain of 1,024² cells with two faces a cell, about 2 million faces as in Zaton's collision
+//! form, of 40 materials of which every tenth is a passable bush. Rays are bullets fired level across the terrain;
+//! characters walk across it at X-Ray's 100 Hz step.
 
 use std::hint::black_box;
 
@@ -13,22 +13,22 @@ use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::{CharacterControllerId, CharacterControllerSettings, PhysicsLevel, PhysicsWorld};
 
-/// Cells a side of the terrain, a metre each.
+/// Cells along each side of the terrain, a metre each.
 const SIDE: u32 = 1024;
 
 /// Materials the faces use; every tenth is passable.
 const MATERIALS: u16 = 40;
 
-/// Rays a measurement casts.
+/// Number of rays cast in one measurement.
 const RAYS: usize = 1_000;
 
-/// Characters walking the terrain.
+/// Number of characters walking the terrain.
 const CHARACTERS: usize = 20;
 
-/// How far a bullet flies, in metres.
+/// Flight distance of a bullet, in metres.
 const REACH: f32 = 300.0;
 
-/// X-Ray's fixed game step.
+/// X-Ray's fixed game step, in seconds.
 const STEP: f32 = 0.01;
 
 fn height(x: u32, z: u32) -> f32 {
@@ -84,8 +84,8 @@ fn materials() -> GameMtlFile {
   )
 }
 
-/// A bullet's origin and direction: a metre above the terrain, fired nearly level in a hashed direction, its direction's
-/// length its reach.
+/// Returns the origin and direction of bullet `index`: a metre above the terrain, nearly level in a hashed direction.
+/// The direction's length is the bullet's reach.
 fn ray(index: usize) -> (Vec3, Vec3) {
   let hash: u32 = (index as u32).wrapping_mul(0x9E37_79B1);
   let x: u32 = hash % SIDE;

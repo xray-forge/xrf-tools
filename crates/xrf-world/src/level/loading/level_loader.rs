@@ -11,20 +11,18 @@ use crate::level::loading::loaded_sectors::LoadedSectors;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::loading::sector_packing::SectorPacking;
 
-/// Packs a level's sectors side by side on the loader threads, every one submitted at once and the largest first, the
-/// workers' one bound holding them with every other load (`LoadWorkers::submit`), and hands each to the render thread
-/// as it is done. It first sizes every sector from the level's headers (`WorldLevelSource::read_sector_sizes`), and the
-/// sectors are queued once the sizes and the shared reads packing takes are in (`LoadWorkers::after`,
-/// `WorldLevelSource::launch_inputs`), so no sector waits on another's read: the sizes order the packing, so the
-/// largest sector is not left to end the load, and size the scene's geometry before the first sector lands. Its loads
-/// go under its level's handle, so a level closed mid open has the sectors not packed yet dropped unrun. The last
-/// sector packed, it tells the source that packing finished.
+/// Packs a level's sectors on the loader threads, largest first, and hands each to the render thread when done.
+///
+/// The sectors are queued once their sizes (`WorldLevelSource::read_sector_sizes`) and the shared inputs of packing
+/// (`WorldLevelSource::launch_inputs`) are read, so none waits on another's read. The sizes keep the largest sector
+/// from ending the load, and size the scene's geometry before the first sector arrives. Loads run under the level's
+/// handle, so closing the level drops the sectors not yet started. The source is told once the last sector is packed.
 pub(crate) struct LevelLoader {
   receiver: LoaderReceiver<SectorLoad>,
   total: u32,
-  /// The most geometry each sector packs into; it holds none where the source cannot tell.
+  /// Upper bound of the geometry each sector packs into; `None` inside when the source cannot tell.
   sizes: LoadNode<Option<Vec<SectorSize>>>,
-  /// Whether the sizes' sum was handed over, on the call they came in.
+  /// Whether the sum of the sizes was handed over.
   is_sized: bool,
 }
 
@@ -70,8 +68,10 @@ impl LevelLoader {
     self.total
   }
 
-  /// The sum of the sectors' sizes on the first call after they came in, and the sectors finished since the last call;
-  /// none of either while the sizes are on their way, as no sector is packed before them.
+  /// Takes the sectors finished since the last call, with the sum of all sector sizes on the first call after they were
+  /// read.
+  ///
+  /// Returns nothing until the sizes are read, since no sector is packed before them.
   pub(crate) fn poll(&mut self) -> LoadedSectors {
     if self.sizes.is_pending() {
       return LoadedSectors {
@@ -95,8 +95,9 @@ impl LevelLoader {
     LoadedSectors { size, loads }
   }
 
-  /// The order sectors are packed in: largest first by the elements their `sizes` say they pack, its vertices and
-  /// indices, which their packing's time follows; sectors alike, or with no sizes, in their own order.
+  /// Returns the packing order: largest first by vertices and indices, which packing time follows.
+  ///
+  /// Equal sectors, and all sectors when there are no sizes, keep their own order.
   pub(crate) fn list_load_order(total: u32, sizes: Option<&[SectorSize]>) -> Vec<u32> {
     let mut order: Vec<u32> = (0..total).collect();
 

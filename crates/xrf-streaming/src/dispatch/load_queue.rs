@@ -6,20 +6,19 @@ use crate::dispatch::queued_load::QueuedLoad;
 use crate::dispatch::queued_loads::QueuedLoads;
 use crate::handle::load_handle_state::LoadHandleState;
 
-/// The workers' queued loads, shared by those submitting them, the thread handing them to the pool, the loads
-/// themselves as they finish and the handles they go under; that thread waits on it while nothing can be handed over.
+/// Queued loads of the workers, shared by the submitters, the dispatcher thread, the running loads and their handles.
 ///
-/// No load is dropped under its lock: settling a dropped load's node runs continuations, which queue loads of their
-/// own, and a dropped load may own a handle whose release reaches the queue.
+/// No load is dropped under the lock: settling a dropped load's node runs continuations, which queue loads, and a
+/// dropped load may own a handle whose release reaches the queue.
 pub(crate) struct LoadQueue {
   loads: Mutex<QueuedLoads>,
   changed: Condvar,
-  /// Whether a handle's priority changed, or a handle was released, since the loads were last keyed.
+  /// Whether a handle changed priority or was released since the loads were last keyed.
   is_rekey_due: AtomicBool,
 }
 
 impl LoadQueue {
-  /// A queue holding loads that stage back while `staging_budget` bytes are staged.
+  /// Creates a queue that holds back staging loads while `staging_budget` bytes are staged.
   pub(crate) fn new(staging_budget: u64) -> Self {
     Self {
       loads: Mutex::new(QueuedLoads::new(staging_budget)),
@@ -40,18 +39,18 @@ impl LoadQueue {
     self.changed.notify_one();
   }
 
-  /// Counts `bytes` more staged (`StagingBudget::reserve`).
+  /// Adds `bytes` to the staged total.
   pub(crate) fn reserve_staging(&self, bytes: u64) {
     self.lock().reserve_staging(bytes);
   }
 
-  /// Counts `bytes` staged given back, which may let a load that stages be handed over.
+  /// Takes `bytes` off the staged total, which may let a staging load be handed over.
   pub(crate) fn release_staging(&self, bytes: u64) {
     self.lock().release_staging(bytes);
     self.changed.notify_one();
   }
 
-  /// Counts one load handed to the pool finished, so the next can be handed over.
+  /// Marks one load in flight as finished, so the next can be handed over.
   pub(crate) fn finish(&self) {
     self.lock().finish();
     self.changed.notify_one();
@@ -64,8 +63,8 @@ impl LoadQueue {
     drop(left);
   }
 
-  /// Has the loads keyed again by their handles' priorities before the next is handed over, those of released handles
-  /// taken out.
+  /// Requests that loads be keyed again by handle priority, and those of released handles removed, before the next
+  /// handover.
   pub(crate) fn rekey(&self) {
     let _loads: MutexGuard<'_, QueuedLoads> = self.lock();
 
@@ -73,7 +72,7 @@ impl LoadQueue {
     self.changed.notify_one();
   }
 
-  /// Waits for the next load to hand to the pool, while fewer than `bound` are in flight; none once closed.
+  /// Waits for the next load to hand to the pool while fewer than `bound` are in flight; `None` once closed.
   pub(crate) fn wait_next(&self, bound: usize) -> Option<QueuedLoad> {
     let mut loads: MutexGuard<'_, QueuedLoads> = self.lock();
 

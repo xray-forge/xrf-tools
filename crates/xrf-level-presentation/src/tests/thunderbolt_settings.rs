@@ -31,7 +31,7 @@ fn new_settings(altitude: &[f32], min_distance: f32, second: f32) -> Thunderbolt
   settings
 }
 
-// Vanilla writes `altitude = 20`, which `try_read` of a pair fails on and reads as both bounds.
+// Vanilla writes `altitude = 20`; `try_read` of a pair fails on it and uses it as both bounds.
 #[test]
 fn reads_one_altitude_as_both_bounds_in_radians() {
   let settings = LevelThunderboltSettings::of(&new_settings(&[20.0], 0.94, 0.5), XrayEngine::Vanilla);

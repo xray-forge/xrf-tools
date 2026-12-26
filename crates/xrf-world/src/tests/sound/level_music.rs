@@ -1,4 +1,4 @@
-// A level's music against `CLevelSoundManager::Update`.
+// Music of a level, against `CLevelSoundManager::Update`.
 
 use std::time::Duration;
 
@@ -64,7 +64,7 @@ fn plays_a_track_2d_at_its_volume_within_its_hours() {
   assert!(playing[0].emitter.is_2d && !playing[0].emitter.is_looped);
   assert_eq!(playing[0].emitter.volume, 0.8);
 
-  // Hours crossing midnight hold either side of it.
+  // Hours across midnight cover both sides of it.
   assert_eq!(
     play(
       &mut LevelMusic::new(vec![track("night", [21, 5])], XrayEngine::Vanilla),
@@ -75,7 +75,7 @@ fn plays_a_track_2d_at_its_volume_within_its_hours() {
   );
 }
 
-// `in`: a track from hour nought to any other is eligible at any hour.
+// `SMusicTrack::in`: a track from hour zero to any other is always eligible.
 #[test]
 fn takes_a_track_from_midnight_as_always_eligible() {
   let mut music: LevelMusic = LevelMusic::new(vec![track("dawn", [0, 4])], XrayEngine::Vanilla);
@@ -161,7 +161,7 @@ fn plays_a_track_by_hand_over_and_over_until_the_schedule_is_back() {
   assert_eq!(report.length, seconds(10));
   assert_eq!(emitters.iter_playing(seconds(2)).count(), 1);
 
-  // Its ten seconds over, it starts again on the next update.
+  // After its ten seconds the track starts again on the next update.
   for tick in 21..=125 {
     let now: Duration = Duration::from_millis(tick * 100);
 
@@ -202,12 +202,12 @@ fn plays_the_track_playing_from_a_point_asked() {
   assert_ne!(seeked[0].emitter.id, first);
   assert_eq!(seeked[0].emitter.offset, seconds(7));
   assert_eq!(music.report(&emitters, seconds(3)).position, seconds(8));
-  // Three seconds were left of it.
+  // Three seconds of the track were left.
   assert!(emitters.is_playing(seeked[0].emitter.id, Duration::from_millis(4900)));
   assert!(!emitters.is_playing(seeked[0].emitter.id, seconds(5)));
 }
 
-// The extended engine plays music `sm_Intro`, which feeds no reverb.
+// The extended engine plays music with `sm_Intro`, which feeds no reverb.
 #[test]
 fn sends_no_reverb_for_music_on_the_extended_engine() {
   let mut emitters: SoundEmitters = SoundEmitters::default();

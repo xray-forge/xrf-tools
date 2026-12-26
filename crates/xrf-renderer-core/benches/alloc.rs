@@ -1,30 +1,29 @@
-//! What the allocators cost without a GPU: ranges of a span buffer taken and given back, and its queued writes gathered
-//! into runs.
+//! Allocator costs without a GPU.
 //!
-//! - **Churn.** 256 ranges given back and taken again among 4096 held, as items leave a large level's scene and others
-//!   come.
-//! - **Runs.** The writes of 4096 changed records in scattered groups of 16 gathered into runs for the upload.
+//! - **Churn.** 256 ranges freed and allocated again among 4096 held, as when items leave a large level's scene and
+//!   others arrive.
+//! - **Runs.** The writes of 4096 changed records, in scattered groups of 16, gathered into runs for the upload.
 
 use std::hint::black_box;
 
 use xrf_bench::{BatchSize, Criterion, bench_main};
 use xrf_renderer_core::{Span, SpanAllocator, SpanWrites};
 
-/// Ranges held, and how many of them are given back and taken again.
+/// Ranges held, and how many are freed and allocated again.
 const HELD: usize = 4096;
 const CHURNED: usize = 256;
 
-/// Records written, how many of them lie together, and the bytes of one.
+/// Records written, how many lie together, and the bytes of one.
 const RECORDS: usize = 4096;
 const GROUP: usize = 16;
 const STRIDE: usize = 64;
 
-/// Elements of the range `index` takes, between one and a few hundred as a scene's draws and places do.
+/// Returns the element count of range `index`, between one and a few hundred, as in a scene's draws.
 fn count_of(index: usize) -> u32 {
   (index * 7919 % 509) as u32 + 1
 }
 
-/// An allocator holding every range, grown as it fills.
+/// Creates an allocator holding every range, grown as it fills.
 fn filled() -> (SpanAllocator, Vec<Span>) {
   let mut allocator: SpanAllocator = SpanAllocator::new(1 << 10);
   let spans: Vec<Span> = (0..HELD).map(|index| take(&mut allocator, count_of(index))).collect();
@@ -32,7 +31,7 @@ fn filled() -> (SpanAllocator, Vec<Span>) {
   (allocator, spans)
 }
 
-/// A range of `count` elements, the allocator grown where it has no room.
+/// Allocates `count` elements, growing the allocator when it has no room.
 fn take(allocator: &mut SpanAllocator, count: u32) -> Span {
   if let Some(span) = allocator.allocate(count) {
     return span;
@@ -44,7 +43,7 @@ fn take(allocator: &mut SpanAllocator, count: u32) -> Span {
   allocator.allocate(count).expect("a grown allocator has room")
 }
 
-/// Gives back ranges spread over those held and takes others of the next sizes in their place.
+/// Frees ranges spread over those held and allocates others of the next sizes.
 fn churn(allocator: &mut SpanAllocator, spans: &mut Vec<Span>, round: usize) {
   for index in 0..CHURNED {
     let freed: Span = spans.swap_remove((index * 131 + round) % spans.len());
@@ -57,7 +56,7 @@ fn churn(allocator: &mut SpanAllocator, spans: &mut Vec<Span>, round: usize) {
   }
 }
 
-/// The writes of records changed in groups lying apart, in no order.
+/// Queues the writes of records changed in separate groups, in no order.
 fn scattered() -> SpanWrites {
   let mut writes: SpanWrites = SpanWrites::default();
   let groups: usize = RECORDS / GROUP;
@@ -76,7 +75,7 @@ fn scattered() -> SpanWrites {
 fn bench_alloc(criterion: &mut Criterion) {
   let (mut allocator, mut spans): (SpanAllocator, Vec<Span>) = filled();
 
-  // Grown as far as the churn takes it, so no round measured grows it again.
+  // Grown as far as the churn needs, so no measured round grows it again.
   for round in 0..64 {
     churn(&mut allocator, &mut spans, round);
   }

@@ -1,5 +1,5 @@
-//! HLSL and GLSL sources with their includes resolved as one renderer resolves them, and the interface a compiler
-//! backend implements.
+//! HLSL and GLSL sources with their includes resolved as one renderer resolves them, and the interface of a compiler
+//! backend.
 
 mod shader_renderer;
 mod xray_shader;

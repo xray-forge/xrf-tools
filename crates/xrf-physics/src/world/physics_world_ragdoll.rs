@@ -13,27 +13,28 @@ use crate::ragdoll::still_body::StillBody;
 use crate::world::physics_world::PhysicsWorld;
 
 impl PhysicsWorld {
-  /// Most speed in m/s a part of a ragdoll goes at, as fast as a body ever falls.
+  /// Highest speed of a ragdoll's part, in m/s, above any fall.
   const MOST_PART_SPEED: f32 = 150.0;
 
-  /// Most a part of a ragdoll spins at, in radians a second: just within the engine's limit, which it may round past.
+  /// Highest spin of a ragdoll's part, in radians a second, just under the engine's limit, which rounding could exceed.
   const MOST_PART_SPIN: f32 = oxijolt::limits::MAX_ANGULAR_VELOCITY * 0.999;
 
-  /// Contacts kept room for a part of a ragdoll: the most it has with two bodies, 32 with each. One in a heap touches
-  /// more bodies at a point or two each.
+  /// Contacts reserved for each part of a ragdoll: 32 with each of two bodies. A part in a heap touches more bodies, at
+  /// one or two points each.
   const PART_CONTACTS: u32 = 64;
 
-  /// Drops `ragdolls` for `step` seconds against the level's solid faces, `still` and one another, writing where each
-  /// part ends and how it moves.
+  /// Drops `ragdolls` for `step` seconds against the level's solid faces, `still` and one another, and writes the new
+  /// state of each part.
   ///
-  /// Those near enough to touch fall in a world of their own, made from what they are given and gone after the step: a
-  /// contact or a joint remembers nothing between steps. So a body read back from a save falls on bit for bit as one
-  /// that never left, and this world is left as it was. The worlds step side by side on the caller's pool, and the same
-  /// bodies in the same order give the same end whatever its size.
+  /// Bodies near enough to touch fall in a temporary world of their own, freed after the step, so no contact or joint
+  /// state is kept between steps and this world does not change. A body restored from saved states therefore falls on
+  /// bit for bit as one that was never saved. The worlds step in parallel on the caller's pool, and the same bodies in
+  /// the same order give the same result at any pool size.
   ///
   /// # Errors
   ///
-  /// Returns an error when the engine refuses a world, a body or its place.
+  /// Returns an error when a ragdoll's states do not match its form's parts, or the engine refuses a world, a body or
+  /// its place.
   pub fn step_ragdolls(&self, step: f32, ragdolls: &mut [FallingRagdoll<'_>], still: &[StillBody<'_>]) -> XrfResult {
     let level: Option<&Shape> = self.solid_shape.as_deref();
 
@@ -42,7 +43,7 @@ impl PhysicsWorld {
       .try_for_each(|cluster| Self::step_cluster(level, step, cluster, still))
   }
 
-  /// Drops the bodies of `cluster` in a world of `level` and those of `still` they may touch.
+  /// Drops the bodies of `cluster` in a world of `level` and the bodies of `still` they may touch.
   fn step_cluster(
     level: Option<&Shape>,
     step: f32,
@@ -54,9 +55,9 @@ impl PhysicsWorld {
       .filter(|body| cluster.meets(&StepBounds::of_still(body)))
       .collect();
     let parts: u32 = cluster.ragdolls.iter().map(|ragdoll| ragdoll.parts.len() as u32).sum();
-    // The level is one more.
+    // One more for the level.
     let bodies: u32 = parts + still.len() as u32 + 1;
-    // Worlds are made and freed one at a time, each the slower the more it has room for.
+    // The engine makes and frees worlds one at a time, slower with more room, so each gets only the room it needs.
     let settings: WorldSettings = WorldSettings::default()
       .gravity(JoltVectors::create_vector(Self::GRAVITY))
       .max_bodies(bodies)
@@ -112,7 +113,7 @@ impl PhysicsWorld {
     Ok(())
   }
 
-  /// Makes `ragdoll` in `world` where its parts are, moving as they do.
+  /// Creates `ragdoll` in `world` with its parts' places and velocities.
   fn insert_ragdoll(world: &mut oxijolt::PhysicsWorld, ragdoll: &FallingRagdoll<'_>) -> XrfResult<RagdollId> {
     if ragdoll.parts.len() != ragdoll.shape.count_parts() {
       return Err(XrfError::invalid(format!(

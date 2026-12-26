@@ -1,4 +1,4 @@
-//! Where and how the renderer loads a texture, which both a descriptor and a surface are read within.
+//! Texture lookup within a level, and textures loaded at a lower resolution.
 
 mod xray_reduced_textures;
 mod xray_texture_scope;

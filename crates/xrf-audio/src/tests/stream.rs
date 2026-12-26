@@ -138,7 +138,7 @@ fn loops_a_stream_until_told_otherwise() {
   assert_eq!(engine.get_playback(voice).state, AudioVoiceState::Ended);
 }
 
-// Pages claiming frames its packets do not render would otherwise loop forever, spinning a thread.
+// Pages can claim frames their packets do not hold, which would otherwise loop forever.
 #[test]
 fn ends_a_looped_stream_of_a_sound_that_decodes_to_nothing() {
   let empty: Arc<[u8]> = VorbisNoiseFixture::refused(1, 20).into();

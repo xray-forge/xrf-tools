@@ -10,13 +10,14 @@ use crate::data::visual::visual_description::VisualDescription;
 use crate::pack::buffer::visual_buffer_builder::VisualBufferBuilder;
 use crate::pack::visual::visual_package::VisualPackage;
 
-/// Stands a packed visual still in a pose, as static geometry: every skinned vertex moved by the bones it hangs from,
-/// from their bind to the pose, weighted as its skin weights it.
+/// Freezes a packed visual in a pose as static geometry, applying its skinning weights.
 pub struct VisualPoser;
 
 impl VisualPoser {
-  /// The visual standing in `pose`. A submesh without skin, or a visual without a pose of its own bones or their binds,
-  /// stands as stored.
+  /// Returns the visual frozen in `pose`.
+  ///
+  /// A submesh without skin stays as stored, and so does the whole visual when the pose does not match its bones or a
+  /// bone has no bind.
   pub fn pose(package: &VisualPackage, pose: Option<&VisualRestPose>) -> VisualPackage {
     let skins: Option<Vec<VisualTransform>> = pose.and_then(|pose| Self::get_skins(&package.description, pose));
     let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
@@ -46,9 +47,9 @@ impl VisualPoser {
     }
   }
 
-  /// Each bone's pose after the inverse of its bind: what takes a bound vertex to where the bone stands. `None` where a
-  /// bone carries no bind, or the pose stands another count of bones: the engine poses every bone, and the packer has
-  /// held each link to one.
+  /// Returns the skinning transform of each bone: the inverse of its bind, then its pose.
+  ///
+  /// Returns `None` when a bone has no bind or the pose has another number of bones.
   fn get_skins(description: &VisualDescription, pose: &VisualRestPose) -> Option<Vec<VisualTransform>> {
     if pose.transforms.len() != description.bones.len() {
       return None;
@@ -114,8 +115,7 @@ impl VisualPoser {
     }
   }
 
-  /// A point moved by each bone it hangs from, weighted, in place; one hanging from none, every weight nought, stays
-  /// where it is stored rather than collapsing to the origin.
+  /// Moves a point in place by its weighted bones; a point without any weight stays where it is stored.
   fn move_point(values: &mut [f32], vertex: usize, linked: &[(&VisualTransform, f32)]) {
     if linked.is_empty() {
       return;
@@ -131,8 +131,7 @@ impl VisualPoser {
     values[vertex * 3..vertex * 3 + 3].copy_from_slice(&moved.to_array());
   }
 
-  /// A direction turned by each bone it hangs from, weighted, and made a unit again, in place; one that sums to
-  /// nothing stays as it was.
+  /// Rotates a direction in place by its weighted bones and normalises it; one that sums to zero stays unchanged.
   fn turn_direction(values: &mut [f32], vertex: usize, linked: &[(&VisualTransform, f32)]) {
     if values.len() < vertex * 3 + 3 {
       return;

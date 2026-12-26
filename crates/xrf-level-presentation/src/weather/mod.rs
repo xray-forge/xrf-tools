@@ -1,4 +1,4 @@
-//! Level weather as the world plays it: world conversion and ambients. `render` holds renderer-only data.
+//! Level weather and ambients for the world; `render` holds the renderer-only data.
 
 mod level_world_ambients;
 mod level_world_weather;

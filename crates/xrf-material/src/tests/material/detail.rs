@@ -1,4 +1,4 @@
-//! The detail association, live or dead, and the type gate in front of it.
+//! Tests of the detail texture and the texture type check before it.
 
 use xrf_thm::{ThmTextureFlag, ThmTextureType};
 

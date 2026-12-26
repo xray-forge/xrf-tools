@@ -6,7 +6,7 @@ use crate::definition::sun::SunPosition;
 use crate::mixer::weather_dynamic_sun::WeatherDynamicSun;
 use crate::weather::{WeatherDescriptor, WeatherTime};
 
-/// Where a mix stands the sun.
+/// The source of a mix's sun direction.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum WeatherSunSource<'a> {
   /// Lerped between the two keyframes' own directions: the vanilla engine with its dynamic sun off.
@@ -18,8 +18,8 @@ pub enum WeatherSunSource<'a> {
 }
 
 impl WeatherSunSource<'_> {
-  /// `calculate_dynamic_sun_dir`: the direction at a time of day turned by an azimuth in radians, and how much of the
-  /// sun's colour is left as it sets.
+  /// Returns the astronomical sun at a time of day, turned by an azimuth in radians, as `calculate_dynamic_sun_dir`
+  /// does.
   pub fn dynamic(time: f32, azimuth: f32) -> WeatherDynamicSun {
     let day: f32 = WeatherTime::DAY as f32;
     let g: f32 = ((360.0 / 365.25) * (180.0 + time / day)).to_radians();
@@ -63,7 +63,8 @@ impl WeatherSunSource<'_> {
     }
   }
 
-  /// `calculate_config_sun_dir`: the table's two hours around a time of day, lerped by the minute.
+  /// Returns the table's direction at a time of day, lerped between the two hours around it, as
+  /// `calculate_config_sun_dir` does.
   pub fn table(positions: &[SunPosition], time: f32) -> [f32; 3] {
     let at = |hour: usize| positions.get(hour % 24).copied().unwrap_or_default();
     let current: f32 = time / (WeatherTime::DAY as f32 / 24.0);

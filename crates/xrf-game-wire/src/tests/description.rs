@@ -10,8 +10,6 @@ use crate::description::game_launch_option_description::GameLaunchOptionDescript
 use crate::description::game_launch_verb_description::GameLaunchVerbDescription;
 use crate::description::game_read_description::GameReadDescription;
 
-/// A description of one option, one verb with an argument and a development option, one command and one
-/// read.
 fn describe() -> GameDescription {
   GameDescription::new(
     GameLaunchDescription {

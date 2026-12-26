@@ -1,59 +1,58 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// The physical camera the frame is shown through after its resolve: a shutter that blurs what moves, a lens that
-/// blurs what stands out of focus, dims its corners and splits colour towards them, and film grain. Every effect is
-/// off until turned on; the rest shape each one.
+/// Physical camera effects applied after the resolve: motion blur, depth of field, vignette, chromatic aberration and
+/// film grain.
+///
+/// Every effect is off by default; the other fields shape each one.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderCameraSettings {
-  // The renderer's own bounds: a shutter from closed to open the whole frame, a blur up to a fifth of the frame's
-  // height; a lens from f/1 to f/22 focused from 10 cm to 2 km on a sensor from a phone's to medium format; the lens's
-  // falloff and colour split from none to all; grains from a pixel to four across.
-  /// Whether what moves across the frame blurs along its motion while the shutter is open.
+  /// Whether moving things blur along their motion while the shutter is open.
   pub is_motion_blurred: bool,
-  /// The share of a frame the shutter stays open: a half is film's 180° shutter.
+  /// Share of a frame the shutter stays open: 0 is closed, 0.5 is film's 180° shutter, 1 is the whole frame.
   #[setting(min = 0, max = 1)]
   pub shutter: f32,
-  /// The longest blur, as a share of the frame's height, so a fast turn smears no further.
+  /// Longest motion blur, as a share of the frame's height.
   #[setting(min = 0.005, max = 0.2)]
   pub motion_limit: f32,
-  /// Whether what stands nearer or farther than the focus blurs by the lens's depth of field.
+  /// Whether things nearer or farther than the focus distance blur by depth of field.
   pub is_defocused: bool,
-  /// The lens's aperture as an f-number: lower opens it wider and keeps less in focus.
+  /// Aperture as an f-number; lower opens the lens wider and keeps less in focus.
   #[setting(min = 1, max = 22)]
   pub f_stop: f32,
-  /// Metres from the camera the lens is focused at, which a pick in the viewer sets.
+  /// Distance from the camera to the focus plane, in metres; a pick in the viewer sets it.
   #[setting(min = 0.1, max = 2000)]
   pub focus_distance: f32,
-  /// The sensor's height in millimetres, which with the view's field of view gives the lens's focal length: 24 is
-  /// full-frame film's.
+  /// Sensor height in millimetres, which with the field of view gives the focal length; 24 is full-frame film.
   #[setting(min = 4, max = 56)]
   pub sensor_height: f32,
-  /// Whether the lens dims the frame's corners, as light reaching the film at an angle falls off.
+  /// Whether the lens darkens the corners of the frame.
   pub is_vignetted: bool,
-  /// How much of the lens's falloff the corners show, from none to all of it.
+  /// Share of the lens's natural corner falloff that is shown.
   #[setting(min = 0, max = 1)]
   pub vignette_strength: f32,
-  /// Whether the frame is shown with film grain, varying every frame.
+  /// Whether film grain is added, varying every frame.
   pub is_grained: bool,
-  /// How strongly the grain shows, by the frame's brightness.
+  /// Strength of the grain, which also varies with the brightness of the frame.
   #[setting(min = 0, max = 1)]
   pub grain_strength: f32,
-  /// How many pixels across a grain is.
+  /// Size of a grain, in pixels.
   #[setting(min = 1, max = 4)]
   pub grain_size: f32,
-  /// Whether the lens splits colour towards the frame's edges, its glass bending red and blue apart.
+  /// Whether the lens splits red and blue apart towards the edges of the frame.
   pub is_aberrated: bool,
-  /// How far apart the colours split at the corners.
+  /// Strength of the colour split at the corners.
   #[setting(min = 0, max = 1)]
   pub aberration_strength: f32,
 }
 
 impl Default for RenderCameraSettings {
-  /// Every camera effect off, and for when each is on: film's 180° shutter blurring at most 4% of the frame's height, a
-  /// full-frame sensor at f/2.8 focused at 10 m, half the lens's falloff and colour split, and a light, fine grain.
+  /// Returns every effect off, with natural strengths for when one is on.
+  ///
+  /// These are a 180° shutter with blur up to 4% of the frame's height, a full-frame sensor at f/2.8 focused at 10 m,
+  /// half the vignette and colour split, and light, fine grain.
   fn default() -> Self {
     Self {
       is_motion_blurred: false,
@@ -75,13 +74,14 @@ impl Default for RenderCameraSettings {
 }
 
 impl RenderCameraSettings {
-  /// Whether a pass after the resolve blurs the frame: by motion, or out of focus.
+  /// Returns whether motion blur or depth of field is on.
   pub fn is_blurred(&self) -> bool {
     self.is_motion_blurred || self.is_defocused
   }
 
-  /// The same with every effect off, for a picture stitched from several views, a map's tiles, whose seams per-view
-  /// effects would break.
+  /// Returns the settings with every effect off.
+  ///
+  /// A picture stitched from several views, such as map tiles, needs this because per-view effects show at the seams.
   pub fn without_effects(&self) -> Self {
     Self {
       is_motion_blurred: false,

@@ -17,20 +17,20 @@ use crate::weather::WeatherCycleId;
 pub struct EnvironmentReader;
 
 impl EnvironmentReader {
-  /// The config each level's `weathers` is written in, by section named for the level.
+  /// The config with a section for each level, which writes the level's `weathers`.
   const GAME: &'static str = "game.ltx";
 
   /// Reads every environment config into a catalog, with what the engine would refuse, misread or warn about.
   ///
   /// # Errors
   ///
-  /// Returns an error only where the project cannot be listed or a path cannot be built; a config that is missing or
-  /// will not resolve is a finding.
+  /// Returns an error only when the project cannot be listed or a path cannot be built; a config that is missing or
+  /// fails to resolve is a finding.
   pub fn read(project: &LtxProject, engine: XrayEngine) -> XrfResult<EnvironmentCatalog> {
     Self::read_opt(project, &EnvironmentReadOptions::default().with_engine(engine))
   }
 
-  /// Like [`Self::read`], as the options say.
+  /// Reads as [`Self::read`] does, with options.
   ///
   /// # Errors
   ///
@@ -39,12 +39,14 @@ impl EnvironmentReader {
     EnvironmentReadPass::new(project, options).run()
   }
 
-  /// One cycle or effect by name, with the findings its own config holds; none where there is no such config. The
-  /// findings about what it names are the whole catalog's.
+  /// Reads one cycle or effect by name, with the findings of its own config, or `None` where that config is missing or
+  /// fails to resolve.
+  ///
+  /// Findings about the definitions it names come only from [`Self::read`].
   ///
   /// # Errors
   ///
-  /// As [`Self::read`], and on cancellation.
+  /// Returns an error in the cases of [`Self::read`], and on cancellation.
   pub fn read_cycle(
     project: &LtxProject,
     cycle: &WeatherCycleId,
@@ -53,12 +55,12 @@ impl EnvironmentReader {
     EnvironmentReadPass::new(project, options).run_cycle(cycle)
   }
 
-  /// The cycles one level can be lit under: its `game.ltx` section's `weathers`, `[default]` where it writes none,
-  /// resolved against the catalog's weather graphs.
+  /// Resolves the cycles a level can play from the `weathers` of its `game.ltx` section, or `[default]` where it writes
+  /// none, against the catalog's weather graphs.
   ///
   /// # Errors
   ///
-  /// Returns an error when `game.ltx` is there but will not resolve.
+  /// Returns an error when `game.ltx` exists but fails to resolve.
   pub fn read_level_weather(
     project: &LtxProject,
     catalog: &EnvironmentCatalog,

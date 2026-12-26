@@ -1,4 +1,4 @@
-//! What a compile made of a frame graph, for a person or a tool to read.
+//! Serializable report of a compiled frame graph.
 
 mod graph_pass_kind;
 mod graph_pass_report;

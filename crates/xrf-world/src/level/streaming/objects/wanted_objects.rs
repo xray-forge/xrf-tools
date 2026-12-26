@@ -7,14 +7,14 @@ use xrf_renderer_core::ProxyHandle;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 
-/// Objects an origin wants, keys ascending, each found by its key.
+/// Objects an origin wants, in ascending order of keys, with lookup by key.
 #[derive(Debug, Default)]
 pub(crate) struct WantedObjects {
   objects: Vec<WantedObject>,
 }
 
 impl WantedObjects {
-  /// Wants an object whose key is above every one wanted.
+  /// Adds an object whose key is above every other.
   pub(crate) fn push(&mut self, object: WantedObject) {
     self.objects.push(object);
   }
@@ -39,7 +39,7 @@ impl WantedObjects {
     self.objects.iter_mut()
   }
 
-  /// The object at `index` in the order of the keys.
+  /// Returns the object at `index` in key order.
   pub(crate) fn get_mut(&mut self, index: usize) -> Option<&mut WantedObject> {
     self.objects.get_mut(index)
   }
@@ -52,12 +52,12 @@ impl WantedObjects {
     self.find_index(key).map(|index| &mut self.objects[index])
   }
 
-  /// The scene handle of the object at `key` while it stands.
+  /// Returns the scene handle of the object at `key` while it is placed.
   pub(crate) fn find_standing(&self, key: WorldObjectKey) -> Option<ProxyHandle<RenderObject>> {
     self.find(key)?.standing
   }
 
-  /// Whether the object at `index` hangs from one that does not stand.
+  /// Returns whether the object at `index` is attached to one that is not placed.
   pub(crate) fn is_orphan(&self, index: usize) -> bool {
     self
       .objects

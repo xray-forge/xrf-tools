@@ -1,4 +1,4 @@
-//! Which cycles a level plays: its `weathers` key, and the graphs the weather scripts pick from.
+//! The cycles a level plays: its `weathers` key, and the graphs the weather scripts pick from.
 
 pub(crate) mod atmosfear_cycle;
 pub(crate) mod level_weather;

@@ -10,7 +10,7 @@ use crate::mixer::weather_modifiers_sum::WeatherModifiersSum;
 use crate::mixer::weather_sun_source::WeatherSunSource;
 use crate::weather::{WeatherDescriptor, WeatherTime};
 
-/// Mixes keyframes at a time of day as `CEnvironment::lerp` does, with the modifiers reaching the view.
+/// Mixes keyframes at a time of day as `CEnvironment::lerp` does, with the modifiers that reach the view.
 #[derive(Clone, Copy, Debug)]
 pub struct WeatherMixer<'a> {
   pub engine: XrayEngine,
@@ -20,8 +20,7 @@ pub struct WeatherMixer<'a> {
 }
 
 impl WeatherMixer<'_> {
-  /// A cycle's keyframes, sorted by time, mixed at a time of day around it, seen from a point; none for a cycle without
-  /// any.
+  /// Mixes a cycle's keyframes, sorted by time, at a point; `None` for a cycle without keyframes.
   pub fn mix(&self, keyframes: &[WeatherDescriptor], point: WeatherMixPoint) -> Option<WeatherMix> {
     let time: f32 = WeatherTime::of_day(point.time);
     let [from, to] = Self::select(keyframes, time)?;
@@ -35,8 +34,8 @@ impl WeatherMixer<'_> {
     ))
   }
 
-  /// Two keyframes mixed at a time of day between them, seen from a point: the pair the engine blends, which keeps it
-  /// from frame to frame rather than selecting around the time each.
+  /// Mixes two keyframes at a time of day between them. The engine keeps such a pair from frame to frame instead of
+  /// selecting one around the time on each frame.
   pub fn mix_pair(&self, [a, b]: [WeatherMixKeyframe<'_>; 2], point: WeatherMixPoint) -> WeatherMix {
     let WeatherMixPoint { time, view } = point;
     let time: f32 = WeatherTime::of_day(time);
@@ -46,7 +45,7 @@ impl WeatherMixer<'_> {
     let (a, b) = (a.descriptor, b.descriptor);
     let f: f32 = Self::weigh(time, between);
     let scalar = |a: f32, b: f32| (1.0 - f) * a + f * b;
-    // A value some modifier reaches is the mix plus what they add, of which the environment keeps its share.
+    // A value that some modifier reaches is `(mix + added) / (power + 1)`.
     let modify = |flag: u16, value: f32, added: f32| {
       if modified.has(flag) {
         (value + added) * scale
@@ -143,8 +142,8 @@ impl WeatherMixer<'_> {
     }
   }
 
-  /// The sun a mix stands, its colour and the direction its light travels: the keyframes' own directions blended,
-  /// the astronomical sun, or the extended engine's sun table.
+  /// Returns the mixed sun: from the keyframes' own directions, the astronomical sun, or the extended engine's sun
+  /// table.
   fn mix_sun(&self, [a, b]: [&WeatherDescriptor; 2], time: f32, f: f32) -> MixedSun {
     let scalar = |a: f32, b: f32| (1.0 - f) * a + f * b;
     let color: [f32; 3] = std::array::from_fn(|axis| scalar(a.sun_color[axis], b.sun_color[axis]));
@@ -159,8 +158,8 @@ impl WeatherMixer<'_> {
           direction: Self::normalise(std::array::from_fn(|axis| scalar(from[axis], to[axis]))),
         }
       }
-      // The engine passes the mixed `exec_time`, which runs backwards across midnight; the time of day it stands for
-      // is the same everywhere else.
+      // The engine passes the mixed `exec_time`, which runs backwards across midnight; at every other time it equals
+      // this time of day.
       WeatherSunSource::Dynamic => {
         let sun: WeatherDynamicSun = WeatherSunSource::dynamic(time, scalar(a.sun_azimuth, b.sun_azimuth));
 
@@ -176,13 +175,13 @@ impl WeatherMixer<'_> {
     }
   }
 
-  /// `SelectEnvs` on a forced start: the first keyframe at or after the time and the one before it, the last and the
-  /// first around midnight.
+  /// Selects the first keyframe at or after the time and the one before it, as `SelectEnvs` does on a forced start.
+  /// Around midnight these are the first and the last of the day.
   pub fn select(keyframes: &[WeatherDescriptor], time: f32) -> Option<[usize; 2]> {
     Self::select_by(keyframes, |keyframe| keyframe.time as f32, time)
   }
 
-  /// [`Self::select`] over anything standing at a time of day, sorted by it.
+  /// Selects as [`Self::select`] does from any items sorted by their time of day.
   pub fn select_by<T>(keyframes: &[T], time_of: impl Fn(&T) -> f32, time: f32) -> Option<[usize; 2]> {
     let last: usize = keyframes.len().checked_sub(1)?;
     let next: usize = keyframes.partition_point(|keyframe| time_of(keyframe) < time);
@@ -194,7 +193,9 @@ impl WeatherMixer<'_> {
     })
   }
 
-  /// `TimeWeight`: how far a time is from one keyframe's to the next's, around midnight where the first is later.
+  /// Returns how far a time is from the first keyframe's time to the second's, 0 to 1, as `TimeWeight` does.
+  ///
+  /// The span crosses midnight where the first time is later. A time outside it gives 0.
   pub fn weigh(time: f32, [from, to]: [f32; 2]) -> f32 {
     let span: f32 = Self::get_elapsed(from, to);
 
@@ -215,7 +216,8 @@ impl WeatherMixer<'_> {
     }
   }
 
-  /// `TimeDiff`: seconds from one time of day to the next, around midnight where it comes first.
+  /// Returns the seconds from one time of day to the next, across midnight where the second is earlier, as `TimeDiff`
+  /// does.
   pub fn get_elapsed(from: f32, to: f32) -> f32 {
     if from > to {
       WeatherTime::DAY as f32 - from + to
@@ -224,12 +226,12 @@ impl WeatherMixer<'_> {
     }
   }
 
-  /// Each of two values' components mixed `f` of the way from the first to the second.
+  /// Mixes each component of two values, `f` of the way from the first to the second.
   fn lerp<const N: usize>(f: f32, a: &[f32; N], b: &[f32; N]) -> [f32; N] {
     std::array::from_fn(|index| (1.0 - f) * a[index] + f * b[index])
   }
 
-  /// A direction at unit length, straight down where it has none.
+  /// Returns a direction at unit length, or straight down for a zero one.
   fn normalise(direction: [f32; 3]) -> [f32; 3] {
     let direction: Vector3d = Vector3d::from(direction);
     let length: f32 = direction.length();
@@ -242,7 +244,7 @@ impl WeatherMixer<'_> {
   }
 }
 
-/// The sun a mix stands: its colour, and the direction its light travels.
+/// The sun of a mix: its colour, and the direction its light travels.
 struct MixedSun {
   color: [f32; 3],
   direction: [f32; 3],

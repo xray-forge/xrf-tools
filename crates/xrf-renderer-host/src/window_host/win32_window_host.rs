@@ -12,16 +12,17 @@ use xrf_renderer_contract::raw_window_handle::{
 };
 use xrf_renderer_contract::{RenderWindowHost, SurfaceTargetUnsafe};
 
-/// Win32 window viewports draw into, read from its handle on the render thread. The swapchain sits on the window
-/// itself, under any child window such as a webview.
+/// Win32 window that viewports draw into, read through its handle on the render thread.
+///
+/// The swapchain sits on the window itself, under any child window such as a webview.
 pub(super) struct Win32WindowHost {
   hwnd: NonZeroIsize,
-  /// Whether its frames wait for the window's image before reading their cameras (`RenderWindowHost::is_low_latency`).
+  /// Whether frames wait for the window's image before reading their cameras (`RenderWindowHost::is_low_latency`).
   is_low_latency: bool,
 }
 
 impl Win32WindowHost {
-  /// Creates a host over the window `hwnd`, its frames waiting for its image first where `is_low_latency`.
+  /// Creates a host over the window `hwnd`.
   pub(super) fn new(hwnd: NonZeroIsize, is_low_latency: bool) -> Self {
     Self { hwnd, is_low_latency }
   }
@@ -41,8 +42,8 @@ unsafe impl RenderWindowHost for Win32WindowHost {
   fn get_surface_target(&self) -> Option<SurfaceTargetUnsafe> {
     let mut handle: Win32WindowHandle = Win32WindowHandle::new(self.hwnd);
 
-    // Vulkan makes its surface from the module instance as well as the window.
-    // SAFETY: plain Win32 read; a handle no longer naming a window answers zero, which is no instance.
+    // Vulkan makes its surface from the module instance as well as the window. SAFETY: plain Win32 read; a handle no
+    // longer naming a window gives zero, which is no instance.
     handle.hinstance = NonZeroIsize::new(unsafe { GetWindowLongPtrW(self.get_hwnd(), GWLP_HINSTANCE) });
 
     // Both D3D12 and Vulkan make a surface from a window's handles on any thread.
@@ -66,7 +67,7 @@ unsafe impl RenderWindowHost for Win32WindowHost {
   }
 
   fn is_hidden(&self) -> bool {
-    // SAFETY: plain Win32 read; a handle no longer naming a window answers false.
+    // SAFETY: plain Win32 read; a handle no longer naming a window gives false.
     unsafe { IsIconic(self.get_hwnd()) }.as_bool()
   }
 

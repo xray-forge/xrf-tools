@@ -8,9 +8,10 @@ use crate::decode::sound_format::SoundFormat;
 use crate::decode::stream::stream_pump_state::StreamPumpState;
 use crate::decode::stream::stream_shared::StreamShared;
 
-/// A stream's decoding: it opens and seeks on its first fill, then decodes ahead into its voice's ring until the ring
-/// is full, the sound ends without looping, or the decoder fails. An offline session runs it inline before each block
-/// rather than on the stream's thread, so a render with streams repeats exactly.
+/// Decoder of a stream, which opens and seeks on its first fill, then decodes ahead into its voice's ring.
+///
+/// An offline session runs it inline before each block instead of on the stream's thread, so a render with streams
+/// repeats exactly.
 pub struct StreamPump {
   opening: Option<StreamOpening>,
   decoder: Option<SoundDecoder>,
@@ -19,12 +20,12 @@ pub struct StreamPump {
   /// Decoded samples not yet in the ring, from `offset` on.
   pending: Vec<f32>,
   offset: usize,
-  /// Whether a frame was decoded since the stream opened or last started over, so a looped sound that decodes to
-  /// nothing ends rather than starting over forever: its header can claim a length its packets do not hold.
+  /// Whether a frame was decoded since the stream opened or last repeated. A header can claim a length its packets do
+  /// not hold, and a looped sound that decodes to nothing must end rather than repeat forever.
   has_decoded: bool,
 }
 
-/// The sound a pump opens on its first fill, and the frame it seeks to.
+/// Sound a pump opens on its first fill, and the frame it seeks to.
 struct StreamOpening {
   bytes: Arc<[u8]>,
   frame: u64,
@@ -39,7 +40,7 @@ impl StreamPump {
       shared,
       pending: Vec::new(),
       offset: 0,
-      // The pass from the start frame to the end may hold nothing, as when it starts at the end.
+      // The first pass may hold nothing, as when it starts at the end.
       has_decoded: true,
     }
   }

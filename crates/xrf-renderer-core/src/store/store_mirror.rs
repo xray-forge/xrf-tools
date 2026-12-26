@@ -1,30 +1,31 @@
 use crate::alloc::SpanWrites;
 use crate::store::proxy_store::ProxyStore;
 
-/// A store's records on the GPU, element for element: each sync uploads what was added, changed or moved since the
-/// last as few contiguous writes, growing the buffer by a copy into one twice the size when the store outgrew it.
+/// GPU buffer of a store's records, element for element.
+///
+/// Each sync uploads the changed records as contiguous runs. A buffer the store outgrew is copied into a larger one.
 pub struct StoreMirror {
   label: &'static str,
   stride: u64,
   usage: wgpu::BufferUsages,
   buffer: wgpu::Buffer,
-  /// Records the buffer holds room for.
+  /// Records the buffer has room for.
   capacity: u32,
-  /// Records the store held at the last sync.
+  /// Records in the store at the last sync.
   count: u32,
   writes: SpanWrites,
   generation: u64,
 }
 
 impl StoreMirror {
-  /// Records a buffer holds at the least, so a small store neither starts empty nor grows a record at a time.
+  /// Minimum capacity in records, so a small store does not grow one record at a time.
   const MINIMUM: u32 = 64;
 
-  /// A mirror of records of `stride` bytes; `usage` gains the copies syncing and growing need.
+  /// Creates a mirror of records of `stride` bytes; `usage` gains the copy usages syncing and growing need.
   ///
   /// # Panics
   ///
-  /// When `stride` is not a whole number of the four bytes a copy moves.
+  /// Panics when `stride` is not a multiple of four bytes, the unit of a copy.
   pub fn new(device: &wgpu::Device, label: &'static str, stride: u64, usage: wgpu::BufferUsages) -> Self {
     assert!(
       stride > 0 && stride.is_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT),
@@ -50,31 +51,32 @@ impl StoreMirror {
     &self.buffer
   }
 
-  /// Records the buffer held at the last sync, which is what a pass reading it should read.
+  /// Returns the record count at the last sync, the number a pass should read.
   pub fn get_count(&self) -> u32 {
     self.count
   }
 
-  /// Records the buffer holds room for before it grows.
+  /// Returns the records the buffer has room for before it grows.
   pub fn get_capacity(&self) -> u32 {
     self.capacity
   }
 
-  /// Bytes the buffer holds on the GPU.
+  /// Returns the bytes of the buffer on the GPU.
   pub fn get_bytes(&self) -> u64 {
     self.buffer.size()
   }
 
-  /// Changes each time the buffer is replaced by a larger one, after which anything bound to the old one is stale.
+  /// Returns a counter bumped each time a larger buffer replaces the current one, which makes anything bound to the old
+  /// one stale.
   pub fn get_generation(&self) -> u64 {
     self.generation
   }
 
-  /// Uploads the store's records added, changed or moved since the last sync, each as `to_record` writes it.
+  /// Uploads the records added, changed or moved since the last sync, each converted by `to_record`.
   ///
   /// # Panics
   ///
-  /// When a record is not `stride` bytes.
+  /// Panics when a converted record is not `stride` bytes.
   pub fn sync<T, R: bytemuck::Pod>(
     &mut self,
     device: &wgpu::Device,

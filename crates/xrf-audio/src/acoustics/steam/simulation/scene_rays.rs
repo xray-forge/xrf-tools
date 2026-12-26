@@ -13,12 +13,12 @@ use xrf_math::glam::Vec3;
 
 use crate::scene::host::audio_scene_mesh::AudioSceneMesh;
 
-/// A scene mesh answering Steam Audio's ray queries for a custom scene: each ray is turned into the game's space and
-/// traced by the mesh's tracer, faces met from either side as Steam Audio's own scene meets them, and faces sound
-/// passes through are skipped.
+/// Ray queries of a Steam Audio custom scene, traced by the scene mesh's own tracer in the game's space.
+///
+/// A ray hits a face from either side, as in Steam Audio's own scene, and skips faces that sound passes through.
 pub(crate) struct SceneRays {
   mesh: AudioSceneMesh,
-  /// The mesh's materials as Steam Audio reads them; a hit points at its face's.
+  /// Materials of the mesh in Steam Audio's form; a hit points at its face's material.
   materials: Vec<IPLMaterial>,
 }
 
@@ -32,7 +32,7 @@ impl SceneRays {
     material: std::ptr::null_mut(),
   };
 
-  /// Rays for a mesh [`AudioSceneMesh::is_valid`] holds, which `TracedScene` checks.
+  /// Creates the rays of a mesh that must pass [`AudioSceneMesh::is_valid`], which `TracedScene` checks.
   pub(crate) fn new(mesh: AudioSceneMesh) -> Self {
     let materials: Vec<IPLMaterial> = mesh
       .materials
@@ -47,7 +47,7 @@ impl SceneRays {
     Self { mesh, materials }
   }
 
-  /// Steam Audio's closest hit callback; `user` is the scene's `SceneRays`.
+  /// Closest-hit callback of Steam Audio; `user` is the scene's `SceneRays`.
   pub(crate) unsafe extern "C" fn closest_hit(
     ray: *const IPLRay,
     min: f32,
@@ -59,7 +59,7 @@ impl SceneRays {
     unsafe { hit.write((*user.cast::<Self>()).get_closest_hit(&*ray, min, max)) }
   }
 
-  /// Steam Audio's any hit callback; `user` is the scene's `SceneRays`.
+  /// Any-hit callback of Steam Audio; `user` is the scene's `SceneRays`.
   pub(crate) unsafe extern "C" fn any_hit(
     ray: *const IPLRay,
     min: f32,
@@ -71,7 +71,7 @@ impl SceneRays {
     unsafe { occluded.write(u8::from((*user.cast::<Self>()).is_occluded(&*ray, min, max))) }
   }
 
-  /// [`Self::closest_hit`] for `count` rays at once.
+  /// Batched form of [`Self::closest_hit`] for `count` rays.
   pub(crate) unsafe extern "C" fn batched_closest_hit(
     count: i32,
     rays: *const IPLRay,
@@ -103,7 +103,7 @@ impl SceneRays {
     }
   }
 
-  /// [`Self::any_hit`] for `count` rays at once.
+  /// Batched form of [`Self::any_hit`] for `count` rays.
   pub(crate) unsafe extern "C" fn batched_any_hit(
     count: i32,
     rays: *const IPLRay,
@@ -135,7 +135,7 @@ impl SceneRays {
     }
   }
 
-  /// The nearest face sound meets along `ray` between `min` and `max` from its origin, or a miss.
+  /// Returns the nearest face that stops sound along `ray`, from `min` to `max` of its origin, or a miss.
   fn get_closest_hit(&self, ray: &IPLRay, min: f32, max: f32) -> IPLHit {
     let mut nearest: Option<TraceHit> = None;
 
@@ -161,7 +161,7 @@ impl SceneRays {
       triangleIndex: i32::try_from(hit.face).unwrap_or(-1),
       objectIndex: 0,
       materialIndex: i32::try_from(material).unwrap_or(-1),
-      // The space's mirror maps a game face's normal to its Steam Audio face's, whose corners swap.
+      // Flipping `z` also swaps two corners of a face, so the game face's normal maps to the Steam Audio face's.
       normal: IPLVector3 {
         x: normal.x,
         y: normal.y,
@@ -171,8 +171,8 @@ impl SceneRays {
     }
   }
 
-  /// Whether a face sound meets lies along `ray` between `min` and `max` from its origin. A ray whose range is empty
-  /// counts as occluded, as Steam Audio asks.
+  /// Returns whether a face that stops sound lies along `ray`, from `min` to `max` of its origin. A ray with an empty
+  /// range counts as occluded, as Steam Audio asks.
   fn is_occluded(&self, ray: &IPLRay, min: f32, max: f32) -> bool {
     if max < min {
       return true;
@@ -200,14 +200,14 @@ impl SceneRays {
     self.mesh.face_materials[face as usize] != AudioSceneMesh::OPEN
   }
 
-  /// The game-space ray from `min` to `max` along a Steam Audio one, whose direction is a unit vector.
+  /// Returns the game-space ray from `min` to `max` along a Steam Audio ray, whose direction is a unit vector.
   fn get_ray(ray: &IPLRay, min: f32, max: f32) -> Ray {
     let direction: Vec3 = Self::convert_vector(ray.direction);
 
     Ray::new(Self::convert_vector(ray.origin) + direction * min, direction, max - min)
   }
 
-  /// Steam Audio's space back to the game's: the same `z` flip as `SteamSpace`.
+  /// Converts a vector from Steam Audio's space to the game's by flipping `z`, as `SteamSpace` does.
   fn convert_vector(vector: IPLVector3) -> Vec3 {
     Vec3::new(vector.x, vector.y, -vector.z)
   }

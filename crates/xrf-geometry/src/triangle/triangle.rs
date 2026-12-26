@@ -5,13 +5,11 @@ use crate::ray::facing::Facing;
 use crate::ray::ray::Ray;
 use crate::ray::ray_crossing::RayCrossing;
 
-/// A triangle by its three corners, in the engine's arithmetic.
+/// A triangle by its three corners, tested in the engine's arithmetic.
 ///
-/// - What: the corners are held a SIMD register wide, `x`, `y` and `z` a lane each and the fourth unused.
-/// - Why: subtracting, scaling and crossing two vectors then takes one instruction where three numbers take three, and
-///   the tracer does little else.
-/// - Gain: packets of rays are traced about 1.15 times as fast, with the same bits: each lane's operations, and the
-///   order a dot product sums in, are the scalar ones.
+/// Each corner is a SIMD register, with `x`, `y` and `z` in a lane each and the fourth unused, which traces packets of
+/// rays about 1.15 times as fast. The bits are the same: each lane's operations, and the order a dot product sums in,
+/// are the scalar ones.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Triangle {
   pub corners: [Vec3A; 3],
@@ -24,10 +22,11 @@ impl Triangle {
     }
   }
 
-  /// Where a ray crosses the triangle within its range, from the sides `facing` names: `CDB::TestRayTri` as the
-  /// engine's ray query runs it (`CDB::COLLIDER::_tri`), with that query's range test (`_prim`). A crossing whose
-  /// determinant is under `EPS` (`-EPS` to `EPS` from either side) is none: the ray runs along the triangle's plane, or
-  /// the triangle is too small to tell.
+  /// Returns the ray's crossing of the triangle within its range, from the sides `facing` names, as the engine's ray
+  /// query tests it (`CDB::TestRayTri` in `CDB::COLLIDER::_tri`, with the range test of `_prim`).
+  ///
+  /// A crossing with a determinant under `EPS`, or between `-EPS` and `EPS` from either side, does not count: the ray
+  /// runs along the triangle's plane, or the triangle is too small to tell.
   pub fn cross(&self, ray: &Ray, facing: Facing) -> Option<RayCrossing> {
     let [first, second, third] = self.corners;
     let edge1: Vec3A = second - first;
@@ -93,13 +92,15 @@ impl Triangle {
     ray.is_within(crossing.distance).then_some(crossing)
   }
 
-  /// Whether the triangle overlaps the box centred at `center` reaching `half` along each axis, by the separating axis
-  /// test (Akenine-Möller) as `CDB::COLLIDER`'s box query runs it under `OPT_FULL_TEST` (`box_collider::_tri`): the
-  /// box's three axes, the triangle's plane, then the nine cross products of an axis with an edge. Touching counts.
+  /// Returns whether the triangle overlaps or touches the box centred at `center` that reaches `half` along each axis.
   ///
-  /// Each test rounds as the engine's does, so a triangle grazing the box gets its answer: an edge axis projects the
-  /// two corners that differ on it (the third projects onto one of them), and the third edge is taken between the
-  /// corners as given, not as moved to the box's centre.
+  /// This is the separating axis test (Akenine-Möller) of `CDB::COLLIDER`'s box query under `OPT_FULL_TEST`
+  /// (`box_collider::_tri`): the box's three axes, the triangle's plane, then the nine cross products of an axis with
+  /// an edge.
+  ///
+  /// Each test rounds as the engine's does, which decides for a triangle grazing the box. An edge axis projects the two
+  /// corners that differ on it, as the third projects onto one of them. The third edge is taken between the corners as
+  /// given, not as moved to the box's centre.
   pub(crate) fn overlaps_box(&self, center: Vec3, half: Vec3) -> bool {
     let given: [Vec3; 3] = self.corners.map(Vec3::from);
     let [first, second, third] = given.map(|corner| corner - center);
@@ -132,8 +133,8 @@ impl Triangle {
       || Self::separates_along_z(edge2, [second, third], half))
   }
 
-  /// `planeBoxOverlap`: whether the plane through `corner` square to `normal` passes between the box's corners nearest
-  /// and furthest along it.
+  /// Returns whether the plane through `corner` square to `normal` passes between the box's nearest and furthest
+  /// corners along it (`planeBoxOverlap`).
   fn is_plane_reaching_box(normal: Vec3, corner: Vec3, half: Vec3) -> bool {
     let offset: f32 = (-normal).dot(corner);
     let toward: Vec3 = Vec3::select(normal.cmpgt(Vec3::ZERO), half, -half);
@@ -141,7 +142,8 @@ impl Triangle {
     normal.dot(-toward) + offset <= 0.0 && normal.dot(toward) + offset >= 0.0
   }
 
-  /// `AXISTEST_X*`: whether the cross product of the `x` axis with `edge` separates the two corners from the box.
+  /// Returns whether the cross product of the `x` axis with `edge` separates the two corners from the box
+  /// (`AXISTEST_X*`).
   fn separates_along_x(edge: Vec3, corners: [Vec3; 2], half: Vec3) -> bool {
     Self::separates(
       corners.map(|corner| edge.z * corner.y - edge.y * corner.z),
@@ -149,7 +151,7 @@ impl Triangle {
     )
   }
 
-  /// `AXISTEST_Y*`, as [`Self::separates_along_x`] for the `y` axis.
+  /// Tests as [`Self::separates_along_x`] for the `y` axis (`AXISTEST_Y*`).
   fn separates_along_y(edge: Vec3, corners: [Vec3; 2], half: Vec3) -> bool {
     Self::separates(
       corners.map(|corner| edge.x * corner.z - edge.z * corner.x),
@@ -157,7 +159,7 @@ impl Triangle {
     )
   }
 
-  /// `AXISTEST_Z*`, as [`Self::separates_along_x`] for the `z` axis.
+  /// Tests as [`Self::separates_along_x`] for the `z` axis (`AXISTEST_Z*`).
   fn separates_along_z(edge: Vec3, corners: [Vec3; 2], half: Vec3) -> bool {
     Self::separates(
       corners.map(|corner| edge.y * corner.x - edge.x * corner.y),
@@ -165,7 +167,7 @@ impl Triangle {
     )
   }
 
-  /// Whether projections lie wholly beyond the box's `radius` either side of its centre.
+  /// Returns whether both projections lie beyond `radius` on one side of the box's centre.
   fn separates([first, second]: [f32; 2], radius: f32) -> bool {
     let (low, high) = if first > second {
       (second, first)
@@ -176,8 +178,8 @@ impl Triangle {
     low > radius || high < -radius
   }
 
-  /// `Fvector::mknormal`: the unit normal of `(p1 - p0) x (p2 - p1)`, which points the way a front face's does, left as
-  /// it is when too short to scale (`normalize_safe`).
+  /// Returns the unit normal of `(p1 - p0) x (p2 - p1)`, which points out of the front, as `Fvector::mknormal`. A
+  /// normal too short to scale is left as it is (`normalize_safe`).
   pub fn get_normal(&self) -> Vec3 {
     let [first, second, third] = self.corners.map(Vec3::from);
     let normal: Vec3 = (second - first).cross(third - second);
@@ -190,13 +192,13 @@ impl Triangle {
     }
   }
 
-  /// `a x b` rounded as the scalar `Fvector::crossproduct` rounds it, each product then the difference. glam's own
+  /// Returns `a x b` rounded as the scalar `Fvector::crossproduct`: each product, then the difference. glam's
   /// `Vec3A::cross` fuses the subtraction into one rounding on NEON, which moves a crossing by a bit on ARM.
   fn cross_lanes(a: Vec3A, b: Vec3A) -> Vec3A {
     a.yzx() * b.zxy() - b.yzx() * a.zxy()
   }
 
-  /// The least and the greatest of three values, `FINDMINMAX`.
+  /// Returns the least and the greatest of three values, `FINDMINMAX`.
   fn get_extent([first, second, third]: [f32; 3]) -> [f32; 2] {
     let (mut low, mut high) = (first, first);
 

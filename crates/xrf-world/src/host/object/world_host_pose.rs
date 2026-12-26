@@ -4,12 +4,11 @@ use xrf_math::glam::Mat4;
 
 use crate::host::object::world_object_key::WorldObjectKey;
 
-/// Where a host stands every bone of one of its animated objects for a frame, in place of the cycles it plays, as a
-/// body falling limp is drawn.
+/// Bone transforms a host sets on an animated object for a frame in place of its cycles, as for a ragdoll.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldHostPose {
   pub key: WorldObjectKey,
-  /// Each bone's transform in the object's space, by bone index of its visual's skeleton. The same `Arc` as the frame
-  /// before says that nothing moved, which costs a frame nothing.
+  /// Transform of each bone in the object's space, by bone index of the visual's skeleton. Passing the previous frame's
+  /// `Arc` means nothing moved and costs nothing.
   pub bones: Arc<[Mat4]>,
 }

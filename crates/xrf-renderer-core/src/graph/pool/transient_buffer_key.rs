@@ -1,4 +1,4 @@
-/// What makes two transient buffers interchangeable: their size and the usage the graph gathered.
+/// Key of interchangeable transient buffers: size and gathered usage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TransientBufferKey {
   pub size: u64,
