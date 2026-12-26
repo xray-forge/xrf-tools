@@ -3,8 +3,8 @@ mod translucency_feature_glass;
 use xrf_math::glam::Mat4;
 use xrf_renderer_contract::{CameraFrustum, CameraView, StaticLayout};
 use xrf_renderer_core::{
-  FrameGraph, GraphBuffer, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, GraphTexture,
-  GraphTextureDescriptor, RasterPassBuilder, StorageArray,
+  FrameGraph, GraphBuffer, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, RasterPassBuilder,
+  StorageArray,
 };
 
 use crate::feature::effects::over_scene::add_over_scene;
@@ -20,9 +20,6 @@ use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::targets::screen_tiles::ScreenTiles;
-use crate::frame::targets::texture_copy::add_texture_rects_copy;
-use crate::frame::targets::view_target_handles::ViewTargetHandles;
-use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
@@ -42,7 +39,7 @@ pub(crate) struct TranslucencyFeature {
   glass: Option<GlassUniform>,
   /// Screen tiles the visible distorting surfaces of a lit view may touch, by their bounding spheres.
   distortion_tiles: ScreenTiles,
-  /// Screen tiles the translucent surfaces of a linear scene may touch, whose blends read the scene behind them.
+  /// Screen tiles the translucent surfaces of a linear scene may touch.
   blended_tiles: ScreenTiles,
 }
 
@@ -172,30 +169,9 @@ impl TranslucencyFeature {
     &self.distortion_tiles
   }
 
-  /// Copies the lit scene for the translucent surfaces to blend with, only in the tiles they may touch, and returns the
-  /// copy, or a placeholder when none blends with it.
-  pub(crate) fn add_scene_behind(&self, graph: &mut FrameGraph<'_>, handles: ViewTargetHandles) -> GraphTexture {
-    if self.blended_tiles.is_empty() {
-      return handles.nothing;
-    }
-
-    let (width, height) = handles.size;
-    let copy: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
-      "scene behind translucency",
-      width,
-      height,
-      ViewTargets::SCENE,
-    ));
-
-    add_texture_rects_copy(
-      graph,
-      "scene behind translucency",
-      handles.scene,
-      copy,
-      self.blended_tiles.get_rects(handles.size),
-    );
-
-    copy
+  /// Returns the screen tiles the translucent surfaces may touch in a linear scene, and none in another.
+  pub(crate) fn get_blended_tiles(&self) -> &ScreenTiles {
+    &self.blended_tiles
   }
 
   /// Adds the blended, added and multiplied surfaces over the lit scene, in the cull's order.

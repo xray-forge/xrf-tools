@@ -246,8 +246,9 @@ impl SceneView {
     self.features.particles.upload(device, &mut *encoder);
   }
 
-  /// Prepares the present pass after [`Self::finish_prepare`] into `output` at its layout's `scale`, keeping the
-  /// engine's bloom where distortion may blur it.
+  /// Prepares the conversion the surfaces and the particles blend in, and the present pass, after
+  /// [`Self::finish_prepare`], into `output` at its layout's `scale`, keeping the engine's bloom where distortion may
+  /// blur it.
   pub(crate) fn finish_present(
     &mut self,
     scene: &LevelScene,
@@ -258,6 +259,7 @@ impl SceneView {
     let distortion: ScreenTiles = self.get_distortion_tiles(options);
     let is_blurring: bool = !distortion.is_empty() && self.is_distortion_blurring(scene, options, textures);
 
+    self.features.display_blend.prepare(self.get_blended_tiles(options));
     self.features.bloom.keep_for_distortion(is_blurring);
     self.prepare_present(options, output, self.shared.resolve.noise_frame, distortion);
   }

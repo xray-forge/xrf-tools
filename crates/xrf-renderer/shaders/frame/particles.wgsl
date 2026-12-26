@@ -8,9 +8,10 @@ enable wgpu_binding_array;
 #import "common/sun_shadow"
 #import "common/quad"
 
-// Particle sprites of `CParticleEffect::Render`, drawn forward over the finished scene. Each sprite is coloured by its
-// particle, textured by its effect, faded near the scene behind it (`USE_SOFT_PARTICLES`) and, on the extended engine,
-// faded by the fog. `particle.ps` is unlit: the vertex colour times the texture.
+// Particle sprites of `CParticleEffect::Render`, drawn forward over the display values of the finished scene
+// (`frame/display_blend`), so they blend as the engine blends them. Each sprite is coloured by its particle, textured by
+// its effect, faded near the scene behind it (`USE_SOFT_PARTICLES`) and, on the extended engine, faded by the fog.
+// `particle.ps` is unlit: the vertex colour times the texture.
 //
 // Under linear lighting a sprite that covers the scene (`ParticleBlend::is_covering`) is lit as matter, while an
 // additive one is light and shows as painted. Quads of a distorting effect draw again into the distortion target, as in
@@ -134,9 +135,10 @@ fn fogged(alpha: f32, view_position: vec3<f32>) -> f32 {
   return alpha;
 }
 
-// Converts a sprite's colour, painted for the engine's display, to scene light, like the sky (`picture_for_display`).
+// Returns a sprite's colour, painted for the engine's display, as the frame shows it, like the sky
+// (`picture_for_display`).
 fn as_painted(drawn: vec4<f32>) -> vec4<f32> {
-  return vec4<f32>(scene_from_shown(picture_for_display(drawn.rgb, lighting.display)), drawn.a);
+  return vec4<f32>(picture_for_display(drawn.rgb, lighting.display), drawn.a);
 }
 
 // Draws an additive sprite, which is light, in its painted colour.
@@ -155,14 +157,10 @@ fn fs_particle_covering(in: ParticleVarying) -> @location(0) vec4<f32> {
     return as_painted(drawn);
   }
 
-  // The sky is about as bright as the sprite, so its opacity stays as painted there.
-  let is_over_sky: bool = textureLoad(depth_target, vec2<i32>(in.clip.xy), 0) <= 0.0;
-  let opacity: f32 = select(authored_opacity(drawn.a, LAND_SHARE), drawn.a, is_over_sky);
-
-  return vec4<f32>(scene_from_light(authored_colour(drawn.rgb) * in.light, frame_scale(lighting, exposure)), opacity);
+  return vec4<f32>(shown_from_light(authored_colour(drawn.rgb) * in.light, frame_scale(lighting, exposure)), drawn.a);
 }
 
-// Draws a multiplied sprite unconverted, since its texel is a factor on the scene, not a colour.
+// Draws a multiplied sprite, whose texel is a factor on what the scene shows, not a colour.
 @fragment
 fn fs_particle_multiplied(in: ParticleVarying) -> @location(0) vec4<f32> {
   return particle_texel(in);

@@ -4,9 +4,10 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_core::{
   BufferInit, FrameGraph, GraphBindings, GraphColorAttachment, GraphCompileOptions, GraphDepthAttachment, GraphRuntime,
-  StorageArray, StorageValue,
+  GraphTexture, GraphTextureDescriptor, StorageArray, StorageValue,
 };
 
+use crate::feature::effects::display_blend::display_blend_parameters::DisplayBlendParameters;
 use crate::feature::effects::particles::particle_batch::ParticleBatch;
 use crate::feature::effects::particles::particle_parameters::ParticleParameters;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
@@ -127,6 +128,8 @@ struct SpriteCase<'a> {
   opacity: u8,
   /// Light the scene holds behind it.
   behind: f32,
+  /// Number of sprites drawn one over another.
+  layers: u32,
 }
 
 fn create_camera() -> CameraView {
@@ -149,6 +152,7 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
     depth: stored,
     opacity,
     behind,
+    layers,
   } = case;
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&gpu.context.device, &gpu.context.queue);
   let passes: LevelPasses<'_> = gpu.get_level_passes(shaders);
@@ -225,7 +229,7 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
       },
     )
   };
-  let vertices: wgpu::Buffer = create_storage(bytemuck::cast_slice(&corners));
+  let vertices: wgpu::Buffer = create_storage(bytemuck::cast_slice(&corners.repeat(layers as usize)));
   // Slot without a texture, a mid grey.
   let surfaces: wgpu::Buffer = create_storage(bytemuck::bytes_of(&ParticleSurfaceRecord::default()));
   let exposure: wgpu::Buffer = create_storage(bytemuck::bytes_of(&ExposureState {
@@ -240,7 +244,9 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
     sample_count: 1,
     dimension: wgpu::TextureDimension::D2,
     format: ViewTargets::SCENE,
-    usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+    usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+      | wgpu::TextureUsages::TEXTURE_BINDING
+      | wgpu::TextureUsages::COPY_SRC,
     view_formats: &[],
     texture_binding_view_dimension: None,
   });
@@ -252,7 +258,7 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
   let batches: [ParticleBatch; 1] = [ParticleBatch {
     blend,
     first: 0,
-    count: 1,
+    count: layers,
   }];
   let mut runtime: GraphRuntime = GraphRuntime::new(device, queue);
 
@@ -274,8 +280,30 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
       clamped_sampler: passes.effects.particles.get_clamped_sampler(),
     };
 
+    let shown: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
+      "particles test shown",
+      1,
+      1,
+      ViewTargets::SCENE,
+    ));
+    let whole: [RenderRect; 1] = [RenderRect {
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+    }];
+    let from_scene: DisplayBlendParameters = DisplayBlendParameters {
+      source: target,
+      lighting: parameters.lighting,
+      exposure: parameters.exposure,
+    };
+    let from_shown: DisplayBlendParameters = DisplayBlendParameters {
+      source: shown,
+      ..from_scene
+    };
+
     graph
-      .add_raster_pass("particles test")
+      .add_raster_pass("particles test scene")
       .color(GraphColorAttachment::new(
         target,
         wgpu::LoadOp::Clear(wgpu::Color {
@@ -284,6 +312,31 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
           b: f64::from(behind),
           a: 1.0,
         }),
+      ))
+      .record(|_| {});
+
+    if options.is_scene_linear() {
+      graph
+        .add_raster_pass("particles test shown")
+        .color(GraphColorAttachment::new(
+          shown,
+          wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+        ))
+        .parameters(&from_scene)
+        .record(|context| {
+          passes
+            .effects
+            .display_blend
+            .record_shown(context, &view, &from_scene, &whole);
+        });
+    }
+
+    // A scene that holds display values already is drawn into directly.
+    graph
+      .add_raster_pass("particles test")
+      .color(GraphColorAttachment::new(
+        if options.is_scene_linear() { shown } else { target },
+        wgpu::LoadOp::Load,
       ))
       .depth(GraphDepthAttachment::new_read_only(depth_target))
       .parameters(&parameters)
@@ -296,6 +349,19 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
           &batches,
         );
       });
+
+    if options.is_scene_linear() {
+      graph
+        .add_raster_pass("particles test into scene")
+        .color(GraphColorAttachment::new(target, wgpu::LoadOp::Load))
+        .parameters(&from_shown)
+        .record(|context| {
+          passes
+            .effects
+            .display_blend
+            .record_scene(context, &view, &from_shown, &whole);
+        });
+    }
 
     let commands: Vec<wgpu::CommandBuffer> = graph
       .compile(&GraphCompileOptions::default())
@@ -359,6 +425,7 @@ fn only_covering_sprites_show_the_light_on_them_and_only_under_linear_lighting()
           depth: 0.0,
           opacity: u8::MAX,
           behind: 0.0,
+          layers: 1,
         },
       )
     };
@@ -396,50 +463,57 @@ fn only_covering_sprites_show_the_light_on_them_and_only_under_linear_lighting()
 }
 
 #[test]
-fn faint_smoke_veils_a_dark_land_as_it_would_in_display_values() {
+fn stacked_smoke_and_fire_blend_over_any_ground_as_display_values_do() {
   let Some(context) = create_test_context("to draw with") else {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
   let gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
   let land: f32 = get_depth(create_camera().get_view_projection(), 50.0);
+  // The engine's curve and its display's, whose white is 1.7.
+  let encode = |light: f32| (light * (1.0 + light / 2.89) / (1.0 + light)).powf(1.0 / 2.2);
   let options: RenderViewOptions = options_at(Some(RenderLightLevel::Authored));
-  let draw = |opacity: u8, behind: f32, depth: f32| {
-    draw_sprite(
-      &gpu,
-      &shaders,
-      SpriteCase {
-        blend: ParticleBlend::Blend,
-        options: &options,
-        lighting: &noon_at(1.0),
-        is_shadowed: false,
-        distance: 5.0,
-        is_first_person: false,
-        lens: None,
-        depth,
-        opacity,
-        behind,
-      },
+  // Dim enough that lit white stays below painted white, where added sprites stop.
+  let lighting: RenderLighting = noon_at(0.01);
+  let draw = |blend: ParticleBlend, opacity: u8, layers: u32, behind: f32, depth: f32| {
+    encode(
+      draw_sprite(
+        &gpu,
+        &shaders,
+        SpriteCase {
+          blend,
+          options: &options,
+          lighting: &lighting,
+          is_shadowed: false,
+          distance: 5.0,
+          is_first_person: false,
+          lens: None,
+          depth,
+          opacity,
+          behind,
+          layers,
+        },
+      )
+      .y,
     )
-    .y
   };
-  let smoke: f32 = draw(u8::MAX, 0.0, land);
-  // Shown half as bright as the smoke.
-  let behind: f32 = smoke * 0.5_f32.powf(2.2);
+  let smoke: f32 = draw(ParticleBlend::Blend, u8::MAX, 1, 0.0, land);
+  let flame: f32 = draw(ParticleBlend::AlphaAdd, u8::MAX, 1, 0.0, land);
 
-  for opacity in [15, 60, 180] {
-    let share: f32 = f32::from(opacity) / 255.0;
-    let veiled: f32 = smoke * (0.5 + 0.5 * share).powf(2.2);
-    let over_sky: f32 = behind + (smoke - behind) * share;
+  for (behind, depth) in [(0.0, land), (0.01, land), (0.3, land), (0.3, 0.0), (4.0, 0.0)] {
+    let under: f32 = encode(behind);
 
-    assert!(
-      (draw(opacity, behind, land) - veiled).abs() < smoke * 2e-3,
-      "{opacity} over the land"
-    );
-    assert!(
-      (draw(opacity, behind, 0.0) - over_sky).abs() < smoke * 2e-3,
-      "{opacity} over the sky"
-    );
+    for (opacity, layers) in [(15, 1_u8), (15, 8), (60, 3), (180, 5)] {
+      let share: f32 = f32::from(opacity) / 255.0;
+      let case: String = format!("{layers} at {opacity} over {behind} at depth {depth}");
+      let veiled: f32 = smoke + (under - smoke) * (1.0 - share).powi(i32::from(layers));
+      let lit: f32 = (under + flame * share * f32::from(layers)).min(under.max(1.0));
+      let drawn: f32 = draw(ParticleBlend::Blend, opacity, u32::from(layers), behind, depth);
+      let added: f32 = draw(ParticleBlend::AlphaAdd, opacity, u32::from(layers), behind, depth);
+
+      assert!((drawn - veiled).abs() < 4e-3, "smoke, {case}: {drawn} not {veiled}");
+      assert!((added - lit).abs() < 4e-3, "fire, {case}: {added} not {lit}");
+    }
   }
 }
 
@@ -471,6 +545,7 @@ fn first_person_sprites_draw_before_the_world_and_among_first_person_objects() {
       depth: 0.0,
       opacity: u8::MAX,
       behind: 0.0,
+      layers: 1,
     };
     let first_person: SpriteCase<'_> = SpriteCase {
       is_first_person: true,

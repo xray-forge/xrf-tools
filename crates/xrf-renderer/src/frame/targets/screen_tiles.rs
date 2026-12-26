@@ -73,14 +73,18 @@ impl ScreenTiles {
   /// Marks the tiles covered by the bounding box of `sphere` (centre `xyz`, radius `w`) under `view_projection`.
   pub(crate) fn cover_sphere(&mut self, view_projection: Mat4, sphere: Vec4) {
     let (center, radius) = (sphere.truncate(), Vec3::splat(sphere.w));
-    let corners: [Vec3; 8] = std::array::from_fn(|index| {
-      let side: Vec3 = Vec3::new(
-        if index & 1 == 0 { -1.0 } else { 1.0 },
-        if index & 2 == 0 { -1.0 } else { 1.0 },
-        if index & 4 == 0 { -1.0 } else { 1.0 },
-      );
 
-      center + side * radius
+    self.cover_box(view_projection, center - radius, center + radius);
+  }
+
+  /// Marks the tiles covered by the box between the corners `low` and `high` under `view_projection`.
+  pub(crate) fn cover_box(&mut self, view_projection: Mat4, low: Vec3, high: Vec3) {
+    let corners: [Vec3; 8] = std::array::from_fn(|index| {
+      Vec3::new(
+        if index & 1 == 0 { low.x } else { high.x },
+        if index & 2 == 0 { low.y } else { high.y },
+        if index & 4 == 0 { low.z } else { high.z },
+      )
     });
 
     self.cover_hull(view_projection, &corners);

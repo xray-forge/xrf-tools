@@ -376,6 +376,20 @@ impl SceneView {
     tiles
   }
 
+  /// Returns the screen tiles the translucent surfaces and the particles may touch in a linear scene, and none in a
+  /// scene that holds the display values they blend in.
+  pub(super) fn get_blended_tiles(&self, options: &RenderViewOptions) -> ScreenTiles {
+    if !options.is_scene_linear() {
+      return ScreenTiles::default();
+    }
+
+    let mut tiles: ScreenTiles = *self.features.particles.get_blended_tiles();
+
+    tiles.cover_tiles(self.features.translucency.get_blended_tiles());
+
+    tiles
+  }
+
   /// Returns whether distortion may blur toward the engine's bloom, which must then be built.
   ///
   /// It may for water, or for a particle or surface whose map has blue or is not loaded yet; splashes of refractive

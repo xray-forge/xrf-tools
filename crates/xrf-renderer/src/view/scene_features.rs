@@ -1,3 +1,4 @@
+use crate::feature::effects::display_blend::display_blend_feature::DisplayBlendFeature;
 use crate::feature::effects::particles::particles_view::ParticlesView;
 use crate::feature::effects::rain::falling_rain_feature::FallingRainFeature;
 use crate::feature::effects::rain::shadow::rain_shadow_map::RainShadowMap;
@@ -65,6 +66,8 @@ pub(crate) struct SceneFeatures {
   pub reflections: ReflectionFeature,
   pub water: WaterFeature,
   pub translucency: TranslucencyFeature,
+  /// Display values the translucent surfaces and the particles blend in.
+  pub display_blend: DisplayBlendFeature,
   /// Scene's acceleration structure for this view's rays, traced by the lighting, the reflections and the water.
   pub view_tlas: ViewTlasFeature,
   pub wet: WetFeature,
@@ -98,6 +101,7 @@ impl SceneFeatures {
       reflections: ReflectionFeature::default(),
       water: WaterFeature::default(),
       translucency: TranslucencyFeature::default(),
+      display_blend: DisplayBlendFeature::default(),
       view_tlas: ViewTlasFeature::default(),
       wet: WetFeature::default(),
       sky: SkyFeature::default(),
@@ -124,6 +128,7 @@ view_units!(SceneFeatures {
   reflections,
   water,
   translucency,
+  display_blend,
   view_tlas,
   wet,
   sky,

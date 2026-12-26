@@ -28,6 +28,8 @@ pub(crate) struct ParticlesView {
   vertices: Vec<ParticleVertex>,
   /// Blending effects' quads, far to near, a batch a run of one blend.
   batches: Vec<ParticleBatch>,
+  /// Screen tiles those quads may touch.
+  blended_tiles: ScreenTiles,
   /// Quads of the distorting effects that reach the screen, far to near.
   distortion_runs: Vec<Range<u32>>,
   /// Screen tiles those quads touch.
@@ -48,6 +50,7 @@ impl ParticlesView {
   pub(crate) fn clear(&mut self) {
     self.vertices.clear();
     self.batches.clear();
+    self.blended_tiles = ScreenTiles::default();
     self.distortion_runs.clear();
     self.distortion_tiles = ScreenTiles::default();
     self.distortion_slots.clear();
@@ -71,6 +74,8 @@ impl ParticlesView {
     let end: u32 = self.vertices.len() as u32 / ParticleVertex::CORNERS;
 
     if let Some(blend) = blend {
+      self.cover_blended(sprite.get_view_projection(), first..end);
+
       match self.batches.last_mut() {
         Some(last) if last.blend == blend && last.first + last.count == first => last.count = end - last.first,
         _ => self.batches.push(ParticleBatch {
@@ -93,6 +98,21 @@ impl ParticlesView {
     }
 
     self.drawn += 1;
+  }
+
+  /// Marks the tiles the box around `quads` may touch on the screen of `view_projection`.
+  fn cover_blended(&mut self, view_projection: Mat4, quads: Range<u32>) {
+    let corners: Range<usize> =
+      (quads.start * ParticleVertex::CORNERS) as usize..(quads.end * ParticleVertex::CORNERS) as usize;
+    let (low, high): (Vec3, Vec3) = self.vertices[corners]
+      .iter()
+      .fold((Vec3::MAX, Vec3::MIN), |(low, high), corner| {
+        (low.min(corner.position), high.max(corner.position))
+      });
+
+    if low.cmple(high).all() {
+      self.blended_tiles.cover_box(view_projection, low, high);
+    }
   }
 
   /// Marks the tiles `quads` touch on the screen of `view_projection`, and returns whether any does.
@@ -161,8 +181,8 @@ impl ParticlesView {
     });
   }
 
-  /// Draws this frame's quads over the scene, then the distorting ones into the distortion target, with the surfaces'
-  /// records in `surfaces`.
+  /// Draws this frame's quads over the scene's display values (`DisplayBlendFeature`), then the distorting ones into the
+  /// distortion target, with the surfaces' records in `surfaces`.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -217,6 +237,11 @@ impl ParticlesView {
   /// Returns whether this frame's particles draw into the distortion target.
   pub(crate) fn is_distorting(&self) -> bool {
     !self.distortion_runs.is_empty()
+  }
+
+  /// Returns the screen tiles this frame's blending particles may touch.
+  pub(crate) fn get_blended_tiles(&self) -> &ScreenTiles {
+    &self.blended_tiles
   }
 
   /// Returns the screen tiles this frame's distorting particles touch.

@@ -10,9 +10,9 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 
-/// Draws a level's particle sprites over its finished scene after the translucent surfaces, as `render_forward` does
-/// after combine. Each run of quads blends as its effect does, and reads the scene's depth to test and fade against it
-/// without writing it.
+/// Draws a level's particle sprites over the display values of its finished scene (`DisplayBlendFeature`) after the
+/// translucent surfaces, as `render_forward` does after combine. Each run of quads blends as its effect does, and reads
+/// the scene's depth to test and fade against it without writing it.
 ///
 /// The distorting effects' quads then draw into the distortion target, as `mapDistort` draws their `l_special` passes.
 pub(crate) struct ParticlePass {
@@ -81,7 +81,7 @@ impl ParticlePass {
     &self.clamped_sampler
   }
 
-  /// Draws every batch into the scene, each with its own blend.
+  /// Draws every batch over the scene's display values, each with its own blend.
   pub(crate) fn record_colour(
     &self,
     context: &mut RasterContext<'_>,

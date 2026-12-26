@@ -49,11 +49,11 @@ impl SceneView {
       ..
     } = lit_frame;
     let is_drawn: bool = !self.shared.is_wireframe;
+    // The surfaces and the particles draw over the scene's display values, the glass over the scene itself.
+    let shown: ViewRecord<'a> = self.features.display_blend.add_shown(&mut *graph, record);
     let translucent_draw: Option<(TranslucentDraw<'_>, SkyParameters<'_>)> = sky.filter(|_| is_drawn).map(|sky| {
-      let scene_behind: GraphTexture = self.features.translucency.add_scene_behind(&mut *graph, record.handles);
-
       (
-        TranslucentDraw::new(record, self.features.statics.get_draw_args(&statics), scene_behind),
+        TranslucentDraw::new(shown, self.features.statics.get_draw_args(&statics)),
         sky,
       )
     });
@@ -65,17 +65,29 @@ impl SceneView {
     if is_drawn && self.features.particles.is_drawing() {
       self.features.particles.add_passes(
         GraphDeclaration::new(graph, bindings, runtime),
-        record,
+        shown,
         scene.particles.get_surfaces(),
       );
     }
 
     if let Some((draw, sky)) = &translucent_draw {
-      let translucency: &TranslucencyFeature = &self.features.translucency;
+      self
+        .features
+        .translucency
+        .add_sorted(GraphDeclaration::new(graph, bindings, runtime), passes, draw, *sky);
+    }
 
-      translucency.add_sorted(GraphDeclaration::new(graph, bindings, runtime), passes, draw, *sky);
-      translucency.add_glass(GraphDeclaration::new(graph, bindings, runtime), passes, draw, *sky, lit);
-      translucency.add_distortion(graph, passes, draw, *sky);
+    self.features.display_blend.add_scene(&mut *graph, record, shown);
+
+    if let Some((draw, sky)) = translucent_draw {
+      let translucency: &TranslucencyFeature = &self.features.translucency;
+      let draw: TranslucentDraw<'_> = TranslucentDraw {
+        handles: record.handles,
+        ..draw
+      };
+
+      translucency.add_glass(GraphDeclaration::new(graph, bindings, runtime), passes, &draw, sky, lit);
+      translucency.add_distortion(graph, passes, &draw, sky);
     }
 
     // Volumetrics, flares, bloom and the resolve, recorded beside the forward passes.

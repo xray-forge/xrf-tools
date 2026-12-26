@@ -83,36 +83,6 @@ fn scene_shown(held: vec3<f32>) -> vec3<f32> {
   return select(held, select(tonemapped, srgb_encoded(tonemapped), is_light_linear()), is_scene_linear());
 }
 
-// Returns the light that raises what the scene holds, `behind`, by a shown colour. The sum stops at white, as in the
-// engine's eight-bit frame, unless what lies behind is brighter already.
-fn scene_added(behind: vec3<f32>, shown: vec3<f32>) -> vec3<f32> {
-  let under: vec3<f32> = scene_shown(behind);
-
-  return max(scene_from_shown(min(under + shown, max(under, vec3<f32>(1.0)))) - behind, vec3<f32>(0.0));
-}
-
-// Returns the factor on what the scene holds, `behind`, that multiplies its shown colour by `factor`, up to white as
-// `scene_added` does.
-fn scene_multiplied(behind: vec3<f32>, factor: vec3<f32>) -> vec3<f32> {
-  let under: vec3<f32> = scene_shown(behind);
-  let product: vec3<f32> = scene_from_shown(min(under * factor, max(under, vec3<f32>(1.0))));
-
-  // Black stays black under any factor.
-  return select(product / max(behind, vec3<f32>(1e-6)), vec3<f32>(1.0), behind <= vec3<f32>(1e-6));
-}
-
-// Returns the opacity, by channel, that lays the shown colour `laid` over what the scene holds, `behind`, as `opacity`
-// lays it over the shown one.
-fn scene_opacity(behind: vec3<f32>, laid: vec3<f32>, opacity: f32) -> vec3<f32> {
-  let over: vec3<f32> = scene_from_shown(laid);
-  let span: vec3<f32> = over - behind;
-  let blended: vec3<f32> = scene_from_shown(mix(scene_shown(behind), laid, opacity));
-  // Both blends agree where the two colours do.
-  let is_level: vec3<bool> = abs(span) <= max(over, behind) * 1e-2 + 1e-6;
-
-  return select(saturate((blended - behind) / select(span, vec3<f32>(1.0), is_level)), vec3<f32>(opacity), is_level);
-}
-
 // Returns the light, at `scale`, of what the scene holds.
 fn scene_light(held: vec3<f32>, scale: f32) -> vec3<f32> {
   return select(untonemapped(held, scale), held / max(scale, 1e-4), is_scene_linear());

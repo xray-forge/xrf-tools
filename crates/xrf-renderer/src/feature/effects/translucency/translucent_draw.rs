@@ -1,5 +1,5 @@
 use xrf_renderer_contract::StaticLayout;
-use xrf_renderer_core::{GraphTexture, StorageValue};
+use xrf_renderer_core::StorageValue;
 
 use crate::feature::effects::translucency::translucency_parameters::TranslucencyParameters;
 use crate::feature::scene::statics::draw::static_draw_args::StaticDrawArgs;
@@ -25,9 +25,8 @@ pub(crate) struct TranslucentDraw<'a> {
 }
 
 impl<'a> TranslucentDraw<'a> {
-  /// Creates the draws of a frame's `record` from the cull's argument buffers `args`, over the copied
-  /// `scene_behind`.
-  pub(crate) fn new(record: ViewRecord<'a>, args: StaticDrawArgs, scene_behind: GraphTexture) -> Self {
+  /// Creates the draws of a frame's `record` from the cull's argument buffers `args`.
+  pub(crate) fn new(record: ViewRecord<'a>, args: StaticDrawArgs) -> Self {
     let lit: LightingHandles<'a> = record.lit;
 
     Self {
@@ -45,7 +44,6 @@ impl<'a> TranslucentDraw<'a> {
         sun_maps: lit.sun_maps,
         shadows: lit.shadows,
         shadow_compare: lit.shadow_compare,
-        scene_behind,
       },
     }
   }

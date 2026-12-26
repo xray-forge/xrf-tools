@@ -1,3 +1,4 @@
+pub(crate) mod display_blend;
 pub(crate) mod distort;
 pub(crate) mod effect_passes;
 pub(crate) mod effect_stage;

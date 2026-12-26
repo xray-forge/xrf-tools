@@ -1,5 +1,6 @@
 use xrf_error::XrfResult;
 
+use crate::feature::effects::display_blend::display_blend_pass::DisplayBlendPass;
 use crate::feature::effects::distort::distort_pass::DistortPass;
 use crate::feature::effects::flares::draw::flare_pass::FlarePass;
 use crate::feature::effects::particles::particle_pass::ParticlePass;
@@ -12,12 +13,13 @@ use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
 use crate::shader::generated_modules::GeneratedModules;
 
-/// Passes that blend over the lit scene: the translucent surfaces, the glass, the particles, the distortion, the
-/// falling rain, the thunderbolts and the sun's flares.
+/// Passes that blend over the lit scene: the translucent surfaces, the glass, the particles and the conversion they
+/// blend in, the distortion, the falling rain, the thunderbolts and the sun's flares.
 pub(crate) struct EffectPasses {
   pub translucency: TranslucencyPass,
   pub glass: GlassPass,
   pub particles: ParticlePass,
+  pub display_blend: DisplayBlendPass,
   pub distort: DistortPass,
   pub rain: RainPass,
   pub thunder: ThunderPass,
@@ -45,6 +47,7 @@ impl EffectPasses {
       let translucency = threads.spawn(move || TranslucencyPass::new(source, view, scene, texture, sky));
       let glass = threads.spawn(move || GlassPass::new(source, view, scene, texture, sky));
       let particles = threads.spawn(move || ParticlePass::new(source, view, texture));
+      let display_blend = threads.spawn(move || DisplayBlendPass::new(source, view));
       let distort = threads.spawn(move || DistortPass::new(source, view));
       let rain = threads.spawn(move || RainPass::new(queue, source, view, nothing));
       let thunder = threads.spawn(move || ThunderPass::new(source, view));
@@ -54,6 +57,7 @@ impl EffectPasses {
         translucency: PassBuild::join(translucency)?,
         glass: PassBuild::join(glass)?,
         particles: PassBuild::join(particles)?,
+        display_blend: PassBuild::join(display_blend)?,
         distort: PassBuild::join(distort)?,
         rain: PassBuild::join(rain)?,
         thunder: PassBuild::join(thunder)?,
@@ -67,6 +71,7 @@ impl EffectPasses {
     self.translucency.refresh(source);
     self.glass.refresh(source);
     self.particles.refresh(source);
+    self.display_blend.refresh(source);
     self.distort.refresh(source);
     self.rain.refresh(source);
     self.thunder.refresh(source);
@@ -80,6 +85,7 @@ impl EffectPasses {
   /// Returns an error when passes that share a module declare one of its bindings differently.
   #[cfg(test)]
   pub(crate) fn declare_shaders(modules: &mut GeneratedModules) -> XrfResult<()> {
+    use crate::feature::effects::display_blend::display_blend_parameters::DisplayBlendParameters;
     use crate::feature::effects::distort::distort_parameters::DistortParameters;
     use crate::feature::effects::distort::distort_uniform::DistortUniform;
     use crate::feature::effects::flares::draw::flare_draw_parameters::FlareDrawParameters;
@@ -108,6 +114,7 @@ impl EffectPasses {
       .declare::<ThunderUniform>();
     modules
       .add::<ParticleParameters<'_>>("generated/frame/particles")?
+      .add::<DisplayBlendParameters>("generated/frame/display_blend")?
       .add::<DistortParameters<'_>>("generated/frame/distort")?
       .add::<TranslucencyParameters<'_>>("generated/static/translucency")?
       .add::<GlassParameters<'_>>("generated/static/glass")?
