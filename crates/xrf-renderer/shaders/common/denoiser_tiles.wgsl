@@ -1,4 +1,4 @@
-#import "common/fullscreen"
+#import "common/screen_tiles"
 
 // Tile list of the reflection denoiser, classified as in FidelityFX SSSR.
 //
@@ -27,7 +27,7 @@ fn denoiser_tile_rect(entry: u32, size: vec2<f32>, scale: f32, margin: f32) -> v
     return vec4<f32>(vec2<f32>(0.0), size);
   }
 
-  let tile: vec2<f32> = vec2<f32>(f32(entry & 0xffffu), f32(entry >> 16u));
+  let tile: vec2<f32> = vec2<f32>(screen_tile(entry));
 
   return vec4<f32>(max(tile * scale - margin, vec2<f32>(0.0)), min((tile + 1.0) * scale, size));
 }
@@ -57,18 +57,8 @@ fn frame_tile_rect(entry: u32, frame: vec2<u32>, ratio: f32) -> vec4<f32> {
   return denoiser_tile_rect(entry, vec2<f32>(frame), f32(DENOISER_TILE) * ratio, select(0.0, ratio, ratio > 1.0));
 }
 
-// Returns the corner of the unit square for a quad's `vertex` of six, in two triangles.
-fn denoiser_tile_corner(vertex: u32) -> vec2<f32> {
-  return vec2<f32>(f32((0x32u >> vertex) & 1u), f32((0x2cu >> vertex) & 1u));
-}
-
 // Returns `vertex` of six of a listed tile's quad over `rect` of a mask of `size` texels, in clip space at
 // `DENOISER_TILE_DEPTH`.
 fn denoiser_tile_vertex(vertex: u32, rect: vec4<f32>, size: vec2<f32>) -> FullscreenVarying {
-  let texel: vec2<f32> = mix(rect.xy, rect.zw, denoiser_tile_corner(vertex));
-  var out: FullscreenVarying;
-
-  out.clip = vec4<f32>(texel.x / size.x * 2.0 - 1.0, 1.0 - texel.y / size.y * 2.0, DENOISER_TILE_DEPTH, 1.0);
-
-  return out;
+  return screen_tile_vertex(vertex, rect, size, DENOISER_TILE_DEPTH);
 }

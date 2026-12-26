@@ -11,6 +11,8 @@ use crate::feature::lighting::lights::draw::lights_draw::LightsDraw;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::feature::lighting::lights::lights_parameters::LightsParameters;
 use crate::feature::lighting::lights::lights_pass::LightsPass;
+use crate::feature::lighting::lights::tiles::light_tile_list::LightTileList;
+use crate::feature::lighting::lights::tiles::light_tile_list_parameters::LightTileListParameters;
 use crate::feature::lighting::lights::tracing::light_trace_bindings::LightTraceBindings;
 use crate::feature::lighting::lights::tracing::light_trace_uniform::LightTraceUniform;
 use crate::feature::lighting::lights::tracing::light_tracing_parameters::LightTracingParameters;
@@ -22,7 +24,8 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::pass::level_passes::LevelPasses;
 
 impl LightsFeature {
-  /// Adds the passes that clear the overflow words and, while any light is in view, bin the records into the clusters.
+  /// Adds the passes that clear the overflow words and, while any light is in view, bin the records into the clusters
+  /// and list the tiles they may reach.
   ///
   /// Returns the lights' buffers in the graph.
   pub(crate) fn add_binning_passes<'a>(
@@ -32,13 +35,15 @@ impl LightsFeature {
       bindings,
       runtime,
     }: GraphDeclaration<'_, 'a>,
-    passes: LevelPasses<'a>,
+    record: ViewRecord<'a>,
   ) -> LightBuffers {
+    let passes: LevelPasses<'a> = record.passes;
     let buffers: LightBuffers = LightBuffers {
       counts: bindings.import_buffer(graph, "light cluster counts", &self.counts),
       records: bindings.import_buffer(graph, "light records", &self.record_buffer),
       items: bindings.import_buffer(graph, "light cluster items", &self.items),
       uniform: runtime.push_uniform(&self.uniform),
+      tiles: LightTileList::new(graph, record.handles.size),
     };
     let counts: GraphBuffer = buffers.counts;
 
@@ -59,9 +64,49 @@ impl LightsFeature {
         .add_compute_pass("light binning")
         .parameters(&parameters)
         .record(move |context| passes.lighting.lights.record_binning(context, &parameters));
+
+      Self::add_tile_list_pass(GraphDeclaration::new(graph, bindings, runtime), record, buffers);
     }
 
     buffers
+  }
+
+  /// Lists the tiles of the frame the binned lights may reach, from an empty list.
+  fn add_tile_list_pass<'a>(
+    GraphDeclaration {
+      graph,
+      bindings,
+      runtime,
+    }: GraphDeclaration<'_, 'a>,
+    ViewRecord {
+      passes, view, handles, ..
+    }: ViewRecord<'a>,
+    LightBuffers {
+      counts, uniform, tiles, ..
+    }: LightBuffers,
+  ) {
+    tiles.add_reset(
+      GraphDeclaration::new(&mut *graph, bindings, runtime),
+      passes.lighting.lights.get_tile_reset(),
+    );
+
+    let parameters: LightTileListParameters = LightTileListParameters {
+      depth_target: handles.depth,
+      counts: StorageArray::new(counts),
+      lights: uniform,
+      light_tiles_out: StorageArrayMut::new(tiles.tiles),
+      light_tile_args_out: StorageArrayMut::new(tiles.args),
+    };
+
+    graph
+      .add_compute_pass("light tile list")
+      .parameters(&parameters)
+      .record(move |context| {
+        passes
+          .lighting
+          .lights
+          .record_tile_list(context, view, &parameters, handles.size);
+      });
   }
 
   /// Adds every light in view to the light target, over the sun; adds nothing while none is in view.
@@ -69,7 +114,8 @@ impl LightsFeature {
   /// Unless the lights are traced, contact shadows are first marched towards each texel's `contact_lights` strongest at
   /// half the frame's size. The share of each light every pixel sees is then traced through `traced`, or read from the
   /// shadow `atlas` and the contact shadows; this is skipped when no light in view is shadowed and none was marched. At
-  /// the anchored levels the lights also light the water film of wet surfaces.
+  /// the anchored levels the lights also light the water film of wet surfaces. Each pass runs over the listed tiles
+  /// alone.
   pub(crate) fn add_draw_passes<'a>(
     &self,
     GraphDeclaration {
@@ -119,8 +165,8 @@ impl LightsFeature {
       wet_surface: wet.surface,
       wet_reach: wet.reach,
     };
-    let marched: Option<LightContactParameters> =
-      (contact_lights > 0).then(|| Self::add_contact_pass(&mut *graph, record, parameters, contact_lights));
+    let marched: Option<LightContactParameters> = (contact_lights > 0)
+      .then(|| Self::add_contact_pass(&mut *graph, record, parameters, buffers.tiles, contact_lights));
     let light_threshold: GraphTexture = marched.map_or(targets.nothing, |marched| marched.light_threshold_out);
     let light_visibility: GraphTexture = match traced {
       _ if marched.is_none() && !self.is_any_shadowed() => {
@@ -129,7 +175,7 @@ impl LightsFeature {
       Some(traced) => {
         let light_trace: UniformBinding<LightTraceUniform> = runtime.push_uniform(&LightTraceUniform::new(noise_frame));
 
-        Self::add_tracing_pass(&mut *graph, record, parameters, traced, light_trace)
+        Self::add_tracing_pass(&mut *graph, record, parameters, buffers.tiles, traced, light_trace)
       }
       None => {
         let light_contact: GraphTexture = marched.map_or_else(
@@ -149,6 +195,7 @@ impl LightsFeature {
           &mut *graph,
           record,
           parameters,
+          buffers.tiles,
           shadowing,
           LightContact::of(marched.is_some()),
         )
@@ -164,6 +211,8 @@ impl LightsFeature {
       .add_raster_pass("lights")
       .parameters(&parameters)
       .parameters(&visibility)
+      .parameters(&buffers.tiles.to_read())
+      .buffer(buffers.tiles.args, GraphBufferAccess::Indirect)
       .color(GraphColorAttachment::new(targets.light, wgpu::LoadOp::Load));
 
     if let Some(specular) = targets.specular {
@@ -178,6 +227,7 @@ impl LightsFeature {
         &visibility,
         textures,
         LightsDraw {
+          tiles: buffers.tiles,
           contact: LightContact::of(marched.is_some()),
           is_split,
         },
@@ -193,6 +243,7 @@ impl LightsFeature {
       passes, view, handles, ..
     }: ViewRecord<'a>,
     parameters: LightsParameters<'a>,
+    tiles: LightTileList,
     contact_lights: u32,
   ) -> LightContactParameters {
     let (width, height) = handles.size;
@@ -214,11 +265,13 @@ impl LightsFeature {
       .add_compute_pass("light contact")
       .parameters(&parameters)
       .parameters(&marching)
+      .parameters(&tiles.to_read())
+      .buffer(tiles.args, GraphBufferAccess::Indirect)
       .record(move |context| {
         passes
           .lighting
           .lights
-          .record_contact(context, view, &parameters, &marching, size);
+          .record_contact(context, view, &parameters, &marching, tiles);
       });
 
     marching
@@ -231,6 +284,7 @@ impl LightsFeature {
       passes, view, handles, ..
     }: ViewRecord<'a>,
     parameters: LightsParameters<'a>,
+    tiles: LightTileList,
     TracedScene { trace, textures }: TracedScene<'a>,
     light_trace: UniformBinding<LightTraceUniform>,
   ) -> GraphTexture {
@@ -244,6 +298,8 @@ impl LightsFeature {
       .parameters(&parameters)
       .parameters(&tracing)
       .parameters(&trace)
+      .parameters(&tiles.to_read())
+      .buffer(tiles.args, GraphBufferAccess::Indirect)
       .record(move |context| {
         passes.lighting.lights.record_tracing(
           context,
@@ -254,7 +310,7 @@ impl LightsFeature {
             trace: &trace,
             textures,
           },
-          handles.size,
+          tiles,
         );
       });
 
@@ -265,10 +321,9 @@ impl LightsFeature {
   /// shadows, and returns its target.
   fn add_visibility_pass<'a>(
     graph: &mut FrameGraph<'a>,
-    ViewRecord {
-      passes, view, handles, ..
-    }: ViewRecord<'a>,
+    ViewRecord { passes, view, .. }: ViewRecord<'a>,
     parameters: LightsParameters<'a>,
+    tiles: LightTileList,
     shadowing: LightShadowingParameters<'a>,
     contact: LightContact,
   ) -> GraphTexture {
@@ -276,11 +331,13 @@ impl LightsFeature {
       .add_compute_pass("light visibility")
       .parameters(&parameters)
       .parameters(&shadowing)
+      .parameters(&tiles.to_read())
+      .buffer(tiles.args, GraphBufferAccess::Indirect)
       .record(move |context| {
         passes
           .lighting
           .lights
-          .record_visibility(context, view, &parameters, &shadowing, handles.size, contact);
+          .record_visibility(context, view, &parameters, &shadowing, tiles, contact);
       });
 
     shadowing.light_visibility_out

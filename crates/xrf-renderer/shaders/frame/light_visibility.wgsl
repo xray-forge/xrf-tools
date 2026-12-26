@@ -1,5 +1,7 @@
 #import "frame/light_selection"
 #import "generated/frame/light_shadowing"
+#import "generated/frame/light_tiles"
+#import "frame/light_tiles"
 
 // Visible share of each shadowed light at a pixel, computed before the lights pass: the shadow from the atlas, filtered
 // as by `shadow_hw` or `shadow_pcss`, and for the strongest few the contact shadow that `frame/light_contact` marched
@@ -69,14 +71,26 @@ fn contact_seen(neighbours: ContactNeighbours, item: u32, layers: u32) -> f32 {
   return select(1.0, sum / weights, weights > 0.0);
 }
 
+// A workgroup a quarter of a listed tile.
 @compute @workgroup_size(8, 8)
-fn cs_visibility(@builtin(global_invocation_id) id: vec3<u32>) {
-  if (any(id.xy >= vec2<u32>(camera.viewport.xy))) {
+fn cs_visibility(
+  @builtin(workgroup_id) group: vec3<u32>,
+  @builtin(local_invocation_id) local: vec3<u32>,
+) {
+  let entry: u32 = group.y * LIGHT_TILE_ROW + group.x;
+
+  if (entry >= light_tile_args[LIGHT_TILE_COUNT]) {
     return;
   }
 
-  let texel: vec2<i32> = vec2<i32>(id.xy);
-  let clip: vec2<f32> = vec2<f32>(id.xy) + 0.5;
+  let id: vec2<u32> = light_tile_quarter(screen_tile(light_tiles[entry]), group.z) + local.xy;
+
+  if (any(id >= vec2<u32>(camera.viewport.xy))) {
+    return;
+  }
+
+  let texel: vec2<i32> = vec2<i32>(id);
+  let clip: vec2<f32> = vec2<f32>(id) + 0.5;
   let depth: f32 = textureLoad(depth_target, texel, 0);
 
   // The lights pass skips a pixel with nothing drawn.

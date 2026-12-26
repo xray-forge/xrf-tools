@@ -15,6 +15,7 @@ use crate::feature::image::present::display::display_mode::DisplayMode;
 use crate::feature::image::present::present_uniform::PresentUniform;
 use crate::feature::image::resolve::fsr::fsr_pass::FsrPass;
 use crate::feature::lighting::lights::lights_pass::LightsPass;
+use crate::feature::lighting::lights::tiles::light_tile_list::LightTileList;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::scene::ai_map::ai_map_field::AiMapField;
@@ -63,6 +64,9 @@ use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::shader::fixtures::{
   get_constant, get_float_constant, get_signed_constant, get_vector_constant, parse,
 };
+
+/// Invocations a side of the workgroup that lists a light tile.
+const LIGHT_TILE_LIST_SIDE: u32 = 5;
 
 /// Both falloffs are integrated over the ball of the reach, with `x` its share: `(1 - x²)` against
 /// `share · (1 - x⁴)² / x²`, each weighted by the shell's `x²`.
@@ -393,6 +397,36 @@ fn the_lights_bin_into_the_clusters_rust_sizes() {
     LightsPass::LIGHT_CLUSTERS
   );
   assert_eq!(get("LIGHT_CLUSTER_CAPACITY"), LightsPass::LIGHT_CLUSTER_CAPACITY);
+}
+
+#[test]
+fn the_light_tiles_are_counted_into_the_arguments_rust_lays_out() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let get = |constant: &str| get_constant(&library, "frame/light_tiles", constant);
+  let words = |bytes: usize| (bytes / size_of::<u32>()) as u32;
+
+  assert_eq!(get("LIGHT_TILE"), LightTileList::TILE);
+  assert_eq!(get("LIGHT_TILE_ROW"), LightTileList::ROW);
+  assert_eq!(
+    get("LIGHT_TILE_COUNT"),
+    words(std::mem::offset_of!(wgpu::util::DrawIndirectArgs, instance_count))
+  );
+  assert_eq!(
+    get("LIGHT_TILE_ROWS"),
+    words(LightTileList::DISPATCH_OFFSET as usize + std::mem::offset_of!(wgpu::util::DispatchIndirectArgs, y))
+  );
+  assert_eq!(
+    get("LIGHT_TILE_QUARTER_ROWS"),
+    words(LightTileList::QUARTER_DISPATCH_OFFSET as usize + std::mem::offset_of!(wgpu::util::DispatchIndirectArgs, y))
+  );
+
+  // The listing's workgroup covers a tile with its apron, and has an invocation and a bit for each slice.
+  let get_list = |constant: &str| get_constant(&library, "frame/light_tile_list", constant);
+  let apron: i32 = get_signed_constant(&library, "frame/light_tile_list", "LIGHT_TILE_APRON");
+  let slices: u32 = get_constant(&library, "common/light_clusters", "LIGHT_CLUSTERS_Z");
+
+  assert!(LIGHT_TILE_LIST_SIDE * get_list("LIGHT_TILE_BLOCK") >= LightTileList::TILE + apron.unsigned_abs());
+  assert!(slices <= u32::BITS.min(LIGHT_TILE_LIST_SIDE * LIGHT_TILE_LIST_SIDE));
 }
 
 #[test]
@@ -766,7 +800,7 @@ fn the_compute_entries_run_the_workgroups_rust_dispatches() {
   let library: ShaderLibrary = ShaderLibrary::default();
   let line = |size: u32| [size, 1, 1];
   let square = |size: u32| [size, size, 1];
-  let entries: [(&str, &[&str], [u32; 3]); 19] = [
+  let entries: [(&str, &[&str], [u32; 3]); 20] = [
     (
       "frame/pyramid",
       &["cs_reduce_cover", "cs_reduce_cover_level"],
@@ -806,19 +840,24 @@ fn the_compute_entries_run_the_workgroups_rust_dispatches() {
     ),
     ("frame/light_binning", &["cs_bin"], line(LightsPass::BINNING_WORKGROUP)),
     (
+      "frame/light_tile_list",
+      &["cs_list_light_tiles"],
+      square(LIGHT_TILE_LIST_SIDE),
+    ),
+    (
       "frame/light_contact",
       &["cs_light_contact"],
-      square(LightsPass::VISIBILITY_WORKGROUP),
+      square(LightTileList::TILE / 2),
     ),
     (
       "frame/light_visibility",
       &["cs_visibility"],
-      square(LightsPass::VISIBILITY_WORKGROUP),
+      square(LightTileList::TILE / 2),
     ),
     (
       "frame/light_tracing",
       &["cs_visibility_traced"],
-      square(LightsPass::VISIBILITY_WORKGROUP),
+      square(LightTileList::TILE / 2),
     ),
     (
       "frame/puddle_sites",

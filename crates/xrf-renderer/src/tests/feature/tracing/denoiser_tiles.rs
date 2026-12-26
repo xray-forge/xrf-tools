@@ -6,6 +6,7 @@ use crate::feature::tracing::reflections::draw::denoiser_tile_mask::DenoiserTile
 use crate::feature::tracing::reflections::draw::reflection_pass::ReflectionPass;
 use crate::feature::tracing::reflections::draw::reflection_stage::ReflectionStage;
 use crate::feature::tracing::reflections::trace::denoiser_tile_list::DenoiserTileList;
+use crate::pass::build::screen_tiles::ScreenTiles;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::shader::fixtures::{get_constant, get_float_constant, get_vector_constant};
 use crate::tests::shader::gpu_probe::run_gpu_probe;
@@ -140,7 +141,7 @@ fn fs_test_shade() -> @location(0) vec4<f32> {{
     wgpu::BufferUsages::STORAGE,
   );
   let args: wgpu::Buffer = buffer(
-    &[DenoiserTileList::QUAD_VERTICES, entries.len() as u32, 0, 0],
+    &[ScreenTiles::QUAD_VERTICES, entries.len() as u32, 0, 0],
     wgpu::BufferUsages::INDIRECT,
   );
   let texture = |format: wgpu::TextureFormat, usage: wgpu::TextureUsages| -> wgpu::Texture {
@@ -347,7 +348,6 @@ fn an_idle_frame_marks_no_tile_and_a_frame_listing_none_marks_the_whole() {
   assert_eq!(listed, [6, 0, 0, 0]);
   assert_eq!(whole, [6, 1, 0, 0]);
   assert_eq!(entry, [DenoiserTileList::WHOLE]);
-  assert_eq!(DenoiserTileList::QUAD_VERTICES, 6);
 }
 
 // Each stage tests the mask at its targets' size: the traced size for the guide, reproject, prefilter and resolve, the

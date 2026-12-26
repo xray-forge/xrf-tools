@@ -4,6 +4,7 @@ use xrf_renderer_core::{
 
 use crate::feature::tracing::reflections::draw::denoiser_tile_parameters::DenoiserTileParameters;
 use crate::feature::tracing::reflections::draw::reflection_pass::ReflectionPass;
+use crate::pass::build::screen_tiles::ScreenTiles;
 
 /// Tiles in which a pixel traces, which the reflection denoiser's stages shade (tile classification, as in FidelityFX
 /// SSSR's denoiser tile list).
@@ -25,11 +26,19 @@ pub(crate) struct DenoiserTileList {
 impl DenoiserTileList {
   /// Entry that stands for the whole target (`DENOISER_TILE_WHOLE`).
   pub(crate) const WHOLE: u32 = u32::MAX;
-  /// Vertices of a tile's quad, two triangles.
-  pub(crate) const QUAD_VERTICES: u32 = 6;
   /// Values a list is reset from each frame: the draw's arguments with no tile yet, whose instances the budgeted trace
   /// counts up (`DENOISER_TILE_INSTANCES`); the arguments for the whole target's one entry; then that entry.
-  pub(crate) const RESET: [u32; 9] = [Self::QUAD_VERTICES, 0, 0, 0, Self::QUAD_VERTICES, 1, 0, 0, Self::WHOLE];
+  pub(crate) const RESET: [u32; 9] = [
+    ScreenTiles::QUAD_VERTICES,
+    0,
+    0,
+    0,
+    ScreenTiles::QUAD_VERTICES,
+    1,
+    0,
+    0,
+    Self::WHOLE,
+  ];
   const LISTED_ARGS_OFFSET: u64 = 0;
   const WHOLE_ARGS_OFFSET: u64 = 16;
   const WHOLE_ENTRY_OFFSET: u64 = 32;
@@ -49,10 +58,8 @@ impl DenoiserTileList {
   }
 
   /// Returns the most entries a trace of `traced` pixels lists: one per tile, and at least the whole target's one.
-  pub(crate) fn get_capacity((width, height): (u32, u32)) -> u32 {
-    let tile: u32 = ReflectionPass::BUDGET_TILE;
-
-    (width.div_ceil(tile) * height.div_ceil(tile)).max(1)
+  pub(crate) fn get_capacity(traced: (u32, u32)) -> u32 {
+    ScreenTiles::count(traced, ReflectionPass::BUDGET_TILE).max(1)
   }
 
   /// Returns the bindings by which the masks read the entries.

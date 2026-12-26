@@ -95,6 +95,8 @@ impl LightingPasses {
     use crate::feature::lighting::lights::contact::light_contact_parameters::LightContactParameters;
     use crate::feature::lighting::lights::lights_parameters::LightsParameters;
     use crate::feature::lighting::lights::lights_uniform::LightsUniform;
+    use crate::feature::lighting::lights::tiles::light_tile_list_parameters::LightTileListParameters;
+    use crate::feature::lighting::lights::tiles::light_tile_parameters::LightTileParameters;
     use crate::feature::lighting::lights::tracing::light_trace_uniform::LightTraceUniform;
     use crate::feature::lighting::lights::tracing::light_tracing_parameters::LightTracingParameters;
     use crate::feature::lighting::lights::visibility::light_binning_parameters::LightBinningParameters;
@@ -115,6 +117,8 @@ impl LightingPasses {
       .add::<ContactShadowParameters>("generated/frame/contact_shadows")?
       .add::<SunParameters<'_>>("generated/frame/sun")?
       .add::<LightBinningParameters>("generated/frame/light_binning")?
+      .add::<LightTileListParameters>("generated/frame/light_tile_list")?
+      .add::<LightTileParameters>("generated/frame/light_tiles")?
       .add::<LightsParameters<'_>>("generated/frame/lights")?
       .add::<LightContactParameters>("generated/frame/light_contact")?
       .add::<LightShadowingParameters<'_>>("generated/frame/light_shadowing")?

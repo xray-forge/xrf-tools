@@ -103,8 +103,7 @@ impl SceneView {
     wet: WetTargets,
   ) -> GraphTexture {
     let lights: &'a LightsFeature = &self.features.lights;
-    let buffers: LightBuffers =
-      lights.add_binning_passes(GraphDeclaration::new(graph, bindings, runtime), record.passes);
+    let buffers: LightBuffers = lights.add_binning_passes(GraphDeclaration::new(graph, bindings, runtime), record);
     let direct: DirectLightRecorded = self.stages.lighting.add_direct(
       GraphDeclaration::new(graph, bindings, runtime),
       record,

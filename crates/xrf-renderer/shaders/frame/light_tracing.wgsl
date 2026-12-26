@@ -3,6 +3,8 @@
 #import "common/noise"
 #import "common/axis_frame"
 #import "generated/frame/light_tracing"
+#import "generated/frame/light_tiles"
+#import "frame/light_tiles"
 #import "common/math"
 
 // Ray-traced visibility of each shadowed light at a pixel, used in place of the visibility pass where DLSS ray
@@ -59,14 +61,26 @@ fn traced_seen(pixel: LitPixel, record: LightRecord, is_plant: bool, drawn: vec2
   return fade * trace_scene_lit(origin, toward / length_to, reach, cone, SCENE_NO_INSTANCE, true);
 }
 
+// A workgroup a quarter of a listed tile.
 @compute @workgroup_size(8, 8)
-fn cs_visibility_traced(@builtin(global_invocation_id) id: vec3<u32>) {
-  if (any(id.xy >= vec2<u32>(camera.viewport.xy))) {
+fn cs_visibility_traced(
+  @builtin(workgroup_id) group: vec3<u32>,
+  @builtin(local_invocation_id) local: vec3<u32>,
+) {
+  let entry: u32 = group.y * LIGHT_TILE_ROW + group.x;
+
+  if (entry >= light_tile_args[LIGHT_TILE_COUNT]) {
     return;
   }
 
-  let texel: vec2<i32> = vec2<i32>(id.xy);
-  let clip: vec2<f32> = vec2<f32>(id.xy) + 0.5;
+  let id: vec2<u32> = light_tile_quarter(screen_tile(light_tiles[entry]), group.z) + local.xy;
+
+  if (any(id >= vec2<u32>(camera.viewport.xy))) {
+    return;
+  }
+
+  let texel: vec2<i32> = vec2<i32>(id);
+  let clip: vec2<f32> = vec2<f32>(id) + 0.5;
   let depth: f32 = textureLoad(depth_target, texel, 0);
 
   // The lights pass skips a pixel with nothing drawn.

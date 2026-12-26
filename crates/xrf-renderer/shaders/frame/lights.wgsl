@@ -1,6 +1,7 @@
 enable wgpu_binding_array;
 
-#import "common/fullscreen"
+#import "frame/light_tiles"
+#import "generated/frame/light_tiles"
 #import "frame/light_selection"
 #import "common/scene_light"
 #import "common/hmodel"
@@ -32,6 +33,15 @@ struct LightsSplitTargets {
   @location(0) light: vec4<f32>,
   @location(1) specular: vec4<f32>,
 };
+
+// A listed tile's quad, an instance a tile.
+@vertex
+fn vs_light_tiles(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance: u32) -> FullscreenVarying {
+  let size: vec2<f32> = camera.viewport.xy;
+  let first: vec2<f32> = vec2<f32>(screen_tile(light_tiles[instance]) * LIGHT_TILE);
+
+  return screen_tile_vertex(vertex, vec4<f32>(first, min(first + f32(LIGHT_TILE), size)), size, 0.0);
+}
 
 @fragment
 fn fs_lights(in: FullscreenVarying) -> @location(0) vec4<f32> {

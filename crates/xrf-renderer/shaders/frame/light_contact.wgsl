@@ -1,6 +1,8 @@
 #import "common/contact_march"
 #import "frame/light_selection"
 #import "generated/frame/light_contact"
+#import "generated/frame/light_tiles"
+#import "frame/light_tiles"
 
 // Contact shadows towards the lights at half the frame's size. From the first pixel of each 2x2, a ray is marched over
 // the frame's depth (`common/contact_march`) towards each of the strongest lights that reach it, stopping short of the
@@ -21,13 +23,25 @@ const CONTACT_FALLOFF: f32 = 1.0;
 // shorter span.
 const CONTACT_SPACING: f32 = 2.0;
 
+// A workgroup a listed tile, half the tile's pixels a side.
 @compute @workgroup_size(8, 8)
-fn cs_light_contact(@builtin(global_invocation_id) id: vec3<u32>) {
-  if (any(id.xy >= textureDimensions(light_contact_out))) {
+fn cs_light_contact(
+  @builtin(workgroup_id) group: vec3<u32>,
+  @builtin(local_invocation_id) local: vec3<u32>,
+) {
+  let entry: u32 = group.y * LIGHT_TILE_ROW + group.x;
+
+  if (entry >= light_tile_args[LIGHT_TILE_COUNT]) {
     return;
   }
 
-  let texel: vec2<i32> = contact_texel(vec2<i32>(id.xy));
+  let id: vec2<u32> = screen_tile(light_tiles[entry]) * (LIGHT_TILE / 2u) + local.xy;
+
+  if (any(id >= textureDimensions(light_contact_out))) {
+    return;
+  }
+
+  let texel: vec2<i32> = contact_texel(vec2<i32>(id));
   let clip: vec2<f32> = vec2<f32>(texel) + 0.5;
   let depth: f32 = textureLoad(depth_target, texel, 0);
   var slots: array<u32, MAX_CONTACT_LIGHTS> = array<u32, MAX_CONTACT_LIGHTS>(NO_CONTACT, NO_CONTACT, NO_CONTACT,
@@ -72,10 +86,10 @@ fn cs_light_contact(@builtin(global_invocation_id) id: vec3<u32>) {
     }
   }
 
-  textureStore(light_threshold_out, id.xy, vec4<f32>(threshold));
-  textureStore(light_contact_out, id.xy, 0, vec4<u32>(slots[0], slots[1], slots[2], slots[3]));
+  textureStore(light_threshold_out, id, vec4<f32>(threshold));
+  textureStore(light_contact_out, id, 0, vec4<u32>(slots[0], slots[1], slots[2], slots[3]));
 
   if (textureNumLayers(light_contact_out) > 1u) {
-    textureStore(light_contact_out, id.xy, 1, vec4<u32>(slots[4], slots[5], slots[6], slots[7]));
+    textureStore(light_contact_out, id, 1, vec4<u32>(slots[4], slots[5], slots[6], slots[7]));
   }
 }

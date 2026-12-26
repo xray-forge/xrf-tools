@@ -877,7 +877,7 @@ fn cs_trace_budgeted(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_inv
     let slot: u32 = atomicAdd(&denoiser_tile_args[DENOISER_TILE_INSTANCES], 1u);
 
     if (slot < arrayLength(&denoiser_tiles_out)) {
-      denoiser_tiles_out[slot] = group.x | (group.y << 16u);
+      denoiser_tiles_out[slot] = screen_tile_entry(group.xy);
     }
   }
 

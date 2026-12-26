@@ -6,5 +6,6 @@ pub(crate) mod lights_parameters;
 pub(crate) mod lights_pass;
 pub(crate) mod lights_uniform;
 pub(crate) mod records;
+pub(crate) mod tiles;
 pub(crate) mod tracing;
 pub(crate) mod visibility;
