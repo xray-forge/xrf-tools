@@ -163,13 +163,7 @@ impl EffectStage {
     let scene: GraphTexture = self
       .fog
       .add_passes(GraphDeclaration::new(graph, bindings, runtime), record);
-    let fogged: ViewRecord<'a> = ViewRecord {
-      handles: ViewTargetHandles {
-        scene,
-        ..record.handles
-      },
-      ..record
-    };
+    let fogged: ViewRecord<'a> = record.with_scene(scene);
 
     self
       .meter

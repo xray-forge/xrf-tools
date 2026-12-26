@@ -259,7 +259,10 @@ impl SceneView {
     let distortion: ScreenTiles = self.get_distortion_tiles(options);
     let is_blurring: bool = !distortion.is_empty() && self.is_distortion_blurring(scene, options, textures);
 
-    self.features.display_blend.prepare(self.get_blended_tiles(options));
+    self
+      .features
+      .display_blend
+      .prepare(options.is_scene_linear(), self.get_blended_tiles(options));
     self.features.bloom.keep_for_distortion(is_blurring);
     self.prepare_present(options, output, self.shared.resolve.noise_frame, distortion);
   }

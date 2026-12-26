@@ -294,11 +294,13 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
     }];
     let from_scene: DisplayBlendParameters = DisplayBlendParameters {
       source: target,
+      layer: target,
       lighting: parameters.lighting,
       exposure: parameters.exposure,
     };
     let from_shown: DisplayBlendParameters = DisplayBlendParameters {
       source: shown,
+      layer: shown,
       ..from_scene
     };
 

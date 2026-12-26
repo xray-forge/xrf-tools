@@ -3,5 +3,6 @@
 #import "generated/structs"
 
 @group(1) @binding(0) var source: texture_2d<f32>;
-@group(1) @binding(1) var<uniform> lighting: Lighting;
-@group(1) @binding(2) var<storage, read> exposure: Exposure;
+@group(1) @binding(1) var layer: texture_2d<f32>;
+@group(1) @binding(2) var<uniform> lighting: Lighting;
+@group(1) @binding(3) var<storage, read> exposure: Exposure;

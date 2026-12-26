@@ -104,13 +104,21 @@ impl SceneView {
         atlas: scene.light_shadows.get_atlas(),
       },
     );
+    let record: ViewRecord<'a> = if self.features.rain.is_raining() {
+      let layer: ViewRecord<'a> = self.features.display_blend.add_layer(&mut *graph, record);
+
+      self.features.rain.add_passes(
+        GraphDeclaration::new(graph, bindings, runtime),
+        layer,
+        RainShadowMaps::of(&shadowed),
+      );
+
+      self.features.display_blend.add_laid(&mut *graph, record, layer)
+    } else {
+      record
+    };
     let handles: ViewTargetHandles = record.handles;
 
-    self.features.rain.add_passes(
-      GraphDeclaration::new(graph, bindings, runtime),
-      record,
-      RainShadowMaps::of(&shadowed),
-    );
     self
       .stages
       .effects

@@ -26,3 +26,13 @@ pub(crate) struct ViewRecord<'a> {
   /// Stand-in read where no reflection is traced.
   pub untraced: GraphTexture,
 }
+
+impl ViewRecord<'_> {
+  /// Returns the record with `scene` as the target its passes read and draw as the scene.
+  pub(crate) fn with_scene(self, scene: GraphTexture) -> Self {
+    Self {
+      handles: ViewTargetHandles { scene, ..self.handles },
+      ..self
+    }
+  }
+}

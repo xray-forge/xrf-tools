@@ -44,9 +44,6 @@ fn authored_amount(amount: f32) -> f32 {
   return amount;
 }
 
-// Shown brightness of the land as a share of the smoke or rain before it, for a pass that cannot read the land.
-const LAND_SHARE: f32 = 0.5;
-
 // Returns the opacity of a colour painted to blend as a display value, converted under linear lighting
 // (`linear_opacity`). `behind` is the shown brightness of what lies behind as a share of the colour's.
 fn authored_opacity(opacity: f32, behind: f32) -> f32 {

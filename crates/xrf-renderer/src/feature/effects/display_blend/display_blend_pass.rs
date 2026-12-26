@@ -21,6 +21,8 @@ struct DisplayBlendPipelines {
   shown: wgpu::RenderPipeline,
   /// Writes display values back into the scene, keeping its alpha.
   scene: wgpu::RenderPipeline,
+  /// Writes the scene under a layer of display values.
+  laid: wgpu::RenderPipeline,
 }
 
 impl DisplayBlendPass {
@@ -66,6 +68,22 @@ impl DisplayBlendPass {
     rects: &[RenderRect],
   ) {
     Self::record(&self.pipelines.scene, context, view, parameters, rects);
+  }
+
+  /// Writes the scene, the source of `parameters`, under their layer of display values.
+  pub(crate) fn record_laid(
+    &self,
+    context: &mut RasterContext<'_>,
+    view: &ViewBinding,
+    parameters: &DisplayBlendParameters,
+  ) {
+    context.bind(parameters);
+
+    let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
+
+    pass.set_pipeline(&self.pipelines.laid);
+    pass.set_bind_group(0, &view.bind_group, &[]);
+    pass.draw(0..3, 0..1);
   }
 
   /// Draws `pipeline` within each of `rects`.
@@ -117,6 +135,7 @@ impl DisplayBlendPass {
         ("vs_fullscreen", "fs_scene"),
         wgpu::ColorWrites::COLOR,
       )?,
+      laid: create("layer over scene", ("vs_fullscreen", "fs_laid"), wgpu::ColorWrites::ALL)?,
     })
   }
 }

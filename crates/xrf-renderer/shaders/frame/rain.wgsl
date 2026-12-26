@@ -466,11 +466,9 @@ fn fs_ring(in: RingVarying) -> @location(0) vec4<f32> {
 }
 
 // `effects\rain` over `stub_default`: the texture times the rain's colour, blended by alpha and unlit. It is painted
-// for the engine's display, so it enters the scene through the frame's, and its opacity through `authored_opacity`.
+// for the engine's display, and blends in display values (`frame/display_blend`).
 fn shade(texel: vec4<f32>) -> vec4<f32> {
-  let shown: vec3<f32> = picture_for_display(texel.rgb * rain.color.rgb, rain.display);
-
-  return vec4<f32>(scene_from_shown(shown), authored_opacity(texel.a * rain.color.a, LAND_SHARE));
+  return vec4<f32>(picture_for_display(texel.rgb * rain.color.rgb, rain.display), texel.a * rain.color.a);
 }
 
 @fragment
@@ -597,16 +595,16 @@ fn fs_streak_refractive(in: RainVarying) -> @location(0) vec4<f32> {
 
 // `effects_rain_splash.ps`: the light the splash scatters, covered by its map's alpha times `splash_look.x` and fading
 // as the square of its remaining life. Its map also bends the ground under it by `splash_look.y` through the distortion
-// target, as a distorting particle's `l_special` pass does, where SSS bends a blurred copy.
+// target, as a distorting particle's `l_special` pass does, where SSS bends a blurred copy. It blends in display
+// values.
 @fragment
 fn fs_splash_refractive(in: RainVarying) -> RainLook {
   let texel: vec4<f32> = textureSample(splash_map, map_sampler, in.uv);
   let outward: vec2<f32> = texel.xy * 2.0 - 1.0;
   let cover: f32 = texel.a * (1.0 - in.life) * (1.0 - in.life) * mix(1.0, SPLASH_ON_WATER, in.on_water);
-  let opacity: f32 = authored_opacity(cover * rain.splash_look.x, LAND_SHARE);
   var out: RainLook;
 
-  out.color = vec4<f32>(scene_from_shown(scattered(in.view_at)), opacity);
+  out.color = vec4<f32>(scattered(in.view_at), cover * rain.splash_look.x);
   out.distortion = vec4<f32>(vec2<f32>(NEUTRAL_DISTORTION) + outward * rain.splash_look.y, 0.0, cover);
 
   return out;

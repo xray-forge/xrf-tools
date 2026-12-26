@@ -8,7 +8,7 @@
 // Conversions of a linear scene to display values and back. The engine blends its surfaces and effects in the frame it
 // shows, so what draws between the two blends by its painted opacity over any ground, one layer over another.
 
-// The target read, the scene or its display values, and the lighting and exposure.
+// The targets read, the lighting and the exposure.
 #import "generated/frame/display_blend"
 
 struct ShownVarying {
@@ -53,4 +53,19 @@ fn fs_scene(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let shown: vec4<f32> = textureLoad(source, vec2<i32>(in.clip.xy), 0);
 
   return vec4<f32>(scene_from_shown(min(shown.rgb, vec3<f32>(shown.a))), 1.0);
+}
+
+// Writes the scene under a layer of display values, blended as the layer's colour is painted. The layer holds its
+// colour times its cover, with the cover in alpha. The scene stays as it is where nothing covers it.
+@fragment
+fn fs_laid(in: FullscreenVarying) -> @location(0) vec4<f32> {
+  let texel: vec2<i32> = vec2<i32>(in.clip.xy);
+  let scene: vec4<f32> = textureLoad(source, texel, 0);
+  let over: vec4<f32> = textureLoad(layer, texel, 0);
+
+  if (over.a <= 0.0) {
+    return scene;
+  }
+
+  return vec4<f32>(scene_from_shown(over.rgb + scene_shown(scene.rgb) * (1.0 - over.a)), scene.a);
 }
