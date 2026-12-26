@@ -3,19 +3,19 @@ use std::io::Cursor;
 use image::{ImageFormat, ImageReader};
 use serde::Serialize;
 
-/// The size of a picture a webview renders as it stands, read from its header alone.
+/// Size and format of a picture a webview can render, read from its header alone.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImageShape {
   pub width: u32,
   pub height: u32,
-  /// The format as the decoder recognised it, which is what the bytes say rather than what the name claims.
+  /// Format recognised from the bytes, whatever the file's name says.
   pub format: String,
 }
 
 impl ImageShape {
-  /// The shape these bytes declare, or `None` when they are not a picture this reads.
+  /// Reads the shape these bytes declare, or returns `None` when they are not a supported picture.
   pub fn of_bytes(bytes: &[u8]) -> Option<Self> {
     let reader: ImageReader<Cursor<&[u8]>> = ImageReader::new(Cursor::new(bytes)).with_guessed_format().ok()?;
     let format: ImageFormat = reader.format()?;
@@ -28,14 +28,14 @@ impl ImageShape {
     })
   }
 
-  /// What to call a format on screen, in the spelling an author would recognise.
+  /// Returns the display name of a format.
   fn get_format_label(format: ImageFormat) -> String {
     match format {
       ImageFormat::Png => "PNG".to_owned(),
       ImageFormat::Jpeg => "JPEG".to_owned(),
       ImageFormat::Bmp => "BMP".to_owned(),
       ImageFormat::Tga => "TGA".to_owned(),
-      // Everything else the decoder knows and this viewer does not route: named by the crate rather than guessed at.
+      // Any other format takes the decoder's own name.
       other => format!("{other:?}").to_uppercase(),
     }
   }
@@ -47,7 +47,6 @@ mod tests {
 
   use super::ImageShape;
 
-  /// One encoded picture of the given size.
   fn encoded(width: u32, height: u32, format: image::ImageFormat) -> Vec<u8> {
     let mut bytes: Vec<u8> = Vec::new();
 
@@ -70,8 +69,7 @@ mod tests {
 
   #[test]
   fn names_the_format_the_bytes_are_rather_than_the_one_a_name_claims() {
-    // The guess is made from content, so a picture saved under the wrong extension still reports what it is - which
-    // is the reading a viewer wants when a tree has been through several hands.
+    // The format comes from the content, so a wrong extension does not matter.
     let shape: ImageShape = ImageShape::of_bytes(&encoded(2, 2, image::ImageFormat::Jpeg)).unwrap();
 
     assert_eq!(shape.format, "JPEG");

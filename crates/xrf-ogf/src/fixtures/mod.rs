@@ -1,4 +1,4 @@
-//! Skeletons the tests and benches of this crate's dependants pose, behind the `fixtures` feature.
+//! Skeleton for the tests and benches of dependent crates, behind the `fixtures` feature.
 
 mod ogf_skeleton_fixture;
 

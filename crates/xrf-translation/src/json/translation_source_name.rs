@@ -3,22 +3,15 @@ use std::path::Path;
 
 use xrf_extension::XrayExtension;
 
-/// Which names are multi-language JSON translation sources.
-///
-/// One definition, because the build, the verifier, the initializer and the readers each decide this and three
-/// spellings of it drifted once already.
+/// Rule for the file names of multi-language JSON sources.
 pub(crate) struct TranslationSourceName;
 
 impl TranslationSourceName {
-  /// The stem of a JSON translation source filename, or nothing when the name is not one.
+  /// Returns the stem of a source's file name, or `None` when the name is not a source's.
   ///
-  /// The extension is matched without case, because the two halves of this crate see the same file spelled
-  /// differently: a reader goes through the VFS, whose logical paths are lower case by definition, while the build and
-  /// the verifier walk the host and see whatever the author typed. Matching exactly meant `ST_A.JSON` opened in the
-  /// editor and was skipped by the build, with only an info line to say so. The stem keeps its original case, which
-  /// is what the build writes its target as.
-  ///
-  /// Non-Unicode names are not translation sources, because their extension cannot be interpreted.
+  /// The extension matches in any case, because the VFS lower-cases logical paths while a host walk sees the author's
+  /// spelling. The stem keeps its case, which the build uses for its target. A name that is not Unicode is never a
+  /// source.
   pub(crate) fn parse_stem<T: AsRef<OsStr> + ?Sized>(file_name: &T) -> Option<&str> {
     let file_name: &str = file_name.as_ref().to_str()?;
 
@@ -29,18 +22,14 @@ impl TranslationSourceName {
     file_name.rsplit_once('.').map(|(stem, _)| stem)
   }
 
-  /// Whether a name — a logical path's last component — is a source.
+  /// Returns whether the last component of a logical path names a source.
   ///
-  /// The name form, for a reader working in the VFS domain where `Path::file_name` would be wrong: on Linux it answers
-  /// the whole of a `\`-separated logical path.
+  /// Takes the name, because on Linux `Path::file_name` returns the whole of a `\`-separated logical path.
   pub(crate) fn is_name(file_name: &str) -> bool {
     Self::parse_stem(file_name).is_some()
   }
 
-  /// Whether a host path names a source.
-  ///
-  /// `Path::file_name` is correct here and only here: these are host paths from a directory walk, not engine
-  /// identities.
+  /// Returns whether a host path names a source; use [`Self::is_name`] for a logical path.
   pub(crate) fn is_path(path: &Path) -> bool {
     path.file_name().and_then(Self::parse_stem).is_some()
   }

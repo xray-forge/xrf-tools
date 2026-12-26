@@ -1,4 +1,4 @@
-//! What the document records, and what standard lowering does with it.
+//! Statements a document records, and their standard lowering.
 
 use xrf_error::XrfResult;
 
@@ -10,7 +10,6 @@ fn lower(document: &LtxDocument) -> XrfResult<Ltx> {
   LtxStandardDialect::lower_with(document, &mut LtxTextInterner::default())
 }
 
-/// The kinds a document holds, rendered compactly so a test can assert the whole shape.
 fn outline(document: &LtxDocument) -> Vec<String> {
   document
     .get_items()
@@ -71,7 +70,7 @@ fn a_gap_between_spans_is_how_a_blank_run_is_recorded() -> XrfResult {
   let document: LtxDocument = Ltx::read_document_from_str("[first]\n\n\n\n[second]\n")?;
   let lines: Vec<u32> = document.get_items().iter().map(|item| item.span.line).collect();
 
-  // No blank-line statement kind exists; three blank lines are the distance from line 1 to line 5.
+  // Three blank lines are the distance from line 1 to line 5.
   assert_eq!(lines, vec![1, 5]);
 
   Ok(())
@@ -83,7 +82,7 @@ fn the_document_accepts_dltx_syntax_that_standard_lowering_refuses() -> XrfResul
     "![wpn_ak74]\n!cost\n>ammo_class = ammo_new\n<ammo_class = ammo_old\n\n!![wpn_dropped]\n\n@[wpn_new]\ncost = 1\n";
   let document: LtxDocument = Ltx::read_document_from_str(patch)?;
 
-  // Parsing is permissive: a prefix becomes an operation rather than part of a name.
+  // A prefix becomes an operation rather than part of a name.
   assert_eq!(
     outline(&document),
     vec![
@@ -97,7 +96,6 @@ fn the_document_accepts_dltx_syntax_that_standard_lowering_refuses() -> XrfResul
     ]
   );
 
-  // Refusing them is the dialect's job, and the diagnostic names the flag that would evaluate them.
   let error: String = lower(&document)
     .expect_err("standard lowering to refuse a patch file")
     .to_string();
@@ -132,7 +130,7 @@ fn every_patch_operation_is_reported_where_it_was_written() -> XrfResult {
 
 #[test]
 fn a_plain_section_named_like_a_patch_target_is_not_an_operation() -> XrfResult {
-  // Only a leading prefix is an operation. A `!` anywhere else is an ordinary character, which condlist values rely on.
+  // Only a leading prefix is an operation; condlist values use `!` inside.
   let document: LtxDocument = Ltx::read_document_from_str("[section]\ncondition = {!actor_in_zone} true\n")?;
 
   assert!(!document.get_items().iter().any(LtxItem::is_patch_operation));
@@ -156,7 +154,6 @@ fn one_parse_answers_resolution_formatting_and_the_include_list() -> XrfResult {
   );
   assert_eq!(lower(&document)?.get_from("section", "key"), Some("value"));
 
-  // Each of the three is a read of the same document, so the answers cannot disagree.
   assert_eq!(document.to_formatted()?, Ltx::format_from_str(contents)?);
 
   Ok(())
@@ -195,7 +192,7 @@ fn formatting_refuses_a_value_leaving_a_quote_open_naming_its_section_and_key() 
 fn formatting_a_patch_file_keeps_its_prefixes_outside_the_brackets() -> XrfResult {
   let document: LtxDocument = Ltx::read_document_from_str("![wpn_ak74]:base\n!cost\n>ammo_class=a,b\n")?;
 
-  // The formatter needs no dialect: an operation is another statement to render, and `![x]` must not become `[!x]`.
+  // `![x]` must not become `[!x]`.
   assert_eq!(
     document.to_formatted()?,
     "![wpn_ak74]:base\r\n!cost\r\n>ammo_class = a,b\r\n"
@@ -212,7 +209,6 @@ fn a_document_carries_no_line_text_unless_it_is_asked_to() -> XrfResult {
 
   let preserved: LtxDocument = Ltx::read_document_from_str_preserving_source(contents)?;
 
-  // Indentation included, so an untouched line can be written back exactly as authored.
   assert_eq!(
     preserved
       .get_source_lines()
@@ -230,12 +226,10 @@ fn preserved_lines_rebuild_the_file_they_came_from() -> XrfResult {
   let contents: &str = "; note\n#include \"a.ltx\"\n\n[section]:parent ; header note\n  padded   =   value  \nbare\n";
   let preserved: LtxDocument = Ltx::read_document_from_str_preserving_source(contents)?;
 
-  // Rebuilt from the spans, which say where each line sat, and the preserved text, which says what it held. Blank runs
-  // come back as empty lines; a blank line that held whitespace is the one thing normalized away.
+  // Rebuilt from the spans and the preserved text; only whitespace on a blank line is lost.
   let mut rebuilt: String = String::new();
   let mut next_line: usize = 1;
 
-  // The two are indexed alike, which is the contract `get_source_lines` states.
   for (item, source) in preserved.get_items().iter().zip(preserved.get_source_lines()) {
     while next_line < item.span.get_line() {
       rebuilt.push('\n');
@@ -258,8 +252,7 @@ fn listing_includes_keeps_a_repeat_that_resolution_refuses() -> XrfResult {
 #include \"a.ltx\"
 ";
 
-  // Scanning is not resolving. Project assembly reads include lists to find entry points, and a repeat is not its
-  // business; the file is still refused the moment anything resolves it.
+  // Only resolving refuses a repeated include; project assembly still reads the list.
   assert_eq!(
     Ltx::read_document_from_str(contents)?.list_included(),
     vec!["a.ltx", "a.ltx"]
@@ -275,14 +268,12 @@ fn the_header_directive_is_recorded_on_the_document() -> XrfResult {
 
   assert!(document.is_check_skipped(LtxCheck::Inheritance));
 
-  // And survives lowering, because the resolver is what acts on it.
   assert!(lower(&document)?.into_inherited().is_ok());
 
   Ok(())
 }
 
-// Every ordered three lines of a pool of each statement the parser reads or refuses and each lowering refusal, under
-// each line break, so every error meets every other in both orders.
+// Every ordered triple from a pool of lines the parser reads or refuses, under each line break.
 #[test]
 fn reading_one_document_answers_what_lowering_its_parse_does() {
   const LINES: [&str; 26] = [
@@ -346,7 +337,7 @@ fn reading_one_document_answers_what_lowering_its_parse_does() {
   assert_eq!(compared, 26 * 26 * 26 * 3);
 }
 
-// Parsing whole before lowering made a parse error outrank a refusal above it; streaming keeps that order.
+// A parse error outranks a refusal above it.
 #[test]
 fn a_parse_error_below_a_refusal_is_the_one_reported() {
   let error: String = Ltx::read_from_str("[twice]\n[twice]\n[not_closed\n")

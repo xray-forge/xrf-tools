@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// One parameter of a post-process effect, `pp_params`, in the order the file stores them and the engine numbers them.
+/// Parameter of a post-process effect, `pp_params`, in stored order, which is also the engine's numbering.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PpeParameter {
@@ -29,7 +29,7 @@ pub enum PpeParameter {
 }
 
 impl PpeParameter {
-  /// Every parameter, in the order the file stores them.
+  /// Every parameter, in stored order.
   pub const ALL: [Self; 11] = [
     Self::BaseColor,
     Self::AddColor,
@@ -44,7 +44,7 @@ impl PpeParameter {
     Self::ColorMapInfluence,
   ];
 
-  /// The name an author knows the parameter by.
+  /// Returns the parameter's display name.
   pub const fn get_name(self) -> &'static str {
     match self {
       Self::BaseColor => "base color",
@@ -61,7 +61,7 @@ impl PpeParameter {
     }
   }
 
-  /// Whether the parameter is a colour of three channels (`CPostProcessColor`) rather than one value.
+  /// Returns whether the parameter is a colour of three channels (`CPostProcessColor`) rather than one value.
   pub const fn is_color(self) -> bool {
     matches!(self, Self::BaseColor | Self::AddColor | Self::GrayColor)
   }

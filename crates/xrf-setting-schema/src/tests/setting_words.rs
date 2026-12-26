@@ -1,6 +1,5 @@
 use crate::{SettingField, SettingKind, SettingNumber, SettingValue, SettingWords};
 
-/// Reads `text` as a setting of `kind` that is always set takes it.
 fn parse(kind: SettingKind, text: &str) -> Result<Option<SettingValue>, String> {
   SettingWords::parse(&SettingField::from(kind), text)
 }

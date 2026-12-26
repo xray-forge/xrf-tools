@@ -6,9 +6,8 @@ use crate::writer::chunk_writer::ChunkWriter;
 
 /// A typed payload that reads itself from a chunk and writes itself back.
 ///
-/// Reading is generic over the data source, because a chunked asset arrives either as a file to slice or as bytes
-/// already in memory, which is what an entry read out of a `.db` volume is. Writing always goes into a [`ChunkWriter`]
-/// buffer, which the caller frames and places.
+/// Reads from any data source, a file window or bytes in memory. Writes into a [`ChunkWriter`] buffer, which the caller
+/// frames and places.
 pub trait ChunkReadWrite: Sized {
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self>;
 

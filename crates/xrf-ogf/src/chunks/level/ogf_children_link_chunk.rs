@@ -1,14 +1,14 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
-/// The children a visual links to rather than carries, `OGF_CHILDREN_L`.
+/// Indices of child visuals stored in the level rather than in this visual, `OGF_CHILDREN_L`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OgfChildrenLinkChunk {
   pub children: Vec<u32>,
 }
 
 impl OgfChildrenLinkChunk {
-  /// `OGF_CHILDREN_L` (`xray-16/src/xrCore/FMesh.hpp`).
+  /// `OGF_CHILDREN_L` (`xrCore/FMesh.hpp`).
   pub const CHUNK_ID: u32 = 10;
 }
 

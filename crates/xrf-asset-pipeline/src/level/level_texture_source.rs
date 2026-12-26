@@ -6,9 +6,9 @@ use xrf_vfs::XrayLogicalPath;
 use crate::level::level_paths::LevelPaths;
 use crate::tree::{AssetReads, AssetReadsBelow};
 
-/// The textures a level's build and compile find: its own first, then the tree's, as the game finds a texture in the
-/// level's directory before `textures` (`$level$`). A level's own texture is one no other level reads, such as the
-/// terrain image a gamedata ships only as the level's map.
+/// Texture lookup of a level's build and compile: the level's own textures first, then the tree's, as the game searches
+/// `$level$` before `textures`. An own texture is one that no other level reads, such as a terrain image that a
+/// gamedata ships only as the level's map.
 pub(crate) struct LevelTextureSource<'r, 'a> {
   own: AssetReadsBelow<'r, 'a>,
   shared: AssetReadsBelow<'r, 'a>,

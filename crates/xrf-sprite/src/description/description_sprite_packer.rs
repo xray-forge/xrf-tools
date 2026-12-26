@@ -18,13 +18,14 @@ use crate::sheet::SpriteSheet;
 pub struct DescriptionSpritePacker {}
 
 impl DescriptionSpritePacker {
-  /// Packs the sheets the description declares, every one or those `options` names, and answers what was written,
-  /// handing whatever it passed over or noticed to the options' listener in selection order once all are done.
+  /// Packs every sheet the description declares, or those `options` names, and returns what was written.
+  ///
+  /// Notices go to the options' listener in selection order once every sheet is done.
   ///
   /// # Errors
   ///
   /// Returns an error when a description, a name or a sheet's size is refused, all before the first sheet is written;
-  /// when a sprite is not of the size described, or cannot be read in strict mode; or when a sheet cannot be written.
+  /// when a sprite is not of the described size, or cannot be read in strict mode; or when a sheet cannot be written.
   pub fn pack_xml_descriptions(options: &DescriptionSpriteOptions) -> XrfResult<DescriptionSpriteResult> {
     DescriptionSpriteRun::run(
       options,
@@ -41,8 +42,9 @@ impl DescriptionSpritePacker {
     )
   }
 
-  /// Packs one described sheet, answering how many of its sprites were placed and how many could not be read; one none
-  /// of whose sprites could be read is passed over, since writing it would blank the sheet already there.
+  /// Packs one described sheet and counts its placed and unreadable sprites.
+  ///
+  /// A sheet none of whose sprites can be read is skipped, since writing it would blank the existing one.
   fn pack_xml_description(
     options: &DescriptionSpriteOptions,
     file: &TextureFileDescriptor,
@@ -156,7 +158,6 @@ mod tests {
     .expect("sprite");
   }
 
-  /// A run over `files`, the content of a description, reading sprites under `base` and writing sheets under `out`.
   fn options_for(name: &str, files: &str) -> DescriptionSpriteOptions {
     let root: PathBuf = GeneratedResources::create_dir(&format!("description-pack/{name}")).expect("test root");
 

@@ -1,4 +1,4 @@
-/// The primitive a [`crate::ChunkField`] was written with, `NET_Packet`'s `w_*` of that name.
+/// Primitive that wrote a [`crate::ChunkField`], named after `NET_Packet`'s `w_*` function.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChunkFieldKind {
   U8,

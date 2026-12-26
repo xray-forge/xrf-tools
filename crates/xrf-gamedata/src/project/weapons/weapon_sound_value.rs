@@ -5,7 +5,7 @@ pub(crate) struct WeaponSoundValue<'a> {
 }
 
 impl<'a> WeaponSoundValue<'a> {
-  /// Engine sentinel that disables a weapon sound field.
+  /// Value that makes the engine play no sound for a weapon sound field.
   pub(crate) const NO_SOUND: &'static str = "$no_sound";
 
   pub(crate) fn parse(value: &'a str) -> Self {
@@ -29,7 +29,7 @@ impl<'a> WeaponSoundValue<'a> {
     self.has_parameters
   }
 
-  /// Whether the field plays nothing, which the engine reads `$no_sound` as.
+  /// Returns whether the field is `$no_sound`, for which the engine plays nothing.
   pub(crate) fn is_disabled(self) -> bool {
     self.name == Self::NO_SOUND
   }

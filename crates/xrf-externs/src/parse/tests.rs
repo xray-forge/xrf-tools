@@ -72,7 +72,6 @@ fn parses_direct_object_and_asserted_externs_with_docs() {
   assert_eq!(checkers.type_name, "Record<EAchievement, () => boolean>");
 }
 
-/// A description may wrap: every line up to the next tag belongs to the tag before it.
 #[test]
 fn reads_every_line_of_a_documented_tag() {
   let root: PathBuf = create_test_root("wrapped-docs");
@@ -109,7 +108,6 @@ fn reads_every_line_of_a_documented_tag() {
   assert_eq!(callable.params[1].doc, None, "a name alone describes nothing");
 }
 
-/// Only the JSDoc block right above a declaration is about it.
 #[test]
 fn leaves_other_comments_out_of_the_documentation() {
   let root: PathBuf = create_test_root("other-comments");
@@ -182,7 +180,7 @@ fn uses_unknown_for_missing_callable_types_and_rejects_duplicate_names() {
     "export {}; extern(\"test\", (): boolean => true); extern(\"test\", (): boolean => false);",
   );
 
-  // A duplicate is content the parser judged, so it must not arrive as an `Io` failure.
+  // A duplicate is an invalid declaration, not an `Io` failure.
   let error: XrfError = ExternManifestParser::parse_directory(&root).unwrap_err();
 
   assert!(
@@ -194,8 +192,7 @@ fn uses_unknown_for_missing_callable_types_and_rejects_duplicate_names() {
   assert!(matches!(error, XrfError::Invalid { .. }), "{error}");
 }
 
-// `extern` assigns its whole key, so a call writing inside another's key, or a second object at the same key, leaves
-// the game whichever module loaded last.
+// `extern` replaces its whole key, so the module loaded last would win.
 #[test]
 fn rejects_calls_that_write_over_each_other() {
   let root: PathBuf = create_test_root("overlapping");
@@ -219,14 +216,14 @@ fn rejects_calls_that_write_over_each_other() {
 
   assert!(error.to_string().contains("writes over extern 'pda'"), "{error}");
 
-  // An empty object writes nothing the manifest lists, and still replaces the whole table.
+  // An empty object lists nothing but still replaces the whole table.
   write_source(&root, "pda_extra.ts", "extern(\"pda\", {});");
 
   assert!(ExternManifestParser::parse_directory(&root).is_err());
 }
 
-// One module runs its calls in order: a later one may add to the table an earlier object made, but one written before
-// that object, or into a value that is not a table, is lost or fails.
+// A module runs its calls in order: a later one may add to an earlier object's table, but not come before that object
+// or write into a value that is not a table.
 #[test]
 fn orders_the_calls_of_one_module_as_it_runs_them() {
   let root: PathBuf = create_test_root("one-module");
@@ -263,7 +260,7 @@ fn orders_the_calls_of_one_module_as_it_runs_them() {
   assert!(ExternManifestParser::parse_directory(&root).is_err());
 }
 
-// Names that only share a root are written into the one table side by side, which is what dotted externs are for.
+// Dotted names that share a root add to one table side by side.
 #[test]
 fn keeps_dotted_externs_that_share_only_a_root() {
   let root: PathBuf = create_test_root("shared-root");
@@ -445,7 +442,6 @@ fn resolves_local_function_references() {
   assert_eq!(callback.returns, "boolean");
 }
 
-/// What a test declares is never published, in whatever case its file name was recorded.
 #[test]
 fn excludes_test_sources() {
   let root: PathBuf = create_test_root("test-sources");
@@ -472,7 +468,6 @@ fn excludes_test_sources() {
   );
 }
 
-/// A root chosen inside the tests publishes nothing: what they declare is theirs.
 #[test]
 fn publishes_nothing_from_a_root_in_a_test_directory() {
   let root: PathBuf = create_test_root("root-in-tests").join("__test__/declarations");
@@ -488,14 +483,13 @@ fn publishes_nothing_from_a_root_in_a_test_directory() {
 fn rejects_a_missing_source_root() {
   let root: PathBuf = GeneratedResources::path("extern-parser/missing");
 
-  // A root that cannot be walked is the environment refusing, never a declaration to report on.
+  // A root that cannot be walked is an `Io` failure, not an invalid declaration.
   let error: XrfError = ExternManifestParser::parse_directory(&root).unwrap_err();
 
   assert!(error.to_string().contains("is not a directory"), "{error}");
   assert!(matches!(error, XrfError::Io { .. }), "{error}");
 }
 
-/// A source the scan cannot read fails it, rather than leaving a manifest that silently lacks its externs.
 #[test]
 fn rejects_a_source_it_cannot_read() {
   let root: PathBuf = create_test_root("unreadable");

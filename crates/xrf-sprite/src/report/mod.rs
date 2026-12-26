@@ -1,5 +1,4 @@
-//! What sprite runs tell a person: the notices they hand their listener and the printer that renders them with the
-//! counts.
+//! Notices of sprite runs, and the printer of notices and counts.
 
 mod sprite_listener;
 mod sprite_notice;

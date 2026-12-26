@@ -4,24 +4,24 @@ use specta::datatype::{DataType, Deprecated, NamedDataType, Variant};
 use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 
-/// One member of a generated TypeScript enum.
+/// Member of a generated TypeScript enum.
 pub(crate) struct EnumerationMember {
-  /// Screaming snake case of the Rust variant name, which is the name a frontend writes.
+  /// Rust variant name in screaming snake case.
   pub name: String,
-  /// The Rust variant this was derived from, retained so a collision can name what there is to rename.
+  /// Rust variant name, reported when two members collide.
   pub variant: String,
-  /// Serialized spelling of the variant, which is the member's value and what actually crosses IPC.
+  /// Serialized spelling of the variant, which is what crosses IPC.
   pub value: String,
   pub docs: Cow<'static, str>,
   pub deprecated: Option<Deprecated>,
 }
 
 impl EnumerationMember {
-  /// The members of one enum, pairing each Rust variant with the spelling it serializes as.
+  /// Pairs each Rust variant with the spelling it serializes as.
   ///
   /// # Errors
   ///
-  /// When `source` is no longer an enum, or declares fewer or more variants than `named` serializes.
+  /// Returns an error when `source` is not an enum, or its number of variants differs from the serialized ones.
   pub(super) fn pair(named: &NamedDataType, source: &NamedDataType, spellings: Vec<&str>) -> XrfResult<Vec<Self>> {
     let Some(DataType::Enum(rust)) = source.ty.as_ref() else {
       return Err(XrfError::invalid(format!(
@@ -56,7 +56,7 @@ impl EnumerationMember {
     )
   }
 
-  /// The TypeScript member name a Rust variant is written as.
+  /// Converts a Rust variant name to its member name.
   pub(super) fn member_name(variant: &str) -> String {
     let characters: Vec<char> = variant.chars().collect();
     let mut member: String = String::with_capacity(variant.len() + 4);
@@ -81,11 +81,11 @@ impl EnumerationMember {
     member
   }
 
-  /// Fails when two variants of one type fold to a single member name.
+  /// Checks that no two variants share a member name.
   ///
   /// # Errors
   ///
-  /// When two of `members` share a name, naming both Rust variants.
+  /// Returns an error naming both Rust variants when two `members` share a name.
   pub(super) fn ensure_distinct(name: &str, members: &[Self]) -> XrfResult {
     let mut claimed: BTreeMap<&str, &str> = BTreeMap::new();
 
@@ -110,7 +110,6 @@ mod tests {
 
   use super::EnumerationMember;
 
-  /// A member as [`Enumerations::resolve`] builds one, for the guard that reads only the first three fields.
   fn member(variant: &str, value: &str) -> EnumerationMember {
     EnumerationMember {
       name: EnumerationMember::member_name(variant),
@@ -131,8 +130,7 @@ mod tests {
 
   #[test]
   fn a_word_starts_where_an_initialism_runs_into_one() {
-    // The end of a run of capitals is a boundary only before a lower-case letter: `WSTM` is one word and `Gun` is
-    // the next, so the break goes between them rather than before every capital.
+    // A run of capitals ends before a capital followed by a lower-case letter, so this breaks into `WSTM` and `Gun`.
     assert_eq!(EnumerationMember::member_name("WSTMGun"), "WSTM_GUN");
     assert_eq!(EnumerationMember::member_name("CForm"), "C_FORM");
   }
@@ -141,7 +139,7 @@ mod tests {
   fn a_word_starts_where_a_capital_follows_a_digit() {
     assert_eq!(EnumerationMember::member_name("GF1S"), "GF1_S");
     assert_eq!(EnumerationMember::member_name("SOG7B"), "SOG7_B");
-    // Digits carry no boundary of their own, so a model number stays one word.
+    // A digit starts no word, so a model number stays whole.
     assert_eq!(EnumerationMember::member_name("SM209"), "SM209");
     assert_eq!(EnumerationMember::member_name("Anm1"), "ANM1");
   }

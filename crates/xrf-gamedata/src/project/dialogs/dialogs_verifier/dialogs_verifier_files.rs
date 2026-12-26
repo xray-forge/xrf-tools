@@ -9,15 +9,13 @@ use crate::project::dialogs::dialogs_verifier::DialogsVerifier;
 use crate::project::dialogs::verify_dialogs_result::GamedataDialogsVerificationResult;
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 
-/// Which files the engine loads: the dialog and partner files `system.ltx` lists, the ones it leaves out, and ids a
-/// second file declares again.
+/// Dialog and partner files: the listed ones, the unlisted ones, and ids declared twice.
 impl DialogsVerifier<'_> {
-  /// Dialog files the engine cannot load or never loads.
+  /// Reports dialog files the engine cannot load or never loads.
   ///
-  /// `CPhraseDialog`'s id index loads its list with `crashOnFail`, so a listed file the tree lacks stops it, and so
-  /// does one that does not read as the engine reads configs (`XMLDocument::ParseFile` asserts on a parse error and on
-  /// a missing `#include`). A file the engine reads but this reader cannot model is only reported, as is any file of a
-  /// tree whose `system.ltx` lists none, which may not be one the engine loads.
+  /// The engine loads the dialog list with `crashOnFail`, so it stops on a listed file that is missing or does not read
+  /// (`XMLDocument::ParseFile` asserts on a parse error and on a missing `#include`). A file only this reader cannot
+  /// model is a warning, and so is any unreadable file when `system.ltx` lists none, since the engine may not load it.
   pub(super) fn report_dialog_files(
     &self,
     project: &DialogProject,
@@ -79,7 +77,7 @@ impl DialogsVerifier<'_> {
     Ok(())
   }
 
-  /// Every declaration of a dialog id after the first, which the engine's id index skips with only a log line.
+  /// Reports every repeated declaration of a dialog id, which the engine skips with only a log line.
   pub(super) fn report_duplicate_dialogs(
     &self,
     project: &DialogProject,
@@ -102,13 +100,11 @@ impl DialogsVerifier<'_> {
     }
   }
 
-  /// Partner files the engine cannot load or never loads, and partner ids declared twice.
+  /// Reports partner files the engine cannot load or never loads, and partner ids declared twice.
   ///
-  /// The engine's id index loads the character and profile lists with `crashOnFail`, so a listed file of theirs the
-  /// tree lacks, or one that does not read as the engine reads configs, stops it. Call of Pripyat loads the info
-  /// portion list without it, so a missing or unreadable info portion file is skipped, and is reported; so is any file
-  /// of a tree whose `system.ltx` lists none, which may not be one the engine loads. Partner files are read as the
-  /// engine reads them, `#include` spliced in, so what does not read here does not read there.
+  /// The engine loads the character and profile lists with `crashOnFail`, so it stops on a listed file that is missing
+  /// or does not read. Call of Pripyat loads the info portion list without it, so such an info portion file is skipped
+  /// and only a warning. So is any file when `system.ltx` lists none, since the engine may not load it.
   pub(super) fn report_partner_files(
     &self,
     partners: &DialogPartners,

@@ -4,8 +4,7 @@ use xrf_fs::WrittenFiles;
 
 use crate::provenance::object_provenance::ObjectProvenance;
 
-/// A compiled model's decompile into an `.object` on disk, as a front-end asks for it: the OGF or `.dm` read, the
-/// `.object` written with its provenance sidecar beside it, and whether existing ones are replaced.
+/// Request to decompile an OGF or `.dm` into an `.object`, with its provenance sidecar beside it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ObjectDecompileRequest {
   pub source: PathBuf,
@@ -15,12 +14,12 @@ pub struct ObjectDecompileRequest {
 }
 
 impl ObjectDecompileRequest {
-  /// Where the object's provenance sidecar is written.
+  /// Returns the path of the object's provenance sidecar.
   pub fn get_sidecar_path(&self) -> PathBuf {
     ObjectProvenance::sidecar_path(&self.destination)
   }
 
-  /// What the decompile writes: the object and its sidecar.
+  /// Returns the written files, the object and its sidecar.
   pub fn get_outputs(&self) -> WrittenFiles {
     let names: Vec<String> = [self.destination.clone(), self.get_sidecar_path()]
       .iter()

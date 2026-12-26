@@ -1,5 +1,4 @@
-//! How the operating system schedules a thread: the processors it runs on, chosen from the machine's topology, and its
-//! priority against every other ready thread.
+//! Thread placement on the machine's processors, and thread priority.
 
 mod cpu_sets;
 mod cpu_topology;

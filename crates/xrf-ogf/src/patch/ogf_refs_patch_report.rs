@@ -1,19 +1,19 @@
 use serde::Serialize;
 
-/// Outcome of a guarded ogf refs patch.
+/// Outcome of patching an ogf file's references.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OgfRefsPatchReport {
-  /// Size of the source file before patching.
+  /// Bytes of the source file.
   pub original_size: usize,
-  /// Size of the patched buffer, written unless the patch was a dry run.
+  /// Bytes of the patched visual.
   pub patched_size: usize,
-  /// How many references were rewritten, which is what distinguishes a real patch from a no-op.
+  /// Number of texture references renamed, or 1 for a rewritten motion refs chunk.
   pub patched_count: u32,
-  /// Bytes the source carried that the engine's loader never read, and that the patch discarded.
+  /// Bytes of the source the engine never reads, discarded by the patch.
   pub discarded_size: usize,
-  /// Whether the patched buffer was actually written to the destination.
+  /// Whether the patched bytes were only checked and not written to the destination.
   pub is_dry_run: bool,
-  /// The references the source held before the patch.
+  /// References the source held before the patch.
   pub previous_refs: Vec<String>,
 }

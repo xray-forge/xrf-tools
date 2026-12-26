@@ -1,17 +1,17 @@
 use xrf_item::Item;
 
-/// Which of the items in a slot it shows the picture of.
+/// Choice of the item whose picture a slot shows.
 #[derive(Clone, Debug)]
 pub enum SlotChoice<'a> {
   Item {
     item: &'a Item,
-    /// The others in the slot whose own pictures are of something else.
+    /// Other items in the slot whose own pictures show something else.
     unlike: Vec<&'a Item>,
-    /// Whether a person picked it, rather than most of the slot's items sharing its picture.
+    /// Whether a person picked it, rather than the majority of the slot's items.
     is_picked: bool,
   },
-  /// None, as its items' pictures are of different things and no one of them is of most.
+  /// No item: no picture is shared by more than half of them.
   Disputed,
-  /// None, as none has a picture besides the sheet's.
+  /// No item: none has a picture besides the sheet's.
   Unpictured,
 }

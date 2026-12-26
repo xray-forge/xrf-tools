@@ -20,7 +20,7 @@ use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::scripts::gamedata_parsed_script::GamedataParsedScript;
 use crate::project::scripts::verify_scripts_result::GamedataScriptsVerificationResult;
 
-/// The scripts check: every runtime script the game holds parses as LuaJIT.
+/// Scripts check: every runtime script parses as LuaJIT.
 pub(crate) struct ScriptsVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -56,11 +56,11 @@ impl<'a> GamedataCheck<'a> for ScriptsVerifier<'a> {
 }
 
 impl ScriptsVerifier<'_> {
-  /// The engine API declaration generated for editor tooling. Its `global`, `namespace` and `class` declarations are not
-  /// LuaJIT syntax, so it is not a runtime script and is not parsed as one.
+  /// Engine API declaration generated for editor tooling. It is not a runtime script: its `global`, `namespace` and
+  /// `class` declarations are not LuaJIT syntax.
   const LUA_HELP_SCRIPT_PATH: &'static str = r"scripts\lua_help.script";
 
-  /// Every script asset holding executable Lua the game runtime loads, in logical-path order.
+  /// Lists the scripts the game can run, in logical path order.
   pub(crate) fn list_runtime_scripts(project: &GamedataProject) -> Vec<XrayAsset> {
     project
       .entries_of_type(XrayAssetType::Script)
@@ -69,8 +69,7 @@ impl ScriptsVerifier<'_> {
       .collect()
   }
 
-  /// Every runtime script read and parsed, in parallel, for a check reading what scripts define or name; one not
-  /// reached before the job is cancelled is left out.
+  /// Reads and parses every runtime script in parallel. Scripts not reached before cancellation are left out.
   pub(crate) fn parse_runtime_scripts(project: &GamedataProject, job: &JobHandle) -> Vec<GamedataParsedScript> {
     Self::list_runtime_scripts(project)
       .into_par_iter()
@@ -87,11 +86,10 @@ impl ScriptsVerifier<'_> {
       .collect()
   }
 
-  /// What parsing a script's code came to, the code read as the game reads it: through the VFS, so an archived script
-  /// is read too, and decoded from windows-1251.
+  /// Reads a script through the VFS, archived ones included, decodes it from Windows-1251 and parses it.
   ///
-  /// The project's snapshot retains the parse, so every check reading the script meets the same one, and a script
-  /// LuaJIT refuses is refused once. A script that does not read is answered as an error and not retained.
+  /// The project's snapshot retains the parse, including a rejection by the parser, so all checks share it. A script
+  /// that does not read is an error and is not retained.
   fn read_parsed(project: &GamedataProject, script: &XrayAsset) -> XrfResult<Arc<XrfResult<XrayLuaScript>>> {
     let path: &str = script.get_logical_path().as_str();
 
@@ -102,12 +100,12 @@ impl ScriptsVerifier<'_> {
     })
   }
 
-  /// Whether a script asset holds executable Lua the game runtime loads.
+  /// Returns whether a script asset is Lua that the game can run.
   fn is_runtime_script(path: &str) -> bool {
     !path.eq_ignore_ascii_case(Self::LUA_HELP_SCRIPT_PATH)
   }
 
-  /// The finding one script raises: it does not read, or LuaJIT rejects it.
+  /// Returns a finding when a script does not read, or when LuaJIT's parser rejects it.
   fn verify_script(&self, script: &XrayAsset) -> Option<Finding> {
     let path: &str = script.get_logical_path().as_str();
     let parse: Arc<XrfResult<XrayLuaScript>> = match Self::read_parsed(self.project, script) {

@@ -2,12 +2,12 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::XrfResult;
 use xrf_skeleton::{SkeletonJointKind, SkeletonJointLimit};
 
-/// A bone's joint as an OGF stores it, `SJointIKData::Export`: each limit negated and its ends swapped for the
-/// physics engine's sense of rotation, and from version 1 a friction.
+/// A bone's joint as an OGF stores it, `SJointIKData::Export`: each limit negated with its ends swapped for the physics
+/// engine's sense of rotation, and a friction from version 1.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OgfJointIkData {
   pub kind: SkeletonJointKind,
-  /// One per axis, XYZ for a joint and Z-wheel, X-steer for a wheel.
+  /// Limits per axis: XYZ for a joint, Z-wheel and X-steer for a wheel.
   pub limits: [SkeletonJointLimit; 3],
   pub spring_factor: f32,
   pub damping_factor: f32,
@@ -19,8 +19,8 @@ pub struct OgfJointIkData {
 }
 
 impl OgfJointIkData {
-  /// Reads the joint of a record stored at `version`. Friction follows when the version's low half is above zero, as
-  /// the engine narrows it to a `u16` before asking.
+  /// Reads the joint of a record stored at `version`. Friction follows when the version's low half is above zero, since
+  /// the engine narrows it to a `u16`.
   pub(crate) fn read_versioned<D: ChunkDataSource>(reader: &mut ChunkReader<D>, version: u32) -> XrfResult<Self> {
     let is_friction_stored: bool = version & 0xffff > 0;
 

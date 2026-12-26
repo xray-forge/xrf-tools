@@ -6,18 +6,19 @@ use crate::object::compile::bounds::flush_box::FlushBox;
 use crate::object::compile::skeleton::skeleton_hierarchy::SkeletonHierarchy;
 use crate::object::compile::skeleton::skeleton_split::SkeletonSplit;
 
-/// The box stored beside each bone's name, in the bone's rest space: the engine moves it with the bone for culling
-/// (`CKinematics::CalculateBones`), decal placement (`CKinematics::AddWallmark`) and AI obstacles; bullet hits test the
-/// IK shapes instead.
+/// Box stored beside each bone's name, in the bone's rest space.
 ///
-/// Each box is the [`FlushBox`] around every vertex linked to the bone with any weight, where the export takes only a
-/// vertex's lowest-numbered bone: through vanilla's motions that leaves 1.7% of vertices over a centimetre outside their
-/// decal boxes, and this 0.03%, with boxes 11% smaller in sum. A bone no vertex is linked to gets `Fobb::invalidate`'s
-/// empty box.
+/// The engine moves it with the bone for culling (`CKinematics::CalculateBones`), decal placement
+/// (`CKinematics::AddWallmark`) and AI obstacles. Bullet hits test the IK shapes instead.
+///
+/// Each box is the [`FlushBox`] around every vertex linked to the bone with any weight, where the export takes only the
+/// lowest-numbered bone of a vertex. Through vanilla's motions the export leaves 1.7% of vertices over a centimetre
+/// outside their decal boxes and this 0.03%, with boxes 11% smaller in sum. A bone without vertices gets the empty box
+/// of `Fobb::invalidate`.
 pub(crate) struct BoneBoxes;
 
 impl BoneBoxes {
-  /// Each bone's box, in bone order.
+  /// Returns the box of each bone, in bone order.
   pub(crate) fn of(bones: &[EditableBone], splits: &[SkeletonSplit]) -> Vec<Obb> {
     let into_bone: Vec<Affine3d> = SkeletonHierarchy::of(bones)
       .rest_transforms(bones)
@@ -27,7 +28,7 @@ impl BoneBoxes {
     let mut points: Vec<Vec<DVec3>> = vec![Vec::new(); bones.len()];
 
     for vertex in splits.iter().flat_map(|split| &split.levels.mesh.vertices) {
-      // A weightless bone is the export's padding, which repeats a bone the vertex follows already.
+      // A weightless bone is export padding that repeats a bone the vertex already follows.
       for bone in vertex.bones.iter().filter(|it| it.weight > 0.0) {
         let index: usize = usize::from(bone.bone);
 
@@ -43,7 +44,7 @@ impl BoneBoxes {
       .collect()
   }
 
-  /// `Fobb::invalidate`'s box: no extent, at the origin, along the bone's axes.
+  /// Returns the box of `Fobb::invalidate`: no extent, at the origin, along the bone axes.
   fn empty() -> Obb {
     Obb {
       rotation: [Vector3d::X, Vector3d::Y, Vector3d::Z],

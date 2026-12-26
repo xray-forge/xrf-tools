@@ -1,7 +1,4 @@
-//! Assembles a project from a directory and works out its entry points.
-//!
-//! Paths are **logical**, relative to the project's mount, since the project reads through a VFS whether its configs
-//! are loose or archived.
+//! Project assembly from a directory, and its entry points.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -101,8 +98,8 @@ fn does_not_treat_a_named_included_file_as_an_entry() -> XrfResult {
 
 #[test]
 fn does_not_treat_a_file_included_after_a_section_as_an_entry() -> XrfResult {
-  // The extended tree places includes after sections, and the file they name inherits from the includer. Treated as an
-  // entry it would be read standalone and reported as inheriting an unknown section.
+  // The included file inherits from the config that includes it, so read as an entry point it would name an unknown
+  // section.
   let root: PathBuf = create_root("trailing")?;
 
   xrf_fs::write(root.join("root.ltx"), "[base]\nvalue = 1\n\n#include \"child.ltx\"\n")?;
@@ -119,8 +116,7 @@ fn does_not_treat_a_file_included_after_a_section_as_an_entry() -> XrfResult {
 
 #[test]
 fn renders_a_loose_path_for_a_person_and_reads_it_through_the_project() -> XrfResult {
-  // What keeps reports reading as they did before the project moved onto a VFS: a logical path is stored, an absolute
-  // one is shown, and only the project knows how to open it.
+  // A logical path is stored, and an absolute one is shown.
   let root: PathBuf = create_root("paths")?;
 
   xrf_fs::write(root.join("root.ltx"), "[section]\nvalue = 1\n")?;
@@ -144,8 +140,7 @@ fn renders_a_loose_path_for_a_person_and_reads_it_through_the_project() -> XrfRe
 
 #[test]
 fn places_config_names_in_whichever_scope_the_project_has() -> XrfResult {
-  // The same check body reads a configs directory and a game root, so a config-relative name has to carry the scope's
-  // prefix. A bare `system.ltx` resolves in the first project and nothing at all in the second.
+  // A bare `system.ltx` resolves in a project over a configs directory but not in one over a game root.
   let root: PathBuf = create_root("scoped")?;
   let configs: PathBuf = root.join("configs");
 
@@ -228,7 +223,6 @@ value = 1
     "an unreadable config is an entry point, because the verifier has to reach it to say why"
   );
 
-  // And the verifier is what reports it, as one finding among however many the readable files raise.
   let result = project.verify_entries()?;
 
   assert_eq!(result.findings.len(), 1);
@@ -356,7 +350,7 @@ fn a_project_over_a_recording_search_records_the_configs_it_resolves() -> XrfRes
 
   read.sort();
 
-  // The wildcard include is a listing of its directory, and nothing outside `configs` is read.
+  // The wildcard include lists its directory, and nothing outside `configs` is read.
   assert_eq!(
     read,
     vec![

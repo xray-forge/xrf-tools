@@ -1,10 +1,9 @@
-/// One `key = value` line of a section.
+/// Line `key = value` of a section.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IniField {
   pub key: String,
-  /// The text after `=`, trimmed at both ends and otherwise as written, quotes and multi-line breaks included.
-  ///
-  /// Empty where only the key is written.
+  /// Text after `=`, trimmed at both ends and otherwise as written, quotes and line breaks included; empty when only
+  /// the key is written.
   pub value: String,
 }
 

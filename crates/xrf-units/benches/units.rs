@@ -1,4 +1,4 @@
-//! What rendering a size or a duration costs, as every report and listing line does.
+//! Cost of rendering sizes and durations as text.
 
 use std::hint::black_box;
 use std::time::Duration;

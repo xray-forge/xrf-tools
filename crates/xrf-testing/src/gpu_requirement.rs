@@ -2,14 +2,14 @@ use std::fmt::Display;
 
 use crate::test_skip::TestSkip;
 
-/// Whether a GPU test may skip on a host without a device, or must fail there.
+/// Policy for a GPU test on a host without a device: skip or fail.
 pub struct GpuRequirement;
 
 impl GpuRequirement {
-  /// The variable a run sets where a GPU test must find a device, as Windows CI does with WARP.
+  /// Environment variable that makes a missing device a failure, as Windows CI sets it with WARP.
   pub const VARIABLE: &str = "XRF_TEST_REQUIRE_GPU";
 
-  /// Skips a GPU test that found no device, saying why, or fails it where the run requires a device.
+  /// Reports why a GPU test without a device skips, or fails it where the run requires one.
   ///
   /// # Panics
   ///

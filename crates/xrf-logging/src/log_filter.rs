@@ -9,8 +9,7 @@ use crate::levels::log_level_change::LogLevelChange;
 pub struct LogFilter {
   /// Directives in `RUST_LOG` syntax, if set.
   directives: Option<String>,
-  /// The host's rules without directives, in `RUST_LOG` syntax; `None` for [`Self::DEFAULT_LEVEL`] with
-  /// [`Self::QUIET_TARGETS`] at warn.
+  /// The host's rules without directives, in `RUST_LOG` syntax; `None` uses the build default.
   defaults: Option<&'static str>,
 }
 
@@ -21,9 +20,10 @@ impl LogFilter {
     false => LevelFilter::Info,
   };
 
-  /// Dependencies held at warn without directives, since the GPU stack, naga, the GPU buffer range allocator, NVIDIA's
-  /// NGX runtime, whose verbose stream `xrf_dlss::ngx` forwards, and Symphonia's decoders, a line per sound opened,
-  /// flood debug output. A name holds every target it prefixes; a `RUST_LOG` directive naming one overrides it.
+  /// Dependencies held at warn without directives because they flood debug output: the GPU stack, NVIDIA's NGX runtime
+  /// (forwarded as `xrf_dlss::ngx`) and Symphonia's decoders, which log a line per sound opened.
+  ///
+  /// A name covers every target it prefixes, and a `RUST_LOG` directive naming one overrides it.
   const QUIET_TARGETS: [&'static str; 7] = [
     "naga",
     "wgpu",
@@ -60,8 +60,8 @@ impl LogFilter {
     }
   }
 
-  /// Returns the rules with `defaults`, in `RUST_LOG` syntax, standing for the build default where no directives are
-  /// set: for a host quieter than an application, such as a server whose standard error its client keeps.
+  /// Replaces the build default used without directives by `defaults`, in `RUST_LOG` syntax, for a quieter host such as
+  /// a server.
   #[must_use]
   pub fn with_defaults(self, defaults: &'static str) -> Self {
     Self {
@@ -70,14 +70,16 @@ impl LogFilter {
     }
   }
 
-  /// Builds the start filter: the directives, else the host's defaults, else [`Self::DEFAULT_LEVEL`] with
-  /// [`Self::QUIET_TARGETS`] at warn.
+  /// Builds the start filter: the directives, else the host's defaults, else `Self::DEFAULT_LEVEL` with
+  /// `Self::QUIET_TARGETS` at warn.
   pub fn build_filter(&self) -> Filter {
     self.build_filter_with(&[])
   }
 
-  /// Builds the filter with `changes` over it. A change replaces a same-named directive, so the longest matching name
-  /// still decides: lowering every target to debug leaves naga at warn unless named.
+  /// Builds the filter with `changes` applied over the rules.
+  ///
+  /// A change replaces the directive of the same name, and the longest matching name decides: setting every target to
+  /// debug leaves naga at warn.
   pub fn build_filter_with(&self, changes: &[LogLevelChange]) -> Filter {
     let mut filter: env_filter::Builder = env_filter::Builder::new();
 
@@ -104,8 +106,7 @@ impl LogFilter {
     filter.build()
   }
 
-  /// Describes the rules for people: `RUST_LOG` as written, else the host's defaults, else the default level and quiet
-  /// targets.
+  /// Describes the active rules for people.
   pub fn describe(&self) -> String {
     match (&self.directives, self.defaults) {
       (Some(directives), _) => format!("RUST_LOG '{directives}'"),
@@ -118,8 +119,9 @@ impl LogFilter {
     }
   }
 
-  /// Returns each directive's target name, parsed as env_filter does: before any `/` filter and `=`, trimmed. Must
-  /// follow env_filter's private directive syntax.
+  /// Returns the target name of each directive: the text before any `/` filter and `=`, trimmed.
+  ///
+  /// It must follow env_filter's private directive syntax.
   pub fn list_names(&self) -> Vec<&str> {
     self
       .directives

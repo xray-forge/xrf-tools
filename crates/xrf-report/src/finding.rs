@@ -5,7 +5,7 @@ use serde::Serialize;
 use crate::rule_id::RuleId;
 use crate::severity::Severity;
 
-/// A single rule violation or checker error, and whether it fails its check.
+/// Rule violation or checker error, with its severity.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,7 +17,7 @@ pub struct Finding {
 }
 
 impl Finding {
-  /// A finding that fails its check.
+  /// Creates a finding that fails its check.
   pub fn failure(rule_id: RuleId, subject: Option<String>, message: impl Into<String>) -> Self {
     Self {
       message: message.into(),
@@ -27,7 +27,7 @@ impl Finding {
     }
   }
 
-  /// A finding that is reported, and fails its check only when the run is strict.
+  /// Creates a finding that fails its check only in a strict run.
   pub fn warning(rule_id: RuleId, subject: Option<String>, message: impl Into<String>) -> Self {
     Self {
       severity: Severity::Warning,
@@ -35,7 +35,7 @@ impl Finding {
     }
   }
 
-  /// The same finding about `subject` instead, for a reader that names subjects its own way (relative to a root).
+  /// Returns the finding with `subject` instead of its own, such as a path relative to a root.
   pub fn with_subject(self, subject: Option<String>) -> Self {
     Self { subject, ..self }
   }
@@ -61,8 +61,7 @@ impl Finding {
   }
 }
 
-/// The order a check reports its findings in: by subject, with the check's own findings (no subject) first, then by
-/// rule, then by message, then failures before warnings.
+/// Report order: by subject with none first, then rule, then message, then failures before warnings.
 impl Ord for Finding {
   fn cmp(&self, other: &Self) -> Ordering {
     self

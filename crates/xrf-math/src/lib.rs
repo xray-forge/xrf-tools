@@ -13,12 +13,11 @@ pub(crate) mod shape;
 pub(crate) mod vector_2d;
 pub(crate) mod vector_3d;
 
-/// Vectors of plain numbers for the loops worth it, through this crate alone: AVX2 or AVX-512 on x86-64, as the
-/// processor has, and NEON on ARM. A program linked at `opt-level = "s"` gets none out of a plain loop, whatever level
-/// the loop's own crate is built at.
+/// Explicit SIMD vectors: AVX2 or AVX-512 on x86-64, as the processor has, and NEON on ARM.
+///
+/// A program linked at `opt-level = "s"` auto-vectorizes no plain loop, whatever level the loop's crate is built at.
 pub use fearless_simd as simd;
-/// The math every runtime crate computes with: vectors, matrices and quaternions, through this crate alone, which
-/// also converts them to and from the stored types above.
+/// Vectors, matrices and quaternions the runtime crates compute with, convertible to and from this crate's vectors.
 pub use glam;
 
 pub use crate::affine_3d::Affine3d;

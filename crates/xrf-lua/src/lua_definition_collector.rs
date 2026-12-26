@@ -7,22 +7,22 @@ use full_moon::visitors::Visitor;
 use crate::lua_scope::LuaScope;
 use crate::xray_lua_value::XrayLuaValue;
 
-/// Collects the functions a script defines for others to call by name: every non-local function it declares or
-/// assigns to a plain name, and the names it registers through xrf-engine's `extern(name, value)`.
+/// Collects the functions a script defines for others to call: non-local functions it declares or assigns to a plain
+/// name, and names registered through xrf-engine's `extern(name, value)`.
 ///
-/// X-Ray runs a script in the namespace its file names, so every name it does not declare `local` lands there, a
-/// function a body defines as well as one the top level does. A name an earlier `local` declares is still counted: the
-/// list answers what may be defined, and a caller judging a missing name must not fail one that is.
+/// X-Ray runs a script in the namespace its file names, so every non-local function lands there, one defined in a body
+/// included. A name that an earlier `local` declares is still listed, so the list may hold too many names but never too
+/// few.
 #[derive(Default)]
 pub(crate) struct LuaDefinitionCollector {
   /// Names of the non-local functions the script declares or assigns, in source order.
   pub(crate) global_functions: Vec<String>,
-  /// Literal names passed to `extern`, wherever the call is written, in source order.
+  /// Literal names passed to `extern` anywhere in the script, in source order.
   pub(crate) registered_names: Vec<String>,
 }
 
 impl LuaDefinitionCollector {
-  /// The function xrf-engine's runtime library assigns a value to a dotted global path with.
+  /// Runtime function of xrf-engine that assigns a value to a dotted global path.
   const REGISTER_FUNCTION: &'static str = "extern";
 
   pub(crate) fn collect(ast: &Ast) -> Self {
@@ -34,7 +34,7 @@ impl LuaDefinitionCollector {
 }
 
 impl Visitor for LuaDefinitionCollector {
-  /// `function name()`; a method or a dotted name defines a member of another table, not a name of the namespace.
+  /// Collects `function name()`; a method or a dotted name is a member of another table, not of the namespace.
   fn visit_function_declaration(&mut self, declaration: &FunctionDeclaration) {
     let name: &FunctionName = declaration.name();
 
@@ -46,7 +46,7 @@ impl Visitor for LuaDefinitionCollector {
     }
   }
 
-  /// `name = function() end`, each name its own function is assigned to.
+  /// Collects each name of `name = function() end`.
   fn visit_assignment(&mut self, assignment: &Assignment) {
     for (variable, expression) in assignment.variables().iter().zip(assignment.expressions().iter()) {
       if let (Var::Name(name), Expression::Function(_)) = (variable, expression) {
@@ -83,7 +83,7 @@ impl Visitor for LuaDefinitionCollector {
       return;
     };
 
-    // `extern(name, { member = ... })` registers the table under the name, and with it each member it is written with.
+    // `extern(name, { member = ... })` also registers each member of the table.
     if let Some(Expression::TableConstructor(table)) = arguments.next() {
       for field in table.fields() {
         let member: Option<String> = match field {

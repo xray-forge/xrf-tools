@@ -4,8 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use crate::bank::SkeletonMotionBank;
 use crate::parameters::{SkeletonMotionDefinition, SkeletonPart};
 
-/// The motion parameters chunk, `OGF_S_SMPARAMS`, as read: its version, the bone partitions and one definition per
-/// motion. It is written from the bank its definitions pair into.
+/// Motion parameters chunk, `OGF_S_SMPARAMS`, as read: the version, the bone partitions and a definition per motion.
 #[derive(Debug)]
 pub(crate) struct SkeletonMotionParametersChunk {
   pub(crate) version: u16,
@@ -14,9 +13,11 @@ pub(crate) struct SkeletonMotionParametersChunk {
 }
 
 impl SkeletonMotionParametersChunk {
-  /// Refuses partitions the engine cannot load: more than [`SkeletonMotionBank::MAXIMUM_PARTS`], or bone indices that
-  /// are not each key run exactly once. `motions_value::load` hands run `i` to the bone stored with index `i`
-  /// (`rm_bones`), so an index past the runs writes out of bounds, and a repeated one leaves another run with no bone.
+  /// Checks that there are at most [`SkeletonMotionBank::MAXIMUM_PARTS`] partitions and that they use each key run
+  /// once.
+  ///
+  /// `motions_value::load` hands run `i` to the bone stored with index `i` (`rm_bones`), so an index past the runs
+  /// writes out of bounds, and a repeated one leaves a run without a bone.
   fn ensure_parts(parts: &[SkeletonPart]) -> XrfResult {
     if parts.len() > SkeletonMotionBank::MAXIMUM_PARTS {
       return Err(XrfError::invalid(format!(
@@ -148,7 +149,6 @@ mod tests {
     Ok(writer.into_bytes())
   }
 
-  /// Writes partitions without the writer's own check, as a tool that does not share it would.
   fn write_unchecked(parts: &[SkeletonPart]) -> XrfResult<Vec<u8>> {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -165,7 +165,7 @@ mod tests {
 
   #[test]
   fn reads_back_partitions_whose_bones_are_keyed_out_of_partition_order() -> XrfResult {
-    // The shape a three part human bank takes: each part lists its bones, and their runs interleave across parts.
+    // As in a three-part human bank, runs interleave across the parts.
     let original: SkeletonMotionBank = bank(vec![
       part("legs", &[("bip01", 0), ("bip01_l_thigh", 3)]),
       part("torso", &[("bip01_spine", 1)]),

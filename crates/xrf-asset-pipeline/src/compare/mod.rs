@@ -1,4 +1,4 @@
-//! One gamedata against another.
+//! Comparison of two gamedata trees.
 
 mod engine_comparer;
 mod gamedata_compare_options;

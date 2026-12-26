@@ -1,7 +1,6 @@
-//! The element and attribute names a texture description file is written in.
+//! Element and attribute names of a texture description file, shared by its reader and writer.
 //!
-//! One vocabulary, in one place, because the reader and the writer have to agree on every one of them: a tag renamed
-//! on one side and not the other produces a file the engine silently ignores rather than an error anybody sees.
+//! The engine silently ignores a tag it does not know, so the two must agree.
 
 /// Root node of a ui texture description file, wrapping all of its `file` nodes.
 pub(crate) const XML_TAG_WINDOW: &str = "w";

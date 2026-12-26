@@ -9,7 +9,7 @@ use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 pub(crate) struct GamedataLevelsVerificationResult {
   pub(crate) duration: Duration,
   pub(crate) findings: Vec<Finding>,
-  /// Whether any spawn asset provided a game graph to reconcile against.
+  /// Whether any spawn file has a game graph to compare with.
   pub(crate) has_roster: bool,
   pub(crate) roster_levels_count: u32,
   pub(crate) checked_levels_count: u32,
@@ -19,8 +19,7 @@ pub(crate) struct GamedataLevelsVerificationResult {
 }
 
 impl GamedataLevelsVerificationResult {
-  /// Levels cannot be reconciled without a game graph, so the check reports nothing rather than
-  /// passing vacuously.
+  /// Creates the result of a run without a game graph, which judges nothing.
   pub(crate) fn skipped(duration: Duration) -> Self {
     Self {
       duration,

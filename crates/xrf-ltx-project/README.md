@@ -1,11 +1,11 @@
 # xrf-ltx-project
 
-A whole tree of X-Ray LTX configs, read through the VFS: an `LtxProject`, and the verify and format runs that walk it.
+Reads a whole tree of X-Ray LTX configs through the VFS, and verifies, formats and edits it.
 
-[xrf-ltx](../xrf-ltx/README.md) owns the format: documents, dialects and the resolved `Ltx`. This crate adds what a
-tree needs on top. It reads loose and archived configs alike through an `xrf_vfs::XraySearch`, resolves each entry
-point under the selected `LtxDialect`, and checks the tree against its section schemes. It also owns `LtxFinding`, the
-finding type the verifier, the explorer, the gamedata check and the CLI share.
+[xrf-ltx](../xrf-ltx/README.md) owns the format: documents, dialects and the resolved `Ltx`. This crate's `LtxProject`
+reads loose and archived configs alike through an `xrf_vfs::XraySearch`, resolves each entry point under the selected
+`LtxDialect`, and checks the tree against its section schemes. The crate also owns `LtxFinding`, the finding type of
+the verifier, the explorer, the gamedata check and the CLI.
 
 ## Read a project
 
@@ -34,7 +34,7 @@ Paths inside a project are logical: lower-case engine paths with `\` separators,
 
 ### Open a project
 
-| Door                      | Reads through                                                                      |
+| Function                  | Reads through                                                                      |
 | ------------------------- | ---------------------------------------------------------------------------------- |
 | `open_at_path[_opt]`      | One directory mounted at the logical root.                                         |
 | `open_at_roots_opt`       | An `XrayRoots` search plan, mounted for this project.                              |
@@ -44,16 +44,14 @@ Paths inside a project are logical: lower-case engine paths with `\` separators,
 Opening lists every `.ltx` file, reads each one's includes in parallel, and records the entry points
 (`ltx_file_entries`: configs no other config includes).
 
-- A project opened over a search keeps the caller's mounts and cache. Nothing is mounted again, and parsed documents
-  are kept according to that VFS snapshot's cache policy.
-- `search()` returns the project's search, for reading further assets through it.
+A project opened over a search, which `search()` returns, keeps the caller's mounts and cache; parsed documents are kept
+according to that VFS snapshot's cache policy.
 
 ### Resolve
 
 - `read_resolution` resolves one root. It keeps the result only when `LtxProjectOptions::is_caching_resolutions` is on
   (off by default: a resolved modded `system.ltx` is tens of megabytes). `forget_root` drops a cached one.
-- `resolve_explained` also records where every field came from (`LtxFieldOrigin`). It is never cached; plain reads
-  collect no provenance.
+- `resolve_explained` also records the origin of every field (`LtxFieldOrigin`). It is never cached.
 - `system_ltx` reads the project's `system.ltx`.
 - `read_full_in_search` resolves a config outside the project's prefix, such as a level's, under the project's dialect.
 - `document_source` gives readers such as [xrf-ltx-inspect](../xrf-ltx-inspect/README.md) the project's documents
@@ -67,13 +65,12 @@ the project keeps it for every later read.
 `LtxTreeEditor` changes fields and sections of a tree resolved with `resolve_explained`. Each change goes into the file
 that declares the section.
 
-- `into_transaction` returns every changed file as one `XrayTransaction`. A file whose text ends up unchanged is left
-  out.
+- `into_transaction` returns every changed file as one `XrayTransaction`, without files whose text ends up unchanged.
 - Comments, order and alignment of untouched lines stay as written.
 - The commit is refused when a file is archived, or when a recording search sees that a file it read has changed.
 - A section it added can be changed again, and is not added twice.
-- It edits standard LTX only: `new` refuses a tree resolved under DLTX, as it does not choose which of the patches
-  should hold a change, and one resolved without field origins.
+- `new` refuses a tree resolved without field origins, and one resolved under DLTX, since the editor cannot choose which
+  patch should hold a change.
 
 ## Format
 
@@ -81,44 +78,42 @@ that declares the section.
 - `format_all_files_opt` rewrites files in place, and refuses the whole run when any config is archived.
 - `LtxFilesFormatter` does the same for a list of files on disk.
 
-The options carry the job that reports progress and takes cancellation. Canonical text is the format crate's
-`Ltx::format_from_str`.
+The options carry the job that reports progress and takes cancellation. Canonical text is that of
+`xrf_ltx::Ltx::format_from_str`.
 
 ## Verify
 
 `LtxProjectOptions`, both off by default:
 
 - `is_with_schemes_check` loads section schemes (`scheme.ltx` and `*.scheme.ltx`) when the project opens. A section
-  opts in with a `$scheme` field. Schemes judge resolved values, since only resolution knows whether inheritance
-  supplied a required field.
-- `is_strict_check` requires `#include` names to match file names case-sensitively.
+  opts in with a `$scheme` field. Schemes judge resolved values, since a required field may be inherited.
+- `is_strict_check` is meant to refuse an `#include` that matches a file name only when case is ignored. It reports
+  nothing today, because logical paths are already lower case.
 
 Calls:
 
 - `verify_entries` checks every entry point; `verify_entries_opt` takes the job and an optional `listener`, which
-  hears an `LtxVerifyEvent::FieldChecked` for each field checked against a scheme.
+  receives an `LtxVerifyEvent::FieldChecked` for each field checked against a scheme.
 - `verify_resolved` checks one entry the caller has already resolved, with the same rules.
 
-Both answer `findings`, one `LtxFinding` for each:
+Both return `findings`, one `LtxFinding` for each:
 
 - section or field that breaks its scheme;
 - statement the dialect reports the engine ignores;
-- entry point that does not resolve (the sweep continues past it).
+- entry point that does not resolve (the run continues past it).
 
 Every finding fails the verification. `outcome` says whether a cancelled run stopped early. Findings name configs by
 engine path; `with_reported_paths` renders them as files on disk where they are loose.
 
 ## Print a run
 
-Verify and format runs print nothing; they answer results. `LtxRunPrinter` prints the same lines for every surface
-that runs one:
+Verify and format runs return results and print nothing. `LtxRunPrinter` prints the same lines for every program that
+runs one:
 
 - `print_verify_start` and `print_verify_result` go before and after a verification; `new_listener` prints each
-  checked field at verbose level, and answers none otherwise, so a quiet run builds no events.
+  checked field at verbose level, and returns `None` otherwise, so a quiet run builds no events.
 - `print_format_start` and `print_format_result` go before and after a formatting run.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-ltx-project` from the repository root.
-
-Sources: the [exports](src/lib.rs) and the [project API](src/project/ltx_project.rs).

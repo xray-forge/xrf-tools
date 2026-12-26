@@ -72,8 +72,7 @@ fn existing_text_survives_a_conflict_unless_overwrite_is_asked_for() {
 
 #[test]
 fn an_array_and_the_string_it_joins_to_are_the_same_text() {
-  // Re-importing what a previous run wrote must not read as a conflict, or every multi-line description in the tree
-  // would report one on every run.
+  // An array and the single line it builds to are the same text.
   let TranslationMergeResult { json: _, outcome } = TranslationMerger::merge(
     document(r#"{"st_a":{"eng":["first","second"]}}"#),
     &[TranslationTableEntry::new("st_a", "first\\nsecond")],
@@ -108,7 +107,7 @@ fn multi_line_text_is_split_into_an_array() {
 
 #[test]
 fn every_record_gains_a_placeholder_for_the_languages_the_file_carries() {
-  // `st_b` has no Russian, and the file has Russian, so the gap becomes visible rather than absent.
+  // The file carries Russian and `st_b` does not, so it gets a `null`.
   let TranslationMergeResult { json: merged, outcome } = TranslationMerger::merge(
     document(r#"{"st_a":{"eng":"A","rus":"А"}}"#),
     &[TranslationTableEntry::new("st_b", "B")],
@@ -119,7 +118,7 @@ fn every_record_gains_a_placeholder_for_the_languages_the_file_carries() {
   assert_eq!(outcome.placeholders_added, 1);
   assert!(merged["st_b"].contains_key("rus"));
   assert_eq!(merged["st_b"]["rus"], None);
-  // No language the file does not carry is invented.
+  // The file does not carry Ukrainian, so none is added.
   assert!(!merged["st_b"].contains_key("ukr"));
 }
 
@@ -154,8 +153,7 @@ fn output_does_not_depend_on_the_order_the_languages_were_run_in() {
 
 #[test]
 fn a_hand_edited_file_is_sorted_even_when_nothing_merges_into_it() {
-  // A tree somebody added records to by hand is normalized by the next run that touches the file, even when that run
-  // merges nothing new into it.
+  // Records added by hand are sorted even when nothing new is merged.
   let TranslationMergeResult {
     json: merged,
     outcome: _,

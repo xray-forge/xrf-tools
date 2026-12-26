@@ -1,13 +1,13 @@
 use crate::xray_lua_chained_call::XrayLuaChainedCall;
 use crate::xray_lua_value::XrayLuaValue;
 
-/// A Lua method call with its receiver, its arguments, whatever is chained onto it, and where it was written.
+/// Lua method call with its receiver, arguments, chained calls and source line.
 #[derive(Clone, Debug, PartialEq)]
 pub struct XrayLuaMethodCall {
   arguments: Vec<XrayLuaValue>,
-  /// The calls chained onto this one's result, in source order.
+  /// Calls chained onto this one's result, in source order.
   chained: Vec<XrayLuaChainedCall>,
-  /// The function this call was written in, for a reader that cares which one the engine invokes.
+  /// Named function this call is written in.
   function: Option<String>,
   line_number: usize,
   method: String,
@@ -53,17 +53,17 @@ impl XrayLuaMethodCall {
     &self.chained
   }
 
-  /// The function this call sits in, or `None` for one written at the top level.
+  /// Returns the named function this call is written in, or `None` at the top level or in an anonymous function.
   pub fn function(&self) -> Option<&str> {
     self.function.as_deref()
   }
 
-  /// The first chained call of a name, for a reader looking for one state among the chain.
+  /// Returns the first chained call named `method`.
   pub fn chained_call(&self, method: &str) -> Option<&XrayLuaChainedCall> {
     self.chained.iter().find(|call| call.method() == method)
   }
 
-  /// The arguments, for a call whose arguments are all literal strings.
+  /// Returns the arguments when all of them are literal strings.
   pub fn literal_string_arguments(&self) -> Option<Vec<String>> {
     self
       .arguments

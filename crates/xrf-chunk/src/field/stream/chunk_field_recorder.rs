@@ -6,9 +6,9 @@ use crate::field::chunk_field_writer::ChunkFieldWriter;
 /// Records one field per primitive written, as a `NET_Packet` with an ini stream attached does (the Level Editor's
 /// `SIniFileStream`).
 ///
-/// Its position counts the bytes the values would take, so a size or marker taken from it matches the byte form.
-/// Patches leave the fields as written. Raw bytes make no field: an empty write is a no-op, any other is refused, as
-/// `NET_Packet::w` asserts.
+/// The position counts the bytes the values would take, so a size or marker taken from it matches the byte form.
+/// Patches leave recorded fields as written. Raw bytes make no field: an empty write does nothing, any other is
+/// refused, as `NET_Packet::w` asserts.
 #[derive(Debug, Default)]
 pub struct ChunkFieldRecorder {
   fields: Vec<ChunkField>,
@@ -20,7 +20,7 @@ impl ChunkFieldRecorder {
     Self::default()
   }
 
-  /// The fields written, in order.
+  /// Returns the fields written, in order.
   pub fn into_fields(self) -> Vec<ChunkField> {
     self.fields
   }

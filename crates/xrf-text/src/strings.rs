@@ -3,10 +3,10 @@ use std::str::FromStr;
 
 use xrf_error::{XrfError, XrfResult};
 
-/// The separator of a value list.
+/// Separator of a value list.
 const SEPARATOR: char = ',';
 
-/// Write values as a comma-separated list, `1,2,3`.
+/// Writes values as a comma-separated list, `1,2,3`.
 pub fn vector_to_string<T: Display>(slice: &[T]) -> String {
   let mut string: String = String::new();
 
@@ -22,7 +22,7 @@ pub fn vector_to_string<T: Display>(slice: &[T]) -> String {
   string
 }
 
-/// Read a comma-separated list, each value trimmed; an empty or blank string is an empty list.
+/// Reads a comma-separated list, trimming each value; a blank string is an empty list.
 pub fn vector_from_string<T: FromStr>(string: &str) -> XrfResult<Vec<T>> {
   let source: &str = string.trim();
 
@@ -39,7 +39,7 @@ pub fn vector_from_string<T: FromStr>(string: &str) -> XrfResult<Vec<T>> {
     .collect()
 }
 
-/// Read a comma-separated list as [`vector_from_string`] does, refusing one that does not hold exactly `size` values.
+/// Reads a comma-separated list as [`vector_from_string`] does, refusing one without exactly `size` values.
 pub fn vector_from_string_sized<T: FromStr>(string: &str, size: usize) -> XrfResult<Vec<T>> {
   let vector: Vec<T> = vector_from_string(string)?;
 
@@ -54,10 +54,9 @@ pub fn vector_from_string_sized<T: FromStr>(string: &str, size: usize) -> XrfRes
   }
 }
 
-/// Convert a snake or kebab case identifier to camel case.
+/// Converts a snake or kebab case identifier to camel case, such as a wire name to a JavaScript identifier.
 ///
-/// Separators are dropped and the character after each is upper cased; nothing else is touched, so an already camel
-/// case string survives unchanged. Used where a wire name has to become a JavaScript identifier.
+/// Drops each separator and uppercases the character after it; a string already in camel case is unchanged.
 pub fn format_camel_case(value: &str) -> String {
   let mut camel: String = String::with_capacity(value.len());
   let mut capitalize_next: bool = false;
@@ -65,7 +64,7 @@ pub fn format_camel_case(value: &str) -> String {
   for character in value.chars() {
     match character {
       '_' | '-' => capitalize_next = true,
-      // An ASCII letter's case maps to one character; only the rest needs the full mapping's iterator.
+      // An ASCII letter uppercases to one character; others need the full mapping's iterator.
       _ if capitalize_next && character.is_ascii() => {
         camel.push(character.to_ascii_uppercase());
         capitalize_next = false;
@@ -81,10 +80,10 @@ pub fn format_camel_case(value: &str) -> String {
   camel
 }
 
-/// `atoi`, as the engine's LTX and XML readers read integers: the longest leading integer, sign included, or zero.
+/// Reads the longest leading integer, sign included, or zero, as `atoi` in the engine's LTX and XML readers.
 ///
-/// Leading whitespace is what C's `isspace` skips, never a code page's no-break space. Past the `i32` range the value
-/// saturates, as MSVC's `atoi` documents, however many digits follow.
+/// Skips the leading whitespace of C's `isspace`, not a code page's no-break space. A value past the `i32` range
+/// saturates, as in MSVC's `atoi`.
 pub fn read_engine_integer(value: &str) -> i32 {
   let bytes: &[u8] = value.as_bytes();
   let start: usize = bytes
@@ -93,7 +92,7 @@ pub fn read_engine_integer(value: &str) -> i32 {
     .count();
   let is_negative: bool = bytes.get(start) == Some(&b'-');
   let sign: usize = usize::from(matches!(bytes.get(start), Some(b'+' | b'-')));
-  // Accumulated toward the sign, so `i32::MIN`, which has no positive counterpart, is reached exactly.
+  // Accumulated with the sign, so `i32::MIN`, which has no positive counterpart, is reached exactly.
   let mut number: i32 = 0;
 
   for byte in bytes[start + sign..].iter().take_while(|byte| byte.is_ascii_digit()) {
@@ -124,7 +123,7 @@ mod tests {
     assert_eq!(read_engine_integer("- 7"), 0);
   }
 
-  /// MSVC's `atoi` returns `INT_MAX` or `INT_MIN` past the range, however many digits follow.
+  /// MSVC's `atoi` returns `INT_MAX` or `INT_MIN` past the range.
   #[test]
   fn saturates_a_number_past_the_range_however_long() {
     assert_eq!(read_engine_integer("2147483648"), i32::MAX);
@@ -134,7 +133,7 @@ mod tests {
     assert_eq!(read_engine_integer("00000000000000000000000000042"), 42);
   }
 
-  /// `atoi` skips what C's `isspace` names, and nothing a code page adds, such as Windows-1251's no-break space.
+  /// C's `isspace` does not skip Windows-1251's no-break space.
   #[test]
   fn skips_only_the_whitespace_c_skips() {
     assert_eq!(read_engine_integer("\t\n\u{b}\u{c}\r 5"), 5);
@@ -150,7 +149,7 @@ mod tests {
     assert_eq!(format_camel_case("alreadyCamel"), "alreadyCamel");
     assert_eq!(format_camel_case("read_ogf_file"), "readOgfFile");
     assert_eq!(format_camel_case(""), "");
-    // A trailing separator has nothing to raise, and must not panic or leave the separator behind.
+    // A trailing separator has nothing to uppercase and is dropped.
     assert_eq!(format_camel_case("trailing_"), "trailing");
     assert_eq!(format_camel_case("__leading"), "Leading");
   }

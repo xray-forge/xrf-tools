@@ -8,7 +8,6 @@ use crate::tail::log_entry::LogEntry;
 use crate::tail::log_watch::LogWatch;
 use crate::tail::log_watches::LogWatches;
 
-/// Waker counting its wakes.
 #[derive(Default)]
 struct CountingWake(AtomicUsize);
 
@@ -22,7 +21,6 @@ impl Wake for CountingWake {
   }
 }
 
-/// Shows `watches` a record of `target` saying `message`.
 fn see(watches: &LogWatches, target: &str, message: &str) {
   watches.see(
     &Record::builder()
@@ -61,7 +59,7 @@ fn hands_a_watch_the_first_record_containing_its_text() {
     "Console line from the bridge: pause",
   );
 
-  // The first match alone, once; its text matched as written, in the message or the target.
+  // Only the first match is kept, and only once.
   assert_eq!(
     paused.take_met(),
     Some(entry("xrf_game_loop", "Game loop paused at tick 4 by developer"))
@@ -92,7 +90,7 @@ fn matches_nothing_logged_before_it_was_armed() {
   assert_eq!(watch.take_met(), None);
   assert_eq!(watches.count_armed(), 1);
 
-  // Case counts: a text is matched as written.
+  // Matching is case-sensitive.
   see(&watches, "xrf_game", "new game starts again");
 
   assert_eq!(watch.take_met(), None);
@@ -116,7 +114,7 @@ fn sees_every_target_but_the_one_it_leaves_out() {
     Waker::from(Arc::clone(&wakes)),
   );
 
-  // The left-out target's records, its name matched whole, never meet it; a target it starts does.
+  // Only the exact skipped target is ignored; a longer target it prefixes still matches.
   see(
     &watches,
     "xrf_game::console::line",

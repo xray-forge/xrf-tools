@@ -1,5 +1,4 @@
-//! The motions chunk, `OGF_S_MOTIONS`: a count, then each motion's payload of key runs, and what decoding them yields
-//! per bone.
+//! Motions chunk, `OGF_S_MOTIONS`: a count, then a payload of key runs per motion, and the decoded keys of each bone.
 
 mod skeleton_bone_motion;
 mod skeleton_motion_cursor;

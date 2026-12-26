@@ -28,7 +28,6 @@ fn pivots_language_directories_into_one_entry_per_id() {
     entry.get("rus").unwrap().as_ref(),
     Some(&TranslationVariant::String(String::from("Privet")))
   );
-  // Both copies are recorded, because an edit has to know which file to write to.
   assert_eq!(file.sources.len(), 2);
 }
 
@@ -122,7 +121,7 @@ fn records_the_code_page_each_language_is_drawn_in() {
 
   GeneratedResources::write(&format!("{root}/eng/st_test.xml"), table("st_hello", "Hello"))
     .expect("Expected a written test file");
-  // Declared as Clear Sky's Polish tables are, which says nothing about the code page the `_cent` fonts draw.
+  // Clear Sky's Polish tables declare Windows-1251 too, but the `_cent` fonts draw Windows-1250.
   GeneratedResources::write(
     &format!("{root}/pol/st_test.xml"),
     format!(
@@ -150,7 +149,7 @@ fn records_the_code_page_each_language_is_drawn_in() {
     descriptor.encodings.get("pol").map(String::as_str),
     Some("windows-1250")
   );
-  // A language XRF does not build has only its own declaration to go by.
+  // XRF has no code page for this language, so the declaration decides.
   assert_eq!(
     descriptor.encodings.get("cze").map(String::as_str),
     Some("windows-1250")
@@ -168,7 +167,7 @@ fn reports_a_table_nested_below_a_language_and_leaves_it_out() {
 
   let descriptor = TranslationGamedataReader::read(&roots(root), "").unwrap();
 
-  // The engine opens it as `eng\st_more.xml`, which is not there, so none of its strings reach the game.
+  // The engine opens it as `eng\st_more.xml`, which does not exist.
   assert!(!descriptor.files.contains_key("st_more.xml"));
   assert!(descriptor.findings.iter().any(|finding| {
     finding.rule == "translations.nested" && finding.subject.as_deref() == Some(r"eng\extra\st_more.xml")

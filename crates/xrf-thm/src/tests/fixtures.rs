@@ -1,4 +1,4 @@
-//! Descriptor files laid down as raw bytes, in the shape the corpus holds.
+//! Descriptor files as raw bytes, in the shape the corpus holds.
 
 use xrf_chunk::CHUNK_ID_COMPRESSED_MASK;
 
@@ -9,10 +9,10 @@ use crate::chunks::thm_texture_param_chunk::ThmTextureParamChunk;
 use crate::chunks::thm_thumbnail_chunk::ThmThumbnailChunk;
 use crate::thm_file::ThmFile;
 
-/// The bump the sample descriptor declares.
+/// Bump name of the sample descriptor.
 pub(crate) const BUMP_NAME: &str = "ston\\ston_beton05_bump";
 
-/// The chunk ids of a descriptor as `ETextureThumbnail::Save` lays them out, without the optional thumbnail.
+/// Chunk ids of a descriptor in the order of `ETextureThumbnail::Save`, without the optional thumbnail.
 pub(crate) const WHOLE_FILE_ORDER: [u32; 9] = [
   ThmFile::VERSION_CHUNK_ID,
   ThmFile::THUMBNAIL_TYPE_CHUNK_ID,
@@ -25,7 +25,7 @@ pub(crate) const WHOLE_FILE_ORDER: [u32; 9] = [
   ThmFile::FADE_DELAY_CHUNK_ID,
 ];
 
-/// A descriptor of the shape every corpus file has: nine chunks, a used bump, no detail, no thumbnail.
+/// Creates a descriptor as every corpus file has it: nine chunks, a used bump, no detail, no thumbnail.
 pub(crate) fn descriptor() -> Vec<u8> {
   chunks()
     .into_iter()
@@ -33,7 +33,7 @@ pub(crate) fn descriptor() -> Vec<u8> {
     .collect()
 }
 
-/// The same descriptor with a compressed thumbnail after the version chunk, as the eleven extended tree files carry it.
+/// Creates the sample descriptor with a compressed thumbnail after the version chunk, as eleven extended tree files do.
 pub(crate) fn descriptor_with_thumbnail(payload: &[u8]) -> Vec<u8> {
   let mut file: Vec<u8> = Vec::new();
 
@@ -51,10 +51,10 @@ pub(crate) fn descriptor_with_thumbnail(payload: &[u8]) -> Vec<u8> {
   file
 }
 
-/// What [`descriptor_padded`] puts after every chunk's fields.
+/// Byte that [`descriptor_padded`] puts after every chunk's fields.
 pub(crate) const PADDING: u8 = 0xa5;
 
-/// The same descriptor with a byte more after every chunk's fields, as some texture packs write their type chunk.
+/// Creates the sample descriptor with an extra byte after every chunk's fields, as some texture packs write one.
 pub(crate) fn descriptor_padded() -> Vec<u8> {
   chunks()
     .into_iter()
@@ -66,7 +66,7 @@ pub(crate) fn descriptor_padded() -> Vec<u8> {
     .collect()
 }
 
-/// The sample descriptor's chunks, in the order they sit in the file.
+/// Returns the sample descriptor's chunks, in file order.
 fn chunks() -> Vec<(u32, Vec<u8>)> {
   vec![
     (ThmFile::VERSION_CHUNK_ID, ThmFile::VERSION.to_le_bytes().to_vec()),
@@ -97,7 +97,7 @@ fn chunks() -> Vec<(u32, Vec<u8>)> {
   ]
 }
 
-/// Lay out one chunk the way the format does: id, payload length, then the payload.
+/// Lays out one chunk: id, payload length, then the payload.
 pub(crate) fn raw_chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::with_capacity(8 + payload.len());
 
@@ -108,7 +108,7 @@ pub(crate) fn raw_chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   bytes
 }
 
-/// The chunk ids of a descriptor's bytes, in the order they appear.
+/// Returns the chunk ids of a descriptor's bytes, in file order.
 pub(crate) fn read_chunk_ids(bytes: &[u8]) -> Vec<u32> {
   let mut ids: Vec<u32> = Vec::new();
   let mut position: usize = 0;

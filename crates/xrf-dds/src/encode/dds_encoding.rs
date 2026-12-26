@@ -10,21 +10,20 @@ use crate::file::dds_block_layout::DdsBlockLayout;
 use crate::file::dds_file::DdsFile;
 use crate::mip::dds_mip_chain::DdsMipChain;
 
-/// How a texture is written: its layout, the encoder's effort, and for BC1 whether alpha below half is cut out
-/// ([`Self::with_cut_out`]).
+/// Layout and encoder effort a texture is written with, and for BC1 its cut-out alpha ([`Self::with_cut_out`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DdsEncoding {
   pub format: ImageFormat,
   pub quality: Quality,
-  /// BC1 only: pixels of alpha below half cut out, the SDK's `tfADXT1`; off, every BC1 block is opaque.
+  /// Whether BC1 cuts out pixels of alpha below half, the SDK's `tfADXT1`; otherwise every BC1 block is opaque.
   pub is_cut_out: bool,
 }
 
 impl DdsEncoding {
-  /// Pixels along one edge of a block, which every block-compressed family in this format shares.
+  /// Pixels along one edge of a block, the same in every block-compressed format.
   pub const BLOCK_SIZE: u32 = DdsBlockLayout::SIDE;
 
-  /// Rows of a level encoded as one piece, whole blocks high so only a level's last piece is padded.
+  /// Rows of a level encoded as one piece, whole blocks high so that only the last piece is padded.
   const STRIPE_ROWS: u32 = 16 * Self::BLOCK_SIZE;
 
   pub fn new(format: ImageFormat, quality: Quality) -> Self {
@@ -35,7 +34,7 @@ impl DdsEncoding {
     }
   }
 
-  /// The encoding with BC1's cut-out alpha, as a detail atlas needs; other formats ignore it.
+  /// Returns the encoding with BC1's cut-out alpha, which a detail atlas needs; other formats ignore it.
   pub fn with_cut_out(self) -> Self {
     Self {
       is_cut_out: true,
@@ -43,25 +42,26 @@ impl DdsEncoding {
     }
   }
 
-  /// Writes the chain into a texture, level for level.
+  /// Encodes the chain into a texture with the same levels.
   ///
   /// # Errors
   ///
-  /// Returns an error when the chain cannot be laid out as a surface, or when the encoder refuses the pixels.
+  /// Returns an error when the chain cannot be laid out as a surface, or the encoder refuses the pixels.
   pub fn encode(&self, chain: &DdsMipChain) -> XrfResult<DdsFile> {
     self.write(&DdsSurfaceLevels::of_chain(chain)?)
   }
 
-  /// Writes six chains into a cube texture, `+x -x +y -y +z -z`, each face level for level as [`Self::encode`] does.
+  /// Encodes six chains into a cube texture, in the order `+x -x +y -y +z -z`.
   ///
   /// # Errors
   ///
-  /// Returns an error unless there are six square faces alike in size and levels, or where [`Self::encode`] does.
+  /// Returns the errors of [`Self::encode`], and an error unless there are six square faces of equal size and level
+  /// count.
   pub fn encode_cube(&self, faces: &[DdsMipChain]) -> XrfResult<DdsFile> {
     self.write(&DdsSurfaceLevels::of_cube(faces)?)
   }
 
-  /// One level encoded in this layout, as the payload of a texture of that level alone stores it.
+  /// Encodes one level and returns its bytes as a texture's payload stores them.
   ///
   /// # Errors
   ///
@@ -104,9 +104,9 @@ impl DdsEncoding {
       None => surface.to_dds().map_invalid_err()?,
     };
 
-    // A cube is a complex surface whether or not its faces carry levels, which Direct3D's loaders ask of its header;
-    // a DX10 header counts it as one cube, where `image_dds` leaves the count to `ddsfile`, which divides one layer by
-    // six into none.
+    // Direct3D's loaders require a cube's header to say it is a complex surface, with or without mip levels. A DX10
+    // header counts it as one cube; `image_dds` leaves the count to `ddsfile`, which divides one layer by six and gets
+    // zero.
     if is_cube {
       dds.header.caps.insert(Caps::COMPLEX);
 
@@ -118,11 +118,11 @@ impl DdsEncoding {
     DdsFile::from_encoded(dds)
   }
 
-  /// Every level encoded and laid end to end, as one surface's payload stores them.
+  /// Encodes every level and joins them as one surface's payload stores them.
   ///
-  /// Levels are encoded in stripes of [`Self::STRIPE_ROWS`] on every worker. A block encodes from its own pixels
-  /// alone, so the stripes laid end to end are byte for byte the level encoded whole. Where the layout's size is known,
-  /// each stripe is written straight into its place in the payload, so the encoded texture is never held twice.
+  /// Levels are encoded in stripes of [`Self::STRIPE_ROWS`] in parallel. A block depends only on its own pixels, so the
+  /// result is byte for byte the same as encoding each level whole. When the layout's size is known, each stripe goes
+  /// straight into its place in the payload, so the encoded texture is never held twice.
   fn encode_levels(&self, levels: &[&RgbaImage]) -> XrfResult<Vec<u8>> {
     let stripes: Vec<SurfaceRgba8<&[u8]>> = levels.iter().flat_map(|level| Self::stripes_of(level)).collect();
     let Some(sizes) = stripes
@@ -173,7 +173,7 @@ impl DdsEncoding {
     Ok(payload)
   }
 
-  /// One stripe encoded, its cut-out alpha applied where asked.
+  /// Encodes one stripe, with cut-out alpha when set.
   fn encode_stripe(&self, stripe: &SurfaceRgba8<&[u8]>) -> XrfResult<Vec<u8>> {
     let mut data: Vec<u8> = stripe
       .encode(self.format, self.quality, Mipmaps::FromSurface)
@@ -187,15 +187,14 @@ impl DdsEncoding {
     Ok(data)
   }
 
-  /// Bytes a `width` by `height` piece takes in this encoding's layout: whole blocks for a block-compressed one, four
-  /// a pixel uncompressed; `None` for a layout whose size this crate does not know.
+  /// Returns the bytes a `width` by `height` piece takes in this layout, or `None` for a layout of unknown size.
   fn encoded_size(&self, width: u32, height: u32) -> Option<usize> {
     DdsBlockLayout::of_compressed(self.format)
       .or_else(|| (self.format == ImageFormat::Rgba8Unorm).then_some(DdsBlockLayout::of_pixels(4)))
       .map(|layout| layout.image_bytes(width, height))
   }
 
-  /// One level as surfaces of [`Self::STRIPE_ROWS`] rows each, the last holding what remains.
+  /// Splits one level into surfaces of [`Self::STRIPE_ROWS`] rows, the last holding the remainder.
   fn stripes_of(level: &RgbaImage) -> impl Iterator<Item = SurfaceRgba8<&[u8]>> {
     let row_length: usize = level.width() as usize * 4;
 
@@ -215,13 +214,13 @@ impl DdsEncoding {
       })
   }
 
-  /// The legacy `FourCC` spelling of a layout, for the formats that predate the DX10 header extension.
+  /// Returns the legacy D3D9 format of a layout that predates the DX10 header extension.
   fn legacy_format(format: ImageFormat) -> Option<D3DFormat> {
     match format {
       ImageFormat::BC1RgbaUnorm => Some(D3DFormat::DXT1),
       ImageFormat::BC2RgbaUnorm => Some(D3DFormat::DXT3),
       ImageFormat::BC3RgbaUnorm => Some(D3DFormat::DXT5),
-      // Byte for byte the same layout: `Rgba8Unorm` is red first, which is what D3D calls `A8B8G8R8`.
+      // The same bytes: `Rgba8Unorm` is red first, which D3D calls `A8B8G8R8`.
       ImageFormat::Rgba8Unorm => Some(D3DFormat::A8B8G8R8),
       _ => None,
     }
@@ -250,8 +249,6 @@ mod tests {
 
   #[test]
   fn writes_exactly_the_levels_the_chain_holds() -> XrfResult {
-    // The encoder is handed the levels rather than asked to make its own, so the file's mip count is the chain's
-    // length and nothing else. A texture 1023 wide reduces nine times before it runs out.
     assert_eq!(
       encode(1023, 1020, DdsMipmaps::Filtered(DdsMipFilter::Kaiser))?
         .metadata()
@@ -265,8 +262,6 @@ mod tests {
 
   #[test]
   fn every_candidate_encodes_and_reads_back_as_the_format_it_named() -> XrfResult {
-    // Driven off the candidate list itself, so a format added to it is covered the day it is added rather than the
-    // day somebody remembers to write a case for it.
     let base: RgbaImage = RgbaImage::from_fn(16, 16, |x, y| {
       Rgba([(x * 16) as u8, (y * 16) as u8, ((x + y) * 8) as u8, u8::MAX])
     });
@@ -285,12 +280,10 @@ mod tests {
         candidate.label()
       );
 
-      // Every candidate decodes back to pixels, which is what the preview and the comparison both need.
       assert_eq!(read.decode_rgba(0)?.dimensions(), (16, 16), "{}", candidate.label());
 
-      // BC7 is the one candidate with no legacy `FourCC` spelling, so it is the only one written through a DX10
-      // header, twenty bytes longer. Everything else takes the old header the engine's own textures use, because the
-      // D3D9 loader reads no other kind.
+      // BC7 has no legacy `FourCC`, so only it is written with the DX10 header, twenty bytes longer. The D3D9 loader
+      // reads only the legacy header.
       let expected_header: u64 = if candidate == DdsEncodeCandidate::Bc7 { 148 } else { 128 };
 
       assert_eq!(metadata.metadata_size, expected_header, "{}", candidate.label());
@@ -307,7 +300,7 @@ mod tests {
 
   #[test]
   fn writes_six_faces_as_a_cube_in_their_order() -> XrfResult {
-    // Each face one flat shade, so the layer it reads back from shows where it was written.
+    // Each face is one flat shade, so a layer read back shows where it was written.
     let new_face = |side: u32, face: u8| {
       DdsMipChain::build(
         RgbaImage::from_pixel(side, side, Rgba([40 * (face + 1), 0, 0, u8::MAX])),
@@ -349,7 +342,7 @@ mod tests {
       for face in 0..6u8 {
         let red: u8 = surface.data[usize::from(face) * 16 * 16 * 4];
 
-        // Within the four steps BC3's five bits of red round a shade by.
+        // BC3's five bits of red round a shade by at most four steps.
         assert!(
           red.abs_diff(40 * (face + 1)) <= 4,
           "{} face {face} reads {red}",
@@ -397,8 +390,7 @@ mod tests {
 
   #[test]
   fn keeps_dimensions_that_are_not_multiples_of_four() -> XrfResult {
-    // The block compressor pads each level out to whole 4x4 blocks and records the unpadded size, so a texture keeps
-    // the shape it was authored at.
+    // The block compressor pads each level to whole 4x4 blocks and records the unpadded size.
     let metadata = encode(1023, 1020, DdsMipmaps::Disabled)?.metadata();
 
     assert_eq!((metadata.width, metadata.height), (1023, 1020));

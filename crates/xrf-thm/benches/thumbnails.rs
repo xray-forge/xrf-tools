@@ -1,5 +1,4 @@
-//! What a preview picture costs to decode and encode, and the SDK's other thumbnails to read, once per file a library
-//! view or the CLI opens.
+//! Cost of decoding and encoding a preview picture, and of reading the SDK's other thumbnails.
 
 use std::hint::black_box;
 
@@ -7,7 +6,7 @@ use image::{Rgba, RgbaImage};
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_thm::{ThmObjectFile, ThmSoundFile, ThmThumbnailChunk};
 
-/// A preview with the gradients and flat areas a rendered object has, so LZHUF meets both runs and noise.
+/// Creates a preview with gradients and flat areas, so LZHUF meets both runs and noise.
 fn preview() -> RgbaImage {
   let size: u32 = ThmThumbnailChunk::SIZE;
 

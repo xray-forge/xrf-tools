@@ -1,7 +1,6 @@
 use xrf_engine_target::XrayEngine;
 
-/// How each engine steps particles: the vanilla engine by 33 ms, the extended one by 33 ms times
-/// `particle_update_mod`.
+/// Step length of an engine: 33 ms in the vanilla engine, and 33 ms times `particle_update_mod` in the extended one.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ParticleEngineProfile {
   engine: XrayEngine,
@@ -9,16 +8,16 @@ pub struct ParticleEngineProfile {
 }
 
 impl ParticleEngineProfile {
-  /// `uDT_STEP` and `CPEDef::m_uStep`: the step both engines start from, in milliseconds.
+  /// `uDT_STEP` and `CPEDef::m_uStep`: the base step of both engines, in milliseconds.
   pub const BASE_STEP_MILLISECONDS: u32 = 33;
 
-  /// `ps_particle_update_coeff`'s default.
+  /// Default of `ps_particle_update_coeff`.
   pub const DEFAULT_UPDATE_COEFFICIENT: f32 = 1.0;
 
-  /// `particle_update_mod`'s console bounds.
+  /// Console bounds of `particle_update_mod`.
   pub const UPDATE_COEFFICIENT_RANGE: (f32, f32) = (0.04, 10.0);
 
-  /// The engine's profile; the coefficient is clamped to the console's bounds and read by the extended engine alone.
+  /// Creates a profile. The coefficient is clamped to the console's bounds, and only the extended engine uses it.
   pub fn new(engine: XrayEngine, update_coefficient: f32) -> Self {
     Self {
       engine,
@@ -30,7 +29,7 @@ impl ParticleEngineProfile {
     self.engine
   }
 
-  /// `ps_particle_update_coeff` on the extended engine; one on the vanilla engine, which has no such value.
+  /// Returns `ps_particle_update_coeff` on the extended engine, or one on the vanilla engine, which has no such value.
   pub fn get_update_coefficient(&self) -> f32 {
     match self.engine {
       XrayEngine::Vanilla => Self::DEFAULT_UPDATE_COEFFICIENT,
@@ -38,7 +37,7 @@ impl ParticleEngineProfile {
     }
   }
 
-  /// `uDT_STEP`, `GetUStep`: milliseconds an effect accumulates before it takes a step, truncated as the engine casts.
+  /// Returns the milliseconds of one step, truncated as the engine casts them: `uDT_STEP`, `GetUStep`.
   pub fn get_step_milliseconds(&self) -> u32 {
     match self.engine {
       XrayEngine::Vanilla => Self::BASE_STEP_MILLISECONDS,
@@ -46,7 +45,7 @@ impl ParticleEngineProfile {
     }
   }
 
-  /// `fDT_STEP`, `GetFStep`: the seconds each step simulates.
+  /// Returns the seconds each step simulates: `fDT_STEP`, `GetFStep`.
   pub fn get_step_seconds(&self) -> f32 {
     let base: f32 = Self::BASE_STEP_MILLISECONDS as f32 / 1000.0;
 

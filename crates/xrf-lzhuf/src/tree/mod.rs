@@ -1,4 +1,4 @@
-//! The adaptive Huffman tree both directions keep in lockstep, and how its nodes are packed.
+//! Adaptive Huffman tree and the packing of its nodes.
 
 pub(crate) mod dynamic_huffman_tree;
 pub(crate) mod tree_entry;

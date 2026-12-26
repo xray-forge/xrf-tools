@@ -7,7 +7,7 @@ use crate::path_flag::PathFlag;
 use crate::switch_flag::SwitchFlag;
 use crate::text_flag::TextFlag;
 
-/// Every environment variable the workspace reads. Code reads each through its constant; `ALL` lists them all.
+/// Every environment variable the workspace reads, one constant each, listed in [`Self::ALL`].
 pub struct EnvFlags;
 
 impl EnvFlags {
@@ -191,7 +191,7 @@ impl EnvFlags {
     "Location of the libclang that `bindgen` uses to generate the DLSS bindings.",
   );
 
-  /// Every variable, in the order the document lists them.
+  /// Every variable, in the order of `ENVIRONMENT.md`.
   pub const ALL: &'static [EnvFlag] = &[
     *Self::RENDER_BACKEND.get_flag(),
     *Self::RENDER_RAY_QUERY.get_flag(),
@@ -219,7 +219,7 @@ impl EnvFlags {
     *Self::LIBCLANG_PATH.get_flag(),
   ];
 
-  /// The state of every variable a running binary reads, set or not, in `ALL`'s order.
+  /// Returns the state of every variable a running binary reads, set or not, in the order of [`Self::ALL`].
   pub fn list_readings() -> Vec<EnvFlagReading> {
     Self::ALL
       .iter()
@@ -228,7 +228,7 @@ impl EnvFlags {
       .collect()
   }
 
-  /// The variables `reader` reads at run time, for its help text.
+  /// Returns the variables that the binary `reader` reads at run time.
   pub fn list_read_by(reader: &str) -> Vec<&'static EnvFlag> {
     Self::ALL
       .iter()
@@ -236,8 +236,8 @@ impl EnvFlags {
       .collect()
   }
 
-  /// One of wgpu's instance flags, read as any switch and applied when a GPU user creates its instance; `default` is
-  /// what wgpu sets in a release build, which every build starts from.
+  /// Declares one of wgpu's instance flags, applied when the GPU instance is created. `default` is wgpu's release-build
+  /// value, which every build starts from.
   const fn wgpu_switch(name: &'static str, default: &'static str, description: &'static str) -> SwitchFlag {
     SwitchFlag::new(EnvFlag {
       name,
@@ -250,7 +250,7 @@ impl EnvFlags {
     })
   }
 
-  /// One of GitHub Actions' variables, which the build reports where CI sets it.
+  /// Declares a variable that GitHub Actions sets and the build records.
   const fn ci(name: &'static str, default: &'static str, description: &'static str) -> TextFlag {
     TextFlag::new(EnvFlag {
       name,
@@ -263,7 +263,7 @@ impl EnvFlags {
     })
   }
 
-  /// One of the WebView2 runtime's variables, which the runtime reads when the window's webview starts.
+  /// Declares a variable that the WebView2 runtime reads when the window's webview starts.
   const fn webview2(name: &'static str, description: &'static str) -> TextFlag {
     TextFlag::new(EnvFlag {
       name,
@@ -276,7 +276,7 @@ impl EnvFlags {
     })
   }
 
-  /// A build input that `.cargo/config.toml` points at the fetched SDKs; a value set in the environment wins.
+  /// Declares a build input that `.cargo/config.toml` points at the fetched SDKs; a value set in the environment wins.
   const fn sdk(name: &'static str, default: &'static str, description: &'static str) -> PathFlag {
     PathFlag::new(EnvFlag {
       name,

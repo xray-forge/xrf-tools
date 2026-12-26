@@ -2,13 +2,13 @@ use xrf_collections::BTreeMap;
 
 use crate::manifest::{ExternExport, ExternManifest};
 
-/// Lays a manifest out as a reference page, one collapsible table per namespace.
+/// Renders a manifest as a reference page with one collapsible table per namespace.
 pub(crate) struct ExternHtmlRenderer;
 
 impl ExternHtmlRenderer {
   const HEAD: &'static str = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>XRF extern reference</title>\n  <style>body{font:14px system-ui,sans-serif;margin:2rem;color:#202124}details{margin:1rem 0}summary{cursor:pointer;font-weight:600}table{border-collapse:collapse;width:100%;margin-top:.5rem}th,td{border:1px solid #dadce0;padding:.5rem;text-align:left;vertical-align:top}th{background:#f8f9fa}code{white-space:nowrap}.docs{white-space:pre-wrap}</style>\n</head>\n<body>\n  <h1>XRF extern reference</h1>";
 
-  /// The manifest as a page, without a final newline.
+  /// Returns the manifest as a page, without a final newline.
   pub(crate) fn render(manifest: &ExternManifest) -> String {
     let mut groups: BTreeMap<String, Vec<(&String, &ExternExport)>> = BTreeMap::new();
 
@@ -46,7 +46,7 @@ impl ExternHtmlRenderer {
     result
   }
 
-  /// The first segment of a dotted name, or for a name of one segment, the file that declares it.
+  /// Returns the first segment of a dotted name, or the declaring file for a name of one segment.
   fn get_namespace(name: &str, export: &ExternExport) -> String {
     match name.split_once('.') {
       Some((namespace, _)) => namespace.to_owned(),
@@ -62,7 +62,7 @@ impl ExternHtmlRenderer {
     }
   }
 
-  /// The description, the return, and each documented parameter, one to a line.
+  /// Returns the description, the return and each documented parameter, one to a line.
   fn render_documentation(export: &ExternExport) -> String {
     let mut parts: Vec<String> = Vec::new();
 

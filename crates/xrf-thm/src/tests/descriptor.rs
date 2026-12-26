@@ -101,8 +101,7 @@ fn reads_a_chunk_longer_than_its_fields_as_the_engine_does_and_keeps_the_rest() 
 
 #[test]
 fn starts_a_new_descriptor_at_the_sdk_defaults() {
-  // `STextureParams::STextureParams` zeroes the struct and then sets these, so a descriptor this crate creates for a
-  // texture that has none is the one the SDK would have created.
+  // `STextureParams::STextureParams` zeroes the struct and then sets these values.
   let file: ThmFile = ThmFile::new_texture();
   let param: ThmTextureParamChunk = file
     .texture_param
@@ -134,8 +133,7 @@ fn starts_a_new_descriptor_at_the_sdk_defaults() {
 
 #[test]
 fn keeps_a_value_the_sdk_has_no_name_for() {
-  // 59 descriptors of the workspace corpus declare material 6, which the SDK's four-value enum does not cover. A
-  // reader folding it onto a name would write a different file back.
+  // 59 descriptors of the workspace corpus declare material 6, which the SDK's four-value enum does not cover.
   let material: ThmMaterial = ThmMaterial::from(6);
 
   assert_eq!(material, ThmMaterial::Unknown(6));
@@ -145,8 +143,7 @@ fn keeps_a_value_the_sdk_has_no_name_for() {
 
 #[test]
 fn serializes_an_engine_value_as_the_number_the_file_stores() {
-  // The wire shape is a contract: `thm patch-bump` reports the previous mode under the 0011 envelope, and a surface
-  // reading it expects the number the descriptor carries. A name would be a nicer report and a different one.
+  // `thm patch-bump` reports the previous mode, and its readers expect the number the descriptor carries, not a name.
   let file: ThmFile = ThmFile {
     texture_type: Some(ThmTextureType::BumpMap),
     ..ThmFile::new_texture()
@@ -168,8 +165,7 @@ fn serializes_an_engine_value_as_the_number_the_file_stores() {
 
 #[test]
 fn reports_the_flag_bits_the_sdk_has_no_name_for() {
-  // The word is not a set of twelve booleans: a file may carry bits nothing names, and a surface saying so is better
-  // than one that silently shows them as absent.
+  // A file may carry bits that no flag names, and they must be reported.
   let flags: ThmTextureFlags = ThmTextureFlags::from(ThmTextureFlag::HasAlpha.bit() | (1 << 30));
 
   assert_eq!(flags.named().collect::<Vec<_>>(), vec![ThmTextureFlag::HasAlpha]);
@@ -179,7 +175,7 @@ fn reports_the_flag_bits_the_sdk_has_no_name_for() {
 
 #[test]
 fn answers_what_the_engine_reads_out_of_a_descriptor() {
-  // The type gates everything else, so a complete bump chunk under a bump map type declares nothing to the engine.
+  // A complete bump chunk under a bump map type declares nothing to the engine.
   let mut file: ThmFile = ThmFile::new_texture();
 
   file.bump = Some(ThmBumpChunk {
@@ -203,7 +199,7 @@ fn answers_what_the_engine_reads_out_of_a_descriptor() {
 
 #[test]
 fn answers_how_a_detail_association_is_applied() {
-  // A name without either flag is dead data, and so is a flag without a name.
+  // A name without either flag declares nothing, and neither does a flag without a name.
   let mut file: ThmFile = ThmFile::new_texture();
 
   assert_eq!(file.used_detail_usage(), None, "Expect no usage without a detail name");

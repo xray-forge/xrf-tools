@@ -7,22 +7,22 @@ use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_spawn::SpawnSectionClasses;
 use xrf_vfs::XraySearch;
 
-/// What of a game's configs its spawn is built by.
+/// Configs that a game spawn is built with.
 pub(crate) struct GameSpawnConfigs {
-  /// The levels the game lists.
+  /// Level list of the game.
   pub(crate) level_list: Arc<LtxResolution>,
   pub(crate) classes: SpawnSectionClasses,
 }
 
 impl GameSpawnConfigs {
-  /// Where a game lists its levels.
+  /// Path of the game's level list.
   pub(crate) const LEVEL_LIST: &'static str = "configs\\game_levels.ltx";
 
   const DIRECTORY: &'static str = "configs";
   const LEVEL_LIST_NAME: &'static str = "game_levels.ltx";
 
-  /// Reads the configs `search` reaches. Where they do not read whole, as in a tree that only changes a game, each
-  /// section's class comes from the built-in table alone, as `spawn build` has it.
+  /// Reads the configs of `search`. When they do not read whole, as in a tree that only changes a game, section classes
+  /// come from the built-in table alone, as in `spawn build`.
   ///
   /// # Errors
   ///

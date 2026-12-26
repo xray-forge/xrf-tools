@@ -96,7 +96,7 @@ fn reads_a_run_back_from_its_logs_name() {
     assert_eq!(LogRunName::parse_log(APPLICATION, &name.format_log()), Some(name));
   }
 
-  // 2026-11-22, 325 days into the year, at 10:30:05.
+  // 2026-11-22 at 10:30:05.
   assert_eq!(
     LogRunName::parse_log(APPLICATION, "xrf-editor.2026-11-22T10-30-05Z.4242.log"),
     Some(run(325 * 86_400 + 37_805, 4242))
@@ -113,7 +113,7 @@ fn tells_a_runs_log_from_its_companions_another_applications_and_the_single_logs
   assert!(LogRunName::parse_log(APPLICATION, "xrf-editor.2026-11-22T10-30-05Z.4242.txt").is_none());
 }
 
-// Pruning removes files, so a name no run of this application would write is never taken for a run's.
+// Pruning removes files, so it must not match a name this application would not write.
 #[test]
 fn takes_no_name_a_run_would_not_write_for_a_runs() {
   for name in [
@@ -140,7 +140,7 @@ fn owns_its_log_and_companions_but_no_other_runs_files() {
   assert!(!name.is_own_file("xrf-editor.2026-01-01T00-00-00Z.42.ui.txt"));
 }
 
-// Nothing keeps a second instance from starting: none may move or replace the log of one still writing it.
+// A second instance may start, and must not move or replace the log of a running one.
 #[test]
 fn keeps_a_running_instances_log_through_two_later_instances() {
   let directory: PathBuf = fresh("overlapping_instances");
@@ -245,13 +245,13 @@ fn prunes_a_runs_companion_with_its_log() {
   );
 }
 
-// A run is found by its log, so a log removed before its companion would leave the companion for good.
+// A run is found by its log, so removing the log before its companion would leave the companion forever.
 #[test]
 fn keeps_a_run_whose_companion_cannot_be_removed_for_a_later_run_to_prune() {
   let directory: PathBuf = fresh("companion_held");
   let held: PathBuf = directory.join(run(0, 1).format_companion(COMPANION));
 
-  // A directory by the companion's name is no file to remove, as one another program holds is not.
+  // A directory in the companion's place cannot be removed as a file, like a file another program holds.
   xrf_fs::create_dir_all(&held).expect("the companion's place is taken");
 
   for second in 0..LogRun::KEPT_RUNS as u64 + 2 {
@@ -277,7 +277,6 @@ fn keeps_a_run_whose_companion_cannot_be_removed_for_a_later_run_to_prune() {
   assert_eq!(list_runs(&directory).len(), LogRun::KEPT_RUNS);
 }
 
-// The run that started first is the one most likely to have met the bug its log is kept for.
 #[cfg(windows)]
 #[test]
 fn keeps_a_held_log_through_later_runs_pruning() {

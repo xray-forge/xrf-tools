@@ -1,4 +1,4 @@
-/// Controls which live workflow messages are rendered.
+/// Verbosity that decides which message kinds are delivered.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum OutputVerbosity {
   #[default]

@@ -1,12 +1,12 @@
 use xrf_math::simd::prelude::*;
 use xrf_math::simd::{f32x4, i32x4};
 
-/// `PN_SETUP`: where four points lie along one axis of the noise's lattice.
+/// `PN_SETUP`: positions of four points along one axis of the noise lattice.
 #[derive(Clone, Copy)]
 pub(crate) struct ParticleNoiseAxis<S: Simd> {
-  /// The cell each point is in, not yet wrapped into the tables.
+  /// Cell of each point, not yet wrapped into the tables.
   pub(crate) cells: [i32; 4],
-  /// How far each point is past its cell's near side, and past its far one.
+  /// Offset of each point from its cell's near side, and from its far side.
   pub(crate) near: f32x4<S>,
   pub(crate) far: f32x4<S>,
 }
@@ -25,7 +25,7 @@ impl<S: Simd> ParticleNoiseAxis<S> {
     }
   }
 
-  /// Whether the four points are in one cell.
+  /// Returns whether the four points are in one cell.
   #[inline(always)]
   pub(crate) fn is_shared(&self) -> bool {
     self.cells.iter().all(|cell| *cell == self.cells[0])

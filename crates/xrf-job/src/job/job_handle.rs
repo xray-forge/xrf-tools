@@ -7,29 +7,29 @@ use crate::job::{JobScope, JobState};
 use crate::progress::{JobProgress, NoopSink, ProgressSink, ProgressUnit};
 use crate::span::{JobSpan, SpanRecord};
 
-/// A job's progress, its cancellation and the spans of its work, as one thing an operation is handed.
+/// Handle of one run, through which an operation reports progress, checks for cancellation and records spans.
 #[derive(Clone)]
 pub struct JobHandle {
   state: Arc<JobState>,
-  /// Shared by its clones and the handles of [`Self::without_progress`]; [`Self::recording_spans`] starts another.
+  /// Record shared with clones and [`Self::without_progress`] handles; [`Self::recording_spans`] starts another.
   spans: Arc<SpanRecord>,
 }
 
 impl JobHandle {
-  /// How often a running job reports, at most.
+  /// Shortest time between two throttled reports.
   pub const DEFAULT_PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
-  /// A job reporting to `sink`, at the default interval.
+  /// Creates a job reporting to `sink` at the default interval.
   pub fn new(sink: Arc<dyn ProgressSink>) -> Self {
     Self::with_interval(sink, Self::DEFAULT_PROGRESS_INTERVAL)
   }
 
-  /// A job reporting to `sink` no more often than `interval`.
+  /// Creates a job reporting units to `sink` at most once per `interval`; zero reports every unit.
   pub fn with_interval(sink: Arc<dyn ProgressSink>, interval: Duration) -> Self {
     Self::of(JobState::new(sink, true, interval))
   }
 
-  /// A job that reports nowhere, though whoever holds it can still cancel it.
+  /// Creates a job that reports nowhere but can still be cancelled.
   pub fn inert() -> Self {
     Self::of(JobState::new(
       Arc::new(NoopSink),
@@ -38,8 +38,8 @@ impl JobHandle {
     ))
   }
 
-  /// The same run, reporting nothing: cancelling either handle cancels both and their clocks agree, but scopes, units
-  /// and detail given to this one reach no sink. Its spans are recorded with this one's.
+  /// Returns a handle of the same run whose scopes, units and detail reach no sink. Cancellation, clock and spans are
+  /// shared.
   pub fn without_progress(&self) -> Self {
     Self {
       state: Arc::new(self.state.without_progress()),
@@ -47,8 +47,7 @@ impl JobHandle {
     }
   }
 
-  /// The same run, its spans recorded apart: progress, cancellation and the clock are this one's, and
-  /// [`Self::take_spans`] on it answers only the spans closed through it, its clones and its handles without progress.
+  /// Returns a handle of the same run with its own span record. Progress, cancellation and clock are shared.
   pub fn recording_spans(&self) -> Self {
     Self {
       state: Arc::clone(&self.state),
@@ -56,8 +55,8 @@ impl JobHandle {
     }
   }
 
-  /// Runs `work` as the span `name`: a profiler zone on this thread while it runs, then recorded with when it started
-  /// and how long it ran. Work run beside it records its own spans, so spans may overlap.
+  /// Runs `work` as a profiler zone on this thread and records it as the span `name`. Spans of parallel work may
+  /// overlap.
   #[track_caller]
   pub fn in_span<T>(&self, name: &str, work: impl FnOnce() -> T) -> T {
     let _zone: xrf_profiler::Scope = xrf_profiler::Scope::enter(name);
@@ -77,37 +76,37 @@ impl JobHandle {
     value
   }
 
-  /// The spans closed so far through this handle's record, in the order they started, leaving the record empty.
+  /// Takes the spans closed so far in this handle's record, in start order.
   pub fn take_spans(&self) -> Vec<JobSpan> {
     self.spans.take()
   }
 
-  /// Enter a scope, reporting it until the returned scope is dropped.
+  /// Enters a scope counting items, reported until the returned value is dropped.
   pub fn enter(&self, id: impl Into<String>, total: Option<u64>) -> JobScope {
     JobState::enter(&self.state, id, total)
   }
 
-  /// Enter a scope whose counts are bytes rather than things.
+  /// Enters a scope counting bytes, reported until the returned value is dropped.
   pub fn enter_bytes(&self, id: impl Into<String>, total: Option<u64>) -> JobScope {
     JobState::enter_with_unit(&self.state, id, total, ProgressUnit::Bytes)
   }
 
-  /// Name what the job is on right now, or clear it.
+  /// Sets or clears the name of what the job is working on, shown from the next report.
   pub fn set_detail(&self, detail: Option<String>) {
     self.state.set_detail(detail);
   }
 
-  /// Ask the job to stop at its next safe boundary.
+  /// Asks the job to stop at its next safe boundary.
   pub fn cancel(&self) {
     self.state.cancel();
   }
 
-  /// Whether stopping has been asked for.
+  /// Returns whether the job was asked to stop.
   pub fn is_cancelled(&self) -> bool {
     self.state.is_cancelled()
   }
 
-  /// The same question as an error, for a loop that stops by returning one.
+  /// Returns [`XrfError::Cancelled`] when the job was asked to stop, for a loop that stops with `?`.
   pub fn check_cancelled(&self) -> XrfResult<()> {
     if self.is_cancelled() {
       return Err(XrfError::cancelled("job was cancelled"));
@@ -116,17 +115,17 @@ impl JobHandle {
     Ok(())
   }
 
-  /// How long the run has taken so far.
+  /// Returns the time since the run started.
   pub fn elapsed(&self) -> Duration {
     self.state.elapsed()
   }
 
-  /// Says where this job has got to, if it has not said so recently.
+  /// Reports the current progress if the interval has passed.
   pub fn report_if_due(&self) {
     self.state.report_if_due();
   }
 
-  /// What a watcher would be told right now, whether or not an emission is due.
+  /// Returns the current snapshot, or `None` when no scope is entered.
   pub fn get_progress(&self) -> Option<JobProgress> {
     let progress: JobProgress = self.state.describe();
 
@@ -144,7 +143,7 @@ impl JobHandle {
 }
 
 impl Default for JobHandle {
-  /// A job that reports nowhere, so a caller assembling options without one is not silently given a watcher.
+  /// Creates an inert job.
   fn default() -> Self {
     Self::inert()
   }

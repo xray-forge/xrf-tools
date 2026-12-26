@@ -5,10 +5,8 @@ use crate::env_flag_kind::EnvFlagKind;
 use crate::env_flag_value::EnvFlagValue;
 use crate::env_flags::EnvFlags;
 
-/// The repository's `ENVIRONMENT.md`, written from the table.
 pub(crate) struct EnvironmentDocument;
 
-/// The variables of one kind, under a heading of their own.
 struct DocumentSection {
   kind: EnvFlagKind,
   title: &'static str,

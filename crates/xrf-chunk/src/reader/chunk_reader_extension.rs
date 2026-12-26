@@ -26,61 +26,60 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     C::read_list::<D>(self)
   }
 
-  /// Read a chunk whose whole payload is one `u8`.
+  /// Reads a chunk whose whole payload is one `u8`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the payload is shorter, or longer, than the value.
+  /// Returns an error when the payload is shorter or longer than the value.
   pub fn read_u8_payload(&mut self) -> XrfResult<u8> {
     self.read_whole_payload("All data should be read in u8 chunk", |reader| Ok(reader.read_u8()?))
   }
 
-  /// Read a chunk whose whole payload is one `u16`; see [`Self::read_u8_payload`] for the errors.
+  /// Reads a chunk whose whole payload is one `u16`; see [`Self::read_u8_payload`] for the errors.
   pub fn read_u16_payload(&mut self) -> XrfResult<u16> {
     self.read_whole_payload("All data should be read in u16 chunk", |reader| Ok(reader.read_u16()?))
   }
 
-  /// Read a chunk whose whole payload is one `u32`; see [`Self::read_u8_payload`] for the errors.
+  /// Reads a chunk whose whole payload is one `u32`; see [`Self::read_u8_payload`] for the errors.
   pub fn read_u32_payload(&mut self) -> XrfResult<u32> {
     self.read_whole_payload("All data should be read in u32 chunk", |reader| Ok(reader.read_u32()?))
   }
 
-  /// Read a chunk whose whole payload is one `f32`; see [`Self::read_u8_payload`] for the errors.
+  /// Reads a chunk whose whole payload is one `f32`; see [`Self::read_u8_payload`] for the errors.
   pub fn read_f32_payload(&mut self) -> XrfResult<f32> {
     self.read_whole_payload("All data should be read in f32 chunk", |reader| Ok(reader.read_f32()?))
   }
 
-  /// Read a chunk whose whole payload is three `f32`s; see [`Self::read_u8_payload`] for the errors.
+  /// Reads a chunk whose whole payload is three `f32`s; see [`Self::read_u8_payload`] for the errors.
   pub fn read_f32_vector_payload(&mut self) -> XrfResult<(f32, f32, f32)> {
     self.read_whole_payload("All data should be read in f32 vector chunk", |reader| {
       Ok((reader.read_f32()?, reader.read_f32()?, reader.read_f32()?))
     })
   }
 
-  /// Read a chunk whose whole payload is one null-terminated string; see [`Self::read_u8_payload`] for the errors.
+  /// Reads a chunk whose whole payload is one null-terminated string; see [`Self::read_u8_payload`] for the errors.
   pub fn read_w1251_string_payload(&mut self) -> XrfResult<String> {
     self.read_whole_payload("All data should be read in string chunk", Self::read_w1251_string)
   }
 
-  /// An empty vector with room for a record count this chunk declares, proved against the bytes remaining in it.
+  /// Returns an empty vector with room for a declared record count, checked against the bytes remaining in the chunk.
   ///
-  /// `min_record_size` counts only the bytes every record consumes unconditionally; see [`DeclaredCount`].
+  /// `min_record_size` counts only the bytes every record always takes; see [`DeclaredCount`].
   pub fn reserve_declared<C>(&self, count: u64, min_record_size: u64, what: &str) -> XrfResult<Vec<C>> {
     DeclaredCount::new(count, what).reserve(self.read_bytes_remain(), min_record_size)
   }
 
-  /// Read the rest of the chunk as a packed run of fixed-size records, which is how the engine reads a chunk it casts
-  /// onto an array: no count is stored, the size alone says how many there are.
+  /// Reads the rest of the chunk as fixed-size records with no stored count, as the engine does for a chunk it casts to
+  /// an array.
   ///
-  /// For records that read themselves field by field through [`ChunkReadWrite`]; a record whose every byte pattern is
-  /// a value is a [`crate::ChunkRecord`] and reads with [`Self::read_remaining_records`] instead, in one pass.
-  ///
-  /// `what` names the chunk in the errors.
+  /// Each record reads itself field by field through [`ChunkReadWrite`]. A record whose every byte pattern is valid is
+  /// a [`crate::ChunkRecord`] and reads faster with [`Self::read_remaining_records`]. `what` names the chunk in the
+  /// errors.
   ///
   /// # Errors
   ///
   /// Returns an error when the payload does not divide into whole `record_size` byte records, a record cannot be read,
-  /// or the records read do not end exactly at the chunk end.
+  /// or the records do not end exactly at the chunk end.
   pub fn read_xr_records<C: ChunkReadWrite>(&mut self, record_size: u64, what: &str) -> XrfResult<Vec<C>> {
     let size: u64 = self.read_bytes_remain();
 
@@ -102,24 +101,23 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     Ok(records)
   }
 
-  /// Read serialized vector from chunk, where u32 count N is followed by N u16 entries.
+  /// Reads a `u32` count followed by that many `u16` values.
   pub fn read_u16_vector(&mut self) -> XrfResult<Vec<u16>> {
     let count: u32 = self.read_u32()?;
 
     self.read_records(count.into(), "u16 vector")
   }
 
-  /// Read a float the format stored as a `u16` spread across a range, `IReader::r_float_q16`.
+  /// Reads a float stored as a `u16` spread across a range, `IReader::r_float_q16`.
   ///
-  /// Lossy in both directions, and not corrected: this is the number the engine reads, and a reader that
-  /// rounded it to something prettier would disagree with what the game does.
+  /// The format is lossy; the value returned is the one the engine reads, without further rounding.
   pub fn read_f32_q16(&mut self, minimum: f32, maximum: f32) -> XrfResult<f32> {
     let value: u16 = self.read_u16()?;
 
     Ok(f32::from(value) * (maximum - minimum) / f32::from(u16::MAX) + minimum)
   }
 
-  /// Read raw bytes.
+  /// Reads `count` raw bytes.
   ///
   /// # Errors
   ///
@@ -130,7 +128,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     Ok(self.data.read_bytes(count)?)
   }
 
-  /// Hand the next `count` bytes to `visit` and move past them, without a copy where the source allows
+  /// Passes the next `count` bytes to `visit` and moves past them, without a copy where the source allows
   /// ([`ChunkDataSource::read_with`]).
   ///
   /// # Errors
@@ -142,7 +140,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     Ok(self.data.read_with(count, visit)?)
   }
 
-  /// Move past the next `count` bytes without reading them.
+  /// Moves past the next `count` bytes without reading them.
   ///
   /// # Errors
   ///
@@ -156,7 +154,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     Ok(())
   }
 
-  /// Refuse a read of more bytes than the chunk has left.
+  /// Refuses a read of more bytes than the chunk has left.
   fn ensure_bytes_remain(&self, count: usize) -> XrfResult {
     if count as u64 > self.read_bytes_remain() {
       return Err(XrfError::invalid(format!(
@@ -168,7 +166,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     Ok(())
   }
 
-  /// Hand the rest of the chunk to `visit` and move past it, as [`Self::read_with`] does.
+  /// Passes the rest of the chunk to `visit` and moves past it, as [`Self::read_with`] does.
   pub fn read_remaining_with<R>(&mut self, visit: impl FnOnce(&[u8]) -> R) -> XrfResult<R> {
     let count: usize = usize::try_from(self.read_bytes_remain())
       .map_err(|_| XrfError::invalid("Chunk remainder is over the platform limit"))?;
@@ -176,7 +174,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     Ok(self.data.read_with(count, visit)?)
   }
 
-  /// Read all remaining raw bytes.
+  /// Reads all remaining bytes.
   pub fn read_remaining(&mut self) -> XrfResult<Vec<u8>> {
     let mut buf: Vec<u8> = Vec::new();
 
@@ -185,7 +183,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     Ok(buf)
   }
 
-  /// Reads one value and checks it was the whole payload, so no byte is dropped on a round trip.
+  /// Reads one value and checks that it was the whole payload.
   ///
   /// # Errors
   ///
@@ -198,13 +196,12 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     Ok(value)
   }
 
-  /// Reads children numbered 0, 1, 2 in order, refusing any other numbering. The SDK opens such a list with
-  /// `open_chunk(i)` up to the first missing number, so the editor would not see children past a gap.
+  /// Reads children numbered 0, 1, 2 in order, refusing any other numbering. The SDK stops at the first missing number,
+  /// so the editor would not see children past a gap.
   ///
   /// # Errors
   ///
-  /// Returns an error when the children are not well-formed chunks or one is out of place (named by `what`), or
-  /// `read`'s error.
+  /// Returns an error when a child is malformed or out of place, or when `read` fails; `what` names the children.
   pub fn read_numbered_children<I>(
     &mut self,
     what: &str,
@@ -465,7 +462,6 @@ mod tests {
     Ok(())
   }
 
-  /// Generic packet code reaches a reader through the field trait, which must bound the count as the reader does.
   #[test]
   fn rejects_u16_vector_count_larger_than_remaining_payload_through_the_field_trait() -> XrfResult {
     let mut chunk: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&[2, 0, 0, 0, 1, 0])?;

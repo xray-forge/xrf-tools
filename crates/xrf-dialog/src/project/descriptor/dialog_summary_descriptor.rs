@@ -2,10 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::conversation::dialog::Dialog;
 
-/// One dialog, as the project index lists it.
-///
-/// Named for the reduction it is. A descriptor carrying a domain type's own name mirrors that type —
-/// [`DialogDescriptor`](crate::DialogDescriptor) mirrors `Dialog` — so a summary of one has to say so.
+/// Entry of the project index for one dialog; [`DialogDescriptor`](crate::DialogDescriptor) holds the whole dialog.
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]

@@ -15,12 +15,12 @@ use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::shaders::gamedata_shader_source_loader::GamedataShaderSourceLoader;
 use crate::project::shaders::verify_shaders_result::GamedataShadersVerificationResult;
 
-/// Logical directory holding the renderer shader trees.
+/// Logical directory of the renderer shader trees.
 pub(crate) const SHADERS_DIRECTORY: &str = "shaders";
 
 pub(crate) struct ShadersVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
-  /// Logical root of the shader trees, not a filesystem path: sources resolve through the VFS.
+  /// Logical root of the shader trees, resolved through the VFS; not a filesystem path.
   shaders_root: PathBuf,
   search: &'a XraySearch,
 }
@@ -44,7 +44,7 @@ impl<'a> GamedataCheck<'a> for ShadersVerifier<'a> {
 }
 
 impl<'a> ShadersVerifier<'a> {
-  /// A verifier over any search holding shader trees, which a project lends its own.
+  /// Creates a verifier over any search with shader trees.
   pub(crate) fn over(search: &'a XraySearch, options: &'a GamedataProjectVerifyOptions) -> Self {
     Self {
       options,
@@ -53,7 +53,7 @@ impl<'a> ShadersVerifier<'a> {
     }
   }
 
-  /// Every renderer's shader tree, a source that does not read failing only itself.
+  /// Verifies the shader tree of every renderer. A source that does not read fails only itself.
   pub(crate) fn verify_renderers(&self) -> GamedataShadersVerificationResult {
     let started_at: Instant = Instant::now();
 
@@ -75,8 +75,8 @@ impl<'a> ShadersVerifier<'a> {
   }
 
   fn verify_renderer(&self, renderer: ShaderRenderer, result: &mut GamedataShadersVerificationResult) {
-    // Built with `\` rather than by joining host paths, so the prefix and every finding path read the same on Linux as
-    // on Windows. `xrf-shaders` wants a `Path`, but the value inside it is an engine identity.
+    // Built with `\` rather than by joining host paths, so finding paths are the same on every platform. The `Path`
+    // given to `xrf-shaders` holds an engine identity.
     let renderer_prefix: String = format!("{SHADERS_DIRECTORY}\\{}", renderer.directory_name());
     let renderer_root: PathBuf = PathBuf::from(&renderer_prefix);
 
@@ -93,10 +93,9 @@ impl<'a> ShadersVerifier<'a> {
       }
     };
 
-    // A VFS has no empty directories — they are derived from entries — so "nothing resolves here" is the only
-    // detectable form of an absent renderer root, and it covers both a missing tree and an empty one.
+    // A VFS has no empty directories, so a missing tree and an empty one look the same.
     if entries.is_empty() {
-      // Only some engines ship OpenGL shaders, so a missing root is no finding.
+      // Only some engines ship OpenGL shaders, so a missing root is not a finding.
       if renderer == ShaderRenderer::OpenGl {
         return;
       }
@@ -116,8 +115,7 @@ impl<'a> ShadersVerifier<'a> {
       GamedataShaderSourceLoader::new(self.search).with_job(self.options.job.clone());
     let mut checked_sources: HashSet<PathBuf> = HashSet::new();
 
-    // Scripts and sources are different sets: a `.s` script is Lua the renderer runs, so a renderer holding only
-    // scripts is still checked rather than reported absent.
+    // A `.s` script is Lua that the renderer runs, not a source, so a renderer with only scripts is still checked.
     for source in entries.iter().filter(|name| XrayShader::is_source_path(name)) {
       if self.options.job.is_cancelled() {
         break;
@@ -133,8 +131,7 @@ impl<'a> ShadersVerifier<'a> {
     }
   }
 
-  /// Every entry under one renderer root, whether loose or inside a volume, in engine-identity order so a run reports
-  /// in a stable order.
+  /// Lists every entry under one renderer root, loose or archived, ordered by engine identity.
   fn renderer_entries(&self, renderer_prefix: &str) -> XrfResult<Vec<String>> {
     self.options.job.check_cancelled()?;
 
@@ -158,7 +155,7 @@ impl<'a> ShadersVerifier<'a> {
     renderer_prefix: &str,
     result: &mut GamedataShadersVerificationResult,
   ) {
-    // Scripts sit directly in the renderer root, so this is a directory listing rather than a walk.
+    // Scripts lie directly in the renderer root, so a directory listing finds them all.
     let listing = match self.search.list_children(renderer_prefix) {
       Ok(listing) => listing,
       Err(error) => {
@@ -181,7 +178,7 @@ impl<'a> ShadersVerifier<'a> {
         continue;
       }
 
-      // `xrf-shaders` keys sources by path, and for this project those keys are engine identities.
+      // `xrf-shaders` keys sources by path, which here is the engine identity.
       let path: PathBuf = PathBuf::from(file.get_logical_path().as_str());
 
       result.increment_checked_scripts_count();
@@ -205,7 +202,7 @@ impl<'a> ShadersVerifier<'a> {
     }
   }
 
-  /// Reads one shader script as text, through the same mounts its sources come from.
+  /// Reads one shader script as text, through the same mounts as the sources.
   fn read_script(&self, logical_path: &str) -> Result<String, XrfError> {
     self.options.job.check_cancelled()?;
 
@@ -279,10 +276,6 @@ mod tests {
   use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
   use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 
-  /// Mounts a gamedata tree, since the verifier addresses shaders by engine identity rather than by filesystem path.
-  ///
-  /// A directory mount rather than a packed volume: what these check is enumeration and include resolution over logical
-  /// paths, which a directory source exercises identically while staying fast.
   fn mount(root: &Path) -> XrfResult<XraySearch> {
     let mut vfs: XrayVfs = XrayVfs::new();
 
@@ -373,10 +366,6 @@ mod tests {
     Ok(())
   }
 
-  /// Creates a gamedata root holding an empty `shaders` tree, returning the gamedata root.
-  ///
-  /// The verifier looks under the logical `shaders` directory, so the tree has to sit where a real one does rather than
-  /// being the root itself.
   fn create_gamedata_root(test_name: &str) -> XrfResult<PathBuf> {
     let root: PathBuf = GeneratedResources::create_dir(&format!("shaders/{test_name}"))?;
 

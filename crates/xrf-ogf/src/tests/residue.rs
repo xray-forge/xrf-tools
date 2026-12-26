@@ -40,7 +40,6 @@ fn reads_a_visual_whose_fifth_reference_is_split() -> XrfResult {
 
 #[test]
 fn reads_motion_refs_through_the_narrow_path() -> XrfResult {
-  // The route `ogf patch-motion-refs` takes, which failed on these files even though it reads only chunk 24.
   let mut reader = ChunkReader::from_vec(fixtures::split_motion_ref()?)?;
 
   assert_eq!(
@@ -69,7 +68,7 @@ fn refuses_a_truncated_chunk() -> XrfResult {
     Err(error) => error.to_string(),
   };
 
-  // With no line end in the file the engine's `r_string` reads past it, so this LODs chunk stays refused.
+  // With no line end in the file, the engine's `r_string` would read past it.
   assert!(
     error.contains("declares 4343 bytes, 30 remain before source end"),
     "Unexpected error: {error}"
@@ -80,7 +79,7 @@ fn refuses_a_truncated_chunk() -> XrfResult {
 
 #[test]
 fn refuses_trailing_bytes_headed_as_a_chunk_the_engine_reads() -> XrfResult {
-  // Keeps the rule narrow: the engine reads a user data chunk cut short past the file's end.
+  // The engine would read a cut-short user data chunk past the end of the file.
   let strict: String = match OgfFile::read_from_bytes(fixtures::unexplained_residue()?) {
     Ok(_) => panic!("Expected trailing bytes the engine reads to be refused"),
     Err(error) => error.to_string(),
@@ -96,7 +95,7 @@ fn refuses_trailing_bytes_headed_as_a_chunk_the_engine_reads() -> XrfResult {
 
 #[test]
 fn reads_text_appended_after_the_last_chunk_and_normalizes_it_away() -> XrfResult {
-  // `find_chunk` takes the text's first bytes for an id it never looks for and a size past the end, and stops there.
+  // `find_chunk` reads the text's first bytes as an unknown id and a size past the end, and stops.
   let appended: Vec<u8> = fixtures::appended_text()?;
   let residue = OgfFile::read_from_bytes(appended.clone())?
     .residue
@@ -134,8 +133,7 @@ fn reads_a_lods_chunk_declaring_more_than_the_file_holds_whose_line_ends_in_it()
 
 #[test]
 fn reads_a_counted_reference_the_declared_size_cuts_as_the_engine_does() -> XrfResult {
-  // `CKinematicsAnimated::Load` finds the chunk and reads its strings off the visual's reader, so the reference runs on
-  // past the declared size and the engine loads it whole: reading it short would name a bank that does not exist.
+  // `CKinematicsAnimated::Load` reads strings off the visual's reader, so the engine loads the reference whole.
   let bytes: Vec<u8> = fixtures::split_counted_ref()?;
   let file: OgfFile = OgfFile::read_from_bytes(bytes.clone())?;
   let declared: u32 = (fixtures::kinematics_payload(&[fixtures::COUNTED_REF]).len() - 14) as u32;
@@ -208,7 +206,7 @@ fn reads_a_found_last_chunk_declaring_more_than_the_file_holds() -> XrfResult {
 
 #[test]
 fn refuses_any_other_chunk_the_file_cuts_short() -> XrfResult {
-  // A description cut mid-way is a truncated file: its payload does not read whole, so no size is merely wrong.
+  // A description cut mid-way does not read whole, so it is a truncated file and not a wrong size.
   let mut bytes: Vec<u8> = fixtures::header_bytes()?;
 
   bytes.extend_from_slice(&18u32.to_le_bytes());
@@ -303,14 +301,13 @@ fn refuses_to_normalize_what_it_cannot_account_for() -> XrfResult {
 
 #[test]
 fn surveys_report_residue_rather_than_tolerating_it() -> XrfResult {
-  // The survey exists to answer whether parsing is complete, so a silent pass here would be the one wrong answer.
   let path: std::path::PathBuf = GeneratedResources::write(
     &GeneratedResources::sample_name(file!(), "survey.ogf"),
     fixtures::split_motion_ref()?,
   )?;
   let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_vec(xrf_fs::read(path)?)?;
 
-  // Surveyed after the visual was read through the same reader, as `ogf info` does to read the file once.
+  // Surveyed through the reader that already read the visual, to check that it rewinds.
   OgfFile::read_from_chunk(&mut reader)?;
 
   let survey = OgfChunksProcessor::collect_chunks(&mut reader)?;

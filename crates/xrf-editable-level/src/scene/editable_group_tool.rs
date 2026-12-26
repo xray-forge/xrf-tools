@@ -9,25 +9,26 @@ use crate::part::editable_text_part::EditableTextPart;
 use crate::scene::editable_group_member::EditableGroupMember;
 use crate::scene::editable_scene_tool::EditableSceneTool;
 
-/// The group tool's parts, `group.part` and on (`ESceneGroupTool`): each group an `[object_N]` of class 0, its members
-/// `[object_N_ingroup_M]` with their own named sections. A member keeps its own world transform, not one relative to
-/// the group, and the editor loads it into its own tool's list.
+/// Reader of the group tool's parts, `group.part` and on (`ESceneGroupTool`).
+///
+/// Each group is an `[object_N]` of class 0, and its members are `[object_N_ingroup_M]` with their own named sections.
+/// A member keeps its world transform, and the editor loads it into its own tool's list.
 pub struct EditableGroupTool;
 
 impl EditableGroupTool {
-  /// The tool's name, which names its files.
+  /// Name of the tool and of its files.
   pub const TOOL_NAME: &'static str = "group";
 
-  /// `OBJCLASS_GROUP`, the class every group of the tool's parts is saved as.
+  /// `OBJCLASS_GROUP`, the class of every group.
   pub const CLASS_ID: i32 = 0;
 
-  /// What a member's section name holds between its group's and its index.
+  /// Text between the group's section name and the member's index.
   const MEMBER_INFIX: &'static str = "_ingroup_";
 
-  /// The group's field counting its members, which the editor loads `0..count` of (`EScene::ReadObjectsLTX`).
+  /// Key of a group's member count; the editor loads members `0..count` (`EScene::ReadObjectsLTX`).
   pub const MEMBER_COUNT_KEY: &'static str = "ingroup_count";
 
-  /// Every group the tool's parts hold, in file order, read as [`EditableCustomObject`].
+  /// Reads every group in file order, as [`EditableCustomObject`].
   ///
   /// # Errors
   ///
@@ -44,8 +45,8 @@ impl EditableGroupTool {
     Ok(groups)
   }
 
-  /// Every group member of class `T`, with its group's name: groups in file order, each group's members
-  /// `0..ingroup_count` as the editor loads them.
+  /// Reads every group member of class `T` with its group's name, in the editor's order: groups in file order, then
+  /// members `0..ingroup_count`.
   ///
   /// # Errors
   ///
@@ -73,7 +74,7 @@ impl EditableGroupTool {
     Ok(members)
   }
 
-  /// `group`'s members, `[<group>_ingroup_<i>]` for `i` in `0..ingroup_count`, as `EScene::ReadObjectsLTX` loads them.
+  /// Returns the members of `group`, `[<group>_ingroup_<i>]` for `i` in `0..ingroup_count`.
   fn get_members<'a>(group: &EditablePartObject<'a>) -> XrfResult<Vec<EditablePartObject<'a>>> {
     let count: usize = group.section.get_parsed(Self::MEMBER_COUNT_KEY)?;
     let prefix: String = format!("{}{}", group.section.get_name(), Self::MEMBER_INFIX);
@@ -90,7 +91,7 @@ impl EditableGroupTool {
       )));
     }
 
-    // Every counted member needs a section of its own, so a count past them is refused before it sizes anything.
+    // Each member needs its own section, so the count is checked against them before anything is reserved.
     if count > group.children.len() {
       return Err(XrfError::invalid(format!(
         "Group [{}] counts {count} members but holds only {} sections after it",
@@ -123,7 +124,7 @@ impl EditableGroupTool {
       .collect()
   }
 
-  /// The tool's parts, every one text as groups are saved.
+  /// Returns the tool's parts, failing on a binary one.
   fn get_text_parts(tool: &EditableSceneTool) -> XrfResult<Vec<&EditableTextPart>> {
     tool
       .parts
@@ -138,7 +139,7 @@ impl EditableGroupTool {
       .collect()
   }
 
-  /// The index of a member section, `<prefix><digits>`; none for any other section, such as a member's own
+  /// Parses the index of a member section, `<prefix><digits>`, or `None` for any other section, such as a member's own
   /// `<prefix><digits>_spawndata`.
   fn get_member_index(prefix: &str, name: &str) -> Option<usize> {
     name
@@ -147,7 +148,7 @@ impl EditableGroupTool {
       .and_then(|digits| digits.parse().ok())
   }
 
-  /// The sections named after a member, `<member>_<suffix>`.
+  /// Returns the sections named after a member, `<member>_<suffix>`.
   fn get_member_children<'a>(sections: &[&'a IniSection], member: &str) -> Vec<&'a IniSection> {
     sections
       .iter()

@@ -4,15 +4,15 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::{Mesh, MeshVertex, TangentBasis, TangentDirections};
 use xrf_math::Vector3d;
 
-/// Gives a split's vertices MikkTSpace tangents and binormals, the basis Blender bakes and `blender-xray` exports
-/// against, in place of the Actor Editor's (see [`TangentBasis`]).
+/// Generates MikkTSpace tangents and binormals for a split, the basis of Blender and `blender-xray`, in place of
+/// [`TangentBasis`].
 ///
-/// The binormal is `sign · (normal × tangent)`, along `v` as the export's runs; on the OGF's coordinates, whose `v` runs
-/// opposite to Blender's, that is the negated bitangent `blender-xray` stores. A corner MikkTSpace gives no basis, on a
-/// degenerate face with no neighbour to borrow from, takes one built from its normal.
+/// The binormal is `sign · (normal × tangent)`, along `v` as in the export. The OGF's `v` runs opposite to Blender's,
+/// so this is the negated bitangent stored by `blender-xray`. A corner without a MikkTSpace basis, on a degenerate face
+/// with no neighbour, takes one built from its normal.
 pub(crate) struct MikkTSpaceBasis;
 
-/// A split as [`Geometry`] reads it, and the basis it gives each face corner.
+/// Split as read by [`Geometry`], with the basis given to each face corner.
 struct SplitGeometry<'a> {
   vertices: &'a [MeshVertex],
   faces: &'a [[u32; 3]],
@@ -64,8 +64,10 @@ impl Geometry for SplitGeometry<'_> {
 }
 
 impl MikkTSpaceBasis {
-  /// `mesh` with MikkTSpace tangents and binormals, the vertices split where their corners' bases differ, ordered by
-  /// first use, and texture coordinates moved by whole tiles.
+  /// Generates the tangents and binormals of `mesh`.
+  ///
+  /// Vertices are split where the bases of their corners differ and ordered by first use, and texture coordinates are
+  /// moved by whole tiles.
   ///
   /// # Errors
   ///

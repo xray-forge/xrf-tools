@@ -6,12 +6,12 @@ use crate::project::animations::envelopes::envelope_animation::EnvelopeAnimation
 use crate::project::gamedata_check_result::GamedataCheckResult;
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 
-/// Aggregated outcome of reading, writing back and evaluating every file of one envelope animation format.
+/// Result of verifying every file of one envelope animation format.
 pub(crate) struct GamedataEnvelopeAnimationsVerificationResult<F> {
   pub(crate) checked_files_count: u32,
   pub(crate) findings: Vec<Finding>,
   pub(crate) invalid_files_count: u32,
-  // Names the format without holding one, as the verifier does.
+  // Names the format without holding one.
   pub(crate) format: PhantomData<fn() -> F>,
 }
 

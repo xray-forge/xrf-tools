@@ -5,29 +5,29 @@ use xrf_error::XrfResult;
 use crate::animation_behavior::AnimationBehavior;
 use crate::animation_key::AnimationKey;
 
-/// One animated channel, `CEnvelope` (`xrCore/Animation/Envelope.hpp`): how it behaves outside its keys, and the
-/// keys themselves. By default it holds no keys and is constant either side, as `CEnvelope::CEnvelope` starts one.
+/// Animated channel, `CEnvelope` (`xrCore/Animation/Envelope.hpp`). By default it has no keys and is constant on both
+/// sides, as `CEnvelope::CEnvelope` creates it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AnimationEnvelope {
-  /// What the channel does before its first key, `CEnvelope::behavior[0]`.
+  /// Behaviour before the first key, `CEnvelope::behavior[0]`.
   pub behavior_before: AnimationBehavior,
-  /// What the channel does after its last key, `CEnvelope::behavior[1]`.
+  /// Behaviour after the last key, `CEnvelope::behavior[1]`.
   pub behavior_after: AnimationBehavior,
   pub keys: Vec<AnimationKey>,
 }
 
 impl AnimationEnvelope {
-  /// The two behaviours and the key count of the narrow layout, which is what `CEnvelope::Load_2` reads.
+  /// Bytes of the narrow layout's two behaviours and key count, read by `CEnvelope::Load_2`.
   pub const MIN_SERIALIZED_SIZE: u64 = 1 + 1 + 2;
 
-  /// The two behaviours and the key count of the wider layout, which is what `CEnvelope::Load_1` reads.
+  /// Bytes of the wide layout's two behaviours and key count, read by `CEnvelope::Load_1`.
   pub const MIN_WIDE_SERIALIZED_SIZE: u64 = 4 + 4 + 4;
 
-  /// `EPS_L`, how near a time must be to a key's for `CEnvelope::InsertKey` and `DeleteKey` to take it for that key.
+  /// Largest time difference, in seconds, at which an edit matches an existing key, `EPS_L`.
   pub const KEY_TIME_EPSILON: f32 = 0.001;
 
-  /// Seconds the keyed part of the channel spans, or `None` for one carrying no keys.
+  /// Returns the seconds between the first and the last key, or `None` without keys.
   pub fn get_duration_seconds(&self) -> Option<f32> {
     let first: &AnimationKey = self.keys.first()?;
     let last: &AnimationKey = self.keys.last()?;
@@ -35,8 +35,8 @@ impl AnimationEnvelope {
     Some(last.time - first.time)
   }
 
-  /// The position of the key at `time`, within `epsilon`, as `CEnvelope::FindKey` looks for it: in key order, giving
-  /// up at the first key past `time`.
+  /// Returns the index of the key within `epsilon` of `time`, as `CEnvelope::FindKey` does. The search goes in key
+  /// order and stops at the first key past `time`.
   pub fn find_key(&self, time: f32, epsilon: f32) -> Option<usize> {
     for (index, key) in self.keys.iter().enumerate() {
       if (key.time - time).abs() < epsilon {
@@ -51,8 +51,10 @@ impl AnimationEnvelope {
     None
   }
 
-  /// `CEnvelope::InsertKey`: sets the value of the key at `time` where there is one, and otherwise inserts a TCB key
-  /// before the first key past `time`, which also turns both behaviours constant. Returns the key's position.
+  /// Sets the value of the key at `time`, or inserts a TCB key before the first key past it, and returns the key's
+  /// index.
+  ///
+  /// Like `CEnvelope::InsertKey`, inserting also makes both behaviours constant.
   pub fn insert_key(&mut self, time: f32, value: f32) -> usize {
     let mut position: usize = self.keys.len();
 
@@ -83,7 +85,7 @@ impl AnimationEnvelope {
     position
   }
 
-  /// `CEnvelope::DeleteKey`: takes out the first key at `time`, wherever it sits among the others.
+  /// Removes and returns the first key at `time`, as `CEnvelope::DeleteKey` does.
   pub fn delete_key(&mut self, time: f32) -> Option<AnimationKey> {
     let position: usize = self
       .keys
@@ -93,7 +95,7 @@ impl AnimationEnvelope {
     Some(self.keys.remove(position))
   }
 
-  /// Reads an envelope the narrow way, `CEnvelope::Load_2`.
+  /// Reads an envelope in the narrow layout, `CEnvelope::Load_2`.
   ///
   /// # Errors
   ///
@@ -116,13 +118,13 @@ impl AnimationEnvelope {
     })
   }
 
-  /// Reads an envelope the wide way, `CEnvelope::Load_1`, which only an object motion of version 3 stores.
+  /// Reads an envelope in the wide layout, `CEnvelope::Load_1`, which only version 3 object motions use.
   ///
   /// # Errors
   ///
   /// Returns an error when the declared key count does not fit the payload, or the payload ends inside a key.
   pub fn read_wide<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
-    // Two `int`s the engine reads as one block and keeps whole.
+    // The engine keeps both `int`s whole.
     let behavior_before: AnimationBehavior = AnimationBehavior::from_wide(reader.read_u32()?);
     let behavior_after: AnimationBehavior = AnimationBehavior::from_wide(reader.read_u32()?);
     let count: u32 = reader.read_u32()?;
@@ -140,11 +142,11 @@ impl AnimationEnvelope {
     })
   }
 
-  /// Writes an envelope the narrow way, `CEnvelope::Save`, which is the only layout the engine writes.
+  /// Writes the envelope in the narrow layout, `CEnvelope::Save`, the only one the engine writes.
   ///
   /// # Errors
   ///
-  /// Returns an error when the key count exceeds what the format's `u16` holds.
+  /// Returns an error when there are more keys than the format's `u16` holds.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u8(self.behavior_before.into())?;
     writer.write_u8(self.behavior_after.into())?;

@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// What an addon is to a weapon, which carries at most one of each.
+/// Kind of a weapon addon; a weapon carries at most one of each.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -11,7 +11,7 @@ pub enum WeaponAddonKind {
 }
 
 impl WeaponAddonKind {
-  /// Its bit in the attached addons a spawn and a save keep of a weapon (`CSE_ALifeItemWeapon::EWeaponAddonState`).
+  /// Returns the kind's bit in the attached-addon flags of spawns and saves (`CSE_ALifeItemWeapon::EWeaponAddonState`).
   pub fn get_flag(self) -> u8 {
     match self {
       Self::Scope => 1,

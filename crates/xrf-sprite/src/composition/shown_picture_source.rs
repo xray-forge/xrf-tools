@@ -1,22 +1,21 @@
 use serde::Serialize;
 use xrf_item::ItemIconSource;
 
-/// Where the picture of an item on a composed sheet came from.
+/// Source of an item's picture on a composed sheet.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ShownPictureSource {
-  /// The texture the item names for itself.
+  /// Texture the item names for itself.
   File,
-  /// The texture rendered from its model that the tree already held.
+  /// Texture the tree already held, rendered from the item's model.
   Rendered,
-  /// Its model, drawn for this sheet.
+  /// Item's model, drawn for this sheet.
   Model,
 }
 
 impl From<&ItemIconSource> for ShownPictureSource {
-  /// Where a new sheet takes the picture of an item shown from `source`: its model stands in for its place on the old
-  /// one.
+  /// Returns where a new sheet takes the picture from; an item shown from the old sheet is drawn from its model.
   fn from(source: &ItemIconSource) -> Self {
     match source {
       ItemIconSource::File { .. } => Self::File,

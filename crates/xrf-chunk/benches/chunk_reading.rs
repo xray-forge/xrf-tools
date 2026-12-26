@@ -1,4 +1,4 @@
-//! What the chunk reader costs per byte and per chunk.
+//! Cost of the chunk reader per byte and per chunk.
 
 use std::hint::black_box;
 
@@ -16,9 +16,7 @@ const CHUNK_COUNTS: [usize; 3] = [64, 1024, 16384];
 /// Bytes per chunk in the overhead-dominated shape.
 const SMALL_PAYLOAD: usize = 16;
 
-/// Builds a flat container of `count` chunks, each with `payload` bytes.
-///
-/// The on-disk layout is a `u32` id, a `u32` size, then the body — the same bytes a volume or a loose file holds.
+/// Builds a flat container of `count` chunks with `payload` bytes each: a `u32` id, a `u32` size, then the body.
 fn container(count: usize, payload: usize) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::with_capacity(count * (8 + payload));
 
@@ -31,10 +29,7 @@ fn container(count: usize, payload: usize) -> Vec<u8> {
   bytes
 }
 
-/// Reads every chunk and its body, which is what a format reader does.
-///
-/// The payload of each child is consumed rather than skipped: a reader that only walked the headers would report a
-/// rate no format achieves, and reading nothing is the failure mode a benchmark hides best.
+/// Reads every chunk and its body, as a format reader does; walking only the headers would measure almost nothing.
 fn read_all(bytes: &[u8]) -> usize {
   let mut reader: ChunkReader<InMemoryChunkDataSource> =
     ChunkReader::from_bytes(bytes).expect("a well-formed container");
@@ -88,7 +83,7 @@ fn nested_container(parents: usize) -> Vec<u8> {
   bytes
 }
 
-/// Reads every parent's children and their bodies, as particles and scene readers walk a two-level tree.
+/// Reads every parent's children and their bodies.
 fn read_nested(bytes: &[u8]) -> usize {
   let mut reader: ChunkReader<InMemoryChunkDataSource> =
     ChunkReader::from_bytes(bytes).expect("a well-formed container");
@@ -122,7 +117,8 @@ fn size_packed(count: usize, payload: usize) -> Vec<u8> {
   bytes
 }
 
-/// The other ways formats walk and pick chunks: nested trees, size-packed records, lookups by id, and a file window.
+/// Measures the other ways to walk and pick chunks: nested trees, size-packed records, lookups by id, and a file
+/// window.
 fn bench_chunk_walking(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("chunk_walking");
 
@@ -178,7 +174,7 @@ fn bench_chunk_walking(criterion: &mut Criterion) {
     bencher.iter(|| black_box(ChunkReader::find_required_by_id(black_box(&siblings), black_box(63))));
   });
 
-  // The reader's default source, every header and body read positionally from the file.
+  // Every header and body is read positionally from the file.
   let path: String = GeneratedResources::sample_name(file!(), "container.bin");
 
   GeneratedResources::write(&path, container(count, SMALL_PAYLOAD)).expect("a written container");

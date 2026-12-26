@@ -4,48 +4,46 @@ use serde::Serialize;
 
 use crate::build_kind::BuildKind;
 
-/// Where a binary came from, as recorded when it was compiled.
+/// Provenance of a binary, recorded when it was compiled.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct BuildInfo {
-  /// Crate version of the binary itself.
+  /// Crate version of the binary.
   pub version: &'static str,
-  /// How the binary was produced, which is what separates a fast nightly from a size-optimised release.
+  /// Kind of the build, such as a development or an optimized one.
   pub kind: BuildKind,
-  /// Full commit the sources were at.
+  /// Full hash of the source commit.
   pub commit: Option<&'static str>,
-  /// Branch or tag the build ran from.
+  /// Branch or tag of the build.
   pub reference: Option<&'static str>,
-  /// Whether what the binary was built from differed from `commit`: uncommitted changes or untracked files among its
-  /// sources, or no Git to tell.
+  /// Whether the binary's sources had uncommitted changes or untracked files; also true when Git could not tell.
   pub is_dirty: bool,
-  /// RFC 3339 instant the build script ran.
+  /// Time the build script ran, in RFC 3339.
   pub built_at: Option<&'static str>,
-  /// Target triple the binary runs on.
+  /// Target triple of the binary.
   pub target: Option<&'static str>,
-  /// Compiler that produced it.
+  /// Version line of the compiler.
   pub rustc: Option<&'static str>,
-  /// Cargo profile name, as opposed to the optimisation settings below.
+  /// Cargo profile name.
   pub profile: Option<&'static str>,
-  /// The optimisation level cargo built with, and the link-time optimisation and codegen unit count the environment
-  /// overrode, `profile default` where it overrode neither: cargo hands a build script the level, not the profile.
+  /// Optimization level, with the link-time optimization and codegen units that the environment overrode, or
+  /// `profile default` for each it did not.
   pub optimization: Option<&'static str>,
-  /// Identifier of the workflow run that produced the binary, absent for a local build.
+  /// Identifier of the CI run; `None` for a local build.
   pub run_id: Option<&'static str>,
 }
 
 impl BuildInfo {
-  /// First seven characters of the commit, which is what a human quotes, or the whole commit when it is shorter.
+  /// Returns the first seven characters of the commit, or all of a shorter one.
   pub fn short_commit(&self) -> Option<&'static str> {
-    // Cut at a character boundary: a `GITHUB_SHA` override is not validated as a hash.
+    // Cuts at a character boundary, since a `GITHUB_SHA` override may not be a hash.
     self
       .commit
       .map(|commit| commit.char_indices().nth(7).map_or(commit, |(end, _)| &commit[..end]))
   }
 
-  /// The version a record of what this binary made names as its tool's: the crate version, and the short commit where
-  /// the build knows it, so two writes by builds of one version still tell their sources apart.
+  /// Returns the tool version to record in the binary's output: the crate version, with the short commit when known.
   pub fn get_tool_version(&self) -> String {
     match self.short_commit() {
       Some(commit) => format!("{} ({commit})", self.version),
@@ -55,7 +53,7 @@ impl BuildInfo {
 }
 
 impl fmt::Display for BuildInfo {
-  /// One `field: value` per line, skipping what this build could not record.
+  /// Writes the version and kind, then one labelled line per recorded field.
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     writeln!(formatter, "{} ({})", self.version, self.kind.as_str())?;
 
@@ -83,7 +81,7 @@ impl fmt::Display for BuildInfo {
   }
 }
 
-/// Read back the description [`BuildInfoEmitter::emit`](crate::BuildInfoEmitter::emit) wrote for the binary being
+/// Reads back the metadata that [`BuildInfoEmitter::emit`](crate::BuildInfoEmitter::emit) recorded for the binary being
 /// compiled.
 #[macro_export]
 macro_rules! build_info {

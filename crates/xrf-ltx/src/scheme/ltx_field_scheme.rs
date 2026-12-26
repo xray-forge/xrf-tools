@@ -2,7 +2,7 @@ use crate::condlist::Condlist;
 use crate::ltx::Ltx;
 use crate::scheme::LtxFieldDataType;
 
-/// Scheme definition for single field in LTX file section.
+/// Scheme of a single field in an LTX section.
 #[derive(Clone, Debug)]
 pub struct LtxFieldScheme {
   pub data_type: LtxFieldDataType,
@@ -73,12 +73,11 @@ impl LtxFieldScheme {
 }
 
 impl LtxFieldScheme {
-  // todo: Do not use ltx as parameter, split section check on higher level or impl 2 separate methods.
-  /// Validate provided value based on current field schema definition.
+  /// Checks a field's value against this scheme.
   ///
-  /// `Err` carries why the value breaks the scheme. A violation is a finding about the config being judged rather than
-  /// a failure of the check, so the caller decides where it belongs and what to name it by.
+  /// `Err` carries the reason the value breaks the scheme, which is a finding about the config rather than a failure.
   pub fn validate_value(&self, ltx: &Ltx, field_data: &str) -> Result<(), String> {
+    // todo: Do not use ltx as parameter, split section check on higher level or impl 2 separate methods.
     if !self.is_array {
       return self.validate_entry(ltx, field_data);
     }
@@ -103,8 +102,9 @@ impl LtxFieldScheme {
     Ok(())
   }
 
-  /// Validate one value, or one entry of a list: a section has to be defined in the config judged, unless the field
-  /// takes that word in its place, or may be left out and is left empty.
+  /// Checks one value, or one entry of a list.
+  ///
+  /// A section must be defined in `ltx`, unless the field accepts that word in its place, or is optional and empty.
   fn validate_entry(&self, ltx: &Ltx, value: &str) -> Result<(), String> {
     match &self.data_type {
       LtxFieldDataType::TypeSection(words) if words.iter().any(|word| word == value) => Ok(()),
@@ -140,7 +140,7 @@ impl LtxFieldScheme {
 }
 
 impl LtxFieldScheme {
-  // Whether field is defined as section.
+  /// Whether the field names a section.
   pub fn is_section(&self) -> bool {
     matches!(self.data_type, LtxFieldDataType::TypeSection(_))
   }
@@ -215,28 +215,25 @@ impl LtxFieldScheme {
     }
   }
 
-  /// Validate if provided value is correct comma separated vector.
-  /// Expected value like `x,y,z` in f32 format.
+  /// Checks a vector of three floats, `x,y,z`.
   fn validate_vector_type(&self, value: &str) -> Result<(), String> {
     self.validate_fixed_float_list_type(value, 3)
   }
 
-  /// Validate if provided value is correct comma separated rgb.
-  /// Expected value like `r,g,b` in f32 format.
+  /// Checks a color of three floats, `r,g,b`.
   fn validate_rgb_type(&self, value: &str) -> Result<(), String> {
     self.validate_fixed_float_list_type(value, 3)
   }
 
-  /// Validate if provided value is correct comma separated rgba.
-  /// Expected value like `r,g,b,a` in f32 format.
+  /// Checks a color of four floats, `r,g,b,a`.
   fn validate_rgba_type(&self, value: &str) -> Result<(), String> {
     self.validate_fixed_float_list_type(value, 4)
   }
 
-  /// Validate if provided value is correct list of floats with defined len.
+  /// Checks a comma-separated list of exactly `len` floats.
   ///
-  /// Every component has to be a number: one that is not is a broken value, not one fewer component to count. Space
-  /// by a comma is fine, as the engine drops it at load; space inside a number is not, as the engine joins its digits.
+  /// Space by a comma is allowed, as the engine drops it at load. Space inside a number is not, as the engine joins its
+  /// digits.
   fn validate_fixed_float_list_type(&self, value: &str, len: usize) -> Result<(), String> {
     let components: Vec<&str> = value.split(',').map(str::trim).collect();
 
@@ -249,7 +246,7 @@ impl LtxFieldScheme {
     }
   }
 
-  /// Validate if provided value is correct enumeration defined field.
+  /// Checks a value against the words of an enum.
   fn validate_enum_type(&self, value: &str) -> Result<(), String> {
     match &self.data_type {
       LtxFieldDataType::TypeEnum(allowed_values) => {
@@ -270,7 +267,7 @@ impl LtxFieldScheme {
     }
   }
 
-  /// Validate if provided value matches tuple description.
+  /// Checks a value against the types of a tuple.
   fn validate_tuple_type(&self, value: &str) -> Result<(), String> {
     match &self.data_type {
       LtxFieldDataType::TypeTuple(types, types_raw, separator) => {
@@ -296,12 +293,10 @@ impl LtxFieldScheme {
               types_raw.join(", ")
             ))
           } else {
-            // Every type is checked, a value missing from the end standing as empty; there are never more values
-            // than types, as checked above.
+            // Every type is checked, and a value missing from the end counts as empty.
             for (it, (current_type, current_raw)) in types.iter().zip(types_raw).enumerate() {
               let current_value: &str = values.get(it).copied().unwrap_or("");
 
-              // Skip optional values with empty data, do not validate.
               if current_value.is_empty() && LtxFieldDataType::is_field_data_optional(current_raw) {
                 continue;
               }
@@ -321,7 +316,7 @@ impl LtxFieldScheme {
     }
   }
 
-  /// Validate if provided value matches const description.
+  /// Checks a value against a constant.
   fn validate_const(&self, value: &str) -> Result<(), String> {
     match &self.data_type {
       LtxFieldDataType::TypeConst(const_value) => {
@@ -583,7 +578,7 @@ mod tests {
     assert!(scheme.validate_value(&ltx, "").is_err());
   }
 
-  // A list of sections is a list as any other: a required one has to name at least one, each defined.
+  // A required list of sections must name at least one, each defined.
   #[test]
   fn judges_a_section_list_as_any_list() -> XrfResult {
     let ltx: Ltx = Ltx::read_from_str("[ammo_a]\n[ammo_b]\n")?;
@@ -659,7 +654,7 @@ mod tests {
     // A component that is not a number breaks the value rather than going uncounted.
     assert!(scheme.validate_vector_type("1,2,x,3").is_err());
     assert!(scheme.validate_vector_type("1,,2,3").is_err());
-    // The engine drops space by a comma at load; space inside a number joins its digits, which no one means.
+    // The engine drops space by a comma at load, but space inside a number joins its digits.
     assert!(scheme.validate_vector_type("1, 2, 3").is_ok());
     assert!(scheme.validate_vector_type("1 , 2 ,3").is_ok());
     assert!(scheme.validate_vector_type("1,2 2,3").is_err());
@@ -700,7 +695,7 @@ mod tests {
     assert!(scheme.validate_const("").is_err());
     assert!(scheme.validate_const("fixed").is_err());
 
-    // Both operands stay quoted so a constant containing spaces keeps a recoverable boundary.
+    // Both stay quoted, so a constant containing spaces has clear bounds.
     assert_eq!(
       scheme
         .validate_const("other")

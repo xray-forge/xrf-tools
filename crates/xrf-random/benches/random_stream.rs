@@ -1,14 +1,14 @@
-//! What a decision's random numbers cost: the stream made for it, and what it draws.
+//! Cost of creating a random stream and drawing from it.
 
 use std::hint::black_box;
 
 use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_random::{RandomAddress, RandomStream};
 
-/// Entities per iteration, a crowded level's.
+/// Entities per iteration, as in a crowded level.
 const ITEMS: u64 = 4096;
 
-/// The address entity `entity` decides at.
+/// Returns the stream address of `entity`.
 fn address(entity: u64) -> RandomAddress {
   RandomAddress {
     domain: RandomAddress::domain("bench.random"),
@@ -20,7 +20,7 @@ fn address(entity: u64) -> RandomAddress {
 
 fn bench_random_stream(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("random_stream");
-  // Bounds a pick is made among: a sound's takes, a squad's members, a percent.
+  // Typical pick bounds: a sound's takes, a squad's members, a percent.
   let bounds: [u64; 4] = [3, 7, 12, 100];
   let mut check: RandomStream = RandomStream::new(1, address(0));
 

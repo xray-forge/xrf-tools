@@ -29,50 +29,54 @@ use crate::ogf_skeleton::OgfSkeleton;
 use crate::residue::OgfResidue;
 use crate::residue::ogf_root_chunks::OgfRootChunks;
 
-/// One visual, `FMesh` in the engine: every chunk the engine's visual kinds read, each an `Option`, and which of them a
-/// visual carries follows from `header.model_type`.
+/// One visual with every chunk the engine's visual kinds read. The kind in `header.model_type` decides which chunks are
+/// present.
 ///
-/// The kinds read their chunks in layers (`xray-16/src/Layers/xrRender/`): every visual its header, texture and
-/// description (`dxRender_Visual`); a static one its embedded geometry or the level buffers it draws from, and their
-/// fast path (`Fvisual`); a progressive one its sliding windows (`FProgressive`); a hierarchy its children, nested or
-/// linked (`FHierrarhyVisual`); a tree its placement and the level's window table it draws from (`FTreeVisual`); a level
-/// of detail its impostor (`FLOD`); a skeleton its bones, physics, user data and LOD (`CKinematics`) and its motions,
-/// referenced or embedded (`CKinematicsAnimated`). The SDK's exporter adds a collision mesh no loader reads.
+/// - Every visual: header, texture and description (`dxRender_Visual`).
+/// - Static: embedded geometry, or level buffers and their fast path (`Fvisual`); progressive adds sliding windows
+///   (`FProgressive`).
+/// - Hierarchy: children, nested or linked (`FHierrarhyVisual`).
+/// - Tree: its placement and the level window table it draws from (`FTreeVisual`).
+/// - Level of detail: an impostor (`FLOD`).
+/// - Skeleton: bones, physics, user data and LOD (`CKinematics`), and motions, referenced or embedded
+///   (`CKinematicsAnimated`).
+///
+/// The SDK's exporter adds a collision mesh no loader reads.
 #[derive(Debug)]
 pub struct OgfFile {
   pub header: OgfHeaderChunk,
   pub texture: Option<OgfTextureChunk>,
-  /// Who built the visual, or why the description did not read: nothing in the engine depends on it, so a malformed
-  /// one costs the visual that part rather than the whole read.
+  /// Authors and tools of the visual, or the error reading them. The engine does not need it, so a malformed one does
+  /// not fail the whole read.
   pub description: Option<XrfResult<OgfDescriptionChunk>>,
-  /// Vertices and indices the visual carries itself.
+  /// Vertices and indices stored in the visual itself.
   pub geometry: Option<OgfGeometry>,
-  /// Where a level visual's geometry sits in `level.geom`, in place of its own.
+  /// Ranges of a level visual's geometry in `level.geom`.
   pub geometry_container: Option<OgfGeometryContainerChunk>,
-  /// The same in `level.geomX`, for a level visual the compiler gave a fast path.
+  /// Ranges of a level visual's fast path in `level.geomX`.
   pub fastpath: Option<OgfFastpathChunk>,
-  /// Progressive mesh level of detail table, present only on progressive visuals.
+  /// Sliding windows of a progressive visual.
   pub swi_data: Option<OgfSwiDataChunk>,
-  /// The level's window table a progressive tree draws from, in place of its own.
+  /// Index of the level's window table a progressive tree draws from.
   pub swi_container: Option<OgfSwiContainerChunk>,
-  /// Child visuals carried whole, as a skeleton carries its meshes.
+  /// Child visuals stored whole, such as a skeleton's meshes.
   pub children: Option<OgfChildrenChunk>,
-  /// Child visuals named by index in the level's visuals run, as a level hierarchy names its parts.
+  /// Child visuals by index into the level's visuals, used by a level hierarchy.
   pub children_links: Option<OgfChildrenLinkChunk>,
-  /// Where a tree stands and how it is lit.
+  /// Placement and lighting of a tree.
   pub tree_definition: Option<OgfTreeDefinitionChunk>,
-  /// The impostor a `MT_LOD` visual draws in place of the trees it stands for.
+  /// Impostor of a `MT_LOD` visual.
   pub lod_definition: Option<OgfLodDefinitionChunk>,
   pub bones: Option<OgfBonesChunk>,
   pub kinematics: Option<OgfKinematicsChunk>,
   pub ik_data: Option<OgfIkDataChunk>,
   pub user_data: Option<OgfUserDataChunk>,
   pub lods: Option<OgfLodsChunk>,
-  /// Motions stored inside the visual itself rather than referenced from an omf file.
+  /// Motions stored in the visual itself rather than referenced from an omf file.
   pub motions: Option<SkeletonMotionBank>,
   pub collision_vertices: Option<OgfCollisionVerticesChunk>,
   pub collision_indices: Option<OgfCollisionIndicesChunk>,
-  /// Where the root chunks depart from a well-formed tree in a way the engine's loader does not notice.
+  /// Departure of the root chunks from a well-formed tree that the engine's loader does not notice.
   pub residue: Option<OgfResidue>,
 }
 
@@ -85,7 +89,7 @@ impl OgfFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads a visual already held in memory, such as one served out of an archive volume.
+  /// Reads a visual held in memory.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
@@ -130,18 +134,17 @@ impl OgfFile {
       user_data,
       lods: ChunkReader::read_optional_xr_by_id(chunks, OgfLodsChunk::CHUNK_ID)?,
       motions,
-      // Root residue is a property of the byte stream, not of a chunk list, so a caller handed chunks directly cannot
-      // be told about it. `read_from_chunk` fills this in.
+      // A chunk list cannot show root residue; `read_from_chunk` fills it in.
       residue: None,
     })
   }
 
-  /// The motion refs of the visual `bytes` hold, skipping its other data.
+  /// Reads only the motion references of the visual in `bytes`.
   pub fn read_motion_refs_from_bytes(bytes: Vec<u8>) -> XrfResult<Vec<String>> {
     Self::read_motion_refs_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// The motion refs of the visual `reader` opens, skipping its other data.
+  /// Reads only the motion references of the visual `reader` opens.
   pub fn read_motion_refs_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<String>> {
     let chunks: Vec<ChunkReader<D>> = OgfRootChunks::read(reader)?.chunks;
     let mut chunk: ChunkReader<D> =
@@ -151,7 +154,7 @@ impl OgfFile {
     Ok(OgfKinematicsChunk::read(&mut chunk, chunk_id)?.motion_refs)
   }
 
-  /// The description, when the visual carries one that reads.
+  /// Returns the description when the visual carries a readable one.
   pub fn get_description(&self) -> Option<&OgfDescriptionChunk> {
     self
       .description
@@ -203,7 +206,7 @@ mod tests {
     )
   }
 
-  /// A bank of motions named `names`, each payload labelled by its ordinal rather than its name.
+  /// Each payload is labelled by its ordinal rather than its name.
   fn new_bank_bytes(names: &[&str]) -> XrfResult<Vec<u8>> {
     let mut bytes: Vec<u8> = Vec::new();
 
@@ -260,7 +263,7 @@ mod tests {
   fn refuses_half_an_embedded_bank() -> XrfResult {
     let mut bytes: Vec<u8> = new_header_bytes()?;
     let bank: Vec<u8> = new_bank_bytes(&["embedded_idle"])?;
-    // The payloads chunk alone: its 8 byte header and the size it declares.
+    // The payloads chunk alone: its 8-byte header and declared size.
     let payloads: usize = 8 + u32::from_le_bytes(bank[4..8].try_into().expect("a size")) as usize;
 
     bytes.extend(&bank[..payloads]);

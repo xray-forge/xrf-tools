@@ -6,26 +6,26 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::value_rows_level::ValueRowsLevel;
 
-/// A value as rows, one for each number, text or flag inside it by its path, so two values compare line by line:
+/// A value as sorted rows, one per number, text or flag inside it, so two values compare line by line:
 /// `shapes["dog"].mass = 40.0`.
 ///
-/// It goes by what the value's `Serialize` declares: a field under its name (`.mass`), a map's entry under its key
-/// (`["dog"]`), a list's item under its place (`[0]`), an enum's variant by its name, before what the variant holds
-/// (`.sphere.radius`). A value left unset is `null` and an empty list or map `[]` or `{}`. Numbers are written whole,
-/// an infinite one as `inf`. The rows are sorted, so a hash map's order changes none.
+/// Paths follow the value's `Serialize`: a field by name (`.mass`), a map entry by key (`["dog"]`), a list item by
+/// index (`[0]`), an enum variant by name before its content (`.sphere.radius`). An unset value is `null`, an empty
+/// list or map `[]` or `{}`. Numbers are written in full, an infinite one as `inf`. Sorting makes a hash map's order
+/// irrelevant.
 #[derive(Default)]
 pub struct ValueRows {
   pub(crate) rows: Vec<String>,
-  /// The path of the value being written.
+  /// Path of the value being written.
   pub(crate) path: String,
 }
 
 impl ValueRows {
-  /// Lists the rows of `value`.
+  /// Returns the rows of `value`.
   ///
   /// # Errors
   ///
-  /// Returns an error where the value refuses to serialize, or a map's key holds more than one value.
+  /// Returns an error when the value refuses to serialize, or a map's key holds more than one value.
   pub fn list<T: Serialize + ?Sized>(value: &T) -> XrfResult<Vec<String>> {
     let mut target: Self = Self::default();
 
@@ -37,7 +37,7 @@ impl ValueRows {
     Ok(target.rows)
   }
 
-  /// Writes `value` as the row of the current path; alone where there is none, as a map's key is read.
+  /// Writes `value` as the row of the current path, or alone without a path, as when a map's key is read.
   pub(crate) fn push(&mut self, value: impl Display) {
     self.rows.push(if self.path.is_empty() {
       value.to_string()
@@ -60,7 +60,7 @@ impl ValueRows {
   }
 }
 
-/// Writes each of these types as its `Debug` text, which for a number is the shortest that reads back the same.
+/// Writes each of these types as its `Debug` text, the shortest that reads back the same for a number.
 macro_rules! serialize_debug {
   ($($method:ident: $value:ty),+ $(,)?) => {
     $(fn $method(self, value: $value) -> Result<(), Error> {

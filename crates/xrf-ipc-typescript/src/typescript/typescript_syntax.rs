@@ -3,12 +3,12 @@ use std::borrow::Cow;
 use serde_json::Value;
 use specta::datatype::Deprecated;
 
-/// The fragments a generated declaration is written out of, in the shape Specta writes them.
+/// Writes fragments of generated declarations in Specta's style.
 pub(crate) struct TypeScriptSyntax;
 
 impl TypeScriptSyntax {
-  /// `docs` as a JSDoc block under `indent`, on one line where they are one line; nothing where there is neither a doc
-  /// nor a deprecation.
+  /// Renders `docs` as a JSDoc block under `indent`, on one line when they are one line, or nothing when there is
+  /// neither a doc nor a deprecation.
   pub(crate) fn render_docs(docs: &str, deprecated: Option<&Deprecated>, indent: &str) -> String {
     let mut lines: Vec<String> = docs.lines().map(Self::escape_docs).collect();
 
@@ -36,8 +36,8 @@ impl TypeScriptSyntax {
     format!("{indent}/**\n{body}{indent} */\n")
   }
 
-  /// Source Specta rendered, with the space Rust keeps before a doc line's text dropped from each line of its doc
-  /// comments: `/**  Text` and ` *  Text` read `/** Text` and ` * Text`.
+  /// Drops the extra space Rust leaves before each doc line in Specta's output, turning `/**  Text` into `/** Text` and
+  /// ` *  Text` into ` * Text`.
   pub(crate) fn normalize_doc_indentation(source: &str) -> String {
     let mut normalized: String = String::with_capacity(source.len());
 
@@ -45,7 +45,7 @@ impl TypeScriptSyntax {
       let text: &str = line.trim_start();
       let indent: &str = &line[..line.len() - text.len()];
 
-      // Only where a line opens: the same characters inside a string or further along a line are the text's own.
+      // Only at the start of a line, since the same characters elsewhere belong to the text.
       match ["/** ", "* "]
         .iter()
         .find_map(|marker| Some((marker, text.strip_prefix(marker)?.strip_prefix(' ')?)))
@@ -58,13 +58,13 @@ impl TypeScriptSyntax {
     normalized
   }
 
-  /// `value` as a string literal.
+  /// Renders `value` as a string literal.
   pub(crate) fn render_string(value: &str) -> String {
     Value::from(value).to_string()
   }
 
-  /// A serialized value as a literal: JSON, with an object's keys left bare where they are identifiers, as the
-  /// frontend's formatter would leave them.
+  /// Renders a serialized value as a JSON literal, with object keys that are identifiers left unquoted as the
+  /// frontend's formatter does.
   pub(crate) fn render_value(value: &Value) -> String {
     match value {
       Value::Object(fields) if fields.is_empty() => String::from("{}"),
@@ -88,7 +88,7 @@ impl TypeScriptSyntax {
     }
   }
 
-  /// An object key, bare where it is an identifier and a string literal otherwise.
+  /// Renders an object key, quoted unless it is an identifier.
   fn render_key(key: &str) -> Cow<'_, str> {
     let mut characters = key.chars();
     let is_identifier: bool = characters
@@ -103,7 +103,7 @@ impl TypeScriptSyntax {
     }
   }
 
-  /// A line of documentation that cannot terminate the comment carrying it.
+  /// Escapes a doc line so it cannot end the comment around it.
   fn escape_docs(line: &str) -> String {
     line.replace("*/", "*\\/")
   }
@@ -140,7 +140,7 @@ mod tests {
   #[test]
   fn a_spelling_is_quoted_as_the_literal_it_crosses_as() {
     assert_eq!(TypeScriptSyntax::render_string("thm"), "\"thm\"");
-    // Engine paths are spellings too, and a backslash that reached the output raw would escape what follows it.
+    // An unescaped backslash of an engine path would escape the next character.
     assert_eq!(TypeScriptSyntax::render_string("act\\arm"), "\"act\\\\arm\"");
     assert_eq!(TypeScriptSyntax::render_string("say \"no\""), "\"say \\\"no\\\"\"");
     assert_eq!(TypeScriptSyntax::render_string("two\nlines"), "\"two\\nlines\"");

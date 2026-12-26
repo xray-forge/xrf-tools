@@ -1,6 +1,6 @@
 use crate::condlist::SourceSpan;
 
-/// A condition or effect in a condition-list branch.
+/// Condition or effect in a condition-list branch.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CondlistCondition {
   InfoPortion {

@@ -1,13 +1,13 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
 
-/// Where a bone sits in its skeleton, the first `BONE_CHUNK_DEF` `CBone::Save` writes.
+/// Place of a bone in its skeleton, the first `BONE_CHUNK_DEF` of the bone.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditableBoneDefinition {
   pub name: String,
-  /// The parent bone, by name, empty for the root.
+  /// Name of the parent bone, empty for the root.
   pub parent: String,
-  /// The weight map of the meshes this bone moves.
+  /// Name of the weight map in the meshes this bone moves.
   pub weight_map: String,
 }
 

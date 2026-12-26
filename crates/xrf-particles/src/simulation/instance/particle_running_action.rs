@@ -33,9 +33,9 @@ use crate::simulation::actions::targeting::target_size_action::TargetSizeAction;
 use crate::simulation::actions::targeting::target_velocity_action::TargetVelocityAction;
 use crate::simulation::pool::particle_pool::ParticlePool;
 
-/// One action of a running effect: its own copy, local and placed values, and its state between steps.
+/// One action of a running effect: its local and placed values, and its state between steps.
 pub(crate) struct ParticleRunningAction {
-  /// `ALLOW_ROTATE`: placed by the whole matrix rather than by its translation alone.
+  /// `ALLOW_ROTATE`: whether it is placed by the whole matrix rather than its translation alone.
   is_rotated: bool,
   kind: RunningKind,
 }
@@ -73,7 +73,7 @@ enum RunningKind {
 }
 
 impl ParticleRunningAction {
-  /// `PlayEffect`: sources emit again; explosions and turbulence start over.
+  /// Restarts sources, explosions and turbulence, `PlayEffect`.
   pub(crate) fn play(&mut self) {
     match &mut self.kind {
       RunningKind::Source(action) => action.set_silent(false),
@@ -83,14 +83,14 @@ impl ParticleRunningAction {
     }
   }
 
-  /// `StopEffect`: sources fall silent.
+  /// Silences sources, `StopEffect`.
   pub(crate) fn stop(&mut self) {
     if let RunningKind::Source(action) = &mut self.kind {
       action.set_silent(true);
     }
   }
 
-  /// `ParticleManager::Transform`: places the action, by translation alone unless it allows rotation.
+  /// Places the action, by translation alone unless it allows rotation: `ParticleManager::Transform`.
   pub(crate) fn transform(&mut self, matrix: &Mat4, velocity: Vec3) {
     let placement: Mat4 = if self.is_rotated {
       *matrix
@@ -131,7 +131,7 @@ impl ParticleRunningAction {
     }
   }
 
-  /// `Execute`.
+  /// Steps the action over the pool, `Execute`.
   pub(crate) fn execute(&mut self, pool: &mut ParticlePool, step: &mut ParticleActionStep<'_>) {
     match &mut self.kind {
       RunningKind::Avoid(action) => action.execute(pool, step),

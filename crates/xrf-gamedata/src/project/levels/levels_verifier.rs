@@ -77,16 +77,12 @@ impl<'a> GamedataCheck<'a> for LevelsVerifier<'a> {
         bundle_findings.extend(references.findings);
       }
 
-      // todo: Detail model closure belongs here. `level.details` holds the detail model list, whose
-      //   entries are OGF references resolvable through `assets.ogf()`. It is deferred because the
-      //   `CDetailManager` slot grid is the only level format in scope that needs real research, and
-      //   25 of 94 inspected bundles ship no `level.details` at all. Cost is not the blocker: the
-      //   assembled tree holds 22 MB of detail data, well inside the check budget.
+      // todo: Verify the detail models of `level.details`, whose entries are OGF references that `assets.ogf()` can
+      // resolve. The `CDetailManager` slot grid needs research first. 25 of 94 inspected bundles have no
+      // `level.details`, and an assembled tree has 22 MB of detail data, so the cost is acceptable.
 
-      // todo: Static sound closure belongs here. `level.snd_static` holds level sound sources that
-      //   should resolve against the sound index the same way `verify_sounds` resolves references.
-      //   It is deferred because it needs a new format reader and only 39 of 94 inspected bundles
-      //   ship one.
+      // todo: Verify the static sounds of `level.snd_static`, resolving them as `verify_sounds` resolves references.
+      // This needs a new format reader, and only 39 of 94 inspected bundles have the file.
 
       if !bundle_findings.is_empty() {
         invalid_levels_count += 1;

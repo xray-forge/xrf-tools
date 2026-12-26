@@ -7,7 +7,7 @@ use crate::part::editable_object_part::EditableObjectPart;
 use crate::part::editable_text_part::EditableTextPart;
 use crate::tests::fixtures::GUID;
 
-// As the CoP SDK saves `labx8`'s, at corners `%f` prints exactly, closing on its first corner as GSC's do.
+// Corners `%f` prints exactly, the last repeating the first as in GSC's scenes.
 fn portal_part_text(fields: &[(&str, &str)]) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
 

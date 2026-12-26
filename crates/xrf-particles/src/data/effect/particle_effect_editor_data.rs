@@ -8,10 +8,10 @@ use xrf_text::UrlBase64;
 
 use crate::data::editor::particle_editor_action::ParticleEditorAction;
 
-/// The effect as the SDK's particle editor holds it (`PED_CHUNK_EDATA`): its editor actions, kept as stored.
+/// Editor actions of an effect as the SDK stores them (`PED_CHUNK_EDATA`), kept as raw bytes.
 ///
-/// The engine never reads this chunk, so a library whose editor data does not decode still plays; the bytes are kept
-/// whole and decoded on request through [`Self::read_actions`]. Every shipped library's decodes.
+/// The engine never reads this chunk, so a library whose editor data does not decode still plays.
+/// [`Self::read_actions`] decodes it on request; the data of every shipped library decodes.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ParticleEffectEditorData {
@@ -21,17 +21,17 @@ pub struct ParticleEffectEditorData {
 impl ParticleEffectEditorData {
   pub const META_TYPE: &'static str = "editor_data";
 
-  /// The editor actions the chunk holds, in the effect's order, disabled ones included.
+  /// Returns the editor actions in the effect's order, disabled ones included.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not an action list the SDK wrote: an action type or version it never used, a
-  /// list that ends early, or bytes after the last action.
+  /// Returns an error for an action type or version the SDK never used, a list that ends early, or bytes after the last
+  /// action.
   pub fn read_actions(&self) -> XrfResult<Vec<ParticleEditorAction>> {
     ParticleEditorAction::read_list(&mut ChunkReader::from_bytes(&self.value)?)
   }
 
-  /// The chunk holding `actions`, as `CPEDef::Save` writes them.
+  /// Creates the chunk from `actions`, as `CPEDef::Save` writes them.
   ///
   /// # Errors
   ///
@@ -48,7 +48,7 @@ impl ParticleEffectEditorData {
 }
 
 impl ChunkReadWrite for ParticleEffectEditorData {
-  /// Read particle effect editor data data from chunk redder.
+  /// Reads the whole chunk as raw bytes.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let particle_description: Self = Self {
       value: reader.read_remaining()?,
@@ -59,7 +59,7 @@ impl ChunkReadWrite for ParticleEffectEditorData {
     Ok(particle_description)
   }
 
-  /// Write particle effect description data into chunk writer.
+  /// Writes the raw bytes back.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_all(&self.value)?;
 
@@ -68,7 +68,7 @@ impl ChunkReadWrite for ParticleEffectEditorData {
 }
 
 impl LtxImportExport for ParticleEffectEditorData {
-  /// Import particle effect description data from provided path.
+  /// Imports the raw bytes from an LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -87,7 +87,7 @@ impl LtxImportExport for ParticleEffectEditorData {
     })
   }
 
-  /// Export particle effect editor data into provided path.
+  /// Exports the raw bytes into an LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

@@ -1,11 +1,10 @@
-//! The engine's epsilons (`xrCore/math_constants.h`), the limits it compares floats against, under the names it gives
-//! them so a port reads against its source.
+//! The engine's float epsilons under its own names, from `xrCore/math_constants.h`.
 
-/// `EPS_S`, the smallest: what `fis_zero` compares against by default.
+/// Smallest epsilon, the default of `fis_zero`.
 pub const EPS_S: f32 = 0.000_000_1;
 
-/// `EPS`.
+/// Middle epsilon.
 pub const EPS: f32 = 0.000_01;
 
-/// `EPS_L`, the largest.
+/// Largest epsilon.
 pub const EPS_L: f32 = 0.001;

@@ -7,39 +7,34 @@ use crate::markup::XmlMarkup;
 pub struct XmlIncludes;
 
 impl XmlIncludes {
-  /// The directive a line opens with to splice another file in its place.
+  /// Start of a line that another file replaces.
   const DIRECTIVE: &'static [u8] = b"#include";
 
-  /// How deep includes nest before the engine gives up on a document.
+  /// Deepest include nesting the engine accepts.
   const MAX_DEPTH: usize = 128;
 
-  /// The longest include name the engine accepts.
+  /// Longest include name the engine accepts, in bytes.
   const MAX_NAME_LENGTH: usize = 1024;
 
-  /// Splice every `#include "<name>"` line into a document, the way the engine's XML loader does before parsing it.
+  /// Splices every `#include "<name>"` line into a document, as the engine's XML loader does before parsing.
   ///
-  /// The engine reads a document line by line: a line opening with `#include` after blanks is replaced by the named
-  /// file, itself expanded the same way, and every other line is copied. Shipped character descriptions take their
-  /// supplies and most of their dialogs this way, so reading one without expanding it reads a different character than
-  /// the game does.
+  /// A line that opens with `#include` after blanks is replaced by the named file, expanded the same way; every other
+  /// line is copied. Shipped character descriptions take their supplies and most of their dialogs this way.
   ///
-  /// `read` maps an include name to its bytes. The engine opens it under `$game_config$`, so a reader of a game tree
-  /// maps `gameplay\character_dialogs.xml` to `configs\gameplay\character_dialogs.xml`. Bytes are spliced as they are,
-  /// like the engine does, so `encoding`, the one the document is read in, decodes the result; it decodes every include
-  /// name too, nested ones as well, since the engine opens a name by its bytes and the included files' declarations are
-  /// dropped where they are spliced.
+  /// `read` maps an include name to its bytes. The engine opens names under `$game_config$`, so `gameplay\x.xml` is
+  /// `configs\gameplay\x.xml` in a game tree. `encoding` is the one the document is read in, and decodes every include
+  /// name, nested ones too: bytes are spliced as they are, and the included files' declarations are dropped.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a malformed directive, a name `encoding` does not decode, or includes nested past the
-  /// engine's 128 levels, and what `read` returns for a name it cannot open. The engine refuses the loaders' documents
-  /// on each.
+  /// Returns an invalid error for a malformed directive, a name `encoding` cannot decode, or includes nested past 128
+  /// levels, and passes on what `read` returns for a name it cannot open; the engine refuses each of these too.
   pub fn expand(
     source: &[u8],
     encoding: XrayEncoding,
     read: &mut dyn FnMut(&str) -> XrfResult<Vec<u8>>,
   ) -> XrfResult<Vec<u8>> {
-    // Nearly every document has no include at all, and it is then returned as written.
+    // Most documents have no include and are returned as written.
     if XmlMarkup::find(source, Self::DIRECTIVE).is_none() {
       return Ok(source.to_vec());
     }
@@ -51,10 +46,10 @@ impl XmlIncludes {
     Ok(expanded)
   }
 
-  /// The names a document's `#include` lines ask for, in order, decoded as `encoding`, without reading them.
+  /// Returns the names a document's `#include` lines ask for, in order, decoded as `encoding`, without reading the
+  /// files.
   ///
-  /// A malformed directive, or a name `encoding` does not decode, is left out, since [`Self::expand`] reports it when
-  /// the document is read.
+  /// Leaves out a malformed directive and a name `encoding` cannot decode, which [`Self::expand`] reports.
   pub fn list(source: &[u8], encoding: XrayEncoding) -> Vec<String> {
     if XmlMarkup::find(source, Self::DIRECTIVE).is_none() {
       return Vec::new();
@@ -89,7 +84,7 @@ impl XmlIncludes {
 
       Self::expand_into(Self::strip_prolog(&read(&name)?), encoding, read, depth + 1, expanded)?;
 
-      // The engine writes every line it copies with a line break, the included file's last one too.
+      // The engine writes a line break after every line it copies, the included file's last one too.
       if !expanded.ends_with(b"\n") {
         expanded.extend_from_slice(b"\r\n");
       }
@@ -98,7 +93,7 @@ impl XmlIncludes {
     Ok(())
   }
 
-  /// The name a line includes, decoded as its document is, or `None` for a line that is not an include.
+  /// Returns the name a line includes, decoded as `encoding`, or `None` for a line that is not an include.
   ///
   /// Follows `ParseInclude` in `xrCore/XML/XMLDocument.cpp`: blanks may precede the directive and the opening quote,
   /// and a name missing its closing quote runs to the end of the line.
@@ -135,11 +130,10 @@ impl XmlIncludes {
     })
   }
 
-  /// An included file's content without its byte order mark and XML declaration.
+  /// Returns an included file's content without its byte order mark and XML declaration.
   ///
-  /// The engine splices both in mid-document, where its parser skips a declaration and a strict one refuses it, so
-  /// dropping them reads the document the engine reads. The extended tree's character parts carry declarations of their
-  /// own.
+  /// The engine splices both mid-document, where its parser skips a declaration but a strict one refuses it. Shipped
+  /// character parts do carry declarations.
   fn strip_prolog(content: &[u8]) -> &[u8] {
     let content: &[u8] = content.strip_prefix(XmlMarkup::UTF8_BYTE_ORDER_MARK).unwrap_or(content);
     let declaration: &[u8] = content.trim_ascii_start();
@@ -154,7 +148,7 @@ impl XmlIncludes {
     }
   }
 
-  /// Skip leading spaces and tabs, the blanks `std::isblank` matches.
+  /// Skips leading spaces and tabs, the blanks `std::isblank` matches.
   fn trim_blanks(bytes: &[u8]) -> &[u8] {
     let start: usize = bytes
       .iter()

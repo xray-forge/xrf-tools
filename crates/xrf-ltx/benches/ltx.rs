@@ -1,5 +1,4 @@
-//! What a resolved config costs: reading one, flattening its inheritance, resolving a tree of them, looking fields up
-//! and writing one back.
+//! Cost of reading a config, flattening its inheritance, resolving a tree, looking fields up and writing it back.
 
 use std::hint::black_box;
 use std::path::PathBuf;
@@ -12,8 +11,7 @@ use xrf_testing::GeneratedTree;
 /// Section counts to generate, spanning a single config up to a large one.
 const SECTION_COUNTS: [usize; 3] = [64, 512, 4096];
 
-/// A config whose sections form `sections` chains of four, so inheritance has real work to flatten: a resolved section
-/// copies every ancestor's fields in turn.
+/// Returns a config of `sections` chains of four sections, so inheritance has parents to flatten.
 fn synthetic_inheritance_config(sections: usize) -> String {
   let mut text: String = String::new();
 
@@ -41,23 +39,23 @@ fn synthetic_inheritance_config(sections: usize) -> String {
   text
 }
 
-/// Every `.ltx` of the corpus that parses on its own, since timing a refusal would report a rate no read achieves.
+/// Returns every `.ltx` of the corpus that parses on its own, since a refused file would skew the rate.
 fn corpus_texts() -> Vec<String> {
   BenchCorpus::read_files(|path| path.to_str().is_some_and(|name| XrayExtension::Ltx.matches(name)))
     .into_iter()
-    // Lossy: a corpus carries Windows-1251 configs, and re-encoding them here would measure the encoder.
+    // Lossy, since re-encoding Windows-1251 configs here would measure the encoder.
     .map(|file| String::from_utf8_lossy(&file.bytes).into_owned())
     .filter(|text| Ltx::read_from_str(text).is_ok())
     .collect()
 }
 
-/// One field looked up by its section's name and its own.
+/// Field to look up, by section and key.
 struct Lookup {
   section: String,
   key: String,
 }
 
-/// Writes a tree of one entry point over `files` wildcard-included section files, and answers the entry point.
+/// Writes a tree of one entry point over `files` wildcard-included section files, and returns the entry point.
 fn synthetic_tree(files: usize) -> PathBuf {
   let tree: GeneratedTree = GeneratedTree::create(&format!("ltx_bench_tree/{files}")).expect("tree root");
 
@@ -133,13 +131,12 @@ fn bench_resolve(criterion: &mut Criterion) {
 
     group.throughput(Throughput::Bytes(text.len() as u64));
     group.bench_with_input(BenchmarkId::new("inherit", sections), &parsed, |bencher, parsed| {
-      // Cloned per iteration because flattening consumes the config; the clone is inside the measurement, so this is
-      // an upper bound on the pass rather than the pass alone.
+      // Flattening consumes the config, so the measurement includes a clone and is an upper bound.
       bencher.iter(|| black_box(black_box(parsed).clone().into_inherited()));
     });
   }
 
-  // What a project pass does per entry point: list the wildcard, read and decode each file, merge, then inherit.
+  // The work of a project pass per entry point: list the wildcard, read and decode each file, merge, then inherit.
   for files in [16, 128] {
     let entry: PathBuf = synthetic_tree(files);
 
@@ -177,7 +174,7 @@ fn bench_use(criterion: &mut Criterion) {
     "every lookup to find its field"
   );
 
-  // One field of every section, by name, as a reader of a resolved config asks.
+  // One field of every section, by name.
   group.throughput(Throughput::Elements(lookups.len() as u64));
   group.bench_function(BenchmarkId::new("get_from", sections), |bencher| {
     bencher.iter(|| {

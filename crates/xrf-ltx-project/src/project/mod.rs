@@ -1,4 +1,4 @@
-//! A whole tree of configs: what it holds, and the verify and format passes that walk it.
+//! Tree of configs, with its verify and format runs.
 
 pub(crate) mod format;
 pub(crate) mod ltx_project;

@@ -1,17 +1,16 @@
 use crate::level::editable_level_guid::EditableLevelGuid;
 
-/// One part file a scene read reached: kept as its tool's part at `index`, or the file the tool's walk stopped at,
-/// with the reason.
+/// Part file reached by a scene read: a part of its tool, or the file that stopped the tool, with the reason.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditableScenePartFile {
-  /// The tool the file belongs to, and its place among the tool's files, `<tool>.part` being 0.
+  /// Name of the tool and the file's place among its files, `<tool>.part` being 0.
   pub tool: String,
   pub index: usize,
   pub name: String,
-  /// Its size, 0 where it was not read.
+  /// Size in bytes, 0 where the file was not read.
   pub size: u64,
-  /// The scene GUID it carries, where it read as a part.
+  /// Scene GUID of the file, where it read as a part.
   pub guid: Option<EditableLevelGuid>,
-  /// Why the walk stopped at it, where it did; the tool keeps the parts before it.
+  /// Reason the file stopped its tool, `None` for a part that was kept.
   pub finding: Option<String>,
 }

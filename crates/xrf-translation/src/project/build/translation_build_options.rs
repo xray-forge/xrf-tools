@@ -6,14 +6,14 @@ use crate::language::translation_language::TranslationLanguage;
 use crate::project::events::translation_listener::TranslationListener;
 
 pub struct TranslationBuildOptions {
-  /// Where progress goes and where cancellation comes from.
+  /// Job that receives progress and can cancel the run.
   pub job: xrf_job::JobHandle,
-  /// What hears the run's events as they happen, or nothing.
+  /// Listener that receives the run's events, if any.
   pub listener: Option<TranslationListener>,
   pub is_sorted: bool,
-  /// Where the string tables are written, which is always a host directory.
+  /// Host directory the string tables are written to.
   pub output_directory: PathBuf,
   pub language: TranslationLanguage,
-  /// What to do with a link already below `output_directory`.
+  /// Treatment of a link already below `output_directory`.
   pub link_policy: HostLinkPolicy,
 }

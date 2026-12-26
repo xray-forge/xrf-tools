@@ -65,7 +65,7 @@ impl<'a> SoundReferencesVerifier<'a> {
       .collect()
   }
 
-  /// Every config's references, taken in the project's order.
+  /// Verifies the sounds that configs name, in project order.
   fn verify_references_in_configs(
     &self,
     sound_names: &HashSet<String>,
@@ -88,15 +88,15 @@ impl<'a> SoundReferencesVerifier<'a> {
     }
   }
 
-  /// Every config XML's `<sound>` references, read as the engine reads each document, on its own worker, and taken in
-  /// the tree's order. A part another document includes is checked through that document.
+  /// Verifies the `<sound>` references of every config XML in parallel, reading each document as the engine does. An
+  /// included part is checked through the document including it.
   fn verify_references_in_xml(
     &self,
     sound_names: &HashSet<String>,
     sound_roots: &HashSet<String>,
     result: &mut GamedataSoundReferencesVerificationResult,
   ) {
-    // Enumerated and read through the VFS, so an installation's archived UI XML is inspected too.
+    // Listed and read through the VFS, so archived UI XML is checked too.
     let assets: Vec<XrayAsset> = self
       .project
       .entries()
@@ -132,7 +132,7 @@ impl<'a> SoundReferencesVerifier<'a> {
     }
   }
 
-  /// One XML document's references, reported by its physical path, or by its logical path for an archived entry.
+  /// Verifies the references of one XML document, reported by its physical path, or its logical path when archived.
   fn verify_references_in_xml_document(
     &self,
     sound_names: &HashSet<String>,
@@ -183,9 +183,8 @@ impl<'a> SoundReferencesVerifier<'a> {
     found
   }
 
-  /// The sounds material pairs play when broken, stepped on and collided with, each once however many pairs name it.
-  /// Every entry is a sound path, so none is screened by its root. Checked only where the library reads; the materials
-  /// check reports it otherwise.
+  /// Verifies each breaking, step and collision sound that material pairs name, once. Every entry is a sound path, so
+  /// its root is not checked first. Skipped without a readable library, which the materials check reports.
   fn verify_references_in_game_materials(
     &self,
     sound_names: &HashSet<String>,

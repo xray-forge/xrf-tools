@@ -5,26 +5,28 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::record::RecordPath;
 
-/// The least of a level a compile rebuilds at once, split as the SDK's compilers split it: the build of the scene, then
-/// the compile steps, each reading what the parts before it handed on, in the order a compile settles them. A part whose
-/// inputs are as the last compile had them is left as it was, so an edit that leaves `build.prj` alone bakes no light.
+/// Smallest part of a level that a compile rebuilds alone, split as the SDK's compilers are: the build of the scene,
+/// then the compile steps, in the order they settle.
+///
+/// Each part reads what earlier parts handed on. A part with unchanged inputs is left as it was, so an edit that does
+/// not change `build.prj` bakes no light.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum LevelPart {
-  /// The scene built into `build.prj` and the other files the steps read, and the level's files no step writes.
+  /// Build of the scene into `build.prj` and the other files the steps read, and the level files that no step writes.
   Build,
-  /// The geometry and its light, as xrLC compiles them.
+  /// Geometry and its light, as xrLC compiles them.
   Geometry,
-  /// The light of the details, as xrDO_Light; only where the scene has details.
+  /// Light of the details, as xrDO_Light compiles it; only for a scene with details.
   Details,
-  /// The AI map, as xrAI; only where the scene has one.
+  /// AI map, as xrAI compiles it; only for a scene with one.
   Ai,
 }
 
 impl LevelPart {
-  /// What the AI map's covers are traced through, which decides what its part reads.
+  /// Geometry that the AI map's covers are traced through, which decides what its part reads.
   pub(crate) const AI_COVERS: AiMapCovers = AiMapCovers::Full;
 
-  /// The part's name, as a record's unit carries it.
+  /// Returns the part's name, as in the record.
   pub(crate) const fn as_str(self) -> &'static str {
     match self {
       Self::Build => "level-build",
@@ -34,19 +36,19 @@ impl LevelPart {
     }
   }
 
-  /// The version of what the part makes of its inputs, raised with every change of it.
+  /// Returns the version of the part's output, raised whenever the same inputs give another result.
   pub(crate) const fn get_version(self) -> u32 {
     match self {
       Self::Build | Self::Geometry | Self::Details | Self::Ai => 1,
     }
   }
 
-  /// The key a record names the part of `level` by.
+  /// Returns the record key of the part of `level`.
   pub(crate) fn get_key(self, level: &XrayLogicalPath) -> String {
     format!("{}:{}", self.as_str(), RecordPath::from(level))
   }
 
-  /// The steps of the level's compile the part runs; the build runs none.
+  /// Returns the compile steps that the part runs; empty for the build.
   pub(crate) const fn get_steps(self) -> &'static [LevelCompileStep] {
     match self {
       Self::Build => &[],
@@ -56,7 +58,7 @@ impl LevelPart {
     }
   }
 
-  /// The files of the level's directory the part reads that a part before it made, as its steps name them.
+  /// Returns the names of the files the part reads that an earlier part made.
   pub(crate) fn get_inputs(self) -> Vec<&'static str> {
     let mut inputs: Vec<&'static str> = Vec::new();
 
@@ -71,7 +73,7 @@ impl LevelPart {
     inputs
   }
 
-  /// The part that makes the input `name`.
+  /// Finds the part that makes the input `name`.
   pub(crate) fn find_maker(name: &str) -> Option<Self> {
     match name {
       BuildPrjFile::FILE_NAME | BuildAimapFile::FILE_NAME | LevelBuildDetails::FILE_NAME => Some(Self::Build),
@@ -80,8 +82,8 @@ impl LevelPart {
     }
   }
 
-  /// Whether the part's file `name` is one only later parts read, handed on through the store rather than written into
-  /// the gamedata. The build's own `build.cform` is not handed on: the geometry writes the one the later steps read.
+  /// Returns whether the part's file `name` is read only by later parts, so it goes to the store and not into the
+  /// gamedata. The build's own `build.cform` is not handed on, since later steps read the one that the geometry writes.
   pub(crate) fn is_handed_on(self, name: &str) -> bool {
     matches!(
       (self, name),
@@ -92,8 +94,8 @@ impl LevelPart {
     )
   }
 
-  /// Whether the part is of a level whose build handed on `handed`, by the files' names: the details and the AI map are
-  /// only where the scene has them.
+  /// Returns whether a level has the part, where `handed` tells which files its build handed on. Details and the AI map
+  /// exist only when the scene has them.
   pub(crate) fn is_of(self, handed: impl Fn(&str) -> bool) -> bool {
     match self {
       Self::Build | Self::Geometry => true,

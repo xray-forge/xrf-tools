@@ -9,7 +9,7 @@ use crate::project::textures::texture_bumps_verifier::TextureBumpsVerifier;
 use crate::project::textures::texture_files_verifier::TextureFilesVerifier;
 use crate::project::textures::verify_textures_result::GamedataTexturesVerificationResult;
 
-/// The textures check: every `.dds` reads as an X-Ray texture, and every `.thm` bump declaration binds what it names.
+/// Textures check: every `.dds` reads as an X-Ray texture, and every `.thm` bump declaration binds the file it names.
 pub(crate) struct TexturesVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,

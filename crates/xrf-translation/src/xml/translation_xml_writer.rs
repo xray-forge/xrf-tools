@@ -16,18 +16,18 @@ use crate::xml::translation_line_limit::TranslationLineLimit;
 use crate::xml::translation_xml_reader::TranslationXmlReader;
 use crate::xml::xml_layout::XmlLayout;
 
-/// Applies edits to one string table, leaving every untouched byte as it was found.
+/// Writer of edits into one string table, keeping every untouched byte.
 pub(crate) struct TranslationXmlWriter;
 
 impl TranslationXmlWriter {
-  /// Apply edits to one string table file on disk.
+  /// Applies edits to a string table on disk.
   ///
-  /// The file is re-read here rather than edited against a model held elsewhere: spans are only valid for the exact
-  /// text they were parsed from, so re-reading is what keeps a save correct when the file moved on after it was opened.
+  /// The file is read again, because element ranges are valid only for the exact text they were parsed from, and the
+  /// file may have changed since it was opened.
   ///
   /// # Errors
   ///
-  /// Whatever [`Self::render_edits`] returns, and an IO error when the file cannot be read or replaced.
+  /// Returns an error when the file cannot be read or replaced, or whenever [`Self::render_edits`] does.
   pub(crate) fn apply_edits(path: &Path, edits: &[TranslationEdit]) -> XrfResult {
     if edits.is_empty() {
       return Ok(());
@@ -38,14 +38,14 @@ impl TranslationXmlWriter {
     Ok(StagedFile::write(path, &Self::render_edits(path, &existing, edits)?)?)
   }
 
-  /// The bytes a string table holding `existing` holds once `edits` are applied, every untouched byte as it was.
+  /// Returns the bytes of the string table `existing` with `edits` applied and every untouched byte kept.
   ///
-  /// `path` names the file, by its host path or its logical one, for the language its name implies and for refusals.
+  /// `path` is a host or logical path; its directory gives the language, and errors name it.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when a value cannot be represented in the file's encoding, when `existing` is not a
-  /// well-formed string table, and when the edit leaves a line the game's XML reader refuses.
+  /// Returns an invalid error when the encoding cannot hold a value, `existing` is not well-formed, or an edit leaves a
+  /// line the game's XML reader refuses.
   pub(crate) fn render_edits(path: &Path, existing: &[u8], edits: &[TranslationEdit]) -> XrfResult<Vec<u8>> {
     let decoded: DecodedTranslation = DecodedTranslation::decode(TranslationIdentity::from_path(path), existing)?;
     let edited: String = Self::splice(path, decoded.text.clone(), edits, decoded.encoding)?;
@@ -56,8 +56,8 @@ impl TranslationXmlWriter {
     Ok(written)
   }
 
-  /// Takes the source by value because the ranges it produces only address that exact string, and the document it is
-  /// parsed into now owns the pairing rather than leaving it to a caller to honour.
+  /// Applies the edits to the decoded text; it takes `source` by value, because element ranges address that exact
+  /// string.
   pub(crate) fn splice(
     path: &Path,
     source: String,
@@ -76,22 +76,20 @@ impl TranslationXmlWriter {
     for edit in edits {
       match edit {
         TranslationEdit::Set { id, value } => {
-          // A string table holds one line per entry, so a multi-line value renders to the literal `\n` the engine reads
-          // as a break. The array form only survives in a JSON source.
+          // A string table holds each value on one line, so several lines are joined with the literal `\n`.
           let text: String = value.to_single_line();
 
           Self::validate_encodable(path, encoding, id, "id", id)?;
           Self::validate_encodable(path, encoding, id, "text", &text)?;
 
-          // Last occurrence wins, because that is the one the engine's string table resolves to.
+          // The last occurrence is the one the engine uses.
           match Self::occurrences(&strings, id).last() {
             Some(element) => replacements.push((Self::text_content_range(path, element, id)?, XmlEscape::text(&text))),
             None => appended.push_str(&layout.render_entry(id, &text)),
           }
         }
         TranslationEdit::Remove { id } => {
-          // Every occurrence, not only the winner: leaving a shadowed duplicate behind would quietly promote an older
-          // value to being the one the engine uses.
+          // Every occurrence, since a remaining duplicate would become the value the engine uses.
           for element in Self::occurrences(&strings, id) {
             replacements.push((
               XmlLayout::removal_range(source, element.get_element_range()),
@@ -108,7 +106,7 @@ impl TranslationXmlWriter {
       replacements.push((at..at, appended));
     }
 
-    // Highest offset first, so applying one replacement never shifts the ranges still to come.
+    // Highest offset first, so a replacement does not shift the ranges still to come.
     replacements.sort_by_key(|(range, _)| Reverse(range.start));
 
     for pair in replacements.windows(2) {
@@ -129,8 +127,7 @@ impl TranslationXmlWriter {
     Ok(edited)
   }
 
-  /// Refuse an edit that leaves a line the game's XML reader refuses, which a line the file already held is not: a
-  /// table the game never loaded is not made worse by a save that does not touch its long line.
+  /// Refuses an edit that adds a line the game's XML reader refuses; a long line already in the file is allowed.
   fn ensure_loadable(path: &Path, existing: &[u8], written: &[u8]) -> XrfResult {
     let before: HashSet<&[u8]> = TranslationLineLimit::find_overlong(existing)
       .into_iter()

@@ -1,8 +1,8 @@
 use xrf_item::Item;
 use xrf_ltx::Ltx;
 
-/// A config of sections `(name, class, cell, rest)`, each one cell of the sheet's first row, `visual` its name unless
-/// `rest` says another.
+/// Creates a config of sections `(name, class, cell, rest)`, each one cell of the sheet's first row; `visual` is the
+/// name unless `rest` sets another.
 pub(super) fn read_ltx(sections: &[(&str, &str, u32, &str)]) -> Ltx {
   let text: String = sections
     .iter()

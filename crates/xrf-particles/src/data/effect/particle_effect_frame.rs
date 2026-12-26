@@ -19,7 +19,7 @@ impl ParticleEffectFrame {
 }
 
 impl ChunkReadWrite for ParticleEffectFrame {
-  /// Read frame data from chunk redder.
+  /// Reads the frame data from the chunk reader.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let particle_frame: Self = Self {
       texture_size: reader.read_xr()?,
@@ -34,7 +34,7 @@ impl ChunkReadWrite for ParticleEffectFrame {
     Ok(particle_frame)
   }
 
-  /// Write frame data into the writer.
+  /// Writes the frame data into the chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_xr(&self.texture_size)?;
     writer.write_xr(&self.reserved)?;
@@ -47,7 +47,7 @@ impl ChunkReadWrite for ParticleEffectFrame {
 }
 
 impl LtxImportExport for ParticleEffectFrame {
-  /// Import particle effect frame data from provided path.
+  /// Imports the frame data from an LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -70,7 +70,7 @@ impl LtxImportExport for ParticleEffectFrame {
     })
   }
 
-  /// Export particle effect frame data into provided path.
+  /// Exports the frame data into an LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

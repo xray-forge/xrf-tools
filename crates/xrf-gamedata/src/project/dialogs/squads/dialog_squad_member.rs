@@ -1,4 +1,4 @@
-/// An NPC a squad places: the squad section, and the NPC section its `npc` or `npc_random` names.
+/// NPC placed by a squad: the squad's section, and the NPC section from its `npc` or `npc_random`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct DialogSquadMember {
   pub(crate) squad: String,

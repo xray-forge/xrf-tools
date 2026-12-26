@@ -10,7 +10,7 @@ use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::levels::roster_level::RosterLevel;
 
-/// Levels the game graph declares, reconciled across every graph bearing spawn asset.
+/// Levels that the game graph declares, merged from every spawn file with a graph.
 pub(crate) struct LevelRoster {
   pub(crate) levels: Vec<RosterLevel>,
   pub(crate) findings: Vec<Finding>,
@@ -18,7 +18,7 @@ pub(crate) struct LevelRoster {
 }
 
 impl LevelRoster {
-  /// Collect the level roster from every spawn asset carrying a game graph.
+  /// Reads the levels from every spawn file with a game graph.
   pub(crate) fn read(project: &GamedataProject, job: &JobHandle) -> XrfResult<Self> {
     job.check_cancelled()?;
     let mut roster: Self = Self {
@@ -33,8 +33,8 @@ impl LevelRoster {
       job.check_cancelled()?;
       let path: &String = source;
 
-      // Narrow read rather than the parsed seam: this needs the graphs chunk of a spawn that runs to 97MB in a shipped
-      // game, and parsing the whole file to reach one chunk would cost more than every other level check together.
+      // Only the graphs chunk is read: a shipped spawn file reaches 97 MB, and parsing it whole would cost more than
+      // all other level checks together.
       let graphs: SpawnGraphsChunk = project
         .read_bytes(path)
         .and_then(ChunkReader::from_vec)
@@ -54,7 +54,7 @@ impl LevelRoster {
     Ok(roster)
   }
 
-  /// Whether any spawn asset provided a game graph.
+  /// Returns whether any spawn file has a game graph.
   pub(crate) fn has_source(&self) -> bool {
     self.sources_count > 0
   }
@@ -74,8 +74,7 @@ impl LevelRoster {
       let name: String = level.name.to_lowercase();
 
       if let Some(existing) = self.levels.iter().find(|it| it.name == name) {
-        // Repeated names inside a single graph are reported as a duplicate declaration, not as a
-        // conflict between graphs.
+        // A name repeated inside one graph is a duplicate declaration, not a conflict between graphs.
         if existing.source != source && (existing.guid != level.guid || existing.id != level.id) {
           self.findings.push(GamedataFindingFactory::for_asset(
             GamedataVerificationRule::LevelsRosterConflict,

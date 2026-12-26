@@ -1,6 +1,6 @@
-//! What reading and writing game XML costs, once per file a tool loads: dialogs and string tables an editor opens with
-//! their source ranges, character descriptions read with their includes spliced in, texture descriptions read as a
-//! tree, and every value a writer escapes on save.
+//! Cost of reading and writing one file of game XML: dialogs and string tables with their source ranges, character
+//! descriptions with their includes spliced in, texture descriptions as a tree, and every value a writer escapes on
+//! save.
 
 use std::hint::black_box;
 
@@ -11,7 +11,7 @@ use xrf_xml::{XmlDocument, XmlEngineSource, XmlEscape, XmlParseOptions, XmlSourc
 /// Dialogs in a dialog file, about `dialogs_jupiter.xml`'s 340 KB.
 const DIALOGS: usize = 600;
 
-/// Phrases a dialog holds.
+/// Phrases in a dialog.
 const PHRASES: usize = 8;
 
 /// Strings in a string table, about a large `st_dialogs_*.xml`.
@@ -23,11 +23,11 @@ const CHARACTERS: usize = 200;
 /// Textures in a texture description, about `ui_common.xml`'s 46 KB.
 const TEXTURES: usize = 600;
 
-/// A translated line as string tables hold them: Cyrillic, a bare ampersand and quotes a writer leaves raw.
+/// Translated line as string tables hold them: Cyrillic, a bare ampersand and quotes a writer leaves raw.
 const LINE: &str =
   "Слушай, \"сталкер\": патроны & аптечки - у Сидоровича, а мы с тобой ещё поговорим. It's late > now.";
 
-/// A dialog file as shipped: well-formed, so it parses strictly.
+/// Returns a dialog file as shipped: well-formed, so it parses strictly.
 fn dialogs() -> String {
   let mut text: String = String::from("<?xml version=\"1.0\" encoding=\"windows-1251\" ?>\n<game_dialogs>\n");
 
@@ -50,8 +50,8 @@ fn dialogs() -> String {
   text
 }
 
-/// A string table as shipped mods write one: a comment banner above the declaration and bare ampersands in the text, so
-/// it parses through the repaired copy.
+/// Returns a string table as shipped mods write one, with a comment banner above the declaration and bare ampersands in
+/// the text, so it parses through the repaired copy.
 fn string_table() -> String {
   let mut text: String = String::from(
     "<!-- ---------- strings ---------- -->\n<?xml version=\"1.0\" encoding=\"windows-1251\"?>\n<string_table>\n",
@@ -67,7 +67,8 @@ fn string_table() -> String {
   text
 }
 
-/// A character description's windows-1251 bytes, each character including the shared dialog list, and that list's.
+/// Returns the Windows-1251 bytes of a character description whose characters include a shared dialog list, and that
+/// list's bytes.
 fn character_description() -> (Vec<u8>, Vec<u8>) {
   let mut text: String = String::from("<?xml version=\"1.0\" encoding=\"windows-1251\" ?>\n<xml>\n");
 
@@ -87,7 +88,7 @@ fn character_description() -> (Vec<u8>, Vec<u8>) {
   (encode(&text), encode(dialogs))
 }
 
-/// A texture description's bytes: one atlas and its regions, read as a tree.
+/// Returns a texture description's bytes: one atlas and its regions, read as a tree.
 fn texture_description() -> Vec<u8> {
   let mut text: String = String::from("<w>\n  <file name=\"ui\\ui_common\">\n");
 

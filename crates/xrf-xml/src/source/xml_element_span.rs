@@ -7,11 +7,10 @@ use crate::source::xml_unescape::XmlUnescape;
 use crate::xml_descendants::{XmlBranch, XmlDescendants};
 use crate::xml_parse_options::XmlParseOptions;
 
-/// An element together with where it sits in the text it was parsed from.
+/// XML element with its position in the text it was parsed from.
 ///
-/// Ranges are byte offsets into that text, which is what makes editing a document in place possible:
-/// everything outside a spliced range keeps the bytes it was read with, including the comments and
-/// indentation that re-serializing would drop.
+/// Ranges are byte offsets into that text, so a document can be edited in place: everything outside a replaced range
+/// keeps its bytes, comments and indentation included.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct XmlElementSpan {
   name: String,
@@ -23,20 +22,19 @@ pub struct XmlElementSpan {
 }
 
 impl XmlElementSpan {
-  /// The root of `parsable`, a same-length copy of `input`, its ranges and values addressing `input`.
+  /// Parses `parsable`, a same-length copy of `input`, and returns its root with ranges and values addressing `input`.
   pub(crate) fn parse(input: &str, parsable: &str) -> XrfResult<Self> {
     let document: roxmltree::Document<'_> = XmlParseOptions::default().parse(parsable)?;
 
     Ok(Self::from_node(input, parsable, document.root_element()))
   }
 
-  /// One element of the parse of `parsable`, its ranges and values addressing `input`.
+  /// Builds an element from a node of `parsable`, with ranges and values addressing `input`.
   fn from_node(input: &str, parsable: &str, node: roxmltree::Node<'_, '_>) -> Self {
     let element: Range<usize> = node.range();
     let mut children: Vec<Self> = Vec::new();
 
-    // Recursing from a plain loop keeps each level's stack to this one frame, rather than the iterator frames `collect`
-    // stacks between levels in an unoptimized build.
+    // A plain loop keeps one stack frame per level; an unoptimized `collect` adds iterator frames.
     for child in node.children().filter(roxmltree::Node::is_element) {
       children.push(Self::from_node(input, parsable, child));
     }
@@ -82,10 +80,7 @@ impl XmlElementSpan {
       .map(|(_, value)| value.as_str())
   }
 
-  /// Iterates over `(name, value)` pairs in source order.
-  ///
-  /// Asking by name answers what a reader wants; enumerating answers what a validator wants, which is
-  /// whether the element carries an attribute nobody expected.
+  /// Iterates over `(name, value)` pairs in source order, for a validator that looks for unexpected attributes.
   pub fn get_attributes(&self) -> impl Iterator<Item = (&str, &str)> {
     self
       .attributes
@@ -93,18 +88,17 @@ impl XmlElementSpan {
       .map(|(name, value)| (name.as_str(), value.as_str()))
   }
 
-  /// Byte range of the whole element, both tags included.
+  /// Returns the byte range of the whole element, both tags included.
   pub fn get_element_range(&self) -> &Range<usize> {
     &self.element
   }
 
-  /// Byte range of everything between the tags. `None` for a self-closing element, which has no
-  /// content to replace and has to be rewritten whole instead.
+  /// Returns the byte range between the tags, or `None` for a self-closing element, which must be rewritten whole.
   pub fn get_content_range(&self) -> Option<&Range<usize>> {
     self.content.as_ref()
   }
 
-  /// Text content with entities resolved, which is not what the content range holds.
+  /// Returns the text content with entities resolved, unlike the raw text of the content range.
   pub fn get_text(&self) -> &str {
     &self.text
   }
@@ -126,17 +120,17 @@ impl XmlElementSpan {
     XmlDescendants::excluding(self)
   }
 
-  /// Iterates over descendants with the exact tag name, excluding this element.
+  /// Iterates over descendants with the exact tag name in document order, excluding this element.
   pub fn descendants_named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Self> + 'a {
     self.descendants().filter(move |element| element.name == name)
   }
 
-  /// The source of a node whose bytes the repair changed, which the parser's own values would misread.
+  /// Returns the source of a node whose bytes the repair changed, which the parser's values would misread.
   ///
-  /// `None` for every node of a document that parsed as written, and for every node of a repaired one the repair left
-  /// alone, so those keep exactly the values the parser resolved.
+  /// Returns `None` for a node the repair left alone, and for every node of a document that parsed as written: those
+  /// keep the parser's values.
   fn find_changed_source<'a>(input: &'a str, parsable: &str, range: Range<usize>) -> Option<&'a str> {
-    // A document that parsed as written is its own parsable copy, so nothing in it changed.
+    // A document that parsed as written is its own parsable copy.
     if std::ptr::eq(input, parsable) {
       return None;
     }
@@ -146,16 +140,15 @@ impl XmlElementSpan {
     (parsable.get(range) != Some(raw)).then_some(raw)
   }
 
-  /// Locate the span between an element's tags without trusting its text children.
+  /// Returns the byte range between an element's tags.
   ///
-  /// Derived from the element's own range rather than from a text node, because an element may hold no
-  /// text child at all, or several once entity references split it. Both cases still have exactly one
-  /// stretch of source between the tags, and that stretch is what an edit replaces. The closing tag is the element's
-  /// last `</`, since nothing after it can hold one, which holds for a prefixed name and blanks before its `>` alike.
+  /// Found from the element's own range, since an element may have no text child, or several once entity references
+  /// split it. The closing tag is the element's last `</`: nothing after it can hold one, even with a prefixed name or
+  /// blanks before the `>`.
   fn find_content(input: &str, element: &Range<usize>) -> Option<Range<usize>> {
     let source: &str = input.get(element.clone())?;
 
-    // Only a self-closing element ends this way: a closing tag ends with its name or blanks before the `>`.
+    // Only a self-closing element ends this way, since a closing tag ends with its name or blanks before the `>`.
     if source.ends_with("/>") {
       return None;
     }
@@ -166,7 +159,7 @@ impl XmlElementSpan {
     (content_start <= content_end).then(|| element.start + content_start..element.start + content_end)
   }
 
-  /// The offset just past a start tag's `>`, skipping any `>` inside a quoted attribute value.
+  /// Returns the offset just past a start tag's `>`, skipping any `>` inside a quoted attribute value.
   fn find_start_tag_end(source: &str) -> Option<usize> {
     let mut quote: Option<u8> = None;
 

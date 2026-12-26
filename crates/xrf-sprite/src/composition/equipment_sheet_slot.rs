@@ -6,23 +6,23 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::composition::{EquipmentSlotEdits, SlotChoice};
 
-/// A slot of the inventory sheet and the items showing what lies in it.
+/// Slot of the inventory sheet with the items that share it.
 #[derive(Clone, Debug)]
 pub struct EquipmentSheetSlot<'a> {
   pub cells: Rect<u32>,
-  /// Where its configs lay its first item: `cells` but for a slot laid elsewhere, whose old cells are left empty.
+  /// Cells the configs give its first item; they differ from `cells` for a moved slot and are left empty.
   pub read: Rect<u32>,
-  /// Every item declared in it, in the order the configs declare them; one at least.
+  /// Items of the slot in config order, at least one.
   pub items: Vec<&'a Item>,
-  /// The item a person picked for it to show among those sharing it; none where it has one item.
+  /// Item a person picked for the slot to show; `None` for a slot of one item.
   pub picked: Option<&'a Item>,
 }
 
 impl<'a> EquipmentSheetSlot<'a> {
-  /// Every slot the `items` of a resolved `ltx` take where `edits` lay them, in the order it declares their first
-  /// items. An item with a picture elsewhere takes its slot too, as engines reading only the sheet look for it there. A
-  /// pick names the item, so it goes where the item does; one left alone in a slot has nothing to be picked among, and
-  /// of two picked into one slot the first declared is shown, as the editor shows it.
+  /// Returns every slot the `items` of a resolved `ltx` take where `edits` lay them, in the order of their first items.
+  ///
+  /// An item with a picture elsewhere takes its slot too, since engines that read only the sheet look for it there. A
+  /// pick follows its item, is ignored for an item alone in its slot, and the first of two picks in one slot wins.
   pub fn list(ltx: &Ltx, items: &'a [Item], edits: &EquipmentSlotEdits) -> Vec<Self> {
     let mut slots: OrderedMap<Rect<u32>, Self> = OrderedMap::default();
 
@@ -54,18 +54,16 @@ impl<'a> EquipmentSheetSlot<'a> {
       .collect()
   }
 
-  /// The sections of its items, in the order the configs declare them.
+  /// Returns the sections of its items, in config order.
   pub fn list_sections(&self) -> Vec<String> {
     self.items.iter().map(|item| item.section.clone()).collect()
   }
 
-  /// Chooses the item whose picture the slot shows, `find_model` naming the model an item may be drawn from: the one a
-  /// person picked, else one of the most alike.
+  /// Chooses the item whose picture the slot shows; `find_model` names the model an item may be drawn from.
   ///
-  /// Configs put unlike items in one slot: a quest's copy in a gun's, or everything never carried in the first. So the
-  /// picture is the one most of its items have, and where no more than half share any, what the slot showed is the
-  /// better guess. Of those sharing it, one of their commonest category is shown, as that decides how a model is
-  /// turned.
+  /// An item a person picked wins. Otherwise it is the picture more than half of the pictured items share, since
+  /// configs put unlike items in one slot; without such a majority the slot keeps what it showed. Among the items
+  /// sharing the picture it takes the first of their most common category, which decides how a model is turned.
   pub fn choose(&self, find_model: &dyn Fn(&Item) -> Option<XrayLogicalPath>) -> SlotChoice<'a> {
     let pictured: Vec<(&Item, XrayLogicalPath)> = self
       .items
@@ -106,7 +104,7 @@ impl<'a> EquipmentSheetSlot<'a> {
       .map(|(item, _)| *item)
       .collect();
     let count_category = |item: &Item| alike.iter().filter(|other| other.category == item.category).count();
-    // The first of the commonest, where `max_by_key` alone would answer the last.
+    // `max_by_key` alone would return the last of the most common categories, not the first.
     let most: usize = alike.iter().map(|item| count_category(item)).max().unwrap_or_default();
 
     alike
@@ -119,8 +117,8 @@ impl<'a> EquipmentSheetSlot<'a> {
       })
   }
 
-  /// What the picture of `item` is of: the file it names for itself, else its model, whether it was rendered before or
-  /// is yet to be.
+  /// Returns what identifies the picture of `item`: the file it names for itself, else its model, rendered already or
+  /// not.
   fn find_shown(item: &Item, find_model: &dyn Fn(&Item) -> Option<XrayLogicalPath>) -> Option<XrayLogicalPath> {
     match &item.icon.source {
       ItemIconSource::File { texture } => Some(texture.clone()),

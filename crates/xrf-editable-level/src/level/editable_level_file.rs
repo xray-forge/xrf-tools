@@ -9,24 +9,23 @@ use crate::level::editable_level_camera::EditableLevelCamera;
 use crate::level::editable_level_guid::EditableLevelGuid;
 use crate::level::editable_level_options::EditableLevelOptions;
 
-/// A scene's main file, the `.level` under `$maps$` the Level Editor opens (`EScene::SaveLTX`): the scene's GUID,
-/// version, level options, build parameters, camera and owner tag. Each tool's objects are in the scene's parts.
+/// Main file of a scene, the `.level` under `$maps$` (`EScene::SaveLTX`): GUID, version, level options, build
+/// parameters, camera and owner tag.
 ///
-/// Kept whole as the [`IniFile`] it was read as, so it writes back byte for byte; the typed accessors use the editor's
-/// own section layout.
+/// It keeps the [`IniFile`] it was read as, so it writes back byte for byte.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EditableLevelFile {
   pub ini: IniFile,
 }
 
 impl EditableLevelFile {
-  /// `CURRENT_FILE_VERSION`, the only scene version `EScene::LoadLTX` opens.
+  /// `CURRENT_FILE_VERSION`, the only version `EScene::LoadLTX` opens.
   pub const VERSION: u32 = 5;
 
-  /// The extension of a scene's main file.
+  /// Extension of a scene's main file.
   pub const EXTENSION: &str = "level";
 
-  /// A new scene's main file with every section `EScene::SaveLTX` writes, reserved fields included.
+  /// Creates a main file with every section `EScene::SaveLTX` writes, reserved fields included.
   pub fn new(
     guid: &EditableLevelGuid,
     options: &EditableLevelOptions,
@@ -53,15 +52,14 @@ impl EditableLevelFile {
 
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, or is not a scene [`Self::read_from_bytes`] reads.
+  /// Returns an error when the file cannot be read, or [`Self::read_from_bytes`] refuses it.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     let bytes: Vec<u8> = read_file(path, "Level scene was not read")?;
 
     Self::read_from_bytes(&bytes)
   }
 
-  /// Reads a scene's main file and checks what the editor checks before opening it: the version, and a GUID its parts
-  /// can be matched against.
+  /// Reads a scene's main file and checks its version and GUID, as the editor does before opening it.
   ///
   /// # Errors
   ///
@@ -133,7 +131,7 @@ impl EditableLevelFile {
     params.write_to_section(self.ini.section_mut(EditableBuildParams::SECTION));
   }
 
-  /// Where the editor's camera stood when the scene was saved.
+  /// Reads the editor's camera at the time the scene was saved.
   ///
   /// # Errors
   ///

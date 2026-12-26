@@ -5,43 +5,43 @@ use xrf_math::{luminance, srgb_decoded};
 
 use crate::albedo::AlbedoVerdict;
 
-/// How a diffuse texture's colours sit as albedo: the linear values the renderer lights at its physical levels, measured
-/// over the texels a surface draws.
+/// Albedo statistics of a diffuse texture, in the linear values the renderer lights, over the texels a surface draws.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextureAlbedo {
-  /// Texels a side of the mip level measured.
+  /// Width in texels of the measured mip level.
   pub width: u32,
   pub height: u32,
-  /// Texels measured: all of them, or a cut-out's that its alpha test keeps.
+  /// Number of texels measured: all of them, or those a cut-out's alpha test keeps.
   pub texels: u32,
-  /// The mean linear colour.
+  /// Mean linear colour.
   pub mean: [f64; 3],
-  /// The linear luminance a twentieth of the texels fall below.
+  /// 5th percentile of the linear luminance.
   pub low: f64,
-  /// The median linear luminance, which the verdict judges: a texture's typical colour, whatever a few texels do.
+  /// Median linear luminance, which the verdict judges.
   pub median: f64,
-  /// The linear luminance a twentieth of the texels rise above.
+  /// 95th percentile of the linear luminance.
   pub high: f64,
-  /// The share of texels darker than [`AlbedoVerdict::FLOOR`].
+  /// Share of texels darker than [`AlbedoVerdict::FLOOR`].
   pub dark_share: f64,
-  /// The share of texels brighter than [`AlbedoVerdict::CEILING`].
+  /// Share of texels brighter than [`AlbedoVerdict::CEILING`].
   pub bright_share: f64,
-  /// Stops between the brighter and the darker tenth of the texture's cells, an eighth of a side each: large-scale
-  /// light and shade painted in widen it, as does an atlas of unlike materials.
+  /// Stops between the brighter and the darker tenth of the texture's cells, each an eighth of a side.
+  ///
+  /// Large-scale painted light and shade widen it, and so does an atlas of unlike materials.
   pub coarse_spread: f64,
   pub verdict: AlbedoVerdict,
 }
 
 impl TextureAlbedo {
-  /// Texels the longer side of the measured level holds at most: a level coarser than the base reads the same
-  /// statistics at a fraction of the decode.
+  /// Longest side in texels of the measured level; a coarser level gives the same statistics for less decoding.
   pub const MEASURED_SIDE: u32 = 512;
-  /// Cells a side the coarse spread compares.
+  /// Cells along each side for the coarse spread.
   pub const CELLS: u32 = 8;
 
-  /// Measures a texture file at its largest level within [`Self::MEASURED_SIDE`], `None` where no texel passes.
+  /// Measures a texture at its largest level within [`Self::MEASURED_SIDE`], or returns `None` when no texel passes the
+  /// alpha test.
   ///
   /// # Errors
   ///
@@ -52,9 +52,10 @@ impl TextureAlbedo {
     Ok(Self::measure(&file.decode_rgba(level)?, alpha_reference))
   }
 
-  /// Measures decoded texels, those whose alpha falls below `alpha_reference` left out as the alpha test kills them;
-  /// `None` where none is left. Channels decode in `f32`, as the renderer decodes a colour texture; statistics are
-  /// taken in `f64`.
+  /// Measures decoded texels, skipping those whose alpha is below `alpha_reference`, or returns `None` when none is
+  /// left.
+  ///
+  /// Channels decode in `f32`, as the renderer decodes a colour texture; statistics are taken in `f64`.
   pub fn measure(image: &RgbaImage, alpha_reference: Option<u8>) -> Option<Self> {
     let decode: [f32; 256] = std::array::from_fn(|value| srgb_decoded(value as f32 / 255.0));
     let (width, height): (u32, u32) = image.dimensions();
@@ -119,8 +120,8 @@ impl TextureAlbedo {
     })
   }
 
-  /// Stops between the brighter and the darker tenth of the cells, of those at least a quarter covered; none where
-  /// fewer than four are.
+  /// Returns the stops between the brighter and the darker tenth of the cells at least a quarter covered, or zero for
+  /// fewer than four such cells.
   fn spread_of(cells: &[(f64, u32)], cell_texels: u32) -> f64 {
     let mut means: Vec<f64> = cells
       .iter()

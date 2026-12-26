@@ -3,17 +3,17 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::rule::AssetPattern;
 
-/// How a decompile of a whole gamedata runs.
+/// Options of a decompile of a whole gamedata.
 #[derive(Clone, Default)]
 pub struct GamedataDecompileOptions {
   pub job: JobHandle,
-  /// The version of the tools the record names.
+  /// Version of the tools, written to the record.
   pub tool: String,
-  /// What to leave out; none for what the tree's record says an earlier decompile left out.
+  /// Files to leave out; `None` for the choice in the tree's record.
   pub excluded: Option<Vec<AssetPattern>>,
-  /// What to hold as it is though a rule has sources for it, a level by its directory; none for what the tree's record
-  /// says an earlier decompile held so.
+  /// Files to keep as they are although a rule has sources for them, a level by its directory; `None` for the choice in
+  /// the tree's record.
   pub kept: Option<Vec<AssetPattern>>,
-  /// The files to write over whatever was made of them since.
+  /// Files to overwrite even if edited since the last decompile.
   pub forced: Vec<XrayLogicalPath>,
 }

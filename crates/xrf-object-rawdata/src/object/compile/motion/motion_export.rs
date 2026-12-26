@@ -11,34 +11,37 @@ use crate::object::compile::motion::motion_keys::MotionKeys;
 use crate::object::compile::packing_method::PackingMethod;
 use crate::object::compile::skeleton::skeleton_hierarchy::SkeletonHierarchy;
 
-/// The motions an object keeps itself, as `CExportSkeleton::ExportMotions` writes them into its OGF: every bone's
-/// pose sampled at each frame and quantised (`ExportMotionKeys`), then how each motion plays and the bone parts it
-/// plays on (`ExportMotionDefs`).
+/// Export of an object's own motions into its OGF, as `CExportSkeleton::ExportMotions` writes them.
+///
+/// Every bone pose is sampled at each frame and quantised (`ExportMotionKeys`), then the playback parameters and the
+/// bone parts are written (`ExportMotionDefs`).
 pub(crate) struct MotionExport<'a> {
   bones: &'a [EditableBone],
   hierarchy: SkeletonHierarchy,
-  /// Where the editor holds the object, which the roots' keys carry: `mGT`, rotated by heading `y`, pitch `x`.
+  /// Editor placement of the object, carried by the root keys (`mGT`, rotated by heading `y`, pitch `x`).
   placement: Affine3d,
   keys: MotionKeys,
 }
 
 impl<'a> MotionExport<'a> {
-  /// `xrOGF_SMParamsVersion`, the version the export writes: with marks.
+  /// `xrOGF_SMParamsVersion`, the version written by the export, with marks.
   const PARAMETERS_VERSION: u16 = 4;
 
-  /// `BI_NONE`: a motion playing on every bone rather than one part.
+  /// `BI_NONE`, a motion playing on every bone rather than one part.
   const ALL_PARTS: u16 = u16::MAX;
 
-  /// The most frames a motion holds: `CMotion` keeps its frame count in 24 bits.
+  /// Most frames of a motion, since `CMotion` keeps its frame count in 24 bits.
   const MAX_FRAMES: u32 = (1 << 24) - 1;
 
-  /// The most keys a motion compiles to, frames times bones: a limit of this compiler, which no real motion reaches (64
-  /// bones over 262,144 frames, more than two hours at 30 frames a second), so a frame range a damaged file declares is
-  /// refused by the motion's name before its keys are allocated, rather than reserving gigabytes for them.
+  /// Most keys of a motion, frames times bones, a limit of this compiler.
+  ///
+  /// It allows 64 bones over 262,144 frames, more than two hours at 30 frames a second. A frame range declared by a
+  /// damaged file is refused by the motion's name before gigabytes are reserved for its keys.
   const MAX_KEYS: u64 = 1 << 24;
 
-  /// The object's own motions, their keys stored as `packing` has them, none for an object that keeps none or
-  /// references motion files instead.
+  /// Returns the object's own motions with keys stored as `packing` has them.
+  ///
+  /// Returns `None` for an object without motions or one that references motion files.
   ///
   /// # Errors
   ///
@@ -83,7 +86,7 @@ impl<'a> MotionExport<'a> {
     }))
   }
 
-  /// One motion's keys: every bone posed at each frame from its first to its last, `t = frame / fps`.
+  /// Samples the keys of one motion, every bone posed at each frame from first to last, `t = frame / fps`.
   fn sample(&self, motion: &EditableMotion) -> XrfResult<SkeletonMotionPayload> {
     let bones: &[EditableBone] = self.bones;
 
@@ -156,8 +159,9 @@ impl<'a> MotionExport<'a> {
     })
   }
 
-  /// One key stream per bone, each holding a key for every frame, reserved fallibly: the frame count comes from the
-  /// file, so a stream the memory cannot hold is refused rather than aborting the process.
+  /// Creates one key stream per bone, with room for a key at every frame.
+  ///
+  /// The frame count comes from the file, so a stream too large for memory is refused rather than aborting the process.
   fn new_key_streams<K>(motion: &EditableMotion, bones: usize, frames: u32) -> XrfResult<Vec<Vec<K>>> {
     (0..bones)
       .map(|_| {
@@ -175,8 +179,9 @@ impl<'a> MotionExport<'a> {
       .collect()
   }
 
-  /// Each bone's transform under its parent at a time, `CalculateAnimBone`. A bone keeping its world orientation
-  /// takes its rotation in the object, and its local transform is that undone by its parent's.
+  /// Returns the transform of each bone under its parent at `time` (`CalculateAnimBone`).
+  ///
+  /// A bone that keeps its world orientation takes its rotation in the object, undone by its parent's.
   fn pose(channels: &[EditableBoneMotion], hierarchy: &SkeletonHierarchy, time: f32) -> Vec<Affine3d> {
     let local: Vec<Affine3d> = channels
       .iter()
@@ -221,10 +226,10 @@ impl<'a> MotionExport<'a> {
     posed
   }
 
-  /// The motion's bones in skeleton order, `CSMotion::SortBonesBySkeleton`: each found by name ignoring case, and a
-  /// bone the motion does not move held at its bind pose with the first stored bone's flags. That hold puts the bind
-  /// rotation's `x` in the heading channel and `y` in pitch, so the pose it gives has those two swapped, as the SDK's
-  /// does.
+  /// Returns the bones of the motion in skeleton order, found by name ignoring case (`CSMotion::SortBonesBySkeleton`).
+  ///
+  /// A bone the motion does not move is held at its bind pose with the flags of the first stored bone. As in the SDK,
+  /// the bind rotation's `x` goes to the heading channel and `y` to pitch, so the held pose has the two swapped.
   fn by_skeleton(motion: &EditableMotion, bones: &[EditableBone]) -> Vec<EditableBoneMotion> {
     let held_flags: u8 = motion.bones.first().map_or(0, |bone| bone.flags);
 
@@ -249,7 +254,7 @@ impl<'a> MotionExport<'a> {
       .collect()
   }
 
-  /// A channel holding one value, `CEnvelope::InsertKey` at time zero.
+  /// Creates a channel holding one value (`CEnvelope::InsertKey` at time zero).
   fn held(value: f32) -> AnimationEnvelope {
     let mut channel: AnimationEnvelope = AnimationEnvelope::default();
 
@@ -257,7 +262,7 @@ impl<'a> MotionExport<'a> {
     channel
   }
 
-  /// The parts motions play on: the object's own, every bone in exactly one, or one `default` part of every bone.
+  /// Returns the object's bone parts, with every bone in exactly one, or one `default` part of every bone.
   fn parts(object: &EditableObjectFile, bones: &[EditableBone]) -> XrfResult<Vec<SkeletonPart>> {
     let index_of = |name: &str| {
       bones
@@ -315,7 +320,7 @@ impl<'a> MotionExport<'a> {
     }
   }
 
-  /// How a motion plays, `ExportMotionDefs`: its flags, part, index and blending, and its marks.
+  /// Returns the playback parameters of a motion: flags, part, index, blending and marks (`ExportMotionDefs`).
   fn definition(motion: &EditableMotion, index: usize, parts: usize) -> XrfResult<SkeletonMotionDefinition> {
     let is_fx: bool = motion.flags & EditableMotion::FX_FLAG != 0;
 

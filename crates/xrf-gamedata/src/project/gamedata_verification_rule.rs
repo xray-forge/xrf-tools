@@ -1,6 +1,6 @@
 use xrf_enum_derive::EnumDisplay;
 
-/// Stable rule identifiers assigned to gamedata verification findings.
+/// Stable rule identifiers of gamedata findings.
 #[derive(Clone, Copy, Debug, EnumDisplay, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[non_exhaustive]
 pub enum GamedataVerificationRule {
@@ -8,128 +8,124 @@ pub enum GamedataVerificationRule {
   AnimationsHudItem,
   #[display("animations.motion-collision")]
   AnimationsMotionCollision,
-  /// An object motion channel with a key earlier than the one before it, which the engine's span search misreads.
+  /// Object motion channel with a key earlier than the one before it, which the engine's span search misreads.
   #[display("animations.object-motion-key-order")]
   AnimationsObjectMotionKeyOrder,
-  /// An object motion (`.anm`) that does not read.
+  /// Object motion (`.anm`) that does not read.
   #[display("animations.object-motion-read")]
   AnimationsObjectMotionRead,
-  /// An object motion that does not write back to the bytes it was read from.
+  /// Object motion that does not write back to the same bytes.
   #[display("animations.object-motion-round-trip")]
   AnimationsObjectMotionRoundTrip,
-  /// An object motion channel that evaluates to something other than a finite number.
+  /// Object motion channel that evaluates to a non-finite number.
   #[display("animations.object-motion-value")]
   AnimationsObjectMotionValue,
   #[display("animations.player-hud")]
   AnimationsPlayerHud,
-  /// A post-process effect channel with a key earlier than the one before it, which the engine's span search misreads.
+  /// Post-process effect channel with a key earlier than the one before it, which the engine's span search misreads.
   #[display("animations.post-process-key-order")]
   AnimationsPostProcessKeyOrder,
-  /// A post-process effect whose noise granularity reaches zero or below while it plays, which the engine stops on.
+  /// Post-process effect whose noise granularity reaches zero or below while it plays, which stops the engine.
   #[display("animations.post-process-noise-granularity")]
   AnimationsPostProcessNoiseGranularity,
-  /// A post-process effect (`.ppe`) that does not read.
+  /// Post-process effect (`.ppe`) that does not read.
   #[display("animations.post-process-read")]
   AnimationsPostProcessRead,
-  /// A post-process effect that does not write back to the bytes it was read from.
+  /// Post-process effect that does not write back to the same bytes.
   #[display("animations.post-process-round-trip")]
   AnimationsPostProcessRoundTrip,
-  /// A post-process effect channel that evaluates to something other than a finite number.
+  /// Post-process effect channel that evaluates to a non-finite number.
   #[display("animations.post-process-value")]
   AnimationsPostProcessValue,
   #[display("checks.execution")]
   CheckExecution,
   #[display("collisions.unreachable")]
   CollisionsUnreachable,
-  /// Archived files the engine registers outside the gamedata directory, which no check reaches.
+  /// Archived files that the engine registers outside the gamedata directory, which no check reaches.
   #[display("coverage.outside-gamedata")]
   CoverageOutsideGamedata,
   #[display("coverage.skipped-mount")]
   CoverageSkippedMount,
-  /// A specific character marked both `no_random` and `team_default`, which the engine asserts on loading it.
+  /// Specific character with both `no_random` and `team_default`, which the engine asserts on when loading it.
   #[display("dialog.character-flags")]
   DialogCharacterFlags,
-  /// A second declaration of a dialog, character, profile or info portion id, which the engine's id index skips.
+  /// Repeated declaration of a dialog, character, profile or info portion id, which the engine skips.
   #[display("dialog.duplicate")]
   DialogDuplicate,
-  /// A dialog, character or profile file `system.ltx` lists that the tree does not hold, which the engine asserts on.
+  /// Dialog, character or profile file that `system.ltx` lists and the tree lacks, which the engine asserts on.
   #[display("dialog.file-missing")]
   DialogFileMissing,
-  /// A dialog or partner file `system.ltx` does not list, so the engine never loads what it declares.
+  /// Dialog or partner file that `system.ltx` does not list, so the engine never loads it.
   #[display("dialog.file-unlisted")]
   DialogFileUnlisted,
-  /// A dialog, character or profile file `system.ltx` lists that does not read as the engine reads configs, a parse
-  /// error or an `#include` the tree does not hold, which `XMLDocument::ParseFile` asserts on.
+  /// Listed dialog, character or profile file with a parse error or a missing `#include`, which
+  /// `XMLDocument::ParseFile` asserts on.
   #[display("dialog.file-invalid")]
   DialogFileInvalid,
-  /// A precondition, action, script text or scripted dialog's `init_func` naming a function no script defines.
+  /// Precondition, action, script text or `init_func` of a dialog that names a function no script defines.
   #[display("dialog.functor-missing")]
   DialogFunctorMissing,
-  /// A `wounded` logic section's `help_dialog` naming a dialog no dialog file declares, which leaves the NPC unhealable.
+  /// Undeclared `help_dialog` of a `wounded` logic section, which leaves the NPC unhealable.
   #[display("dialog.heal-missing")]
   DialogHealMissing,
-  /// A `meet` or `wounded` logic section's start dialog naming a dialog no dialog file declares.
+  /// Undeclared start dialog of a `meet` or `wounded` logic section.
   #[display("dialog.logic-missing")]
   DialogLogicMissing,
-  /// A character or info portion offering a dialog no dialog file declares.
+  /// Undeclared dialog of a character or info portion.
   #[display("dialog.offer-missing")]
   DialogOfferMissing,
-  /// A partner file that does not read where the engine does not assert on it: an info portion file, which Call of
-  /// Pripyat loads without `crashOnFail`, or any file of a tree whose `system.ltx` lists none; or a listed info portion
-  /// file the tree does not hold, which the engine skips.
+  /// Partner file that the engine may skip: an info portion file that is missing or does not read, which Call of
+  /// Pripyat loads without `crashOnFail`, or any unreadable partner file when `system.ltx` lists none.
   #[display("dialog.partner-unreadable")]
   DialogPartnerUnreadable,
-  /// A dialog the engine cannot open: no phrase `0` in its phrase list, or no phrase list and no `init_func`.
+  /// Dialog the engine cannot open: its phrase list has no phrase `0`, or it has neither a phrase list nor an
+  /// `init_func`.
   #[display("dialog.phrase-entry")]
   DialogPhraseEntry,
-  /// A phrase reached from phrase `0` whose `next` names a phrase the dialog does not list.
+  /// Phrase reached from phrase `0` whose `next` names an unlisted phrase.
   #[display("dialog.phrase-next")]
   DialogPhraseNext,
-  /// Phrases no path from phrase `0` reaches, which the engine never loads.
+  /// Phrases that phrase `0` does not reach, so the engine never loads them.
   #[display("dialog.phrase-unreachable")]
   DialogPhraseUnreachable,
-  /// A profile no NPC can be spawned with, because its pinned character is not declared or its class has no
-  /// `team_default` character, or a `character_profile` naming a profile nothing declares.
+  /// Profile that no NPC can be spawned with, because its pinned character is undeclared or its class has no
+  /// `team_default` character, or a `character_profile` naming an undeclared profile.
   #[display("dialog.profile-unresolved")]
   DialogProfileUnresolved,
-  /// An NPC a spawn file or a spawned squad places as a character no file declares, or with a profile no file declares
-  /// or no character resolves, which the engine asserts on when it creates the NPC.
+  /// NPC of a spawn file or spawned squad whose character or profile is undeclared or does not resolve, which the
+  /// engine asserts on when creating it.
   #[display("dialog.spawn-unresolved")]
   DialogSpawnUnresolved,
-  /// A squad a config spawns that no section declares, or an NPC section a squad lists that none declares, which
-  /// `alife():create` asserts on.
+  /// Undeclared squad that a config spawns, or undeclared NPC section that a squad lists, which `alife():create`
+  /// asserts on.
   #[display("dialog.squad-missing")]
   DialogSquadMissing,
-  /// A phrase line with no text in a language the game ships, which the engine shows as its key.
+  /// Phrase without text in a language the game ships, which the engine shows as its key.
   #[display("dialog.text-missing")]
   DialogTextMissing,
-  /// A dialog file whose dialogs go unjudged though the engine does not assert on it: one only this reader cannot
-  /// model, such as one an `#include` splices dialogs into, or an unreadable one in a tree whose `system.ltx` lists no
-  /// dialog files.
+  /// Dialog file that is not judged, though the engine does not assert on it: one that only this reader cannot model,
+  /// such as one with dialogs from an `#include`, or an unreadable one when `system.ltx` lists no dialog files.
   #[display("dialog.unreadable")]
   DialogUnreadable,
-  /// A texture an environment config names that the game does not hold.
+  /// Missing texture that an environment config names.
   #[display("environment.asset")]
   EnvironmentAsset,
-  /// Loaded by the engine, against a convention strong enough to be a mistake.
+  /// Value the engine loads, but against a convention strong enough to suggest a mistake.
   #[display("environment.convention")]
   EnvironmentConvention,
-  /// Refused or misread by the engine.
+  /// Value the engine refuses or misreads.
   #[display("environment.engine")]
   EnvironmentEngine,
-  /// A section naming another the engine cannot find.
+  /// Section that names another one the engine cannot find.
   #[display("environment.reference")]
   EnvironmentReference,
-  /// An info portion a condlist or dialog reads that no condlist, dialog, spawned item or script call gives, which a
-  /// misspelling between the two sides leaves behind.
+  /// Info portion that a condlist or dialog reads and nothing gives, often a misspelling.
   #[display("info-portion.read-only")]
   InfoPortionReadOnly,
-  /// An info portion something gives that no condlist, dialog or script reads and whose declaration does nothing,
-  /// which is state nothing acts on.
+  /// Info portion that something gives, that nothing reads, and whose declaration does nothing.
   #[display("info-portion.unread")]
   InfoPortionUnread,
-  /// An info portion whose declaration opens a dialog or takes other portions away, that nothing gives, so what the
-  /// declaration does never happens.
+  /// Info portion that nothing gives, though its declaration opens a dialog or takes other portions away.
   #[display("info-portion.unreachable")]
   InfoPortionUnreachable,
   #[display("levels.ai-guid")]
@@ -146,7 +142,7 @@ pub enum GamedataVerificationRule {
   LevelsFileEmpty,
   #[display("levels.file-truncated")]
   LevelsFileTruncated,
-  /// A collision face made of a material the library does not define, or of a dynamic one, which stops level loading.
+  /// Collision face with an undefined or dynamic material, which stops level loading.
   #[display("levels.game-material")]
   LevelsGameMaterial,
   #[display("levels.graph-duplicate")]
@@ -177,7 +173,7 @@ pub enum GamedataVerificationRule {
   LevelsTextureReference,
   #[display("levels.undeclared-map")]
   LevelsUndeclaredMap,
-  /// A statement the LTX dialect reports the engine loads and then ignores.
+  /// Statement that the engine loads and then ignores, as reported by the LTX dialect.
   #[display("ltx.dialect")]
   LtxDialect,
   #[display("ltx.formatting")]
@@ -186,27 +182,27 @@ pub enum GamedataVerificationRule {
   LtxSchema,
   #[display("ltx.verification")]
   LtxVerification,
-  /// A material the engine looks up by a name of its own that the library does not define as the engine needs it.
+  /// Material that the engine looks up by a fixed name and the library does not define as needed.
   #[display("materials.engine")]
   MaterialsEngine,
-  /// The game material library is missing or does not read.
+  /// Game material library that is missing or does not read.
   #[display("materials.library")]
   MaterialsLibrary,
-  /// A pair list holding more entries than the engine's load asserts it may.
+  /// Pair list with more entries than the engine's assertion allows.
   #[display("materials.list")]
   MaterialsList,
-  /// A wallmark texture a pair names that the game does not hold.
+  /// Missing wallmark texture that a pair names.
   #[display("materials.mark")]
   MaterialsMark,
-  /// A pair naming a material number the library does not define.
+  /// Pair with a material number the library does not define.
   #[display("materials.pair")]
   MaterialsPair,
-  /// A config or spawn object naming a material the library does not define.
+  /// Config or spawn object naming a material the library does not define.
   #[display("materials.reference")]
   MaterialsReference,
   #[display("meshes.chunk-residue")]
   MeshesChunkResidue,
-  /// A bone made of a material the library does not define, or of one that is not dynamic.
+  /// Bone with a material that is undefined or not dynamic.
   #[display("meshes.game-material")]
   MeshesGameMaterial,
   #[display("meshes.motion-label")]
@@ -231,10 +227,10 @@ pub enum GamedataVerificationRule {
   ParticlesUsageSpawn,
   #[display("particles-usage.spawn-custom-data")]
   ParticlesUsageSpawnCustomData,
-  /// A runtime script that does not read as Windows-1251 text.
+  /// Runtime script that does not read as Windows-1251 text.
   #[display("scripts.read")]
   ScriptsRead,
-  /// A runtime script LuaJIT's parser rejects.
+  /// Runtime script that LuaJIT's parser rejects.
   #[display("scripts.syntax")]
   ScriptsSyntax,
   #[display("shaders.include-cycle")]

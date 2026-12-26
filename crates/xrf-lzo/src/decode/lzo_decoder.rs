@@ -17,16 +17,16 @@ pub struct LzoDecoder<'a> {
 }
 
 impl<'a> LzoDecoder<'a> {
-  /// Bytes a short run of literals is copied by, whatever its length.
+  /// Bytes copied at once for a short run of literals, whatever its length.
   const LITERAL_STEP: usize = 16;
 
-  /// Decompress `source` into the start of `target` and return the bytes produced. Bytes of `target` past them may have
-  /// been written to.
+  /// Decompresses `source` into the start of `target` and returns the number of bytes produced. Bytes of `target` past
+  /// them may be overwritten.
   ///
   /// # Errors
   ///
-  /// Fails when the stream ends early or goes on past its end, refers to bytes before its first, or holds more than
-  /// `target` does.
+  /// Fails when the stream ends early, goes on past its end, refers to bytes before its first, or does not fit in
+  /// `target`.
   pub fn decompress_into(source: &'a [u8], target: &'a mut [u8]) -> XrfResult<usize> {
     Self {
       source,
@@ -39,7 +39,7 @@ impl<'a> LzoDecoder<'a> {
 
   fn decode(mut self) -> XrfResult<usize> {
     let mut instruction: u8 = self.read_byte()?;
-    // Literals copied since the last match, all runs counting as four, which is what a low first byte turns on.
+    // Literals copied since the last match, where any longer run counts as four. A low first byte depends on the count.
     let mut literals: usize = 0;
 
     if usize::from(instruction) > OPENING_RUN_BASE {
@@ -89,7 +89,8 @@ impl<'a> LzoDecoder<'a> {
 
         continue;
       } else {
-        // Two bytes from close by after a few literals, three from just past a near match's reach after a run.
+        // After a few literals this is two bytes from close by. After a run it is three bytes from just past the near
+        // reach.
         let is_after_run: bool = literals > TRAILING_LITERALS_MAX;
         let nearest: usize = if is_after_run { NEAR_DISTANCE_MAX + 1 } else { 1 };
 
@@ -104,7 +105,7 @@ impl<'a> LzoDecoder<'a> {
     }
   }
 
-  /// The bytes produced, where the end of the stream is well formed and the source's too.
+  /// Returns the number of bytes produced, checking that the end instruction is well formed and ends the source.
   fn finish(self, length: usize) -> XrfResult<usize> {
     if length != LENGTH_BASE + 1 {
       return Err(Self::fail("ends in a malformed instruction"));
@@ -128,8 +129,8 @@ impl<'a> LzoDecoder<'a> {
     Ok(byte)
   }
 
-  /// A length whose instruction holds `short`, or goes on in the bytes after it where that is nought: each zero byte
-  /// adds 255, the first other one what it holds and `base`.
+  /// Returns the length `short` that an instruction holds, or reads it from the next bytes when `short` is 0: each zero
+  /// byte adds 255, and the first other byte adds its value and `base`.
   #[inline]
   fn read_length(&mut self, short: usize, base: usize) -> XrfResult<usize> {
     if short != 0 {
@@ -151,7 +152,7 @@ impl<'a> LzoDecoder<'a> {
     let source: &[u8] = &self.source[self.position..];
     let target: &mut [u8] = &mut self.target[self.written..];
 
-    // Most runs are a few bytes: copy a whole step where both sides have one, and let what follows write over the rest.
+    // Most runs are a few bytes, so copy a whole step when both sides have one; later output overwrites the rest.
     if length <= Self::LITERAL_STEP
       && let (Some(from), Some(to)) = (
         source.first_chunk::<{ LzoDecoder::LITERAL_STEP }>(),
@@ -213,8 +214,7 @@ mod tests {
     Ok(target)
   }
 
-  /// Streams put together by hand from the format, one an instruction, so the decoder is not only checked against this
-  /// crate's own encoder.
+  /// Streams are written by hand from the format, so the decoder is not checked only against this crate's encoder.
   #[test]
   fn reads_every_instruction() {
     // Four literals, then four bytes from four back with one literal after them.
@@ -222,14 +222,14 @@ mod tests {
       decompress(&[21, b'a', b'b', b'c', b'd', 0x6d, 0, b'!', 0x11, 0, 0], 9).unwrap(),
       b"abcdabcd!"
     );
-    // One literal and a run of it 33 + 2 + 4 bytes long at distance one, its length going on in the next byte.
+    // One literal, then 33 + 2 + 4 bytes at distance one, with the length continued in the next byte.
     assert_eq!(
       decompress(&[18, b'z', 0x20, 6, 0, 0, 0x11, 0, 0], 40).unwrap(),
       vec![b'z'; 40]
     );
     // Two literals, then two bytes from two back.
     assert_eq!(decompress(&[19, b'x', b'y', 0x04, 0, 0x11, 0, 0], 4).unwrap(), b"xyxy");
-    // A stream opening with a run of its own instruction.
+    // A stream that opens with a run instruction.
     assert_eq!(
       decompress(&[1, b'l', b'o', b'n', b'g', 0x11, 0, 0], 4).unwrap(),
       b"long"
@@ -240,7 +240,7 @@ mod tests {
   #[test]
   fn reads_a_far_match_and_one_just_past_a_near_ones_reach() {
     let filler: Vec<u8> = (0..20_000u32).map(|index| (index * 7 + index / 251) as u8).collect();
-    // A run as long as the filler: nought, then 255 for each zero byte, then the rest.
+    // The filler's length: 0, then a zero byte per 255, then the rest.
     let rest: usize = filler.len() - 18;
     let mut stream: Vec<u8> = vec![0];
 
@@ -248,7 +248,8 @@ mod tests {
     stream.push(((rest - 1) % 255 + 1) as u8);
     stream.extend_from_slice(&filler);
 
-    // Three bytes from 2,049 + 5 back, which only a run lets an instruction below 16 mean, then five from 16,384 + 100.
+    // Three bytes from 2,049 + 5 back, which an instruction below 16 means only after a run, then five from 16,384 +
+    // 100.
     stream.extend([1 << 2, 1, 0x10 | 3, (100 << 2) as u8, (100 >> 6) as u8, 0x11, 0, 0]);
 
     let decoded: Vec<u8> = decompress(&stream, filler.len() + 8).unwrap();

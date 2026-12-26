@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use crate::item::ItemCategory;
 
-/// Category table row: what every view calls a category.
+/// Category table row, with the display name.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,7 +20,7 @@ impl ItemCategoryEntry {
   }
 }
 
-/// Every category, in the order the lists of items show them.
+/// Every category, in display order.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const ITEM_CATEGORIES: &[ItemCategoryEntry] = &[
   ItemCategoryEntry::new(ItemCategory::Artefacts),

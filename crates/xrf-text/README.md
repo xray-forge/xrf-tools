@@ -1,7 +1,7 @@
 # xrf-text
 
-Text as the workspace reads and writes it: code pages, line endings, natural order, small value lists, the name a typo
-meant and a value as rows to compare. It depends only on `xrf-error` among XRF crates, so any crate can use it.
+Text handling shared by the workspace: code pages, line endings, natural order, small value lists, typo suggestions and
+values as comparable rows. It depends only on `xrf-error` among XRF crates, so any crate can use it.
 
 ```rust
 use xrf_text::{LineEndings, natural_cmp};
@@ -35,19 +35,16 @@ assert_eq!(names, ["item1", "item2", "item10"]);
 ## Value rows
 
 `ValueRows::list` writes a value as sorted rows, one for each number, text or flag inside it by its path
-(`shapes["dog"].mass = 40.0`), so two values compare line by line whatever order a hash map holds them in. The names are
-those the value's `Serialize` declares, so a renamed type moves no row. Numbers are written whole, infinite ones too,
-which JSON has no way to write.
+(`shapes["dog"].mass = 40.0`), so two values compare line by line whatever order a hash map holds them in. Names are
+those the value's `Serialize` declares, so renaming a type changes no row. Unlike JSON, it can write an infinite number.
 
 ## Natural order
 
-`natural_cmp` orders identifiers the way rustfmt does under `style_edition = "2024"`:
+`natural_cmp` orders identifiers as rustfmt does under `style_edition = "2024"`:
 
 - digit runs compare as numbers (`a2` before `a10`);
 - an equal number spelled longer sorts first (`a00` before `a0`);
 - `_` sorts before every other character.
-
-Its tests pin it against real rustfmt output.
 
 ## Encodings
 
@@ -72,13 +69,10 @@ assert_eq!(XrayEncoding::WINDOWS_1251.decode(&bytes).unwrap(), "мова");
 
 - `read_engine_integer` reads an integer as the engine's `atoi` does: the longest leading integer, or zero, saturated to
   `i32`.
-- `vector_from_string(_sep)(_sized)` parse separated lists.
+- `vector_from_string(_sized)` parse comma-separated lists.
 - `format_camel_case` turns a snake or kebab name into a JavaScript identifier.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-text`; `cargo bench -p xrf-text --bench text` times encodings, line endings, natural
 order and the parsers.
-
-Sources: [line endings](src/line_endings.rs), [encodings](src/xray_encoding.rs), [natural order](src/natural_order.rs)
-and [parsing](src/strings.rs).

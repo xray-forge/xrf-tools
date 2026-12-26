@@ -16,7 +16,7 @@ impl ParticleEffectCollision {
 }
 
 impl Default for ParticleEffectCollision {
-  /// `CPEDef`'s own: no friction, no resilience, no cutoff.
+  /// Returns `CPEDef`'s defaults: no friction, no resilience, no cutoff.
   fn default() -> Self {
     Self {
       collide_one_minus_friction: 1.0,
@@ -27,7 +27,7 @@ impl Default for ParticleEffectCollision {
 }
 
 impl ChunkReadWrite for ParticleEffectCollision {
-  /// Read particle effect collision data from chunk reader.
+  /// Reads the collision data from the chunk reader.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let particle_collision: Self = Self {
       collide_one_minus_friction: reader.read_f32()?,
@@ -40,7 +40,7 @@ impl ChunkReadWrite for ParticleEffectCollision {
     Ok(particle_collision)
   }
 
-  /// Write particle effect collision data into chunk writer.
+  /// Writes the collision data into the chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_f32(self.collide_one_minus_friction)?;
     writer.write_f32(self.collide_resilience)?;
@@ -51,7 +51,7 @@ impl ChunkReadWrite for ParticleEffectCollision {
 }
 
 impl LtxImportExport for ParticleEffectCollision {
-  /// Import particle effect collision data from provided path.
+  /// Imports the collision data from an LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -76,7 +76,7 @@ impl LtxImportExport for ParticleEffectCollision {
     })
   }
 
-  /// Export particle effect collision data into provided path.
+  /// Exports the collision data into an LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

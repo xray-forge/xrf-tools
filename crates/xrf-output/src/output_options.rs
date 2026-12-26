@@ -6,7 +6,7 @@ use crate::output_record::OutputRecord;
 use crate::output_verbosity::OutputVerbosity;
 use crate::sink::{NoopOutput, Output};
 
-/// Runtime output configuration for a workflow.
+/// Output configuration of a workflow: a sink and a verbosity.
 #[derive(Clone)]
 pub struct OutputOptions {
   output: Arc<dyn Output>,
@@ -14,12 +14,12 @@ pub struct OutputOptions {
 }
 
 impl OutputOptions {
-  /// Options writing every message `verbosity` lets through into `output`.
+  /// Creates options that write the messages `verbosity` allows into `output`.
   pub fn new(output: Arc<dyn Output>, verbosity: OutputVerbosity) -> Self {
     Self { output, verbosity }
   }
 
-  /// The same verbosity, writing into `output` instead.
+  /// Returns options with the same verbosity that write into `output`.
   pub fn with_output(&self, output: Arc<dyn Output>) -> Self {
     Self::new(output, self.verbosity)
   }
@@ -52,22 +52,19 @@ impl OutputOptions {
     self.write(OutputKind::Verbose, &message);
   }
 
-  /// Whether a message of `kind` would be rendered at all.
-  ///
-  /// The same test [`Self::write`] applies, published for a caller whose message costs something to build — a
-  /// formatted size, a path turned into a string — so it can skip building it rather than build it to be dropped.
+  /// Returns whether [`Self::write`] would deliver a message of `kind`, so a caller can skip building an expensive one.
   pub const fn is_visible(&self, kind: OutputKind) -> bool {
     kind.is_visible_at(self.verbosity)
   }
 
-  /// Sends one message of `kind`, when this verbosity renders that kind at all.
+  /// Sends a message of `kind`, if the verbosity allows it.
   pub fn write(&self, kind: OutputKind, message: &dyn Display) {
     if self.is_visible(kind) {
       self.output.write(kind, message);
     }
   }
 
-  /// Sends a message captured earlier.
+  /// Sends a message captured earlier, without filtering it by verbosity.
   pub fn write_record(&self, record: &OutputRecord) {
     self.output.write(record.get_kind(), &record.get_message());
   }

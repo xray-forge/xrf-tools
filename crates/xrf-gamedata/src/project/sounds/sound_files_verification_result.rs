@@ -4,7 +4,7 @@ use crate::project::gamedata_check_result::GamedataCheckResult;
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 
 #[derive(Default)]
-/// Aggregated outcome of validating individual sound files.
+/// Result of decoding every sound file.
 pub(crate) struct GamedataSoundFilesVerificationResult {
   pub(crate) checked_sounds_count: u32,
   pub(crate) findings: Vec<Finding>,

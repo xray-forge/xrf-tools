@@ -22,8 +22,7 @@ fn vertex(position: [f32; 3], u: f32, v: f32) -> DetailVertex {
   }
 }
 
-// Corner `c` is mapped differently on either side, as a seam stores one point twice; the vertices come in the order
-// the triangles first reach them, as the export leaves them.
+// Corner `c` is mapped differently on either side, as a seam stores one point twice.
 fn leaf(parameters: &DetailParameters) -> DetailModel {
   DetailModel {
     shader: String::from("details\\blend"),
@@ -78,11 +77,10 @@ fn decompiles_a_detail_model_and_compiles_it_back_byte_for_byte() -> XrfResult {
     ),
     (1, "details\\blend", "det\\det_listya")
   );
-  // The seam's point is one, mapped per face; the model stores no normal, so the mesh keeps none for its corners.
+  // The seam's point is one, mapped per face.
   assert_eq!(mesh.points.len(), 4);
   assert!(mesh.corner_normals.is_none());
 
-  // Written and read back as the SDK would find it, the object compiles to the model it came from.
   let object: EditableObjectFile = EditableObjectFile::read_from_bytes(decompile.object.write_to_bytes()?)?;
   let compiled: ObjectCompile = ObjectCompiler::compile_detail(&object, &parameters)?;
 
@@ -95,17 +93,16 @@ fn decompiles_a_detail_model_and_compiles_it_back_byte_for_byte() -> XrfResult {
 #[test]
 fn drops_degenerate_and_repeated_faces_a_mirror_among_them_and_merges_near_corners() -> XrfResult {
   let [a, b, c] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
-  // Half a millimetre from `a`, mapped alike: within `EPS_L` of it, so the same vertex.
+  // Within `EPS_L` of `a` and mapped alike, so the same vertex.
   let near_a: [f32; 3] = [0.000_5, 0.0, 0.0];
   let at = |position: [f32; 3], normal: [f32; 3]| unweighted(corner(position, normal));
   let triangles: Vec<[OgfCorner; 3]> = vec![
     [at(a, UP), at(b, UP), at(c, UP)],
-    // Its mirror, the same three vertices in another order; facing up still, so the fixture's own assembly keeps it a
-    // face of its own rather than folding it two-sided.
+    // The mirror still faces up, so the fixture's own assembly does not fold it two-sided.
     [at(c, UP), at(b, UP), at(a, UP)],
-    // The first again, starting at another corner, through the near copy of `a`.
+    // The first again, from another corner, through the near copy of `a`.
     [at(b, UP), at(c, UP), at(near_a, UP)],
-    // A face whose corners `a` and its near copy are one vertex.
+    // `a` and its near copy are one vertex.
     [at(a, UP), at(near_a, UP), at(b, UP)],
   ];
   let compiled: ObjectCompile = compile(&static_object(assemble_static(&[surface(triangles)])?))?;

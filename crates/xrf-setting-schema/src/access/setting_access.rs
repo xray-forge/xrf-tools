@@ -2,16 +2,15 @@ use crate::access::setting_refusal::SettingRefusal;
 use crate::access::setting_scalar::SettingScalar;
 use crate::access::setting_value::SettingValue;
 
-/// How one setting's value is read and written by keys, for the code `SettingSchema`'s derive generates in other
-/// crates: its type's `SettingScalar`, once the keys reach it.
+/// Reads and writes one setting's value, for the code the `SettingSchema` derive generates in other crates.
 pub struct SettingAccess;
 
 impl SettingAccess {
-  /// Refuses keys that go on past a setting: what is left of them once they reach it.
+  /// Refuses keys that continue past a setting.
   ///
   /// # Errors
   ///
-  /// Returns that the first key left goes past a value.
+  /// Returns [`SettingRefusal::PastValue`] with the first key left.
   fn require_leaf(keys: &[&str]) -> Result<(), SettingRefusal> {
     match keys.first() {
       None => Ok(()),
@@ -21,22 +20,22 @@ impl SettingAccess {
     }
   }
 
-  /// The value of setting `held`, the keys left once they reach it being `keys`.
+  /// Reads the value of `held`; `keys` are those left after reaching it.
   ///
   /// # Errors
   ///
-  /// Returns why `keys` go on past it.
+  /// Returns an error when any key is left.
   pub fn read_scalar<T: SettingScalar>(held: &T, keys: &[&str]) -> Result<Option<SettingValue>, SettingRefusal> {
     Self::require_leaf(keys)?;
 
     Ok(held.to_setting_value())
   }
 
-  /// Writes `value` into setting `held`, the keys left once they reach it being `keys`.
+  /// Writes `value` into `held`; `keys` are those left after reaching it.
   ///
   /// # Errors
   ///
-  /// Returns why `keys` go on past it or `value` is not one it takes, leaving it as it was.
+  /// Returns an error, leaving `held` unchanged, when any key is left or `held` does not take `value`.
   pub fn write_scalar<T: SettingScalar>(
     held: &mut T,
     keys: &[&str],

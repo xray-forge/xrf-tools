@@ -6,18 +6,17 @@ use xrf_typescript::{TypeScriptSource, TypeScriptSymbolResolver};
 use crate::parse::declaration_file::DeclarationFile;
 use crate::parse::extern_source_location::ExternSourceLocation;
 
-/// One parsed declaration source: what its parsers read, where each part of it lies, and how an error about it is
-/// worded.
+/// Parsed declaration source, with the locations and errors its parsers report.
 #[derive(Clone, Copy)]
 pub(crate) struct DeclarationSource<'a> {
   pub file: &'a DeclarationFile,
   pub parsed: &'a TypeScriptSource,
-  /// Finds what a name used in this source stands for.
+  /// Resolves the names used in this source.
   pub symbol_resolver: &'a TypeScriptSymbolResolver,
 }
 
 impl<'a> DeclarationSource<'a> {
-  /// The source location of one position, spanning its line alone.
+  /// Returns the source location of a position, spanning its line alone.
   pub(crate) fn location(&self, position: BytePos) -> ExternSourceLocation {
     let location = self.get_source_map().lookup_char_pos(position);
 
@@ -29,7 +28,7 @@ impl<'a> DeclarationSource<'a> {
     }
   }
 
-  /// The source location of a span, covering every line of it.
+  /// Returns the source location of a span, covering all its lines.
   pub(crate) fn span_location(&self, span: Span) -> ExternSourceLocation {
     ExternSourceLocation {
       end_line: self.get_source_map().lookup_char_pos(span.hi).line,
@@ -37,7 +36,7 @@ impl<'a> DeclarationSource<'a> {
     }
   }
 
-  /// A declaration that cannot be read, placed where it goes wrong.
+  /// Returns an error for a declaration that cannot be read, at the position where it goes wrong.
   pub(crate) fn invalid_at(&self, position: BytePos, reason: &str) -> XrfError {
     XrfError::invalid(format!(
       "Invalid extern declaration at {}: {reason}.",
@@ -45,7 +44,7 @@ impl<'a> DeclarationSource<'a> {
     ))
   }
 
-  /// A value no stable contract can be read from, with what to write instead.
+  /// Returns an error for a value without a readable contract, suggesting what to write instead.
   pub(crate) fn invalid_value(&self, value: &Expr, export_name: &str) -> XrfError {
     let expression: String = self
       .get_source_map()

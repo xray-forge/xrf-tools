@@ -33,7 +33,7 @@ impl LogWatches {
       is_met: false,
       met: None,
     });
-    // Counted under the lock its record is met under, so the count never falls below the slots waiting.
+    // Counted under the lock that matching takes, so the count never falls below the waiting slots.
     self.armed.fetch_add(1, Ordering::AcqRel);
     drop(slots);
 
@@ -90,7 +90,7 @@ impl LogWatches {
     if let Some(index) = slots.iter().position(|slot| slot.id == id) {
       let slot: LogWatchSlot = slots.swap_remove(index);
 
-      // A met watch was counted out as it met.
+      // A matched watch is already out of the count.
       if !slot.is_met {
         self.armed.fetch_sub(1, Ordering::AcqRel);
       }

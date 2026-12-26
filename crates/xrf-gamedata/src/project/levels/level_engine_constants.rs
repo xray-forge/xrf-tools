@@ -1,37 +1,36 @@
-//! Constants mirrored from the engine so every level rule can be traced to a load-time assertion.
+//! Constants mirrored from the engine's source, each with the load-time assertion it comes from.
 //!
-//! Sources are `xray-16`, the engine XRF targets. Vanilla Call of Pripyat is
-//! stricter in one place: it accepts only `XRAI_VERSION_CS_COP` AI-maps. The file names are the format readers' own.
+//! Vanilla Call of Pripyat is stricter in one place: it accepts only `XRAI_VERSION_CS_COP` AI-maps.
 
 use xrf_level::{
   LevelAiFile, LevelAiVersion, LevelCformFile, LevelDetailsFile, LevelFile, LevelGameFile, LevelGeomFile,
 };
 
-/// `XRCL_PRODUCTION_VERSION`, asserted by `CLevel::Load` as an exact match.
+/// `XRCL_PRODUCTION_VERSION`, which `CLevel::Load` asserts as an exact match.
 ///
-/// `R_ASSERT2(XRCL_PRODUCTION_VERSION == H.XRLC_version, "Incompatible level version.")`
-/// - `src/xrEngine/IGame_Level.cpp:116`
+/// `R_ASSERT2(XRCL_PRODUCTION_VERSION == H.XRLC_version, "Incompatible level version.")`, in
+/// `src/xrEngine/IGame_Level.cpp:116`.
 pub(crate) const LEVEL_PRODUCTION_VERSION: u16 = 14;
 
-/// `CFORM_CURRENT_VERSION`, asserted by `CObjectSpace::Load` as an exact match.
+/// `CFORM_CURRENT_VERSION`, which `CObjectSpace::Load` asserts as an exact match.
 ///
-/// `R_ASSERT(CFORM_CURRENT_VERSION == H.version)` - `src/xrCDB/xr_area.cpp:149`
+/// `R_ASSERT(CFORM_CURRENT_VERSION == H.version)`, in `src/xrCDB/xr_area.cpp:149`.
 pub(crate) const CFORM_CURRENT_VERSION: u32 = 4;
 
 /// `XRAI_VERSION_ALLOWED`, the lowest AI-map version the engine loads.
 ///
-/// `ASSERT_XRAI_VERSION_MATCH` - `src/Common/LevelStructure.hpp:593`
+/// `ASSERT_XRAI_VERSION_MATCH`, in `src/Common/LevelStructure.hpp:593`.
 pub(crate) const AI_VERSION_ALLOWED: u32 = LevelAiVersion::Soc as u32;
 
 /// `XRAI_CURRENT_VERSION`, the highest AI-map version the engine loads.
 ///
-/// `ASSERT_XRAI_VERSION_MATCH` - `src/Common/LevelStructure.hpp:593`
+/// `ASSERT_XRAI_VERSION_MATCH`, in `src/Common/LevelStructure.hpp:593`.
 pub(crate) const AI_CURRENT_VERSION: u32 = LevelAiVersion::Skyloader as u32;
 
-/// Level configuration describing the map rendered in the UI.
+/// Level configuration describing the map shown in the UI.
 pub(crate) const LEVEL_LTX_FILE: &str = "level.ltx";
 
-/// Files every built level bundle contains, verified against 94 bundles across four gamedata trees.
+/// Files that every built level bundle contains, as in all 94 bundles of four gamedata trees.
 pub(crate) const REQUIRED_LEVEL_FILES: [&str; 7] = [
   LevelFile::FILE_NAME,
   LevelCformFile::FILE_NAME,
@@ -72,8 +71,8 @@ pub(crate) const SINGLE_PLAYER_MAPS_SECTION: &str = "level_maps_single";
 /// Section listing multiplayer level map declarations.
 pub(crate) const MULTIPLAYER_MAPS_SECTION: &str = "level_maps_mp";
 
-/// Section of `level.ltx` describing the level map rendered in the UI.
+/// Section of `level.ltx` describing the level map shown in the UI.
 pub(crate) const LEVEL_MAP_SECTION: &str = "level_map";
 
-/// Field of `[level_map]` pointing at the level map texture.
+/// Field of `[level_map]` naming the level map texture.
 pub(crate) const LEVEL_MAP_TEXTURE_FIELD: &str = "texture";

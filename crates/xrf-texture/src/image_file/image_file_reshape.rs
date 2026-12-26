@@ -1,11 +1,9 @@
-/// How a texture file about to be written differs from the one already at its path.
-///
-/// Packing is meant to replace a sheet's pixels, not its geometry, so either answer is worth telling whoever runs it.
+/// Difference in shape between a texture file about to be written and the one it replaces.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ImageFileReshape {
-  /// The file being replaced could not be read, so its shape is unknown.
+  /// The replaced file could not be read, so its shape is unknown.
   Unreadable { reason: String },
-  /// The file being replaced has another canvas or mip chain, given here as it was.
+  /// The replaced file has another size or mip chain, given here.
   Reshaped {
     width: u32,
     height: u32,

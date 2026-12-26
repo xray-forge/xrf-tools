@@ -1,2 +1,2 @@
-/// How a check, a group of checks or a whole verification ended: the shared report status, under this crate's name.
+/// Status of a check, a group of checks or a whole verification: the shared report status.
 pub use xrf_report::Status as GamedataVerificationStatus;

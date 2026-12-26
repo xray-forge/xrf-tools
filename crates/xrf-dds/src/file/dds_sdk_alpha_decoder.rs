@@ -1,9 +1,9 @@
-//! The alpha the X-Ray SDK's compilers read from a texture, as their image library, FreeImage 3.9, decodes it.
+//! Decoding of a texture's alpha as the X-Ray SDK's compilers read it through FreeImage 3.9.
 //!
-//! The compilers flip FreeImage's 32-bit pixels back into the file's row order, so alpha is the base level's, top row
-//! first. FreeImage rounds DXT5 interpolated alpha to nearest, `((6 - i) * a0 + (1 + i) * a1 + 3) / 7`, where
-//! `image_dds` adds 1 and reads some texels a step lower. It reads 16-bit and 24-bit packings opaque, and loads no DX10
-//! header, alpha-only or luminance layout.
+//! The compilers flip FreeImage's 32-bit pixels back into the file's row order, so the top row comes first. FreeImage
+//! rounds DXT5 interpolated alpha to nearest, `((6 - i) * a0 + (1 + i) * a1 + 3) / 7`, where `image_dds` adds 1 and
+//! reads some texels a step lower. It reads 16-bit and 24-bit packings opaque, and loads no DX10 header, alpha-only or
+//! luminance layout.
 
 use ddsfile::{Dds, FourCC, PixelFormatFlags};
 use image::GrayImage;
@@ -12,15 +12,15 @@ use xrf_job::parallel::prelude::*;
 
 use crate::file::dds_block_layout::DdsBlockLayout;
 
-/// The decoder behind [`crate::DdsFile::decode_sdk_alpha`].
+/// Decoder behind [`crate::DdsFile::decode_sdk_alpha`].
 pub(crate) struct DdsSdkAlphaDecoder;
 
 impl DdsSdkAlphaDecoder {
-  /// The base level's alpha, one byte a texel, top row first.
+  /// Decodes the base level's alpha, one byte a texel, top row first.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`crate::DdsFile::decode_sdk_alpha`] does.
+  /// Returns the errors of [`crate::DdsFile::decode_sdk_alpha`].
   pub(crate) fn decode(dds: &Dds) -> XrfResult<GrayImage> {
     let format = &dds.header.spf;
     let (width, height) = (dds.get_width(), dds.get_height());
@@ -39,7 +39,7 @@ impl DdsSdkAlphaDecoder {
       ))),
       None if format.flags.contains(PixelFormatFlags::RGB) => match format.rgb_bit_count {
         Some(32) if format.flags.contains(PixelFormatFlags::ALPHA_PIXELS) => {
-          // FreeImage copies each pixel's four bytes as they are, and the alpha it reads is the last of them.
+          // FreeImage copies each pixel's four bytes and reads the last as alpha.
           let level: &[u8] = DdsBlockLayout::of_pixels(4).get_level(dds, 0)?;
 
           Ok(GrayImage::from_fn(width, height, |x, y| {
@@ -47,7 +47,7 @@ impl DdsSdkAlphaDecoder {
           }))
         }
         Some(bits @ (16 | 24 | 32)) => {
-          // No alpha is read, but the level must still be there before an image of its size is made.
+          // No alpha is read from it, but the level must exist before an image of its size is made.
           DdsBlockLayout::of_pixels((bits / 8) as usize).get_level(dds, 0)?;
 
           Ok(GrayImage::from_pixel(width, height, image::Luma([u8::MAX])))
@@ -62,7 +62,7 @@ impl DdsSdkAlphaDecoder {
     }
   }
 
-  /// Every block of the base level decoded by `decode_block`, which writes one block's sixteen alphas in rows.
+  /// Decodes every block of the base level with `decode_block`, which writes one block's sixteen alphas in rows.
   fn decode_blocks(dds: &Dds, layout: DdsBlockLayout, decode_block: fn(&[u8], &mut [u8; 16])) -> XrfResult<GrayImage> {
     let (width, height) = (dds.get_width(), dds.get_height());
 
@@ -78,7 +78,7 @@ impl DdsSdkAlphaDecoder {
     let row_bytes: usize = width as usize;
     let pixels: &mut [u8] = &mut image;
 
-    // A row of blocks on each worker: its blocks decoded in turn, each block's four rows of alpha written in place.
+    // Rows of blocks decode in parallel, each block writing its four rows of alpha in place.
     pixels
       .par_chunks_mut(row_bytes * side)
       .zip(level.par_chunks(layout.row_bytes(width)))
@@ -97,7 +97,7 @@ impl DdsSdkAlphaDecoder {
     Ok(image)
   }
 
-  /// A DXT1 block: index 3 transparent where the first endpoint is not above the second, every other texel opaque.
+  /// Decodes a DXT1 block: index 3 is transparent when the first endpoint is not above the second, all else opaque.
   fn decode_dxt1_block(block: &[u8], alphas: &mut [u8; 16]) {
     let first: u16 = u16::from_le_bytes([block[0], block[1]]);
     let second: u16 = u16::from_le_bytes([block[2], block[3]]);
@@ -109,7 +109,7 @@ impl DdsSdkAlphaDecoder {
     }
   }
 
-  /// A DXT3 block: four bits a texel, widened as `bits * 255 / 15`.
+  /// Decodes a DXT3 block: four bits a texel, widened as `bits * 255 / 15`.
   fn decode_dxt3_block(block: &[u8], alphas: &mut [u8; 16]) {
     for (texel, alpha) in alphas.iter_mut().enumerate() {
       let bits: u8 = (block[texel / 2] >> (texel % 2 * 4)) & 0xF;
@@ -118,7 +118,7 @@ impl DdsSdkAlphaDecoder {
     }
   }
 
-  /// A DXT5 block, its interpolated alpha rounded FreeImage's way.
+  /// Decodes a DXT5 block, rounding interpolated alpha as FreeImage does.
   fn decode_dxt5_block(block: &[u8], alphas: &mut [u8; 16]) {
     let first: u32 = u32::from(block[0]);
     let second: u32 = u32::from(block[1]);
@@ -301,7 +301,7 @@ mod tests {
     let alpha_only: Dds = dds([2, 2], 0x2, 0, 8, [0, 0, 0, 0xff], &[0; 4]);
     let partial_blocks: Dds = dds([2, 2], 0x4, FourCC::DXT5, 0, [0; 4], &dxt5_block([0, 0], 0));
     let short: Dds = dds([8, 8], 0x4, FourCC::DXT5, 0, [0; 4], &dxt5_block([0, 0], 0));
-    // A header claiming a side no payload holds, which must not size an image before the payload is checked.
+    // The header claims a side no payload holds, which must not size an image before the payload is checked.
     let huge_without_alpha: Dds = dds([65_535, 65_535], 0x40, 0, 16, [0x7c00, 0x03e0, 0x001f, 0], &[0; 8]);
     let huge_blocks: Dds = dds([1 << 30, 1 << 30], 0x4, FourCC::DXT5, 0, [0; 4], &dxt5_block([0, 0], 0));
 

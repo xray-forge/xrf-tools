@@ -5,7 +5,7 @@ use crate::field::chunk_field_reader::ChunkFieldReader;
 use crate::reader::chunk_reader::ChunkReader;
 use crate::source::chunk_data_source::ChunkDataSource;
 
-/// The primitives as bytes, as a `NET_Packet` without an ini stream reads them.
+/// Reads the primitives as bytes, as a `NET_Packet` without an ini stream does.
 impl<D: ChunkDataSource> ChunkFieldReader for ChunkReader<D> {
   #[inline]
   fn is_field_form(&self) -> bool {
@@ -71,7 +71,7 @@ impl<D: ChunkDataSource> ChunkFieldReader for ChunkReader<D> {
     Self::reserve_declared(self, count, min_record_size, what)
   }
 
-  /// The count bounded by the bytes left, then the values in one pass.
+  /// Reads the count, checked against the bytes left, then the values in one pass.
   #[inline]
   fn read_u16_vector(&mut self) -> XrfResult<Vec<u16>> {
     Self::read_u16_vector(self)

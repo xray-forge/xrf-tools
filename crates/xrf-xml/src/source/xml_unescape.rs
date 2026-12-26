@@ -1,16 +1,14 @@
-/// Values read straight from the source text, for the nodes a repaired copy parsed differently.
+/// Reads values straight from the source text, for nodes the repair changed.
 ///
-/// A repaired copy replaces each bare ampersand with `~` so a strict parser accepts it, which is what keeps its ranges
-/// addressing the original bytes. The values that parser resolves would carry those tildes, so a node whose source the
-/// repair changed is read again from the original instead: references resolved, a bare ampersand kept as written, as
-/// the engine's own reader keeps it.
+/// The repaired copy holds `~` for each bare ampersand, and the parser's values would carry it. Such a node is read
+/// again from the original: references are resolved and a bare ampersand is kept, as the engine reads it.
 pub(crate) struct XmlUnescape;
 
 impl XmlUnescape {
   const CDATA_START: &'static str = "<![CDATA[";
   const CDATA_END: &'static str = "]]>";
 
-  /// The text a run of character data stands for: references resolved, CDATA kept as written, line ends normalized.
+  /// Returns the text of raw character data: references resolved, CDATA kept as written, line ends normalized.
   pub(crate) fn text(raw: &str) -> String {
     let normalized: String = Self::normalize_line_ends(raw);
     let mut text: String = String::with_capacity(normalized.len());
@@ -37,15 +35,15 @@ impl XmlUnescape {
     text
   }
 
-  /// The value an attribute stands for: references resolved, and literal whitespace normalized to spaces as XML does.
+  /// Returns the value of a raw attribute: references resolved, literal whitespace normalized to spaces as XML does.
   pub(crate) fn attribute(raw: &str) -> String {
-    // Normalized before references resolve, so a character reference to a line break survives as one.
+    // Normalized before references resolve, so a character reference to a line break stays one.
     let normalized: String = Self::normalize_line_ends(raw).replace(['\t', '\n'], " ");
 
     Self::resolve_references(&normalized)
   }
 
-  /// `\r\n` and a lone `\r` read as `\n`, as an XML parser hands them on.
+  /// Reads `\r\n` and a lone `\r` as `\n`, as an XML parser does.
   fn normalize_line_ends(raw: &str) -> String {
     raw.replace("\r\n", "\n").replace('\r', "\n")
   }
@@ -78,7 +76,7 @@ impl XmlUnescape {
     resolved
   }
 
-  /// The character a reference's name between `&` and `;` stands for, if it is one the reader would resolve.
+  /// Returns the character that the reference between `&` and `;` names, if the parser would resolve it.
   fn resolve_reference(name: &str) -> Option<char> {
     match name {
       "amp" => Some('&'),

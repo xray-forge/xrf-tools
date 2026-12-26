@@ -4,19 +4,16 @@ use crate::document::{LtxDocument, LtxItemKind, LtxStatementWriter};
 use crate::syntax::{LTX_LINE_SEPARATOR, ROOT_SECTION, find_value_change, new_value_change_error};
 
 impl LtxDocument {
-  /// Render this document in canonical form.
-  ///
-  /// Reads the same parse everything else does, so formatting no longer scans the file a second time. Authored
-  /// whitespace is normalized: blank runs are dropped and one blank line is placed before every section header but the
-  /// first, which is what the previous formatting pass produced.
+  /// Renders this document in canonical form: blank runs are dropped, and one blank line precedes every section header
+  /// but the first.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the section and key of a value in a section that leaves a quote open, which the parser
-  /// refuses, so a document built by hand cannot be formatted into a file that does not read back.
+  /// Returns an error naming the section and key when a value would not read back, such as one that leaves a quote
+  /// open.
   pub fn to_formatted(&self) -> XrfResult<String> {
     let mut formatted: String = String::new();
-    // The section the fields belong to; none before the first header, where an open quote reads as one line.
+    // `None` before the first header, where a value with an open quote is allowed.
     let mut section: Option<&str> = None;
 
     for item in &self.items {

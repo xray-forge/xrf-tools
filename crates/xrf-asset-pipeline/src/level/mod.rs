@@ -1,4 +1,4 @@
-//! A level's directory as the scene it is built from.
+//! Conversion between a level's directory and the scene it is built from.
 
 mod level_libraries;
 mod level_output;

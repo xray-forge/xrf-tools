@@ -8,7 +8,6 @@ use crate::session_carried_parts::SessionCarriedParts;
 use crate::session_part::SessionPart;
 use crate::session_parts::SessionParts;
 
-/// A part filled a key at a time after its build.
 struct KeyedPart;
 
 impl SessionPart for KeyedPart {
@@ -23,7 +22,6 @@ impl SessionPart for KeyedPart {
   }
 }
 
-/// A part whole once built.
 struct WholePart;
 
 impl SessionPart for WholePart {
@@ -32,15 +30,12 @@ impl SessionPart for WholePart {
   const NAME: &'static str = "whole";
 }
 
-/// The file the whole part is read from here.
 const SOURCE: &str = "levels\\source.bin";
 
-/// Files where the whole part's source is absent, as a search over them.
 fn create_search() -> XraySearch {
   XraySearch::new(XrayVfs::new()).with_search_path("root", XrayLookupScope::all())
 }
 
-/// Files where the whole part's source came since.
 fn create_changed_vfs() -> XrayVfs {
   let root: PathBuf =
     GeneratedTree::fill_with("session_parts/released", &["levels/source.bin"], "payload").expect("the tree is written");
@@ -51,7 +46,6 @@ fn create_changed_vfs() -> XrayVfs {
   vfs
 }
 
-/// Asks for the whole part, built as `value` from its source.
 fn get_whole(parts: &SessionParts, search: &XraySearch, value: u32) -> Arc<u32> {
   parts.get_or_record::<WholePart>(search, |search| {
     search.find(SOURCE).expect("the lookup succeeds");
@@ -70,7 +64,7 @@ fn a_carried_part_keeps_what_was_read_and_nothing_its_old_readers_add() {
 
   let SessionCarriedParts { parts: next, stale } = parts.to_current(&XrayVfs::new());
 
-  // A reader still on the old snapshot reads on into its part.
+  // A reader of the old snapshot adds to its part.
   keys.lock().unwrap().push("after");
 
   let carried: Arc<Mutex<Vec<&'static str>>> = next.get::<KeyedPart>().expect("the part is carried");
@@ -112,7 +106,7 @@ fn a_released_part_is_carried_with_its_inputs_and_goes_stale_with_them() {
   get_whole(&parts, &search, 1);
   parts.release::<WholePart>();
 
-  // Carried twice, so what the carried part keeps of its inputs is checked too.
+  // Carried twice, to check the inputs the carried part keeps.
   let SessionCarriedParts { parts: next, stale } = parts.to_current(search.get_vfs());
 
   assert!(stale.is_empty());

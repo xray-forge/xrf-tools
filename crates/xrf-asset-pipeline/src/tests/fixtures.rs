@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XraySearch, XraySearchPlan};
 
-/// A test's own directory, emptied, holding the gamedata, the rawdata and the compiled gamedata side by side.
+/// Emptied directory of one test, with its gamedata, its rawdata and its compiled gamedata.
 pub(super) struct Trees {
   pub(super) gamedata: PathBuf,
   pub(super) rawdata: PathBuf,
@@ -12,7 +12,8 @@ pub(super) struct Trees {
 }
 
 impl Trees {
-  /// The trees of the test `name` in `file`, the gamedata holding a config, a texture and a file of no extension.
+  /// Creates the trees of the test `name` in `file`, with a config, a texture and a file without extension in the
+  /// gamedata.
   pub(super) fn new(file: &str, name: &str) -> XrfResult<Self> {
     let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file, name))?;
     let trees: Self = Self {

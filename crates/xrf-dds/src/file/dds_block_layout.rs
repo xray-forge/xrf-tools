@@ -4,13 +4,12 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::mip::dds_mip_chain::DdsMipChain;
 
-/// How a layout stores its texels: in square blocks, row of blocks after row of blocks, a plain pixel being a block of
-/// one texel. The one rule the decoders, the patcher and the encoder size their pieces and find a level by.
+/// Storage of a layout's texels in square blocks, row by row; a plain pixel is a block of one texel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct DdsBlockLayout {
   /// Texels along one edge of a block.
   side: u32,
-  /// Bytes a block takes.
+  /// Bytes of one block.
   pub(crate) bytes: usize,
 }
 
@@ -18,24 +17,24 @@ impl DdsBlockLayout {
   /// Texels along one edge of a compressed block.
   pub(crate) const SIDE: u32 = 4;
 
-  /// A block of BC1 or BC4: two endpoints and sixteen two-bit indices, or one channel's equivalent.
+  /// Block of BC1 or BC4: two endpoints and sixteen two-bit indices, or one channel's equivalent.
   pub(crate) const NARROW: Self = Self {
     side: Self::SIDE,
     bytes: 8,
   };
 
-  /// A block of every other compressed family: BC2, BC3, BC5, BC6H and BC7.
+  /// Block of every other compressed family: BC2, BC3, BC5, BC6H and BC7.
   pub(crate) const WIDE: Self = Self {
     side: Self::SIDE,
     bytes: 16,
   };
 
-  /// The layout of plain pixels of `bytes` each.
+  /// Returns the layout of plain pixels of `bytes` each.
   pub(crate) const fn of_pixels(bytes: usize) -> Self {
     Self { side: 1, bytes }
   }
 
-  /// The blocks of a block-compressed format, or `None` for any other format.
+  /// Returns the blocks of a block-compressed format, or `None` for any other.
   pub(crate) fn of_compressed(format: ImageFormat) -> Option<Self> {
     use ImageFormat as F;
 
@@ -55,18 +54,19 @@ impl DdsBlockLayout {
     }
   }
 
-  /// Bytes one row of blocks takes across an image `width` texels wide.
+  /// Returns the bytes of one row of blocks across an image `width` texels wide.
   pub(crate) fn row_bytes(self, width: u32) -> usize {
     width.div_ceil(self.side) as usize * self.bytes
   }
 
-  /// Bytes an image of `width` by `height` texels takes, for one already in memory.
+  /// Returns the bytes of an image of `width` by `height` texels, for one already in memory.
   pub(crate) fn image_bytes(self, width: u32, height: u32) -> usize {
     height.div_ceil(self.side) as usize * self.row_bytes(width)
   }
 
-  /// The bytes of one mip level of a flat texture stored in this layout, where each level follows the larger one above
-  /// it. A header stating no levels still holds its base.
+  /// Returns the bytes of one mip level of a flat texture, whose levels follow each other from the largest.
+  ///
+  /// A header stating no levels still holds its base.
   ///
   /// # Errors
   ///
@@ -95,7 +95,7 @@ impl DdsBlockLayout {
       })
   }
 
-  /// Bytes the header gives one level, in `u128` since no product of two of its sides, nor a sum of levels, wraps there.
+  /// Returns the bytes the header gives one level, in `u128` so that no size or sum of levels wraps.
   fn level_bytes(self, dds: &Dds, level: u32) -> u128 {
     let (width, height): (u32, u32) = DdsMipChain::level_size(dds.get_width(), dds.get_height(), level);
 
@@ -109,7 +109,6 @@ mod tests {
 
   use super::DdsBlockLayout;
 
-  /// A header of 8x4 texels in three levels over a payload counting up from nought.
   fn dds(payload: u8) -> Dds {
     let mut dds: Dds = Dds::new_d3d(NewD3dParams {
       height: 4,
@@ -128,7 +127,7 @@ mod tests {
 
   #[test]
   fn finds_each_level_after_the_larger_ones() {
-    // 8x4, 4x2 and 2x1 texels: two bytes each as pixels; two blocks, one and one as compressed.
+    // Levels of 8x4, 4x2 and 2x1 texels: two bytes each as pixels; two blocks, one and one as compressed.
     for (layout, ranges) in [
       (DdsBlockLayout::of_pixels(2), [0..64, 64..80, 80..84]),
       (DdsBlockLayout::NARROW, [0..16, 16..24, 24..32]),
@@ -172,7 +171,7 @@ mod tests {
     dds.header.width = 1 << 31;
     dds.header.height = 1 << 31;
 
-    // Four bytes a pixel make the base 2^64 bytes, which 64 bits would count as none.
+    // Four bytes a pixel make the base 2^64 bytes, which wraps to zero in 64 bits.
     let error = DdsBlockLayout::of_pixels(4)
       .get_level(&dds, 0)
       .expect_err("expect the base to be refused");

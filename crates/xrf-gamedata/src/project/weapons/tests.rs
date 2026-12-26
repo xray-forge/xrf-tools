@@ -1,4 +1,4 @@
-//! The weapons check over `system.ltx` trees written to disk, each problem a finding of its own.
+//! Tests the weapons check over `system.ltx` trees on disk.
 
 use std::path::PathBuf;
 
@@ -12,7 +12,6 @@ use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOption
 use crate::project::weapons::verify_weapons_result::GamedataWeaponVerificationResult;
 use crate::project::weapons::weapons_verifier::WeaponsVerifier;
 
-/// A weapon section the check selects, with the fields given after its class keys.
 const WEAPON: &str = "[wpn_test]\nclass = WP_AK74\nweapon_class = assault_rifle\n$scheme = $item_weapon\n";
 
 fn verify(name: &str, system_ltx: &str, sounds: &[&str]) -> GamedataWeaponVerificationResult {

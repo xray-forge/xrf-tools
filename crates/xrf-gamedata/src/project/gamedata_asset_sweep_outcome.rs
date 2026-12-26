@@ -1,7 +1,6 @@
 use xrf_report::Finding;
 
-/// What a sweep found over its items: how many it checked, how many raised a finding, and the findings, ordered by the
-/// asset they are about.
+/// Result of a sweep: the items checked, the items with a finding, and the findings ordered by asset.
 pub(crate) struct GamedataAssetSweepOutcome {
   pub(crate) checked_count: u32,
   pub(crate) invalid_count: u32,

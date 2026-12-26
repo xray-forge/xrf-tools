@@ -6,21 +6,21 @@ use crate::lzhuf_constants::{MATCH_CODE_BASE, MATCH_LENGTH_THRESHOLD};
 use crate::match_distance::MatchDistance;
 use crate::tree::DynamicHuffmanTree;
 
-/// Encodes X-Ray LZHUF, the exact byte layout `_compressLZ` produces.
+/// Encodes X-Ray LZHUF, the byte layout the engine's `_compressLZ` produces.
 pub struct LzhufEncoder<'a> {
   source: &'a [u8],
   writer: BitWriter,
-  /// Boxed to keep several kilobytes of coder state off the stack of every caller.
+  /// Boxed to keep several kilobytes of state off the stack.
   tree: Box<DynamicHuffmanTree>,
   finder: MatchFinder<'a>,
 }
 
 impl<'a> LzhufEncoder<'a> {
-  /// Rough starting size for the output, since coded data is usually smaller than its source.
+  /// Divisor of the source size that gives the output's initial capacity.
   const OUTPUT_CAPACITY_DIVISOR: usize = 2;
 
-  /// Compress bytes into an X-Ray LZHUF blob: a little-endian `u32` decompressed size followed by the bit stream,
-  /// ready to be written as the payload of a chunk whose id carries the compressed mark.
+  /// Compresses bytes into an X-Ray LZHUF blob: a little-endian `u32` decompressed size followed by the bit stream. The
+  /// blob is the payload of a chunk whose id carries the compressed mark.
   ///
   /// # Errors
   ///
@@ -58,7 +58,7 @@ impl<'a> LzhufEncoder<'a> {
     }
   }
 
-  /// Code the whole source and return what was written.
+  /// Encodes the whole source and returns the stream.
   fn encode(mut self) -> Vec<u8> {
     let mut position: usize = 0;
 
@@ -67,8 +67,7 @@ impl<'a> LzhufEncoder<'a> {
         Some(found) => {
           self.write_match(&found);
 
-          // Positions covered by the match still have to be recorded, or their prefixes stop being
-          // matchable and every later reference into this stretch is lost.
+          // Positions inside the match are recorded too, or later matches could not refer to this stretch.
           for offset in 0..found.length {
             self.finder.insert(position + offset);
           }
@@ -87,8 +86,8 @@ impl<'a> LzhufEncoder<'a> {
     self.writer.finish()
   }
 
-  /// Write one match: a length carried by the command code, then the distance. The finder keeps both in the format's
-  /// bounds.
+  /// Writes one match: a command code that carries the length, then the distance. The finder keeps both within the
+  /// format's bounds.
   fn write_match(&mut self, found: &SourceMatch) {
     let code: u16 = MATCH_CODE_BASE + (found.length - MATCH_LENGTH_THRESHOLD - 1) as u16;
 
@@ -105,7 +104,6 @@ mod tests {
     DECOMPRESSED_SIZE_HEADER_LENGTH, MATCH_LENGTH_MAX, REBUILD_FREQUENCY_LIMIT, RING_BUFFER_SIZE,
   };
 
-  /// Deterministic bytes that barely compress, so each one costs its own symbol.
   fn pseudo_random_bytes(length: usize) -> Vec<u8> {
     let mut state: u32 = 0x9E37_79B1;
 
@@ -146,7 +144,7 @@ mod tests {
 
   #[test]
   fn round_trips_lengths_around_the_match_bounds() {
-    // One byte either side of the shortest and longest codable match, where off-by-ones live.
+    // One byte either side of the shortest and longest codable match.
     for length in [1, 2, 3, 4, MATCH_LENGTH_MAX - 1, MATCH_LENGTH_MAX, MATCH_LENGTH_MAX + 1] {
       assert_round_trips(&vec![b'#'; length]);
       assert_round_trips(&pseudo_random_bytes(length));
@@ -155,7 +153,7 @@ mod tests {
 
   #[test]
   fn round_trips_an_overlapping_run() {
-    // One byte repeated far past the longest match, which only decodes if runs overlap correctly.
+    // One byte repeated far past the longest match decodes only if runs overlap correctly.
     assert_round_trips(&vec![b'z'; 10_000]);
   }
 
@@ -172,7 +170,7 @@ mod tests {
 
   #[test]
   fn round_trips_data_long_enough_to_rebuild_the_tree() {
-    // Incompressible bytes cost roughly one symbol each, so this crosses the rebuild limit twice.
+    // Incompressible bytes cost about one symbol each, so this crosses the rebuild limit twice.
     let source: Vec<u8> = pseudo_random_bytes(REBUILD_FREQUENCY_LIMIT as usize * 3);
 
     assert_round_trips(&source);

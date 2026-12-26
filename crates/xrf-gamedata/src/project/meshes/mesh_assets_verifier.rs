@@ -41,7 +41,7 @@ impl<'a> MeshAssetsVerifier<'a> {
   pub(crate) fn verify(&self) -> XrfResult<GamedataMeshAssetsVerificationResult> {
     self.options.job.check_cancelled()?;
 
-    // Enumerated through the VFS, so an installation's archived meshes are verified too.
+    // Listed through the VFS, so archived meshes are verified too.
     let mesh_paths: Vec<String> = self
       .project
       .entries_of_type(AssetType::Ogf)
@@ -54,8 +54,7 @@ impl<'a> MeshAssetsVerifier<'a> {
 
     self.options.job.check_cancelled()?;
 
-    // A referenced animation bank is verified once per visual that names it, and hundreds of hands models share one
-    // bank. The finding is about the bank, so report it once rather than once per visual that led there.
+    // Hundreds of hands models share one motion bank, and each reports the same findings about it.
     outcome.findings.dedup();
 
     Ok(GamedataMeshAssetsVerificationResult {
@@ -66,7 +65,7 @@ impl<'a> MeshAssetsVerifier<'a> {
     })
   }
 
-  /// What is wrong with one mesh, read through the VFS so a mesh inside an archive volume is verified too.
+  /// Verifies one mesh, read through the VFS so an archived one is checked too.
   fn verify_mesh(&self, path: &str) -> Vec<Finding> {
     match self.project.read_parsed(path, OgfFile::read_from_chunk) {
       Ok(ogf) => match self.verify_mesh_findings(self.shader_library, &ogf, Some(path), None) {
@@ -118,7 +117,6 @@ impl<'a> MeshAssetsVerifier<'a> {
     ));
     findings.extend(Self::verify_mesh_residue_findings(ogf, mesh_path));
 
-    // Verify all nested children in mesh object.
     if let Some(children) = &ogf.children {
       for child in &children.nested {
         self.options.job.check_cancelled()?;
@@ -127,7 +125,6 @@ impl<'a> MeshAssetsVerifier<'a> {
       }
     }
 
-    // Verify all motion refs injected in OGF file.
     if let Some(kinematics) = &ogf.kinematics {
       for motion_ref in &kinematics.motion_refs {
         self.options.job.check_cancelled()?;
@@ -149,8 +146,8 @@ impl<'a> MeshAssetsVerifier<'a> {
           for motion_path in motion_paths {
             self.options.job.check_cancelled()?;
 
-            // Retained per path, because a shared animation bank is referenced by hundreds of visuals and each read is
-            // a whole-entry decompression: four extended tree banks account for 47GB of a sweep's 77GB without this.
+            // The parse is retained, since hundreds of visuals share one bank and each read decompresses all of it.
+            // Without this, four banks of the extended tree account for 0.6 of all bytes read.
             match self.project.read_parsed(&motion_path, OmfFile::read_from_chunk) {
               Ok(omf) => match self.verify_mesh_motion_findings(ogf, &omf, Some(&motion_path)) {
                 Ok(motion_findings) => findings.extend(motion_findings),
@@ -175,7 +172,7 @@ impl<'a> MeshAssetsVerifier<'a> {
       }
     }
 
-    // todo: Verify that the LOD visual a skeleton's `OGF_S_LODS` chunk (`OgfFile::lods`) names resolves and reads.
+    // todo: Verify that the LOD visual named by a skeleton's `OGF_S_LODS` chunk (`OgfFile::lods`) resolves and reads.
 
     self.options.job.check_cancelled()?;
 
@@ -239,7 +236,8 @@ impl<'a> MeshAssetsVerifier<'a> {
     .collect()
   }
 
-  /// `CModelPool::Instance_Load` resolves every bone's material of a skeleton by name and asserts it is dynamic.
+  /// Verifies that every bone has a dynamic material, as `CModelPool::Instance_Load` asserts after looking it up by
+  /// name.
   fn verify_mesh_material_findings(&self, ogf: &OgfFile, mesh_path: Option<&str>) -> Vec<Finding> {
     let (Some(library), Some(ik_data), Some(bones)) = (self.game_materials, &ogf.ik_data, &ogf.bones) else {
       return Vec::new();
@@ -486,7 +484,7 @@ impl<'a> MeshAssetsVerifier<'a> {
     Ok(findings)
   }
 
-  /// Reports payload labels that no longer name the motion they are stored with.
+  /// Reports motions whose data has a label other than the motion's name.
   fn verify_motion_label_findings(diverging_count: usize, motions_count: usize, path: Option<&str>) -> Vec<Finding> {
     if diverging_count == 0 {
       return Vec::new();
@@ -499,7 +497,7 @@ impl<'a> MeshAssetsVerifier<'a> {
     )]
   }
 
-  /// A visual the reader accepts only because the engine never reads the bytes it ends with.
+  /// Reports a visual with bytes at its end that the engine never reads.
   fn verify_mesh_residue_findings(ogf: &OgfFile, mesh_path: Option<&str>) -> Vec<Finding> {
     let Some(residue) = &ogf.residue else {
       return Vec::new();

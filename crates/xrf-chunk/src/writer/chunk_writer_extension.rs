@@ -29,12 +29,11 @@ impl ChunkWriter {
     W::write_list(self, list)
   }
 
-  /// Write a float as the `u16` a range quantises it to, `IWriter::w_float_q16`.
+  /// Writes a float as a `u16` spread across a range, `IWriter::w_float_q16`; the inverse of
+  /// [`crate::ChunkReader::read_f32_q16`].
   ///
-  /// The inverse of [`crate::ChunkReader::read_f32_q16`] and rounds the way the engine does, half away from zero, so
-  /// a value read and written back lands on the step it came from. A value outside the range is clamped rather than
-  /// wrapped: the engine asserts on one, and silently writing a value that reads back as its opposite end is the
-  /// worse failure for a writer whose output is meant to be byte identical.
+  /// Rounds half away from zero as the engine does, so a value read and written back keeps its bytes. A value outside
+  /// the range is clamped, where the engine asserts.
   pub fn write_f32_q16(&mut self, value: f32, minimum: f32, maximum: f32) -> XrfResult<usize> {
     let span: f32 = maximum - minimum;
     let quantised: f32 = if span == 0.0 {
@@ -48,7 +47,7 @@ impl ChunkWriter {
     Ok(size_of::<u16>())
   }
 
-  /// Write a null-terminated Windows-1251 string, returning the bytes written.
+  /// Writes a null-terminated Windows-1251 string, returning the bytes written.
   pub fn write_w1251_string(&mut self, data: &str) -> XrfResult<usize> {
     let bytes: Cow<'_, [u8]> = XrayEncoding::WINDOWS_1251.encode_borrowed(data)?;
 
@@ -58,15 +57,12 @@ impl ChunkWriter {
     Ok(bytes.len() + 1)
   }
 
-  /// Write a windows1251 encoded string closed by the line terminator it was read with.
-  ///
-  /// The terminator is supplied rather than fixed because the engine accepts any run of `\r` and `\n`, and banks
-  /// differ; see [`crate::ChunkReader::read_w1251_line`].
+  /// Writes a Windows-1251 string closed by `terminator`, as [`crate::ChunkReader::read_w1251_line`] read it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the terminator is not a non-empty run of `\r` and `\n`, which would write a field no
-  /// reader can find the end of.
+  /// Returns an error when the terminator is not a non-empty run of `\r` and `\n`, since a reader could not find the
+  /// field's end.
   pub fn write_w1251_line(&mut self, data: &str, terminator: &str) -> XrfResult<usize> {
     if terminator.is_empty() || !terminator.bytes().all(ChunkLine::is_terminator) {
       return Err(XrfError::invalid(format!(
@@ -83,7 +79,7 @@ impl ChunkWriter {
     Ok(bytes.len() + terminator.len())
   }
 
-  /// Write serialized vector into vector, where u32 count N is followed by N u16 entries.
+  /// Writes a `u32` count followed by the `u16` values.
   pub fn write_u16_vector(&mut self, data: &[u16]) -> XrfResult<usize> {
     let count: u32 = u32::narrow(data.len(), "u16 vector length")?;
 
@@ -93,19 +89,19 @@ impl ChunkWriter {
     Ok(size_of::<u32>() + size_of_val(data))
   }
 
-  /// Write records back to back in one pass, as [`crate::ChunkReader::read_records`] reads them.
+  /// Writes records back to back in one pass, as [`crate::ChunkReader::read_records`] reads them.
   ///
   /// # Errors
   ///
-  /// Returns an error when the records' bytes are over the platform limit.
+  /// Returns an error when the records' total size overflows the platform's `usize`.
   pub fn write_records<R: ChunkRecord<SIZE>, const SIZE: usize>(&mut self, records: &[R]) -> XrfResult {
     let size: usize = records
       .len()
       .checked_mul(SIZE)
       .ok_or_else(|| XrfError::invalid("Records' bytes are over the platform limit"))?;
 
-    // Room made once and filled in place: appending each record's bytes checks capacity per record and keeps small
-    // records from vectorising, 10 times slower for `u16`s.
+    // Reserved once and filled in place: appending each record checks capacity every time and stops small records from
+    // vectorising, 10 times slower for `u16`s.
     let start: usize = self.buffer.len();
 
     self.buffer.resize(start + size, 0);

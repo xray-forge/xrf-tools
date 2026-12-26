@@ -4,7 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::ini_field::IniField;
 
-/// One `[name]` section and its fields, in the order they were read or added, each key once.
+/// Section `[name]` with its fields, in the order they were read or added, each key once.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct IniSection {
   /// Fixed at creation, since an [`IniFile`](crate::IniFile) finds its sections by name.
@@ -37,7 +37,7 @@ impl IniSection {
       .map(|field| field.value.as_str())
   }
 
-  /// The value of a field the section must hold.
+  /// Returns the value of a field the section must hold.
   ///
   /// # Errors
   ///
@@ -48,7 +48,7 @@ impl IniSection {
       .ok_or_else(|| XrfError::invalid(format!("Section [{}] has no field '{key}'", self.name)))
   }
 
-  /// A field the section must hold, parsed whole as `T`.
+  /// Returns a field the section must hold, with its whole value parsed as `T`.
   ///
   /// # Errors
   ///
@@ -65,7 +65,7 @@ impl IniSection {
     })
   }
 
-  /// Sets a field in place, or adds it after the others.
+  /// Sets the value of a field in place, or adds the field after the others.
   pub fn set(&mut self, key: impl Into<String>, value: impl Into<String>) {
     let field: IniField = IniField::new(key, value);
 

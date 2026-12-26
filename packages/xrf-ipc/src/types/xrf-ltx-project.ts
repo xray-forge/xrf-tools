@@ -2,37 +2,37 @@
 
 import { JobOutcome } from "#/types/xrf-job";
 
-/** One thing wrong with a config tree, placed at the entry point it was found under and the config it is about. */
+/** Problem in a config tree, with the entry point it was found under and the config it is about. */
 export type LtxFinding = {
   kind: LtxFindingKind;
-  /** The entry point whose resolution the finding was produced under. */
+  /** Entry point whose resolution produced the finding. */
   entry: string;
-  /** The config to open, where one is known. */
+  /** Config to open, where one is known. */
   file: string | null;
   section: string | null;
-  /** The field it is about, or `None` for a finding about the section as a whole. */
+  /** Field it is about, or `None` for the section as a whole. */
   field: string | null;
   message: string;
-  /** What the engine does with the same input, where the dialect said so. */
+  /** Engine behaviour on the same input, where the dialect reports one. */
   engineBehaviour: string | null;
 };
 
-/** What kind of thing went wrong. */
+/** Kind of a finding. */
 export enum ELtxFindingKind {
-  /** The file would not parse. Carries its own line, from the parser. */
+  /** A file that does not parse; the parser gives its line. */
   PARSE = "parse",
-  /** A section broke the scheme it is bound to, or is bound to one nothing declares. */
+  /** A section that breaks its scheme, or names a scheme nothing declares. */
   SCHEME = "scheme",
-  /** The dialect had something to say about the root: a statement the engine loads and then silently ignores. */
+  /** A dialect diagnostic, for a statement the engine loads and then silently ignores. */
   DIALECT = "dialect",
-  /** An `#include` reached no file. */
+  /** An `#include` that reached no file. */
   INCLUDE = "include",
   /**
-   * A config declares keys above its first section header, where no engine loads them. Not raised for a config
-   * that declares no section at all: that is a list, read as data rather than loaded as an ini.
+   * Keys above the first section header, which no engine loads; not raised for a config with no section at all, which
+   * is a list read as data.
    */
   ROOT_KEYS = "rootKeys",
-  /** An entry point that could not be resolved, so nothing reached through it was judged. */
+  /** An entry point that could not be resolved, so nothing reached through it was checked. */
   UNREADABLE = "unreadable",
 }
 
@@ -40,11 +40,11 @@ export enum ELtxFindingKind {
 export type LtxFindingKind = `${ELtxFindingKind}`;
 
 export type LtxProjectFormatResult = {
-  /** Whether the run reached the end of the set or was stopped between files. */
+  /** Whether the run finished or was stopped between files. */
   outcome: JobOutcome;
-  /** Everything the run took, measured from when its caller created the job handle. */
+  /** Duration of the run, measured from the creation of the job handle. */
   duration: number;
-  /** How much of `duration` had already passed when the per-file work began. */
+  /** Part of `duration` that had passed when the per-file work began. */
   startupDuration: number;
   invalidFiles: number;
   toFormat: Array<string>;
@@ -53,20 +53,15 @@ export type LtxProjectFormatResult = {
 };
 
 export type LtxProjectVerifyResult = {
-  /**
-   * Whether the run reached the end of the project or was stopped between files.
-   *
-   * A stopped run reports the findings it had reached, so this is what separates "these are the problems" from
-   * "these are the problems found so far" - the one way a partial check can mislead.
-   */
+  /** Whether the run finished or was stopped between files; a stopped run has only the findings reached so far. */
   outcome: JobOutcome;
   checkedFields: number;
   checkedSections: number;
-  /** Everything the run took, measured from when its caller created the job handle. */
+  /** Duration of the run, measured from the creation of the job handle. */
   duration: number;
-  /** How much of `duration` had already passed when the per-file work began. */
+  /** Part of `duration` that had passed when the per-file work began. */
   startupDuration: number;
-  /** Everything wrong with the project, every one of which fails the verification. */
+  /** Problems of the project, any of which fails the verification. */
   findings: Array<LtxFinding>;
   invalidSections: number;
   skippedSections: number;

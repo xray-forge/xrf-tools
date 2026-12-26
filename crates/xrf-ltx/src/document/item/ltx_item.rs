@@ -1,9 +1,9 @@
 use crate::document::{LtxItemKind, LtxSpan};
 
-/// One statement of an LTX file, with where it was written.
+/// Statement of an LTX file, with its position.
 ///
-/// Statements are read in order off a [`crate::LtxDocument`], which also says what a statement cannot: which section a
-/// key belongs to is the nearest header above it. `S` is how its text is held, as [`LtxItemKind`] says.
+/// A key belongs to the nearest section header above it in the [`crate::LtxDocument`]. `S` is the text type, as
+/// [`LtxItemKind`] says.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LtxItem<S = Box<str>> {
   pub kind: LtxItemKind<S>,
@@ -15,7 +15,7 @@ impl<S: AsRef<str>> LtxItem<S> {
     Self { kind, span }
   }
 
-  /// The path and comment of an `#include`, or `None` for any other statement.
+  /// Returns the path and comment of an `#include`, or `None` for any other statement.
   pub fn as_include(&self) -> Option<(&str, Option<&str>)> {
     match &self.kind {
       LtxItemKind::Include { path, comment } => Some((path.as_ref(), comment.as_ref().map(AsRef::as_ref))),
@@ -23,10 +23,7 @@ impl<S: AsRef<str>> LtxItem<S> {
     }
   }
 
-  /// Whether this statement carries a DLTX operation prefix.
-  ///
-  /// Standard resolution refuses these rather than treating a prefix as part of a name; no shipped config uses one as
-  /// an ordinary key, so the reading is unambiguous.
+  /// Whether this statement carries a DLTX operation prefix, which standard resolution refuses.
   pub fn is_patch_operation(&self) -> bool {
     match &self.kind {
       LtxItemKind::Section { operation, .. } => operation.is_patch(),

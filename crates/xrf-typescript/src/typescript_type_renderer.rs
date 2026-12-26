@@ -7,18 +7,18 @@ use swc_ecma_ast::{
 
 /// Renders TypeScript type nodes as stable TypeScript-like text.
 ///
-/// A supported node renders from the tree rather than the source, so two spellings of one type read the same: `T[]`
-/// and `Array<T>` both as `Array<T>`, with every union and intersection parenthesized.
+/// Text comes from the tree, not the source, so two spellings of one type read the same: `T[]` and `Array<T>` are both
+/// `Array<T>`, and every union and intersection is parenthesized.
 pub struct TypeScriptTypeRenderer;
 
 impl TypeScriptTypeRenderer {
-  /// What a type renders as where none is written, or where its source cannot be read back.
+  /// Text of a type that is not written, or whose source cannot be read back.
   pub const UNKNOWN: &'static str = "unknown";
 
-  /// Render a type canonically, or as its source text, whitespace collapsed, where the tree holds unsupported syntax.
+  /// Renders a type canonically, or as its source text with whitespace collapsed when any part of it is unsupported,
+  /// such as a type literal or a mapped type.
   ///
-  /// The source keeps whole what the tree rendering has no text for, such as a type literal or a mapped type. A type
-  /// whose source the map cannot give back renders as `unknown`.
+  /// Returns `unknown` when the map cannot give the source back.
   pub fn render_canonical(ts_type: &TsType, source_map: &SourceMap) -> String {
     if let Some(text) = Self::write(ts_type) {
       return text;
@@ -34,7 +34,7 @@ impl TypeScriptTypeRenderer {
     }
   }
 
-  /// Render an optional annotation canonically, `unknown` where none is written.
+  /// Renders an annotation canonically, or `unknown` when there is none.
   pub fn render_annotation(annotation: Option<&TsTypeAnn>, source_map: &SourceMap) -> String {
     annotation.map_or_else(
       || String::from(Self::UNKNOWN),
@@ -42,7 +42,7 @@ impl TypeScriptTypeRenderer {
     )
   }
 
-  /// The text of one node, `None` where it or a node inside it is outside the supported syntax.
+  /// Returns the text of a node, or `None` when it or a node inside it is unsupported.
   fn write(ts_type: &TsType) -> Option<String> {
     Some(match ts_type {
       TsType::TsKeywordType(keyword_type) => String::from(Self::write_keyword(keyword_type.kind)),
@@ -97,7 +97,7 @@ impl TypeScriptTypeRenderer {
         let text: String = Self::write(&parenthesized_type.type_ann)?;
 
         match parenthesized_type.type_ann.as_ref() {
-          // Written in its own parentheses already.
+          // Already parenthesized.
           TsType::TsUnionOrIntersectionType(_) | TsType::TsParenthesizedType(_) => text,
           _ => format!("({text})"),
         }
@@ -117,7 +117,7 @@ impl TypeScriptTypeRenderer {
     )
   }
 
-  /// A tuple's element under its label where it has one: `name: T`, `name?: T` or `...name: T`.
+  /// Returns a tuple element with its label, if any: `name: T`, `name?: T` or `...name: T`.
   fn write_tuple_element(element: &TsTupleElement) -> Option<String> {
     let type_name: String = Self::write(&element.ty)?;
 
@@ -132,12 +132,12 @@ impl TypeScriptTypeRenderer {
     }
   }
 
-  /// `name: Type`, or `name?: Type` for an optional one.
+  /// Returns `name: Type`, or `name?: Type` for an optional name.
   fn write_named(name: &Ident, type_name: &str) -> String {
     format!("{}{}: {type_name}", name.sym, if name.optional { "?" } else { "" })
   }
 
-  /// `<A, B>` for the arguments of a generic type, nothing for none.
+  /// Returns `<A, B>` for a generic type's arguments, or an empty string without any.
   fn write_type_arguments(arguments: Option<&TsTypeParamInstantiation>) -> Option<String> {
     match arguments {
       Some(arguments) => Some(format!("<{}>", Self::write_joined(&arguments.params, ", ")?)),
@@ -146,7 +146,7 @@ impl TypeScriptTypeRenderer {
   }
 
   fn write_function(function_type: &TsFnType) -> Option<String> {
-    // A generic function type's parameters are written in terms of its type parameters, which the text would drop.
+    // A generic function type refers to its type parameters, which the text would drop.
     if function_type.type_params.is_some() {
       return None;
     }
@@ -203,7 +203,7 @@ impl TypeScriptTypeRenderer {
     })
   }
 
-  /// A string as a double-quoted TypeScript literal, whichever quotes the source used.
+  /// Returns a string as a double-quoted TypeScript literal, whichever quotes the source used.
   fn quote(value: &str) -> String {
     format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
   }
@@ -237,7 +237,6 @@ mod tests {
   use super::TypeScriptTypeRenderer;
   use crate::typescript_source::TypeScriptSource;
 
-  /// Each exported type alias of `source`, rendered canonically.
   fn render(name: &str, source: &str) -> Vec<String> {
     let path: PathBuf = GeneratedResources::create_dir(&format!("typescript-type-renderer/{name}"))
       .unwrap()

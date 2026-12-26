@@ -20,11 +20,12 @@ use crate::object::compile::tangent_method::TangentMethod;
 
 /// Builds a skeleton object's splits as `CExportSkeleton::PrepareGeometry` does, its tangent pass included.
 ///
-/// Faces are walked surface by surface in the object's surface order, the nearest record of the export's walk by
-/// memory address. Each face goes to the split of its surface's shader, texture and breakable part, a two-sided one
-/// again mirrored; a face whose corners all follow one bone lists it twice, the copy weightless. Each split takes the
-/// tangent pass ([`TangentBasis`] or [`MikkTSpaceBasis`]) and the vertex cache order ([`VertexCacheOrder`]), and a
-/// progressive object's the levels it is drawn from at a distance ([`ChildLevels`]).
+/// Faces are walked in the object's surface order, since the export's order by memory address is not recorded. Each
+/// goes to the split of its shader, texture and breakable part, and a two-sided one is added again mirrored. A face
+/// whose corners all follow one bone lists it twice, the copy weightless.
+///
+/// Each split takes the tangent pass ([`TangentBasis`] or [`MikkTSpaceBasis`]) and the vertex cache order
+/// ([`VertexCacheOrder`]). A progressive object gets detail levels ([`ChildLevels`]).
 pub(crate) struct SkeletonGeometryBuilder {
   splits: Vec<PendingSplit>,
   bounds: Aabb,
@@ -33,23 +34,23 @@ pub(crate) struct SkeletonGeometryBuilder {
   is_breakable: bool,
 }
 
-/// A split as its faces pack: what it is made of and the bones it names, and the packer holding its vertices.
+/// Split while its faces pack, with the packer holding its vertices.
 struct PendingSplit {
   split: SkeletonSplit,
   packer: VertexPacker,
 }
 
 impl SkeletonGeometryBuilder {
-  /// Bones a skeleton object can hold (`PrepareGeometry`).
+  /// Most bones of a skeleton object (`PrepareGeometry`).
   const MAX_BONES: usize = 64;
 
-  /// The splits of `object`.
+  /// Builds the splits of `object`.
   ///
   /// # Errors
   ///
-  /// Returns an error where the export fails: no mesh, no bone or more than [`Self::MAX_BONES`], a surface the object
-  /// does not have or with other than one texture coordinate set, a corner following no bone, a face spanning two
-  /// breakable parts; and where a mesh does not hold together.
+  /// Returns an error for no mesh, no bone or more than [`Self::MAX_BONES`], a surface the object does not have or with
+  /// other than one texture coordinate set, a corner following no bone, a face spanning two breakable parts, or a mesh
+  /// that does not hold together.
   pub(crate) fn build(object: &EditableObjectFile, options: &ObjectCompileOptions) -> XrfResult<SkeletonGeometry> {
     let meshes: &[EditableMesh] = object.meshes.as_deref().unwrap_or_default();
     let bones: &[EditableBone] = object.bones.as_deref().unwrap_or_default();
@@ -102,13 +103,13 @@ impl SkeletonGeometryBuilder {
     Ok(geometry)
   }
 
-  /// The splits of `faces`, their vertices packed within the box holding them all and every bone of one breakable part:
-  /// how a part the Level Editor cuts out of a level to break (`SBPart::Export`) builds its children, through the
-  /// `CExportSkeletonCustom` it derives from.
+  /// Builds the splits of `faces`, packed within the box around them, with every bone in one breakable part.
+  ///
+  /// The Level Editor builds a breakable part this way (`SBPart::Export`, through `CExportSkeletonCustom`).
   ///
   /// # Errors
   ///
-  /// Returns an error for no face, and where the tangent pass cannot read a split's faces.
+  /// Returns an error for no face, or where the tangent pass cannot read a split's faces.
   pub(crate) fn build_from_faces(
     faces: &[SkeletonFace<'_>],
     options: &ObjectCompileOptions,
@@ -131,8 +132,7 @@ impl SkeletonGeometryBuilder {
     builder.finish(options.tangents)
   }
 
-  /// Adds a face of `surface` to the split of its shader, texture and breakable part, and again mirrored where the
-  /// surface is two-sided.
+  /// Adds a face of `surface` to its split, and again mirrored where the surface is two-sided.
   ///
   /// # Errors
   ///
@@ -173,7 +173,7 @@ impl SkeletonGeometryBuilder {
     Ok(())
   }
 
-  /// The breakable part a face's bones belong to, all of them one part or the export refuses the object.
+  /// Returns the breakable part shared by the bones of a face, or refuses a face spanning two.
   fn get_part(&self, vertices: &[MeshVertex; 3]) -> XrfResult<u16> {
     if !self.is_breakable {
       return Ok(0);
@@ -198,7 +198,7 @@ impl SkeletonGeometryBuilder {
     Ok(part)
   }
 
-  /// The split of `surface`'s shader and texture and `part`, made when first needed (`FindSplit`).
+  /// Returns the split of a shader, texture and `part`, created on first use (`FindSplit`).
   fn find_split(&mut self, surface: &EditableSurface, part: u16) -> usize {
     let found: Option<usize> = self.splits.iter().position(|PendingSplit { split, .. }| {
       split.shader == surface.shader && split.texture == surface.texture && split.part == part
@@ -221,9 +221,10 @@ impl SkeletonGeometryBuilder {
     })
   }
 
-  /// The splits that kept a face, each through the tangent pass `tangents` names (see [`TangentBasis`] and
-  /// [`MikkTSpaceBasis`]), cut where it outgrows one child (see [`SplitPartition`]), each child ordered for the vertex
-  /// cache (see [`VertexCacheOrder`]) and with its bones listed once.
+  /// Finishes the splits that kept a face.
+  ///
+  /// Each takes the tangent pass of `tangents`, is cut where it is too large for one child ([`SplitPartition`]) and is
+  /// ordered for the vertex cache, with its bones listed once.
   ///
   /// # Errors
   ///
@@ -253,8 +254,8 @@ impl SkeletonGeometryBuilder {
 
       for child in children {
         let mesh: Mesh<u16> = VertexCacheOrder::apply(child);
-        // A whole split keeps the bones its faces named, the dropped ones' included, as the export lists them; a cut
-        // one's children each list the bones their own vertices follow.
+        // A whole split keeps the bones of every face, dropped ones included, as the export lists them. Each child of a
+        // cut split lists only the bones of its own vertices.
         let used_bones: Vec<u16> = if is_cut {
           let mut bones: Vec<u16> = mesh
             .vertices

@@ -1,7 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 
-/// How wide the description's time stamps are: the SDK writes its `time_t` raw, and editors were built with both the
-/// 32-bit and the 64-bit one.
+/// Width of the description's time stamps. The SDK writes its `time_t` raw, and editors were built with both widths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EditableTimeWidth {
   Seconds32,
@@ -9,7 +8,7 @@ pub enum EditableTimeWidth {
 }
 
 impl EditableTimeWidth {
-  /// Bytes one time stamp takes.
+  /// Returns the size of one time stamp in bytes.
   pub const fn get_size(self) -> usize {
     match self {
       Self::Seconds32 => 4,
@@ -17,7 +16,7 @@ impl EditableTimeWidth {
     }
   }
 
-  /// The width that lays out `tail`, what follows the creator's name, as a time stamp, a null-terminated string and a
+  /// Detects the width from `tail`, the bytes after the creator's name: a time stamp, a null-terminated string and a
   /// second time stamp.
   ///
   /// # Errors

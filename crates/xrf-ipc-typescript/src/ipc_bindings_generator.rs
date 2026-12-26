@@ -14,45 +14,43 @@ use crate::render::{
 use crate::typescript::TypeScriptFormat;
 use crate::verify::{Surface, SurfaceDrift};
 
-/// Generates the frontend's TypeScript mirror of an IPC command surface, and checks a committed one against it.
+/// Generates the TypeScript mirror of an IPC command surface, and checks a committed mirror against it.
 pub struct IpcBindingsGenerator {
-  /// How the mirror's modules address each other and the runtime.
+  /// Import specifiers of the mirror's modules and the runtime.
   imports: MirrorImports,
 }
 
 impl IpcBindingsGenerator {
-  /// File stem of the module merging every plugin's signatures, beside the command modules.
+  /// File stem of the module that merges every plugin's signatures.
   const SIGNATURES_MODULE: &'static str = "signatures";
 
-  /// A generator of mirrors whose modules import as `imports` says.
+  /// Creates a generator whose modules use the given import specifiers.
   pub const fn new(imports: MirrorImports) -> Self {
     Self { imports }
   }
 
-  /// Writes the mirror of `surfaces` at `output`, replacing the modules of its `types/` and `commands/`.
+  /// Writes the mirror of `surfaces` at `output`, replacing every module in its `types/` and `commands/`.
   ///
   /// # Errors
   ///
-  /// When the output cannot be written, or before anything is written, when a module breaks an invariant: two types of
-  /// one name, type modules importing each other, a foreign declaration with nowhere to live, two surfaces or
-  /// declarations of one name, a module that does not parse, or a builder configured otherwise than its wrappers are
-  /// rendered for.
+  /// Returns an error when the output cannot be written or, before anything is written, when a module breaks an
+  /// invariant listed in the crate's README, such as two types of one name.
   pub fn generate<R: Runtime>(&self, output: &Path, surfaces: &[IpcCommandSurface<R>]) -> XrfResult {
     self.render(surfaces)?.write(output)
   }
 
-  /// Reports how the mirror committed at `committed` differs from what `surfaces` generate, writing nothing.
+  /// Compares the mirror committed at `committed` with a fresh one of `surfaces`, writing nothing.
   ///
   /// # Errors
   ///
-  /// When the mirror cannot be generated, or the committed one cannot be read back as TypeScript.
+  /// Returns an error when the mirror cannot be generated, or the committed one cannot be read as TypeScript.
   pub fn verify<R: Runtime>(&self, committed: &Path, surfaces: &[IpcCommandSurface<R>]) -> XrfResult<SurfaceDrift> {
     let generated: GeneratedMirror = self.render(surfaces)?;
 
     Ok(Surface::read(&GeneratedMirror::read(committed)?)?.compare_to(&Surface::read(&generated)?))
   }
 
-  /// Renders every module of the mirror of `surfaces`.
+  /// Renders every module of the mirror.
   fn render<R: Runtime>(&self, surfaces: &[IpcCommandSurface<R>]) -> XrfResult<GeneratedMirror> {
     let mut collected: CollectedCommands = Self::collect_commands(surfaces)?;
     let constants: CollectedConstants = CollectedConstants::collect(&mut collected.types)?;
@@ -109,12 +107,11 @@ impl IpcBindingsGenerator {
     Ok(mirror)
   }
 
-  /// Collects every plugin's commands and the types they reference.
+  /// Collects the commands of every plugin and the types they reference.
   ///
   /// # Errors
   ///
-  /// When two surfaces carry one name, of which the commands exported second would be the only ones kept, or a builder
-  /// cannot be exported.
+  /// Returns an error when two surfaces share a name or a builder cannot be exported.
   fn collect_commands<R: Runtime>(surfaces: &[IpcCommandSurface<R>]) -> XrfResult<CollectedCommands> {
     let mut collected: CollectedCommands = CollectedCommands::default();
     let mut names: BTreeSet<&str> = BTreeSet::new();
@@ -133,7 +130,7 @@ impl IpcBindingsGenerator {
           CommandTypescript {
             collected: &mut collected,
           },
-          // The language writes nothing, so it is given no path.
+          // Nothing is written, so the path is not used.
           Path::new(""),
         )
         .map_err(|error| XrfError::serialization(format!("Failed to export {} commands: {error}", surface.name)))?;

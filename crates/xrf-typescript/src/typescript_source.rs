@@ -12,9 +12,9 @@ use swc_ecma_parser::{Parser, StringInput, Syntax};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 
-/// A parsed TypeScript file together with the metadata needed for diagnostics.
+/// Parsed TypeScript file with its comments and source map.
 pub struct TypeScriptSource {
-  /// Where it was read from, which its relative imports start at.
+  /// Path it was read from, which relative imports resolve against.
   pub path: PathBuf,
   pub comments: SingleThreadedComments,
   pub program: Program,
@@ -22,10 +22,10 @@ pub struct TypeScriptSource {
 }
 
 impl TypeScriptSource {
-  /// Parse a TypeScript source file and collect its comments and source map.
+  /// Reads and parses a TypeScript source file.
   ///
-  /// Caller-supplied input decides both failures, so neither aborts: a source that cannot be read is
-  /// an `XrfError::Io` and any syntax diagnostic an `XrfError::Invalid` naming the position it holds.
+  /// A source that cannot be read is an `XrfError::Io`, and any syntax diagnostic an `XrfError::Invalid` naming its
+  /// position.
   pub fn parse_file(path: &Path) -> XrfResult<Self> {
     let text: String = xrf_fs::read_to_string(path).map_err(|error| {
       XrfError::io(
@@ -37,9 +37,9 @@ impl TypeScriptSource {
     Self::parse_text(path, &text)
   }
 
-  /// Parse the text a caller already read from the TypeScript source at `path`, which diagnostics name.
+  /// Parses text already read from the TypeScript source at `path`, which diagnostics name.
   ///
-  /// Any syntax diagnostic is an `XrfError::Invalid` naming the position it holds.
+  /// Any syntax diagnostic is an `XrfError::Invalid` naming its position.
   pub fn parse_text(path: &Path, text: &str) -> XrfResult<Self> {
     let source_map: Lrc<SourceMap> = Default::default();
     let source_file: Rc<SourceFile> =
@@ -54,7 +54,7 @@ impl TypeScriptSource {
     );
     let mut parser: Parser<Lexer<'_>> = Parser::new_from(lexer);
 
-    // A diagnostic exists only once the parser has run, so the fatal one is read before the recovered ones.
+    // The parser reports recovered errors only after it has run, so the fatal one is read first.
     let program: Program = parser
       .parse_program()
       .map_err(|error| Self::new_syntax_error(&source_map, path, &[error]))?;
@@ -72,14 +72,14 @@ impl TypeScriptSource {
     })
   }
 
-  /// Describe SWC syntax diagnostics at the source positions they were reported for.
+  /// Builds an error listing SWC's syntax diagnostics with their source positions.
   fn new_syntax_error(source_map: &SourceMap, path: &Path, errors: &[SyntaxError]) -> XrfError {
     let path: String = format_path(path).to_string();
     let described: Vec<String> = errors
       .iter()
       .map(|error| {
         let message: Cow<'_, str> = error.kind().msg();
-        // SWC terminates some of its messages and not others; the joined line terminates each once.
+        // SWC ends only some messages with a full stop, and the joined line adds its own.
         let message: &str = message.trim_end_matches('.');
 
         match source_map.try_lookup_char_pos(error.span().lo) {
@@ -162,7 +162,7 @@ mod tests {
 
   #[test]
   fn reports_a_recovered_syntax_error() {
-    // Recovered rather than fatal: the parser yields a program and reports the diagnostic only afterwards.
+    // Recovered, not fatal: the parser yields a program and reports the diagnostic afterwards.
     let path: PathBuf = write_source("recovered.ts", "export {};\nfunction broken(value?: number = 1) {}");
 
     match parse_failure(&path) {
@@ -184,7 +184,7 @@ mod tests {
     match parse_failure(&path) {
       XrfError::Invalid { message } => {
         assert_eq!(message.matches("recovered-many.ts:2:").count(), 2, "{message}");
-        // A message SWC already terminated is not terminated twice.
+        // A full stop from SWC is not doubled.
         assert!(message.contains("an implementation; "), "{message}");
       }
       error => panic!("Expected a parsing error, got: {error}"),

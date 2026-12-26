@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::xray_engine::XrayEngine;
 use crate::xray_engine_resolution::XrayEngineResolution;
 
-/// Which engine a caller asks a tree to be read as: one it names, or whatever the tree shows.
+/// Engine requested by a caller: a named one, or the one detected from the tree.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,7 +24,7 @@ impl XrayEngineChoice {
   /// Every choice, in declaration order.
   const ALL: &'static [Self] = &[Self::Auto, Self::Vanilla, Self::Extended];
 
-  /// The name the choice is spelled with on a command line and in a request.
+  /// Returns the choice's name on a command line and in a request.
   pub const fn as_str(self) -> &'static str {
     match self {
       Self::Auto => "auto",
@@ -33,7 +33,7 @@ impl XrayEngineChoice {
     }
   }
 
-  /// The engine this choice names, or `None` for one left to detection.
+  /// Returns the engine this choice names, or `None` for [`Self::Auto`].
   const fn get_named(self) -> Option<XrayEngine> {
     match self {
       Self::Auto => None,
@@ -42,7 +42,7 @@ impl XrayEngineChoice {
     }
   }
 
-  /// The engine this choice comes to, running `detect` only when nothing is named.
+  /// Resolves the choice to an engine, running `detect` only for [`Self::Auto`].
   pub fn resolve(self, detect: impl FnOnce() -> XrayEngineResolution) -> XrayEngineResolution {
     match self.get_named() {
       Some(engine) => XrayEngineResolution::named(engine),

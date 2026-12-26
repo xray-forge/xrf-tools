@@ -8,8 +8,9 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::real::Real;
 
-/// Three named components, the engine's `Fvector`, in `f32` (the default) or `f64`. The stored form and the engine's
-/// bit-exact routines are `f32`'s alone.
+/// Three-component vector, the engine's `Fvector`, in `f32` (the default) or `f64`.
+///
+/// Only `f32` has a stored form and the engine's bit-exact routines.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,7 +20,7 @@ pub struct Vector3d<T = f32> {
   pub z: T,
 }
 
-/// `x,y,z`, as LTX writes a vector.
+/// Formats as `x,y,z`, as LTX writes a vector.
 impl<T: Display> Display for Vector3d<T> {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     write!(formatter, "{},{},{}", self.x, self.y, self.z)
@@ -61,32 +62,33 @@ impl<T: Real> Vector3d<T> {
     (self - other).length_squared()
   }
 
-  /// `Fvector::distance_to`, the differences squared and summed in the engine's order.
+  /// Returns the distance to `other`, as `Fvector::distance_to`, summed in the engine's order.
   pub fn distance(&self, other: &Self) -> T {
     self.distance_squared(other).sqrt()
   }
 
-  /// The same direction at unit length, or zero for a vector with none.
+  /// Returns the direction at unit length, or zero for a vector of zero length.
   pub fn normalize_or_zero(&self) -> Self {
     let length: T = self.length();
 
     if length > T::ZERO { self / length } else { Self::ZERO }
   }
 
-  /// `Fvector::similar`: every component strictly within `epsilon` of `other`'s.
+  /// Returns whether every component is strictly within `epsilon` of `other`'s, as `Fvector::similar`.
   pub fn similar(&self, other: &Self, epsilon: T) -> bool {
     (self.x - other.x).abs() < epsilon && (self.y - other.y).abs() < epsilon && (self.z - other.z).abs() < epsilon
   }
 
-  /// `Fvector::normalize`, in the engine's order: each component times `sqrt(1 / (x * x + y * y + z * z))`. A zero
-  /// vector comes out of it NaN, as the engine's does.
+  /// Returns the direction at unit length, as `Fvector::normalize`: each component times
+  /// `sqrt(1 / (x * x + y * y + z * z))`, in the engine's order. A zero vector gives NaN, as in the engine.
   pub fn normalize(&self) -> Self {
     let scale: T = (T::ONE / self.length_squared()).sqrt();
 
     Self::new(self.x * scale, self.y * scale, self.z * scale)
   }
 
-  /// `Fvector::normalize_safe`: [`Self::normalize`] where the square length is a normal float, else as it is.
+  /// Applies [`Self::normalize`] where the square length is a normal float, and otherwise returns the vector unchanged,
+  /// as `Fvector::normalize_safe`.
   pub fn normalize_safe(&self) -> Self {
     if self.length_squared() > T::MIN_POSITIVE {
       self.normalize()
@@ -95,17 +97,17 @@ impl<T: Real> Vector3d<T> {
     }
   }
 
-  /// The smaller of each pair of components, which is how a box's lower corner grows to take in a point.
+  /// Returns the smaller of each pair of components.
   pub fn min(&self, other: &Self) -> Self {
     Self::new(self.x.min(other.x), self.y.min(other.y), self.z.min(other.z))
   }
 
-  /// The larger of each pair of components, which is how a box's upper corner grows to take in a point.
+  /// Returns the larger of each pair of components.
   pub fn max(&self, other: &Self) -> Self {
     Self::new(self.x.max(other.x), self.y.max(other.y), self.z.max(other.z))
   }
 
-  /// The point halfway to `other`.
+  /// Returns the point halfway to `other`.
   pub fn midpoint(&self, other: &Self) -> Self {
     &(self + other) * T::HALF
   }
@@ -115,10 +117,11 @@ impl<T: Real> Vector3d<T> {
   }
 }
 
-/// The engine's bit-exact routines, single precision as it computes them.
+/// The engine's bit-exact routines, in single precision unless a routine says otherwise.
 impl Vector3d<f32> {
-  /// The engine's `exact_normalize`, in double precision. A very short vector is first divided by its largest
-  /// component; a zero one comes out straight up.
+  /// Normalises in double precision, as the engine's `exact_normalize`.
+  ///
+  /// A very short vector is first divided by its largest component, and a zero one gives straight up.
   pub fn exact_normalize(&self) -> Self {
     let square: f64 = f64::from(self.length_squared());
 
@@ -155,14 +158,15 @@ impl Vector3d<f32> {
     }
   }
 
-  /// The unit direction a 16-bit compressed normal names, `pvDecompress`, as a level AI node packs its plane normal.
+  /// Returns the unit direction of a 16-bit compressed normal, `pvDecompress`, as a level AI node packs its plane
+  /// normal.
   ///
-  /// The top three bits are the signs of x, y and z; the other thirteen are a point on the triangle
+  /// The top three bits are the signs of x, y and z. The other thirteen are a point on the triangle
   /// (0,0)-(0,126)-(126,0) folded into a rectangle, six bits of x above seven of y.
   ///
-  /// Matches SDK 0.7's xrCore bit for bit, as every plane value's round trip through its xrAI confirms: the table's
-  /// `1 / sqrt` at extended precision stored as a float, each component that float times its bits in single precision,
-  /// and a sign bit forced on rather than negated, so the folded edge's z of -1 stays negative.
+  /// The result matches SDK 0.7's xrCore bit for bit. The table's `1 / sqrt` is computed at extended precision and
+  /// stored as a float, and each component is that float times its bits in single precision. A sign bit is forced on
+  /// rather than negated, so the folded edge's z of -1 stays negative.
   pub fn from_compressed_normal(packed: u16) -> Self {
     let mut x: i32 = i32::from((packed & 0x1F80) >> 7);
     let mut y: i32 = i32::from(packed & 0x007F);
@@ -184,11 +188,11 @@ impl Vector3d<f32> {
     Self::new(component(x, 0x8000), component(y, 0x4000), component(z, 0x2000))
   }
 
-  /// The 16-bit compressed normal of this direction, `pvCompress`, in the layout [`Self::from_compressed_normal`]
-  /// reads: x and y floored to 126ths of the direction's projection. Need not be unit length.
+  /// Returns the 16-bit compressed normal of this direction, `pvCompress`, in the layout of
+  /// [`Self::from_compressed_normal`]; the vector need not be unit length.
   ///
-  /// In single precision as SDK 0.7's xrCore computes it, the sum taken `(z + y) + x`: the order decides which side of
-  /// a whole 126th a component lands on.
+  /// x and y are floored to 126ths of the direction's projection, in single precision as SDK 0.7's xrCore does. The sum
+  /// is taken `(z + y) + x`, since the order decides which side of a whole 126th a component lands on.
   pub fn to_compressed_normal(self) -> u16 {
     let signs: u16 = (u16::from(self.x.is_sign_negative()) << 15)
       | (u16::from(self.y.is_sign_negative()) << 14)
@@ -264,7 +268,7 @@ impl<T: Real> Neg for &Vector3d<T> {
   }
 }
 
-/// An `Fvector`, `w_vec3`: three floats as one value.
+/// Stored as `w_vec3` writes an `Fvector`: three floats as one value.
 impl ChunkFieldReadWrite for Vector3d<f32> {
   #[inline]
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
@@ -277,7 +281,7 @@ impl ChunkFieldReadWrite for Vector3d<f32> {
   }
 }
 
-/// An `Fvector` in an array of them, such as a collision form's vertices.
+/// Element of an `Fvector` array, such as a collision form's vertices.
 impl ChunkRecord<12> for Vector3d<f32> {
   #[inline]
   fn decode(bytes: &[u8; 12]) -> Self {
@@ -303,7 +307,7 @@ impl ChunkRecord<12> for Vector3d<f32> {
 impl<T: Real> FromStr for Vector3d<T> {
   type Err = XrfError;
 
-  /// Reads `x,y,z`, whitespace around each number allowed, as [`Display`] writes it.
+  /// Parses `x,y,z` as [`Display`] writes it, allowing whitespace around each number.
   fn from_str(string: &str) -> Result<Self, Self::Err> {
     let parse = |part: &str, axis: &str| {
       part
@@ -324,7 +328,7 @@ impl<T: Real> FromStr for Vector3d<T> {
 
 #[cfg(any(test, feature = "fixtures"))]
 impl Vector3d {
-  /// The vector this crate's own tests and its dependants' fixtures build against.
+  /// Creates the vector used by this crate's tests and its dependants' fixtures.
   pub fn new_mock() -> Self {
     Self {
       x: 1.1150,
@@ -435,7 +439,7 @@ mod tests {
   fn decompresses_a_packed_normal_as_the_engine_does() {
     let is_near = |packed: u16, expected: Vector3d| Vector3d::from_compressed_normal(packed).distance(&expected) < 1e-6;
 
-    // Zero bits name the triangle's (0,0) corner, which is straight along z.
+    // Zero bits are the triangle's (0,0) corner, straight along z.
     assert!(is_near(0, Vector3d::new(0.0, 0.0, 1.0)));
     // 126 in the y bits is the (0,126) corner, straight along y, and the y sign bit flips it.
     assert!(is_near(126, Vector3d::new(0.0, 1.0, 0.0)));

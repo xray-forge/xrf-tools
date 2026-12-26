@@ -1,4 +1,4 @@
-/// `PDomainEnum`: the shape of a region particles are generated in or tested against, by the code the file stores.
+/// `PDomainEnum`: the shape of a particle region, by its stored code.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ParticleVolumeKind {
   Point,
@@ -12,7 +12,7 @@ pub(crate) enum ParticleVolumeKind {
   Blob,
   Disc,
   Rectangle,
-  /// A code no shape has, which nothing is inside or generated in.
+  /// An unknown code. No point is inside it or generated in it.
   Unknown(u32),
 }
 

@@ -1,4 +1,4 @@
-//! The standard-LTX contract, pinned as a whole rather than a rule at a time.
+//! Standard LTX resolution, checked on whole trees.
 
 use std::path::{Path, PathBuf};
 
@@ -9,16 +9,10 @@ use crate::binding::LtxSectionWrite;
 use crate::ltx::{Ltx, Section};
 use crate::syntax::ROOT_SECTION;
 
-/// Writes a config tree and answers its root.
 fn tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
   GeneratedTree::fill(&format!("ltx_contract/{name}"), files).expect("config tree")
 }
 
-/// Renders a resolved [`Ltx`] as deterministic text.
-///
-/// Section order, field order, and the inheritance list are all part of the contract, so they are rendered rather than
-/// queried: an assertion over this string fails when any of them moves. Root fields render under a nameless header,
-/// which is how the representation stores them.
 fn dump(ltx: &Ltx) -> String {
   let mut dumped: String = String::new();
 
@@ -48,12 +42,10 @@ fn dump(ltx: &Ltx) -> String {
   dumped
 }
 
-/// Reads one file of a tree with includes merged and inheritance resolved, and dumps it.
 fn dump_full(root: &Path, entry: &str) -> XrfResult<String> {
   Ok(dump(&Ltx::read_from_file_standard(root.join(entry))?))
 }
 
-/// Asserts a dump line by line, so a failure names the line that moved instead of printing two long strings.
 fn assert_dump(actual: &str, expected: &str) {
   assert_eq!(
     actual.lines().collect::<Vec<&str>>(),
@@ -61,7 +53,6 @@ fn assert_dump(actual: &str, expected: &str) {
   );
 }
 
-/// Asserts a canonical rendering, splitting on the separator the formatter actually emits.
 fn assert_formatted(actual: &str, expected: &str) {
   assert_eq!(
     actual.split("\r\n").collect::<Vec<&str>>(),
@@ -69,7 +60,6 @@ fn assert_formatted(actual: &str, expected: &str) {
   );
 }
 
-/// A vanilla-shaped tree: a root that includes a directory of sections, an inheritance chain, and root fields.
 const VANILLA_SYSTEM: &str = "; Vanilla-shaped entry point\r
 \r
 #include \"sections\\base.ltx\"\r
@@ -109,8 +99,7 @@ fn resolves_a_vanilla_shaped_tree() -> XrfResult {
     ],
   );
 
-  // Included sections come first and in include order, then the entry point's own. Root fields from every file merge
-  // into the one nameless section. Inheritance is flattened, so no resolved section keeps a parent list.
+  // Included sections come first in include order, then the entry point's own; root fields of every file merge.
   assert_dump(
     &dump_full(&root, "system.ltx")?,
     "[base]
@@ -141,8 +130,7 @@ fn resolves_a_vanilla_shaped_tree() -> XrfResult {
 fn formats_a_vanilla_shaped_entry_point() -> XrfResult {
   let root: PathBuf = tree("vanilla_format", &[("system.ltx", VANILLA_SYSTEM)]);
 
-  // Comments, includes, blank runs, and inline notes all survive; only whitespace is normalized, and a blank line is
-  // inserted before every section header but the first.
+  // Only whitespace is normalized, and a blank line precedes every section header but the first.
   assert_formatted(
     &Ltx::format_from_file(root.join("system.ltx"))?,
     "; Vanilla-shaped entry point
@@ -159,7 +147,6 @@ count = 4
   Ok(())
 }
 
-/// A CoC-shaped tree: a wildcard include over a directory, which is how CoC and its descendants add sections.
 #[test]
 fn resolves_a_coc_shaped_wildcard_tree() -> XrfResult {
   let root: PathBuf = tree(
@@ -172,8 +159,7 @@ fn resolves_a_coc_shaped_wildcard_tree() -> XrfResult {
     ],
   );
 
-  // Wildcard matches are sorted, so the merged order does not depend on directory iteration order, and a file the mask
-  // does not name is not merged at all.
+  // Wildcard matches are sorted, so the merged order does not depend on directory order.
   assert_dump(
     &dump_full(&root, "system.ltx")?,
     "[wpn_ak74]
@@ -188,8 +174,6 @@ fn resolves_a_coc_shaped_wildcard_tree() -> XrfResult {
   Ok(())
 }
 
-/// A tree shaped as the extended one is: includes declared after sections, nested includes, and a deep inheritance
-/// chain.
 #[test]
 fn resolves_a_tree_of_late_includes_and_deep_inheritance() -> XrfResult {
   let root: PathBuf = tree(
@@ -210,13 +194,11 @@ fn resolves_a_tree_of_late_includes_and_deep_inheritance() -> XrfResult {
     ],
   );
 
-  // A nested include resolves against its own directory, and an include declared after a section still merges. The
-  // parent of `novice` is declared in the grandparent file, which inheritance resolves after every include is merged.
+  // A nested include resolves against its own directory, and `novice` finds its parent in the grandparent file, since
+  // inheritance runs after every include is merged.
   //
-  // Note the order: resolution emits a parent before the child that names it, which is not the authored order. The
-  // merged order here is `novice, loadout_base, loadout_defaults`, because the deepest include merges first; the
-  // inheritance pass then walks that order and inserts each parent as it recurses into it. Authored order survives
-  // parsing and include merging, not inheritance.
+  // Inheritance places a parent before its child, so the result is not in merged order:
+  // `novice, loadout_base, loadout_defaults`.
   assert_dump(
     &dump_full(&root, "system.ltx")?,
     "[loadout_defaults]
@@ -238,7 +220,6 @@ fn resolves_a_tree_of_late_includes_and_deep_inheritance() -> XrfResult {
 fn resolution_reorders_sections_so_a_parent_precedes_its_child() -> XrfResult {
   let parsed: Ltx = Ltx::read_from_str("[child]:parent\nb = 2\n\n[parent]\na = 1\n")?;
 
-  // Parsing keeps the authored order.
   assert_eq!(parsed.sections().collect::<Vec<&str>>(), vec!["child", "parent"]);
 
   assert_eq!(
@@ -263,8 +244,7 @@ fn merges_root_fields_from_every_included_file_in_include_order() -> XrfResult {
     ],
   );
 
-  // Root fields are the one section that merges instead of colliding. A later file overwrites a key an earlier one set,
-  // and the key keeps the position of its first appearance.
+  // A later file overwrites a root key, which keeps its first position.
   assert_dump(
     &dump_full(&root, "system.ltx")?,
     "[]
@@ -357,8 +337,7 @@ fn treats_a_missing_include_with_a_ts_sibling_as_nothing_to_merge() -> XrfResult
     ],
   );
 
-  // A config a generator has not produced yet is nothing to merge rather than a failure, which is what lets a project be
-  // read mid-build. Without the sibling the same missing include is an error.
+  // A config not generated yet merges nothing; without its `.ts` sibling the same include is an error.
   let ltx: Ltx = Ltx::read_from_file_standard(root.join("system.ltx"))?;
 
   assert!(ltx.has_section("present"));
@@ -398,8 +377,6 @@ fn refuses_a_section_that_inherits_itself() {
   assert!(error.contains("cannot inherit self"), "{error}");
 }
 
-// A cycle through other sections is refused as one through itself is, naming the chain, rather than recursing until
-// the stack runs out.
 #[test]
 fn refuses_sections_that_inherit_each_other() {
   for (text, chain) in [
@@ -451,7 +428,6 @@ fn keeps_a_declared_parent_list_out_of_the_resolved_section() -> XrfResult {
 
   assert_eq!(parsed.section("child").expect("child").inherited, vec!["parent"]);
 
-  // Resolution is a flattening: the parent list is spent, not carried, so nothing downstream can inherit twice.
   let resolved: Ltx = parsed.into_inherited()?;
 
   assert!(resolved.section("child").expect("child").inherited.is_empty());
@@ -463,8 +439,7 @@ fn keeps_a_declared_parent_list_out_of_the_resolved_section() -> XrfResult {
 fn honours_the_header_directive_that_skips_inheritance() -> XrfResult {
   let ltx: Ltx = Ltx::read_from_str("; @xrf-ltx skip-inheritance\n[child]:missing\nvalue = 1\n")?.into_inherited()?;
 
-  // The parent stays declared and unresolved, which is the point: a file naming a section the project assembles
-  // elsewhere is readable on its own.
+  // The parent stays declared and unresolved, so a file naming a section declared elsewhere is readable on its own.
   assert_eq!(ltx.section("child").expect("child").inherited, vec!["missing"]);
 
   Ok(())
@@ -532,7 +507,7 @@ fn a_value_is_cut_at_a_comment_as_the_engine_cuts_it() -> XrfResult {
 fn reads_and_writes_windows_1251_bytes_unchanged() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir("ltx_contract/encoding")?;
 
-  // Cyrillic in Windows-1251, which is what shipped configs carry. Written as bytes because the source file is UTF-8.
+  // Cyrillic in Windows-1251, as shipped configs carry it.
   let path: PathBuf = root.join("cyrillic.ltx");
   let contents: Vec<u8> = [
     b"[section]\r\nname = ".as_slice(),
@@ -571,8 +546,7 @@ fn refuses_a_value_that_windows_1251_cannot_hold() {
 
 #[test]
 fn names_the_line_a_statement_that_does_not_parse_is_written_on() {
-  // An unterminated header is known to be one only at the end of its line, where the cursor has moved past the break, so
-  // the report names where the header starts, whether or not a line follows it.
+  // An unterminated header is found at the end of its line, past the break, yet the error names where it starts.
   let with_newline: String = Ltx::read_from_str("[first]\nvalue = 1\n[broken\n")
     .expect_err("a section header with no closing bracket to be refused")
     .to_string();
@@ -602,7 +576,6 @@ fn records_the_path_and_directory_a_file_was_read_from() -> XrfResult {
 fn keeps_the_authored_order_of_sections_and_of_fields_within_them() -> XrfResult {
   let ltx: Ltx = Ltx::read_from_str("[zebra]\nz = 1\na = 2\n\n[alpha]\nm = 3\nb = 4\n")?;
 
-  // Ordered, never sorted: a formatter rewrite and a spawn export both depend on the authored order.
   assert_eq!(ltx.sections().collect::<Vec<&str>>(), vec!["zebra", "alpha"]);
   assert_eq!(
     ltx
@@ -629,8 +602,7 @@ fn an_already_canonical_file_is_reported_as_formatted() -> XrfResult {
 
 #[test]
 fn an_empty_document_holds_no_sections_at_all() -> XrfResult {
-  // Not even the root one: the parser creates a section when a line needs it, so an empty file resolves to an empty
-  // document. Reading the root section reports its absence; only asking to write one creates it.
+  // Reading the root section of an empty file finds none; only writing creates it.
   let mut ltx: Ltx = Ltx::read_from_str("")?;
 
   assert_eq!(ltx.len(), 0);
@@ -653,7 +625,7 @@ fn a_root_field_creates_the_nameless_section() -> XrfResult {
   Ok(())
 }
 
-// `CInifile::Load` drops `= value` without a word; xrf refuses it, so the line gets a name or goes.
+// `CInifile::Load` silently drops `= value`; xrf refuses it.
 #[test]
 fn refuses_a_field_line_without_a_name() {
   for text in ["[s]\n= 1\nx = 2\n", "[s]\n  =  \n"] {

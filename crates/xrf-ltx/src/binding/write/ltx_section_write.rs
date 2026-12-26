@@ -1,16 +1,14 @@
 use std::fmt::Display;
 
-/// Sets fields of the one section an [`crate::LtxWrite`] opened.
+/// Field setter of the section an [`crate::LtxWrite`] opened.
 pub trait LtxSectionWrite {
-  /// Sets a field to the text `value` displays as, without the copy `to_string` makes.
-  ///
-  /// Lend a value that is not `Copy` (`&self.name`).
+  /// Sets a field to the text `value` displays as; pass a value that is not `Copy` by reference.
   fn set<K, V>(&mut self, key: K, value: V) -> &mut Self
   where
     K: AsRef<str>,
     V: Display;
 
-  /// Sets a field as [`Self::set`] does; `None` writes nothing.
+  /// Sets a field when `value` is present, as [`Self::set`] does.
   fn set_optional<K, V>(&mut self, key: K, value: Option<V>) -> &mut Self
   where
     K: AsRef<str>,

@@ -4,31 +4,26 @@ use std::time::Duration;
 use serde::Serialize;
 use xrf_job::JobOutcome;
 
-/// What one formatting run judged and changed.
+/// Outcome of one format run or check.
 ///
-/// Field for field what `LtxProjectFormatResult` reports, so the two `format --check` commands answer a consumer in one
-/// shape. Its own type rather than that one: a crate deposits its own result, and reaching into `xrf-ltx` for a shape
-/// would tie a translation run's wire contract to an unrelated format's.
-///
-/// No findings array, unlike this crate's parse and verify results. A formatter's answer is the list of files to fix,
-/// and a finding would spend a subject, a rule id and a message carrying one bit each over a single rule.
+/// The fields match those of `LtxProjectFormatResult`, so both `format --check` commands report one shape.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TranslationFormatResult {
-  /// Whether the run reached the end of the set or was stopped between files.
+  /// Whether the run reached the last file or was cancelled between files.
   pub outcome: JobOutcome,
-  /// Everything the run took, measured from when its caller created the job handle.
+  /// Time since the caller created the job handle.
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
-  /// How much of `duration` had already passed when the per-file work began.
+  /// Part of `duration` that passed before the first file.
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub startup_duration: Duration,
-  /// Sources that were not canonical: rewritten by a normal run, reported by a check.
+  /// Sources that were not canonical, rewritten by a run and reported by a check.
   pub invalid_files: usize,
-  /// Which ones, in selection order.
+  /// Paths of the sources counted by `invalid_files`, in selection order.
   pub to_format: Vec<PathBuf>,
   pub total_files: usize,
   pub valid_files: usize,
@@ -47,7 +42,7 @@ impl TranslationFormatResult {
     }
   }
 
-  /// Record the verdict for one source.
+  /// Records whether one source was canonical.
   pub(crate) fn record(&mut self, path: PathBuf, is_changed: bool) {
     if is_changed {
       self.invalid_files += 1;

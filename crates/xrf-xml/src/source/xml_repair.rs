@@ -1,14 +1,14 @@
 use crate::markup::XmlMarkup;
 
-/// Rewrites the constructs X-Ray accepts and XML does not, without moving a single byte.
+/// Rewrites the constructs X-Ray accepts and XML does not, one byte for one byte.
 ///
-/// Every substitution replaces one byte with one byte, so offsets into the result are offsets into
-/// the input. That is the whole point: the repaired copy is only ever parsed, and every range it
-/// yields still addresses the original text, so an edit splices what was actually on disk.
+/// The repaired copy is only parsed: its offsets are offsets into the original text, so an edit replaces what the file
+/// really holds.
 pub(crate) struct XmlRepair;
 
 impl XmlRepair {
-  /// A same-length copy of `input` with comment banners, bare ampersands and a misplaced declaration neutralized.
+  /// Returns a same-length copy of `input` with comment banners, bare ampersands and misplaced declarations
+  /// neutralized.
   pub(crate) fn repair(input: &str) -> String {
     let bytes: &[u8] = input.as_bytes();
     let mut repaired: Vec<u8> = bytes.to_vec();
@@ -19,8 +19,8 @@ impl XmlRepair {
         let body: usize = index + XmlMarkup::COMMENT_START.len();
         let end: usize = XmlMarkup::find_from(bytes, body, XmlMarkup::COMMENT_END).unwrap_or(bytes.len());
 
-        // A comment body may not contain `--`, and shipped banners are made of little else. Blanking
-        // every dash in the body is same-length and cannot break the terminator, which sits outside it.
+        // A comment may not contain `--`, which banners are made of. Every dash of the body is blanked; the terminator
+        // is outside it.
         for byte in &mut repaired[body..end] {
           if *byte == b'-' {
             *byte = b'~';
@@ -32,8 +32,8 @@ impl XmlRepair {
         continue;
       }
 
-      // A declaration has to open the document, and the engine's reader skips one anywhere else: shipped mods write
-      // banners above it. Blanking it with spaces keeps its line breaks, so positions still read the same.
+      // A declaration must open the document, but the engine skips one anywhere, and shipped mods write banners above
+      // it. Blanking with spaces keeps its line breaks, so error positions stay right.
       if index > 0 && Self::is_declaration_at(bytes, index) {
         let end: usize = XmlMarkup::find_from(bytes, index, XmlMarkup::INSTRUCTION_END)
           .map_or(bytes.len(), |end| end + XmlMarkup::INSTRUCTION_END.len());
@@ -49,7 +49,7 @@ impl XmlRepair {
         continue;
       }
 
-      // A bare ampersand is not a reference, and translation text is full of them.
+      // Translation text is full of bare ampersands, which XML refuses.
       if bytes[index] == b'&' && !Self::is_reference_at(bytes, index) {
         repaired[index] = b'~';
       }
@@ -57,11 +57,11 @@ impl XmlRepair {
       index += 1;
     }
 
-    // Every substitution writes an ASCII byte, which cannot leave a multi-byte character half replaced.
+    // Every substitution writes ASCII bytes over whole characters, so the copy stays UTF-8.
     String::from_utf8(repaired).expect("Repairing XML writes only ASCII bytes")
   }
 
-  /// Whether an XML declaration starts at `start`, rather than a processing instruction such as `<?xml-stylesheet`.
+  /// Whether an XML declaration starts at `start`, not another instruction such as `<?xml-stylesheet`.
   fn is_declaration_at(bytes: &[u8], start: usize) -> bool {
     bytes[start..].starts_with(XmlMarkup::DECLARATION_START)
       && bytes
@@ -97,7 +97,7 @@ mod tests {
 
   #[test]
   fn every_repair_keeps_the_input_length() {
-    // The one invariant everything else depends on: same length means offsets still line up.
+    // The same length keeps every offset valid.
     for source in [
       "<!-- ---- names ---- -->",
       "<text>Smith & Wesson</text>",
@@ -117,7 +117,7 @@ mod tests {
 
   #[test]
   fn leaves_the_comment_terminator_intact() {
-    // Eating the closing dashes would leave the comment unterminated and unparseable.
+    // Blanking the closing dashes would leave the comment unterminated.
     assert!(XmlRepair::repair("<!------->").ends_with("-->"));
   }
 

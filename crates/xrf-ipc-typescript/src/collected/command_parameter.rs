@@ -1,4 +1,4 @@
-/// One parameter of a generated wrapper: its name, and its type as TypeScript writes it.
+/// Parameter of a generated wrapper, with its type as a TypeScript expression.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct CommandParameter {
   pub name: String,

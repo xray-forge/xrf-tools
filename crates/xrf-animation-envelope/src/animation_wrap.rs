@@ -1,15 +1,14 @@
-/// A time outside an envelope's keys brought back into their span, `range` (`xrCore/Animation/interp.cpp`), for the
-/// behaviours that play the keyed span over again.
+/// Time outside an envelope's keys wrapped back into their span, `range` (`xrCore/Animation/interp.cpp`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct AnimationWrap {
-  /// The time inside `[low, high]`.
+  /// Wrapped time.
   pub time: f32,
-  /// How many spans the time was moved forward by, negative where it was moved back.
+  /// Number of spans between the given time and the wrapped one, negative before the keys.
   pub spans: i32,
 }
 
 impl AnimationWrap {
-  /// `range`: `value` brought into `[low, high]`, which is `low` for a span of no length.
+  /// Wraps `value` into `[low, high]`, giving `low` for a span of no length.
   pub(crate) fn new(value: f32, low: f32, high: f32) -> Self {
     let span: f32 = high - low;
 

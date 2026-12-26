@@ -173,7 +173,7 @@ fn chunk_ids(bytes: &[u8]) -> XrfResult<Vec<u32>> {
 
 #[test]
 fn a_duplicate_of_a_named_chunk_is_kept_rather_than_read_over_the_first() -> XrfResult {
-  // `IReader::find_chunk` stops at the first match, so the SDK reads the first and never sees the second.
+  // `IReader::find_chunk` stops at the first match, so the SDK never sees the second.
   let mut body: Vec<u8> = fixtures::body_children(
     &fixtures::mesh_children(&fixtures::vmaps_payload(false), &[]),
     &fixtures::bone_children(true, &[]),
@@ -234,7 +234,7 @@ fn a_root_holding_more_than_the_body_is_refused() {
 
 #[test]
 fn a_mesh_list_with_a_gap_is_refused() {
-  // The editor stops at the first missing number, so it would never see the mesh numbered 2.
+  // The editor stops at the first missing number.
   let mesh: Vec<u8> = fixtures::mesh_children(&fixtures::vmaps_payload(false), &[]);
   let mut meshes: Vec<u8> = fixtures::chunk(0, &mesh);
 

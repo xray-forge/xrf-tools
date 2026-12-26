@@ -8,15 +8,12 @@ use crate::project::events::translation_event::TranslationEvent;
 use crate::project::events::translation_listener::TranslationListener;
 use crate::project::format::translation_format_result::TranslationFormatResult;
 
-/// What a person reads of a translation run: each event as it happens and a format run's totals, kept in one place so
-/// every surface running one says the same thing about the same run.
-///
-/// The runs themselves print nothing; this renders what they hand out and answer.
+/// Printer of a translation run's events and of a format run's totals; the runs themselves print nothing.
 pub struct TranslationRunPrinter;
 
 impl TranslationRunPrinter {
-  /// A listener printing every event to `output`, or none when nothing it prints would show. A verification's
-  /// missing keys are errors, which show at every verbosity, so in practice there always is one.
+  /// Creates a listener that prints every event to `output`, or returns `None` when `output` hides even errors, which
+  /// missing keys are printed as.
   pub fn new_listener(output: &OutputOptions) -> Option<TranslationListener> {
     if !output.is_visible(OutputKind::Error) {
       return None;
@@ -29,7 +26,7 @@ impl TranslationRunPrinter {
     }))
   }
 
-  /// Says one event at the level it is worth.
+  /// Prints one event at the level that fits it.
   pub fn print_event(event: &TranslationEvent<'_>, output: &OutputOptions) {
     match *event {
       TranslationEvent::FileSkipped { path } => xrf_output::info!(output, "Skip file {}", format_path(path)),
@@ -96,11 +93,8 @@ impl TranslationRunPrinter {
     }
   }
 
-  /// The totals a format run or check finished with.
-  ///
-  /// The two modes report separately because they mean opposite things by the same number. A check states a verdict,
-  /// and a clean one is a success worth saying; a rewrite states work done, and saying a tree was "checked" would
-  /// describe a run that wrote to it.
+  /// Prints the totals of a format run or check: a check gives a verdict on the files, and a format run says what it
+  /// rewrote.
   pub fn print_format_result(result: &TranslationFormatResult, is_check: bool, output: &OutputOptions) {
     let duration: String = format_duration(result.duration);
 

@@ -1,19 +1,19 @@
-//! What LZHUF costs to compress and decompress the two payloads it codes: an archive volume's file descriptor table,
-//! once per volume opened or packed, and an SDK thumbnail's preview, once per preview shown or saved.
+//! Cost of compressing and decompressing the two payloads LZHUF codes: an archive volume's file descriptor table and an
+//! SDK thumbnail's preview.
 
 use std::hint::black_box;
 
 use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_lzhuf::{LzhufDecoder, LzhufEncoder};
 
-/// Files a volume holding `xrf-resources-extended` names, each one descriptor row.
+/// Descriptor rows, one per file, as in a volume holding `xrf-resources-extended`.
 const DESCRIPTOR_ROWS: u32 = 16_038;
 
 /// Side of a preview, `THUMB_WIDTH` and `THUMB_HEIGHT`.
 const PREVIEW_SIZE: u32 = 128;
 
-/// A descriptor table as `xrf-archive-pack` lays one out: per file the name's size, the real and compressed sizes, a
-/// CRC, the name and an offset. Names run about the corpus's 45 bytes, over a few hundred directories.
+/// Returns a descriptor table as `xrf-archive-pack` lays it out: per file the name's size, the real and compressed
+/// sizes, a CRC, the name and an offset. Names run about 45 bytes, over a few hundred directories.
 fn descriptor_table() -> Vec<u8> {
   const DIRECTORIES: [&str; 6] = [
     "configs\\gameplay",
@@ -55,7 +55,7 @@ fn descriptor_table() -> Vec<u8> {
   table
 }
 
-/// A preview's `D3DCOLOR`s with the gradients and flat areas a rendered object has, as xrf-thm's bench draws one.
+/// Returns a preview's `D3DCOLOR`s, with the gradients and flat areas of a rendered object.
 fn preview() -> Vec<u8> {
   (0..PREVIEW_SIZE * PREVIEW_SIZE)
     .flat_map(|index| {
@@ -73,7 +73,7 @@ fn preview() -> Vec<u8> {
 fn bench_codec(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("codec");
 
-  // A descriptor table codes in tens of milliseconds, so fewer samples keep the run short.
+  // A descriptor table takes tens of milliseconds, so fewer samples keep the run short.
   group.sample_size(20);
 
   for (name, source) in [("preview", preview()), ("descriptor_table", descriptor_table())] {

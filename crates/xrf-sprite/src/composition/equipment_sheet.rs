@@ -11,24 +11,26 @@ use xrf_texture::ImageFileWriter;
 
 use crate::composition::{EquipmentSheetEntry, EquipmentSheetSize};
 
-/// An inventory sheet composed from a tree's items, each slot an entry of its own, so one changes without the rest.
-/// Its images are shared between clones.
+/// Inventory sheet composed from a tree's items, with an entry per slot so that one can change alone.
+///
+/// Clones share its images.
 #[derive(Clone, Debug)]
 pub struct EquipmentSheet {
-  /// Pixels a cell spans on it.
+  /// Pixels per cell.
   pub density: u32,
-  /// What the sheet held shows where no slot is, as large as the whole sheet and transparent in every slot.
+  /// Image of the whole sheet outside its slots, transparent in every slot.
   pub ground: Arc<RgbaImage>,
-  /// In the order the configs declare their first items; no two in the same cells.
+  /// Entries in the order the configs declare their first items; no two have the same cells.
   pub entries: Vec<EquipmentSheetEntry>,
 }
 
 impl EquipmentSheet {
-  /// What an inventory sheet is written as, which every X-Ray renderer reads.
+  /// Format a sheet is written in, which every X-Ray renderer reads.
   pub const FORMAT: ImageFormat = ImageFormat::BC3RgbaUnorm;
 
-  /// The sheet with its ground cut or extended from its top left to `size`, what it gains empty: a side whose whole
-  /// cells stay keeps its pixels ([`EquipmentSheetSize::get_width`]).
+  /// Returns the sheet with its ground cut or extended from the top left to `size`, leaving any new area empty.
+  ///
+  /// A side whose cell count stays keeps its pixels, as [`EquipmentSheetSize::get_width`] says.
   ///
   /// # Errors
   ///
@@ -59,15 +61,14 @@ impl EquipmentSheet {
     })
   }
 
-  /// Its entries from the lowest to the topmost: slots may lie over each other, and what one of them kept never covers
-  /// a new picture.
+  /// Iterates the entries from the lowest to the topmost; where slots overlap, a kept picture never covers a new one.
   pub fn iter_laid(&self) -> impl Iterator<Item = &EquipmentSheetEntry> {
     let (kept, shown): (Vec<_>, Vec<_>) = self.entries.iter().partition(|entry| entry.is_kept());
 
     kept.into_iter().chain(shown)
   }
 
-  /// The sheet as one image: its entries laid on its ground.
+  /// Returns the sheet as one image, its entries drawn over the ground.
   ///
   /// # Errors
   ///
@@ -84,12 +85,11 @@ impl EquipmentSheet {
     Ok(image)
   }
 
-  /// Requires `path` to name a file a sheet is written as, a `.dds` or a `.png`, which a caller asks before it makes
-  /// one for it.
+  /// Requires `path` to name a `.dds` or a `.png`, the files a sheet can be written as.
   ///
   /// # Errors
   ///
-  /// Returns an error when it names another.
+  /// Returns an error when it names another kind of file.
   pub fn require_format(path: &Path) -> XrfResult {
     if XrayExtension::Dds.matches_path(path) || XrayExtension::Png.matches_path(path) {
       return Ok(());
@@ -101,20 +101,20 @@ impl EquipmentSheet {
     )))
   }
 
-  /// The sheet as the file `path` names: a `.dds` as the texture it is, a `.png` as a picture.
+  /// Encodes the sheet as the file `path` names: a texture for a `.dds`, a picture for a `.png`.
   ///
   /// # Errors
   ///
-  /// Returns an error when `path` names another kind of file ([`Self::require_format`]), or the sheet cannot be encoded.
+  /// Returns an error when [`Self::require_format`] refuses `path`, or the sheet cannot be encoded.
   pub fn encode(&self, path: &Path) -> XrfResult<Vec<u8>> {
     self.encode_painted(path, &[])
   }
 
-  /// The sheet as [`Self::encode`] makes it, with `patches` painted over it once it is one image.
+  /// Encodes the sheet as [`Self::encode`] does, with `patches` painted over the flattened image.
   ///
   /// # Errors
   ///
-  /// As [`Self::encode`], and where a patch lies off the sheet.
+  /// Returns the errors of [`Self::encode`], and an error when a patch lies off the sheet.
   pub fn encode_painted(&self, path: &Path, patches: &[DdsBasePatch]) -> XrfResult<Vec<u8>> {
     Self::require_format(path)?;
 

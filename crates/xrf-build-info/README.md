@@ -136,7 +136,3 @@ From the repository root:
 cargo test --locked -p xrf-build-info
 cargo doc --locked -p xrf-build-info --no-deps
 ```
-
-Sources: the [emitter](src/build_info_emitter.rs), the [record, display and macro](src/build_info.rs), and the
-[kind mapping](src/build_kind.rs). In use: the [CLI build script](../../bin/xrf-cli/build.rs) and the
-[desktop build-info command](../../bin/xrf-editor/crates/xrf-editor-system/src/diagnostics/commands/get_build_info.rs).

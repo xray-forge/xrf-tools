@@ -3,7 +3,7 @@ use xrf_text::XrayEncoding;
 
 use crate::field::chunk_field_kind::ChunkFieldKind;
 
-/// One value tagged with the primitive that wrote it, one field of a `NET_Packet` ini stream.
+/// One value tagged with its primitive, as one field of a `NET_Packet` ini stream.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ChunkField {
   U8(u8),
@@ -28,11 +28,11 @@ impl ChunkField {
     }
   }
 
-  /// Bytes the value takes in byte form; a string takes its Windows-1251 encoding and terminator.
+  /// Returns the bytes the value takes in byte form; a string takes its Windows-1251 encoding and terminator.
   ///
   /// # Errors
   ///
-  /// Returns an error for a string with a character Windows-1251 has no byte for.
+  /// Returns an error for a string with a character Windows-1251 cannot encode.
   pub fn measure_bytes(&self) -> XrfResult<usize> {
     Ok(match self {
       Self::U8(_) => size_of::<u8>(),

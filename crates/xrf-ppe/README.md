@@ -4,8 +4,8 @@ Reads, writes, evaluates and edits `.ppe` post-process effects, which the engine
 (`BasicPostProcessAnimator`, `CPostprocessAnimator`).
 
 `PpeFile` holds an effect's animated colour and scalar parameters, plus, in version 2, a colour-grading texture and its
-influence channel. Channels are [xrf-animation-envelope](../xrf-animation-envelope/README.md) envelopes. The archive
-describer and the animation verifier read effects through it.
+influence channel. Channels are [xrf-animation-envelope](../xrf-animation-envelope/README.md) envelopes. The crate does
+not render effects or resolve texture names to assets.
 
 ## Read an effect
 
@@ -40,28 +40,19 @@ accounts for every byte or fails.
 
 `PpeFile` names each parameter after the engine's `pp_params`, in stored order:
 
-| Field                                               | Contents                                                                                                                         |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `base_color`, `add_color`, `gray_color`             | A `PpeColor`: red, green and blue envelopes (`PpeColor::get_channels`), behind a `base` scalar the engine stores but never reads |
-| `gray_value`, `blur`                                | One envelope each                                                                                                                |
-| `duality_horizontal`, `duality_vertical`            | One envelope each                                                                                                                |
-| `noise_intensity`, `noise_granularity`, `noise_fps` | One envelope each                                                                                                                |
-| `color_map`                                         | Version 2 only: the influence envelope and gradient texture                                                                      |
+| Field                                               | Contents                                                                                      |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `base_color`, `add_color`, `gray_color`             | A `PpeColor`: a `base` scalar the engine never reads, then red, green and blue envelopes each |
+| `gray_value`, `blur`                                | One envelope each                                                                             |
+| `duality_horizontal`, `duality_vertical`            | One envelope each                                                                             |
+| `noise_intensity`, `noise_granularity`, `noise_fps` | One envelope each                                                                             |
+| `color_map`                                         | Version 2 only: the influence envelope and gradient texture, whose name may be empty          |
 
-- Version 1 ends after the noise; version 2 adds the colour map and differs in nothing else. `get_version` therefore
-  follows from `color_map`; it is not stored separately.
-- An empty texture name is allowed; `PpeColorMap::is_used` only checks that it is not empty.
-
-Accessors:
-
-- `get_colors` and `get_values` give the parameters under the names authors know them by, as `PpeNamedColor`s and
-  `AnimationChannel`s.
-- `get_envelopes` walks every envelope in stored order; `get_channels` gives each as an `AnimationChannel` under its
-  name (`base color red`, the values, then `PpeColorMap::INFLUENCE_NAME`).
-- `get_length_seconds` is the longest first-to-last-key span, or zero. It does not add a channel's start time: an
-  effect with keys at 0.5 s and 5.5 s lasts 5 s.
-- `get_keys_count` and `is_keyed` include the colour map influence. `PpeColor::get_keys_count` counts all three
-  channels, where the engine counts red alone.
+- Version 2 only adds the colour map, so `get_version` follows from `color_map` and is not stored separately.
+- `get_colors`, `get_values` and `get_channels` give the parameters under the names authors know them by, such as
+  `base color red`.
+- `get_length_seconds` is the longest first-to-last-key span, or zero: an effect with keys at 0.5 s and 5.5 s lasts 5 s.
+- `PpeColor::get_keys_count` counts all three channels, where the engine counts red alone.
 
 ### Stricter than the engine
 
@@ -71,31 +62,25 @@ change its version or drop its tail.
 
 No shipped effect has either problem. Every effect of vanilla, Clear Sky, CoC, SGM, the extended tree and a modpack over
 it reads, except their `fade_in_out.ppe` (played by the extended tree's companion script). That file is a version 1 body
-under a version 2 header, so the engine reads its colour map from whatever memory follows; reading here refuses it,
-naming the missing colour map.
+under a version 2 header, so the engine reads its colour map from whatever memory follows; reading here fails, naming
+the missing colour map.
 
 ## Play an effect
 
-`evaluate(time)` returns what the effect does to the screen `time` seconds in, at full strength: a `PpeScreen`, the
-engine's `SPPInfo` as `CPostprocessAnimator::Process` fills it.
+`evaluate(time)` returns the `PpeScreen` `time` seconds in, at full strength: the engine's `SPPInfo` as
+`CPostprocessAnimator::Process` fills it.
 
 - The file's colours are offsets added to `PpeScreen::IDENTITY` (`pp_identity`: base 0.5, gray 0.333, add 0).
 - A noise parameter with no keys keeps the identity's value: intensity 0, granularity 1, fps 30.
 - A keyed noise fps plays at a hundred times its stored value.
 
-An effector's factor fades that screen from the identity, which is how effects fade in and out. `lerp(factor)` does it
-as `SPPInfo::lerp` does:
+`lerp(factor)` fades that screen from the identity as an effector's factor does in `SPPInfo::lerp`. Noise is copied at
+full strength, so the engine stops on a noise granularity at or below zero at any factor;
+`find_refused_noise_granularity` finds the first time an effect reaches one.
 
-- colours, gray, blur, duality and colour map influence move that fraction of the way from the identity;
-- noise is copied at full strength. So the engine stops on a noise granularity at or below zero at any factor;
-  `find_refused_noise_granularity` finds the first time, from zero to the effect's length, at which its keyed
-  granularity reaches that.
-
-`get_played_time(elapsed, playback)` is the effect time `elapsed` after it starts. It counts from zero, not from the
-first key. Past `get_length_seconds`:
-
-- a cyclic effect (`AnimationPlayback::Looped`) starts again by whole lengths;
-- an effect played once (`AnimationPlayback::Once`) runs on until its effector ends.
+`get_played_time(elapsed, playback)` is the effect time `elapsed` after it starts, counted from zero, not from the first
+key. Past `get_length_seconds`, a cyclic effect (`AnimationPlayback::Looped`) starts again by whole lengths, and one
+played once (`AnimationPlayback::Once`) runs on until its effector ends.
 
 ```rust
 use std::time::Duration;
@@ -118,16 +103,14 @@ assert_eq!(screen.base_color, PpeScreen::IDENTITY.base_color);
 
 ## Edit an effect
 
-Editing mirrors the SDK's post-process editor (`CPostProcessParam`):
+`insert_key`, `delete_key`, `get_key_times` and `get_envelope_mut` mirror the SDK's post-process editor
+(`CPostProcessParam`). They take a `PpeParameter`, one of the eleven in the engine's order, and a `PpeColorChannel` where
+a colour's channel matters.
 
-- `PpeParameter` names the eleven parameters as the engine numbers them (`pp_params`); `PpeColorChannel` names a
-  colour's channel.
-- `get_envelope` and `get_envelope_mut` find a parameter's envelope. Asking `get_envelope_mut` for the influence gives a
-  version 1 effect a colour map, making it version 2.
-- `insert_key` sets a key as `add_value` does: through `AnimationEnvelope::insert_key`, then clearing its tension,
-  continuity and bias.
-- `delete_key` removes a key from every channel of a colour (`delete_value`).
-- `get_key_times` lists a colour's keys by its red channel, as the editor's timeline does.
+- `insert_key` clears the key's tension, continuity and bias.
+- `delete_key` removes a key from every channel of a colour, and `get_key_times` lists a colour's keys by its red
+  channel.
+- Editing the influence of a version 1 effect gives it a colour map, making it version 2.
 
 ## Write an effect
 
@@ -151,23 +134,12 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-- The version written is the one the colour map implies. The engine's own save raises every effect to
-  `CURRENT_VERSION`, but most shipped effects are version 1, and raising one would add parameters its author never
-  stored.
+- The version written is the one the colour map implies. The engine's own save raises every effect to version 2, but most
+  shipped effects are version 1.
 - A supported effect read and written back is byte for byte the file it came from.
-- Envelopes are written as the envelope crate's [encoding](../xrf-animation-envelope/README.md#encoding) describes.
-
-## Errors
-
-- Reads reject a file that cannot be opened, unsupported versions, truncated parameters, and trailing bytes.
-- Writes return envelope encoding errors.
-
-The crate does not render effects or resolve texture names to assets.
+- Envelopes are written as the envelope crate's [encoding](../xrf-animation-envelope/README.md#encoding) describes, and
+  its encoding errors are returned.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-ppe` from the repository root.
-
-Sources: the [effect](src/ppe_file.rs), its [evaluation](src/ppe_file_evaluation.rs) and
-[key editing](src/ppe_file_keys.rs), the [parameter](src/ppe_parameter.rs), the [screen](src/ppe_screen.rs),
-[colour](src/ppe_color.rs), [colour map](src/ppe_color_map.rs), and [format tests](src/tests.rs).

@@ -10,20 +10,20 @@ use crate::level::LevelPaths;
 use crate::rule::{AssetRefusal, AssetRule};
 use crate::tree::asset_listing::AssetListing;
 
-/// A directory the pipeline owns, rawdata or the gamedata compiled from it, told by the record at its root.
+/// Directory that the pipeline owns, rawdata or compiled gamedata, identified by the record at its root.
 pub(crate) struct AssetTree {
   root: PathBuf,
   listing: AssetListing,
-  /// Where each listed file stands, under the name the host holds it by.
+  /// Host path of each listed file, as the host spells it.
   files: HashMap<XrayLogicalPath, PathBuf>,
 }
 
 impl AssetTree {
-  /// The tree at `root`.
+  /// Opens the tree at `root`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the directory is not there or cannot be listed.
+  /// Returns an error when the directory is missing or cannot be listed.
   pub(crate) fn open(root: &Path) -> XrfResult<Self> {
     let listing: AssetListing = AssetListing::of(
       &XraySearchPlan::new()
@@ -46,12 +46,12 @@ impl AssetTree {
     })
   }
 
-  /// The tree at `root` as a run writes it: one an earlier run left its record `record_name` in, or an empty directory
-  /// or none yet.
+  /// Opens the tree at `root` to write into: one with the record `record_name` of an earlier run, or a directory that
+  /// is empty or does not exist yet.
   ///
   /// # Errors
   ///
-  /// Returns an error when the directory holds files but no such record, whose files a run would mix with its own, or
+  /// Returns an error when the directory has files but no such record, since a run would mix its files with them, or
   /// when it cannot be listed.
   pub(crate) fn open_destination(root: &Path, record_name: &str) -> XrfResult<Self> {
     if !root.exists() {
@@ -75,11 +75,11 @@ impl AssetTree {
     Ok(tree)
   }
 
-  /// Refuses a run whose source and destination hold one another, as what it writes would be read as its source.
+  /// Refuses a source and destination where one contains the other, since the run would read its own output.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the two where one is inside the other.
+  /// Returns an error naming the two when one is inside the other.
   pub(crate) fn ensure_apart(source: &Path, destination: &Path) -> XrfResult {
     let [first, second] = [resolve_absolute_path(source)?, resolve_absolute_path(destination)?];
 
@@ -98,18 +98,18 @@ impl AssetTree {
     &self.root
   }
 
-  /// The tree's files, in the order of their paths.
+  /// Lists the tree's files, ordered by path.
   pub(crate) fn list_files(&self) -> Vec<&XrayLogicalPath> {
     self.listing.assets.iter().map(XrayAsset::get_logical_path).collect()
   }
 
-  /// As [`AssetListing::find_ambiguity`].
+  /// Returns the refusal of an ambiguous file, as [`AssetListing::find_ambiguity`] does.
   pub(crate) fn find_ambiguity(&self, path: &XrayLogicalPath) -> Option<&AssetRefusal> {
     self.listing.find_ambiguity(path)
   }
 
-  /// The first file the tree holds that keeps the gamedata file at `asset` from standing there as it is: a source of
-  /// it, the scene of the level it is the main file of, or any file of a directory taking its name.
+  /// Finds the first file of the tree that prevents keeping the gamedata file at `asset` as it is: one of its sources,
+  /// the scene of the level it is the main file of, or a file in a directory with its name.
   pub(crate) fn find_source(&self, asset: &XrayLogicalPath) -> Option<&XrayLogicalPath> {
     if let Some(level) = LevelPaths::find_of_level_file(asset) {
       let scene: XrayLogicalPath = LevelPaths::get_scene(&level).ok()?;
@@ -127,12 +127,12 @@ impl AssetTree {
     })
   }
 
-  /// Where the file at `path` stands, if the tree holds it.
+  /// Finds the host path of the file at `path`.
   pub(crate) fn find(&self, path: &XrayLogicalPath) -> Option<&Path> {
     self.files.get(path).map(PathBuf::as_path)
   }
 
-  /// The bytes of the file at `path`, or none where the tree does not hold it.
+  /// Reads the file at `path`; `None` when the tree does not have it.
   ///
   /// # Errors
   ///
@@ -147,8 +147,8 @@ impl AssetTree {
       .transpose()
   }
 
-  /// Deletes the file at `path`, and each directory that leaves empty up to the root; nothing where the tree does not
-  /// hold the file.
+  /// Deletes the file at `path`, and each parent directory that this leaves empty, up to the root. Does nothing when
+  /// the tree does not have the file.
   ///
   /// # Errors
   ///
@@ -163,7 +163,7 @@ impl AssetTree {
 
     let mut directory: Option<&Path> = file.parent();
 
-    // A directory still holding a file refuses to go, which ends the walk; none at or above the root is tried.
+    // Removing a directory that is not empty fails, which ends the walk. The root and its parents are never tried.
     while let Some(parent) = directory
       .filter(|parent| parent.starts_with(&self.root) && *parent != self.root && xrf_fs::remove_dir(parent).is_ok())
     {
@@ -173,11 +173,11 @@ impl AssetTree {
     Ok(())
   }
 
-  /// The bytes of the file at `path`, one of [`Self::list_files`].
+  /// Reads the file at `path`, which must be one of [`Self::list_files`].
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, or the tree holds none.
+  /// Returns an error when the file cannot be read, or the tree does not have it.
   pub(crate) fn read_listed(&self, path: &XrayLogicalPath) -> XrfResult<Vec<u8>> {
     self
       .read(path)?

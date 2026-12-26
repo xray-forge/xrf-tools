@@ -4,20 +4,20 @@ use xrf_error::{XrfError, XrfResult};
 use crate::residue::ogf_chunk_access::OgfChunkAccess;
 use crate::residue::ogf_residue::OgfResidue;
 
-/// A visual's root chunks as the engine reaches them, beside whatever a strict walk would have refused.
+/// A visual's root chunks as the engine reaches them, with any departure from a well-formed tree.
 pub(crate) struct OgfRootChunks<D: ChunkDataSource> {
   pub chunks: Vec<ChunkReader<D>>,
-  /// Where the bytes depart from a well-formed tree, `None` when they end on a well-formed chunk.
+  /// Departure from a well-formed tree, `None` when the bytes end on a well-formed chunk.
   pub residue: Option<OgfResidue>,
 }
 
 impl<D: ChunkDataSource> OgfRootChunks<D> {
-  /// Walks the root chunks of the visual `reader` opens, accounting for whatever a strict walk would refuse.
+  /// Walks the root chunks of the visual `reader` opens, explaining bytes a strict walk would refuse.
   ///
   /// # Errors
   ///
-  /// Returns the strict walk's error for bytes this cannot account for, and an unsupported error for a compressed
-  /// chunk the engine would decompress.
+  /// Returns the strict walk's error for bytes it cannot explain, or an unsupported error for a compressed chunk the
+  /// engine would decompress.
   pub(crate) fn read(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let ChunkChildren { mut chunks, trailing } = reader.read_children_with_trailing_including_compressed()?;
 
@@ -31,7 +31,7 @@ impl<D: ChunkDataSource> OgfRootChunks<D> {
     Ok(Self { chunks, residue })
   }
 
-  /// Drops the compression mark from every chunk the engine finds, which ignores it.
+  /// Drops the compression mark from every chunk where the engine ignores it.
   fn unmark_found_chunks(chunks: &mut [ChunkReader<D>]) -> XrfResult {
     for chunk in chunks
       .iter_mut()

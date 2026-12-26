@@ -17,19 +17,19 @@ use crate::project::events::translation_emitter::TranslationEmitter;
 use crate::project::events::translation_event::TranslationEvent;
 use crate::text::translation_json::TranslationJson;
 
-/// Compiles translation sources into the per-language string tables the game loads.
+/// Compiler of translation sources into the per-language string tables the game loads.
 pub struct TranslationBuilder;
 
 impl TranslationBuilder {
-  /// Phase a build reports while it compiles sources into string tables.
+  /// Job phase of a build.
   pub const PHASE: &str = "build";
 
-  /// Build every translation source the roots expose.
+  /// Builds every translation source in the roots.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for colliding targets or for output inside a source root, and whatever
-  /// building an individual source returns.
+  /// Returns an error for colliding targets, for output inside a source root, or when a source cannot be read, compiled
+  /// or written.
   pub fn build_roots(
     roots: &XrayRoots,
     prefix: Option<&str>,
@@ -40,11 +40,11 @@ impl TranslationBuilder {
     Self::build_roots_in(&roots.to_search_plan()?.open()?, prefix, options)
   }
 
-  /// Build over roots somebody else mounted.
+  /// Builds every translation source of a mounted search, without checking that the output is outside its roots.
   ///
   /// # Errors
   ///
-  /// The same as [`Self::build_roots`], minus mounting and the output guard the caller has already applied.
+  /// Returns an error for colliding targets, or when a source cannot be read, compiled or written.
   pub fn build_roots_in(
     search: &XraySearch,
     prefix: Option<&str>,
@@ -55,7 +55,7 @@ impl TranslationBuilder {
     let started_at: Instant = Instant::now();
     let mut result: TranslationBuildResult = TranslationBuildResult::new();
 
-    // Ordered by engine identity rather than mount order, so a build is comparable across runs and machines.
+    // Engine-identity order and not mount order, so builds compare across runs and machines.
     let assets: Vec<XrayAsset> = sources
       .list_files()
       .into_iter()
@@ -76,7 +76,7 @@ impl TranslationBuilder {
     let building: xrf_job::JobScope = options.job.enter(Self::PHASE, Some(assets.len() as u64));
 
     for asset in &assets {
-      // Between sources: the string tables already built are put in place, and the rest stay as they were.
+      // A cancelled build still publishes the tables it finished.
       if options.job.is_cancelled() {
         result.outcome = xrf_job::JobOutcome::Cancelled;
 
@@ -120,19 +120,18 @@ impl TranslationBuilder {
     Ok(result)
   }
 
-  /// Build one source off disk, for a caller holding one file and no mounted roots.
+  /// Builds one source from a host path.
   ///
   /// # Errors
   ///
-  /// Returns whatever building the JSON source returns.
+  /// Returns an error when the source cannot be read, compiled or written.
   pub fn build_file<P: AsRef<Path>>(path: &P, options: &TranslationBuildOptions) -> XrfResult<TranslationBuildResult> {
     let started_at: Instant = Instant::now();
     let mut result: TranslationBuildResult = TranslationBuildResult::new();
 
-    // Through the shared parser rather than comparing an extension; see `TranslationVerifier::verify_file` for why.
+    // Matches the extension in any case, unlike a plain comparison.
     if TranslationSourceName::is_path(path.as_ref()) {
-      // The file name alone names the target: the rest of a host path says where the source was, not where its
-      // string table goes, and a parent component in it would carry the write out of the output directory.
+      // Only the file name reaches the target, since a parent component would write outside the output directory.
       let name: &str = path.as_ref().file_name().and_then(OsStr::to_str).ok_or_else(|| {
         XrfError::invalid(format!(
           "Translation source '{}' has no file name to build to",
@@ -165,9 +164,9 @@ impl TranslationBuilder {
     Ok(result)
   }
 
-  /// Compile one parsed source into one string table per language the run asked for, staged in `tables`.
+  /// Compiles one parsed source into a string table per requested language, staged in `tables`.
   ///
-  /// `subject` names the source in messages; `target_name` is the name its string tables are written under.
+  /// `subject` names the source in messages, and `target_name` names its tables.
   fn build_parsed(
     subject: &str,
     target_name: &str,

@@ -5,11 +5,11 @@ use xrf_skeleton::SkeletonBoneShape;
 
 use crate::data::skeleton::ogf_joint_ik_data::OgfJointIkData;
 
-/// Physics and bind pose data of one bone, one record of `OGF_S_IKDATA`.
+/// Physics and bind pose of one bone, a record of `OGF_S_IKDATA`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OgfBoneIkData {
-  /// Per bone; selects whether the joint record carries a friction value. The engine reads its low half; kept whole so
-  /// a record writes back as it was.
+  /// Record version, which decides whether the joint has a friction value. The engine reads only the low half; the
+  /// whole value is kept for writing.
   pub version: u32,
   pub game_material: String,
   pub shape: SkeletonBoneShape,
@@ -22,8 +22,8 @@ pub struct OgfBoneIkData {
 }
 
 impl OgfBoneIkData {
-  /// The version, the shortest material name, and the shape blob. The joint record and the transforms that trail it
-  /// only make a record longer, so they stay out of the floor.
+  /// Bytes of the version, the shortest material name and the shape. The rest of the record is left out, which only
+  /// makes the minimum lower.
   pub const MIN_SERIALIZED_SIZE: u64 = 4 + 1 + SkeletonBoneShape::SERIALIZED_SIZE;
 }
 

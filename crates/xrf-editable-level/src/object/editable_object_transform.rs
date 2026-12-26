@@ -4,8 +4,8 @@ use xrf_math::{Affine3d, Matrix4x4, Vector3d};
 
 use crate::level::editable_level_value::EditableLevelValue;
 
-/// Where a scene object stands, as `CCustomObject` keeps it: a position, rotation angles about `x`, `y` and `z` in
-/// radians, and a scale along each axis.
+/// Transform of a scene object as `CCustomObject` keeps it: position, rotation about `x`, `y` and `z` in radians, and
+/// scale along each axis.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EditableObjectTransform {
   pub position: Vector3d,
@@ -24,12 +24,12 @@ impl Default for EditableObjectTransform {
 }
 
 impl EditableObjectTransform {
-  /// The largest cosine between two axes still taken as square: above single-precision rotation noise (about `1e-6`),
-  /// below the shear an uneven scale composed with a turn leaves.
+  /// Largest cosine between two axes still taken as square. It is above single-precision rotation noise (about `1e-6`)
+  /// and below the shear an uneven scale composed with a rotation leaves.
   const SHEAR_TOLERANCE: f32 = 1e-4;
 
-  /// The world transform, `CCustomObject::OnUpdateTransform`: scaled first, then turned by `setXYZi` of the negated
-  /// angles (heading `y`, pitch `x`, bank `z`), then moved, composed with `Fmatrix::mul` in the editor's order.
+  /// Composes the world transform as `CCustomObject::OnUpdateTransform` does: scale, then rotate by `setXYZi` of the
+  /// negated angles (heading `y`, pitch `x`, bank `z`), then translate, with `Fmatrix::mul` in the editor's order.
   pub fn to_matrix(self) -> Matrix4x4 {
     let rotation: Affine3d = Affine3d::from_xyz_inverse(&-&self.rotation);
 
@@ -38,13 +38,12 @@ impl EditableObjectTransform {
       .multiply(&Matrix4x4::from_scale(&self.scale))
   }
 
-  /// The transform [`Self::to_matrix`] builds `matrix` from, its angles by `Fmatrix::getHPB`. A mirroring matrix takes
-  /// all three scales negative.
+  /// Decomposes a matrix built by [`Self::to_matrix`], taking the angles by `Fmatrix::getHPB`. A mirroring matrix gives
+  /// three negative scales.
   ///
   /// # Errors
   ///
-  /// Returns an error when the matrix is not affine, collapses an axis, or shears its axes: a scene object scales along
-  /// its own axes before it turns, so no transform composes into a sheared matrix.
+  /// Returns an error when the matrix is not affine, collapses an axis, or shears its axes, which no scene object does.
   pub fn from_matrix(matrix: &Matrix4x4) -> XrfResult<Self> {
     if matrix.get_fourth_column() != Matrix4x4::AFFINE_COLUMN {
       return Err(XrfError::invalid(format!(
@@ -100,13 +99,12 @@ impl EditableObjectTransform {
     })
   }
 
-  /// The saved transform among [`Self::find_saved`]'s neighbours that composes into `matrix` bit for bit. A matrix
-  /// composed from other angles (a pitch straight up or down) or from no saved text gives the decomposed transform
-  /// rounded as saved.
+  /// Decomposes a matrix into the saved transform that composes into it bit for bit, searching as [`Self::find_saved`]
+  /// does. When none does, as for a pitch straight up or down, the decomposed transform is rounded as saved.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::from_matrix`] does.
+  /// Fails as [`Self::from_matrix`] does.
   pub fn from_matrix_as_saved(matrix: &Matrix4x4) -> XrfResult<Self> {
     let decomposed: Self = Self::from_matrix(matrix)?;
 
@@ -117,9 +115,11 @@ impl EditableObjectTransform {
     )
   }
 
-  /// [`Self::find_saved`] accepting only a bit-exact [`Self::to_matrix`], in a fraction of the compositions. An axis's
-  /// composed row depends on its own scale alone (`Fmatrix::mul`), so each scale is matched separately under each
-  /// rotation, and the whole is composed once to confirm.
+  /// Finds the saved transform whose [`Self::to_matrix`] is bit-exact, with far fewer compositions than
+  /// [`Self::find_saved`].
+  ///
+  /// A composed row depends only on its own axis's scale (`Fmatrix::mul`), so each scale is matched separately under
+  /// each rotation, and the whole is composed once to confirm.
   fn find_composing(&self, matrix: &Matrix4x4) -> Option<Self> {
     let rounded: Self = self.round_as_saved();
     let bits: [u32; 16] = matrix.values.map(f32::to_bits);
@@ -154,9 +154,11 @@ impl EditableObjectTransform {
       })
   }
 
-  /// The first saved transform near this one that `accepts`: this one rounded as saved, then each angle and scale a
-  /// `%f` step or two either way. A transform decomposed from what the editor computed can be a whole step off its text
-  /// (`16.000002` for a scale of 16); the position comes back exact and is only rounded.
+  /// Finds the first saved transform near this one that `accepts`, trying each angle and scale up to two `%f` steps
+  /// either way.
+  ///
+  /// A transform decomposed from the editor's matrix can be a whole step off its text (`16.000002` for a scale of 16).
+  /// The position comes back exact and is only rounded.
   pub fn find_saved(&self, accepts: impl Fn(&Self) -> bool) -> Option<Self> {
     let rounded: Self = self.round_as_saved();
     let scales: Vec<Vector3d> = Self::get_saved_neighbours(&rounded.scale);
@@ -176,7 +178,7 @@ impl EditableObjectTransform {
       })
   }
 
-  /// Every vector of each component's saved neighbours, the vector itself first.
+  /// Lists every combination of the components' saved neighbours, the rounded vector first.
   fn get_saved_neighbours(vector: &Vector3d) -> Vec<Vector3d> {
     let [x, y, z] = vector.to_array().map(EditableLevelValue::get_saved_neighbours);
     let mut vectors: Vec<Vector3d> = Vec::with_capacity(x.len() * y.len() * z.len());
@@ -192,7 +194,7 @@ impl EditableObjectTransform {
     vectors
   }
 
-  /// The transform as it reads back once saved, each component rounded by [`EditableLevelValue::round_as_saved`].
+  /// Rounds each component as [`EditableLevelValue::round_as_saved`] does.
   pub fn round_as_saved(&self) -> Self {
     Self {
       position: EditableLevelValue::round_vector3_as_saved(&self.position),

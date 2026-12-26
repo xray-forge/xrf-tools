@@ -4,7 +4,6 @@ use crate::log_filter::LogFilter;
 use crate::read::log_record::LogRecord;
 use crate::tests::log_child::LogChild;
 
-/// The target the child logs by, held to warnings by the rules it starts from.
 const HELD: &str = "xrf_held";
 
 #[test]
@@ -22,7 +21,7 @@ fn writes_a_record_let_through_by_a_level_raised_over_the_one_rust_log_names_and
   assert_eq!(texts, ["raised"], "{records:?}");
 }
 
-/// Child of the test above. Does nothing when run alone.
+/// Child of the test above; does nothing when run alone.
 #[test]
 #[ignore = "run by the test above as a process of its own, since a process installs one logger"]
 fn logs_before_and_after_its_level_is_raised() {

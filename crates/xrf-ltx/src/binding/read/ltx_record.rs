@@ -1,26 +1,26 @@
 use crate::binding::{LtxFieldIndex, LtxRead, LtxSectionRead};
 use crate::syntax::{ROOT_SECTION, fold_section_name};
 
-/// One section of a record file as [`crate::LtxRecordReader`] parsed it, its text borrowed from the file.
+/// Section of a record file as [`crate::LtxRecordReader`] parsed it, its text borrowed from the file.
 ///
-/// Through [`LtxRead`] it is a config holding this one section, so an import, nested imports of the same section
-/// included, reads it as it would the config the file lowers to. A repeated key keeps its first place and last value.
+/// Through [`LtxRead`] it acts as a config holding only this section. A repeated key keeps its first place and last
+/// value.
 #[derive(Default)]
 pub struct LtxRecord<'t> {
   name: &'t str,
-  /// The fields in written order.
+  /// Fields in written order.
   fields: Vec<LtxRecordField<'t>>,
   keys: LtxFieldIndex,
 }
 
-/// A field of a record, as written.
+/// Field of a record, as written.
 struct LtxRecordField<'t> {
   key: &'t str,
   value: &'t str,
 }
 
 impl<'t> LtxRecord<'t> {
-  /// The section's name; empty for the fields written before any header.
+  /// Returns the section's name, empty for fields written before any header.
   pub fn get_name(&self) -> &'t str {
     self.name
   }
@@ -29,14 +29,14 @@ impl<'t> LtxRecord<'t> {
     self.fields.is_empty()
   }
 
-  /// Starts over as the empty section `name`.
+  /// Resets the record to the empty section `name`.
   pub(crate) fn open(&mut self, name: &'t str) {
     self.name = name;
     self.fields.clear();
     self.keys.clear();
   }
 
-  /// Starts over as the root section, which holds the fields written before any header.
+  /// Resets the record to the root section, which holds the fields written before any header.
   pub(crate) fn open_root(&mut self) {
     self.open(ROOT_SECTION);
   }
@@ -66,7 +66,7 @@ impl<'t> LtxRecord<'t> {
 impl<'t> LtxRead for LtxRecord<'t> {
   type Section = Self;
 
-  /// This record when `name` is its name in any case.
+  /// Returns this record when `name` is its name in any case.
   fn section(&self, name: &str) -> Option<&Self> {
     (name == self.name || fold_section_name(name) == fold_section_name(self.name)).then_some(self)
   }

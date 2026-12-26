@@ -14,7 +14,7 @@ use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::particles::verify_particles_result::GamedataParticlesVerificationResult;
 use crate::project::textures::texture_files_verifier::TextureFilesVerifier;
 
-/// The particles check: every particle library reads, and every texture its effects draw is one the engine uploads.
+/// Particles check: every particle library reads, and the engine can upload every texture its effects draw.
 pub(crate) struct ParticlesVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -31,7 +31,7 @@ impl<'a> GamedataCheck<'a> for ParticlesVerifier<'a> {
     self.options.job.check_cancelled()?;
 
     let started_at: Instant = Instant::now();
-    // Enumerated through the VFS, so an installation's archived libraries are verified too.
+    // Listed through the VFS, so archived libraries are verified too.
     let library_paths: Vec<String> = self
       .project
       .entries_with_suffix(ParticlesFile::FILE_NAME)?
@@ -69,8 +69,8 @@ impl ParticlesVerifier<'_> {
     }
   }
 
-  /// Every texture an effect's sprite draws, each one that is missing reported against the library and each one that is
-  /// not a texture the engine uploads against itself.
+  /// Verifies the textures that effect sprites draw. A missing one is reported against the library, and one the engine
+  /// cannot upload against itself.
   fn verify_effect_textures(&self, library: &ParticlesFile, library_path: &str) -> Vec<Finding> {
     let mut findings: Vec<Finding> = Vec::new();
 

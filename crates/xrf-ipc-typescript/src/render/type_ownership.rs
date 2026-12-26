@@ -8,28 +8,26 @@ use crate::enumerations::Enumerations;
 use crate::input::MirrorImports;
 use crate::typescript::TypeReference;
 
-/// Which module declares which type, split by whether a workspace crate owns it, and the rules that has to satisfy.
+/// Bindings module that declares each type, taken from the type's crate.
 pub(crate) struct TypeOwnership<'a> {
-  /// Type name, or a type's enum, to the bindings module declaring it.
+  /// Declaring module by the name of a type or its enum.
   owners: BTreeMap<String, String>,
-  /// Names of the types declared outside the workspace, which no bindings module can hold.
+  /// Names of types declared outside the workspace, which have no bindings module; referencing one is an error.
   ///
-  /// Tauri Specta registers `std::result::Result` whether or not the error handling mode makes use of it. One
-  /// that stays unreferenced is simply absent from the output; one that is referenced has nowhere to live.
+  /// Tauri Specta always registers `std::result::Result`, even when nothing uses it.
   foreign: BTreeSet<String>,
-  /// Bindings module to the types it declares.
+  /// Declared types by bindings module.
   declared: BTreeMap<String, Vec<&'a NamedDataType>>,
-  /// How an import names the module declaring a type.
+  /// Import specifiers of the modules.
   imports: &'a MirrorImports,
 }
 
 impl<'a> TypeOwnership<'a> {
-  /// Resolves every type of `types`, and the enum `enumerations` declares beside it, to the module of its crate; an
-  /// import of one names it as `imports` addresses it.
+  /// Assigns every type, and its enum, to the module of its crate.
   ///
   /// # Errors
   ///
-  /// When two types carry one name, in two modules or in one.
+  /// Returns an error when two types share a name, in one module or in two.
   pub(crate) fn resolve(types: &'a Types, enumerations: &Enumerations, imports: &'a MirrorImports) -> XrfResult<Self> {
     let mut ownership: Self = Self {
       owners: BTreeMap::new(),
@@ -51,7 +49,7 @@ impl<'a> TypeOwnership<'a> {
 
       ownership.declare(named.name.to_string(), &module)?;
 
-      // Not a collected type of its own, yet a module naming it has to import it from wherever its type is declared.
+      // The enum is not a collected type, but modules that name it import it from the type's module.
       if let Some(enumeration) = enumerations.enum_name_of(&named.name) {
         ownership.declare(enumeration, &module)?;
       }
@@ -62,8 +60,8 @@ impl<'a> TypeOwnership<'a> {
     Ok(ownership)
   }
 
-  /// The module owning what `module_path!()` places at `module_path`, named after its first segment, the declaring
-  /// crate (`xrf_material` writes `xrf-material`); `None` for a crate outside the workspace, which has no module.
+  /// Returns the module for a `module_path!()`, named after its crate (`xrf_material` gives `xrf-material`), or `None`
+  /// for a crate outside the workspace.
   pub(crate) fn find_module(module_path: &str) -> Option<String> {
     let declaring_crate: &str = module_path.split("::").next()?;
 
@@ -72,26 +70,26 @@ impl<'a> TypeOwnership<'a> {
       .then(|| declaring_crate.replace('_', "-"))
   }
 
-  /// Every module declaring a type.
+  /// Returns every module that declares a type.
   pub(crate) fn list_modules(&self) -> impl Iterator<Item = &String> {
     self.declared.keys()
   }
 
-  /// The types `module` declares, in Specta's sorted order.
+  /// Returns the types `module` declares, in Specta's sorted order.
   pub(crate) fn list_declared(&self, module: &str) -> impl Iterator<Item = &'a NamedDataType> {
     self.declared.get(module).into_iter().flatten().copied()
   }
 
-  /// The module declaring a type, or a type's enum, of `name`, where one does.
+  /// Returns the module that declares the type or enum `name`, or `None` when no module does.
   pub(crate) fn find_owner(&self, name: &str) -> Option<&str> {
     self.owners.get(name).map(String::as_str)
   }
 
-  /// The types `source`, rendered for `module`, refers to and another module declares, each beside that module.
+  /// Finds the types that `source`, rendered for `module`, takes from other modules, each with its module.
   ///
   /// # Errors
   ///
-  /// When `source` does not parse as TypeScript, or refers to a type declared outside the workspace.
+  /// Returns an error when `source` does not parse as TypeScript, or refers to a type declared outside the workspace.
   pub(crate) fn find_references(&self, module: &str, source: &str) -> XrfResult<BTreeMap<&str, &str>> {
     let mut referenced: BTreeMap<&str, &str> = BTreeMap::new();
     let mut foreign: BTreeSet<&str> = BTreeSet::new();
@@ -115,7 +113,7 @@ impl<'a> TypeOwnership<'a> {
     )))
   }
 
-  /// Import statements pulling every one of `referenced` from the module that declares it.
+  /// Renders the import statements of `referenced` types.
   pub(crate) fn render_imports(&self, referenced: &BTreeMap<&str, &str>) -> String {
     let mut grouped: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
 
@@ -135,11 +133,11 @@ impl<'a> TypeOwnership<'a> {
       .collect()
   }
 
-  /// Fails when type modules would import each other.
+  /// Checks that type modules do not import each other; `graph` maps a module to the ones it imports.
   ///
   /// # Errors
   ///
-  /// When `graph`, a module to the ones it imports, holds a cycle, naming the path that closes it.
+  /// Returns an error naming the path of a cycle.
   pub(crate) fn ensure_no_import_cycles(graph: &BTreeMap<&str, BTreeSet<&str>>) -> XrfResult {
     let mut settled: BTreeSet<&str> = BTreeSet::new();
 
@@ -150,7 +148,7 @@ impl<'a> TypeOwnership<'a> {
     Ok(())
   }
 
-  /// Walks the modules `module` imports depth first, failing on one already on `path`.
+  /// Walks the imports of `module` depth first, failing on a module already on `path`.
   fn walk_imports<'g>(
     module: &'g str,
     graph: &BTreeMap<&'g str, BTreeSet<&'g str>>,
@@ -180,7 +178,7 @@ impl<'a> TypeOwnership<'a> {
     Ok(())
   }
 
-  /// Records that `module` declares `name`.
+  /// Records that `module` declares `name`, failing when the name is taken.
   fn declare(&mut self, name: String, module: &str) -> XrfResult {
     match self.owners.entry(name) {
       Entry::Vacant(vacant) => {

@@ -1,17 +1,13 @@
 use crate::mip::bessel::Bessel;
 
-/// Shape parameter of the Kaiser window, the value NVIDIA's own mip generator uses.
+/// Shape parameter of the Kaiser window, as in NVIDIA's mip generator.
 const KAISER_ALPHA: f64 = 4.0;
 
-/// Resampling kernel a mip chain is reduced with.
+/// Resampling kernel of a mip chain, from the X-Ray converter's list (`kMIPFilter*`, `ETextureParams.h`).
 ///
-/// The family the X-Ray converter offers (`kMIPFilter*`, `ETextureParams.h`), minus `Advanced`, which names no kernel
-/// at all: it selects the SDK's own chain with its per-mip fade (`xrDXT/DXT.cpp`), so it belongs to the recipe that
-/// drives this crate rather than to the resampler.
-///
-/// Bit-exact parity with the converter is not obtainable. Every one of these went to `nvDXTlibMTDLL.lib`, a closed
-/// library, so each kernel here is its published mathematical definition rather than a port, cited where it is not
-/// obvious, and pinned by arithmetic. Only `Box`, `Triangle` and `Kaiser` have any corpus witness to compare against.
+/// The converter's `Advanced` is not here, because it names the SDK's own chain with its per-mip fade (`xrDXT/DXT.cpp`)
+/// and no kernel. The converter resampled through the closed `nvDXTlibMTDLL.lib`, so these kernels follow their
+/// published definitions and are not bit-exact with it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DdsMipFilter {
   Box,
@@ -31,7 +27,7 @@ pub enum DdsMipFilter {
 }
 
 impl DdsMipFilter {
-  /// Every kernel, in the order the SDK's own filter combo lists them.
+  /// Every kernel, in the order of the SDK's filter list.
   pub const NAMED: [Self; 14] = [
     Self::Point,
     Self::Box,
@@ -49,7 +45,7 @@ impl DdsMipFilter {
     Self::Kaiser,
   ];
 
-  /// Name of the kernel, matching the SDK's own token for it.
+  /// Returns the name of the kernel, the same as the SDK's token for it.
   pub const fn label(self) -> &'static str {
     match self {
       Self::Box => "Box",
@@ -69,24 +65,19 @@ impl DdsMipFilter {
     }
   }
 
-  /// The kernel a caller named, matched against [`Self::label`] without regard to case.
-  ///
-  /// Here rather than beside each caller, because the CLI's `--mip-filter` and the editor's filter list are the same
-  /// question asked twice: a name accepted by one and refused by the other would be a difference nothing states.
+  /// Returns the kernel whose [`Self::label`] is `label`, ignoring case.
   pub fn from_label(label: &str) -> Option<Self> {
     Self::NAMED
       .into_iter()
       .find(|filter| filter.label().eq_ignore_ascii_case(label))
   }
 
-  /// Half-width of the kernel's window, in destination pixels.
-  ///
-  /// Everything past it weighs nothing, so this is what decides how many source pixels each destination pixel reads.
+  /// Returns the half-width of the kernel's window in destination pixels; samples past it weigh nothing.
   pub const fn support(self) -> f64 {
     match self {
-      // One source pixel per destination pixel, so no window at all.
+      // One source pixel per destination pixel, so no window.
       Self::Point => 0.0,
-      // Exactly the pixels that fall inside the destination pixel's footprint: at a halving, the 2x2 average.
+      // The pixels inside the destination pixel's footprint: at a halving, the 2x2 average.
       Self::Box => 0.5,
       Self::Triangle | Self::Hanning | Self::Hamming | Self::Blackman => 1.0,
       Self::Quadratic => 1.5,
@@ -98,10 +89,9 @@ impl DdsMipFilter {
     }
   }
 
-  /// Weight the kernel gives a sample `distance` destination pixels from the centre.
+  /// Returns the weight of a sample `distance` destination pixels from the centre.
   ///
-  /// Weights are not normalized here: a resampler sums the ones inside its window and divides by that sum, which is
-  /// what keeps a partial window at an edge from darkening the result.
+  /// Weights are not normalized; the resampler divides by the sum of those inside its window.
   pub fn weight(self, distance: f64) -> f64 {
     let x: f64 = distance.abs();
 
@@ -113,7 +103,7 @@ impl DdsMipFilter {
       Self::Point => f64::from(u8::from(x < 0.5)),
       Self::Box => 1.0,
       Self::Triangle => 1.0 - x,
-      // The quadratic B-spline, the degree-two member of the same family as `Cubic`.
+      // The quadratic B-spline.
       Self::Quadratic => {
         if x < 0.5 {
           0.75 - x * x
@@ -121,15 +111,15 @@ impl DdsMipFilter {
           0.5 * (x - 1.5) * (x - 1.5)
         }
       }
-      // Mitchell and Netravali, "Reconstruction Filters in Computer Graphics" (SIGGRAPH 1988), whose two parameters
-      // place all three of these on one curve: the cubic B-spline, Catmull-Rom, and the paper's own recommendation.
+      // Mitchell and Netravali, "Reconstruction Filters in Computer Graphics" (SIGGRAPH 1988). Its two parameters give
+      // the cubic B-spline, Catmull-Rom, and the paper's own recommendation.
       Self::Cubic => Self::mitchell_netravali(x, 1.0, 0.0),
       Self::Catrom => Self::mitchell_netravali(x, 0.0, 0.5),
       Self::Mitchell => Self::mitchell_netravali(x, 1.0 / 3.0, 1.0 / 3.0),
-      // `exp(-x^2 / 2 sigma^2)` at the half-pixel deviation resampling conventionally uses.
+      // `exp(-x^2 / 2 sigma^2)` at the usual deviation of half a pixel.
       Self::Gaussian => (-2.0 * x * x).exp(),
       Self::Sinc => Self::sinc(x),
-      // The jinc, sinc's radially symmetric counterpart, normalized to one at the centre.
+      // The jinc, the radially symmetric counterpart of sinc, normalized to one at the centre.
       Self::Bessel => {
         if x == 0.0 {
           1.0
@@ -137,11 +127,11 @@ impl DdsMipFilter {
           2.0 * Bessel::j1(std::f64::consts::PI * x) / (std::f64::consts::PI * x)
         }
       }
-      // Three raised-cosine windows, used here as kernels in their own right as the SDK offers them.
+      // Raised-cosine windows, used as kernels themselves as in the SDK.
       Self::Hanning => 0.5 + 0.5 * (std::f64::consts::PI * x).cos(),
       Self::Hamming => 0.54 + 0.46 * (std::f64::consts::PI * x).cos(),
       Self::Blackman => 0.42 + 0.5 * (std::f64::consts::PI * x).cos() + 0.08 * (2.0 * std::f64::consts::PI * x).cos(),
-      // A sinc closed by the Kaiser window, which is the shape a mip chain is conventionally reduced with.
+      // A sinc under the Kaiser window.
       Self::Kaiser => {
         let ratio: f64 = x / self.support();
 
@@ -150,7 +140,7 @@ impl DdsMipFilter {
     }
   }
 
-  /// The Mitchell-Netravali cubic at `x`, for the `b` and `c` that name one member of the family.
+  /// Returns the Mitchell-Netravali cubic at `x`, with parameters `b` and `c`.
   fn mitchell_netravali(x: f64, b: f64, c: f64) -> f64 {
     let x2: f64 = x * x;
     let x3: f64 = x2 * x;
@@ -162,7 +152,7 @@ impl DdsMipFilter {
     }
   }
 
-  /// The normalized sinc, `sin(pi x) / (pi x)`, continuous at the origin.
+  /// Returns the normalized sinc, `sin(pi x) / (pi x)`, continuous at the origin.
   fn sinc(x: f64) -> f64 {
     if x == 0.0 {
       1.0
@@ -178,7 +168,6 @@ impl DdsMipFilter {
 mod tests {
   use super::DdsMipFilter;
 
-  /// Weights are compared to the arithmetic in the comments, so the tolerance only has to absorb `f64` rounding.
   const EPSILON: f64 = 1e-9;
 
   fn assert_close(actual: f64, expected: f64, what: &str) {
@@ -190,8 +179,7 @@ mod tests {
 
   #[test]
   fn every_kernel_peaks_at_its_centre_and_is_symmetric() {
-    // Two properties every member of the family has, so a kernel that failed either would be wrong whatever its
-    // arithmetic says. Point is the one that is not a curve: it answers for a single sample, not a window.
+    // `Point` is the exception: it has no window.
     for filter in DdsMipFilter::NAMED {
       assert_close(filter.weight(0.0), filter.weight(-0.0), filter.label());
 
@@ -220,8 +208,7 @@ mod tests {
 
   #[test]
   fn the_box_and_point_kernels_answer_one_inside_a_half_pixel() {
-    // The two that are steps rather than curves: everything within half a pixel counts fully and nothing else counts
-    // at all. At a halving that makes Box the 2x2 average the SDK's own chain builder uses.
+    // Both are steps: full weight within half a pixel and none past it.
     for filter in [DdsMipFilter::Box, DdsMipFilter::Point] {
       assert_eq!(filter.weight(0.0), 1.0, "{}", filter.label());
       assert_eq!(filter.weight(0.4), 1.0, "{}", filter.label());
@@ -242,8 +229,7 @@ mod tests {
 
   #[test]
   fn the_quadratic_kernel_meets_itself_where_its_branches_join() {
-    // `0.75 - x^2` up to a half pixel and `0.5 (x - 1.5)^2` after it. Both give 0.5 at the join, which is the one
-    // place a transcription error shows as a step.
+    // `0.75 - x^2` up to half a pixel and `0.5 (x - 1.5)^2` after it; both give 0.5 where they join.
     assert_close(DdsMipFilter::Quadratic.weight(0.0), 0.75, "quadratic at 0");
     assert_close(DdsMipFilter::Quadratic.weight(0.5), 0.5, "quadratic at 0.5");
     assert_close(DdsMipFilter::Quadratic.weight(1.0), 0.125, "quadratic at 1");
@@ -252,9 +238,8 @@ mod tests {
 
   #[test]
   fn the_three_cubics_sit_where_their_parameters_put_them() {
-    // One curve, three points on it. Cubic is the B-spline, which does not interpolate: it weighs its own centre
-    // 4/6 and its neighbour 1/6. Catrom does interpolate, so it weighs the centre fully and the neighbour nothing.
-    // Mitchell is between them at 8/9.
+    // Cubic, the B-spline, weighs its centre 4/6 and its neighbour 1/6. Catrom interpolates, so its centre weighs one
+    // and its neighbour nothing. Mitchell's centre weighs 8/9.
     assert_close(DdsMipFilter::Cubic.weight(0.0), 4.0 / 6.0, "cubic at 0");
     assert_close(DdsMipFilter::Cubic.weight(1.0), 1.0 / 6.0, "cubic at 1");
     assert_close(DdsMipFilter::Cubic.weight(2.0), 0.0, "cubic at 2");
@@ -278,7 +263,7 @@ mod tests {
       2.0 / std::f64::consts::PI,
       "sinc at 0.5",
     );
-    // `sin(pi)` is zero, so every whole pixel away from the centre weighs nothing.
+    // `sin(pi)` is zero, so every other whole pixel weighs nothing.
     for step in 1..4 {
       assert_close(DdsMipFilter::Sinc.weight(f64::from(step)), 0.0, "sinc at a whole pixel");
     }
@@ -286,7 +271,7 @@ mod tests {
 
   #[test]
   fn the_three_cosine_windows_match_their_coefficients() {
-    // Each is `a0 + a1 cos(pi x) [+ a2 cos(2 pi x)]`, so a whole pixel away reduces to the alternating sum of them.
+    // Each is `a0 + a1 cos(pi x) [+ a2 cos(2 pi x)]`, which at one whole pixel is `a0 - a1 [+ a2]`.
     assert_close(DdsMipFilter::Hanning.weight(0.0), 1.0, "hanning at 0");
     assert_close(DdsMipFilter::Hanning.weight(0.5), 0.5, "hanning at 0.5");
     assert_close(DdsMipFilter::Hanning.weight(1.0), 0.0, "hanning at 1");
@@ -301,7 +286,7 @@ mod tests {
   #[test]
   fn the_bessel_and_kaiser_kernels_are_anchored_at_their_known_points() {
     assert_close(DdsMipFilter::Bessel.weight(0.0), 1.0, "bessel at 0");
-    // The jinc's first zero is where `J1` first returns, at `pi x = 3.8317`.
+    // The jinc's first zero is where `J1` first returns to zero, at `pi x = 3.8317`.
     assert_close(
       DdsMipFilter::Bessel.weight(3.831_705_970 / std::f64::consts::PI),
       0.0,
@@ -309,7 +294,6 @@ mod tests {
     );
 
     assert_close(DdsMipFilter::Kaiser.weight(0.0), 1.0, "kaiser at 0");
-    // The window closes at the support, and the sinc is zero at every whole pixel anyway.
     assert_close(DdsMipFilter::Kaiser.weight(3.0), 0.0, "kaiser at its support");
   }
 }

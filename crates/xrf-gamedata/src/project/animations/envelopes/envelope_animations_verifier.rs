@@ -12,11 +12,11 @@ use crate::project::gamedata_finding_factory::GamedataFindingFactory;
 use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
 
-/// Reads every file of one envelope animation format the game holds, writes each back, and evaluates each channel.
+/// Verifies every file of one envelope animation format: reads it, writes it back and evaluates each channel.
 pub(crate) struct EnvelopeAnimationsVerifier<'a, F> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
-  // Names the format without holding one, so sharing the verifier across the workers asks nothing of the format.
+  // Names the format without holding one, so the verifier is `Sync` whatever the format is.
   format: PhantomData<fn() -> F>,
 }
 
@@ -32,7 +32,7 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
   pub(crate) fn verify(&self) -> XrfResult<GamedataEnvelopeAnimationsVerificationResult<F>> {
     self.options.job.check_cancelled()?;
 
-    // Enumerated through the VFS, so an installation's archived files are verified too.
+    // Lists through the VFS, so archived files are verified too.
     let paths: Vec<String> = self
       .project
       .entries_of_type(F::ASSET_TYPE)
@@ -53,9 +53,8 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
     })
   }
 
-  /// What is wrong with one file: that it does not read, or else that it does not write back to the bytes it was read
-  /// from, which of its channels hold keys out of time order or evaluate to something other than a finite number, and
-  /// what the engine refuses while it plays the file.
+  /// Verifies one file: that it reads and writes back to the same bytes, that each channel has ordered keys and finite
+  /// values, and that the engine can play it.
   fn verify_file(&self, path: &str) -> Vec<Finding> {
     let unread = |error: XrfError| {
       vec![GamedataFindingFactory::for_asset(
@@ -112,7 +111,7 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
     findings
   }
 
-  /// How the bytes a file writes back as differ from the bytes it was read from.
+  /// Describes the difference between the bytes read and the bytes written back.
   fn describe_round_trip(read: &[u8], written: &[u8]) -> String {
     let first_difference: usize = read
       .iter()
@@ -128,9 +127,8 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
     )
   }
 
-  /// The time of the first key earlier than the one before it, after that earlier key's time. The engine finds a span
-  /// by walking keys in file order, so a key out of order is played at the wrong time or not at all; keys at one time
-  /// are in order.
+  /// Finds the first key earlier than the one before it. The engine searches spans in file order, so such a key plays
+  /// at the wrong time or not at all. Keys at the same time are in order.
   fn find_unordered_key(envelope: &AnimationEnvelope) -> Option<UnorderedKey> {
     envelope
       .keys
@@ -142,9 +140,10 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
       })
   }
 
-  /// The first time, and the value there, at which a channel evaluates to something other than a finite number. It is
-  /// sampled at each key, the middle of each span, and one span's reach either side of the keys, where the envelope's
-  /// behaviours take over; a span shorter than a second reaches a second.
+  /// Finds the first sample where a channel evaluates to a non-finite number.
+  ///
+  /// Samples are taken at each key, in the middle of each span, and before and after all keys, where the envelope's
+  /// behaviours apply, at a distance of the whole key range but at least one second.
   fn find_non_finite_value(envelope: &AnimationEnvelope) -> Option<EnvelopeSample> {
     let (first, last) = (envelope.keys.first()?, envelope.keys.last()?);
     let reach: f32 = (last.time - first.time).max(1.0);
@@ -168,14 +167,14 @@ impl<'a, F: EnvelopeAnimation> EnvelopeAnimationsVerifier<'a, F> {
   }
 }
 
-/// A key earlier than the one before it: the time it sits at, after the time of the key before it.
+/// Key earlier than the one before it, with the times of both.
 #[derive(Debug, PartialEq)]
 struct UnorderedKey {
   before: f32,
   time: f32,
 }
 
-/// What a channel evaluates to at one time.
+/// Value of a channel at one time.
 #[derive(Debug, PartialEq)]
 struct EnvelopeSample {
   time: f32,
@@ -244,7 +243,7 @@ mod tests {
     );
   }
 
-  // Two keys at one time leave the linear behaviour a slope over no time, which only the time past the keys reaches.
+  // Two keys at one time give the linear behaviour a slope over no time, which is used only past the keys.
   #[test]
   fn a_behaviour_dividing_by_a_span_of_no_time_is_found_past_the_keys() {
     let stacked: AnimationEnvelope = AnimationEnvelope {

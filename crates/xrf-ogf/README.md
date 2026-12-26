@@ -6,11 +6,6 @@ An `.ogf` is a chunk tree: a header naming the visual's kind and bounds, then wh
 children, kinematics, embedded motions and level-of-detail data that kind carries. Static and skinned models,
 hierarchies, progressive meshes, trees and level visuals all share it.
 
-- It builds on `xrf-chunk`, `xrf-math` and `xrf-skeleton`. `xrf-skeleton` owns the motion chunks an OGF shares with an
-  `.omf` library (`OGF_S_MOTIONS`, 14, and `OGF_S_SMPARAMS`, 15).
-- Users: `xrf-level` (a level's visuals are OGFs read through these chunk types), `xrf-visual` (packs them for the
-  renderer), `xrf-gamedata`'s mesh and animation checks, and the CLI's `ogf` commands.
-
 ## Read a visual
 
 `OgfFile` (the engine's `FMesh`) reads a whole visual into one value, each chunk an `Option` field. Read it with
@@ -62,21 +57,20 @@ Only header version 4 is read; any other is `Unsupported`.
 - a skeleton's bones, physics, user data, LOD and motions;
 - the collision mesh the SDK's exporter adds, which no loader reads.
 
-`OgfSkeleton` reads only the skeleton's chunks (bones, bind records, kinematics, user data and the embedded
-motion bank), leaving the meshes unparsed: what animating a visual needs, at a fraction of a whole read's cost.
+`OgfSkeleton` reads only the skeleton's chunks (bones, bind records, kinematics, user data and the embedded motion
+bank), which is all that animating a visual needs, and leaves the meshes unparsed.
 
 ### Kinds and geometry
 
 - `OgfModelType::from_raw` names the header's kind byte. `OgfModelType::label` spells it as the engine does, showing an
   unknown byte as `MT_UNKNOWN(n)`.
-- `OgfGeometry` holds embedded vertices and `u16` indices, decoded by the visual's kind, as the engine does; that is
-  what tells overlapping tags apart:
+- `OgfGeometry` holds embedded vertices and `u16` indices. As in the engine, the visual's kind decides how a vertex
+  format tag is read, since the tags overlap:
   - a skinned child (`MT_SKELETON_GEOMDEF_*`) as `vertBoned1W` to `vertBoned4W` (`OgfVertexData::Skinned`);
   - any other visual as the Direct3D flexible vertex format its tag names (`OgfFvf`, `OgfVertexData::Static`);
   - a tag neither decodes keeps its value and count, with `vertices: None`.
-- A vertex holds its bone links (`OgfVertexLinks`) and texture coordinate sets (`OgfTextureCoordinates`) inline,
-  never on the heap: a visual's vertices number in the thousands, and a heap value per vertex costs a static visual's
-  read four times over.
+- A vertex holds its bone links (`OgfVertexLinks`) and texture coordinate sets (`OgfTextureCoordinates`) inline, never
+  on the heap.
 
 ### Description and references
 
@@ -95,33 +89,30 @@ one chunk without the other, or unequal counts, is refused.
 
 ## Patch in place
 
-`OgfFile` is an inspection view; there is no whole-file writer. A patch copies every untouched chunk as is and rebuilds
-only the changed payload:
+There is no whole-file writer. A patch copies every untouched chunk as is and rebuilds only the changed payload:
 
 - `OgfMotionRefsProcessor::patch_motion_refs_to_path` rewrites the motion references in the kinematics chunk (24, or
   the legacy 19), keeping the chunk id the file used.
 - `OgfTextureRefsProcessor::patch_texture_refs_to_path` renames a texture reference in nested child visuals, and refuses
   a run that matches nothing.
 
-Both:
-
-- check the source copies losslessly before writing;
-- support a dry run;
-- read the written file back, and restore the destination if it does not hold the requested references;
-- return an `OgfRefsPatchReport`.
+Both check that a patch changing nothing reproduces the normalized source, and that the patched bytes read back with the
+requested references. Only then do they replace the destination, through a staged file. A dry run does everything but
+that write. Both return an `OgfRefsPatchReport`.
 
 ### How the engine reaches chunks
 
-A root walk reaches chunks as the engine does; `OgfChunkAccess` says how:
+A root walk reaches chunks as the engine does, which `OgfChunkAccess` names:
 
+- **Sized** (`r_chunk_safe`): the header, found and then required to be exactly its record's size.
 - **Found** (`find_chunk`): read off the visual's own reader. Its declared size only says where the next chunk starts,
   and its compression mark is ignored.
-- **Opened**: bounded by its size, and would be decompressed.
+- **Opened** (`open_chunk`): bounded by its size, and decompressed by the engine when marked.
 
 ### Residue
 
-`OgfResidue` records where the bytes depart from a well-formed tree without the engine noticing, and
-`OgfResidueCause` says why the engine does not see it:
+`OgfResidue` records a departure from a well-formed tree that the engine does not notice, and `OgfResidueCause` the
+reason:
 
 - a fragment too short for a header;
 - bytes after the last chunk, headed by an id no loader asks for (text appended to a visual);
@@ -134,7 +125,7 @@ short, and any other departure are refused.
 
 ### Normalization
 
-`OgfNormalization::normalize` is the single definition of a well-formed visual, shared by patches and `ogf fix`:
+`OgfNormalization::normalize` rewrites a visual into well-formed bytes the engine loads identically:
 
 - every root chunk written back as the walk reached it, without a meaningless mark;
 - sized to the payload the engine reads;
@@ -151,7 +142,3 @@ round-trips them.
 
 Run `cargo test --locked -p xrf-ogf` from the repository root. The `fixtures` feature forwards `xrf-skeleton`'s
 fixtures and exports `OgfSkeletonFixture`, the bones those motions move, for dependants' tests and benches.
-
-Sources: the [visual](src/ogf_file.rs), [motion reference patch](src/patch/ogf_motion_refs_processor.rs),
-[texture reference patch](src/patch/ogf_texture_refs_processor.rs), [residue](src/residue/ogf_residue.rs), and
-[public exports](src/lib.rs).

@@ -7,14 +7,14 @@ use crate::parse::declaration::declaration_source::DeclarationSource;
 use crate::parse::declaration::extern_js_doc::ExternJsDoc;
 use crate::parse::declaration::extern_signature_parser::ExternSignatureParser;
 
-/// Reads the contract of one value an extern declaration publishes.
+/// Reads the contract of a value that an extern declaration publishes.
 pub(crate) struct ExternValueParser<'a> {
   signature_parser: ExternSignatureParser<'a>,
   source: DeclarationSource<'a>,
 }
 
 impl<'a> ExternValueParser<'a> {
-  /// Create a parser for one declaration source.
+  /// Creates a parser for one declaration source.
   pub(crate) fn new(source: DeclarationSource<'a>) -> Self {
     Self {
       signature_parser: ExternSignatureParser::new(source),
@@ -22,7 +22,7 @@ impl<'a> ExternValueParser<'a> {
     }
   }
 
-  /// The canonical manifest entry of the value published as `export_name`, documented by `doc`.
+  /// Reads the manifest entry of the value published as `export_name`, documented by `doc`.
   pub(crate) fn parse(&self, value: &Expr, export_name: &str, doc: ExternJsDoc) -> XrfResult<ExternExport> {
     match value {
       Expr::Paren(parenthesized) => self.parse(parenthesized.expr.as_ref(), export_name, doc),
@@ -49,12 +49,12 @@ impl<'a> ExternValueParser<'a> {
     }
   }
 
-  /// The declared contract of a name this source uses.
+  /// Resolves the declared contract of a name this source uses.
   fn resolve_symbol(&self, name: &str) -> XrfResult<Option<TypeScriptSymbol>> {
     self.source.symbol_resolver.resolve_symbol(self.source.parsed, name)
   }
 
-  /// The type of a property read off a named object literal.
+  /// Resolves the type of a property read from a named object literal.
   fn resolve_member_type(&self, member: &MemberExpr) -> XrfResult<Option<String>> {
     let (Expr::Ident(object), MemberProp::Ident(property)) = (member.obj.as_ref(), &member.prop) else {
       return Ok(None);
@@ -66,7 +66,7 @@ impl<'a> ExternValueParser<'a> {
       .resolve_member_type(self.source.parsed, object.sym.as_ref(), property.sym.as_ref())
   }
 
-  /// A callable extern of this source, each parameter with its own description.
+  /// Creates a callable extern of this source, giving each parameter its own description.
   fn new_callable(&self, signature: TypeScriptFunctionSignature, mut doc: ExternJsDoc) -> ExternExport {
     ExternExport::Callable(ExternCallable {
       params: signature
@@ -85,7 +85,7 @@ impl<'a> ExternValueParser<'a> {
     })
   }
 
-  /// A value extern of this source.
+  /// Creates a value extern of this source.
   fn new_value(&self, type_name: String, doc: ExternJsDoc) -> ExternExport {
     ExternExport::Value(ExternValue {
       doc: doc.documentation,

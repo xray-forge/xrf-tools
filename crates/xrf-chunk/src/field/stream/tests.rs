@@ -15,7 +15,7 @@ use crate::reader::chunk_reader::ChunkReader;
 use crate::source::chunk_memory_source::InMemoryChunkDataSource;
 use crate::writer::chunk_writer::ChunkWriter;
 
-// Ignores the kind asked, so the replay's own kind check is what a test sees.
+// Ignores the requested kind, so the tests reach the replay's own kind check.
 struct QueuedFields(VecDeque<ChunkField>);
 
 impl ChunkFieldSource for QueuedFields {
@@ -28,7 +28,7 @@ impl ChunkFieldSource for QueuedFields {
   }
 }
 
-// Every primitive, with its body size patched in ahead of it as `Spawn_Write` does.
+// Holds every primitive, with the body size patched in ahead of it as `Spawn_Write` does.
 #[derive(Debug, PartialEq)]
 struct Sample {
   flag: u8,
@@ -153,7 +153,6 @@ fn refuses_a_field_of_another_kind() {
   assert!(error.contains("A U8 field stands where a U16 is read"), "{error}");
 }
 
-// No bytes pass in either direction; any are refused.
 #[test]
 fn refuses_raw_bytes_in_fields() -> XrfResult {
   let mut recorder: ChunkFieldRecorder = ChunkFieldRecorder::new();

@@ -18,7 +18,7 @@ pub enum LtxFieldDataType {
   TypeI8,
   TypeRgb,
   TypeRgba,
-  /// A section of the config, or one of these words in its place.
+  /// Name of a section of the config, or one of these words in its place.
   TypeSection(Vec<String>),
   TypeString,
   TypeTuple(Vec<Self>, Vec<String>, TupleSeparator),
@@ -30,16 +30,14 @@ pub enum LtxFieldDataType {
 }
 
 impl LtxFieldDataType {
-  /// Parse data type enum variant from provided string option.
+  /// Parses the type a scheme field declares.
   pub fn from_field_data(field_name: &str, section_name: &str, data: &str) -> XrfResult<Self> {
     let mut data: &str = data;
 
-    // Respect optionals.
     if data.starts_with(LTX_SYMBOL_OPTIONAL) {
       data = &data[1..];
     }
 
-    // Respect arrays.
     if data.ends_with(LTX_SYMBOL_ARRAY) {
       data = &data[0..(data.len() - 2)];
     }
@@ -75,19 +73,19 @@ impl LtxFieldDataType {
     })
   }
 
-  /// Parse data array type from value.
+  /// Whether the declared type is an array.
   pub fn is_field_data_array(data: &str) -> bool {
     data.ends_with(LTX_SYMBOL_ARRAY)
   }
 
-  /// Parse data optional type from value.
+  /// Whether the declared type is optional.
   pub fn is_field_data_optional(data: &str) -> bool {
     data.starts_with(LTX_SYMBOL_OPTIONAL)
   }
 }
 
 impl LtxFieldDataType {
-  /// The words the type `kind` lists after its colon.
+  /// Returns the words the type `kind` lists after its colon.
   fn parse_words(kind: &str, field_name: &str, section_name: &str, value: &str) -> XrfResult<Vec<String>> {
     let mut allowed_values: Vec<String> = Vec::new();
 
@@ -257,7 +255,7 @@ impl LtxFieldDataType {
     Ok((inner_value, String::from(value)))
   }
 
-  /// Parse data type enum variant from provided string option.
+  /// Parses the type a scheme field declares, or returns the unknown type for `None`.
   pub fn from_field_data_optional(field_name: &str, section_name: &str, data: Option<&str>) -> XrfResult<Self> {
     data.map_or(Ok(Self::TypeAny), |data| {
       Self::from_field_data(field_name, section_name, data)
@@ -333,7 +331,6 @@ mod tests {
     );
   }
 
-  /// Every type names itself as a scheme file spells it, which is what a finding and the explorer's scheme panel show.
   #[test]
   fn names_each_type_as_a_scheme_file_spells_it() {
     for spelling in [

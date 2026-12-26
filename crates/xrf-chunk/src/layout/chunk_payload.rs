@@ -2,12 +2,11 @@ use xrf_error::XrfResult;
 
 use crate::writer::chunk_writer::ChunkWriter;
 
-/// One chunk's id and payload, without the header: a child kept as stored, or one a [`crate::ChunkSequence`] holds
-/// before writing it.
+/// One chunk's id and payload without the header, either kept as stored or waiting in a [`crate::ChunkSequence`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChunkPayload {
   pub id: u32,
-  /// The payload exactly as stored.
+  /// Payload exactly as stored.
   pub bytes: Vec<u8>,
 }
 

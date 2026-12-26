@@ -1,4 +1,4 @@
-//! Covers what a project accepts as openable, across the mount modes.
+//! Tests which roots open as a project in each mount mode.
 
 use std::path::PathBuf;
 
@@ -8,7 +8,6 @@ use xrf_vfs::XrayMountMode;
 use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_project_read_options::GamedataProjectReadOptions;
 
-/// Declares gamedata the way a real installation does, so configs resolve one level below the path opened.
 const FSGAME: &str = "\
 ;abbreviation   = recurs| notif | root      | add
 $game_data$     = true  | true  | $fs_root$ | gamedata\\
@@ -21,7 +20,6 @@ fn options(root: PathBuf) -> GamedataProjectReadOptions {
   }
 }
 
-/// Builds an installation whose `gamedata\configs` holds a minimal `system.ltx`.
 fn install(name: &str) -> PathBuf {
   let root: PathBuf = GeneratedResources::create_dir(&format!("gamedata_opening/{name}")).expect("installation root");
   let configs: PathBuf = root.join("gamedata").join("configs");
@@ -73,7 +71,7 @@ fn auto_opens_an_installation_that_declares_itself() {
 
 #[test]
 fn opens_when_an_ignore_hides_the_root_config() {
-  // Identity is decided before inspection filters apply: checks that do not read configs must still run.
+  // A project with ignored configs still opens, since some checks do not read them.
   let root: PathBuf = install("ignored_configs");
   let project: GamedataProject = GamedataProject::open(&GamedataProjectReadOptions {
     ignored: vec![String::from("configs")],
@@ -87,7 +85,6 @@ fn opens_when_an_ignore_hides_the_root_config() {
     "the filtered project still hides all config assets from checks"
   );
 
-  // A prefix that hides something else is none of the gate's business.
   let project = GamedataProject::open(&GamedataProjectReadOptions {
     ignored: vec![String::from("textures\\wip")],
     root: root.clone(),
@@ -117,8 +114,7 @@ fn refuses_a_directory_that_resolves_no_system_ltx() {
 
 #[test]
 fn directory_mode_ignores_a_declaration_and_reads_the_path_itself() {
-  // `Directory` is what keeps a command named at a gamedata tree from widening into the game around it, so an installation
-  // root opened this way must fail: its own directory holds no configs.
+  // `Directory` never widens a path to the installation around it, and the installation root itself has no configs.
   let root: PathBuf = install("ignored");
 
   let error = GamedataProject::open_with_mode(XrayMountMode::Directory, &options(root.clone()))

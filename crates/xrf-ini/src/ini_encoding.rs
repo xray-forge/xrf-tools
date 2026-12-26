@@ -3,11 +3,11 @@ use std::borrow::Cow;
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
-/// How a file's text is stored as bytes.
+/// Text encoding of a file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IniEncoding {
   Utf8,
-  /// The engine's and the SDK's text encoding.
+  /// Encoding of the engine and the SDK.
   Windows1251,
 }
 
@@ -26,6 +26,8 @@ impl IniEncoding {
     }
   }
 
+  /// Encodes text into a file's bytes.
+  ///
   /// # Errors
   ///
   /// Returns an invalid error for a character this encoding cannot hold.
@@ -36,9 +38,9 @@ impl IniEncoding {
     }
   }
 
-  /// The bytes `strcmp` orders a name by in this encoding, borrowed where they are the name's own.
+  /// Returns the bytes `strcmp` compares a name by in this encoding.
   ///
-  /// A name the encoding cannot hold keys by its UTF-8 bytes; a write refuses it once encoding the text.
+  /// A name the encoding cannot hold uses its UTF-8 bytes, and encoding the text later refuses it.
   pub fn encode_sort_key(self, name: &str) -> Cow<'_, [u8]> {
     match self {
       Self::Utf8 => Cow::Borrowed(name.as_bytes()),

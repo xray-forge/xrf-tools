@@ -1,17 +1,16 @@
-/// How many edits apart two words are, for telling a person which name a misspelt one was meant to be.
+/// Edit distance between two words, for suggesting the name a misspelt one meant.
 pub struct EditDistance;
 
 impl EditDistance {
-  /// The longest name one edit is a typo of; two are a typo of a longer one.
+  /// Longest name that allows one edit for a typo; longer names allow two.
   const SHORT_NAME: usize = 4;
 
-  /// Returns the optimal string alignment distance between `left` and `right`: the edits Levenshtein counts, with two
-  /// neighbouring characters swapped counted as one (Damerau's), as git counts the commands it suggests, so `giev` is
-  /// one edit from `give`.
+  /// Returns the optimal string alignment distance between `left` and `right`: Levenshtein's edits, with a swap of two
+  /// neighbouring characters counted as one, so `giev` is one edit from `give`.
   pub fn measure(left: &str, right: &str) -> usize {
     let left: Vec<char> = left.chars().collect();
     let right: Vec<char> = right.chars().collect();
-    // The rows of the left word's characters two back, for a swap, and one back, then the row being filled.
+    // Rows of the left word's characters two back, for a swap, and one back, then the row being filled.
     let mut before: Vec<usize> = vec![0; right.len() + 1];
     let mut last: Vec<usize> = (0..=right.len()).collect();
     let mut row: Vec<usize> = vec![0; right.len() + 1];
@@ -39,8 +38,9 @@ impl EditDistance {
     last[right.len()]
   }
 
-  /// Returns the one of `names` that `typed` is most likely a typo of, the first of those equally near; `None` where
-  /// none is near enough: one edit for a name of four letters or fewer, else two.
+  /// Returns the one of `names` that `typed` most likely misspells, the first of those equally near.
+  ///
+  /// Returns `None` when none is within one edit, for a name of four letters or fewer, or two for a longer one.
   pub fn find_closest<'a>(typed: &str, names: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
     names
       .into_iter()

@@ -15,8 +15,9 @@ use crate::data::particle_record_chunks::ParticleRecordChunks;
 
 /// One emitter, the engine's `CPEDef` (`Layers/xrRender/ParticleEffectDef.cpp`).
 ///
-/// The optional records are chunks the engine reads only where `flags` asks for them (`dfSprite`, `dfFramed`,
-/// `dfTimeLimit`, `dfCollision`, `dfVelocityScale`, `dfAlignToPath`); every shipped library stores exactly those.
+/// The engine reads each optional record only when `flags` asks for it (`dfSprite`, `dfFramed`, `dfTimeLimit`,
+/// `dfCollision`, `dfVelocityScale`, `dfAlignToPath`). Every shipped library stores exactly the records its flags ask
+/// for.
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ParticleEffect {
@@ -26,7 +27,7 @@ pub struct ParticleEffect {
   pub actions: Vec<ParticleAction>,
   pub flags: u32,
   pub frame: Option<ParticleEffectFrame>,
-  /// What the effect draws; absent on an effect that draws nothing, which two of a modpack's are.
+  /// Shader and textures drawn, absent for an effect that draws nothing.
   pub sprite: Option<ParticleEffectSprite>,
   pub time_limit: Option<f32>,
   pub collision: Option<ParticleEffectCollision>,
@@ -41,7 +42,7 @@ impl ParticleEffect {
 
   pub const EFFECT_ACTIONS_LIMIT: usize = 10_000;
 
-  /// `PED_VERSION`, the one version `CPEDef::Load` reads; any other fails the whole library's load.
+  /// `PED_VERSION`, the only version `CPEDef::Load` reads; any other fails the whole library's load.
   pub const VERSION: u16 = 1;
 
   pub const VERSION_CHUNK_ID: u32 = 1;
@@ -84,7 +85,8 @@ impl ParticleEffect {
     format!("{section_name}.editor_data")
   }
 
-  /// The actions as the SDK edits them, where the effect keeps its editor data; every shipped effect does.
+  /// Returns the actions as the SDK edits them, or `None` when the effect has no editor data; every shipped effect has
+  /// it.
   ///
   /// # Errors
   ///
@@ -97,12 +99,12 @@ impl ParticleEffect {
       .transpose()
   }
 
-  /// Replaces the editor's actions, and the engine's with what they compile to, as the SDK saves an effect: the enabled
-  /// ones, in their order.
+  /// Replaces the editor's actions, and compiles the enabled ones in order into the engine's actions, as the SDK does
+  /// on save.
   ///
   /// # Errors
   ///
-  /// Returns an error when an enabled action does not compile; the effect is then left as it was.
+  /// Returns an error when an enabled action does not compile; the effect is then unchanged.
   pub fn set_editor_actions(&mut self, actions: &[ParticleEditorAction]) -> XrfResult {
     let compiled: Vec<ParticleAction> = actions
       .iter()
@@ -118,11 +120,11 @@ impl ParticleEffect {
 }
 
 impl ChunkReadWrite for ParticleEffect {
-  /// Reads an effect as `CPEDef::Load` does, from the chunks it is made of in any order.
+  /// Reads an effect as `CPEDef::Load` does, from its chunks in any order.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming the chunk when a required one is missing or any is malformed, and when the version
+  /// Returns an invalid error naming the chunk when a required one is missing or any is malformed, or when the version
   /// is not [`Self::VERSION`].
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
@@ -182,7 +184,7 @@ impl ChunkReadWrite for ParticleEffect {
     Ok(effect)
   }
 
-  /// Write particle effect data into chunk writer.
+  /// Writes the effect into the chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut version_chunk_writer: ChunkWriter = ChunkWriter::new();
     version_chunk_writer.write_u16(self.version)?;
@@ -192,7 +194,7 @@ impl ChunkReadWrite for ParticleEffect {
     name_chunk_writer.write_w1251_string(&self.name)?;
     name_chunk_writer.flush_chunk_into(writer, Self::NAME_CHUNK_ID)?;
 
-    // The SDK's authorship record follows the name; the engine's own save, which keeps none, has no place for it.
+    // The SDK writes the description after the name; the engine's own save does not keep it.
     if let Some(description) = &self.description {
       let mut description_chunk_writer: ChunkWriter = ChunkWriter::new();
       description_chunk_writer.write_xr(description)?;
@@ -211,7 +213,7 @@ impl ChunkReadWrite for ParticleEffect {
     flags_chunk_writer.write_u32(self.flags)?;
     flags_chunk_writer.flush_chunk_into(writer, Self::FLAGS_CHUNK_ID)?;
 
-    // `CPEDef::Save` writes the sprite ahead of the frame, against their ids.
+    // `CPEDef::Save` writes the sprite before the frame, although its id is higher.
     if let Some(sprite) = &self.sprite {
       let mut sprite_chunk_writer: ChunkWriter = ChunkWriter::new();
       sprite_chunk_writer.write_xr(sprite)?;
@@ -259,7 +261,7 @@ impl ChunkReadWrite for ParticleEffect {
 }
 
 impl LtxImportExport for ParticleEffect {
-  /// Import particle effect data from provided path.
+  /// Imports the effect from its LTX sections.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -310,7 +312,7 @@ impl LtxImportExport for ParticleEffect {
     })
   }
 
-  /// Export particle effect data into provided path.
+  /// Exports the effect into LTX sections.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)
@@ -427,8 +429,7 @@ mod tests {
     original.write(&mut writer)?;
 
     assert_eq!(writer.bytes_written(), 343);
-    // The SDK's order, which reading never checks and the shipped libraries keep: the description after the name, the
-    // sprite ahead of the frame, the rotation ahead of the editor data.
+    // The SDK's order, kept by the shipped libraries but never checked on read.
     assert_eq!(
       ChunkReader::from_bytes(&writer.buffer)?
         .read_children()?

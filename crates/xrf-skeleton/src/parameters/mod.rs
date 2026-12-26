@@ -1,5 +1,5 @@
-//! The motion parameters chunk, `OGF_S_SMPARAMS`: the bone partitions and one definition per motion, with its flags
-//! and marks.
+//! Motion parameters chunk, `OGF_S_SMPARAMS`: the bone partitions, and a definition per motion with its flags and
+//! marks.
 
 mod skeleton_motion_definition;
 mod skeleton_motion_flag;

@@ -1,5 +1,4 @@
-//! Rendering the mirror: `types/` and `commands/`, the ownership deciding which module declares what, and the names a
-//! plugin's modules declare.
+//! Rendering of `types/` and `commands/`, the module that owns each type, and the names a plugin's modules declare.
 
 mod command_module_renderer;
 mod command_wrapper;

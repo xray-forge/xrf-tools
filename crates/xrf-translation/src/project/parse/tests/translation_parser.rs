@@ -25,7 +25,6 @@ fn options(root: &str, language: TranslationLanguage, output_directory: PathBuf)
   }
 }
 
-/// A clean output directory below the generated test tree.
 fn output(test_root: &str) -> XrfResult<PathBuf> {
   let path: PathBuf = GeneratedResources::path(&format!("{test_root}/output"));
 
@@ -40,10 +39,8 @@ fn read(path: &PathBuf) -> String {
   xrf_fs::read_to_string(path).expect("Expected the written source")
 }
 
-/// Write a string table the way a shipped one is written: declared, and in its language's code page.
-///
-/// Not UTF-8. A gamedata table carries no byte order mark, so a Russian one written as UTF-8 decodes
-/// as windows-1251 and comes back as mojibake — correctly, since that is what the game draws it as.
+/// Writes the table in its language's code page. A table has no byte order mark, so Russian written as UTF-8 would be
+/// read as Windows-1251.
 fn write_table(relative_path: &str, language: TranslationLanguage, id: &str, text: &str) -> XrfResult {
   let source: String = format!(
     "<?xml version=\"1.0\" encoding=\"{}\" ?>
@@ -77,7 +74,6 @@ fn imports_one_language_into_a_new_source() -> XrfResult {
 
   assert!(written.contains("\"st_medkit\""));
   assert!(written.contains("\"eng\": \"Medkit\""));
-  // New files end with a newline, which is what a diff and every other tool expects.
   assert!(written.ends_with('\n'));
 
   Ok(())
@@ -115,7 +111,7 @@ fn a_second_language_merges_into_the_same_file() -> XrfResult {
 
   assert_eq!(second.stats.files_updated, 1);
   assert_eq!(second.stats.entries_inserted, 1);
-  // `st_medkit` has no Russian and `st_bread` no English, so both gaps become visible.
+  // `st_medkit` has no Russian and `st_bread` no English.
   assert_eq!(second.stats.placeholders_added, 2);
 
   let merged: serde_json::Value = serde_json::from_str(&read(&output_directory.join("st_items.json"))).unwrap();
@@ -202,7 +198,7 @@ fn a_dry_run_reports_what_it_would_have_written_and_writes_nothing() -> XrfResul
 
 #[test]
 fn nested_sources_keep_their_directories_apart() -> XrfResult {
-  // Two tables of the same name in different directories must not merge into one file.
+  // Tables of one name in different directories stay separate files.
   let root: &str = "parse_run/nested";
   let output_directory: PathBuf = output(root)?;
 
@@ -214,7 +210,7 @@ fn nested_sources_keep_their_directories_apart() -> XrfResult {
 
   assert!(output_directory.join("one/common.json").is_file());
   assert!(output_directory.join("two/common.json").is_file());
-  // The game never loads a table below the language directory, so the import says so of each.
+  // The game never loads a table below the language directory.
   assert_eq!(
     result
       .get_findings()
@@ -274,8 +270,7 @@ fn an_unreadable_table_costs_its_own_strings_and_not_the_import() -> XrfResult {
 
 #[test]
 fn xml_that_is_not_a_string_table_is_skipped_rather_than_written_empty() -> XrfResult {
-  // The vanilla engine's marker file `openxray.xml` sits in language directories and is not a table. Writing `{}` for
-  // it would put a file into the source tree that means nothing.
+  // The vanilla engine keeps the marker file `openxray.xml` in language directories; it is not a table.
   let root: &str = "parse_run/not_a_table";
   let output_directory: PathBuf = output(root)?;
 
@@ -307,7 +302,7 @@ fn a_repeated_id_keeps_the_last_and_says_so() -> XrfResult {
   let result: TranslationParseResult =
     TranslationParser::parse(&options(root, TranslationLanguage::English, output_directory.clone()))?;
 
-  // What `CStringTable::Load` leaves in the table is the last one.
+  // `CStringTable::Load` keeps the last one.
   assert!(read(&output_directory.join("st_items.json")).contains("second"));
   assert!(
     result
@@ -338,8 +333,7 @@ fn multi_line_text_is_imported_as_an_array() -> XrfResult {
 
 #[test]
 fn a_scope_holding_no_string_tables_is_refused() -> XrfResult {
-  // Exit 0 with empty stats is indistinguishable from a clean import, and a command that
-  // silently succeeds is the defect this one was reported for. A mistyped prefix lands here.
+  // A mistyped prefix must not look like a clean import.
   let root: &str = "parse_run/empty";
   let output_directory: PathBuf = output(root)?;
 
@@ -370,9 +364,7 @@ fn a_file_selector_that_names_nothing_is_refused() -> XrfResult {
   Ok(())
 }
 
-/// A nested table, and an output directory beside the mounted tree whose `ui` directory is a link to a sentinel.
-///
-/// Returns `None` when this host cannot create the link.
+/// Links the output's `ui` directory to a sentinel, or returns `None` when this host cannot create the link.
 fn linked_output(root: &str) -> XrfResult<Option<(PathBuf, PathBuf)>> {
   GeneratedResources::write(&format!("{root}/eng/ui/st_ui.xml"), table("st_ui", "UI"))?;
 
@@ -391,7 +383,6 @@ fn linked_output(root: &str) -> XrfResult<Option<(PathBuf, PathBuf)>> {
   Ok(Some((output_directory, sentinel)))
 }
 
-/// A junctioned or symlink-deployed directory is the user's layout, so the default run writes where it points.
 #[test]
 fn follows_a_directory_link_below_the_output_by_default() -> XrfResult {
   let root: &str = "parse_run/link_follow";

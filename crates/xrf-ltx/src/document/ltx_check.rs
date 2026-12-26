@@ -1,7 +1,7 @@
-/// A conversion or verification check that an LTX file can opt out of.
+/// Check that an LTX file can opt out of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LtxCheck {
-  /// Resolve section inheritance before consumers read the file.
+  /// Resolving section inheritance before the file is read.
   Inheritance,
 }
 

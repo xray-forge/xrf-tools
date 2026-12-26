@@ -1,4 +1,4 @@
-//! Rawdata into gamedata.
+//! Compile of rawdata into gamedata.
 
 mod asset_rule_timing;
 mod compile_plan;

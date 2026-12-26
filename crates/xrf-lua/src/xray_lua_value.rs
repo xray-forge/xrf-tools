@@ -4,27 +4,25 @@ use full_moon::tokenizer::{StringLiteralQuoteType, TokenType};
 use crate::lua_scope::LuaScope;
 use crate::xray_lua_binding::XrayLuaBinding;
 
-/// One argument of a Lua call, as far as a reader that never runs the script can know it.
+/// Argument of a Lua call, read without running the script.
 #[derive(Clone, Debug, PartialEq)]
 pub enum XrayLuaValue {
   String(String),
   Number(f64),
   Boolean(bool),
-  /// A name no local or parameter binds where it is written, or a dotted name - `blend.srcalpha`, `t_rt` - kept
-  /// verbatim, since nothing here evaluates it.
+  /// A global name, or a dotted name such as `blend.srcalpha`, kept verbatim.
   Name(String),
-  /// A bare name a local or a parameter binds where it is written, and what binds it.
+  /// A bare name of a local or a parameter, with its binding.
   Local {
     name: String,
     binding: XrayLuaBinding,
   },
-  /// Anything a reader cannot reduce to the above: a table, an operation, a call, a string it cannot decode.
+  /// Anything else: a table, an operation, a call, or a string that cannot be decoded.
   Other,
 }
 
 impl XrayLuaValue {
-  /// Reads one argument expression as far as it can be read without running the script, a bare name through what
-  /// `scope` binds it to.
+  /// Reads one argument expression without running the script, resolving a bare name through `scope`.
   pub(crate) fn of(expression: &Expression, scope: &LuaScope) -> Self {
     match expression {
       Expression::String(token) => match token.token().token_type() {
@@ -34,7 +32,7 @@ impl XrayLuaValue {
         _ => Self::Other,
       },
       Expression::Number(token) => Self::read_number(&token.token().to_string()).map_or(Self::Other, Self::Number),
-      // `true` and `false` arrive as symbols, as do `nil` and `...`, which name nothing.
+      // `nil` and `...` are symbols too, and are not read.
       Expression::Symbol(token) => match token.token().to_string().as_str() {
         "true" => Self::Boolean(true),
         "false" => Self::Boolean(false),
@@ -51,37 +49,36 @@ impl XrayLuaValue {
           None => Self::Name(name),
         }
       }
-      // `blend.srcalpha` is a variable expression, and its own spelling is the whole of what it says here: the
-      // renderer's tables are what give it a value, and this crate reads scripts rather than running them.
+      // A dotted name such as `blend.srcalpha` is kept as spelled, since only the renderer's tables give it a value.
       Expression::Var(variable) => Self::Name(variable.to_string().trim().to_owned()),
       _ => Self::Other,
     }
   }
 
-  /// A number literal's value: decimal with an optional fraction and exponent, or a hexadecimal integer.
+  /// Reads a number literal: decimal with an optional fraction and exponent, or a hexadecimal integer.
   ///
-  /// `None` for a spelling only LuaJIT's FFI gives meaning to, such as `10LL` or `1i`, and for a hexadecimal float,
-  /// which no script this reads writes.
+  /// Returns `None` for a hexadecimal float, and for a spelling only LuaJIT's FFI reads, such as `10LL` or `1i`.
   fn read_number(literal: &str) -> Option<f64> {
     match literal.strip_prefix("0x").or_else(|| literal.strip_prefix("0X")) {
-      // Through `u64` so a hexadecimal integer reads as the number it names; the engine's scripts stay far below where
-      // an `f64` stops holding one exactly.
+      // Exact only up to 2^53, far above the numbers scripts use.
       Some(digits) => u64::from_str_radix(digits, 16).ok().map(|number| number as f64),
       None => literal.parse::<f64>().ok(),
     }
   }
 
-  /// A string literal's value from its source text: a long bracket's as written, and a quoted one's with its escapes
-  /// decoded as LuaJIT's lexer decodes them (`lj_lex.c`); `None` for one it would refuse or that is not UTF-8.
+  /// Reads a string literal: a long bracket as written, and a quoted string with its escapes decoded as LuaJIT's lexer
+  /// does (`lj_lex.c`).
+  ///
+  /// Returns `None` for a string the lexer would refuse, or one that is not UTF-8.
   fn read_string(literal: &str, quote_type: StringLiteralQuoteType) -> Option<String> {
     match quote_type {
-      // A long bracket processes no escapes and drops a newline opening it.
+      // A long bracket has no escapes, and a newline right after it is dropped.
       StringLiteralQuoteType::Brackets => Some(Self::skip_newline(literal).to_owned()),
       _ => Self::unescape(literal),
     }
   }
 
-  /// The text after one newline sequence opening it, `\n`, `\r`, `\r\n` or `\n\r`, as the lexer's `inclinenumber`.
+  /// Returns the text after one leading newline sequence, `\n`, `\r`, `\r\n` or `\n\r`, as the lexer's `inclinenumber`.
   fn skip_newline(text: &str) -> &str {
     let mut characters = text.chars();
 
@@ -92,7 +89,7 @@ impl XrayLuaValue {
     }
   }
 
-  /// A quoted string's value, every escape `lj_lex.c` knows decoded, or `None` for one it does not.
+  /// Decodes a quoted string's escapes as `lj_lex.c` does, or returns `None` for an unknown one.
   fn unescape(literal: &str) -> Option<String> {
     let bytes: &[u8] = literal.as_bytes();
     let mut value: Vec<u8> = Vec::with_capacity(bytes.len());
@@ -119,7 +116,7 @@ impl XrayLuaValue {
         b't' => value.push(b'\t'),
         b'v' => value.push(0x0B),
         b'\\' | b'"' | b'\'' => value.push(escape),
-        // An escaped line break is a line break, a two-byte one counted as one.
+        // An escaped line break is a line break, and a two-byte one counts once.
         b'\n' | b'\r' => {
           value.push(b'\n');
 
@@ -130,18 +127,18 @@ impl XrayLuaValue {
             at += 1;
           }
         }
-        // Exactly two hexadecimal digits, which is never more than a byte.
+        // Exactly two hexadecimal digits.
         b'x' => {
           value.push(u8::try_from(Self::read_hex(bytes.get(at..at + 2)?)?).ok()?);
           at += 2;
         }
-        // Skips the whitespace after it, line breaks included.
+        // Skips the following whitespace, line breaks included.
         b'z' => {
           while bytes.get(at).is_some_and(|byte| Self::is_space(*byte)) {
             at += 1;
           }
         }
-        // `\u{XXX}`, a code point written out as UTF-8.
+        // `\u{XXX}` is a code point written as UTF-8.
         b'u' => {
           if bytes.get(at) != Some(&b'{') {
             return None;
@@ -153,7 +150,7 @@ impl XrayLuaValue {
           value.extend_from_slice(character.encode_utf8(&mut [0; 4]).as_bytes());
           at = close + 1;
         }
-        // Up to three decimal digits, no more than a byte.
+        // Up to three decimal digits, at most 255.
         b'0'..=b'9' => {
           let mut code: u32 = u32::from(escape - b'0');
 
@@ -176,7 +173,7 @@ impl XrayLuaValue {
     String::from_utf8(value).ok()
   }
 
-  /// The value of a run of hexadecimal digits, `None` for an empty run, any other character, or one past 32 bits.
+  /// Reads a run of hexadecimal digits, or returns `None` for an empty run, another character, or a value past 32 bits.
   fn read_hex(digits: &[u8]) -> Option<u32> {
     if digits.is_empty() || !digits.iter().all(u8::is_ascii_hexdigit) {
       return None;
@@ -185,12 +182,12 @@ impl XrayLuaValue {
     u32::from_str_radix(std::str::from_utf8(digits).ok()?, 16).ok()
   }
 
-  /// `lj_char_isspace`: a space, a tab, a line break, a vertical tab or a form feed.
+  /// Whether a byte is whitespace to `lj_char_isspace`: a space, tab, line break, vertical tab or form feed.
   const fn is_space(byte: u8) -> bool {
     matches!(byte, b' ' | b'\t' | b'\n' | 0x0B | 0x0C | b'\r')
   }
 
-  /// The string this argument is, for one that is a literal string.
+  /// Returns the value of a literal string.
   pub fn as_string(&self) -> Option<&str> {
     match self {
       Self::String(value) => Some(value),
@@ -198,7 +195,7 @@ impl XrayLuaValue {
     }
   }
 
-  /// The number this argument is, for one that is a literal number.
+  /// Returns the value of a literal number.
   pub fn as_number(&self) -> Option<f64> {
     match self {
       Self::Number(value) => Some(*value),
@@ -206,12 +203,12 @@ impl XrayLuaValue {
     }
   }
 
-  /// Whether this argument is the literal `true`, which is how every script state switch is written.
+  /// Whether this argument is the literal `true`.
   pub fn is_true(&self) -> bool {
     matches!(self, Self::Boolean(true))
   }
 
-  /// The name this argument is, for one that names something rather than stating it.
+  /// Returns the name this argument spells, whether global, dotted or local.
   pub fn as_name(&self) -> Option<&str> {
     match self {
       Self::Name(value) | Self::Local { name: value, .. } => Some(value),

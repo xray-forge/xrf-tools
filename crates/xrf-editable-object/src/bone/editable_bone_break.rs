@@ -1,7 +1,7 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// What breaks a bone's joint, `BONE_CHUNK_IK_JOINT_BREAK`.
+/// Break limits of a bone's joint, `BONE_CHUNK_IK_JOINT_BREAK`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableBoneBreak {
   pub force: f32,

@@ -1,4 +1,4 @@
-//! Reading an LZO1X stream back.
+//! Decoding of LZO1X streams.
 
 pub(crate) mod lzo_decoder;
 

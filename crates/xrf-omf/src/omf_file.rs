@@ -6,36 +6,37 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, StagedFile, open_file};
 use xrf_skeleton::SkeletonMotionBank;
 
-/// One motion bank on disk, the `.omf` file `motions_value::load` reads for a skinned visual's `motions` reference
-/// (`xrCore/Animation/SkeletonMotions.cpp`): the bank's two chunks and nothing else.
+/// Motion bank file (`.omf`) that a skinned visual's `motions` reference names, holding the bank's two chunks and
+/// nothing else. The engine reads it in `motions_value::load` (`xrCore/Animation/SkeletonMotions.cpp`).
 #[derive(Debug)]
 pub struct OmfFile {
   pub bank: SkeletonMotionBank,
 }
 
 impl OmfFile {
+  /// Reads the motion bank file at `path`.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(open_file(path, "OMF file was not read")?)
   }
 
+  /// Reads the motion bank from an open file.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived omf arrives: a volume holds no file to open.
+  /// Reads the motion bank from bytes, such as an archive entry's.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Reads from a chunk reader over any data source.
-  ///
-  /// The route an archived omf takes: a volume holds no file to slice, only bytes.
+  /// Reads the motion bank from a chunk reader over any data source.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
     Self::read_from_chunks(&chunks)
   }
 
+  /// Reads the motion bank from its two top-level chunks.
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
     XrfError::ensure_equal(chunks.len(), 2, "OMF chunks")?;
 
@@ -45,7 +46,7 @@ impl OmfFile {
     })
   }
 
-  /// Write omf file data into provided path.
+  /// Writes the file at `path`, creating missing parent directories.
   pub fn write_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
     let mut bytes: Vec<u8> = Vec::new();
 
@@ -54,7 +55,7 @@ impl OmfFile {
     Ok(StagedFile::write_creating_directories(path.as_ref(), &bytes)?)
   }
 
-  /// Write omf file data into the writer.
+  /// Writes the file's bytes into `writer`.
   pub fn write_to(&self, writer: &mut dyn Write) -> XrfResult {
     self.bank.write_to(writer)
   }
@@ -117,7 +118,6 @@ mod tests {
     Ok(())
   }
 
-  /// A write that fails part way leaves the motions file a caller had, and nothing staged beside it.
   #[test]
   fn keeps_the_previous_file_when_publication_fails() -> XrfResult {
     let path: PathBuf = GeneratedResources::create_dir("omf_file/publication")?.join("motions.omf");
@@ -153,7 +153,7 @@ mod tests {
 
   #[test]
   fn reads_a_bank_older_than_marks() -> XrfResult {
-    // `motions_value::load` reads any version up to its own with one layout, so a bank from before marks still loads.
+    // The engine reads every version up to its own with one layout.
     let mut bytes: Vec<u8> = Vec::new();
 
     new_mock(2).write_to(&mut bytes)?;
@@ -168,7 +168,7 @@ mod tests {
     let filename: String = GeneratedResources::sample_name(file!(), "non_text_label.omf");
     let mut original: OmfFile = new_mock(4);
 
-    // Windows-1251 round-trips every byte, which is why repacking a scrambled bank is byte identical.
+    // Windows-1251 round-trips every byte, so a scrambled label survives.
     original.bank.motions[0].payload.label = String::from("\u{2019}<\u{0427}\u{2019}\u{201A}m");
     original.bank.motions[0].definition.motion = 50_992;
 

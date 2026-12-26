@@ -1,21 +1,21 @@
 use xrf_error::{XrfError, XrfResult};
 
-/// Bits the reader may invent past the end of the stream before it calls the stream truncated.
+/// Zero bits the reader may supply past the end of the stream before it reports the stream as truncated.
 const PHANTOM_BIT_BUDGET: usize = 32;
 
-/// Reads big-endian bit runs out of an in-memory LZHUF stream.
+/// Reads big-endian bit runs from an in-memory LZHUF stream.
 pub(crate) struct BitReader<'a> {
   source: &'a [u8],
-  /// Bytes pulled into `window`, those invented past the end of `source` among them.
+  /// Bytes loaded into `window`, including those supplied past the end of `source`.
   position: usize,
-  /// Bits pending consumption from the highest down, `count` of them counted. Those below are zero, or already the
-  /// stream's next.
+  /// Pending bits, from the highest down, of which `count` are counted. The bits below are zero or already the stream's
+  /// next ones.
   window: u64,
   count: u32,
 }
 
 impl<'a> BitReader<'a> {
-  /// Bits [`Self::peek`] answers at least, more than any one run of the codec.
+  /// Bits [`Self::peek`] returns at least, more than any one run of the codec.
   pub(crate) const PEEK_BITS: u32 = 56;
 
   pub(crate) fn new(source: &'a [u8]) -> Self {
@@ -27,14 +27,14 @@ impl<'a> BitReader<'a> {
     }
   }
 
-  /// Read the next `count` bits, at most sixteen, most significant first.
+  /// Reads the next `count` bits, at most sixteen, most significant first.
   ///
-  /// Returns an invalid error once the stream runs out by more than [`PHANTOM_BIT_BUDGET`].
+  /// Fails once the stream is overrun by more than [`PHANTOM_BIT_BUDGET`] bits.
   #[inline]
   pub(crate) fn read_bits(&mut self, count: u32) -> XrfResult<u16> {
     debug_assert!(count <= u16::BITS, "codec never reads more than sixteen bits");
 
-    // Shifted twice, as a shift by the whole width for no bits at all would overflow.
+    // Shifted twice, because a shift by the whole width for zero bits would overflow.
     let value: u64 = (self.peek() >> 1) >> (u64::BITS - 1 - count);
 
     self.consume(count)?;
@@ -42,7 +42,7 @@ impl<'a> BitReader<'a> {
     Ok(value as u16)
   }
 
-  /// The next [`Self::PEEK_BITS`] bits or more, from the highest down, with zeros past the stream's end.
+  /// Returns at least the next [`Self::PEEK_BITS`] bits, from the highest down, with zeros past the end of the stream.
   #[inline]
   pub(crate) fn peek(&mut self) -> u64 {
     if self.count < Self::PEEK_BITS {
@@ -52,9 +52,9 @@ impl<'a> BitReader<'a> {
     self.window
   }
 
-  /// Take `count` of the bits just peeked.
+  /// Consumes `count` of the peeked bits.
   ///
-  /// Returns an invalid error once the stream runs out by more than [`PHANTOM_BIT_BUDGET`].
+  /// Fails once the stream is overrun by more than [`PHANTOM_BIT_BUDGET`] bits.
   #[inline]
   pub(crate) fn consume(&mut self, count: u32) -> XrfResult<()> {
     debug_assert!(count <= self.count, "only peeked bits are consumed");
@@ -72,7 +72,7 @@ impl<'a> BitReader<'a> {
   #[inline]
   fn refill(&mut self) {
     if let Some(next) = self.source.get(self.position..).and_then(|rest| rest.first_chunk()) {
-      // Whole bytes alone count. Bits of the next one slip in below them, the same ones it brings later.
+      // Only whole bytes are counted. Bits of the next byte land below them, and are the same ones its own load brings.
       let bytes: u32 = (u64::BITS - 1 - self.count) / 8;
 
       self.window |= u64::from_be_bytes(*next) >> self.count;
@@ -123,7 +123,7 @@ mod tests {
     let mut reader: BitReader<'_> = BitReader::new(&[0b1111_0000, 0b1010_1010]);
 
     assert_eq!(reader.read_bits(6).expect("bits"), 0b111100);
-    // Two bits left in the first byte, then the whole second byte, taken most significant first.
+    // Two bits left in the first byte, then the whole second byte.
     assert_eq!(reader.read_bits(9).expect("bits"), 0b0_0101_0101);
   }
 

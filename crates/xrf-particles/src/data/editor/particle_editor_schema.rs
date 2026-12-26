@@ -6,28 +6,28 @@ use crate::data::editor::particle_editor_domain::ParticleEditorDomain;
 use crate::data::editor::particle_editor_property::ParticleEditorProperty;
 use crate::data::editor::particle_editor_value::ParticleEditorValue;
 
-/// The properties each kind of editor action has, with the values a new one starts from, as the SDK's `EPA*`
-/// constructors append them (`editors/ParticleEditor/ParticleEffectActionsImpl.cpp`).
+/// Properties and starting values of each kind of editor action, as the SDK's `EPA*` constructors append them
+/// (`editors/ParticleEditor/ParticleEffectActionsImpl.cpp`).
 pub struct ParticleEditorSchema;
 
 impl ParticleEditorSchema {
-  /// `PARTICLE_ACTION_VERSION` of the Clear Sky and Call of Pripyat SDKs, which every new action is written at.
+  /// `PARTICLE_ACTION_VERSION` of the Clear Sky and Call of Pripyat SDKs, used for every new action.
   pub const VERSION: u32 = 1;
 
   /// The Shadow of Chernobyl SDK's version, whose target colour has no `TimeFrom` and `TimeTo`.
   pub const SHADOW_OF_CHERNOBYL_VERSION: u32 = 0;
 
-  /// `P_MAXFLOAT`, the SDK's stand-in for an unbounded distance or speed.
+  /// `P_MAXFLOAT`, the SDK's value for an unbounded distance or speed.
   const UNBOUNDED: f32 = 1.0e16;
 
-  /// `EPS_L`, the softening most forces start with.
+  /// `EPS_L`, the starting softening of most forces.
   const SOFTENING: f32 = 0.001;
 
-  /// The name the SDK gives a kind of action (`actionType`), which a new action is also named.
+  /// Returns the SDK's name for a kind of action (`actionType`), which is also a new action's name.
   ///
   /// # Errors
   ///
-  /// Returns an error for a type no editor action is made of.
+  /// Returns an error for a type that has no editor action.
   pub fn get_type_name(action_type: ParticleActionType) -> XrfResult<&'static str> {
     Ok(match action_type {
       ParticleActionType::Avoid => "Avoid",
@@ -67,11 +67,11 @@ impl ParticleEditorSchema {
     })
   }
 
-  /// A kind of action's properties at their starting values, in the order the SDK shows them.
+  /// Returns the properties of a kind of action at their starting values, in the order the SDK shows them.
   ///
   /// # Errors
   ///
-  /// Returns an error for a type no editor action is made of, or a version no SDK wrote.
+  /// Returns an error for a type that has no editor action, or a version no SDK wrote.
   pub fn get_defaults(action_type: ParticleActionType, version: u32) -> XrfResult<Vec<ParticleEditorProperty>> {
     if version > Self::VERSION {
       return Err(XrfError::invalid(format!(

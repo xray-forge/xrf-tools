@@ -7,11 +7,11 @@ use xrf_fs::format_path;
 use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
 use crate::residue::OgfNormalization;
 
-/// Machinery both raw ogf patchers need, held once so they cannot drift apart.
+/// Steps shared by both ogf patchers.
 pub(crate) struct OgfRawPatch;
 
 impl OgfRawPatch {
-  /// The whole source, read once for every view a patch takes of it.
+  /// Reads the whole source file.
   pub(crate) fn read_source(source: &Path) -> XrfResult<Vec<u8>> {
     xrf_fs::read(source).map_err(|error| {
       XrfError::io(
@@ -21,7 +21,7 @@ impl OgfRawPatch {
     })
   }
 
-  /// Guard that a rewrite which changes nothing reproduces the source, normalized.
+  /// Checks that a rewrite which changes nothing reproduces the source, normalized.
   pub(crate) fn ensure_chunk_copy_is_lossless(
     source: &Path,
     original: &[u8],
@@ -44,7 +44,7 @@ impl OgfRawPatch {
     Ok(())
   }
 
-  /// Payload of a motion refs chunk with the bytes the count never reaches cut off, every byte before them as stored.
+  /// Returns the payload of a motion refs chunk without the bytes past its counted references.
   pub(crate) fn read_normalized_kinematics_payload<D: ChunkDataSource>(chunk: &ChunkReader<D>) -> XrfResult<Vec<u8>> {
     let trailing: usize = OgfKinematicsChunk::read(&mut chunk.clone(), chunk.id)?.trailing.len();
     let mut payload: Vec<u8> = Self::read_payload(chunk)?;
@@ -54,7 +54,7 @@ impl OgfRawPatch {
     Ok(payload)
   }
 
-  /// A chunk's payload as stored, whatever its reader's cursor.
+  /// Returns a chunk's whole payload as stored, regardless of its reader's cursor.
   pub(crate) fn read_payload<D: ChunkDataSource>(chunk: &ChunkReader<D>) -> XrfResult<Vec<u8>> {
     let mut chunk: ChunkReader<D> = chunk.clone();
 
@@ -62,7 +62,7 @@ impl OgfRawPatch {
     chunk.read_remaining()
   }
 
-  /// Appends a chunk of `id` holding `payload` to `buffer`, its header declaring the payload's own size.
+  /// Appends a chunk holding `payload` to `buffer`.
   pub(crate) fn write_chunk(buffer: &mut Vec<u8>, id: u32, payload: &[u8]) -> XrfResult {
     ChunkWriter::write_framed(buffer, id, payload)?;
 

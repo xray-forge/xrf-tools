@@ -9,7 +9,7 @@ use crate::mesh::editable_mesh_normals::EditableMeshNormals;
 
 const BACK: u32 = 1 << 3;
 
-// Two triangles folded along their shared edge `a c`, the first's edge 2 and the second's edge 0: `a b c` faces up and
+// Triangles folded along their shared edge `a c`, edge 2 of the first and edge 0 of the second: `a b c` faces up and
 // `a c d` tilts towards x.
 fn hinge(smoothing_groups: Option<Vec<u32>>, flags: u8) -> EditableMesh {
   let face = |points: [u32; 3]| EditableFace {
@@ -69,7 +69,7 @@ fn smooths_across_an_edge_both_faces_call_soft_and_not_across_a_hard_one() -> Xr
     "both faces share the normal at `a`"
   );
 
-  // Hard on one side only is hard.
+  // An edge hard on one side is hard.
   let hard: EditableMeshNormals = EditableMeshNormals::of(&hinge(Some(vec![1 << 2, 0]), 0))?;
 
   assert!(is_flat_at_a(&hard));
@@ -79,8 +79,8 @@ fn smooths_across_an_edge_both_faces_call_soft_and_not_across_a_hard_one() -> Xr
 
 #[test]
 fn numbers_a_back_faces_edges_the_other_way_round() -> XrfResult {
-  // On a back face edge `e` is stored at bit `(4 - e) % 3`: the first face's shared edge 2 stays at bit 2, and the
-  // second face's shared edge 0 moves to bit 1, so marking bit 0 on it leaves the shared edge soft.
+  // A back face stores edge `e` at bit `(4 - e) % 3`: the first face's edge 2 stays at bit 2 and the second face's edge
+  // 0 moves to bit 1, so marking its bit 0 leaves the shared edge soft.
   let renamed: EditableMeshNormals = EditableMeshNormals::of(&hinge(Some(vec![BACK, BACK | 1]), 0))?;
 
   assert!(!is_flat_at_a(&renamed));
@@ -132,7 +132,7 @@ fn fan(count: u32) -> EditableMesh {
   mesh_of(points, faces, vec![0; count as usize])
 }
 
-// The SDK's `RecurseTri` as written, recursion and all, as the reference the walk must match.
+// The SDK's recursive `RecurseTri`, the reference the walk must match.
 fn sum_recursively(mesh: &EditableMesh, face_normals: &[Vector3d], around: &[u32], start: usize) -> Vector3d {
   fn recurse(
     mesh: &EditableMesh,
@@ -180,7 +180,7 @@ fn sum_recursively(mesh: &EditableMesh, face_normals: &[Vector3d], around: &[u32
 
 #[test]
 fn sums_each_corner_in_the_order_the_editors_recursion_does() -> XrfResult {
-  // A bumpy grid of mixed soft, hard and back faces, a degenerate face, and a fan of high valence beside it.
+  // A bumpy grid of soft, hard and back faces, with a degenerate face and a fan of high valence.
   let side: u32 = 9;
   let mut points: Vec<Vector3d> = (0..side * side)
     .map(|index| {
@@ -272,7 +272,7 @@ fn walks_a_fan_of_thousands_of_faces_on_a_small_stack() {
 
 #[test]
 fn smooths_a_mesh_without_smoothing_words_as_the_editor_loads_it() -> XrfResult {
-  // `LoadMesh` fills every edge hard, or every edge soft under the older group mask.
+  // `LoadMesh` makes every edge hard, or every edge soft under the smoothing group mask.
   assert!(is_flat_at_a(&EditableMeshNormals::of(&hinge(None, 0))?));
   assert!(!is_flat_at_a(&EditableMeshNormals::of(&hinge(
     None,

@@ -1,4 +1,4 @@
-/// How a bone's joint lets it move against its parent, `EJointType`.
+/// Kind of joint between a bone and its parent, `EJointType`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SkeletonJointKind {
   /// Welded to its parent.
@@ -13,7 +13,7 @@ pub enum SkeletonJointKind {
   None,
   /// Slides along an axis.
   Slider,
-  /// A value the engine does not name, kept so it writes back as stored.
+  /// Value the engine does not name, written back as stored.
   Unknown(u32),
 }
 

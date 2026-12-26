@@ -14,39 +14,39 @@ use crate::data::editor::particle_editor_schema::ParticleEditorSchema;
 use crate::data::editor::particle_editor_value::ParticleEditorValue;
 use crate::data::editor::particle_editor_value_kind::ParticleEditorValueKind;
 
-/// One action as the SDK's particle editor holds it (`EParticleAction`): named, switchable, and made of named
-/// properties rather than the derived values the engine plays.
+/// One action as the SDK's particle editor stores it (`EParticleAction`): a name, an enabled switch and named
+/// properties.
 ///
-/// An effect keeps its editor actions beside its compiled ones; [`Self::compile`] derives the second from the first, as
-/// the SDK does on every save.
+/// An effect keeps its editor actions beside the ones the engine plays; [`Self::compile`] derives the second from the
+/// first, as the SDK does on every save.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ParticleEditorAction {
   pub action_type: ParticleActionType,
-  /// `PARTICLE_ACTION_VERSION` it was saved at, which decides its properties ([`ParticleEditorSchema`]).
+  /// `PARTICLE_ACTION_VERSION` it was saved with, which decides its properties ([`ParticleEditorSchema`]).
   pub version: u32,
-  /// The name the editor lists it by, its kind's name unless renamed.
+  /// Name shown in the editor, the kind's name unless renamed.
   pub name: String,
   pub flags: u32,
-  /// Its properties in the order the SDK shows them, every one its kind has.
+  /// Every property of its kind, in the order the SDK shows them.
   pub properties: Vec<ParticleEditorProperty>,
 }
 
 impl ParticleEditorAction {
-  /// `flEnabled`: compiled into the effect; a disabled action is kept for editing only.
+  /// `flEnabled`: the action is compiled into the effect. A disabled action is only kept for editing.
   pub const FLAG_ENABLED: u32 = 1 << 0;
 
-  /// `flDraw`: its domains are drawn in the editor's viewport.
+  /// `flDraw`: the editor draws its domains in the viewport.
   pub const FLAG_DRAW: u32 = 1 << 1;
 
-  /// The type, the version, an empty name and the flags, before any property.
+  /// Bytes of the type, the version, an empty name and the flags.
   pub const MIN_SERIALIZED_SIZE: u64 = 4 + 4 + 1 + 4;
 
-  /// A new action of a kind at its starting values, enabled, as the SDK adds one.
+  /// Creates an enabled action of a kind with the SDK's starting values.
   ///
   /// # Errors
   ///
-  /// Returns an error for a type no editor action is made of.
+  /// Returns an error for a type that has no editor action.
   pub fn new(action_type: ParticleActionType) -> XrfResult<Self> {
     Ok(Self {
       action_type,
@@ -61,7 +61,7 @@ impl ParticleEditorAction {
     self.flags & Self::FLAG_ENABLED != 0
   }
 
-  /// The value of the property by `name`, where the action has one.
+  /// Returns the value of the property `name`, when the action has one.
   pub fn get(&self, name: &str) -> Option<&ParticleEditorValue> {
     self
       .properties
@@ -70,7 +70,7 @@ impl ParticleEditorAction {
       .map(|property| &property.value)
   }
 
-  /// Sets the property by `name`, which keeps its kind.
+  /// Sets the property `name` to a value of the same kind.
   ///
   /// # Errors
   ///
@@ -145,7 +145,7 @@ impl ParticleEditorAction {
     }
   }
 
-  /// The action the engine plays, as the SDK's `Compile` derives it.
+  /// Returns the action the engine plays, as the SDK's `Compile` derives it.
   ///
   /// # Errors
   ///
@@ -170,8 +170,7 @@ impl ParticleEditorAction {
     ))
   }
 
-  /// The properties' positions in the order they are stored: by kind, and within a kind by name, as the SDK's maps
-  /// iterate their keys.
+  /// Returns the properties' positions in stored order: by kind, then by name, as the SDK's maps iterate their keys.
   fn list_stored_order(&self) -> Vec<usize> {
     let mut order: Vec<usize> = Vec::with_capacity(self.properties.len());
 
@@ -189,12 +188,12 @@ impl ParticleEditorAction {
 }
 
 impl ChunkReadWrite for ParticleEditorAction {
-  /// Reads an action as `CPEDef::Load` and `EParticleAction::Load` do: its type, then its version, name, flags and
-  /// every property its kind has at that version, in stored order.
+  /// Reads an action as `CPEDef::Load` and `EParticleAction::Load` do: its type, version, name and flags, then every
+  /// property its kind has at that version, in stored order.
   ///
   /// # Errors
   ///
-  /// Returns an error for a type no editor action is made of, a version no SDK wrote, or a reader that ends early.
+  /// Returns an error for a type that has no editor action, a version no SDK wrote, or a reader that ends early.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let action_type: ParticleActionType = ParticleActionType::from(reader.read_u32()?);
     let version: u32 = reader.read_u32()?;
@@ -228,7 +227,7 @@ impl ChunkReadWrite for ParticleEditorAction {
 }
 
 impl ChunkReadWriteList for ParticleEditorAction {
-  /// Reads the count and the actions `CPEDef::Load` reads from the editor data chunk.
+  /// Reads the count and actions of the editor data chunk, as `CPEDef::Load` does.
   fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>> {
     let count: u32 = reader.read_u32()?;
     let mut actions: Vec<Self> =

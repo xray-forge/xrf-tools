@@ -6,8 +6,8 @@ use xrf_math::Vector2d;
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WeaponAddon {
-  /// The item's section (`scope_name`, `silencer_name`, `grenade_launcher_name`).
+  /// Section of the item (`scope_name`, `silencer_name`, `grenade_launcher_name`).
   pub section: String,
-  /// Where its icon lies over the weapon's, from that one's top left corner, in inventory cells.
+  /// Offset of the addon's icon from the top-left corner of the weapon's icon, in inventory cells.
   pub offset: Vector2d,
 }

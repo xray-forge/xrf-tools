@@ -1,12 +1,10 @@
 use xrf_ltx::Section;
 
-/// What a `system.ltx` section describes, told by the keys the engine reads for it, which the weapons and animations
-/// checks both select their sections by.
+/// Classifies `system.ltx` sections by the keys the engine reads.
 pub(crate) struct GamedataItemSection;
 
 impl GamedataItemSection {
-  /// Whether the section is a weapon the engine instantiates, by its class keys and the item scheme or flame keys only a
-  /// weapon carries.
+  /// Returns whether the section is a weapon the engine creates, by its class keys and the keys only weapons have.
   pub(crate) fn is_weapon(section: &Section) -> bool {
     section.contains_key("class")
       && section.contains_key("weapon_class")
@@ -15,13 +13,13 @@ impl GamedataItemSection {
         || section.contains_key("flame"))
   }
 
-  /// Whether the section describes a hud item, a model attached to the player hands. The engine requires `item_visual`
-  /// for every such section, see `attachable_hud_item::load`.
+  /// Returns whether the section is a HUD item, a model attached to the player hands. The engine requires `item_visual`
+  /// in each (`attachable_hud_item::load`).
   pub(crate) fn is_hud_item(section: &Section) -> bool {
     section.contains_key("item_visual")
   }
 
-  /// Whether the section describes the player hands, by the anchors the engine places them with.
+  /// Returns whether the section describes the player hands, by their anchor keys.
   pub(crate) fn is_player_hud(section: &Section) -> bool {
     section.contains_key("visual")
       && section.contains_key("position")
@@ -30,7 +28,7 @@ impl GamedataItemSection {
       && section.contains_key("ancor_1")
   }
 
-  /// The motion an `anm_*` value names, its first comma-separated token; the rest are its parameters.
+  /// Returns the motion name of an `anm_*` value: its first comma-separated token. The rest are parameters.
   pub(crate) fn get_motion_name(value: &str) -> &str {
     value.split(',').next().unwrap_or(value).trim()
   }

@@ -6,8 +6,7 @@ use syn::{
   Attribute, Data, DataEnum, DataStruct, DeriveInput, Error, Expr, Field, Fields, LitStr, Token, Type, TypePath,
 };
 
-/// Expands `#[derive(SettingSchema)]`: a struct describes each field it does not skip under its serialized name
-/// and holds each to that description, a unit enum is a choice of its variants as they serialize.
+/// Expands `#[derive(SettingSchema)]` for a struct with named fields or a unit enum.
 pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   let name: &Ident = &input.ident;
 
@@ -71,8 +70,8 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
         }
       })
     }
-    // A choice is held by its type: serde reads no other value into it. It is one setting's value, so it converts as a
-    // number does (`SettingScalar`), its variants by the names it describes.
+    // A choice needs no `hold_to_bounds`, since serde reads no other value into its type. It is one value, so it also
+    // gets `SettingScalar`.
     Data::Enum(choices) => {
       let choices: Vec<Choice> = list_choices(input, choices)?;
       let values: Vec<&String> = choices.iter().map(|choice| &choice.value).collect();
@@ -137,28 +136,26 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   }
 }
 
-/// How one field is described, read from its `#[setting(..)]`.
+/// Description of one field, read from its `#[setting(..)]`.
 enum Described {
   /// A number between bounds.
   Number(Box<NumberBounds>),
-  /// A list of numbers between bounds, from the least to the most given, or an array's length.
+  /// A list of numbers between bounds.
   List(Box<ListBounds>),
-  /// One of the values a host lists at run time under the name the expression gives.
+  /// One of the values a host lists at run time, under the list name this expression gives.
   Supplied(Box<Expr>),
-  /// By its type's own description: a flag, a choice or a group.
+  /// The type's own description: a flag, a choice or a group.
   ByType,
 }
 
-/// A field's `#[setting(..)]`: how it is described, what none means where it is an `Option`, and whether it is a
-/// tunable.
+/// Parsed `#[setting(..)]` of a field: its description, the meaning of `None`, and whether it is a tunable.
 struct FieldSetting {
   described: Described,
   none: Option<LitStr>,
   is_tuning: bool,
 }
 
-/// A list's bounds and how many numbers it holds, as its `#[setting(..)]` gives them: no count for an array, which holds
-/// its length.
+/// Bounds of a list's numbers and of its length; an array gives no length, as its type holds it.
 struct ListBounds {
   min: Expr,
   max: Expr,
@@ -166,7 +163,7 @@ struct ListBounds {
   most: Option<Expr>,
 }
 
-/// A number's bounds as its `#[setting(..)]` gives them, each an expression cast to `f32` where expanded.
+/// Bounds of a number, each an expression cast to `f32` in the expansion.
 struct NumberBounds {
   min: Expr,
   max: Expr,
@@ -175,33 +172,32 @@ struct NumberBounds {
   wasted_above: Option<Expr>,
 }
 
-/// The code one described field adds to its struct's methods.
+/// Code one described field adds to its struct's methods.
 struct FieldCode {
-  /// The insertion of its description into the struct's group under its serialized name.
+  /// Inserts the description into the struct's group under the serialized name.
   entry: TokenStream,
-  /// The statement holding the field to that description.
+  /// Holds the field to its description.
   hold: TokenStream,
   access: FieldAccess,
 }
 
-/// The code reading and writing one described field by keys.
+/// Code that reads and writes one described field by keys.
 struct FieldAccess {
-  /// The statements visiting its settings under its serialized name.
+  /// Statements visiting the field's settings under its serialized name.
   visit: TokenStream,
-  /// The match arm reading the setting at the keys left past its serialized name.
+  /// Match arm reading the setting at the keys after the field's serialized name.
   read: TokenStream,
-  /// The match arm writing the setting at the keys left past its serialized name.
+  /// Match arm writing the setting at the keys after the field's serialized name.
   write: TokenStream,
 }
 
-/// A unit variant of a choice and its value as serde writes it.
+/// Unit variant and its value as serde writes it.
 struct Choice {
   variant: Ident,
   value: String,
 }
 
-/// A struct's typed access by keys, gathered field by field: each field's visit in turn, and its read and write matched
-/// by its serialized name.
+/// Code of a struct's typed access by keys, collected from its described fields.
 #[derive(Default)]
 struct GroupAccess {
   visits: Vec<TokenStream>,
@@ -210,17 +206,17 @@ struct GroupAccess {
 }
 
 impl GroupAccess {
-  /// Adds a described field's visit, read and write.
+  /// Adds the code of one described field.
   fn push(&mut self, FieldAccess { visit, read, write }: FieldAccess) {
     self.visits.push(visit);
     self.reads.push(read);
     self.writes.push(write);
   }
 
-  /// The struct's `visit_settings`, `read_setting` and `write_setting`, a name no field has refused.
+  /// Generates `visit_settings`, `read_setting` and `write_setting`, which refuse an unknown name.
   fn expand(&self, schema: &TokenStream) -> TokenStream {
     let Self { visits, reads, writes } = self;
-    // A struct whose fields are all skipped visits nothing and matches no key past its first.
+    // A struct with every field skipped leaves these parameters unused.
     let is_empty: bool = visits.is_empty();
     let name = |used: &str| {
       if is_empty {
@@ -277,9 +273,9 @@ impl GroupAccess {
   }
 }
 
-/// The code of one field, named as serde writes it; none for a field skipped, which no kind of the schema's holds or
-/// the settings never set (its doc says which; a preset choosing it is no reason, that being its consumer's to select).
-/// An `Option` is described as its inner type with what none means, held when set and left none otherwise.
+/// Generates the code of one field under its serialized name, or `None` for a skipped field.
+///
+/// An `Option` is described as its inner type with the meaning of `None`; it is held to its bounds only while set.
 fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> syn::Result<Option<FieldCode>> {
   let ident: &Ident = field.ident.as_ref().expect("named fields");
   let key: String = match read_serde_string(&field.attrs, "rename")? {
@@ -311,9 +307,8 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
     _ => {}
   }
 
-  // One value converts through its type's `SettingScalar`: a number, a list, a supplied choice, or an `Option` of a flag
-  // or a choice, a group never being optional. Anything else is a flag, a choice or a group reached through its type's
-  // schema.
+  // A number, a list, a supplied choice and any `Option` convert as one value through `SettingScalar`. A flag, a choice
+  // or a group is reached through its type's `SettingSchema`; a group is never optional.
   let access: FieldAccess = match (&described, inner) {
     (Described::Number(_) | Described::List(_) | Described::Supplied(_), _) | (Described::ByType, Some(_)) => {
       FieldAccess {
@@ -426,7 +421,7 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
         hold,
       )
     }
-    // Its host holds it to the values it lists, which the description cannot know.
+    // Only the host knows the listed values, so it checks them itself.
     Described::Supplied(list) => (
       quote! {
         #schema::SettingNode::Field(#schema::SettingField::from(#schema::SettingKind::Supplied {
@@ -473,11 +468,9 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
   }))
 }
 
-/// A field's `#[setting(..)]`: `skip`; `min = .., max = ..` with `integer`, `recommended = [.., ..]` and
-/// `wasted_above = ..` for a number; `list, min = .., max = ..` with `most = ..` and `least = ..` for a `Vec`, an
-/// array holding its length; or `supplied = ..` for a choice a host lists at run time; a field with none of them is
-/// described by its type. Beside any of those but `skip`, `none = ".."` says what none means for an `Option`, and
-/// `tuning` marks a tunable (every field of a group so marked). None for a field skipped.
+/// Reads a field's `#[setting(..)]`, whose forms the crate's README lists, or returns `None` for a skipped field.
+///
+/// A field without the attribute, or with only `none` and `tuning`, is described by its type.
 fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
   let attrs: Vec<&Attribute> = field
     .attrs
@@ -619,7 +612,8 @@ fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
   }))
 }
 
-/// Each unit variant's name as serde writes it: its `#[serde(rename = "..")]`, or the enum's `rename_all` applied.
+/// Lists each unit variant under its serialized name: its `#[serde(rename = "..")]`, or the enum's `rename_all`
+/// applied.
 fn list_choices(input: &DeriveInput, choices: &DataEnum) -> syn::Result<Vec<Choice>> {
   let rule: Option<LitStr> = read_serde_string(&input.attrs, "rename_all")?;
 
@@ -646,7 +640,7 @@ fn list_choices(input: &DeriveInput, choices: &DataEnum) -> syn::Result<Vec<Choi
     .collect()
 }
 
-/// The string a `#[serde(key = "..")]` among `attrs` gives, ignoring serde's other keys.
+/// Finds the string of a `#[serde(key = "..")]` in `attrs`, ignoring serde's other keys.
 fn read_serde_string(attrs: &[Attribute], key: &str) -> syn::Result<Option<LitStr>> {
   let mut found: Option<LitStr> = None;
 
@@ -655,7 +649,7 @@ fn read_serde_string(attrs: &[Attribute], key: &str) -> syn::Result<Option<LitSt
       if meta.path.is_ident(key) {
         found = Some(meta.value()?.parse()?);
       } else if meta.input.peek(syn::Token![=]) {
-        // Another key's value, read past so the next key parses.
+        // Skips the value of another key so the next one parses.
         meta.value()?.parse::<Expr>()?;
       } else if meta.input.peek(syn::token::Paren) {
         let _nested: syn::parse::ParseBuffer<'_>;
@@ -670,7 +664,7 @@ fn read_serde_string(attrs: &[Attribute], key: &str) -> syn::Result<Option<LitSt
   Ok(found)
 }
 
-/// A variant's name, written in Rust's `PascalCase`, under the `rename_all` rule serde applies.
+/// Applies serde's `rename_all` rule to a `PascalCase` variant name, refusing a rule it does not know.
 fn apply_rename_rule(rule: &LitStr, name: &str) -> syn::Result<String> {
   let words: Vec<String> = split_pascal_case(name);
 
@@ -690,7 +684,7 @@ fn apply_rename_rule(rule: &LitStr, name: &str) -> syn::Result<String> {
   })
 }
 
-/// `RayReconstructed` as `["ray", "reconstructed"]`, a digit kept with the word before it.
+/// Splits `RayReconstructed` into `["ray", "reconstructed"]`, keeping a digit with the word before it.
 fn split_pascal_case(name: &str) -> Vec<String> {
   let mut words: Vec<String> = Vec::new();
 
@@ -704,7 +698,7 @@ fn split_pascal_case(name: &str) -> Vec<String> {
   words
 }
 
-/// `motion_limit` as `motionLimit`.
+/// Converts `motion_limit` to `motionLimit`.
 fn format_camel_case(snake: &str) -> String {
   let mut camel: String = String::with_capacity(snake.len());
   let mut is_upper: bool = false;
@@ -723,7 +717,7 @@ fn format_camel_case(snake: &str) -> String {
   camel
 }
 
-/// The type an `Option` field holds; none for any other type.
+/// Returns the type inside an `Option`, or `None` for any other type.
 fn find_option_inner(ty: &Type) -> Option<&Type> {
   let Type::Path(TypePath { qself: None, path, .. }) = ty else {
     return None;
@@ -739,7 +733,7 @@ fn find_option_inner(ty: &Type) -> Option<&Type> {
   }
 }
 
-/// Whether a field's type is a whole number, which a setting of it takes whole.
+/// Returns whether the type is a primitive integer, whose settings are always whole.
 fn is_integer_type(ty: &Type) -> bool {
   let Type::Path(TypePath { qself: None, path, .. }) = ty else {
     return false;
@@ -759,7 +753,6 @@ mod tests {
 
   use super::{apply_rename_rule, expand, format_camel_case};
 
-  /// The message `input`'s expansion refuses it with.
   fn refuse(input: &DeriveInput) -> String {
     expand(input).expect_err("refused").to_string()
   }

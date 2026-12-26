@@ -11,38 +11,37 @@ use crate::scene::editable_scene_tool::EditableSceneTool;
 use crate::tool::ai_map::editable_ai_map_node::EditableAiMapNode;
 use crate::tool::ai_map::editable_ai_map_params::EditableAiMapParams;
 
-/// The AI map tool's part, `ai_map.part`: its nodes and the settings they were generated with, as
-/// `ESceneAIMapTool::SaveStream` writes them. The Build exports the nodes into `build.aimap`, which xrAI turns into
-/// `level.ai`.
+/// AI map tool of a scene, `ESceneAIMapTool` in `ai_map.part`: the nodes and their generation settings. The Build
+/// exports the nodes into `build.aimap`, which xrAI turns into `level.ai`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableAiMapTool {
-  /// The tool's flags, `m_Flags`.
+  /// Flags of the tool, `m_Flags`.
   pub flags: u32,
-  /// The box the nodes' heights are packed across.
+  /// Box the nodes' heights are packed across.
   pub bounds: Aabb,
   pub params: EditableAiMapParams,
   pub nodes: Vec<EditableAiMapNode>,
-  /// The editor's own settings: how far nodes are drawn, the brush, and the smoothing height.
+  /// Editor settings: the draw distance of nodes, the brush, and the smoothing height.
   pub vis_radius: f32,
   pub brush_size: u32,
   pub smooth_height: f32,
-  /// The scene objects the nodes were generated over, by name.
+  /// Names of the scene objects the nodes were generated over.
   pub snap_objects: Vec<String>,
-  /// How the stream laid its chunks out, with any chunk the tool does not save, such as a converter's own, as stored.
+  /// Stored order of the stream's chunks, with the ones the tool does not save.
   pub layout: ChunkLayout,
 }
 
 impl EditableAiMapTool {
-  /// `OBJCLASS_AIMAP`, which names the part's data chunk.
+  /// `OBJCLASS_AIMAP`, which gives the id of the part's data chunk.
   pub const CLASS_ID: u32 = 13;
 
-  /// The tool's `ClassName`, which names its part file.
+  /// `ClassName` of the tool, which names its part file.
   pub const TOOL_NAME: &'static str = "ai_map";
 
-  /// `AIMAP_VERSION`, the only one the editor loads.
+  /// `AIMAP_VERSION`, the only version the editor loads.
   pub const VERSION: u16 = 2;
 
-  /// The editor's own settings a new tool takes.
+  /// Editor settings of a new tool.
   pub const DEFAULT_VIS_RADIUS: f32 = 30.0;
   pub const DEFAULT_BRUSH_SIZE: u32 = 1;
   pub const DEFAULT_SMOOTH_HEIGHT: f32 = 0.5;
@@ -56,7 +55,7 @@ impl EditableAiMapTool {
   const INTERNAL_DATA_CHUNK_ID: u32 = 0x0008;
   const INTERNAL_DATA2_CHUNK_ID: u32 = 0x0009;
 
-  /// A new tool of `nodes` packed against `bounds` with `params`, with no flags.
+  /// Creates a tool of `nodes` packed against `bounds`, with no flags.
   pub fn new(bounds: Aabb, params: EditableAiMapParams, nodes: Vec<EditableAiMapNode>) -> Self {
     Self {
       flags: 0,
@@ -71,14 +70,14 @@ impl EditableAiMapTool {
     }
   }
 
-  /// Where `node` stands, `ESceneAIMapTool::UnpackPosition`.
+  /// Returns the world position of `node` (`ESceneAIMapTool::UnpackPosition`).
   pub fn get_node_position(&self, node: &EditableAiMapNode) -> Vector3d {
     node.position.unpack(self.params.patch_size, &self.bounds)
   }
 
   /// # Errors
   ///
-  /// Returns an error when the part is another tool's, or its data is not a stream this reads.
+  /// Returns an error when the part is another tool's, or [`Self::read_from_bytes`] refuses its data.
   pub fn read_from_part(part: &EditableBinaryPart) -> XrfResult<Self> {
     if part.class_id != Self::CLASS_ID {
       return Err(XrfError::invalid(format!(
@@ -91,7 +90,7 @@ impl EditableAiMapTool {
     Self::read_from_bytes(part.data.clone())
   }
 
-  /// The tool's stream as `ESceneAIMapTool::LoadStream` reads it.
+  /// Reads the tool's stream as `ESceneAIMapTool::LoadStream` does.
   ///
   /// # Errors
   ///
@@ -196,13 +195,13 @@ impl EditableAiMapTool {
     Ok(tool)
   }
 
-  /// A chunk `LoadStream` asserts on, `what` naming it.
+  /// Fails when the chunk `what`, which `LoadStream` asserts on, is missing.
   fn require<V>(value: Option<V>, what: &str) -> XrfResult<V> {
     value.ok_or_else(|| XrfError::invalid(format!("AI map tool has no {what} chunk, which the editor asserts on")))
   }
 
-  /// The tool's stream as `ESceneAIMapTool::SaveStream` writes it, at [`Self::VERSION`], in [`Self::layout`]'s chunk
-  /// order with its kept chunks.
+  /// Writes the tool's stream as `ESceneAIMapTool::SaveStream` does, at [`Self::VERSION`] and in the chunk order of
+  /// [`Self::layout`].
   ///
   /// # Errors
   ///
@@ -264,11 +263,11 @@ impl EditableAiMapTool {
     Ok(stream.buffer)
   }
 
-  /// The part the editor saves the tool as: the scene's GUID and the tool's stream.
+  /// Converts to a part with the scene's GUID.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::write_to_bytes`] does.
+  /// Fails as [`Self::write_to_bytes`] does.
   pub fn to_part(&self, guid: EditableLevelGuid) -> XrfResult<EditableBinaryPart> {
     Ok(EditableBinaryPart {
       guid,
@@ -278,12 +277,12 @@ impl EditableAiMapTool {
     })
   }
 
-  /// The tool a scene's AI map tool holds, read as [`Self::read_from_part`] reads it.
+  /// Reads the AI map tool of a scene.
   ///
   /// # Errors
   ///
-  /// Returns an error when the tool is not [`Self::TOOL_NAME`] or holds other than one binary part, or as
-  /// [`Self::read_from_part`] does.
+  /// Returns an error when the tool is not [`Self::TOOL_NAME`] or holds other than one binary part, or when
+  /// [`Self::read_from_part`] fails.
   pub fn read_from_scene_tool(tool: &EditableSceneTool) -> XrfResult<Self> {
     match tool.parts.as_slice() {
       [EditableLevelPart::Binary(part)] if tool.name == Self::TOOL_NAME => Self::read_from_part(part),
@@ -296,11 +295,11 @@ impl EditableAiMapTool {
     }
   }
 
-  /// The tool's place in a scene: its one binary part under [`Self::TOOL_NAME`].
+  /// Converts to a scene's tool with one binary part.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::write_to_bytes`] does.
+  /// Fails as [`Self::write_to_bytes`] does.
   pub fn to_scene_tool(&self, guid: EditableLevelGuid) -> XrfResult<EditableSceneTool> {
     Ok(EditableSceneTool {
       name: Self::TOOL_NAME.to_owned(),

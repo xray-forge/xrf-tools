@@ -1,17 +1,16 @@
 use std::fmt::{Arguments, Write};
 use std::time::Duration;
 
-/// Convert a duration to whole milliseconds, saturating at `u64::MAX`.
+/// Converts a duration to whole milliseconds, saturating at `u64::MAX`.
 #[inline]
 pub fn duration_to_millis(duration: Duration) -> u64 {
   u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
 }
 
-/// Format a duration the way every surface reports elapsed time, as `@xrf/format`'s `formatDuration` does: `742 ms`,
-/// `3.2 s`, `1 m 12 s`, `2 h 30 m`.
+/// Formats a duration as `742 ms`, `3.2 s`, `1 m 12 s` or `2 h 30 m`, as `@xrf/format`'s `formatDuration` does.
 ///
-/// A value is rounded to a unit's precision before the unit is chosen, so `59.96 s` reads `1 m 0 s`, never `60.0 s`,
-/// and `119.6 s` reads `2 m 0 s`, never `1 m 60 s`. Halves round up, as JavaScript's `Math.round` does.
+/// The value is rounded before the unit is chosen, so `59.96 s` reads `1 m 0 s`, never `60.0 s`. Halves round up, as
+/// JavaScript's `Math.round` does.
 pub fn format_duration(duration: Duration) -> String {
   // Rounded from whole seconds and the nanoseconds past them, so no step divides a `u128` and none overflows.
   let seconds: u64 = duration.as_secs();
@@ -46,8 +45,9 @@ pub fn format_duration(duration: Duration) -> String {
   format_short(format_args!("{} h {} m", minutes / 60, minutes % 60))
 }
 
-/// Renders a duration label into a buffer sized for it up front: `format!` sizes its buffer from the literal text alone,
-/// which here is a few bytes, so a label such as `32 h 36 m` would grow on the way. Every label fits 24 bytes.
+/// Renders a duration label into a 24-byte buffer, which fits every label.
+///
+/// `format!` sizes its buffer from the literal text alone, so a label such as `32 h 36 m` would reallocate.
 fn format_short(arguments: Arguments<'_>) -> String {
   let mut text: String = String::with_capacity(24);
 
@@ -57,7 +57,7 @@ fn format_short(arguments: Arguments<'_>) -> String {
   text
 }
 
-/// Serialize a `Duration` as whole milliseconds, the workspace wire format for durations.
+/// Serde helper for a `Duration` as whole milliseconds, the workspace wire format.
 pub mod duration_ms {
   use std::time::Duration;
 
@@ -72,7 +72,7 @@ pub mod duration_ms {
   }
 }
 
-/// Serialize an optional `Duration` as whole milliseconds, or `null` when it was never measured.
+/// Serde helper for an optional `Duration` as whole milliseconds, or `null` when unmeasured.
 pub mod optional_duration_ms {
   use std::time::Duration;
 
@@ -110,7 +110,7 @@ mod tests {
     assert_eq!(duration_to_millis(Duration::MAX), u64::MAX);
   }
 
-  /// The `u128` rounding the formatter used before it rounded from seconds and nanoseconds, kept as the reference.
+  /// Reference rounding in `u128` nanoseconds.
   fn format_duration_by_nanos(duration: Duration) -> String {
     let nanos: u128 = duration.as_nanos();
     let round = |unit: u128| (nanos + unit / 2) / unit;
@@ -204,7 +204,7 @@ mod tests {
     );
   }
 
-  // The cases below are `@xrf/format`'s own (`packages/xrf-format/src/duration.test.ts`): both sides render one way.
+  // The cases below are those of `packages/xrf-format/src/duration.test.ts`.
 
   #[test]
   fn test_format_duration_keeps_sub_second_runs_in_milliseconds() {
@@ -224,14 +224,13 @@ mod tests {
   #[test]
   fn test_format_duration_switches_to_minutes_and_seconds() {
     assert_eq!(format_duration(Duration::from_secs(60)), "1 m 0 s");
-    // 2^64 seconds once the last half second rounds up, as the `u128` arithmetic this replaced wrote it.
+    // 2^64 seconds, once the last half second rounds up.
     assert_eq!(format_duration(Duration::MAX), "5124095576030431 h 0 m");
     assert_eq!(format_duration(Duration::from_millis(98_431)), "1 m 38 s");
     assert_eq!(format_duration(Duration::from_secs(185)), "3 m 5 s");
     assert_eq!(format_duration(Duration::from_secs(3599)), "59 m 59 s");
   }
 
-  /// Rounded to a unit before the unit is chosen: a value that rounds up carries into the next unit.
   #[test]
   fn test_format_duration_never_reads_a_unit_at_its_own_carry() {
     assert_eq!(format_duration(Duration::from_micros(999_600)), "1.0 s");

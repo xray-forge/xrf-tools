@@ -1,7 +1,4 @@
-//! Verifies sound references declared in a project's configs.
-//!
-//! The project addresses its configs logically, so the check must read them through the project. A filesystem read of a
-//! logical path resolves nothing, and every config would be skipped as unreadable while the check still reported success.
+//! Tests the sound references of a project's configs, which are read by logical path.
 
 use std::path::PathBuf;
 
@@ -21,8 +18,6 @@ fn open_project(name: &str, config: &str) -> (PathBuf, GamedataProject) {
   open_project_with_materials(name, config, None, &[])
 }
 
-/// A project of one weapon config and one sound, with the game materials and the further files, each by its path under
-/// the root, given.
 fn open_project_with_materials(
   name: &str,
   config: &str,
@@ -99,7 +94,7 @@ fn resolves_each_sound_material_pairs_list_once() {
 
 #[test]
 fn reads_xml_references_as_the_engine_does_through_an_include_and_a_comment_banner() {
-  // The part has no root, and the banner's `--` is what a strict reader refuses: both read as the engine reads them.
+  // The part has no root element, and the banner has a `--` that strict XML refuses. The engine reads both.
   let (root, project) = open_project_with_materials(
     "xml",
     "",

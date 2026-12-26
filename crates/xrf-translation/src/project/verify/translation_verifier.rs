@@ -19,25 +19,19 @@ use crate::project::verify::translation_verify_options::TranslationVerifyOptions
 use crate::project::verify::translation_verify_result::TranslationVerifyResult;
 use crate::text::translation_json::TranslationJson;
 
-/// Judges translation sources: every id a requested language has no text for, and everything the game would refuse or
-/// mangle in the tables a build would write from them.
+/// Verifier of translation sources: finds every id without text in a requested language, and everything the game would
+/// refuse or show wrong in the tables built from them.
 pub struct TranslationVerifier;
 
 impl TranslationVerifier {
-  /// Phase a verification reports while it checks sources.
+  /// Job phase of a verification.
   pub const PHASE: &str = "verify";
 
-  /// Verify every translation source the roots expose.
-  ///
-  /// Reads through `xrf-vfs`, so a source tree layered over an installation verifies as readily as a
-  /// loose one, and the sources it judges are the ones the engine would actually load rather than the
-  /// ones a directory walk happens to find first.
+  /// Verifies every translation source in the roots, reading the copy the engine would load of each.
   ///
   /// # Errors
   ///
-  /// Returns an error when the roots cannot be mounted or the prefix is not a logical path. An
-  /// unreadable source is fatal, as it has always been here: a verdict over a file this could not parse
-  /// would be a verdict about nothing.
+  /// Returns an error when the roots cannot be mounted, the prefix is not a logical path, or a source cannot be read.
   pub fn verify_roots(
     roots: &XrayRoots,
     prefix: Option<&str>,
@@ -46,11 +40,11 @@ impl TranslationVerifier {
     Self::verify_roots_in(&roots.to_search_plan()?.open()?, prefix, options)
   }
 
-  /// Verify over roots somebody else mounted.
+  /// Verifies sources in roots that are already mounted.
   ///
   /// # Errors
   ///
-  /// The same as [`Self::verify_roots`], minus mounting.
+  /// Returns an error when the prefix is not a logical path, or a source cannot be read.
   pub fn verify_roots_in(
     search: &XraySearch,
     prefix: Option<&str>,
@@ -61,23 +55,21 @@ impl TranslationVerifier {
     let started_at: Instant = Instant::now();
     let mut result: TranslationVerifyResult = TranslationVerifyResult::new();
 
-    // Ordered by engine identity rather than mount order, so a verdict is comparable across runs and machines.
+    // Engine-identity order and not mount order, so results compare across runs and machines.
     let assets: Vec<XrayAsset> = sources
       .list_files()
       .into_iter()
       .filter(|asset| TranslationSourceName::is_name(asset.get_logical_path().file_name()))
       .collect();
 
-    // Said once the sources are known, because the count is the useful half: the caller already named
-    // what it pointed at, and repeating a prefix it chose tells it nothing it did not just type.
     TranslationEmitter::of(options.listener.as_ref()).emit(TranslationEvent::VerifyStarted { sources: assets.len() });
 
     let verifying: xrf_job::JobScope = options.job.enter(Self::PHASE, Some(assets.len() as u64));
-    // Each source's ids, which is all the checks across sources need of it.
+    // Ids of each source, for the checks across sources.
     let mut defined: Vec<(String, Vec<String>)> = Vec::new();
 
     for asset in &assets {
-      // A stopped verification reports what it had judged and says so. Its silence about the rest is not a verdict.
+      // The outcome tells that a cancelled verification covers only part of the sources.
       if options.job.is_cancelled() {
         result.outcome = xrf_job::JobOutcome::Cancelled;
 
@@ -113,7 +105,7 @@ impl TranslationVerifier {
     Ok(result)
   }
 
-  /// Verify one file, skipping any path that is not a multi-language JSON source.
+  /// Verifies one host file, or skips it when it is not a multi-language JSON source.
   ///
   /// # Errors
   ///
@@ -122,9 +114,7 @@ impl TranslationVerifier {
     path: &P,
     options: &TranslationVerifyOptions,
   ) -> XrfResult<TranslationVerifyResult> {
-    // Through the shared parser rather than comparing an extension, so this recognises the same names
-    // the reader does. An exact compare skipped `ST_A.JSON` with only an info line, while the editor
-    // opened it — the VFS lower-cases logical paths and the host walk does not.
+    // Matches the extension in any case, unlike a plain comparison.
     if !TranslationSourceName::is_path(path.as_ref()) {
       TranslationEmitter::of(options.listener.as_ref()).emit(TranslationEvent::FileSkipped { path: path.as_ref() });
 
@@ -144,8 +134,8 @@ impl TranslationVerifier {
     Ok(result)
   }
 
-  /// Record what each requested language is missing from one already-parsed source, and what the game would refuse or
-  /// mangle in the table it builds to.
+  /// Records the ids one source lacks in each requested language, and what the game would refuse or show wrong in its
+  /// tables.
   fn verify_parsed(
     subject: &str,
     parsed: &TranslationJson,
@@ -159,7 +149,7 @@ impl TranslationVerifier {
       let mut missing: u32 = 0;
 
       for (key, entry) in parsed {
-        // A present-but-null entry counts as missing: it is a placeholder waiting for a translator.
+        // A `null` waits for a translation, so it counts as missing.
         if entry.get(&code).is_none_or(|translation| translation.is_none()) {
           missing += 1;
 
@@ -195,8 +185,8 @@ impl TranslationVerifier {
     Ok(result)
   }
 
-  /// What only the sources together make a problem: one id two of them define, which the game resolves by load order
-  /// and xray-16 loads in parallel, and two building to one table, which the game opens by name alone.
+  /// Finds problems between sources: an id two of them define, whose winner depends on the engine's load order, and two
+  /// that build to one table, which the game opens by name alone.
   fn find_cross_source_findings(
     sources: &[(String, Vec<String>)],
     language: TranslationLanguage,

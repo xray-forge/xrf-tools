@@ -1,4 +1,4 @@
-/// How a skin layout the vertex format tag names stores one vertex: its size, and the bones it links.
+/// Size and bone link count of one vertex in a skin layout.
 pub(crate) struct OgfSkinLayout {
   pub(crate) vertex_size: usize,
   pub(crate) links: usize,
@@ -10,7 +10,7 @@ impl OgfSkinLayout {
   const VERTEX_FORMAT_3_LINK: u32 = 4 * Self::VERTEX_FORMAT_1_LINK;
   const VERTEX_FORMAT_4_LINK: u32 = 5 * Self::VERTEX_FORMAT_1_LINK;
 
-  /// The layout `vertex_format` names, in its tagged or its plain link count form, or `None` for no skin layout.
+  /// Returns the layout `vertex_format` names, by its tag or its plain link count, or `None` when it names none.
   pub(crate) fn of(vertex_format: u32) -> Option<Self> {
     match vertex_format {
       Self::VERTEX_FORMAT_1_LINK | 1 => Some(Self {

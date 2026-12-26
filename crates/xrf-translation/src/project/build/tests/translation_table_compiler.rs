@@ -37,7 +37,7 @@ fn compiles_in_the_code_page_the_language_is_drawn_in() {
   .unwrap();
 
   assert!(String::from_utf8_lossy(&bytes).contains("encoding=\"windows-1252\""));
-  // `À` is 0xC0 in Windows-1252, the byte the `_west` fonts draw it from.
+  // `À` is 0xC0 in Windows-1252.
   assert!(bytes.contains(&0xC0));
 }
 
@@ -59,7 +59,7 @@ fn reports_unencodable_translation_entries_with_context() {
 
 #[test]
 fn english_is_written_for_the_fonts_that_draw_it() {
-  // The unprefixed fonts are Windows-1251, so a Latin accent in English would show as a Cyrillic letter.
+  // English is drawn in Windows-1251, which has no Latin accents.
   let error = TranslationTableCompiler::compile(
     SUBJECT,
     &source("st_test", "eng", "No way, José!"),
@@ -110,7 +110,7 @@ fn preserves_source_order_unless_sorting_is_requested() {
   .unwrap();
 
   assert!(source_order.find("st_10").unwrap() < source_order.find("st_2").unwrap());
-  // Naturally, as a formatted source lists them, rather than by byte.
+  // Natural order, not byte order.
   assert!(sorted.find("st_2").unwrap() < sorted.find("st_10").unwrap());
 }
 
@@ -121,8 +121,7 @@ fn a_missing_translation_compiles_to_its_own_id() {
     TranslationLanguage::Ukrainian,
   );
 
-  // The engine falls back to the id too, so an untranslated string reads as its key rather than vanishing from the
-  // table.
+  // The engine falls back to the id too.
   assert!(compiled.contains("<text>st_untranslated</text>"));
 }
 
@@ -168,7 +167,7 @@ fn renders_the_table_layout_and_escapes_only_what_xml_requires() {
 
   translations.extend(source("st_empty", "eng", ""));
 
-  // `>` and quotes in text stay raw, as shipped string tables write them; the attribute also escapes its own quote.
+  // Shipped tables also leave `>` and quotes raw in text; the attribute escapes its own quote.
   assert_eq!(
     TranslationTableCompiler::render(&translations, TranslationLanguage::English, false),
     "<?xml version=\"1.0\" encoding=\"windows-1251\" ?>\n\n<string_table>\n  <string id=\"st_a&amp;b&lt;c>d&quot;e'f&#9;g\">\n    <text>t&amp;u&lt;v>w\"x'y ]]&gt; z</text>\n  </string>\n  <string id=\"st_empty\">\n    <text></text>\n  </string>\n</string_table>"

@@ -2,19 +2,19 @@ use xrf_collections::HashSet;
 
 use crate::xray_lua_binding::XrayLuaBinding;
 
-/// The locals and parameters in scope at one point of a walk over a script, the innermost last.
+/// Locals and parameters in scope at one point of a walk over a script, the innermost last.
 #[derive(Debug, Default)]
 pub(crate) struct LuaScope {
-  /// One frame a block, a function body or a loop, each holding what it declares in declaration order: the name,
-  /// where its declaration is written, and what it binds.
+  /// Frames of the enclosing blocks, function bodies and loops, each with its declarations in order: name, byte
+  /// position and binding.
   frames: Vec<Vec<(String, usize, XrayLuaBinding)>>,
-  /// Declarations an assignment gives another value somewhere in the script, by where each is written: what such a
-  /// name holds where it is read depends on the order the script runs in, which a walk in source order cannot know.
+  /// Byte positions of declarations that some assignment changes; the value read depends on the run order, which a walk
+  /// in source order does not know.
   reassigned: HashSet<usize>,
 }
 
 impl LuaScope {
-  /// A scope treating the declarations written at `reassigned` as holding nothing it can know.
+  /// Creates a scope where the declarations at `reassigned` have an unknown value.
   pub(crate) fn of_reassigned(reassigned: HashSet<usize>) -> Self {
     Self {
       frames: Vec::new(),
@@ -27,12 +27,12 @@ impl LuaScope {
     self.frames.push(Vec::new());
   }
 
-  /// Leaves the innermost of them, and everything it declared.
+  /// Leaves the innermost frame with everything it declared.
   pub(crate) fn pop(&mut self) {
     self.frames.pop();
   }
 
-  /// Declares a name written at byte `at` in the innermost frame, shadowing any it held before.
+  /// Declares a name written at byte `at` in the innermost frame, shadowing earlier ones.
   pub(crate) fn bind(&mut self, name: String, at: usize, binding: XrayLuaBinding) {
     let binding: XrayLuaBinding = if self.reassigned.contains(&at) {
       XrayLuaBinding::Other
@@ -45,12 +45,12 @@ impl LuaScope {
     }
   }
 
-  /// What a name means here: its innermost, latest declaration, or `None` for a global.
+  /// Returns the binding of the innermost, latest declaration of a name, or `None` for a global.
   pub(crate) fn resolve(&self, name: &str) -> Option<&XrayLuaBinding> {
     self.find(name).map(|(_, _, binding)| binding)
   }
 
-  /// Where the declaration a name means here is written, or `None` for a global.
+  /// Returns the byte position of the declaration a name refers to, or `None` for a global.
   pub(crate) fn resolve_declaration(&self, name: &str) -> Option<usize> {
     self.find(name).map(|(_, at, _)| *at)
   }

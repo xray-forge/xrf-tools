@@ -1,15 +1,15 @@
 use serde::{Deserialize, Serialize};
 use xrf_math::Vector3d;
 
-/// The two vectors a domain places itself by, the engine's `pDomain::p1` and `p2`, read by shape.
+/// Two vectors placing a domain, the engine's `pDomain::p1` and `p2`. The shape decides their meaning.
 ///
-/// Serialized as a two-element array, the shape the domain's JSON carries.
+/// Serialized as a two-element array.
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq)]
 #[serde(from = "(Vector3d, Vector3d)", into = "(Vector3d, Vector3d)")]
 pub struct ParticleDomainPoints {
-  /// The domain's point: its corner, centre, start, or a point on its plane.
+  /// Corner, centre, start, or a point on the plane.
   pub p1: Vector3d,
-  /// The domain's second vector: a box's far corner, the way to a line's or axis's end, or a plane's normal.
+  /// A box's far corner, the offset to a line's or axis's end, or a plane's normal.
   pub p2: Vector3d,
 }
 

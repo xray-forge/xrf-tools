@@ -6,7 +6,7 @@ use crate::data::ogf_slide_window::OgfSlideWindow;
 /// Progressive mesh level of detail table, `OGF_SWIDATA`.
 #[derive(Debug)]
 pub struct OgfSwiDataChunk {
-  /// Read and written verbatim, unused by the engine.
+  /// Unused by the engine, kept as stored.
   pub reserved: [u32; 4],
   pub windows: Vec<OgfSlideWindow>,
 }
@@ -88,7 +88,7 @@ mod tests {
   #[test]
   fn round_trips_windows_and_reserved_words() -> XrfResult {
     let chunk: OgfSwiDataChunk = OgfSwiDataChunk {
-      // Non zero so a writer that dropped them would be caught.
+      // Non-zero, so a writer that drops them fails.
       reserved: [1, 2, 3, 4],
       windows: vec![
         OgfSlideWindow {
@@ -128,8 +128,7 @@ mod tests {
 
   #[test]
   fn each_window_is_eight_bytes() -> XrfResult {
-    // The engine reads the payload as a flat `count * sizeof(FSlideWindow)` block, so a record that
-    // is not exactly 8 bytes would silently desynchronise every following one.
+    // The engine reads a flat `count * sizeof(FSlideWindow)` block, so each record must be exactly 8 bytes.
     let mut writer: ChunkWriter = ChunkWriter::new();
 
     OgfSlideWindow {

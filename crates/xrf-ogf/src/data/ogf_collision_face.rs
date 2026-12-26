@@ -1,15 +1,15 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// One triangle of the collision mesh the SDK exports beside a static visual: three `u32` corners into the collision
-/// vertices, offset across every part of the object (`CExportObjectOGF::Export`).
+/// One triangle of the collision mesh the SDK exports beside a static visual: three indices into collision vertices
+/// shared by every part of the object (`CExportObjectOGF::Export`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OgfCollisionFace {
   pub vertices: [u32; 3],
 }
 
 impl OgfCollisionFace {
-  /// Bytes one face occupies.
+  /// Bytes of one face.
   pub const SERIALIZED_SIZE: u64 = 3 * 4;
 }
 

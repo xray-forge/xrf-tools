@@ -350,6 +350,3 @@ writes. `build_request` and `write` are its two halves, for a job that compiles 
 ## Checks
 
 Run `cargo test --locked -p xrf-level-rawdata` from the repository root.
-
-Sources: the [scene decompile](src/scene/) and its [steps](src/scene/steps/), the [build](src/build/), the
-[conversions](src/parts/), the [geometry](src/geometry/), and the [scene's provenance](src/provenance/).

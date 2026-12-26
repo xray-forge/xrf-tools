@@ -11,15 +11,12 @@ use crate::log_setup::LogSetup;
 use crate::read::log_record::LogRecord;
 use crate::read::log_records::LogRecords;
 
-/// An ignored test run as a process of its own, since a process installs one logger.
+/// Runs an ignored test in its own process, since a process installs one logger.
 pub(super) struct LogChild;
 
 impl LogChild {
-  /// Log directory the parent passes to the child; a test run without it is no child and does nothing.
   const DIRECTORY: &'static str = "XRF_LOGGING_TEST_DIRECTORY";
 
-  /// Runs ignored test `name`, its module first, in its own process with `environment` and log directory, and returns
-  /// the records it logged.
   pub(super) fn run(name: &str, environment: &[(&str, &str)]) -> Vec<LogRecord> {
     let directory: PathBuf = std::env::temp_dir().join(format!(
       "xrf-logging-{}-{}",
@@ -48,7 +45,6 @@ impl LogChild {
     records
   }
 
-  /// Installs the logger into the parent's directory with levels of `rules`; `None` when no parent runs this.
   pub(super) fn install(rules: LogFilter) -> Option<Arc<LogLevels>> {
     let directory: PathBuf = std::env::var_os(Self::DIRECTORY)?.into();
     let levels: Arc<LogLevels> = Arc::new(LogLevels::new(rules));

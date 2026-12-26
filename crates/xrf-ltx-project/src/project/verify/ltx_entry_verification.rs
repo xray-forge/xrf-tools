@@ -1,9 +1,8 @@
 use crate::finding::LtxFinding;
 
-/// What verifying one resolved entry point found, and how much of it was judged.
+/// Findings of verifying one resolved entry point, with counts of what was checked.
 ///
-/// Separate from [`crate::LtxProjectVerifyResult`], which is a whole run: this has no outcome, no duration and no file
-/// count, because one entry point neither starts nor stops a run. A sweep folds these together and adds those.
+/// [`crate::LtxProjectVerifyResult`] adds these up over a run.
 #[derive(Debug, Default)]
 pub struct LtxEntryVerification {
   pub findings: Vec<LtxFinding>,

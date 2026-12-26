@@ -1,6 +1,6 @@
 use xrf_vfs::XrayLogicalPath;
 
-/// One file of gamedata a level's compile gives.
+/// Gamedata file given by a level's compile.
 pub(crate) struct LevelOutput {
   pub(crate) path: XrayLogicalPath,
   pub(crate) bytes: Vec<u8>,

@@ -1,11 +1,9 @@
-//! What generating a bump pair, reducing a descriptor's own mip chains and measuring textures cost, over pictures
-//! made here.
+//! Cost of generating a bump pair, reducing a descriptor's own mip chains and measuring textures, over synthetic
+//! pictures.
 //!
-//! The pictures are synthetic so the figures follow the crate rather than one texture: broad gradients under a byte of
-//! hashed noise, so a height has slopes everywhere and the bump's normals search as they do on an authored one. The
-//! bump pair and the chains are built at [`SIDE`]; the measures read [`MEASURED_SIDE`], the level they decode at most.
-//!
-//! The bump pair is handed to a writer that keeps nothing, so the figure is the generation and not the disk.
+//! The pictures are broad gradients under a byte of hashed noise, so a height has slopes everywhere and the bump's
+//! normals search as they do on an authored one. The bump pair and the chains are built at [`SIDE`]; the measures read
+//! [`MEASURED_SIDE`]. The bump writer keeps nothing, so the disk is not measured.
 
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
@@ -19,13 +17,13 @@ use xrf_texture::{
   GenerateBumpOptions, GenerateBumpProcessor, TextureAlbedo, TextureFileWriter,
 };
 
-/// Texels a side of a picture a texture is built from.
+/// Side in texels of a picture a texture is built from.
 const SIDE: u32 = 1024;
 
-/// Texels a side of a level a measure reads, [`BumpAlignment::MEASURED_SIDE`] and [`TextureAlbedo::MEASURED_SIDE`].
+/// Side in texels of a measured level: [`BumpAlignment::MEASURED_SIDE`] and [`TextureAlbedo::MEASURED_SIDE`].
 const MEASURED_SIDE: u32 = 512;
 
-/// A writer that keeps nothing.
+/// Writer that keeps nothing.
 struct DiscardingWriter;
 
 impl TextureFileWriter for DiscardingWriter {

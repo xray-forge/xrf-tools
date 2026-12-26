@@ -1,18 +1,18 @@
-/// What one mention of an info portion does with it.
+/// Role of an info portion in one mention.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum InfoPortionRole {
-  /// An `info_*.xml` declares it.
+  /// Declared in an `info_*.xml`.
   Declared,
-  /// A condlist effect `%+name%`, a dialog's `give_info` or a spawned document gives it to the actor.
+  /// Given to the actor by a condlist effect `%+name%`, a dialog's `give_info` or a spawned document.
   Given,
-  /// A dialog file `system.ltx` does not list would give it, but the engine never loads that file.
+  /// Given by a dialog file that `system.ltx` does not list, so the engine never loads it.
   GivenUnlisted,
-  /// A debug scene of `scripts\scenes.ltx` starts with it, which a developer menu gives to jump into its quest.
+  /// Given by a developer menu to start a debug scene of `scripts\scenes.ltx`.
   GivenByDebugScene,
-  /// A condlist effect `%-name%` or a dialog's `disable_info` takes it away.
+  /// Taken away by a condlist effect `%-name%` or a dialog's `disable_info`.
   Taken,
-  /// A condlist condition `{+name}` or `{-name}`, or a dialog's `has_info` or `dont_has_info`, reads it.
+  /// Read by a condlist condition `{+name}` or `{-name}`, or a dialog's `has_info` or `dont_has_info`.
   Read,
-  /// A condlist function receives it as a parameter, as `=zat_b29_create_random_infop(name:...)` does, and may give it.
+  /// Passed to a condlist function that may give it, such as `=zat_b29_create_random_infop(name:...)`.
   Passed,
 }

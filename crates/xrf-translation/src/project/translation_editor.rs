@@ -13,20 +13,19 @@ use crate::project::describe::translation_source::TranslationSource;
 use crate::text::translation_edit::TranslationEdit;
 use crate::xml::translation_xml_writer::TranslationXmlWriter;
 
-/// Saves edits into whichever kind of translation file holds them.
+/// Editor of translation files in either format.
 ///
-/// The language matters for JSON, where one file carries all of them, and is already decided by the path for XML,
-/// where the parent directory says which language it is.
+/// The `language` argument matters only for JSON, where one file carries every language. The parent directory of an XML
+/// file gives its language.
 pub struct TranslationEditor;
 
 impl TranslationEditor {
-  /// Apply edits to a file on the host, in place.
+  /// Applies edits to a host file in place.
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the file cannot be replaced, and an invalid error for an unreadable file, a value the
-  /// target cannot represent, a file this does not know how to write, or an edit that leaves a string table line the
-  /// game refuses.
+  /// Returns an error when the file cannot be read or replaced, is neither JSON nor XML, cannot represent a value, or
+  /// would hold a string table line the game refuses.
   pub fn apply_edits(path: &Path, language: &str, edits: &[TranslationEdit]) -> XrfResult {
     match XrayExtensionOf::of_path(path).known() {
       Some(XrayExtension::Json) => TranslationJsonWriter::apply_edits(path, language, edits),
@@ -38,18 +37,17 @@ impl TranslationEditor {
     }
   }
 
-  /// One transaction saving the pending edits of every file `edits` names, keyed by file and then language, over what
-  /// `search` reads of each copy now: the files are written together or not at all.
+  /// Builds one transaction that saves the edits of several files, given by file and then language, together or not at
+  /// all.
   ///
-  /// Each copy is rendered from its current bytes ([`Self::render_edits`]); a JSON source holds every language, so its
-  /// languages apply one over the other, in language order so the file comes out the same however the edits arrived. A
-  /// copy is saved where it is ([`XrayTransaction::with_write_in_place`]): its commit refuses an archived one, as the
-  /// project's editability promised, rather than override it with a loose copy.
+  /// Each copy is rendered from the bytes `search` reads now. The languages of one JSON source are applied in language
+  /// order, so the result does not depend on the order of `edits`. The commit refuses an archived copy and does not
+  /// override it with a loose one ([`XrayTransaction::with_write_in_place`]).
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when `project` holds no such file, a language has no copy, or its copy is no longer in
-  /// `search`, and whatever reading or rendering a copy answers.
+  /// Returns a not-found error when `project` lacks a file or its language, or `search` no longer holds the copy, and
+  /// an error when a copy cannot be read or rendered.
   pub fn build_save_transaction(
     search: &XraySearch,
     project: &TranslationProjectDescriptor,
@@ -72,17 +70,15 @@ impl TranslationEditor {
     )
   }
 
-  /// The bytes one language's copy of a file holds once `edits` are applied to `existing`, what it holds now: the
-  /// rewrite [`Self::apply_edits`] makes, for a caller that commits it through the VFS rather than writing it in place.
+  /// Returns the bytes of a file after `edits` to one language, given its bytes in `existing`, for a commit through the
+  /// VFS.
   ///
-  /// Addressed by logical path rather than the path the descriptor recorded, because that one is *portable* — a form
-  /// built for showing, and lossy by construction — and because the commit, not this, decides which file is written.
-  /// The logical path says which kind of file it is and, for XML, which language.
+  /// The logical path gives the format and, for XML, the language.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for an unreadable file, a value the file cannot represent, a file this does not know how
-  /// to write, or an edit that leaves a line the game refuses.
+  /// Returns an invalid error when the file cannot be parsed, is neither JSON nor XML, cannot represent a value, or
+  /// would hold a line the game refuses.
   pub fn render_edits(
     logical_path: &XrayLogicalPath,
     existing: &[u8],
@@ -102,7 +98,7 @@ impl TranslationEditor {
     }
   }
 
-  /// Renders one file's edits, by language, into `rewritten`, each over what an earlier language left of its copy.
+  /// Renders one file's edits into `rewritten`, each language over the result of the earlier ones.
   fn render_file(
     search: &XraySearch,
     file: &str,

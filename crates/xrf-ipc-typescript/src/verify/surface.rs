@@ -11,17 +11,17 @@ use crate::render::GeneratedMirror;
 use crate::typescript::DeclarationNormalizer;
 use crate::verify::SurfaceDrift;
 
-/// Every exported declaration of a mirror, keyed by `<directory>/<file>::<exported name>`.
+/// Exported declarations of a mirror, by `<directory>/<file>::<exported name>`.
 pub(crate) struct Surface {
   declarations: BTreeMap<String, String>,
 }
 
 impl Surface {
-  /// Reads every exported declaration of `mirror` into its canonical form.
+  /// Reads every exported declaration of `mirror` as its canonical text.
   ///
   /// # Errors
   ///
-  /// When a module does not parse as a TypeScript module.
+  /// Returns an error when a module does not parse as TypeScript.
   pub(crate) fn read(mirror: &GeneratedMirror) -> XrfResult<Self> {
     let mut surface: Self = Self {
       declarations: BTreeMap::new(),
@@ -34,7 +34,7 @@ impl Surface {
     Ok(surface)
   }
 
-  /// How this surface differs from a freshly generated one.
+  /// Compares this committed surface with a freshly generated one.
   pub(crate) fn compare_to(&self, generated: &Self) -> SurfaceDrift {
     SurfaceDrift {
       removed: self
@@ -63,7 +63,7 @@ impl Surface {
     }
   }
 
-  /// Reads one module, canonicalizing each exported declaration.
+  /// Reads one module and canonicalizes each exported declaration.
   fn read_module(&mut self, module: &str, source: &str) -> XrfResult {
     let source: TypeScriptSource = TypeScriptSource::parse_text(Path::new(module), source)?;
 
@@ -90,7 +90,7 @@ impl Surface {
     Ok(())
   }
 
-  /// Names an export declaration introduces, which is what a frontend module imports it by.
+  /// Lists the names an export declaration introduces.
   fn list_names(declaration: &Decl) -> Vec<String> {
     match declaration {
       Decl::Class(declared) => vec![declared.ident.sym.to_string()],
@@ -106,15 +106,14 @@ impl Surface {
           _ => None,
         })
         .collect(),
-      // A declaration binding no importable name contributes nothing to compare.
+      // Other declarations export no name to compare.
       _ => Vec::new(),
     }
   }
 
-  /// Canonical text of one declaration, with comments and layout removed.
+  /// Renders one declaration as canonical text, without comments or layout.
   ///
-  /// Normalizing first is what makes the rendering answer only to shape: the frontend toolchain rewrites
-  /// syntax as well as whitespace, so two spellings of one type reach here as different trees.
+  /// It is normalized first, because the frontend's tools also rewrite syntax, not only whitespace.
   fn canonicalize(item: &ModuleItem, source_map: &Lrc<SourceMap>) -> XrfResult<String> {
     let mut normalized: ModuleItem = item.clone();
 
@@ -132,7 +131,6 @@ mod tests {
   use crate::render::GeneratedMirror;
   use crate::verify::{Surface, SurfaceDrift};
 
-  /// The surface of a mirror whose one type module holds `source`.
   fn read(source: &str) -> XrfResult<Surface> {
     let mut mirror: GeneratedMirror = GeneratedMirror::default();
 
@@ -154,7 +152,7 @@ mod tests {
     Ok(())
   }
 
-  // The generator writes an array constant's type as `Entry[]`, which the formatter rewrites as `Array<Entry>`.
+  // The generator writes `Entry[]`, which the formatter rewrites as `Array<Entry>`.
   #[test]
   fn reads_an_array_constant_alike_in_both_spellings_of_its_type() -> XrfResult {
     let committed: Surface = read("export const KINDS: Array<Entry> = [\n  {\n    kind: \"props\",\n  },\n];\n")?;

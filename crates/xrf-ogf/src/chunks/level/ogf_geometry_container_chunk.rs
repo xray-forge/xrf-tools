@@ -1,7 +1,7 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// Where a visual's geometry sits in buffers the visual does not own, `OGF_GCONTAINER`.
+/// Ranges of a visual's geometry in the level's shared vertex and index buffers, `OGF_GCONTAINER`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OgfGeometryContainerChunk {
   pub vertex_buffer_id: u32,
@@ -13,21 +13,20 @@ pub struct OgfGeometryContainerChunk {
 }
 
 impl OgfGeometryContainerChunk {
-  /// `OGF_GCONTAINER` (`xray-16/src/xrCore/FMesh.hpp`). Not adjacent to `OGF_VCONTAINER` (7) and
-  /// `OGF_ICONTAINER` (8), which the engine marks unused.
+  /// `OGF_GCONTAINER` (`xrCore/FMesh.hpp`). The engine marks `OGF_VCONTAINER` (7) and `OGF_ICONTAINER` (8) unused.
   pub const CHUNK_ID: u32 = 21;
 
-  /// Bytes the record occupies in the file.
+  /// Bytes of the record in the file.
   pub const SERIALIZED_SIZE: u64 = 6 * 4;
 
-  /// Triangles drawn from the index range, the engine's `dwPrimitives`.
+  /// Returns the number of triangles in the index range, the engine's `dwPrimitives`.
   pub const fn get_primitive_count(&self) -> u32 {
     self.index_count / 3
   }
 }
 
 impl ChunkReadWrite for OgfGeometryContainerChunk {
-  /// Read a geometry container from the chunk reader.
+  /// Reads a geometry container from the chunk reader.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let container: Self = Self {
       vertex_buffer_id: reader.read_u32()?,
@@ -43,7 +42,7 @@ impl ChunkReadWrite for OgfGeometryContainerChunk {
     Ok(container)
   }
 
-  /// Write a geometry container into the chunk writer.
+  /// Writes a geometry container into the chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u32(self.vertex_buffer_id)?;
     writer.write_u32(self.vertex_base)?;

@@ -1,4 +1,4 @@
-//! Importing raw X-Ray string tables into the JSON sources the project authors.
+//! Import of X-Ray string tables into JSON sources.
 
 pub(crate) mod resolved_parse_scope;
 pub(crate) mod translation_merge_outcome;

@@ -1,15 +1,14 @@
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoots};
 
-/// A one-entry string table, which is all most of these tests need on disk.
+/// Renders a string table with one entry.
 pub(crate) fn table(id: &str, text: &str) -> String {
   format!("<string_table>\n\t<string id=\"{id}\">\n\t\t<text>{text}</text>\n\t</string>\n</string_table>")
 }
 
-/// Mount a generated fixture tree as one root.
+/// Returns a generated tree as one root.
 ///
-/// `Directory` rather than `Auto`: a temporary tree declares no installation, and letting the mount
-/// search upward for one would make the test depend on whatever sits above the build directory.
+/// `Directory` and not `Auto`, which would search above the build directory for an installation.
 pub(crate) fn roots(root: &str) -> XrayRoots {
   XrayRoots::one(GeneratedResources::path(root), XrayMountMode::Directory)
 }

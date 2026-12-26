@@ -35,7 +35,7 @@ fn sorts_ids_naturally_rather_than_by_byte() -> XrfResult {
 
   assert_eq!(result.invalid_files, 1);
   assert_eq!(result.to_format, vec![path.clone()]);
-  // Byte order would leave `st_a10` first, which is the whole reason this is not `Ord for String`.
+  // Byte order would put `st_a10` before `st_a2`.
   assert_eq!(
     read(&path),
     "{\n  \"st_a2\": {\n    \"eng\": \"B\"\n  },\n  \"st_a10\": {\n    \"eng\": \"A\"\n  }\n}\n"
@@ -63,7 +63,7 @@ fn sorts_language_keys() -> XrfResult {
 
 #[test]
 fn adds_a_trailing_newline() -> XrfResult {
-  // 31 of the 34 hand-authored engine sources are shaped exactly like this.
+  // Most hand-authored engine sources have this shape.
   let path: PathBuf = GeneratedResources::write(
     "translation_format/no_newline.json",
     "{\n  \"st_a\": {\n    \"eng\": \"A\"\n  }\n}",
@@ -102,7 +102,6 @@ fn leaves_a_canonical_source_untouched() -> XrfResult {
   assert_eq!(result.valid_files, 1);
   assert_eq!(result.total_files, 1);
   assert!(result.to_format.is_empty());
-  // Not replaced with itself: a run over a clean tree touches no mtimes and provokes no watcher.
   assert_eq!(xrf_fs::metadata(&path)?.modified()?, before);
 
   Ok(())
@@ -110,8 +109,7 @@ fn leaves_a_canonical_source_untouched() -> XrfResult {
 
 #[test]
 fn preserves_the_line_endings_a_file_already_uses() -> XrfResult {
-  // A CRLF checkout is the normal state of `xrf-engine`, and a formatter that flipped it would rewrite every file to
-  // say nothing about their content.
+  // `xrf-engine` is often checked out with CRLF.
   let path: PathBuf = GeneratedResources::write(
     "translation_format/crlf.json",
     "{\r\n  \"st_b\": {\r\n    \"eng\": \"B\"\r\n  },\r\n  \"st_a\": {\r\n    \"eng\": \"A\"\r\n  }\r\n}\r\n",
@@ -140,7 +138,7 @@ fn a_check_over_a_file_with_other_line_endings_passes_unless_endings_were_asked_
     TranslationFormatter::check_format_opt(std::slice::from_ref(&path), endings(LineEndings::Crlf))?.invalid_files,
     0
   );
-  // Asserting the other spelling arms the check on it.
+  // Naming the other line endings makes the check report the file.
   assert_eq!(
     TranslationFormatter::check_format_opt(std::slice::from_ref(&path), endings(LineEndings::Lf))?.invalid_files,
     1
@@ -179,8 +177,7 @@ fn a_check_reports_without_writing() -> XrfResult {
 
 #[test]
 fn the_value_shape_is_left_alone() -> XrfResult {
-  // Collapsing a one-element array or splitting an embedded line break are lossless conversions `build` undoes either
-  // way, and choosing between the spellings is the importer's call about authoring, not a formatter's.
+  // A one-element array and an embedded line break build to the same text, so the formatter keeps the author's choice.
   let source: &str = "{\n  \"st_a\": {\n    \"eng\": [\n      \"one\"\n    ],\n    \"rus\": null\n  }\n}\n";
   let path: PathBuf = GeneratedResources::write("translation_format/shapes.json", source)?;
 
@@ -205,7 +202,7 @@ fn a_malformed_source_stops_the_run() -> XrfResult {
     .expect_err("Expected a malformed source to stop the run");
 
   assert!(error.to_string().contains("a_broken.json"), "{error}");
-  // Selection is sorted, so the sound file comes after the broken one and is never reached.
+  // Sources are sorted, so the sound file comes after the broken one and is never reached.
   assert!(read(&sound).starts_with("{\n  \"st_b\""));
 
   Ok(())

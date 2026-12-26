@@ -9,7 +9,7 @@ use crate::simulation::domain::particle_plane_inverse_basis::ParticlePlaneInvers
 use crate::simulation::domain::particle_random::ParticleRandom;
 use crate::simulation::domain::particle_volume_kind::ParticleVolumeKind;
 
-/// `pDomain`: a region particles are generated in or tested against, its fields as the file stores them.
+/// `pDomain`: a region particles are generated in or tested against, with its fields as the file stores them.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct ParticleVolume {
   pub kind: ParticleVolumeKind,
@@ -24,7 +24,7 @@ pub(crate) struct ParticleVolume {
 }
 
 impl ParticleVolume {
-  /// `Within`: whether a point is inside. Kinds with no inside answer false, and a blob answers by chance.
+  /// Returns whether a point is inside, `Within`. A kind with no inside returns false, and a blob decides by chance.
   pub(crate) fn is_within(&self, position: Vec3, random: &mut ParticleRandom) -> bool {
     match self.kind {
       ParticleVolumeKind::Box => {
@@ -73,7 +73,7 @@ impl ParticleVolume {
     }
   }
 
-  /// `Generate`: a random point inside.
+  /// Returns a random point inside, `Generate`.
   pub(crate) fn generate(&self, random: &mut ParticleRandom) -> Vec3 {
     match self.kind {
       ParticleVolumeKind::Point => self.p1,
@@ -144,7 +144,7 @@ impl ParticleVolume {
     }
   }
 
-  /// `s1` and `s2`: the rows reading a point's `u` and `v` coordinates in a rectangle's or triangle's plane.
+  /// Returns the rows giving a point's `u` and `v` coordinates in a rectangle's or triangle's plane, `s1` and `s2`.
   pub(crate) fn get_plane_inverse_basis(&self) -> ParticlePlaneInverseBasis {
     let (u, v) = (self.u, self.v);
     let wx: f32 = u.y * v.z - u.z * v.y;
@@ -159,7 +159,8 @@ impl ParticleVolume {
     }
   }
 
-  /// `transform`: the source volume placed by a matrix; a box takes its turned corners' bounds (`Fbox::xform`).
+  /// Sets this to the source volume placed by a matrix, `transform`. A box takes the bounds of its turned corners
+  /// (`Fbox::xform`).
   pub(crate) fn transform_from(&mut self, source: &Self, matrix: &Mat4) {
     match self.kind {
       ParticleVolumeKind::Box => {
@@ -211,7 +212,8 @@ impl ParticleVolume {
     }
   }
 
-  /// `transform_dir`: as `transform_from` with the matrix's translation dropped, for a volume of directions.
+  /// Places the source as [`Self::transform_from`] does without the matrix's translation, for a volume of directions:
+  /// `transform_dir`.
   pub(crate) fn transform_direction_from(&mut self, source: &Self, matrix: &Mat4) {
     let mut turning: Mat4 = *matrix;
 

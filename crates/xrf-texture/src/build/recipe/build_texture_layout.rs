@@ -7,18 +7,18 @@ use xrf_error::{XrfError, XrfResult};
 use crate::build::recipe::build_texture_bump_pair::BuildTextureBumpPair;
 use crate::bump::GenerateBumpProcessor;
 
-/// How a source image is laid out into the texture written from it.
+/// Layout of a source image in the texture written from it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum BuildTextureLayout {
-  /// One face, as written: an image, a normal map or a terrain texture alike, which the SDK compresses the same way.
+  /// One face, for an image, a normal map or a terrain texture; the SDK compresses all three the same way.
   Planar,
   /// Six square faces side by side, `+x -x +y -y +z -z` from the left, written as a cube (`ttCubeMap`).
   ///
-  /// The strip is the SDK's cube source: `CImageManager` takes a source six times as wide as it is tall for a cube,
-  /// and `ETools_cm.cpp` reads face `n` from the `n`-th square of it.
+  /// The SDK takes the same strip: `CImageManager` requires a source six times as wide as it is tall, and
+  /// `ETools_cm.cpp` reads face `n` from its `n`-th square.
   CubeStrip,
-  /// The `<name>.dds` and `<name>#.dds` pair a bump descriptor builds (`ttBumpMap`), from one source holding the height
-  /// in its colour and the gloss in its alpha, as `DXTCompressBump` reads it.
+  /// `<name>.dds` and `<name>#.dds` pair of a bump descriptor (`ttBumpMap`), from one source with the height in its
+  /// colour and the gloss in its alpha, as `DXTCompressBump` reads it.
   BumpPair(BuildTextureBumpPair),
 }
 
@@ -26,7 +26,7 @@ impl BuildTextureLayout {
   /// Faces of a cube.
   pub const CUBE_FACES: u32 = 6;
 
-  /// Every file a build of this layout writes at `destination`: the texture, and for a bump pair its `#` companion.
+  /// Returns every file a build of this layout writes for `destination`: the texture, and a bump pair's `#` companion.
   pub fn get_written_paths(&self, destination: &Path) -> Vec<PathBuf> {
     match self {
       Self::BumpPair(_) => GenerateBumpProcessor::pair_paths(&BuildTextureBumpPair::bump_of(destination)).to_vec(),
@@ -34,7 +34,7 @@ impl BuildTextureLayout {
     }
   }
 
-  /// The faces the source holds, left to right; a bump pair's one source is a single face.
+  /// Splits the source into its faces, left to right; a bump pair's source is a single face.
   ///
   /// # Errors
   ///
@@ -73,7 +73,7 @@ mod tests {
 
   #[test]
   fn takes_a_cubes_faces_from_the_left_in_dds_order() -> XrfResult {
-    // Each face its own grey, `+x` darkest and leftmost.
+    // Each face has its own shade, `+x` darkest and leftmost.
     let strip: RgbaImage = RgbaImage::from_fn(12, 2, |x, _| Rgba([(x / 2) as u8 * 40, 0, 0, u8::MAX]));
     let faces: Vec<RgbaImage> = BuildTextureLayout::CubeStrip.split(&strip)?;
 

@@ -1,7 +1,7 @@
-/// A link from one way point to another of its way, `SWPLink`.
+/// Link between two points of a way, `SWPLink`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EditableWayLink {
-  /// The point it leads to, by its place in the way's points.
+  /// Index of the target point in the way's points.
   pub to: usize,
   pub probability: f32,
 }

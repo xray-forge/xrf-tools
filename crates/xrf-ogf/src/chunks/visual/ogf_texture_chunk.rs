@@ -3,14 +3,13 @@ use std::io::Write;
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
 
-/// The texture and shader a visual is dressed with, `OGF_TEXTURE`.
+/// Texture and shader names of a visual, `OGF_TEXTURE`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OgfTextureChunk {
   pub texture_name: String,
   pub shader_name: String,
-  /// Bytes the declared chunk size covers past the two names, which the engine never reads: `dxRender_Visual::Load`
-  /// finds the chunk and reads two strings (`FBasicVisual.cpp`). Some exporters pad the chunk with zeros; 31 shipped
-  /// visuals carry such padding. Kept so the chunk writes back as it was read.
+  /// Bytes after the two names, kept so the chunk writes back as read. The engine never reads them
+  /// (`dxRender_Visual::Load`, `FBasicVisual.cpp`); some exporters pad the chunk with zeros, as 31 shipped visuals do.
   pub trailing: Vec<u8>,
 }
 

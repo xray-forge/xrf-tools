@@ -21,32 +21,31 @@ use crate::xml::translation_identity::TranslationIdentity;
 use crate::xml::translation_table_entry::TranslationTableEntry;
 use crate::xml::translation_xml_reader::TranslationXmlReader;
 
-/// One file's entries while duplicates are being resolved, in the order the table declared them.
+/// Entries of one table by id, in declaration order.
 type StringTableEntries = OrderedMap<String, String>;
 
-/// Imports raw X-Ray XML string tables into multi-language JSON sources.
+/// Importer of X-Ray XML string tables into multi-language JSON sources.
 pub struct TranslationParser;
 
 impl TranslationParser {
-  /// Phase an import reports while it reads raw tables and writes sources.
+  /// Job phase of an import.
   pub const PHASE: &str = "parse";
 
-  /// Import one language's raw string tables into JSON sources.
+  /// Imports one language's string tables into JSON sources; a table that cannot be read becomes a finding.
   ///
   /// # Errors
   ///
-  /// Returns an error when the roots cannot be mounted, when the scope still holds languages other than
-  /// the one declared, and when a target cannot be written. An individual unreadable table is a finding,
-  /// not a failure: one malformed file in a 136-file mod costs that file and not the import.
+  /// Returns an error when the roots cannot be mounted, the scope holds no table or directories of other languages, an
+  /// existing source cannot be read, or a target cannot be written.
   pub fn parse(options: &TranslationParseOptions) -> XrfResult<TranslationParseResult> {
     Self::parse_in(&options.roots.to_search_plan()?.open()?, options)
   }
 
-  /// Import over roots somebody else mounted.
+  /// Imports from roots that are already mounted.
   ///
   /// # Errors
   ///
-  /// The same as [`Self::parse`], minus mounting.
+  /// Returns an error whenever [`Self::parse`] does, except for mounting.
   pub fn parse_in(search: &XraySearch, options: &TranslationParseOptions) -> XrfResult<TranslationParseResult> {
     let started_at: Instant = Instant::now();
     let language: String = options.language.to_string();
@@ -63,7 +62,7 @@ impl TranslationParser {
 
     let tables: XraySearch = search.clone().with_optional_prefix(Some(scope.prefix()))?;
 
-    // Ordered by engine identity rather than mount order, so a run is comparable across machines.
+    // Engine-identity order and not mount order, so runs compare across machines.
     let assets: Vec<XrayAsset> = tables
       .list_files()
       .into_iter()
@@ -71,10 +70,7 @@ impl TranslationParser {
       .filter(|asset| Self::is_selected(asset, options.file.as_deref()))
       .collect();
 
-    // A run that found nothing is refused rather than reported as a success that wrote no files. A
-    // mistyped prefix, a `--file` that names nothing, and a root holding no tables all land here, and
-    // all of them look identical to a clean import if the answer is exit 0 with empty stats — which
-    // is the exact failure this command was reported for in the first place.
+    // Refused, because a mistyped prefix or file name would otherwise look like a clean import.
     if assets.is_empty() {
       return Err(XrfError::invalid(format!(
         "No string tables to import at '{}'{}. Check the path, the language, and --prefix.",
@@ -91,8 +87,7 @@ impl TranslationParser {
     let parsing: xrf_job::JobScope = options.job.enter(Self::PHASE, Some(assets.len() as u64));
 
     for asset in &assets {
-      // Between tables: each source is written whole through a staged replace, so stopping leaves the ones already
-      // written complete and the rest untouched.
+      // Each source is written whole through a staged replace, so stopping here leaves no file half-written.
       if options.job.is_cancelled() {
         result.outcome = xrf_job::JobOutcome::Cancelled;
 
@@ -121,7 +116,7 @@ impl TranslationParser {
     Ok(result)
   }
 
-  /// Read one string table and merge it into the JSON source it belongs to.
+  /// Reads one string table and merges it into its JSON source.
   fn import_asset(
     search: &XraySearch,
     asset: &XrayAsset,
@@ -133,8 +128,7 @@ impl TranslationParser {
   ) -> XrfResult {
     let logical_path: &str = asset.get_logical_path().as_str();
 
-    // The declared language is supplied as the directory name, because that is the slot a string table carries its
-    // language in, and it decides the code page the bytes are read in.
+    // The declared language takes the place of the directory name, which decides the code page of the bytes.
     let identity: TranslationIdentity<'_> = TranslationIdentity {
       file_name: asset.get_logical_path().file_name(),
       directory_name: Some(language),
@@ -174,8 +168,7 @@ impl TranslationParser {
     let entries: Vec<TranslationTableEntry> = Self::deduplicate(entries, logical_path, result);
     let relative: HostRelativePath = Self::target_path(scope, logical_path)?;
 
-    // Imported all the same, because its text is what the run was pointed at; a build then writes it flat, where the
-    // game finds it.
+    // Imported anyway, because a build writes the table flat, where the game finds it.
     if relative.as_path().components().count() > 1 {
       result.record_finding(
         "translations.nested",
@@ -194,7 +187,7 @@ impl TranslationParser {
     Self::write_merged(&target, &relative, destination, &merged, options, result)
   }
 
-  /// Keep the last of a repeated id, which is the one `CStringTable::Load` leaves in the table.
+  /// Keeps the last of each repeated id, as `CStringTable::Load` does.
   fn deduplicate(
     entries: Vec<TranslationTableEntry>,
     logical_path: &str,
@@ -218,11 +211,9 @@ impl TranslationParser {
       .collect()
   }
 
-  /// Whether a file was asked for, when the run was narrowed to one table.
+  /// Returns whether a run narrowed to one table includes this asset.
   ///
-  /// Matched on the name rather than the path, so `--file st_items.xml` means the same thing whichever
-  /// directory depth it sits at, and case-insensitively, because the VFS lower-cases logical paths while
-  /// the caller types whatever the host shows them.
+  /// Compares only the file name, at any directory depth, and ignores case, because the VFS lower-cases logical paths.
   fn is_selected(asset: &XrayAsset, file: Option<&str>) -> bool {
     match file {
       Some(name) => asset.get_logical_path().file_name().eq_ignore_ascii_case(name),
@@ -230,11 +221,12 @@ impl TranslationParser {
     }
   }
 
-  /// Where one string table's JSON lands below the output directory, mirroring its path below the resolved scope.
+  /// Returns the path of a table's JSON source below the output directory, which mirrors the table's path below the
+  /// scope.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the logical path has no file name or is no host path below the output directory.
+  /// Returns an invalid error when the logical path has no file name or is not a host path below the output directory.
   fn target_path(scope: &ResolvedParseScope, logical_path: &str) -> XrfResult<HostRelativePath> {
     let relative: HostRelativePath = HostRelativePath::new(
       logical_path
@@ -254,7 +246,7 @@ impl TranslationParser {
     Ok(relative.parent().unwrap_or_default().join(&file))
   }
 
-  /// What the target already holds, or an empty document when it holds nothing yet.
+  /// Reads the existing source, or returns an empty document when there is none.
   fn read_existing(target: &Path, result: &mut TranslationParseResult) -> XrfResult<TranslationJson> {
     if !target.exists() {
       return Ok(TranslationJson::default());
@@ -278,7 +270,7 @@ impl TranslationParser {
     }
   }
 
-  /// Write the merged document, unless nothing changed or the run was told not to.
+  /// Writes the merged document, unless nothing changed or this is a dry run.
   fn write_merged(
     target: &Path,
     relative: &HostRelativePath,
@@ -315,7 +307,7 @@ impl TranslationParser {
       return Ok(());
     }
 
-    // The directories are made here rather than by the staged writer, so the run's link policy decides each of them.
+    // Created here and not by the staged writer, so the run's link policy applies to each directory.
     destination.create_root()?;
     destination.prepare_file(relative)?;
 

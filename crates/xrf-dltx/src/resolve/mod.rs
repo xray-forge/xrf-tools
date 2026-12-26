@@ -1,7 +1,7 @@
-//! Turning what a tree declared into the values the engine would load, and explaining them.
+//! Resolution of a tree's recorded statements into the values the engine would load, with their origins.
 //!
-//! Parents first, then a section's own base merged with its overrides, then list operations, then section deletions,
-//! the order `EvaluateSection` resolves in (`Xr_ini.cpp`).
+//! Parents come first, then a section's base merged with its overrides, then list operations, then section deletions,
+//! as in `EvaluateSection` (`Xr_ini.cpp`).
 
 pub(crate) mod dltx_diagnostic;
 pub(crate) mod dltx_field_origin;

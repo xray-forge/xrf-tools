@@ -12,10 +12,10 @@ use crate::texture::thm_texture_flags::ThmTextureFlags;
 use crate::texture::thm_texture_type::ThmTextureType;
 use crate::thm_file::ThmFile;
 
-/// The fields of a texture descriptor one edit sets, each left alone where the edit names no value for it.
+/// Fields of a texture descriptor to set; a field without a value is left alone.
 ///
-/// Each field is set exactly as named: giving a descriptor a new type does not bring the flags, format and filter the
-/// SDK's editor changes with it (`STextureParams::OnTypeChange`, see [`ThmFile::change_texture_type`]).
+/// Each field is set exactly as named: a new type does not bring the flags, format and filter that
+/// [`ThmFile::change_texture_type`] changes with it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ThmTextureEdit {
   pub texture_type: Option<ThmTextureType>,
@@ -42,8 +42,9 @@ pub struct ThmTextureEdit {
 }
 
 impl ThmTextureEdit {
-  /// Sets the named fields on `file`, giving it a chunk it lacks, at the SDK's defaults, only where a field in that
-  /// chunk is named.
+  /// Sets the named fields on `file`.
+  ///
+  /// A chunk the file lacks is added, at the SDK's defaults, only when a field in it is named.
   pub fn apply_to(&self, file: &mut ThmFile) {
     Self::assign(&mut file.texture_type, self.texture_type.map(Some));
     Self::assign(&mut file.fade_delay, self.fade_delay.map(Some));
@@ -79,15 +80,14 @@ impl ThmTextureEdit {
     }
   }
 
-  /// The descriptor `original` holds with the named fields set, as the bytes of a file, or `None` when the writer
-  /// would not give `original` back byte for byte, so the fields the edit does not name could not be kept as they are.
+  /// Returns the bytes of `original` with the named fields set and every other byte unchanged.
   ///
-  /// Every byte the edit does not change comes back as it was: equal bytes when the descriptor already holds every
-  /// value named.
+  /// `None` when the writer would not reproduce `original` byte for byte, since the other fields could then not be
+  /// kept.
   ///
   /// # Errors
   ///
-  /// Returns an error when `original` is not a descriptor the reader reads.
+  /// Returns an error when `original` is not a readable descriptor.
   pub fn rewrite(&self, original: &[u8]) -> XrfResult<Option<Vec<u8>>> {
     let mut file: ThmFile = ThmFile::read_from_bytes(original.to_vec())?;
 
@@ -100,7 +100,7 @@ impl ThmTextureEdit {
     Ok(Some(file.write_to_bytes()?))
   }
 
-  /// Whether the edit names a field of the texture parameters.
+  /// Returns whether the edit names a field of the texture parameters.
   fn is_editing_param(&self) -> bool {
     self.format.is_some()
       || self.mip_filter.is_some()

@@ -11,11 +11,10 @@ use xrf_error::{XrfError, XrfResult};
 use crate::vorbis::ogg_page_header::OggPageHeader;
 use crate::vorbis::vorbis_stream::VorbisStream;
 
-/// An Ogg/Vorbis sound held in `B`, decoded packet by packet, each placed at its first frame as libvorbis places it:
+/// Decoder of an Ogg/Vorbis sound, packet by packet. The first frame of each packet is placed as libvorbis places it:
 /// counted from the stream's start, or after a seek from the granule position of the page it lands on.
 ///
-/// The headers are checked as [`crate::SoundFile`] checks them; the comments, the engine's parameter block among
-/// them, are not interpreted.
+/// The headers are checked as [`crate::SoundFile`] checks them. Comments are not interpreted.
 pub struct VorbisDecoder<B: AsRef<[u8]>> {
   reader: PacketReader<Cursor<B>>,
   decoder: Box<dyn AudioDecoder>,
@@ -23,17 +22,17 @@ pub struct VorbisDecoder<B: AsRef<[u8]>> {
   channels: u16,
   sample_rate: u32,
   samples_count: u64,
-  /// Where the first audio page starts: a seek there needs no page to place it.
+  /// Offset of the first audio page, where the position is known to be 0.
   audio_start: usize,
-  /// The frame the next decoded packet starts on; unknown after a seek until a page's granule position places it.
+  /// First frame of the next decoded packet, unknown after a seek until a page's granule position gives it.
   position: Option<u64>,
 }
 
 impl<B: AsRef<[u8]>> VorbisDecoder<B> {
-  /// Bytes a seek's bisection narrows to before it walks the pages header by header.
+  /// Range in bytes at which a seek stops bisecting and walks page headers instead.
   const WALKED_BYTES: usize = 64 * 1024;
 
-  /// Whether `bytes` start as an Ogg stream, the only container this decoder opens.
+  /// Returns whether `bytes` start as an Ogg stream, the only container this decoder opens.
   pub fn is_ogg(bytes: &[u8]) -> bool {
     bytes.starts_with(OggPageHeader::CAPTURE)
   }
@@ -42,8 +41,8 @@ impl<B: AsRef<[u8]>> VorbisDecoder<B> {
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes do not hold the Vorbis headers libvorbis opens, a page placing the stream's last
-  /// sample, or a setup symphonia's Vorbis codec accepts.
+  /// Returns an error when libvorbis would refuse the headers, no page gives the stream's length, or symphonia's Vorbis
+  /// codec refuses the setup.
   pub fn open(bytes: B) -> XrfResult<Self> {
     Self::read(bytes).map_err(|error| XrfError::invalid(format!("Failed to open sound: {error}")))
   }
@@ -56,17 +55,17 @@ impl<B: AsRef<[u8]>> VorbisDecoder<B> {
     self.sample_rate
   }
 
-  /// Samples each channel plays, `ov_pcm_total`: decoding stops there, trimming the last packet to it.
+  /// Returns the samples per channel, `ov_pcm_total`. Decoding stops there and trims the last packet.
   pub fn get_samples_count(&self) -> u64 {
     self.samples_count
   }
 
-  /// Moves to the last page placing a frame at or before `frame`. The next packet starts there or earlier: the caller
-  /// drops what comes before `frame`, by the first frame [`Self::decode_next`] answers.
+  /// Moves to the last page that places a frame at or before `frame`. The next packet may start earlier, so drop the
+  /// frames before `frame` by the first frame [`Self::decode_next`] returns.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes cannot be read at the page found.
+  /// Returns an error when the bytes cannot be read at that page.
   pub fn seek(&mut self, frame: u64) -> XrfResult<()> {
     let landing: usize = self.find_landing(frame);
 
@@ -80,15 +79,15 @@ impl<B: AsRef<[u8]>> VorbisDecoder<B> {
     Ok(())
   }
 
-  /// Decodes the next packet that renders audio into `samples`, interleaved, replacing their contents, and answers its
-  /// first frame; `None`, with `samples` empty, once no audio is left.
+  /// Decodes the next packet that renders audio into `samples`, interleaved, replacing their contents, and returns its
+  /// first frame. At the end of the audio it returns `None` and leaves `samples` empty.
   ///
-  /// A packet the codec refuses as corrupt is skipped, as players do; the packets after it are dropped until a page's
-  /// granule position places them.
+  /// A packet the codec refuses as corrupt is skipped, and the packets after it are dropped until a page's granule
+  /// position places them.
   ///
   /// # Errors
   ///
-  /// Returns an error when the Ogg stream cannot be read further or the codec fails for good.
+  /// Returns an error when the Ogg stream cannot be read further or the codec fails permanently.
   pub fn decode_next(&mut self, samples: &mut Vec<f32>) -> XrfResult<Option<u64>> {
     let channels: usize = usize::from(self.channels);
 
@@ -97,8 +96,8 @@ impl<B: AsRef<[u8]>> VorbisDecoder<B> {
         samples.clear();
         return Ok(None);
       };
-      // A page's granule position is where the last packet ending on it stops, so it places the packet after it
-      // whatever came before; between pages each packet starts where the one before it stopped.
+      // A page's granule position is the end of the last packet that ends on it, so it places the next packet whatever
+      // came before. Within a page, each packet starts where the previous one ended.
       let page_granule: Option<u64> = packet
         .last_in_page()
         .then(|| packet.absgp_page())
@@ -149,7 +148,7 @@ impl<B: AsRef<[u8]>> VorbisDecoder<B> {
     })
   }
 
-  /// The next audio packet of the sound's stream, skipping any other stream's.
+  /// Reads the next audio packet, skipping other streams' packets.
   fn read_packet(&mut self) -> XrfResult<Option<OggPacket>> {
     loop {
       match self.reader.read_packet() {
@@ -160,12 +159,12 @@ impl<B: AsRef<[u8]>> VorbisDecoder<B> {
     }
   }
 
-  /// Where to read from to reach `frame`: the last page placing a frame at or before it that hands a reader a packet,
-  /// or the first audio page. Granule positions grow with the stream, so a bisection narrows the search first.
+  /// Returns the offset to read from to reach `frame`: the last page that places a frame at or before it and holds a
+  /// whole packet, or the first audio page. Granule positions grow with the stream, so it bisects first.
   fn find_landing(&self, frame: u64) -> usize {
     let bytes: &[u8] = self.reader.get_ref().get_ref().as_ref();
     let mut landing: usize = self.audio_start;
-    // Every page starting at or after `end` that places a frame places one past `frame`.
+    // Every page at or after `end` that places a frame places one past `frame`.
     let mut end: usize = bytes.len();
 
     while end - landing > Self::WALKED_BYTES {
@@ -191,7 +190,7 @@ impl<B: AsRef<[u8]>> VorbisDecoder<B> {
     landing
   }
 
-  /// The first page of the sound's stream at or after `offset` that places a frame and hands a reader a packet.
+  /// Finds the first page of the sound's stream at or after `offset` that places a frame and holds a whole packet.
   fn find_placing_page(&self, bytes: &[u8], offset: usize) -> Option<OggPageHeader> {
     let mut start: usize = offset;
 

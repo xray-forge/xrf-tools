@@ -8,13 +8,13 @@ use xrf_job::JobOutcome;
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LtxProjectFormatResult {
-  /// Whether the run reached the end of the set or was stopped between files.
+  /// Whether the run finished or was stopped between files.
   pub outcome: JobOutcome,
-  /// Everything the run took, measured from when its caller created the job handle.
+  /// Duration of the run, measured from the creation of the job handle.
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
-  /// How much of `duration` had already passed when the per-file work began.
+  /// Part of `duration` that had passed when the per-file work began.
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub startup_duration: Duration,
@@ -37,9 +37,7 @@ impl LtxProjectFormatResult {
     }
   }
 
-  /// Records the verdict for one checked config.
-  ///
-  /// Shared by the file-based formatter and the project check, which differ only in how they obtain the contents.
+  /// Records whether a checked config is formatted.
   pub(crate) fn record_checked(&mut self, path: PathBuf, is_formatted: bool) {
     if is_formatted {
       self.valid_files += 1;

@@ -1,22 +1,20 @@
 use std::marker::PhantomData;
 
-/// A zone whose name is known only at run time, open until dropped, where [`scope!`](crate::scope) takes a literal.
+/// Zone with a name known only at run time, open until dropped; [`scope!`](crate::scope!) takes a literal.
 ///
-/// Each one allocates its source location as it opens, so keep it as coarse as a scope, never one per record. It is
-/// empty without the `tracy` feature or a running client, and stays on the thread that opened it either way, as Tracy
-/// ends a zone on the thread it began on.
+/// Each one allocates its source location as it opens, so never open one per record. It is empty without the `tracy`
+/// feature or a running client, and is never `Send`, since Tracy ends a zone on the thread it began on.
 #[must_use]
 pub struct Scope {
   /// Ends the zone when dropped.
   #[cfg(feature = "tracy")]
   _span: Option<tracy_client::Span>,
-  /// Keeps the value on its thread in every build, not only in those whose span does.
+  /// Keeps the scope on its thread in every build, also where it holds no span.
   _not_send: PhantomData<*const ()>,
 }
 
 impl Scope {
-  /// Opens a zone named `name` at the caller's file and line, with no function name, which a caller's location does
-  /// not carry.
+  /// Opens a zone named `name` at the caller's file and line, without a function name.
   #[inline]
   #[track_caller]
   pub fn enter(name: &str) -> Self {

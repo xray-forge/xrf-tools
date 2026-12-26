@@ -1,4 +1,4 @@
-//! What framing chunks costs on the way out: flat containers, nested trees and payload sizes.
+//! Cost of framing chunks on write: flat containers, nested trees and payload sizes.
 
 use std::hint::black_box;
 
@@ -18,7 +18,7 @@ const SMALL_PAYLOAD: usize = 16;
 const NESTED_CHILDREN: usize = 16;
 
 /// Writes `count` chunks of `payload` bytes into one container, each built in its own writer and flushed into the
-/// parent, which is how format writers assemble a file.
+/// parent.
 fn write_flat(count: usize, payload: &[u8]) -> Vec<u8> {
   let mut parent: ChunkWriter = ChunkWriter::new();
 

@@ -50,9 +50,9 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-An `Ok` report can still hold failed checks. Look at the verdict and the execution outcome, or call `is_valid`, which
-is true only for a completed run that passed. A cancelled run can leave checks unperformed, and their silence is not a
-pass.
+`verify` returns `Err` only for an invalid call, such as an empty selection. An `Ok` report can still have failed
+checks: look at the status and the outcome, or call `is_valid`, which is true only for a completed run that passed. A
+cancelled run leaves checks unperformed, which is not a pass.
 
 ## Open a project
 
@@ -73,7 +73,7 @@ Read options:
 | `engine`           | An `XrayEngineChoice` ([xrf-engine-target](../xrf-engine-target/README.md)); `auto` detects it |
 | `is_tracing_reads` | Records every physical read, for `get_read_trace_summary`. Off by default; it costs read time  |
 
-`get_engine` answers the engine chosen and what decided it; the environment check reads configs as that engine.
+`get_engine` returns the chosen engine and the evidence for it; the environment check reads configs as that engine.
 
 Shared state:
 
@@ -107,7 +107,7 @@ and `get_all()` list them; each parses from its CLI name.
 | `textures`        | DDS textures, `.thm` descriptors and bump companions                                                                                                       |
 | `weapons`         | Weapon sections                                                                                                                                            |
 
-- An empty selection is an error. Default options do not mean "all checks".
+- Default options select no check, which is an error.
 - A check named twice runs once, at its first position.
 - Without a readable material library, only `materials` fails; `levels`, `meshes`, `particles-usage` and `sounds` skip
   what they would resolve against it.
@@ -129,7 +129,7 @@ findings, summary and duration.
 - `get_status` aggregates the checks.
 - `to_report` converts to the shared `xrf_report::Report` model, without the per-check summaries.
 
-Keep these verdicts apart when turning a result into an exit code or a UI message:
+Keep these statuses apart when turning a result into an exit code or a UI message:
 
 | Status       | Meaning                                                        |
 | ------------ | -------------------------------------------------------------- |
@@ -137,41 +137,18 @@ Keep these verdicts apart when turning a result into an exit code or a UI messag
 | `Error`      | The check could not run; a `checks.execution` finding says why |
 | `Incomplete` | Cancellation stopped the check                                 |
 
-## How checks are built
-
-- `verify` is the only entry point. Each check is a crate-private verifier type (`ScriptsVerifier`, `WeaponsVerifier`
-  and so on) built through one trait; `GamedataVerificationType::run` builds and runs any of them.
-- The project lends each check only what all checks share: the search, the config tree, the spawn files and the
-  material library.
-- A check over many independent assets runs one sweep: it verifies each in parallel, counts items with findings, and
-  orders findings by asset.
-- Every problem is a finding naming what is wrong and where, never a logged reason with a bare "invalid".
-
 ## Progress and execution
 
 - Pass a job handle in the verify options for progress and cancellation. After cancellation, no further check starts
   and running checks stop at their next iteration.
 - Progress is one `checks` level, advanced per finished check. A check running alone reports its own levels beneath it;
   checks running together report none.
-- Checks run together on the caller's Rayon pool: a few at a time while a listener is attached, all at once without
-  one. Put an execution limit around the whole operation, as [xrf-job](../xrf-job/README.md) describes.
-- The checks print nothing. The listener hears `GamedataEvent::Started`, then one `CheckFinished` per check carrying
-  its report, in selection order however the workers were scheduled. `GamedataRunPrinter::new_listener` prints them as
-  the CLI does: each check's heading, each finding as `subject: message`, and its summary.
-
-## Errors
-
-- Opening can fail before any report exists.
-- `verify` returns `Err` only for an invalid call, such as an empty selection. A check that cannot run becomes an
-  `Error` check report instead.
+- Checks run together on the caller's Rayon pool: a few at a time with `is_followed`, so output appears sooner, and all
+  at once by default. Put an execution limit around the whole operation, as [xrf-job](../xrf-job/README.md) describes.
+- The checks print nothing. The listener gets `GamedataEvent::Started`, then one `CheckFinished` with its report per
+  check, always in selection order. `GamedataRunPrinter::new_listener` prints them as the CLI does: each check's
+  heading, each finding as `subject: message`, and its summary.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-gamedata` from the repository root.
-
-Sources: the [opening API](src/project/gamedata_project.rs), options for
-[reading](src/project/gamedata_project_read_options.rs) and
-[verifying](src/project/gamedata_project_verify_options.rs), the
-[verification API](src/project/gamedata_project_verify.rs),
-[check selection](src/project/gamedata_verification_type.rs), the [check trait](src/project/gamedata_check.rs) and
-[sweep](src/project/gamedata_asset_sweep.rs), and [rule ids](src/project/gamedata_verification_rule.rs).

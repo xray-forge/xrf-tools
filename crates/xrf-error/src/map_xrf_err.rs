@@ -3,15 +3,15 @@ use std::fmt::Display;
 use crate::xrf_error::XrfError;
 use crate::xrf_result::XrfResult;
 
-/// Maps another library's error to the [`XrfError`] variant that names its cause, keeping its `Display` text.
+/// Maps another library's error to an [`XrfError`] variant, keeping its `Display` text.
 ///
-/// Call it only on another library's error. [`XrfError`] is `Display` too, so on an [`XrfResult`] it compiles and
-/// replaces the variant a caller would match on.
+/// Call it only on another library's error: on an [`XrfResult`] it compiles and replaces the variant a caller would
+/// match on.
 pub trait MapXrfErr<T> {
-  /// Keeps the error's `Display` text as an `Invalid` error.
+  /// Converts the error to `Invalid`.
   fn map_invalid_err(self) -> XrfResult<T>;
 
-  /// Keeps the error's `Display` text as a `Serialization` error.
+  /// Converts the error to `Serialization`.
   fn map_serialization_err(self) -> XrfResult<T>;
 }
 

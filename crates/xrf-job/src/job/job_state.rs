@@ -5,17 +5,16 @@ use std::time::Duration;
 use crate::job::{JobScope, ProgressThrottle, ScopeState};
 use crate::progress::{JobProgress, NoopSink, ProgressScope, ProgressSink, ProgressUnit};
 
-/// Everything one job run shares, however many threads are doing its work.
+/// State shared by every thread of one job run.
 pub(crate) struct JobState {
   sink: Arc<dyn ProgressSink>,
-  /// False for an inert job, which skips the whole emission path rather than reporting into a sink that discards.
+  /// False for an inert job, which skips the whole emission path.
   is_reporting: bool,
-  /// When the run started, and which thread may report right now.
+  /// Run clock and the claim on the next report.
   progress_throttle: ProgressThrottle,
-  /// Relaxed, because nothing is published through this flag: the operation reads it, decides to stop, and reports what
-  /// it had already finished through its own return value. Shared with every handle made by `without_progress`.
+  /// Shared with every `without_progress` handle. Accessed relaxed, as nothing is published through it.
   cancelled: Arc<AtomicBool>,
-  /// The active stack, outermost first. Written on enter and leave, read only when a snapshot is actually being built.
+  /// Active stack, outermost first; read only to build a snapshot.
   scopes: RwLock<Vec<Arc<ScopeState>>>,
   detail: RwLock<Option<String>>,
 }
@@ -32,7 +31,7 @@ impl JobState {
     }
   }
 
-  /// The same run, cancelled and timed with this one, with a stack of its own that reports nowhere.
+  /// Creates a state that reports nowhere, with its own stack and this run's cancellation and clock.
   pub(crate) fn without_progress(&self) -> Self {
     Self {
       sink: Arc::new(NoopSink),
@@ -58,19 +57,17 @@ impl JobState {
 
     state.write_scopes().push(Arc::clone(&scope));
 
-    // A phase change is the highest-value thing a job says, so it is never left to the throttle. A reader that missed
-    // one would show the wrong phase for as long as the next one lasts.
+    // Never throttled, since a missed phase change would leave the wrong phase on screen until the next one.
     state.emit();
 
     JobScope::new(Arc::clone(state), scope)
   }
 
-  /// Leave a scope, showing whatever now sits below it.
+  /// Leaves a scope and reports the one it was inside.
   pub(crate) fn leave(&self, scope: &Arc<ScopeState>) {
     let mut scopes: RwLockWriteGuard<'_, Vec<Arc<ScopeState>>> = self.write_scopes();
 
-    // By identity rather than by position: scopes are dropped in the order they were entered, but a caller holding one
-    // longer than the code around it suggests must remove its own scope rather than somebody else's.
+    // Removed by identity, since a caller may drop scopes out of order.
     if let Some(index) = scopes.iter().position(|entered| Arc::ptr_eq(entered, scope)) {
       scopes.remove(index);
     }
@@ -100,7 +97,7 @@ impl JobState {
     self.progress_throttle.elapsed()
   }
 
-  /// One unit was counted somewhere; report it where the throttle says this thread is the one to.
+  /// Reports when the interval has passed and this thread claims the report.
   pub(crate) fn report_if_due(&self) {
     if !self.is_reporting {
       return;
@@ -111,7 +108,7 @@ impl JobState {
     }
   }
 
-  /// Emit now, regardless of the interval.
+  /// Reports now, regardless of the interval.
   pub(crate) fn emit(&self) {
     if !self.is_reporting {
       return;
@@ -124,8 +121,7 @@ impl JobState {
   fn report(&self) {
     let progress: JobProgress = self.describe();
 
-    // An empty stack is a job between scopes or already finished, and describing it would report a run with no phase
-    // as though it had one.
+    // An empty stack means the job is between scopes or finished, so there is no phase to report.
     if progress.scopes.is_empty() {
       return;
     }
@@ -145,8 +141,7 @@ impl JobState {
     }
   }
 
-  /// A panicking sink or a panicking operation leaves the stack readable rather than poisoning every later snapshot:
-  /// what a job had reached when it fell over is exactly what a reader is trying to find out.
+  /// Locks the stack for reading, ignoring poisoning so a panicked job still shows how far it got.
   fn read_scopes(&self) -> RwLockReadGuard<'_, Vec<Arc<ScopeState>>> {
     self.scopes.read().unwrap_or_else(PoisonError::into_inner)
   }

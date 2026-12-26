@@ -1,18 +1,16 @@
-/// A line-terminated string and the run of terminator bytes that closed it.
+/// A line-terminated string and the terminator bytes that closed it, read by [`crate::ChunkReader::read_w1251_line`].
 ///
-/// Produced by [`crate::ChunkReader::read_w1251_line`]. The terminator is carried rather than normalised because
-/// X-Ray banks disagree on it - `\r\n` is usual, some carry a bare `\n` - and the engine accepts either, so a writer
-/// that re-emitted a fixed sequence would change bytes no edit targeted. A caller that preserves the value stores
-/// this beside it and passes both to [`crate::ChunkWriter::write_w1251_line`].
+/// Files disagree on the terminator: `\r\n` is usual, some store a bare `\n`, and the engine accepts either. Pass both
+/// fields to [`crate::ChunkWriter::write_w1251_line`] to write the same bytes back.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChunkLine {
   pub value: String,
-  /// The `\r` and `\n` bytes that ended the value, as read. Never empty: an unterminated read is an error.
+  /// The `\r` and `\n` bytes that ended the value, never empty: an unterminated read is an error.
   pub terminator: String,
 }
 
 impl ChunkLine {
-  /// Whether a byte ends a line, as `is_term` decides (`xray-16/src/xrCore/FS.cpp:383`).
+  /// Returns whether a byte ends a line, as `is_term` decides (`xrCore/FS.cpp`).
   pub(crate) fn is_terminator(byte: u8) -> bool {
     byte == b'\r' || byte == b'\n'
   }

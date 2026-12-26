@@ -16,8 +16,7 @@ pub struct OgfHeaderChunk {
 impl OgfHeaderChunk {
   pub const CHUNK_ID: u32 = 1;
 
-  /// Reads the header of the visual `bytes` hold, skipping its meshes and skeleton: what a caller wanting only the
-  /// visual's kind or bounds reads.
+  /// Reads only the header of the visual in `bytes`, for its kind or bounds.
   ///
   /// # Errors
   ///

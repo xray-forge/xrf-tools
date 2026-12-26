@@ -1,9 +1,8 @@
-//! What opening, resolving and verifying a config project costs, over a tree made here.
+//! Cost of opening, resolving and verifying a generated config project.
 //!
 //! The tree is shaped like a modded `configs`: `system.ltx` includes a base file and 40 group files, each including 8
-//! configs of 25 sections that inherit from the bases, 8,000 sections in 321 files. It is served through a search that
-//! keeps parsed configs, as the editor's and the game's do, so after the first open a figure is the project's own work,
-//! not the disk.
+//! configs of 25 sections that inherit from the bases, 8,000 sections in 362 files. Its search keeps parsed configs, so
+//! only the first open reads the disk.
 
 use std::hint::black_box;
 

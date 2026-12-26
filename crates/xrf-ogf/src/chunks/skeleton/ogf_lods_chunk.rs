@@ -13,9 +13,8 @@ pub struct OgfLodsChunk {
 impl OgfLodsChunk {
   pub const CHUNK_ID: u32 = 23;
 
-  /// The LOD visual the engine loads: the chunk's first line, which `CKinematics::Load` reads with `r_string`, stopping
-  /// at the first carriage return or line feed (`SkeletonCustom.cpp`). The stored text may end with the `\r\n` an
-  /// exporter wrote, which `lods` keeps for the write and this leaves out.
+  /// Returns the LOD visual the engine loads: the first line of the text, as `CKinematics::Load` reads it with
+  /// `r_string` (`SkeletonCustom.cpp`). `lods` keeps any `\r\n` an exporter wrote after it.
   pub fn get_visual_name(&self) -> &str {
     self.lods.split(['\r', '\n']).next().unwrap_or_default()
   }
@@ -47,7 +46,6 @@ mod tests {
 
   use super::OgfLodsChunk;
 
-  /// Round trip the given text through a real chunk, the way the reader sees it on disk.
   fn write_then_read(name: &str, lods: &str) -> XrfResult<OgfLodsChunk> {
     let filename: String = GeneratedResources::sample_name(file!(), name);
     let mut writer: ChunkWriter = ChunkWriter::new();
@@ -75,7 +73,7 @@ mod tests {
 
   #[test]
   fn round_trips_text_without_a_null_terminator() -> XrfResult {
-    // Real files store the visual path with no terminator, which a stringZ read cannot handle at all.
+    // Shipped files store the path with no terminator.
     let path: &str = r"dynamics\weapons\wpn_abakan\wpn_abakan_lod";
 
     assert_eq!(write_then_read("unterminated.chunk", path)?.lods, path);
@@ -92,7 +90,7 @@ mod tests {
 
   #[test]
   fn names_the_visual_the_engine_loads_without_the_line_end() -> XrfResult {
-    // `wpn_gp100.ogf`'s payload: the path and the `\r\n` its exporter left.
+    // Payload of `wpn_gp100.ogf`: the path and its exporter's `\r\n`.
     let read: OgfLodsChunk = write_then_read("crlf.chunk", "dynamics\\weapons\\wpn_gp100\\wpn_gp100_lod\r\n")?;
 
     assert_eq!(read.lods, "dynamics\\weapons\\wpn_gp100\\wpn_gp100_lod\r\n");

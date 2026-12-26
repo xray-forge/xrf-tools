@@ -11,8 +11,7 @@ use crate::object::decompile::mesh::mesh_kind::MeshKind;
 use crate::object::decompile::mesh::surface_layout::SurfaceLayout;
 use crate::object::decompile::mesh::vertex_maps::VertexMaps;
 
-/// Builds the editable mesh and its surfaces from welded faces, laid out as the SDK lays out an object of `kind`, its
-/// vertex maps as [`VertexMaps`] orders them.
+/// Builds the editable mesh and its surfaces from welded faces, laid out as the SDK lays out an object of `kind`.
 pub(crate) struct MeshAssembler;
 
 impl MeshAssembler {
@@ -20,8 +19,8 @@ impl MeshAssembler {
   ///
   /// # Errors
   ///
-  /// Returns an error when the mesh holds no point, a point's bone is past those `kind` names, or an index outgrows
-  /// the `u32` an `.object` stores it as.
+  /// Returns an error when the mesh holds no point, a point's bone is past those `kind` names, or an index outgrows a
+  /// `u32`.
   pub(crate) fn assemble(
     surfaces: &[OgfSurface],
     welded: &WeldedMesh,
@@ -64,8 +63,8 @@ impl MeshAssembler {
         has_point_faces: false,
         faces,
         smoothing_groups: Some(smoothing),
-        // The smoothing only approximates another exporter's normals; the compile and `blender-xray` read these, the
-        // SDK only the smoothing. A detail model stores none.
+        // The smoothing only approximates the normals of another exporter. The compile and `blender-xray` read these,
+        // the SDK only the smoothing. A detail model stores none.
         corner_normals: welded
           .faces
           .iter()

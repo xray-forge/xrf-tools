@@ -9,25 +9,23 @@ use crate::record::{BuildFile, BuildRecord, BuildUnit, FileDigest, RecordPath};
 use crate::rule::AssetRefusal;
 use crate::tree::AssetTree;
 
-/// What a compile does with each unit against the one before it into the same gamedata: builds it, leaves it as that
-/// compile built it, or names it stale.
+/// Decides for each unit whether a compile builds it, leaves it up to date or reports it as stale.
 ///
-/// A unit is up to date where its rule version, every file it read or used, and every file it wrote are as the earlier
-/// record says. A selected unit is built, unless `reuse` leaves it up to date; one not selected is never built, so it is
-/// left up to date or named stale.
+/// A unit is up to date when its rule version, every file it read or used, and every file it wrote are as in the
+/// earlier record. A selected unit is built, unless `reuse` leaves it up to date. A unit not selected is never built.
 pub(crate) struct IncrementalCompile<'a> {
-  /// None where the gamedata was never compiled.
+  /// Record of the last compile; `None` when the gamedata was never compiled.
   pub(crate) record: Option<&'a BuildRecord>,
   pub(crate) source: &'a AssetTree,
   pub(crate) gamedata: &'a AssetTree,
   pub(crate) selection: CompileSelection,
-  /// Leave a selected unit that is up to date, as `dev` does; `release` builds every one.
+  /// Whether to leave a selected unit that is up to date, as `dev` does; `release` builds every one.
   pub(crate) reuse: bool,
 }
 
 impl IncrementalCompile<'_> {
-  /// What becomes of `recorded`, which `build` builds where it is to be. `given` names the digests of the files this
-  /// compile gives: gamedata files, and those handed on.
+  /// Settles `recorded`, calling `build` when it must be built. `given` has the digests of the files this compile
+  /// gives, including those handed on.
   ///
   /// # Errors
   ///
@@ -50,7 +48,7 @@ impl IncrementalCompile<'_> {
     }
   }
 
-  /// Whether [`Self::settle`] is to build `recorded`, `given` naming the files it would be built from.
+  /// Returns whether [`Self::settle`] would build `recorded` with the files in `given`.
   ///
   /// # Errors
   ///
@@ -66,7 +64,7 @@ impl IncrementalCompile<'_> {
     )
   }
 
-  /// `recorded` as the earlier compile left it: up to date, or stale naming the first thing that changed.
+  /// Checks `recorded` against the earlier compile: up to date, or stale with the first change found.
   fn check(&self, recorded: &RecordedUnit<'_>, given: &HashMap<RecordPath, FileDigest>) -> XrfResult<CompiledUnit> {
     let Some(unit) = self.record.and_then(|record| record.units.get(&recorded.key)) else {
       return Ok(Self::stale(recorded, "it was never compiled", None));
@@ -122,7 +120,7 @@ impl IncrementalCompile<'_> {
     }
   }
 
-  /// The digest of the file `tree` holds where `file` stood, if it holds one.
+  /// Returns the digest of the file that `tree` has at the path of `file`, if any.
   fn digest(tree: &AssetTree, file: &BuildFile) -> XrfResult<Option<FileDigest>> {
     Ok(
       tree

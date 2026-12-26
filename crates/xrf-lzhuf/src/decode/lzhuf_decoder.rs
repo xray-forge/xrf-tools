@@ -8,23 +8,23 @@ use crate::lzhuf_constants::{
 use crate::match_distance::MatchDistance;
 use crate::tree::DynamicHuffmanTree;
 
-/// Decodes X-Ray LZHUF, the exact byte layout `_decompressLZ` accepts.
+/// Decodes X-Ray LZHUF, the byte layout the engine's `_decompressLZ` accepts.
 pub struct LzhufDecoder<'a> {
   reader: BitReader<'a>,
-  /// Boxed to keep several kilobytes of coder state off the stack of every caller.
+  /// Boxed to keep several kilobytes of state off the stack.
   tree: Box<DynamicHuffmanTree>,
 }
 
 impl<'a> LzhufDecoder<'a> {
-  /// Most bytes one input byte may legitimately yield.
+  /// Most bytes one input byte can yield.
   const MAX_EXPANSION_RATIO: usize = (MATCH_LENGTH_MAX * 8).div_ceil(10);
 
-  /// Decompress an X-Ray LZHUF blob: a little-endian `u32` decompressed size followed by the bit stream.
+  /// Decompresses an X-Ray LZHUF blob: a little-endian `u32` decompressed size followed by the bit stream.
   ///
   /// # Errors
   ///
-  /// Fails when the blob is too short to hold a header, declares a zero or implausible size, or ends before the
-  /// declared size has been produced.
+  /// Fails when the blob is too short for its header, declares a zero or implausible size, or ends before the declared
+  /// size is produced.
   pub fn decompress(source: &[u8]) -> XrfResult<Vec<u8>> {
     let Some((header, stream)) = source.split_at_checked(DECOMPRESSED_SIZE_HEADER_LENGTH) else {
       return Err(XrfError::invalid(format!(
@@ -42,7 +42,7 @@ impl<'a> LzhufDecoder<'a> {
       }
     };
 
-    // `Decode` refuses a zero size rather than yielding nothing, because X-Ray never writes such a blob.
+    // The engine's `Decode` also refuses a zero size, since X-Ray never writes such a blob.
     if declared_size == 0 {
       return Err(XrfError::invalid(
         "LZHUF blob declares an empty decompressed size".to_string(),
@@ -65,7 +65,7 @@ impl<'a> LzhufDecoder<'a> {
     Ok(target)
   }
 
-  /// Decompress a headerless X-Ray LZHUF stream into a buffer of known size, filling `target` completely.
+  /// Decompresses a headerless X-Ray LZHUF stream, filling `target` completely.
   ///
   /// # Errors
   ///
@@ -81,11 +81,11 @@ impl<'a> LzhufDecoder<'a> {
     }
   }
 
-  /// Decode exactly `target.len()` bytes.
+  /// Decodes exactly `target.len()` bytes.
   ///
-  /// The output is the history a match copies from: the window's byte `distance` back is the one produced
-  /// `distance + 1` bytes before. Before the first byte the engine's window holds [`RING_BUFFER_FILLER`], which a
-  /// stream may legally reach into, as the engine's own encoder does.
+  /// Matches copy from the output itself: the window's byte `distance` back is the one produced `distance + 1` bytes
+  /// before. Before the first byte the engine's window holds [`RING_BUFFER_FILLER`]. A stream may legally reach into
+  /// it, and the engine's own encoder does.
   fn decode_into(&mut self, target: &mut [u8]) -> XrfResult<()> {
     let length: usize = target.len();
     let mut position: usize = 0;
@@ -100,8 +100,8 @@ impl<'a> LzhufDecoder<'a> {
         continue;
       }
 
-      // Codes above the literal range carry a match length; the shortest match encoded is one longer
-      // than the threshold, since anything at or below it is cheaper to emit as literals.
+      // Codes above the literal range carry a match length. The shortest match is one longer than the threshold, since
+      // anything shorter is cheaper as literals.
       let match_length: usize = usize::from(code - MATCH_CODE_BASE) + MATCH_LENGTH_THRESHOLD + 1;
       let back: usize = usize::from(MatchDistance::read(&mut self.reader)?) + 1;
       let end: usize = length.min(position + match_length);
@@ -140,7 +140,7 @@ mod tests {
 
   #[test]
   fn rejects_a_size_no_stream_that_short_could_produce() {
-    // Four bytes of stream cannot yield 16 MB, however the bits decode.
+    // Four bytes of stream cannot yield 16 MB.
     let mut blob: Vec<u8> = 0x0100_0000u32.to_le_bytes().to_vec();
 
     blob.extend_from_slice(&[0xff; 4]);
@@ -150,7 +150,7 @@ mod tests {
 
   #[test]
   fn bounds_expansion_above_the_best_possible_match() {
-    // Sixty bytes for ten bits is the theoretical best; the guard must not sit below it.
+    // The theoretical best is sixty bytes for ten bits, and the guard must not sit below it.
     const { assert!(LzhufDecoder::MAX_EXPANSION_RATIO >= 48) };
   }
 }

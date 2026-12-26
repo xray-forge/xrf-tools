@@ -1,4 +1,4 @@
-//! What reading and writing the Level Editor's binary tools costs, over tools made here.
+//! Cost of reading and writing the Level Editor's binary tools.
 //!
 //! - **AI map.** A 1,300² grid of nodes, 1.69 million, Zaton's count, each linked to its four neighbours.
 //! - **Detail objects.** An 817² slot grid, 667,489 slots, the largest shipped, planting a dozen objects.
@@ -14,13 +14,13 @@ use xrf_editable_level::{
 use xrf_math::{Aabb, AiNodePosition, Vector3d};
 use xrf_testing::SyntheticNoise;
 
-/// Nodes a side of the AI map.
+/// Nodes along one side of the AI map.
 const AI_SIDE: u32 = 1300;
 
-/// Slots a side of the detail grid.
+/// Slots along one side of the detail grid.
 const DETAIL_SIDE: u32 = 817;
 
-/// The node at column `x` and row `z`, linked to each neighbour it has; a link of all ones is none.
+/// Creates the node at column `x` and row `z`, linked to each neighbour it has; a link of all ones is none.
 fn ai_node(x: u32, z: u32) -> EditableAiMapNode {
   let none: u32 = (1 << 24) - 1;
   let index: u32 = x * AI_SIDE + z;
@@ -59,7 +59,7 @@ fn ai_map() -> EditableAiMapTool {
   )
 }
 
-/// The slot at `cell`: hashed words, as the editor's grid stores its slots.
+/// Creates the slot at `cell` from hashed words, as the editor's grid stores its slots.
 fn detail_slot(cell: u32) -> [u32; EditableDetailObjectTool::SLOT_WORDS] {
   let hash = |salt: u32| SyntheticNoise::hash(cell ^ salt, cell);
 
@@ -121,7 +121,7 @@ fn bench_tool(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("tool");
 
   group.throughput(Throughput::Elements(ai_map.nodes.len() as u64));
-  // The bytes are cloned outside the measurement, since a read takes them by value as a scene open does.
+  // The read takes the bytes by value, so they are cloned outside the measurement.
   group.bench_function("ai_map/read", |bencher| {
     bencher.iter_batched(
       || ai_bytes.clone(),

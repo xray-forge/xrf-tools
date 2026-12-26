@@ -1,17 +1,13 @@
 use serde::Serialize;
 
-/// What a scope's counts are counting.
-///
-/// Carried rather than inferred because entry counts mislead where entry sizes do not agree: an archive whose last two
-/// hundred entries are scope meshes sits at ninety-nine per cent for a third of its run. A reader that cannot tell a
-/// count of things from a count of bytes has to hardcode per-operation knowledge to render either one.
+/// Unit of a scope's counts, so a reader can format bytes and items differently.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ProgressUnit {
-  /// Discrete things: files, entries, checks, volumes.
+  /// Files, entries, checks or other discrete things.
   #[default]
   Items,
-  /// Bytes, rendered through the reader's own size formatting.
+  /// Bytes, for work whose entries differ too much in size to count.
   Bytes,
 }

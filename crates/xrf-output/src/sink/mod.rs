@@ -1,4 +1,4 @@
-//! Where messages go once a verbosity has let them through: rendered, retained, or discarded.
+//! Message sinks: the [`Output`] trait, and sinks that record or discard messages.
 
 pub(crate) mod noop_output;
 pub(crate) mod output;

@@ -1,11 +1,11 @@
-//! Editable objects built in code, as a level's visuals decompile into one: a surface a run of bare triangles.
+//! Editable objects built in code, as level visuals decompile into them.
 
 use xrf_editable_object::EditableObjectFile;
 use xrf_level::LevelVertex;
 use xrf_math::{Vector2d, Vector3d};
 use xrf_object_rawdata::{LevelVisualGeometry, ObjectCompileSource, ObjectDecompiler, SurfaceDress};
 
-/// A surface drawn with `shader` and `texture`, of `triangles` each facing the side its corners wind towards.
+/// Creates a surface drawn with `shader` and `texture`, each triangle facing the side its winding gives.
 pub(super) fn surface(shader: &str, texture: &str, triangles: &[[Vector3d; 3]]) -> LevelVisualGeometry {
   let vertices: Vec<LevelVertex> = triangles
     .iter()
@@ -38,7 +38,7 @@ pub(super) fn surface(shader: &str, texture: &str, triangles: &[[Vector3d; 3]]) 
   }
 }
 
-/// A flat quad on the ground spanning `0..width` along `x` and `0..depth` along `z`, as two triangles facing up.
+/// Creates a flat quad on the ground, `0..width` along `x` and `0..depth` along `z`, as two triangles facing up.
 pub(super) fn quad(width: f32, depth: f32) -> Vec<[Vector3d; 3]> {
   let [a, b, c, d] = [
     Vector3d::new(0.0, 0.0, 0.0),
@@ -50,14 +50,14 @@ pub(super) fn quad(width: f32, depth: f32) -> Vec<[Vector3d; 3]> {
   vec![[a, c, b], [a, d, c]]
 }
 
-/// A static object of these surfaces, each its own.
+/// Decompiles the surfaces into a static object.
 pub(super) fn object_of(surfaces: &[LevelVisualGeometry]) -> EditableObjectFile {
   ObjectDecompiler::decompile_level_geometry(surfaces)
     .expect("the surfaces decompile into an object")
     .object
 }
 
-/// What a test compiles an object as.
+/// Returns the compile source the tests use.
 pub(super) fn compile_source() -> ObjectCompileSource {
   ObjectCompileSource {
     source_file: String::from("test.object"),

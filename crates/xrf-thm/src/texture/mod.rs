@@ -1,5 +1,4 @@
-//! What a texture descriptor's values mean: its format, mip filter, flags, type, lighting model, bump mode and detail
-//! use.
+//! Values of a texture descriptor: format, mip filter, flags, type, lighting model, bump mode and detail use.
 
 pub(crate) mod thm_bump_mode;
 pub(crate) mod thm_detail_usage;

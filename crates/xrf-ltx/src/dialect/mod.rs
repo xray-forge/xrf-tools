@@ -1,4 +1,4 @@
-//! Which rules turn a tree of documents into a resolved config, and what a resolution answers with.
+//! Dialects that turn a tree of documents into a resolved config, and the result of a resolution.
 
 pub(crate) mod ltx_dialect;
 pub(crate) mod ltx_text_interner;

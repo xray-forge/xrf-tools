@@ -11,36 +11,37 @@ use crate::resolve::dltx_field_origin::DltxFieldOrigin;
 use crate::resolve::dltx_provenance::DltxProvenance;
 use crate::resolve::dltx_resolve_result::DltxResolveResult;
 
-/// One section resolved to its fields, in the order the engine emits them.
+/// Resolved fields of one section, in the order the engine emits them.
 type ResolvedSection = BTreeMap<Arc<str>, DltxItem>;
 
-/// A section's own fields, its base with its overrides applied, before its parents fold in.
+/// Section's own fields, base with overrides applied, before its parents fold in.
 struct OwnFields {
   fields: ResolvedSection,
-  /// Keys a `!key` took out, plain or override, each with the file of the last deletion; a parent may give them back.
+  /// Keys removed by a plain or override `!key`, each with the file of the last deletion; a parent may still supply
+  /// them.
   deleted: BTreeMap<Arc<str>, Arc<str>>,
 }
 
-/// Turns a load pass into resolved sections.
+/// Resolves the statements of a load pass into sections, as `EvaluateSection` does.
 ///
-/// A depth-first walk with a memo, matching `EvaluateSection`: parents first, then the section's own base merged with
-/// its overrides, then list operations, then section deletions.
+/// Each section takes its parents' fields, then its own base merged with its overrides, then its list operations.
+/// Section deletions apply last, after every section is resolved.
 pub(crate) struct DltxResolver<'a> {
-  /// What the load pass recorded, which this walk decides but never changes.
+  /// Statements recorded by the load pass.
   loaded: &'a DltxLoadResult,
   resolved: HashMap<Arc<str>, ResolvedSection>,
-  /// Sections currently being resolved, which is how a cycle is caught.
+  /// Sections being resolved, to detect a cycle.
   visiting: Vec<String>,
-  /// Keys an override's `!key` removed, which stops a later list operation creating them again where no parent gives
-  /// them back.
+  /// Keys an override's `!key` removed, which a later list operation must not create again unless a parent supplies
+  /// them.
   deleted_fields: HashMap<String, HashSet<Arc<str>>>,
   diagnostics: Vec<DltxDiagnostic>,
   provenance: DltxProvenance,
-  /// Whether to record where each field came from, which only a caller that will read it should pay for.
+  /// Whether to record the origin of each field.
   is_recording_provenance: bool,
-  /// The value a bare key resolves to, held once rather than allocated per field that has none.
+  /// Value of a bare key, held once.
   empty: Arc<str>,
-  /// Section names, and the list values this pass rewrites, as one allocation each.
+  /// Interner of section names and rewritten list values.
   text: LtxTextInterner,
 }
 
@@ -59,24 +60,21 @@ impl<'a> DltxResolver<'a> {
     }
   }
 
-  /// The same walk, recording where each resolved field came from.
-  ///
-  /// Off by default because it is not free: an origin is one entry per resolved field, which on the extended
-  /// tree's `system.ltx` is 527,000 of them, and a sweep that only wants values reads none of it.
+  /// Sets whether to record the origin of each resolved field; off by default, since it costs an entry per field
+  /// (527,000 in a modded `system.ltx`).
   pub(crate) fn with_provenance(mut self, is_recording: bool) -> Self {
     self.is_recording_provenance = is_recording;
 
     self
   }
 
-  /// Resolves every section the load pass recorded a base for.
+  /// Resolves every section that has a base.
   ///
-  /// Only base sections are resolved: an override naming a section nothing declares is never reached, which is why
-  /// the engine drops it (`Xr_ini.cpp`).
+  /// An override of an undeclared section is never reached, so it is dropped as in the engine (`Xr_ini.cpp`).
   ///
   /// # Errors
   ///
-  /// Returns an error for anything the engine would refuse to start on, which is an inheritance cycle here.
+  /// Returns an error for an inheritance cycle, which the engine refuses to start on.
   pub(crate) fn resolve_all(mut self) -> XrfResult<DltxResolveResult> {
     for section in self.loaded.base.keys().cloned().collect::<Vec<String>>() {
       self.resolve_section(&section)?;
@@ -84,9 +82,7 @@ impl<'a> DltxResolver<'a> {
 
     self.report_orphan_overrides();
 
-    // Sorted by section name and by key, which is the order the engine's own container ends up in. Not the authored
-    // order: a resolved DLTX document is a lookup table, and reproducing its order is part of matching it. Collected
-    // rather than inserted, so the sections are sorted once and the tree built in one pass.
+    // Sorted by section and by key, as the engine's own container orders them. Collecting builds the tree in one pass.
     let sections: BTreeMap<Arc<str>, BTreeMap<Arc<str>, Arc<str>>> = self
       .resolved
       .iter()
@@ -116,7 +112,7 @@ impl<'a> DltxResolver<'a> {
     })
   }
 
-  /// Resolves one section, remembering the answer.
+  /// Resolves one section and its parents, once.
   fn resolve_section(&mut self, section: &str) -> XrfResult {
     if self.resolved.contains_key(section) {
       return Ok(());
@@ -143,8 +139,8 @@ impl<'a> DltxResolver<'a> {
       self.prepare_parent(section, parent);
       self.resolve_section(parent)?;
 
-      // Folded left, so a later parent overrides an earlier one. The first parent is copied whole, which a tree map
-      // does node by node without comparing a key; each later one is folded in by reference.
+      // A later parent overrides an earlier one. The first parent is cloned whole, which is cheaper than inserting its
+      // fields.
       if let Some(resolved) = self.resolved.get(parent.as_str()) {
         if inherited.is_empty() {
           inherited = resolved.clone();
@@ -158,9 +154,8 @@ impl<'a> DltxResolver<'a> {
 
     let own: OwnFields = self.merge_base_with_overrides(section);
 
-    // `MergeSections` folds the parents in after a section's own `!key` without asking what it deleted, so a parent's
-    // value comes back where the section sets none of its own; the game loads it, and a modder who wrote the deletion
-    // cannot see that it did nothing.
+    // `MergeSections` folds the parents in after a section's own `!key`, so a parent's value comes back unless the
+    // section sets its own. The game loads it, so the deletion silently does nothing.
     for (key, file) in &own.deleted {
       if inherited.contains_key(key) && !own.fields.contains_key(key) {
         self.diagnostics.push(
@@ -174,7 +169,7 @@ impl<'a> DltxResolver<'a> {
       }
     }
 
-    // A section without parents is its own fields, kept as built rather than inserted again one by one.
+    // Without parents, the section's own fields are used as built.
     let mut result: ResolvedSection = if inherited.is_empty() {
       own.fields
     } else {
@@ -187,8 +182,7 @@ impl<'a> DltxResolver<'a> {
       result
     };
 
-    // The list pass rewrites the item it stores back, so it reports the authored statements separately: a merged list
-    // holds a plain value, and reading the operation off it would say every append was an assignment.
+    // Reported apart, since the list pass stores its merged value as a plain assignment.
     let appended: BTreeMap<Arc<str>, DltxFieldOrigin> = self.apply_list_operations(section, &mut result);
 
     if self.is_recording_provenance {
@@ -211,10 +205,9 @@ impl<'a> DltxResolver<'a> {
     Ok(())
   }
 
-  /// The parents a section actually inherits, after the override headers have edited the list.
+  /// Returns the parents a section inherits, after the override headers have edited the list.
   ///
-  /// Override-declared parents are appended, so they outrank every base-declared one, and a `!name` token removes.
-  /// Asked once per section, since a resolved section is never resolved again.
+  /// Parents an override declares are appended, so they outrank the base ones, and a `!name` token removes one.
   fn resolve_parent_list(&self, section: &str) -> Vec<String> {
     let mut tokens: Vec<String> = self.loaded.base_parents.get(section).cloned().unwrap_or_default();
 
@@ -236,7 +229,7 @@ impl<'a> DltxResolver<'a> {
     tokens
   }
 
-  /// Makes sure a named parent can be resolved, reporting it when the engine would have fabricated one.
+  /// Creates an empty section for a parent with no base, and reports it.
   fn prepare_parent(&mut self, section: &str, parent: &str) {
     if self.loaded.base.contains_key(parent) {
       return;
@@ -248,8 +241,8 @@ impl<'a> DltxResolver<'a> {
       "is declared nowhere"
     };
 
-    // Not an error: the engine creates an empty section under that name and carries on, which silently gives the child
-    // no inherited fields. A parent name is also not case-folded while a section name is, so `[a]:Base` lands here.
+    // The engine creates an empty section under that name, so the child silently inherits nothing. Parent names are not
+    // lowercased while section names are, so `[a]:Base` ends here.
     self.diagnostics.push(
       DltxDiagnostic::new(
         section,
@@ -263,14 +256,13 @@ impl<'a> DltxResolver<'a> {
     self.resolved.insert(handle, ResolvedSection::new());
   }
 
-  /// One section's own fields: its base contents with its overrides applied, and the keys a `!key` took out of them.
+  /// Returns a section's base fields with its overrides applied, and the keys a `!key` removed.
   fn merge_base_with_overrides(&mut self, section: &str) -> OwnFields {
     let mut deleted: BTreeMap<Arc<str>, Arc<str>> = BTreeMap::new();
     let mut fields: Vec<(Arc<str>, DltxItem)> = Vec::new();
 
-    // One winner per key, so a `!key` that wins in a plain section has nothing of the section's own to take: it records
-    // no deletion a later list operation honours, and it takes nothing from the parents either, since `MergeSections`
-    // keeps a parent's value over the marker (`Xr_ini.cpp`).
+    // Only one statement wins per key, so a `!key` that wins in a plain section removes no other value. It does not
+    // block a later list operation, nor a parent's value, which `MergeSections` keeps over it (`Xr_ini.cpp`).
     for item in Self::rank(self.loaded.base.get(section)) {
       match item.operation {
         LtxKeyOperation::Delete => {
@@ -280,7 +272,7 @@ impl<'a> DltxResolver<'a> {
       }
     }
 
-    // Ranked in key order, so the map is built in one pass rather than by an insert per field.
+    // Ranked in key order, so the map is built in one pass.
     let mut merged: ResolvedSection = fields.into_iter().collect();
 
     for item in Self::rank(self.loaded.overrides.get(section)) {
@@ -307,11 +299,9 @@ impl<'a> DltxResolver<'a> {
     }
   }
 
-  /// One winner per key, in key order: lowest depth, then the latest position within that file.
+  /// Returns the winner of each key, in key order: the lowest depth, then the latest position in the section.
   ///
-  /// The engine sorts by key, then depth ascending, then insertion index descending, and keeps the first of each key
-  /// group (`Xr_ini.cpp`). The consequence worth knowing: a root file beats a file it includes for the same
-  /// key regardless of which line came first.
+  /// As in the engine (`Xr_ini.cpp`), a root file beats a file it includes for the same key, whichever line came first.
   fn rank(items: Option<&Vec<DltxItem>>) -> Vec<&DltxItem> {
     let mut ranked: Vec<&DltxItem> = items.into_iter().flatten().collect();
 
@@ -327,10 +317,9 @@ impl<'a> DltxResolver<'a> {
     ranked
   }
 
-  /// Applies `>key` and `<key` on top of a fully merged section.
+  /// Applies `>key` and `<key` to a merged section, and returns the origins of the changed fields.
   ///
-  /// Last of everything, and cumulative: each operation edits the result of the one before it, in load order
-  /// (`Xr_ini.cpp`).
+  /// Each operation edits the result of the one before it, in load order (`Xr_ini.cpp`).
   fn apply_list_operations(
     &mut self,
     section: &str,
@@ -348,12 +337,12 @@ impl<'a> DltxResolver<'a> {
 
     for operation in ordered {
       let Some(value) = &operation.value else {
-        // `>key =` with nothing after it is skipped outright (`Xr_ini.cpp:1193-1198`).
+        // The engine skips `>key =` with nothing after it (`Xr_ini.cpp:1193-1198`).
         continue;
       };
 
-      // The deletion record stops only the creation of a key the section lacks; a key it holds, inherited after the
-      // deletion included, is edited (`Xr_ini.cpp`, the list pass).
+      // A deletion only stops the creation of a missing key; a key the section still holds, such as an inherited one,
+      // is edited (`Xr_ini.cpp`, the list pass).
       if !result.contains_key(&operation.key)
         && self
           .deleted_fields
@@ -369,7 +358,7 @@ impl<'a> DltxResolver<'a> {
         .unwrap_or_default();
 
       match operation.operation {
-        // No de-duplication: appending something already present yields it twice, as the engine does.
+        // No de-duplication: appending an element already present repeats it, as in the engine.
         LtxKeyOperation::ListAppend => elements.extend(Self::split_list(value)),
         LtxKeyOperation::ListRemove => {
           let removed: Vec<String> = Self::split_list(value);
@@ -380,7 +369,7 @@ impl<'a> DltxResolver<'a> {
       }
 
       if elements.is_empty() {
-        // A list edited down to nothing drops its key rather than becoming empty (`Xr_ini.cpp:1272-1275`).
+        // An emptied list drops its key rather than becoming empty (`Xr_ini.cpp:1272-1275`).
         result.remove(&operation.key);
         authored.remove(&operation.key);
 
@@ -393,15 +382,14 @@ impl<'a> DltxResolver<'a> {
       item.value = Some(self.text.intern(&elements.join(",")));
 
       result.insert(Arc::clone(&operation.key), item);
-      // The statement as written, not the merged item stored beside it: `>ammo_class = ammo_c` is what a person has to
-      // find and edit, and the last operation to touch a key is the one that shaped the value it ends with.
+      // Records the statement as written, such as `>ammo_class = ammo_c`; the last operation on a key wins.
       authored.insert(Arc::clone(&operation.key), DltxFieldOrigin::of(operation));
     }
 
     authored
   }
 
-  /// Splits a comma list the way the engine does: commas only, trimmed, empties dropped.
+  /// Splits a comma list as the engine does, trimming elements and dropping empty ones.
   fn split_list(value: &str) -> Vec<String> {
     value
       .split(',')
@@ -411,7 +399,7 @@ impl<'a> DltxResolver<'a> {
       .collect()
   }
 
-  /// Reports overrides that never found a section to patch.
+  /// Reports overrides of sections nothing declares.
   fn report_orphan_overrides(&mut self) {
     for section in self.loaded.overrides.keys() {
       if self.loaded.base.contains_key(section) {

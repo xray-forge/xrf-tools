@@ -1,18 +1,19 @@
 use crate::access::setting_refusal::SettingRefusal;
 use crate::access::setting_value::SettingValue;
 
-/// A type one setting's value is held in, converted to and from the `SettingValue` it holds: a flag, a number or a list
-/// (which its field's `#[setting(..)]` describes), or a choice (which its type describes, the derive implementing this
-/// for a unit enum). An `Option` of one holds none while unset; a group is no one value, so no group is optional.
+/// Type of one setting's value, converted to and from [`SettingValue`]: a flag, a number, a list or a choice.
+///
+/// The `SettingSchema` derive implements it for a unit enum. An `Option` of one is `None` while unset; a group is not
+/// one value, so it is never optional.
 pub trait SettingScalar: Sized {
-  /// The value held; none while an optional one is unset.
+  /// Returns the value, or `None` while an optional one is unset.
   fn to_setting_value(&self) -> Option<SettingValue>;
 
-  /// The value of this type `value` is, none unsetting an optional one.
+  /// Converts from a setting value; `None` unsets an optional one.
   ///
   /// # Errors
   ///
-  /// Returns why `value` is not one this type holds.
+  /// Returns an error when this type does not take `value`.
   fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal>;
 }
 
@@ -30,7 +31,7 @@ impl SettingScalar for bool {
   }
 }
 
-/// A supplied choice's value held as the word it is (a key's name).
+/// A supplied choice, kept as its word, such as a key's name.
 impl SettingScalar for String {
   fn to_setting_value(&self) -> Option<SettingValue> {
     Some(SettingValue::Choice(self.clone()))
@@ -50,7 +51,7 @@ impl SettingScalar for f32 {
     Some(SettingValue::Fraction(*self))
   }
 
-  /// A fraction, or a whole number as the nearest fraction.
+  /// Takes a fraction, or a whole number as the nearest fraction.
   fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal> {
     match value {
       Some(SettingValue::Fraction(value)) => Ok(value),
@@ -66,7 +67,7 @@ impl SettingScalar for u32 {
     Some(SettingValue::Whole(i64::from(*self)))
   }
 
-  /// A whole number this type holds, or a fraction with nothing after its point.
+  /// Takes a whole number in range, or a fraction with nothing after its point.
   fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal> {
     let whole: i64 = match value {
       Some(SettingValue::Whole(value)) => value,
@@ -105,7 +106,7 @@ impl<const LENGTH: usize> SettingScalar for [f32; LENGTH] {
     Some(SettingValue::List(self.to_vec()))
   }
 
-  /// A list of exactly the array's length.
+  /// Takes a list of exactly the array's length.
   fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal> {
     let values: Vec<f32> = Vec::from_setting_value(value)?;
     let given: usize = values.len();

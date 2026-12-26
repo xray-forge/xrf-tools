@@ -1,27 +1,27 @@
 use serde::Serialize;
 
-/// What kind of thing went wrong.
+/// Kind of a finding.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LtxFindingKind {
-  /// The file would not parse. Carries its own line, from the parser.
+  /// A file that does not parse; the parser gives its line.
   Parse,
-  /// A section broke the scheme it is bound to, or is bound to one nothing declares.
+  /// A section that breaks its scheme, or names a scheme nothing declares.
   Scheme,
-  /// The dialect had something to say about the root: a statement the engine loads and then silently ignores.
+  /// A dialect diagnostic, for a statement the engine loads and then silently ignores.
   Dialect,
-  /// An `#include` reached no file.
+  /// An `#include` that reached no file.
   Include,
-  /// A config declares keys above its first section header, where no engine loads them. Not raised for a config
-  /// that declares no section at all: that is a list, read as data rather than loaded as an ini.
+  /// Keys above the first section header, which no engine loads; not raised for a config with no section at all, which
+  /// is a list read as data.
   RootKeys,
-  /// An entry point that could not be resolved, so nothing reached through it was judged.
+  /// An entry point that could not be resolved, so nothing reached through it was checked.
   Unreadable,
 }
 
 impl LtxFindingKind {
-  /// How a line of plain text introduces a finding of this kind.
+  /// Returns the label that introduces a finding of this kind in plain text.
   pub const fn get_label(self) -> &'static str {
     match self {
       Self::Parse => "Ltx parse error",

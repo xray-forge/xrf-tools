@@ -4,26 +4,26 @@ use xrf_typescript::swc_common::comments::{CommentKind, Comments};
 
 use crate::manifest::ExternDocumentation;
 
-/// What the JSDoc block above a declaration says about it.
+/// Contents of the JSDoc block above a declaration.
 #[derive(Clone, Default)]
 pub(crate) struct ExternJsDoc {
-  /// The description and the return, or `None` where the block states neither.
+  /// Description and return text, or `None` when the block has neither.
   pub documentation: Option<ExternDocumentation>,
-  /// Each described parameter by its name.
+  /// Description of each documented parameter, by name.
   pub parameters: BTreeMap<String, String>,
 }
 
 impl ExternJsDoc {
-  /// The tag a parameter's description is written under.
+  /// Tag before a parameter's description.
   const PARAM_TAG: &'static str = "@param";
 
-  /// The tag the return's description is written under.
+  /// Tag before the return's description.
   const RETURNS_TAG: &'static str = "@returns";
 
-  /// Read the JSDoc block nearest above a position, which is empty where there is none.
+  /// Reads the JSDoc block nearest above a position, or an empty one when there is none.
   ///
-  /// Any other comment above a declaration, a linter's directive or a plain `/* ... */`, documents nothing, and of
-  /// two JSDoc blocks the first is something else's, such as the file's own header. TypeScript reads them the same.
+  /// As in TypeScript, other comments document nothing, and of two JSDoc blocks the first belongs to something else,
+  /// such as the file's header.
   pub(crate) fn read(comments: &dyn Comments, position: BytePos) -> Self {
     comments
       .get_leading(position)
@@ -33,7 +33,7 @@ impl ExternJsDoc {
       .map_or_else(Self::default, |comment| Self::parse(&comment.text))
   }
 
-  /// Parse a block without its delimiters. A description, return or parameter that says nothing is left out.
+  /// Parses a block without its delimiters, leaving out an empty description, return or parameter.
   fn parse(raw: &str) -> Self {
     let description: Option<String> = Self::read_description(raw);
     let returns: Option<String> = Self::list_tags(raw, Self::RETURNS_TAG)
@@ -56,8 +56,7 @@ impl ExternJsDoc {
     }
   }
 
-  /// This block, with what it leaves out taken from the one around it: an object's property is documented by its
-  /// object's call where it says nothing of its own.
+  /// Fills what this block leaves out from `outer`, as an object's property inherits from its object's call.
   pub(crate) fn or_inherit(self, outer: &Self) -> Self {
     Self {
       documentation: self.documentation.or_else(|| outer.documentation.clone()),
@@ -69,7 +68,7 @@ impl ExternJsDoc {
     }
   }
 
-  /// The text before the first tag.
+  /// Returns the text before the first tag.
   fn read_description(raw: &str) -> Option<String> {
     let lines: Vec<String> = Self::list_lines(raw)
       .into_iter()
@@ -80,7 +79,7 @@ impl ExternJsDoc {
     (!value.is_empty()).then_some(value)
   }
 
-  /// The text of every use of a tag, each its own line and every line after it up to the next tag.
+  /// Returns the text of every use of a tag, each up to the next tag.
   fn list_tags(raw: &str, tag: &str) -> Vec<String> {
     let lines: Vec<String> = Self::list_lines(raw);
     let mut texts: Vec<String> = Vec::new();
@@ -104,7 +103,7 @@ impl ExternJsDoc {
     texts
   }
 
-  /// Each line of a block with its `*` margin taken off.
+  /// Returns the lines of a block without their `*` margin.
   fn list_lines(raw: &str) -> Vec<String> {
     raw
       .lines()
@@ -112,12 +111,12 @@ impl ExternJsDoc {
       .collect()
   }
 
-  /// The line ending the block is written with, which the joined text keeps.
+  /// Returns the line ending of the block, which the joined text keeps.
   fn get_line_ending(raw: &str) -> &'static str {
     if raw.contains("\r\n") { "\r\n" } else { "\n" }
   }
 
-  /// A tag's text without the `-` that separates it from the name.
+  /// Strips the `-` that separates a tag's text from the name.
   fn normalize_text(value: &str) -> String {
     value.trim().trim_start_matches('-').trim().to_string()
   }

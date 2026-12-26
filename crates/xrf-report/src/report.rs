@@ -3,7 +3,7 @@ use serde::Serialize;
 use crate::check_report::CheckReport;
 use crate::status::Status;
 
-/// Immutable, finalized account of a command's checks and findings.
+/// Immutable report of a command's checks and findings.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,7 +13,7 @@ pub struct Report {
 }
 
 impl Report {
-  /// Creates a report while preserving the caller's check order.
+  /// Creates a report, keeping the order of `checks`.
   pub fn new(checks: Vec<CheckReport>) -> Self {
     let status: Status = Status::aggregate(checks.iter().map(|check| check.status()));
 
@@ -24,12 +24,12 @@ impl Report {
     &self.checks
   }
 
-  /// The report as a strict run judges it, every check that passed with warnings failing.
+  /// Returns the report as a strict run judges it, failing every check that passed with warnings.
   pub fn into_strict(self) -> Self {
     Self::new(self.checks.into_iter().map(CheckReport::into_strict).collect())
   }
 
-  /// How many findings every check made together.
+  /// Returns the number of findings in all checks.
   pub fn count_findings(&self) -> usize {
     self.checks.iter().map(|check| check.findings().len()).sum()
   }

@@ -1,4 +1,4 @@
-//! That a resolved field can say where it is written, and that it costs nothing to a caller who does not ask.
+//! Origins of resolved fields.
 
 use std::path::{Path, PathBuf};
 
@@ -8,8 +8,6 @@ use xrf_testing::GeneratedResources;
 use crate::dialect::{LtxDialect, LtxFieldOrigin, LtxResolution, LtxResolveRequest, LtxStandardDialect};
 use crate::source::LtxFilesystemSource;
 
-/// A three-link inheritance chain split across two files, which is the shape a weapon tree has.
-///
 /// `wpn_ak74` inherits `wpn_rifle`, which inherits `wpn_base`, and only `wpn_base` writes `cost`.
 fn write_tree(root: &Path) -> XrfResult<String> {
   xrf_fs::create_dir_all(root.join("items"))?;
@@ -28,7 +26,6 @@ fn write_tree(root: &Path) -> XrfResult<String> {
   Ok(entry.to_string_lossy().replace('\\', "/"))
 }
 
-/// Resolves the tree written at `root`, asking for provenance.
 fn resolve_explained(name: &str) -> XrfResult<LtxResolution> {
   let root: PathBuf = GeneratedResources::path(name);
   let entry: String = write_tree(&root)?;
@@ -55,8 +52,7 @@ fn a_field_written_in_the_section_is_declared_there() -> XrfResult {
 fn an_inherited_field_names_the_section_that_writes_it_rather_than_the_parent_it_arrived_through() -> XrfResult {
   let resolved: LtxResolution = resolve_explained("field_provenance/inherited")?;
 
-  // `wpn_rifle` is the parent named in the header, and it is the wrong answer: it holds `cost` only because it
-  // inherited it too. A modder editing `wpn_rifle` would not change this value.
+  // Not `wpn_rifle`, the parent in the header, which only inherited `cost` itself.
   assert_eq!(
     resolved
       .get_origin("wpn_ak74", "cost")
@@ -80,8 +76,7 @@ fn an_inherited_field_names_the_section_that_writes_it_rather_than_the_parent_it
 fn a_parent_field_the_child_overrides_is_declared_by_the_child() -> XrfResult {
   let resolved: LtxResolution = resolve_explained("field_provenance/overridden")?;
 
-  // `wpn_rifle` writes `slot` itself, over the `wpn_base` value it also inherits. The winner is what a value has to
-  // account for, so the record follows the field that survives rather than the one it replaced.
+  // `wpn_rifle` writes `slot` over the `wpn_base` value it also inherits.
   assert!(
     matches!(
       resolved.get_origin("wpn_rifle", "slot"),
@@ -132,7 +127,7 @@ fn a_field_is_looked_for_in_the_parents_from_the_last_named_down_to_the_one_writ
     LtxResolveRequest::with_provenance(),
   )?;
 
-  // `right` is named last, so it answers before `left`; `base`, reached through it, ends the search there.
+  // `right` is named last, so it is searched before `left`; `base`, reached through it, ends the search.
   assert_eq!(
     resolved.provenance.list_lineage("both", "icon"),
     ["both", "right", "base"]
@@ -167,12 +162,8 @@ fn a_root_field_merged_from_a_second_file_is_attributed_to_the_first() -> XrfRes
     LtxResolveRequest::with_provenance(),
   )?;
 
-  // The one section that merges instead of colliding, so it is the one section whose fields can come from two files -
-  // `merge_sections_from` refuses a duplicate of any named section, which is what makes every other attribution exact.
-  // `set_section_origins` stamps only an unstamped section, so the merged root keeps the first file to reach it and
-  // both fields report that one. A known limitation rather than an accident: closing it means carrying an origin per
-  // root field through the merge, which every resolution would pay for to fix a case the corpus puts in 7 vanilla
-  // files, all of them standalone entry points.
+  // A known limitation: the merged root section keeps the origin of the first file, so both fields report that one. An
+  // exact answer needs an origin per root field, which every resolution would pay for.
   assert_eq!(
     resolved.get_origin("", "entry_root").and_then(LtxFieldOrigin::get_file),
     resolved
@@ -199,8 +190,7 @@ fn a_resolution_that_was_not_asked_records_nothing() -> XrfResult {
 
   let resolved: LtxResolution = LtxStandardDialect.resolve(&entry, &LtxFilesystemSource, LtxResolveRequest::plain())?;
 
-  // The invariant the two tree-wide commands rest on: `ltx verify` and `gamedata verify` resolve every root of a tree
-  // and read none of this, so building it would be paid for on every install and read on none.
+  // A plain resolution must not pay for provenance.
   assert!(
     resolved.provenance.is_empty(),
     "a plain resolution to record no provenance at all"

@@ -1,6 +1,4 @@
-//! Malformed libraries answer with an error rather than a panic, which a release build turns into an abort.
-//!
-//! Inputs are framed by hand, independent of the writers, so a reader cannot pass by agreeing with its own writer.
+//! Malformed libraries return an error and never panic. Input bytes are built by hand, independent of the writers.
 
 use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
 use xrf_error::{XrfError, XrfResult};
@@ -9,12 +7,10 @@ use crate::data::effect::particle_effect::ParticleEffect;
 use crate::data::group::particle_group::ParticleGroup;
 use crate::particles_file::ParticlesFile;
 
-/// One chunk: little-endian id and size, then the payload.
 fn chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   [&id.to_le_bytes()[..], &(payload.len() as u32).to_le_bytes(), payload].concat()
 }
 
-/// Every chunk an effect requires, and its sprite.
 fn effect_required_chunks() -> Vec<Vec<u8>> {
   vec![
     chunk(ParticleEffect::VERSION_CHUNK_ID, &1u16.to_le_bytes()),
@@ -30,7 +26,7 @@ fn read_effect(chunks: &[Vec<u8>]) -> XrfResult<ParticleEffect> {
   ParticleEffect::read(&mut ChunkReader::from_vec(chunks.concat())?)
 }
 
-/// Every chunk a group requires, and the effects and time limit the engine always writes.
+/// Holds every chunk a group requires, then the effects and time limit the engine always writes.
 fn group_required_chunks() -> Vec<Vec<u8>> {
   vec![
     chunk(ParticleGroup::VERSION_CHUNK_ID, &3u16.to_le_bytes()),
@@ -65,7 +61,7 @@ fn reads_an_effect_without_its_optional_chunks() -> XrfResult {
 
 #[test]
 fn reads_an_effect_that_draws_no_sprite() -> XrfResult {
-  // `CPEDef::Load` reads the sprite only under `dfSprite`; two of a modpack's effects have neither.
+  // `CPEDef::Load` reads the sprite only under `dfSprite`; some modded effects have neither.
   let mut chunks: Vec<Vec<u8>> = effect_required_chunks();
 
   chunks.pop();
@@ -93,7 +89,7 @@ fn refuses_an_effect_missing_a_required_chunk() {
   assert_parsing_error_naming(read_effect(&chunks), "version");
 }
 
-/// Editor data is absent here: it is an opaque byte blob, so no payload of it is malformed.
+/// Editor data is left out: any bytes of it read, so none are malformed.
 #[test]
 fn refuses_an_effect_whose_optional_chunks_are_malformed() {
   let malformed: [(u32, &str, Vec<u8>); 6] = [
@@ -118,7 +114,7 @@ fn refuses_an_effect_whose_optional_chunks_are_malformed() {
 fn refuses_a_frame_chunk_with_bytes_left_over() {
   let mut chunks: Vec<Vec<u8>> = effect_required_chunks();
 
-  // A whole frame is 28 bytes; one more is data the reader would otherwise have asserted on.
+  // A whole frame is 28 bytes, so this has one byte too many.
   chunks.push(chunk(ParticleEffect::FRAME_CHUNK_ID, &[0; 29]));
 
   assert_parsing_error_naming(read_effect(&chunks), "frame");
@@ -137,7 +133,7 @@ fn reads_a_group_without_its_optional_chunks() -> XrfResult {
 
 #[test]
 fn reads_a_group_without_effects_or_a_time_limit_as_the_engine_does() -> XrfResult {
-  // `CPGDef::Load` finds both: no effects is none, and no limit is zero, which plays to the latest `time_1`.
+  // Missing effects read as none, and a missing limit as zero, which plays to the latest `time_1`.
   let group: ParticleGroup = read_group(&group_required_chunks()[..3])?;
 
   assert!(group.effects.is_empty());
@@ -157,8 +153,8 @@ fn refuses_a_group_of_a_version_the_engine_does_not_read() {
 
 #[test]
 fn writes_a_groups_old_effects_where_the_engine_reads_them() -> XrfResult {
-  // Shadow of Chernobyl reads chunk 7 where chunk 4 is absent; written under the description's id, a reader would take
-  // the old effects for an owner record and fail.
+  // Shadow of Chernobyl reads chunk 7 when chunk 4 is absent. Under the description's id, a reader would take the old
+  // effects for a description and fail.
   let old_effect: Vec<u8> = [
     b"fx\0".as_slice(),
     b"\0",
@@ -208,7 +204,6 @@ fn refuses_a_group_whose_optional_chunks_are_malformed() {
   }
 }
 
-/// The audit's probe: a correctly framed library whose one effect carries no chunks at all.
 #[test]
 fn refuses_a_library_holding_an_empty_effect() {
   let library: Vec<u8> = [chunk(1, &1u16.to_le_bytes()), chunk(3, &chunk(0, &[])), chunk(4, &[])].concat();
@@ -218,7 +213,7 @@ fn refuses_a_library_holding_an_empty_effect() {
 
 #[test]
 fn reads_a_library_without_effects_or_groups_as_the_engine_does() -> XrfResult {
-  // `CPSLibrary::Load` opens each list where it is present.
+  // `CPSLibrary::Load` treats each list as optional.
   let library: ParticlesFile = ParticlesFile::read_from_bytes(chunk(1, &1u16.to_le_bytes()))?;
 
   assert!(library.effects.effects.is_empty());

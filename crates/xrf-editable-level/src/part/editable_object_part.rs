@@ -10,25 +10,23 @@ use crate::part::editable_part_object::EditablePartObject;
 use crate::part::editable_text_part::EditableTextPart;
 use crate::scene::editable_scene_tool::EditableSceneTool;
 
-/// An object tool's text part, typed: its scene's GUID, the tool's `[main]` and `[modif]`, and its objects in the
-/// order `[object_N]` numbers them (`ESceneCustomOTool::SaveLTX`). The `[main]` version is the tool's own
-/// ([`EditableToolObject::TOOL_VERSION`]).
+/// Typed text part of an object tool: the scene's GUID, `[main]`, `[modif]`, and the objects in `[object_N]` order
+/// (`ESceneCustomOTool::SaveLTX`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditableObjectPart<T> {
   pub guid: EditableLevelGuid,
-  /// The tool's `[main]` flags: present for a tool that keeps them ([`EditableToolObject::KEEPS_FLAGS`]), and kept as
-  /// stored for another, which the editor ignores.
+  /// Flags in `[main]`, present for a tool that keeps them ([`EditableToolObject::KEEPS_FLAGS`]). Another tool's are
+  /// kept as stored; the editor ignores them.
   pub flags: Option<u32>,
   pub modification: EditablePartModification,
   pub objects: Vec<T>,
-  /// What the tool saves beyond its header, as stored: further `[main]` keys and its own sections, such as the light
-  /// tool's `[lcontrols]`. Empty for a tool saving nothing more.
+  /// Further `[main]` keys and sections the tool saves, as stored, such as the light tool's `[lcontrols]`.
   pub tool_data: IniFile,
 }
 
 impl<T: EditableToolObject> EditableObjectPart<T> {
-  /// A part of no modification holding `objects`, its flags clear where the tool keeps any, and the tool data a new
-  /// tool holds ([`EditableToolObject::write_new_tool_data`]).
+  /// Creates a part of `objects` with no modification, clear flags where the tool keeps any, and a new tool's data
+  /// ([`EditableToolObject::write_new_tool_data`]).
   pub fn new(guid: EditableLevelGuid, objects: Vec<T>) -> Self {
     let mut tool_data: IniFile = IniFile::default();
 
@@ -43,7 +41,7 @@ impl<T: EditableToolObject> EditableObjectPart<T> {
     }
   }
 
-  /// The part's sections and `[main]` keys that neither the header, `[guid]`, `[modif]` nor an object holds.
+  /// Collects the sections and `[main]` keys that do not belong to the header, `[guid]`, `[modif]` or an object.
   fn read_tool_data(part: &EditableTextPart) -> IniFile {
     let mut tool: IniFile = IniFile::default();
 
@@ -123,7 +121,7 @@ impl<T: EditableToolObject> EditableObjectPart<T> {
     })
   }
 
-  /// The text part as `EScene::SaveToolLTX` writes it.
+  /// Converts to the text part `EScene::SaveToolLTX` writes.
   ///
   /// # Errors
   ///
@@ -165,12 +163,12 @@ impl<T: EditableToolObject> EditableObjectPart<T> {
     Ok(part)
   }
 
-  /// The part a scene's tool holds, read as [`Self::read_from_text_part`] reads it.
+  /// Reads the part of a scene's tool.
   ///
   /// # Errors
   ///
-  /// Returns an error when the tool is not this one ([`EditableToolObject::TOOL_NAME`]) or holds other than one text
-  /// part, or as [`Self::read_from_text_part`] does.
+  /// Returns an error when the tool is not [`EditableToolObject::TOOL_NAME`] or holds other than one text part, or when
+  /// [`Self::read_from_text_part`] fails.
   pub fn read_from_scene_tool(tool: &EditableSceneTool) -> XrfResult<Self> {
     match tool.parts.as_slice() {
       [EditableLevelPart::Text(part)] if tool.name == T::TOOL_NAME => Self::read_from_text_part(part),
@@ -183,11 +181,11 @@ impl<T: EditableToolObject> EditableObjectPart<T> {
     }
   }
 
-  /// The tool's place in a scene: its one text part under its name ([`EditableToolObject::TOOL_NAME`]).
+  /// Converts to a scene's tool named [`EditableToolObject::TOOL_NAME`], with this as its one text part.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::to_text_part`] does.
+  /// Fails as [`Self::to_text_part`] does.
   pub fn to_scene_tool(&self) -> XrfResult<EditableSceneTool> {
     Ok(EditableSceneTool {
       name: T::TOOL_NAME.to_owned(),

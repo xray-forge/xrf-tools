@@ -1,17 +1,17 @@
-//! What a CRC-32 costs over an archive's entry, whole and streamed, and an FNV-1a over a name and a description.
+//! Cost of CRC-32 over an archive entry, whole and streamed, and of FNV-1a over a name and a description.
 
 use std::hint::black_box;
 
 use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_hash::{Crc32, Crc32Hasher, Fnv1a};
 
-/// An archive's entry: a texture of middling size.
+/// Size of an archive entry, as of a middling texture.
 const ENTRY: usize = 1024 * 1024;
 
-/// What an entry is streamed in as it is unpacked.
+/// Size of the pieces an entry is streamed in.
 const PIECE: usize = 64 * 1024;
 
-/// A name a domain is told apart by, and a wire description hashed whole.
+/// Sizes of a domain name and of a wire description.
 const NAMES: [usize; 2] = [24, 4096];
 
 fn create_content(length: usize) -> Vec<u8> {

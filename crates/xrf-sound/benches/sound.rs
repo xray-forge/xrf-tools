@@ -1,6 +1,4 @@
-//! What a sound costs to read, rewrite, decode and seek, and what the reverb preset library costs to read and write:
-//! the verifier reads every sound of a game tree, the editor rewrites one's parameters, and a player decodes one
-//! packet by packet and seeks in it.
+//! Cost of reading, rewriting, decoding and seeking a sound, and of reading and writing the reverb preset library.
 
 use std::hint::black_box;
 use std::sync::Arc;
@@ -10,7 +8,7 @@ use xrf_chunk::ChunkWriter;
 use xrf_sound::fixtures::VorbisNoiseFixture;
 use xrf_sound::{SoundEnvironment, SoundEnvironmentFile, SoundFile, VorbisDecoder, WaveDecoder, XraySoundParameters};
 
-/// Audio packets of the bench sound, about ten seconds of 48 kHz stereo, an ambient loop's length.
+/// Audio packets of the bench sound, about ten seconds of 48 kHz stereo.
 const PACKETS: usize = 600;
 
 /// Channels of the bench sounds.
@@ -19,10 +17,10 @@ const CHANNELS: u16 = 2;
 /// Frames of the bench WAV source, ten seconds at the fixture's rate.
 const WAVE_FRAMES: u32 = 10 * VorbisNoiseFixture::SAMPLE_RATE;
 
-/// Presets of the bench library, about a shipped `senvironment.xr`.
+/// Presets of the bench library, about as many as in a shipped `senvironment.xr`.
 const PRESETS: usize = 30;
 
-/// A 16-bit PCM WAV of `WAVE_FRAMES` stereo frames of a ramp, as the SDK keeps a source.
+/// Returns a 16-bit PCM WAV of `WAVE_FRAMES` stereo frames of a ramp.
 fn wave() -> Arc<[u8]> {
   let data_size: u32 = WAVE_FRAMES * u32::from(CHANNELS) * 2;
   let mut bytes: Vec<u8> = Vec::with_capacity(44 + data_size as usize);
@@ -49,7 +47,7 @@ fn wave() -> Arc<[u8]> {
   bytes.into()
 }
 
-/// A library of `PRESETS` presets of the EAX defaults under distinct names.
+/// Returns a library of `PRESETS` presets with the EAX defaults and distinct names.
 fn library() -> Vec<u8> {
   let file: SoundEnvironmentFile = SoundEnvironmentFile {
     environments: (0..PRESETS)
@@ -62,7 +60,7 @@ fn library() -> Vec<u8> {
   writer.into_bytes()
 }
 
-/// Decodes every packet left in `decoder`, answering the samples decoded.
+/// Decodes every packet left in `decoder` and returns the number of samples.
 fn decode_all<B: AsRef<[u8]>>(decoder: &mut VorbisDecoder<B>, samples: &mut Vec<f32>) -> usize {
   let mut decoded: usize = 0;
 
@@ -85,7 +83,7 @@ fn bench_file(criterion: &mut Criterion) {
 
   group.sample_size(20);
 
-  // The header read touches the first pages and the last one, whatever the sound's length.
+  // The header read touches only the first pages and the last one, whatever the sound's length.
   group.throughput(Throughput::Elements(1));
   group.bench_function("read_from_bytes", |bencher| {
     bencher.iter(|| black_box(SoundFile::read_from_bytes(black_box(&sound)).expect("reads")));

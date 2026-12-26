@@ -6,34 +6,32 @@ use crate::tool::ai_map::editable_ai_map_tool::EditableAiMapTool;
 use crate::tool::detail_object::editable_detail_object_tool::EditableDetailObjectTool;
 use crate::tool::wallmark::editable_wallmark_tool::EditableWallmarkTool;
 
-/// A tool's part saved as chunks rather than text (`EScene::SaveLTX`): the AI map, detail objects and wall marks. The
-/// file is the scene's GUID under [`Self::GUID_CHUNK_ID`] and the tool's stream under [`Self::DATA_CHUNK_ID`] plus its
-/// class id.
+/// Part of a tool saved as chunks (`EScene::SaveLTX`): the scene's GUID and the tool's stream.
 ///
-/// The stream is kept as bytes, which the tool's own type reads ([`EditableAiMapTool`], [`EditableDetailObjectTool`],
-/// [`EditableWallmarkTool`]).
+/// The stream is kept as bytes, which [`EditableAiMapTool`], [`EditableDetailObjectTool`] and [`EditableWallmarkTool`]
+/// read.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditableBinaryPart {
   pub guid: EditableLevelGuid,
-  /// The tool's `ObjClassID`, which names its data chunk.
+  /// `ObjClassID` of the tool.
   pub class_id: u32,
-  /// The tool's `SaveStream` output, as stored.
+  /// Output of the tool's `SaveStream`, as stored.
   pub data: Vec<u8>,
-  /// How the file laid its chunks out, and any chunk neither field takes.
+  /// Stored order of the chunks, with the ones no field takes.
   pub layout: ChunkLayout,
 }
 
 impl EditableBinaryPart {
-  /// `CHUNK_TOOLS_GUID`.
+  /// Id of the GUID chunk, `CHUNK_TOOLS_GUID`.
   pub const GUID_CHUNK_ID: u32 = 0x7000;
 
-  /// `CHUNK_TOOLS_DATA`, to which a tool's class id is added.
+  /// Id of the data chunk before the tool's class id is added, `CHUNK_TOOLS_DATA`.
   pub const DATA_CHUNK_ID: u32 = 0x8000;
 
-  /// Bytes the GUID chunk holds.
+  /// Size of the GUID chunk in bytes.
   pub const GUID_SIZE: u64 = 16;
 
-  /// The class a tool saves its binary part as, by the tool's name, which names its files; none for a tool saving text.
+  /// Returns the class id of a tool that saves chunks, by its name, or `None` for a tool that saves text.
   pub fn get_tool_class_id(tool: &str) -> Option<u32> {
     match tool {
       EditableAiMapTool::TOOL_NAME => Some(EditableAiMapTool::CLASS_ID),
@@ -43,9 +41,10 @@ impl EditableBinaryPart {
     }
   }
 
-  /// Reads a binary part as `EScene::LoadLevelPart` does, the stream from the data chunk of `class_id`. With no class,
-  /// or none of it held, the first data chunk is the stream, so a part saved for another tool still reads and
-  /// [`Self::class_id`] tells it apart; other data chunks stay in the layout.
+  /// Reads a binary part as `EScene::LoadLevelPart` does, taking the stream from the data chunk of `class_id`.
+  ///
+  /// Without a class, or when no chunk has it, the first data chunk is the stream, and [`Self::class_id`] tells whose
+  /// it is. Other data chunks stay in the layout.
   ///
   /// # Errors
   ///
@@ -97,7 +96,7 @@ impl EditableBinaryPart {
     })
   }
 
-  /// The part as the editor frames it: the GUID chunk, then the tool's data chunk, in the order the file stored them.
+  /// Writes the GUID chunk and the tool's data chunk, in the stored order.
   ///
   /// # Errors
   ///

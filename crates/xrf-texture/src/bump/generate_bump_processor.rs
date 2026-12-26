@@ -16,33 +16,27 @@ use crate::bump::grey_plane::GreyPlane;
 use crate::job_phases::TEXTURE_PHASE_GENERATE_BUMP;
 use crate::output::{TextureDiskWriter, TextureFileWriter};
 
-/// Suffix a texture's own bump takes, which is how the shipped bumps and the SDK's authors name them.
+/// Suffix of a texture's own bump, as the shipped ones are named.
 const BUMP_SUFFIX: &str = "_bump";
 
-/// Suffix the half holding the compression error and the height takes after the bump's own name, `#.dds` in
-/// `DXTCompressBump`.
+/// Suffix of the half with the compression error and the height, `#.dds` in `DXTCompressBump`.
 const COMPANION_SUFFIX: &str = "#";
 
-/// The value a difference of nothing encodes to, so an error plane is signed around the middle of the byte range.
+/// Encoded value of a zero difference, the middle of the byte range.
 const ERROR_BIAS: i32 = 128;
 
-/// The middle the height plane is shifted onto, one below the midpoint the SDK uses everywhere else.
+/// Middle the height plane is shifted onto, one below the midpoint the SDK uses everywhere else.
 const HEIGHT_CENTER: i32 = 127;
 
-/// Steps the generation reports, which is what a bar over it is a fraction of.
-///
-/// Fixed rather than derived, because the count is a property of the algorithm: `DXTCompressBump` does these things in
-/// this order every time, whatever it is given.
+/// Steps the generation reports, always the same as in `DXTCompressBump`.
 const GENERATE_STEPS: u64 = 7;
 
-/// Builds the two textures the renderer binds for a bumped surface.
+/// Generator of the two textures the renderer binds for a bumped surface, a port of `DXTCompressBump`
+/// (`xray/trunk/xrDXT/NormalMapGen.cpp`).
 ///
-/// A port of `DXTCompressBump` (`xray/trunk/xrDXT/NormalMapGen.cpp`), which is the only description of this format
-/// that exists: the pair is not two pictures but one packed structure, and the second half is defined in terms of what
-/// the first half lost to compression. That is why the encoder runs in the middle of the algorithm rather than at the
-/// end of it - the error plane is the difference between the normals and the normals as the encoder gave them back,
-/// so it can only be computed against the encoder that will actually write the file. The SDK hardcodes DXT5;
-/// [`GenerateBumpOptions::format`] picks the encoder here, and the error plane follows it.
+/// The second half stores the normals that the first half's compression lost, so the first is encoded and decoded
+/// before the second is made. The SDK always encodes DXT5; [`GenerateBumpOptions::format`] picks the encoder here, and
+/// the error plane follows it.
 pub struct GenerateBumpProcessor {}
 
 impl GenerateBumpProcessor {
@@ -50,13 +44,14 @@ impl GenerateBumpProcessor {
   ///
   /// # Errors
   ///
-  /// As [`Self::generate_into`].
+  /// Returns the errors of [`Self::generate_into`].
   pub fn generate(options: &GenerateBumpOptions) -> XrfResult<GenerateBumpResult> {
     Self::generate_into(options, &mut TextureDiskWriter)
   }
 
-  /// Generates the pair and passes both halves to `writer`, bump first; a cancelled run passes neither. A too-dark
-  /// gloss is reported by [`GenerateBumpResult::is_gloss_too_dark`].
+  /// Generates the pair and passes both halves to `writer`, bump first; a cancelled run passes neither.
+  ///
+  /// [`GenerateBumpResult::is_gloss_too_dark`] reports a gloss that is too dark.
   ///
   /// # Errors
   ///
@@ -94,7 +89,7 @@ impl GenerateBumpProcessor {
 
     let normals: RgbaImage = Self::resolve_normals(options, &height)?;
 
-    // Each picture is let go once the next is made from it, a 4096 square one being 67 MB.
+    // Each picture is freed once the next is made from it; a 4096 square one takes 67 MB.
     drop(height);
     steps.advance();
     options.job.set_detail(Some(String::from("Reading the gloss")));
@@ -110,13 +105,13 @@ impl GenerateBumpProcessor {
 
     options.job.set_detail(Some(String::from("Encoding the normals")));
 
-    // The first half as the engine reads it: gloss in red, and the normal's three channels reversed behind it.
+    // The first half as the engine reads it: gloss in red, then the normal's three channels reversed.
     let bump: RgbaImage = Self::pack_bump(&normals, &gloss);
 
     drop(normals);
     drop(gloss);
 
-    // A copy, since the companion is measured against the bump as it was before the encoder.
+    // A copy, since the companion is measured against the bump before encoding.
     let encoded_bump: DdsFile = Self::encode(bump.clone(), options)?;
 
     steps.advance();
@@ -129,10 +124,8 @@ impl GenerateBumpProcessor {
       .job
       .set_detail(Some(String::from("Measuring what the encoder lost")));
 
-    // Decoded back out of the encoded file rather than kept, because what the second half corrects is what the file
-    // has and not what was handed to the encoder. Out of the file in memory rather than off disk: these are the bytes
-    // `write_to_path` would write, so the round trip through the filesystem answered the same and only cost a write
-    // that a cancelled run should not have made.
+    // The second half corrects the encoded file, so its pixels are decoded back from memory; a cancelled run must not
+    // have written it to disk.
     let restored: RgbaImage = encoded_bump.decode_rgba(0)?;
     let companion: RgbaImage = Self::pack_companion(&bump, &restored, &Self::center_height(options));
 
@@ -145,7 +138,7 @@ impl GenerateBumpProcessor {
 
     steps.advance();
 
-    // The last boundary: past here both halves exist and the pair is written or neither is.
+    // The last check: past here both halves are written.
     if options.job.is_cancelled() {
       return Ok(stopped(gloss_power));
     }
@@ -167,10 +160,7 @@ impl GenerateBumpProcessor {
     })
   }
 
-  /// The normals the pair is built on: the ones a descriptor names, or the ones the height implies.
-  ///
-  /// An external map replaces the derivation outright rather than blending with it, which is what makes it worth
-  /// naming: an author who has real normals is not asking for them to be inferred again.
+  /// Returns the external normal map when there is one, or the normals derived from the height.
   fn resolve_normals(options: &GenerateBumpOptions, height: &GreyPlane) -> XrfResult<RgbaImage> {
     let Some(normal_map) = &options.normal_map else {
       return Ok(BumpNormalMap::derive(height, options.virtual_height));
@@ -189,7 +179,7 @@ impl GenerateBumpProcessor {
     Ok(normal_map.clone())
   }
 
-  /// The gloss plane, whether it came as a mask or as one value for the whole surface.
+  /// Returns the gloss plane of a mask, a constant or the height's alpha.
   fn resolve_gloss(options: &GenerateBumpOptions) -> XrfResult<GreyPlane> {
     match &options.gloss {
       GenerateBumpGloss::Mask(mask) => {
@@ -214,10 +204,10 @@ impl GenerateBumpProcessor {
     }
   }
 
-  /// The first half: gloss in red, the normal reversed into the other three (`it_gloss_rev`).
+  /// Packs the first half: gloss in red, the normal reversed into the other three (`it_gloss_rev`).
   ///
-  /// The reversal is what lets the shader read `Nu.wzy` as the normal, and the gloss is stored one above what it was
-  /// given, which the SDK does without explanation and which matters at the dark end.
+  /// The shader reads `Nu.wzy` as the normal. The gloss is stored one above its value, as the SDK does without
+  /// explanation.
   fn pack_bump(normals: &RgbaImage, gloss: &GreyPlane) -> RgbaImage {
     Self::packed_by_rows(normals, |x, y| {
       let normal = normals.get_pixel(x, y).0;
@@ -227,12 +217,12 @@ impl GenerateBumpProcessor {
     })
   }
 
-  /// The second half: what the first half lost, and the height (`it_difference` then `it_height_rev`).
+  /// Packs the second half: the first half's loss and the height (`it_difference` then `it_height_rev`).
   ///
-  /// The error is two thirds of the difference biased onto the middle of the byte range, which is what the shader
-  /// undoes when it adds `NuE.xyz - 1`. The height goes into alpha, where the parallax path reads it. An error past
-  /// the byte range is clamped where the SDK's `color_rgba` keeps its low eight bits; only a far larger loss than
-  /// either block format's can reach it.
+  /// The error is two thirds of the difference, biased onto the middle of the byte range, and the shader undoes the
+  /// bias by adding `NuE.xyz - 1`. The height goes into alpha, where parallax reads it. An error out of range is
+  /// clamped where the SDK's `color_rgba` keeps its low eight bits, but only a far larger loss than either block
+  /// format's reaches it.
   fn pack_companion(bump: &RgbaImage, restored: &RgbaImage, height: &[u8]) -> RgbaImage {
     Self::packed_by_rows(bump, |x, y| {
       let original = bump.get_pixel(x, y).0;
@@ -241,12 +231,12 @@ impl GenerateBumpProcessor {
         Self::clamp_byte(ERROR_BIAS + 2 * (i32::from(original[channel]) - i32::from(decoded[channel])) / 3)
       };
 
-      // Reversed once more, so the error lines up channel for channel with the normal the shader rebuilds.
+      // Reversed again, so the error matches the channels of the normal the shader rebuilds.
       Rgba([error(3), error(2), error(1), height[(y * bump.width() + x) as usize]])
     })
   }
 
-  /// A picture the size of `like`, each pixel from `pixel`, rows filled on every worker at once.
+  /// Creates a picture the size of `like` from `pixel`, rows in parallel.
   fn packed_by_rows(like: &RgbaImage, pixel: impl Fn(u32, u32) -> Rgba<u8> + Sync) -> RgbaImage {
     let (width, height): (u32, u32) = like.dimensions();
     let mut packed: RgbaImage = RgbaImage::new(width, height);
@@ -263,17 +253,15 @@ impl GenerateBumpProcessor {
     packed
   }
 
-  /// The height plane as it is stored: the source's red channel, which is what `DXTCompressBump` reads here rather
-  /// than the colour average the normals came from, rescaled by the virtual height and shifted so its middle sits at
-  /// the centre.
+  /// Returns the stored height plane: the source's red channel, as in `DXTCompressBump`, rescaled by the virtual height
+  /// and centred.
   ///
-  /// Centring is what makes parallax behave the same on a surface authored bright as on one authored dark. The middle
-  /// is nine parts the mean and one part the midpoint between the extremes, so one very bright or very dark region
-  /// moves it a little and a generally bright surface moves it a lot. A rescaled height past 255 is clamped where the
-  /// SDK keeps its low eight bits and wraps a tall surface's peaks to the floor.
+  /// Centring makes parallax the same on bright and dark surfaces. The middle is nine parts the mean and one part the
+  /// midpoint of the extremes, so a single very bright or dark region moves it little. A rescaled height past 255 is
+  /// clamped where the SDK keeps its low eight bits, which wraps the peaks to the floor.
   fn center_height(options: &GenerateBumpOptions) -> Vec<u8> {
     let scale: f32 = (options.virtual_height / GenerateBumpOptions::DEFAULT_VIRTUAL_HEIGHT).powf(0.75);
-    // Past one the rescale is softened, so a tall surface does not flatten against the top of the byte range.
+    // A scale above one is softened, so a tall surface does not flatten against the top of the byte range.
     let scale: f32 = if scale > 1.0 { scale.sqrt() } else { scale };
 
     let scaled: Vec<u8> = GreyPlane::from_channel(&options.height, 0)
@@ -295,39 +283,34 @@ impl GenerateBumpProcessor {
       .collect()
   }
 
-  /// Rounds a computed level into a byte, clamping rather than wrapping at either end.
+  /// Truncates a computed level to a byte, clamped at either end.
   fn quantize_byte(value: f32) -> u8 {
     value.clamp(0.0, 255.0) as u8
   }
 
-  /// The same clamp for a value that is already whole, which is where the error and the centring land.
+  /// Clamps a whole value to a byte.
   fn clamp_byte(value: i32) -> u8 {
     value.clamp(0, 255) as u8
   }
 
-  /// Both halves are written the same way, in the pair's one format with a mip chain, as `fmt0` in the SDK sets up
-  /// twice.
+  /// Encodes one half in the pair's format with a mip chain, as the SDK's `fmt0` does for both.
   fn encode(image: RgbaImage, options: &GenerateBumpOptions) -> XrfResult<DdsFile> {
     DdsEncoding::new(options.format.to_candidate().to_image_format(), options.quality)
       .encode(&DdsMipChain::build(image, DdsMipmaps::Filtered(options.mip_filter))?)
   }
 
-  /// Both halves a generation writes for a bump named `bump`, in the order it writes them: `<bump>.dds` and
-  /// `<bump>#.dds`, as `DXTCompressBump` names them.
-  ///
-  /// Public because the naming rule is the generator's and a caller that needs the paths before the run - to hold them
-  /// while it works, or to say what it is about to replace - should not be spelling `#` a second time.
+  /// Returns the paths of both halves of `bump` in writing order: `<bump>.dds` and `<bump>#.dds`, as `DXTCompressBump`
+  /// names them.
   pub fn pair_paths(bump: &Path) -> [PathBuf; 2] {
     [Self::half_path(bump, ""), Self::half_path(bump, COMPANION_SUFFIX)]
   }
 
-  /// The bump a texture binds, `<texture>_bump`, without an extension: what [`GenerateBumpOptions::bump`] names for a
-  /// pair generated for the texture at `texture`.
+  /// Returns the bump a texture binds, `<texture>_bump` without an extension, for [`GenerateBumpOptions::bump`].
   pub fn bump_of(texture: &Path) -> PathBuf {
     Self::half_path(texture, BUMP_SUFFIX).with_extension("")
   }
 
-  /// Where one half of the pair is written, from the name both share.
+  /// Returns the path of one half of the pair.
   fn half_path(bump: &Path, suffix: &str) -> PathBuf {
     let name: String = bump
       .file_name()
@@ -353,7 +336,6 @@ mod tests {
   use crate::bump::generate_bump_options::GenerateBumpOptions;
   use crate::bump::generate_bump_result::GenerateBumpResult;
 
-  /// A height map of one level everywhere, written into all three colour channels.
   fn level(size: u32, height: u8) -> RgbaImage {
     RgbaImage::from_pixel(size, size, Rgba([height, height, height, u8::MAX]))
   }
@@ -376,7 +358,7 @@ mod tests {
     }
   }
 
-  /// A height map whose relief climbs with y, so the normals tilt and every block holds more than one colour.
+  /// The height climbs with y, so the normals tilt and every block holds more than one colour.
   fn ramp(size: u32) -> RgbaImage {
     RgbaImage::from_fn(size, size, |_, y| {
       let level: u8 = (y * 256 / size) as u8;
@@ -385,8 +367,7 @@ mod tests {
     })
   }
 
-  /// The normal the shader rebuilds at every texel, `Nu.wzy + (NuE.xyz - 1)`, in the eight-bit units both halves
-  /// store.
+  /// Rebuilds the normal as the shader does, `Nu.wzy + (NuE.xyz - 1)`, in eight-bit units.
   fn reconstruct(result: &GenerateBumpResult) -> XrfResult<Vec<[i32; 3]>> {
     let bump: RgbaImage = decode(&result.bump)?;
     let companion: RgbaImage = decode(&result.companion)?;
@@ -405,7 +386,6 @@ mod tests {
     )
   }
 
-  /// The base level of a written half, as the four channels it stores.
   fn decode(path: &PathBuf) -> XrfResult<RgbaImage> {
     DdsFile::read_from_path(path)?.decode_rgba(0)
   }
@@ -421,44 +401,35 @@ mod tests {
 
   #[test]
   fn a_flat_surface_packs_to_the_values_the_shader_reads_as_up() -> XrfResult {
-    // Every block is one colour, so DXT5 reproduces it exactly and the bytes below are arithmetic rather than a
-    // tolerance. A flat height derives the normal `(0, 0, 1)`, which packs to `128, 128, 255`.
+    // Every block is one colour, so the bytes below are exact. A flat height derives the normal `(0, 0, 1)`.
     let result: GenerateBumpResult = GenerateBumpProcessor::generate(&options("flat", level(8, 128)))?;
 
-    // Gloss in red, then the normal reversed: `x` into alpha, `y` into blue, `z` into green. Gloss is stored one
-    // above the 127 that `0.5` rounds down to, which is the `+1` the SDK applies without explanation.
+    // Gloss in red, then the normal reversed: `x` into alpha, `y` into blue, `z` into green. The gloss is one above the
+    // 127 that `0.5` truncates to.
     let bump: [u8; 4] = decode(&result.bump)?.get_pixel(0, 0).0;
 
-    // Alpha is exact, and that is the point of the whole reversal: DXT5 keeps alpha at eight bits and squeezes
-    // colour into 5:6:5, so the format puts the value that must be precise - the normal's `x` - where precision
-    // survives. 127 is the flat normal the shipped textures use.
+    // DXT5 keeps alpha at eight bits, so `x` is exact; 127 is the flat normal of the shipped textures.
     assert_eq!(bump[3], 127);
 
-    // The other three are what 5:6:5 makes of `128, 255, 127`: red and blue lose three bits each and come back four
-    // off, green loses two and survives at the top of its range.
+    // The others are `128, 255, 127` after 5:6:5 rounding.
     assert_eq!([bump[0], bump[1], bump[2]], [132, 255, 123]);
 
-    // Nothing was lost, so every error channel is the bias itself. Height is centred: the plane is 128 everywhere, so
-    // its median is 128 and the correction moves it one down to the 127 the format centres on.
     let companion: [u8; 4] = decode(&result.companion)?.get_pixel(0, 0).0;
 
-    // Height is the second value that must be precise, and it is in alpha for the same reason. The plane is 128
-    // everywhere, so its median is 128 and the correction moves it one down onto the 127 the format centres on.
+    // The plane is 128 everywhere, so its median is 128 and centring moves it one down to 127.
     assert_eq!(companion[3], 127);
 
-    // Nothing was lost encoding a flat normal beyond the 5:6:5 quantisation itself, so every error channel is the
-    // bias, 128, as 5:6:5 returns it.
+    // Only the 5:6:5 rounding was lost, so every error channel is the bias, 128, after the same rounding.
     assert_eq!([companion[0], companion[1], companion[2]], [132, 130, 132]);
 
-    // What the two make when the shader adds them: `Nu.wzy + (NuE.xyz - 1)` is
-    // `(127, 123, 255) / 255 + (132, 130, 132) / 255 - 1`, which is `(0.02, -0.008, 0.518)` - straight up at the half
-    // scale the packing stores, with the error plane having pulled blue's quantisation most of the way back.
+    // The shader gets `(127, 123, 255) / 255 + (132, 130, 132) / 255 - 1`, which is `(0.02, -0.008, 0.518)`: straight
+    // up at the half scale the packing stores.
     Ok(())
   }
 
   #[test]
   fn the_companion_carries_the_height_in_alpha_where_parallax_reads_it() -> XrfResult {
-    // Two bands, each a whole number of 4x4 blocks, so the alpha of each block is uniform and survives DXT5 exactly.
+    // Two bands of whole 4x4 blocks, so each block's alpha is uniform and survives DXT5 exactly.
     let mut height: RgbaImage = level(8, 64);
 
     for y in 4..8 {
@@ -470,8 +441,7 @@ mod tests {
     let result: GenerateBumpResult = GenerateBumpProcessor::generate(&options("bands", height))?;
     let companion: RgbaImage = decode(&result.companion)?;
 
-    // Centred on the median, which for two equal bands is the mean, 128: the correction is `127 - 128`, so the bands
-    // land one below where they started.
+    // The median of two equal bands is their mean, 128, so both move one down to centre on 127.
     assert_eq!(companion.get_pixel(0, 0).0[3], 63);
     assert_eq!(companion.get_pixel(0, 7).0[3], 191);
 
@@ -480,8 +450,7 @@ mod tests {
 
   #[test]
   fn a_taller_virtual_height_stretches_the_stored_relief() -> XrfResult {
-    // The rescale is `(virtual / 0.05) ^ 0.75`, softened by a square root past one, and it is the only thing that
-    // changes the distance between two heights.
+    // The rescale is `(virtual / 0.05) ^ 0.75`, softened by a square root above one.
     let mut height: RgbaImage = level(8, 100);
 
     for y in 4..8 {
@@ -503,8 +472,7 @@ mod tests {
     let gentle: u8 = spread(&GenerateBumpProcessor::generate(&options("gentle", height))?)?;
     let stretched: u8 = spread(&GenerateBumpProcessor::generate(&taller)?)?;
 
-    // Four times the height is `4 ^ 0.75` softened by a square root, about 1.68, and the two bands 40 apart come out
-    // around 67 apart.
+    // Four times the virtual height scales by about 1.68, so two bands 40 apart end up about 67 apart.
     assert!(
       stretched >= gentle * 3 / 2,
       "expected {gentle} to stretch by half again, got {stretched}"
@@ -517,7 +485,7 @@ mod tests {
   fn the_gloss_power_is_the_mean_of_the_surface_and_names_a_dark_one() -> XrfResult {
     let bright: GenerateBumpResult = GenerateBumpProcessor::generate(&options("bright", level(8, 128)))?;
 
-    // The slider's `0.5` reaches the plane as the byte 127, so the mean it reports is `127 / 255`.
+    // A gloss of `0.5` is stored as the byte 127, so its mean is `127 / 255`.
     assert!(
       (bright.gloss_power - 127.0 / 255.0).abs() < 1e-3,
       "got {}",
@@ -531,7 +499,7 @@ mod tests {
 
     let dark: GenerateBumpResult = GenerateBumpProcessor::generate(&dark)?;
 
-    // A verdict, not a failure: both halves are still on disk.
+    // A verdict, not a failure: both halves are still written.
     assert!(dark.is_gloss_too_dark());
     assert!(dark.bump.is_file() && dark.companion.is_file());
 
@@ -546,7 +514,6 @@ mod tests {
     assert_eq!(result.companion.file_name().unwrap(), "naming_bump#.dds");
     assert_eq!(result.mipmap_levels, 4);
 
-    // A bump of any name pairs as the SDK names it, `#` after the bump's own name.
     assert_eq!(
       GenerateBumpProcessor::pair_paths(&PathBuf::from("detail/stone"))
         .map(|path| path.file_name().unwrap().to_owned()),
@@ -558,7 +525,7 @@ mod tests {
 
   #[test]
   fn reads_the_gloss_from_the_heights_own_alpha_as_the_sdk_does() -> XrfResult {
-    // The SDK's bump source carries the gloss in its alpha: here 0x30, stored one above.
+    // The source's alpha holds a gloss of 0x30, stored one above.
     let mut sourced: GenerateBumpOptions =
       options("height_alpha", RgbaImage::from_pixel(8, 8, Rgba([128, 128, 128, 0x30])));
 
@@ -610,8 +577,7 @@ mod tests {
 
   #[test]
   fn a_bc7_pair_measures_its_error_plane_against_bc7() -> XrfResult {
-    // A flat surface is one colour per block, which BC7 stores without the 5:6:5 rounding DXT5 pays, so the error
-    // plane that DXT5 fills with `132, 130, 132` comes back as the bias alone: recomputed, not carried over.
+    // BC7 stores one colour per block without 5:6:5 rounding, so the error plane is the bias alone.
     let mut flat: GenerateBumpOptions = options("bc7_flat", level(8, 128));
 
     flat.format = GenerateBumpFormat::Bc7;
@@ -622,8 +588,7 @@ mod tests {
 
     assert_eq!([companion[0], companion[1], companion[2]], [128, 128, 128]);
 
-    // The height itself is centred the same way whatever the format, but nothing corrects it after encoding, and BC7
-    // can round alpha by one where DXT5's eight-bit alpha endpoints keep a uniform block exact.
+    // BC7 can round alpha by one, where DXT5 keeps a uniform block exact.
     assert!(companion[3].abs_diff(127) <= 1, "got height {}", companion[3]);
 
     Ok(())
@@ -638,9 +603,8 @@ mod tests {
 
     let bc7: GenerateBumpResult = GenerateBumpProcessor::generate(&bc7)?;
 
-    // Each pair corrects its own loss, so what the shader adds up agrees between them to within what DXT5's error
-    // plane leaves uncorrected: a third of its loss, which the two-thirds scale gives away, plus the plane's own
-    // 5:6:5 rounding.
+    // Each pair corrects its own loss, so both rebuild the same normal to within the third of DXT5's loss that the
+    // two-thirds scale leaves, plus the plane's own 5:6:5 rounding.
     let tolerance: i32 = 6;
 
     for (texel, (dxt5, bc7)) in reconstruct(&dxt5)?.iter().zip(reconstruct(&bc7)?).enumerate() {
@@ -652,7 +616,6 @@ mod tests {
       }
     }
 
-    // And the two error planes are not the same plane, which is what a pair carrying DXT5's error over would show.
     assert_ne!(
       decode(&dxt5.companion)?
         .pixels()
@@ -669,8 +632,7 @@ mod tests {
 
   #[test]
   fn a_generation_asked_to_stop_leaves_neither_half() -> XrfResult {
-    // Both halves are encoded before either is written, so there is no point at which stopping could leave a `_bump`
-    // whose `_bump#` never arrived - which is the pair half of a bumped surface the engine would then substitute for.
+    // Both halves are encoded before either is written, so stopping never leaves a `_bump` without its `_bump#`.
     let stopped: GenerateBumpOptions = options("stopped", level(16, 128));
 
     stopped.job.cancel();

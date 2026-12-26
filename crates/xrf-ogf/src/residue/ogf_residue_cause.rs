@@ -1,26 +1,27 @@
-/// Why a departure from a well-formed chunk tree is invisible to the engine, which is the only reason it is tolerated.
+/// Reason the engine does not notice a departure from a well-formed chunk tree.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OgfResidueCause {
-  /// Too few bytes to be a chunk header.
+  /// Too few bytes for a chunk header.
   TrailingFragment,
-  /// Completes a motion reference path the declared size of chunk 24 or 19 cut in half, past the count the loader reads.
+  /// The bytes complete a motion reference path that the declared size of chunk 24 or 19 cut, past the count the loader
+  /// reads.
   SplitMotionRef { path: String },
-  /// The counted motion references of chunk 24 or 19 run past its declared size; the loader's `r_stringZ` reads them
-  /// on from the file, so they are part of the chunk and only its size understates them.
+  /// The counted motion references of chunk 24 or 19 run past its declared size, where the loader's `r_stringZ` still
+  /// reads them.
   UnderstatedMotionRefs { declared: u32 },
-  /// A last motion refs chunk declares more bytes than the file holds, but its references end exactly where the file
-  /// does, and the loader reads them off the visual's own reader whatever the size says.
+  /// A last motion refs chunk declares more bytes than the file holds, but its references end exactly at the end of the
+  /// file.
   OverstatedMotionRefs { declared: u32 },
-  /// A last LODs chunk declares more bytes than the file holds, but its line ends within the file, where the loader's
-  /// `r_string` stops after looking one byte further for a second line-end character.
+  /// A last LODs chunk declares more bytes than the file holds, but its line ends within the file. The loader's
+  /// `r_string` stops there, after checking one more byte for a second line-end character.
   OverstatedLods { declared: u32 },
-  /// Bytes after the last chunk, headed by an id no loader asks for and a size past the file's end, which `find_chunk`
-  /// skips without reading. Text appended to a visual reads so.
+  /// Bytes after the last chunk start with an id no loader reads and a size past the end of the file, such as text
+  /// appended to a visual. `find_chunk` skips them.
   UnreadTrailingChunk { id: u32 },
 }
 
 impl OgfResidueCause {
-  /// Stable identifier for reports.
+  /// Returns a stable identifier for reports.
   pub const fn as_str(&self) -> &'static str {
     match self {
       Self::TrailingFragment => "trailing-fragment",
@@ -32,7 +33,7 @@ impl OgfResidueCause {
     }
   }
 
-  /// The motion reference path normalizing discards, for the split-reference shape only.
+  /// Returns the motion reference path that normalizing discards, for [`Self::SplitMotionRef`] only.
   pub fn get_discarded_path(&self) -> Option<&str> {
     match self {
       Self::SplitMotionRef { path } => Some(path),

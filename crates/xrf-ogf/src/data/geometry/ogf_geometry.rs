@@ -16,9 +16,9 @@ pub struct OgfGeometry {
   pub vertex_count: Option<u32>,
   pub indices: Option<Vec<u16>>,
   pub skin_bone_indices: Vec<u16>,
-  /// Stored vertex format tag, kept so the data can be written back in the form it arrived in.
+  /// Stored vertex format tag.
   pub vertex_format: Option<u32>,
-  /// Fully decoded vertices, absent for a format whose layout is not known.
+  /// Decoded vertices, absent for an unknown format.
   pub vertices: Option<OgfVertexData>,
 }
 
@@ -29,7 +29,7 @@ impl OgfGeometry {
   /// Bytes before the vertex records: the format tag and the count.
   const VERTICES_HEADER_SIZE: usize = 8;
 
-  /// The skinned vertices, for a skinned child visual whose format is known.
+  /// Returns the vertices of a skinned child visual whose format is known.
   pub fn get_skinned_vertices(&self) -> Option<&[OgfVertex]> {
     match &self.vertices {
       Some(OgfVertexData::Skinned(vertices)) => Some(vertices),
@@ -37,7 +37,7 @@ impl OgfGeometry {
     }
   }
 
-  /// The static vertices, for any other visual whose flexible vertex format is known.
+  /// Returns the vertices of any other visual whose flexible vertex format is known.
   pub fn get_static_vertices(&self) -> Option<&[OgfStaticVertex]> {
     match &self.vertices {
       Some(OgfVertexData::Static(vertices)) => Some(vertices),
@@ -45,8 +45,8 @@ impl OgfGeometry {
     }
   }
 
-  /// Reads the embedded vertices and indices of a visual of `model_type`, which decides how its vertex format tag is
-  /// read: a skinned child's as a skin layout, any other visual's as a flexible vertex format, as the engine does.
+  /// Reads the embedded vertices and indices of a visual of `model_type`. As in the engine, the kind decides what the
+  /// vertex format tag means: a skin layout for a skinned child, a flexible vertex format for any other visual.
   pub fn read_from_chunks<D: ChunkDataSource>(
     chunks: &[ChunkReader<D>],
     model_type: Option<OgfModelType>,
@@ -83,7 +83,7 @@ impl OgfGeometry {
     let vertex_format: u32 = reader.read_u32()?;
     let vertex_count: u32 = reader.read_u32()?;
 
-    // Decoded in place: vertices are most of a visual's bytes, and only the decoded form is kept.
+    // Decoded in place: vertices are most of a visual's bytes, and the raw form is not kept.
     let data: Option<OgfVertexData> = reader.read_remaining_with(|vertices| {
       if model_type.is_some_and(OgfModelType::is_skinned_geometry) {
         Self::decode_skinned_vertices(vertices, vertex_format, vertex_count)
@@ -99,7 +99,7 @@ impl OgfGeometry {
     })
   }
 
-  /// The vertices of a skinned payload, or `None` for a skin layout the format tag does not name.
+  /// Decodes a skinned payload, or returns `None` when the format tag names no skin layout.
   fn decode_skinned_vertices(
     vertices: &[u8],
     vertex_format: u32,
@@ -116,7 +116,7 @@ impl OgfGeometry {
     )))
   }
 
-  /// The vertices of a static payload, or `None` for a flexible vertex format this does not decode.
+  /// Decodes a static payload, or returns `None` for an unsupported flexible vertex format.
   fn decode_static_vertices(
     vertices: &[u8],
     vertex_format: u32,
@@ -133,7 +133,7 @@ impl OgfGeometry {
     )))
   }
 
-  /// The vertex records of a payload that is exactly `count` records of `vertex_size`, which the engine assumes.
+  /// Returns the vertex records of a payload, which must be exactly `count` records of `vertex_size`.
   fn sized_vertices<'a>(
     vertices: &'a [u8],
     count: u32,
@@ -154,12 +154,12 @@ impl OgfGeometry {
     Ok(vertices.chunks_exact(vertex_size))
   }
 
-  /// Writes a skinned child's vertices and indices as the skeleton export does: the vertices chunk tagged with the
-  /// plain link count all its vertices share, then the indices chunk.
+  /// Writes a skinned child's vertices and indices as the skeleton export does: a vertices chunk tagged with the plain
+  /// link count its vertices share, then the indices chunk.
   ///
   /// # Errors
   ///
-  /// Returns an error when the vertices are not all laid out in one link count, or a count outgrows a `u32`.
+  /// Returns an error when the vertices have different link counts, or a count exceeds `u32`.
   pub fn write_skinned(writer: &mut ChunkWriter, vertices: &[OgfVertex], indices: &[u16]) -> XrfResult {
     let links: usize = vertices.first().map_or(1, |vertex| vertex.links.len());
 
@@ -189,12 +189,12 @@ impl OgfGeometry {
     Self::write_indices(writer, indices)
   }
 
-  /// Writes a static visual's vertices and indices as the static export does: the vertices chunk tagged with
-  /// `format`'s flexible vertex format, then the indices chunk.
+  /// Writes a static visual's vertices and indices as the static export does: a vertices chunk tagged with `format`,
+  /// then the indices chunk.
   ///
   /// # Errors
   ///
-  /// Returns an error when a vertex does not hold what `format` declares, or a count outgrows a `u32`.
+  /// Returns an error when a vertex does not hold what `format` declares, or a count exceeds `u32`.
   pub fn write_static(
     writer: &mut ChunkWriter,
     format: &OgfFvf,
@@ -215,7 +215,7 @@ impl OgfGeometry {
     Self::write_indices(writer, indices)
   }
 
-  /// A vertices payload headed by its format tag and count, its `count` slots of `size` bytes zeroed to be filled.
+  /// Returns a vertices payload with its format tag and count, and `count` zeroed slots of `size` bytes to fill.
   fn new_vertices_payload(tag: u32, count: usize, size: usize) -> XrfResult<Vec<u8>> {
     let records: usize = count
       .checked_mul(size)
@@ -228,7 +228,7 @@ impl OgfGeometry {
     Ok(payload)
   }
 
-  /// The indices chunk, its count first.
+  /// Writes the indices chunk: the count, then the indices.
   fn write_indices(writer: &mut ChunkWriter, indices: &[u16]) -> XrfResult {
     let mut indices_chunk: ChunkWriter = ChunkWriter::new();
 
@@ -300,7 +300,7 @@ mod tests {
 
   #[test]
   fn writes_skinned_vertices_in_each_layout_that_read_back_alike() -> XrfResult {
-    // Weights a binary fraction holds exactly, since a reader derives the last from the rest.
+    // Weights a binary fraction holds exactly, since a reader derives the last from the others.
     for vertices in [
       vec![skinned(&[(7, 1.0)], 0.25), skinned(&[(2, 1.0)], 0.75)],
       vec![skinned(&[(1, 0.75), (4, 0.25)], 0.25)],
@@ -401,7 +401,6 @@ mod tests {
     assert_eq!(geometry.get_static_vertices(), Some(vertices.as_slice()));
     assert_eq!(geometry.indices, Some(vec![0, 0, 0]));
 
-    // A vertex lacking the declared normal does not write.
     let without_normal: OgfStaticVertex = OgfStaticVertex {
       normal: None,
       ..vertices[0].clone()
@@ -414,8 +413,8 @@ mod tests {
 
   #[test]
   fn a_tag_the_visuals_family_has_no_layout_for_keeps_its_tag_alone() -> XrfResult {
-    // The legacy one-link skin tag, read off a static visual, is a flexible vertex format with no position: which family
-    // a tag belongs to is the visual's kind, never the tag, so it is kept undecoded rather than read as a skin.
+    // Read off a static visual, the legacy one-link skin tag is a flexible vertex format with no position, so it stays
+    // undecoded.
     let mut vertices: ChunkWriter = ChunkWriter::new();
 
     vertices.write_u32(0x12071980)?;

@@ -1,17 +1,16 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// One bone part of a skeleton, `SBonePart` as `EOBJ_CHUNK_BONEPARTS2` stores it: a named group of bones a motion
-/// can play on alone, the legs apart from the torso.
+/// Bone part of a skeleton, `SBonePart` in `EOBJ_CHUNK_BONEPARTS2`: a named group of bones a motion can play on alone.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditableBonePart {
   pub alias: String,
-  /// The bones in the part, by name.
+  /// Names of the bones.
   pub bones: Vec<String>,
 }
 
 impl EditableBonePart {
-  /// An empty alias and no bones.
+  /// Size of a part with an empty alias and no bones.
   pub const MIN_SERIALIZED_SIZE: u64 = 1 + 4;
 }
 

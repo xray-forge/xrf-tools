@@ -2,10 +2,10 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::encode::dds_image_difference::DdsImageDifference;
 
-/// The squared differences of two pictures' channels summed, over as many pixels as were compared: what
-/// [`DdsImageDifference`] is figured from, kept apart so pieces of one comparison can be summed as they are decoded.
+/// Sums of squared channel differences over the compared pixels, from which [`DdsImageDifference`] is computed.
 ///
-/// Sums of 8-bit differences squared are whole numbers, so they add up in any order to the same total.
+/// Pieces of one comparison add up in any order to the same total, since squares of 8-bit differences are whole
+/// numbers.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct DdsImageSquares {
   squares: [u64; DdsImageDifference::CHANNELS],
@@ -13,7 +13,7 @@ pub(crate) struct DdsImageSquares {
 }
 
 impl DdsImageSquares {
-  /// The squares of two runs of RGBA pixels of one length, pixel for pixel.
+  /// Sums the squares of two runs of RGBA pixels of equal length.
   pub(crate) fn of(reference: &[u8], candidate: &[u8]) -> Self {
     let mut squares: [u64; DdsImageDifference::CHANNELS] = [0; DdsImageDifference::CHANNELS];
     let (reference, _) = reference.as_chunks::<{ DdsImageDifference::CHANNELS }>();
@@ -33,7 +33,7 @@ impl DdsImageSquares {
     }
   }
 
-  /// Both comparisons' squares and pixels together.
+  /// Returns the sum of both comparisons.
   pub(crate) fn add(self, other: Self) -> Self {
     let mut squares: [u64; DdsImageDifference::CHANNELS] = self.squares;
 
@@ -47,7 +47,7 @@ impl DdsImageSquares {
     }
   }
 
-  /// The difference these squares stand for.
+  /// Computes the difference from the sums.
   ///
   /// # Errors
   ///
@@ -65,7 +65,7 @@ impl DdsImageSquares {
     Ok(DdsImageDifference {
       channel_rmse,
       rmse,
-      // Undefined at zero error, which is the one case a reader has to be able to tell from a very large number.
+      // Undefined at zero error.
       psnr: (rmse > 0.0).then(|| 20.0 * (f64::from(u8::MAX) / rmse).log10()),
     })
   }

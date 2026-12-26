@@ -4,7 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 use xrf_xml::XmlEngineSource;
 
-/// A dialog file's bytes, decoded, with what is needed to write them back.
+/// Decoded text of a dialog file, with the encoding and byte order mark needed to write it back.
 pub(crate) struct DialogSource {
   pub byte_order_mark: Vec<u8>,
   pub encoding: XrayEncoding,
@@ -12,22 +12,21 @@ pub(crate) struct DialogSource {
 }
 
 impl DialogSource {
-  /// Read a dialog file into text.
+  /// Reads a dialog file into text.
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the file cannot be read, and an invalid error when the bytes are UTF-16
-  /// or do not decode as the encoding they claim.
+  /// Returns an error when the file cannot be read, or its bytes are UTF-16 or do not decode as the encoding they
+  /// claim.
   pub(crate) fn read(path: &Path) -> XrfResult<Self> {
     Self::decode(&xrf_fs::read(path)?)
   }
 
-  /// Decode dialog bytes that are already in hand, such as an archived entry.
+  /// Decodes the bytes of a dialog file.
   ///
-  /// The encoding is the one the engine reads a config in ([`XmlEngineSource::find_encoding`]), resolved once and
-  /// kept, so reading and writing cannot disagree: deciding it separately in each direction would decode a file one
-  /// way and re-encode it another, corrupting bytes no edit touched. A byte order mark is kept out of the text and put
-  /// back verbatim, since re-encoding would otherwise drop it from a file that had one.
+  /// The encoding is the one the engine reads a config in ([`XmlEngineSource::find_encoding`]). It is kept for writing,
+  /// since encoding with another would corrupt bytes no edit touched. The byte order mark is kept apart from the text,
+  /// because encoding would drop it.
   ///
   /// # Errors
   ///

@@ -1,4 +1,4 @@
-//! The dialect chosen through a real project over a real directory.
+//! Dialect selection through a project over a real directory.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -11,7 +11,6 @@ use xrf_vfs::{XrayLogicalPath, XrayMountMode, XrayRoots};
 
 use crate::dltx_dialect::DltxDialect;
 
-/// Writes a base config and one patch file beside it.
 fn patched_tree(name: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("dltx_project/{name}"))?;
 
@@ -36,7 +35,7 @@ fn standard_mode_refuses_the_patch_file_and_names_the_flag() -> XrfResult {
   let root: PathBuf = patched_tree("standard")?;
   let project: LtxProject = open(&root, Arc::new(LtxStandardDialect))?;
 
-  // A patch file is an ordinary config to standard LTX, so it is an entry point, and resolving it fails.
+  // Standard LTX takes the patch file for an entry point, which fails to resolve.
   assert_eq!(project.ltx_file_entries.len(), 2);
 
   let error: String = project
@@ -57,7 +56,6 @@ fn dltx_mode_treats_the_patch_file_as_an_attachment() -> XrfResult {
   let root: PathBuf = patched_tree("attachment")?;
   let project: LtxProject = open(&root, Arc::new(DltxDialect))?;
 
-  // Not an entry point: it belongs to `system.ltx`, and verifying it alone would report its override as an orphan.
   assert_eq!(
     project.ltx_file_entries,
     vec![XrayLogicalPath::new("system.ltx")?],
@@ -123,8 +121,7 @@ fn the_same_tree_resolves_differently_under_each_dialect() -> XrfResult {
   let standard: Arc<LtxResolution> = open(&root, Arc::new(LtxStandardDialect))?.read_resolution(&entry)?;
   let dltx: Arc<LtxResolution> = open(&root, Arc::new(DltxDialect))?.read_resolution(&entry)?;
 
-  // The whole point of the opt-in: the same files, and a value that differs by which rules were asked for. Standard
-  // LTX cannot see the patch file at all, because nothing includes it.
+  // Standard LTX never reads the patch file, since nothing includes it.
   assert_eq!(standard.ltx.get_from("wpn_ak74", "cost"), Some("4000"));
   assert_eq!(dltx.ltx.get_from("wpn_ak74", "cost"), Some("9999"));
 
@@ -135,8 +132,7 @@ fn the_same_tree_resolves_differently_under_each_dialect() -> XrfResult {
 
 #[test]
 fn a_config_read_by_a_forward_slash_path_still_finds_its_patches() -> XrfResult {
-  // A host path, as a file read by path hands it over: forward slashes on Linux, and wherever a caller writes them on
-  // Windows. Its directory is where the patch files are listed and the includes resolved from.
+  // A host path with forward slashes, whose directory holds the patch files and the includes.
   let root: PathBuf = patched_tree("forward_slash")?;
   let path: String = format!("{}/system.ltx", root.to_string_lossy().replace('\\', "/"));
   let ltx: Ltx = Ltx::read_from_file_with_dialect(&path, &DltxDialect)?;
@@ -173,7 +169,7 @@ fn a_lean_project_resolves_the_patched_values_it_never_listed() -> XrfResult {
   let weapon = system.ltx.section("wpn_ak74").expect("the weapon to resolve");
 
   assert!(project.ltx_files.is_empty(), "nothing is listed up front");
-  // The patch beside `system.ltx` is found when it resolves, not from a listing.
+  // The patch beside `system.ltx` is found on resolving, without a listing of the project.
   assert_eq!(weapon.get("cost"), Some("9999"));
 
   xrf_fs::remove_dir_all(root)?;

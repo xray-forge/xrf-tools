@@ -7,7 +7,6 @@ use crate::gamemtl_material::GameMtlMaterial;
 use crate::gamemtl_pair::GameMtlPair;
 use crate::gamemtl_version::GameMtlVersion;
 
-/// Frames a payload as one X-Ray chunk.
 fn chunk(id: u32, payload: &[u8]) -> XrfResult<Vec<u8>> {
   let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -16,7 +15,6 @@ fn chunk(id: u32, payload: &[u8]) -> XrfResult<Vec<u8>> {
   writer.flush_chunk_into_buffer(id)
 }
 
-/// A terminated Windows-1251 string.
 fn string(value: &str) -> Vec<u8> {
   let mut bytes: Vec<u8> = value.as_bytes().to_vec();
 
@@ -25,12 +23,10 @@ fn string(value: &str) -> Vec<u8> {
   bytes
 }
 
-/// A run of little-endian floats.
 fn floats(values: &[f32]) -> Vec<u8> {
   values.iter().flat_map(|value| value.to_le_bytes()).collect()
 }
 
-/// One material, in the chunk order every shipped library writes, with the physics chunk it is given.
 fn material_with_physics(id: u32, name: &str, description: Option<&str>, physics: &[f32]) -> XrfResult<Vec<u8>> {
   let mut main: Vec<u8> = id.to_le_bytes().to_vec();
 
@@ -56,12 +52,10 @@ fn material_with_physics(id: u32, name: &str, description: Option<&str>, physics
   Ok(bytes)
 }
 
-/// One material, in the chunk order every shipped library writes.
 fn material(id: u32, name: &str, description: Option<&str>) -> XrfResult<Vec<u8>> {
   material_with_physics(id, name, description, &[1.0, 1.0, 1.0, 0.0, 0.1])
 }
 
-/// One pair between the first two material numbers, in the chunk order every shipped library writes.
 fn pair(id: u32, parent: u32) -> XrfResult<Vec<u8>> {
   let mut head: Vec<u8> = Vec::new();
 
@@ -86,7 +80,6 @@ fn pair(id: u32, parent: u32) -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// A whole library holding the materials and pairs it is given.
 fn library(materials: &[Vec<u8>], pairs: &[Vec<u8>]) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = chunk(GameMtlFile::VERSION_CHUNK_ID, &1u16.to_le_bytes())?;
   let mut autoincrement: Vec<u8> = (materials.len() as u32).to_le_bytes().to_vec();
@@ -114,7 +107,6 @@ fn library(materials: &[Vec<u8>], pairs: &[Vec<u8>]) -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// A library holding one of each, which is the shape the round trips are taken over.
 fn sample() -> XrfResult<GameMtlFile> {
   GameMtlFile::read_from_bytes(library(
     &[material(0, "default", Some("everything else"))?],
@@ -151,7 +143,7 @@ fn reads_a_material_declaring_only_the_chunks_the_engine_asserts_on() -> XrfResu
   let file: GameMtlFile = GameMtlFile::read_from_bytes(library(&[bytes], &[])?)?;
   let material: &GameMtlMaterial = &file.materials[0];
 
-  // Each absent chunk reads as absent rather than as the engine's fallback, which a writer would otherwise invent.
+  // An absent chunk reads as absent, not as the engine's fallback.
   assert_eq!(material.description, None);
   assert_eq!(material.flotation_factor, None);
   assert_eq!(material.injurious_speed, None);
@@ -169,7 +161,7 @@ fn names_every_flag_the_engine_names() -> XrfResult {
 
   assert_eq!(material.get_named_flags(), ["breakable", "skidmark", "shootable"]);
 
-  // The editor sets the top two on every save, so a reader that left them out would drop them from shipped libraries.
+  // The editor sets the top two on every save, so shipped libraries carry them.
   material.flags = GameMtlMaterial::FLAG_TRANSPARENT | GameMtlMaterial::FLAG_SLOW_DOWN | (1 << 6);
 
   assert_eq!(material.get_named_flags(), ["transparent", "slow down"]);
@@ -408,8 +400,7 @@ fn refuses_a_chunk_holding_more_than_the_engine_reads() -> XrfResult {
 
 #[test]
 fn refuses_a_version_the_engine_gives_up_on() -> XrfResult {
-  // `CGameMtlLibrary::Load` logs and loads nothing for any version but 1, so a reader that answered would describe a
-  // library the game does not have.
+  // `CGameMtlLibrary::Load` logs and loads nothing for any version but 1.
   let mut bytes: Vec<u8> = chunk(GameMtlFile::VERSION_CHUNK_ID, &2u16.to_le_bytes())?;
 
   bytes.extend(chunk(GameMtlFile::AUTOINCREMENT_CHUNK_ID, &[0; 8])?);

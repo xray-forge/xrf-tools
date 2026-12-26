@@ -10,14 +10,13 @@ use crate::project::dialogs::dialogs_verifier::DialogsVerifier;
 use crate::project::dialogs::verify_dialogs_result::GamedataDialogsVerificationResult;
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 
-/// Who the spawn files place: the character each NPC is spawned as, and the start dialogs its custom data's logic names.
+/// NPCs placed by spawn files: their characters, and the start dialogs in their custom data.
 impl DialogsVerifier<'_> {
-  /// Every NPC the spawn files place resolves to a character, and every dialog the logic its custom data carries names
-  /// is declared.
+  /// Verifies that every NPC of the spawn files resolves to a character, and that the dialogs in its custom data are
+  /// declared. Returns the profiles of those NPCs.
   ///
-  /// The game reads every object of the spawn when a new game starts, and `CSE_ALifeTraderAbstract::STATE_Read` resolves
-  /// its specific character there, asserting on one no file declares, on a profile no file declares, and on a class
-  /// without a `team_default` character. Answers the profiles the NPCs are spawned with, whose findings these are.
+  /// A new game reads every spawn object, and `CSE_ALifeTraderAbstract::STATE_Read` asserts on an undeclared character
+  /// or profile and on a class without a `team_default` character.
   pub(super) fn verify_spawns(
     &self,
     partners: &DialogPartners,
@@ -31,7 +30,7 @@ impl DialogsVerifier<'_> {
         break;
       }
 
-      // A spawn file that does not read is reported by the spawns check, not this one.
+      // The spawns check reports a spawn file that does not read.
       let Ok(spawn_file) = self.project.read_parsed(spawn_path, SpawnFile::read_from_chunk) else {
         continue;
       };
@@ -46,8 +45,8 @@ impl DialogsVerifier<'_> {
     spawned
   }
 
-  /// An object with a trading part resolves as `CSE_ALifeTraderAbstract::specific_character` resolves it: by the
-  /// specific character its spawn names, or else by its profile. Answers the profile, where one is read.
+  /// Verifies that a spawned trader resolves, by its specific character or else by its profile, as
+  /// `CSE_ALifeTraderAbstract::specific_character` does. Returns the profile, if one is read.
   fn verify_spawned_trader(
     partners: &DialogPartners,
     object: &AlifeObject,
@@ -60,7 +59,7 @@ impl DialogsVerifier<'_> {
 
     result.checked_references_count += 1;
 
-    // A named character is used as it is, and its profile is never read.
+    // With a named character, the engine never reads the profile.
     if !character.is_empty() {
       if !partners.get_characters().contains_key(character) {
         result.missing_references_count += 1;
@@ -94,9 +93,9 @@ impl DialogsVerifier<'_> {
     Some(id.to_owned())
   }
 
-  /// Every dialog the `meet` and `wounded` sections of an object's custom data name is declared.
+  /// Verifies that the dialogs in the `meet` and `wounded` sections of an object's custom data are declared.
   ///
-  /// Custom data that does not parse names nothing here; the particles check reports it.
+  /// Custom data that does not parse is skipped; the particles check reports it.
   fn verify_spawned_logic(
     &self,
     declared: &HashMap<&str, &Dialog>,

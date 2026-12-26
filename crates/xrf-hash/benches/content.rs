@@ -1,5 +1,4 @@
-//! What naming content costs: a key of small and large inputs, one of several parts, a GUID streamed as writers stream
-//! it, and a digest written out as text.
+//! Cost of content keys over small, large and multi-part input, of a streamed GUID, and of formatting a digest.
 
 use std::hint::black_box;
 use std::io::Write;
@@ -7,13 +6,13 @@ use std::io::Write;
 use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_hash::{ContentGuid, ContentKey, DigestHex};
 
-/// A built level's AI map or spawn, the content a GUID is derived from.
+/// Size of a built level's AI map or spawn.
 const BUILT: usize = 16 * 1024 * 1024;
 
-/// What is keyed: another key or a revision, a config, and a texture.
+/// Sizes of keyed content: another key or a revision, a config, and a texture.
 const KEYED: [usize; 3] = [16, 4 * 1024, 1024 * 1024];
 
-/// The pieces a GUID is fed in: a number at a time, as the names of a graph's nodes are, and a chunk writer's record.
+/// Sizes of the pieces a GUID is fed in: one number, and a chunk writer's record.
 const PIECES: [usize; 2] = [4, 64];
 
 fn create_content(length: usize) -> Vec<u8> {
@@ -38,7 +37,7 @@ fn bench_content_key(criterion: &mut Criterion) {
     });
   }
 
-  // What names derived data: a revision, its source's key and its settings.
+  // Parts that name derived data: a revision, its source's key and its settings.
   let parts: [&[u8]; 3] = [&[1; 4], &[2; 16], &[3; 40]];
 
   assert_ne!(ContentKey::of_parts(&parts), ContentKey::of_parts(&parts[..2]));

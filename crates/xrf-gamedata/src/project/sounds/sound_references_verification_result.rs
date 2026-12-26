@@ -4,7 +4,7 @@ use crate::project::gamedata_check_result::GamedataCheckResult;
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 
 #[derive(Default)]
-/// Aggregated outcome of validating sound references in configs and XML.
+/// Result of resolving the sounds named by configs, XML and material pairs.
 pub(crate) struct GamedataSoundReferencesVerificationResult {
   pub(crate) checked_references_count: u32,
   pub(crate) findings: Vec<Finding>,
@@ -12,7 +12,7 @@ pub(crate) struct GamedataSoundReferencesVerificationResult {
 }
 
 impl GamedataSoundReferencesVerificationResult {
-  /// Takes in what one file's references came to, after everything already counted.
+  /// Adds the counts and findings of another file after the current ones.
   pub(crate) fn merge(&mut self, other: Self) {
     self.checked_references_count += other.checked_references_count;
     self.invalid_references_count += other.invalid_references_count;

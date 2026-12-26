@@ -1,4 +1,4 @@
-//! The semantic tree, detached from the input it was parsed from.
+//! Element tree detached from the input it was parsed from.
 
 pub(crate) mod xml_document;
 pub(crate) mod xml_element;

@@ -1,20 +1,20 @@
 use crate::encode::Lz4Match;
 use crate::lz4_constants::{MATCH_LENGTH_MIN, TOKEN_LENGTH_MAX};
 
-/// Lays out literals and matches as LZ4 sequences.
+/// Writes literals and matches as LZ4 sequences.
 pub(crate) struct SequenceWriter {
   block: Vec<u8>,
 }
 
 impl SequenceWriter {
-  /// A writer with room for the worst `size` bytes of source can come to.
+  /// Creates a writer with room for the longest block `size` source bytes can give.
   pub(crate) fn new(size: usize) -> Self {
     Self {
       block: Vec::with_capacity(size + size / 255 + 16),
     }
   }
 
-  /// Write a match and the literals before it.
+  /// Writes a match and the literals before it.
   pub(crate) fn write(&mut self, literals: &[u8], found: Lz4Match) {
     let length: usize = found.length - MATCH_LENGTH_MIN;
 
@@ -23,14 +23,14 @@ impl SequenceWriter {
     self.write_rest(length);
   }
 
-  /// End the block with the literals after its last match, none included, and return it.
+  /// Ends the block with the literals after its last match, which may be none, and returns it.
   pub(crate) fn finish(mut self, literals: &[u8]) -> Vec<u8> {
     self.write_literals(literals, 0);
 
     self.block
   }
 
-  /// Write the token of a sequence whose match holds `length`, then its literals.
+  /// Writes the token of a sequence whose match holds `length`, then its literals.
   fn write_literals(&mut self, literals: &[u8], length: usize) {
     let (high, low): (usize, usize) = (literals.len().min(TOKEN_LENGTH_MAX), length.min(TOKEN_LENGTH_MAX));
 
@@ -39,7 +39,7 @@ impl SequenceWriter {
     self.block.extend_from_slice(literals);
   }
 
-  /// Write what of `length` a token could not hold, where its bits are full.
+  /// Writes the part of `length` that does not fit in a token, if any.
   fn write_rest(&mut self, length: usize) {
     if let Some(rest) = length.checked_sub(TOKEN_LENGTH_MAX) {
       self.block.resize(self.block.len() + rest / 255, u8::MAX);

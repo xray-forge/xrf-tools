@@ -2,38 +2,38 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_ini::IniSection;
 use xrf_math::{Vector2d, Vector3d};
 
-/// How the editor writes and reads its typed values: `CInifile::w_float`, `w_fvector2` and `w_fvector3` format with
-/// `%f`, `w_u32` with `%d`, and `save_as` puts a space after every comma outside quotes (`_decorate`).
+/// Formats and parses values as the editor's `CInifile` does: floats with `%f`, `w_u32` with `%d`, and a space after
+/// every comma outside quotes (`_decorate`).
 ///
-/// Not every saved number is an `f32` printed with `%f` (`labx8.level`'s camera stands at `-80.052984`), so a typed
-/// read is close to the text, not equal. A file writes back byte for byte through the text its `IniFile` keeps.
+/// Not every saved number is an `f32` printed with `%f` (`labx8.level`'s camera stands at `-80.052984`), so a parsed
+/// value is close to the text, not equal. A file writes back byte for byte through the text its `IniFile` keeps.
 pub struct EditableLevelValue;
 
 impl EditableLevelValue {
-  /// A float as `%f` writes it: six decimals, no exponent.
+  /// Formats a float as `%f` does: six decimals, no exponent.
   pub fn format_f32(value: f32) -> String {
     format!("{value:.6}")
   }
 
-  /// A float as it reads back once saved with [`Self::format_f32`], negative zero as `0.000000` as the editor prints.
+  /// Rounds a float to the value it reads back as once saved with [`Self::format_f32`], with negative zero as zero.
   ///
-  /// A transform decomposed from a compiled matrix is a few ULPs off the editor's angles; rounded this way, it composes
-  /// into the same bits as the scene's text would.
+  /// A transform decomposed from a compiled matrix is a few ULPs off the editor's angles. Rounded this way, it composes
+  /// into the same bits as the scene's text.
   pub fn round_as_saved(value: f32) -> f32 {
     let saved: f32 = Self::format_f32(value).parse::<f32>().unwrap_or(value);
 
     if saved == 0.0 { 0.0 } else { saved }
   }
 
-  /// The saved values nearest `value`: it rounded, then one and two steps either way, a step being the coarser of the
-  /// `%f` grid and the float's own. A value recovered from what the editor computed can round a step off its saved one.
+  /// Returns the saved values nearest `value`: itself rounded, then one and two steps either way. A step is the coarser
+  /// of the `%f` grid and the float's own, and a recovered value can round a step off its saved one.
   pub fn get_saved_neighbours(value: f32) -> [f32; 5] {
     let step: f32 = (value.next_up() - value).max(1e-6);
 
     [0.0, 1.0, -1.0, 2.0, -2.0].map(|steps: f32| Self::round_as_saved(value + steps * step))
   }
 
-  /// A vector rounded as [`Self::round_as_saved`] rounds each component.
+  /// Rounds each component as [`Self::round_as_saved`] does.
   pub fn round_vector3_as_saved(value: &Vector3d) -> Vector3d {
     Vector3d::new(
       Self::round_as_saved(value.x),
@@ -42,12 +42,12 @@ impl EditableLevelValue {
     )
   }
 
-  /// A vector as `w_fvector2` writes it and `_decorate` spaces it: `x, y`.
+  /// Formats a vector as `x, y`.
   pub fn format_vector2(value: &Vector2d) -> String {
     format!("{}, {}", Self::format_f32(value.x), Self::format_f32(value.y))
   }
 
-  /// A vector as `w_fvector3` writes it and `_decorate` spaces it: `x, y, z`.
+  /// Formats a vector as `x, y, z`.
   pub fn format_vector3(value: &Vector3d) -> String {
     format!(
       "{}, {}, {}",
@@ -57,13 +57,13 @@ impl EditableLevelValue {
     )
   }
 
-  /// An unsigned integer as `w_u32` writes it, through `%d`: past `i32::MAX` it prints negative, as uninitialised flag
-  /// bits in GSC's sound sources do.
+  /// Formats an unsigned integer through `%d`, as `w_u32` does, so one past `i32::MAX` prints negative, as
+  /// uninitialised flag bits in GSC's sound sources do.
   pub fn format_u32(value: u32) -> String {
     value.cast_signed().to_string()
   }
 
-  /// A field `w_u32` wrote, read as `r_u32` reads it (`u32(atoi(...))`), a negative print standing for the same bits.
+  /// Reads a `w_u32` field as `r_u32` does (`u32(atoi(...))`), taking a negative number as the same bits.
   ///
   /// # Errors
   ///
@@ -83,12 +83,12 @@ impl EditableLevelValue {
       })
   }
 
-  /// A flag as `w_bool` writes it: `on` or `off`.
+  /// Formats a flag as `on` or `off`, as `w_bool` does.
   pub fn format_bool(value: bool) -> &'static str {
     if value { "on" } else { "off" }
   }
 
-  /// A flag as `r_bool` reads it: `on`, `yes`, `true` or `1` in any case is set, anything else clear.
+  /// Reads a flag as `r_bool` does: `on`, `yes`, `true` or `1` in any case is set, anything else is clear.
   ///
   /// # Errors
   ///
@@ -99,7 +99,7 @@ impl EditableLevelValue {
     Ok(matches!(value.as_str(), "on" | "yes" | "true" | "1"))
   }
 
-  /// A field holding two comma-separated floats.
+  /// Reads a field of two comma-separated floats.
   ///
   /// # Errors
   ///
@@ -108,12 +108,12 @@ impl EditableLevelValue {
     Ok(Vector2d::from(Self::read_floats::<2>(section, key)?))
   }
 
-  /// A string as the editor writes a quoted one, such as the build options' text: `"text"`.
+  /// Formats a string in quotes: `"text"`.
   pub fn format_quoted(value: &str) -> String {
     format!("\"{value}\"")
   }
 
-  /// A field holding three comma-separated floats.
+  /// Reads a field of three comma-separated floats.
   ///
   /// # Errors
   ///
@@ -124,7 +124,7 @@ impl EditableLevelValue {
     Ok(Vector3d { x, y, z })
   }
 
-  /// A field holding a quoted string, without its quotes.
+  /// Reads a quoted string field, without its quotes.
   ///
   /// # Errors
   ///
@@ -144,7 +144,7 @@ impl EditableLevelValue {
       })
   }
 
-  /// A field holding exactly `N` comma-separated floats.
+  /// Reads a field of exactly `N` comma-separated floats.
   fn read_floats<const N: usize>(section: &IniSection, key: &str) -> XrfResult<[f32; N]> {
     let value: &str = section.get_required(key)?;
 

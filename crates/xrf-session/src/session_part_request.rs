@@ -1,6 +1,6 @@
 use crate::session_part_id::SessionPartId;
 
-/// A part a declared read asked for ([`crate::SessionParts::take_requested`]): the read's name and the part.
+/// Part a declared read asked for, from [`crate::SessionParts::take_requested`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SessionPartRequest {
   pub reader: &'static str,

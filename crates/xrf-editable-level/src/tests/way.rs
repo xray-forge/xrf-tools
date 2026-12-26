@@ -70,7 +70,7 @@ fn becomes_the_scene_tool_its_part_is_saved_under() -> XrfResult {
 
 #[test]
 fn appends_links_in_the_order_their_keys_sort() -> XrfResult {
-  // The padding sorts `   9` before `  10`, so the order is the links' numbers.
+  // The padding sorts `   9` before `  10`.
   let links: Vec<(String, String)> = (0..11)
     .map(|link| {
       (
@@ -106,7 +106,7 @@ fn refuses_a_way_the_editor_does_not_load() -> XrfResult {
     (("link_wp_   2_   0", "3.000000, 1.000000"), "a link to a missing point"),
     (("link_wp_   0_   0", "1.000000"), "a link of one float"),
     (("link_wp_   2_   0", "2.000000, 1.000000"), "a link to its own point"),
-    // Point 2 exists and the link to point 0 is valid: only the five digits refuse it.
+    // Point 2 exists and the link to point 0 is valid, so only the five digits are wrong.
     (
       ("link_wp_00002_   0", "0.000000, 1.000000"),
       "a point number past four digits",
@@ -142,7 +142,7 @@ fn checks_that_every_link_leads_to_another_point_of_the_way() -> XrfResult {
   });
   way.check_links()?;
 
-  // Point 10000's key would take five digits, which the editor's `%4d` reads short.
+  // Point 10000's key would take five digits, which the editor's `%4d` cuts short.
   let mut long: EditableWayObject = way.clone();
   let last: EditableWayPoint = long.points[0].clone();
 

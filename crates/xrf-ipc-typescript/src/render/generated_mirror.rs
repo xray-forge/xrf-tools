@@ -5,25 +5,24 @@ use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 
-/// Every module of a mirror, by its path under the mirror's root: what a run renders before it writes any of it, and
-/// what a committed mirror is read back as.
+/// Modules of a mirror by path, either freshly rendered or read back from a committed tree.
 #[derive(Debug, Default)]
 pub(crate) struct GeneratedMirror {
-  /// Path from the root, its parts joined by `/` on every host (`types/xrf-vfs.ts`), to the module's source.
+  /// Module sources by path from the root, joined by `/` on every host, such as `types/xrf-vfs.ts`.
   pub modules: BTreeMap<String, String>,
 }
 
 impl GeneratedMirror {
-  /// Directory holding one module per crate that declares an exported type or constant.
+  /// Directory with one module per crate that declares an exported type or constant.
   pub(crate) const TYPES_DIRECTORY: &'static str = "types";
 
-  /// Directory holding each Tauri plugin's command modules, and the signatures they merge into.
+  /// Directory with every plugin's command modules and the merged signatures.
   pub(crate) const COMMANDS_DIRECTORY: &'static str = "commands";
 
-  /// The first line of every generated module.
+  /// First line of every generated module.
   const HEADER: &'static str = "// Auto-generated rust bindings. Do not edit it manually.\n";
 
-  /// Adds the module `stem` of `directory`, its `body` under the header every module opens with.
+  /// Adds the module `stem` to `directory`, with the header above `body`.
   pub(crate) fn insert(&mut self, directory: &str, stem: &str, body: &str) {
     self
       .modules
@@ -34,7 +33,7 @@ impl GeneratedMirror {
   ///
   /// # Errors
   ///
-  /// When one of its directories or modules cannot be read.
+  /// Returns an error when a directory or module cannot be read.
   pub(crate) fn read(root: &Path) -> XrfResult<Self> {
     let mut mirror: Self = Self::default();
 
@@ -53,12 +52,11 @@ impl GeneratedMirror {
     Ok(mirror)
   }
 
-  /// Writes the mirror at `root`, removing every module of its directories first, so what stands there is exactly this
-  /// mirror.
+  /// Writes the mirror at `root`, first removing every module in its directories.
   ///
   /// # Errors
   ///
-  /// When a directory cannot be made or cleared, or a module cannot be written.
+  /// Returns an error when a directory cannot be created or cleared, or a module cannot be written.
   pub(crate) fn write(&self, root: &Path) -> XrfResult {
     for directory in [Self::TYPES_DIRECTORY, Self::COMMANDS_DIRECTORY] {
       let directory: PathBuf = root.join(directory);
@@ -79,7 +77,7 @@ impl GeneratedMirror {
     Ok(())
   }
 
-  /// The TypeScript modules standing in `directory`.
+  /// Lists the TypeScript modules in `directory`.
   fn list_modules(directory: &Path) -> XrfResult<Vec<PathBuf>> {
     let mut modules: Vec<PathBuf> = Vec::new();
 
@@ -96,7 +94,7 @@ impl GeneratedMirror {
     Ok(modules)
   }
 
-  /// A failed filesystem step on the mirror, naming the action and the path it was taken on.
+  /// Creates an error naming the failed action and its path.
   fn describe_io(action: &str, path: &Path, error: &IoError) -> XrfError {
     XrfError::io(
       format!("Failed to {action} {}: {error}", format_path(path)),

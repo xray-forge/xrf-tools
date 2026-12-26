@@ -8,7 +8,7 @@ use crate::conversation::dialog_parse_issue::DialogParseIssue;
 use crate::conversation::dialog_parse_issue_kind::DialogParseIssueKind;
 use crate::conversation::dialog_phrase::DialogPhrase;
 
-/// One conversation: its identity, the conditions gating it, and its phrases.
+/// Conversation with its id, the conditions gating it, and its phrases.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Dialog {
   id: String,
@@ -19,10 +19,10 @@ pub struct Dialog {
 }
 
 impl Dialog {
-  /// The phrase a dialog opens with, said by whoever opens it.
+  /// Id of the phrase that opens a dialog, said by whoever opens it.
   pub const ENTRY_PHRASE_ID: &'static str = "0";
 
-  /// The element a dialog file declares each dialog with.
+  /// Element name of a dialog.
   pub(crate) const ELEMENT: &'static str = "dialog";
   const ID_ATTRIBUTE: &'static str = "id";
   const PRIORITY_ATTRIBUTE: &'static str = "priority";
@@ -49,27 +49,27 @@ impl Dialog {
     &self.id
   }
 
-  /// Selection priority, which is negative for a dialog meant to sort last.
+  /// Returns the selection priority, negative for a dialog meant to sort last.
   pub fn get_priority(&self) -> Option<i32> {
     self.priority
   }
 
-  /// Dialog-level child elements in document order, excluding the phrases.
+  /// Returns the dialog's own child elements in document order, without the phrases.
   pub fn get_elements(&self) -> &[DialogElement] {
     &self.elements
   }
 
-  /// Phrases in document order, whether they were written inside a `phrase_list` or not.
+  /// Returns the phrases in document order, whether or not a `phrase_list` holds them.
   pub fn get_phrases(&self) -> &[DialogPhrase] {
     &self.phrases
   }
 
-  /// Byte range of the whole `dialog` element in the document source.
+  /// Returns the byte range of the whole `dialog` element in the document source.
   pub fn get_range(&self) -> &Range<usize> {
     &self.range
   }
 
-  /// Values of every dialog-level element of one kind, in document order.
+  /// Lists the values of the dialog's own elements of one kind, in document order.
   pub fn list_values_of(&self, kind: DialogElementKind) -> Vec<&str> {
     self
       .elements
@@ -79,20 +79,18 @@ impl Dialog {
       .collect()
   }
 
-  /// The first phrase carrying an id, or `None` for a dialog that declares no phrases.
-  ///
-  /// Matched by id rather than by position: duplicates occur, and the first match is what the engine
-  /// reaches too.
+  /// Finds the first phrase with an id; ids can repeat, and the engine also takes the first.
   pub fn find_phrase(&self, id: &str) -> Option<&DialogPhrase> {
     self.phrases.iter().find(|phrase| phrase.get_id() == id)
   }
 
-  /// The phrase the dialog opens with, whose line the topic list shows for the dialog.
+  /// Returns the phrase the dialog opens with, whose line the topic list shows.
   pub fn get_entry_phrase(&self) -> Option<&DialogPhrase> {
     self.find_phrase(Self::ENTRY_PHRASE_ID)
   }
 
-  /// Whether a phrase leads back to the entry phrase, the only way the engine ever reads its own conditions.
+  /// Returns whether a phrase leads back to the entry phrase; only then does the engine read the entry phrase's own
+  /// conditions.
   pub fn is_entry_phrase_revisited(&self) -> bool {
     self
       .phrases
@@ -100,17 +98,15 @@ impl Dialog {
       .any(|phrase| phrase.list_next().contains(&Self::ENTRY_PHRASE_ID))
   }
 
-  /// Whether the dialog declares phrases at all.
+  /// Returns whether the dialog declares any phrase.
   ///
-  /// A dialog with none is not malformed: `dm_traveler_dialog` carries only a precondition and an
-  /// init function, and builds its phrases from script at runtime.
+  /// A dialog without phrases is valid: `dm_traveler_dialog` has only a precondition and an init function, and a script
+  /// builds its phrases at runtime.
   pub fn has_phrases(&self) -> bool {
     !self.phrases.is_empty()
   }
 
-  /// Read one `dialog`, collecting what the schema does not describe.
-  ///
-  /// Answers `None` only for a dialog with no id, which nothing can address.
+  /// Reads one `dialog` and collects what the schema does not describe, or returns `None` for a dialog without an id.
   pub(crate) fn read(element: &XmlElementSpan, issues: &mut Vec<DialogParseIssue>) -> Option<Self> {
     let Some(id) = element.find_attribute(Self::ID_ATTRIBUTE) else {
       issues.push(DialogParseIssue::new(
@@ -132,8 +128,8 @@ impl Dialog {
 
     for child in element.get_children() {
       match child.get_name() {
-        // Both shapes occur: 499 dialogs wrap their phrases and one writes a bare `<phrase id="0"/>`
-        // straight under the dialog. Each phrase remembers which, so an insertion matches the file.
+        // Shipped files hold both shapes: 499 dialogs wrap their phrases, and one writes a bare `<phrase id="0"/>`.
+        // Each phrase records its shape, so an insertion can match the file.
         DialogPhrase::LIST_ELEMENT => phrases.extend(
           child
             .children_named(DialogPhrase::ELEMENT)
@@ -165,7 +161,7 @@ impl Dialog {
     ))
   }
 
-  /// Read `priority`, reporting a value that is not an integer rather than failing the file.
+  /// Reads `priority`, reporting a value that is not an integer.
   fn read_priority(element: &XmlElementSpan, id: &str, issues: &mut Vec<DialogParseIssue>) -> Option<i32> {
     let raw: &str = element.find_attribute(Self::PRIORITY_ATTRIBUTE)?;
 

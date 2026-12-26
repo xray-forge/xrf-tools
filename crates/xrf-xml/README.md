@@ -1,9 +1,9 @@
 # xrf-xml
 
-Shared XML reading, source ranges, encoding detection, include expansion and output for X-Ray tools.
+XML reading, source ranges, encoding detection, include expansion and escaping for X-Ray tools.
 
-This crate owns XML mechanics only. Translation languages, dialog schemas, texture descriptions, file access and staged
-writes belong to the crates that use it. The public API is exported from `xrf_xml`; parser dependencies stay internal.
+This crate owns XML mechanics only. Translation languages, dialog and texture schemas, file access and staged writes
+belong to the crates that use it. Parser dependencies stay internal.
 
 ## Choose a document
 
@@ -14,15 +14,14 @@ writes belong to the crates that use it. The public API is exported from `xrf_xm
 
 Both:
 
-- expose case-sensitive local names and attributes in source order; namespace identities are discarded;
-- return from `get_text()` the direct text children concatenated, including CDATA and resolved entities, but not text inside
-  child elements;
-- are not complete enough to re-serialize an existing document;
-- refuse elements nested deeper than `XmlParseOptions::MAX_DEPTH` (32; shipped game data nests eight at most).
-
-The depth is measured on the parser's own tree, which it builds without recursing, before either tree is built: both
-trees recurse once per level, so a deeper document would otherwise overflow the stack and abort the process instead of
-failing to parse.
+- expose case-sensitive local names and attributes in source order, without namespaces;
+- return from `get_text()` the direct text children concatenated, CDATA and resolved entities included, but no text
+  inside child elements;
+- walk the root and its descendants with `elements_named`, in document order; an element's `children_named` visits
+  direct children, and `descendants` and `descendants_named` leave out the element itself;
+- refuse elements nested deeper than `XmlParseOptions::MAX_DEPTH` (32; shipped game data nests eight at most), which
+  could otherwise overflow the stack;
+- hold too little to write an existing document back.
 
 ## Read XML
 
@@ -43,27 +42,16 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-Navigation:
+DTDs are refused unless `XmlParseOptions::allow_dtd` is set; elements their entities expand count towards the nesting
+limit.
 
-- `elements_named` includes the root and walks descendants in document order.
-- On an element of either tree, `children_named` visits direct children; `descendants` and `descendants_named` exclude
-  the element itself.
+`XmlDocument::parse_bytes` decodes by the document's declaration, defaulting to UTF-8:
 
-DTDs are disabled by default; `XmlParseOptions::allow_dtd` enables them. The nesting limit counts the elements a DTD's
-entities expand as well.
-
-### Encodings
-
-`XmlDocument::parse_bytes` decodes by the document's declaration, defaulting to UTF-8.
-
-- `XmlEncoding::find_declared` looks for the declaration only where one may stand: after an optional UTF-8 byte order
-  mark, blank space, and the comment banners shipped mods put above it. A declaration quoted in a comment, or named by
-  another processing instruction, never counts.
-- Supported labels: UTF-8 and Windows-1250, 1251 and 1252, including the `cp1250`, `cp1251` and `cp1252` aliases.
-  `XmlEncoding::from_label` resolves a label already in hand.
-- The decoder handles and strips a BOM. This API does not keep the original encoding or BOM for writing; the
-  translation reader supplies its own fallback and keeps that metadata for edits; the dialog reader takes
-  `XmlEngineSource`'s.
+- `XmlEncoding::find_declared` accepts a declaration only after an optional UTF-8 byte order mark, blank space and the
+  comment banners shipped mods put above it.
+- Labels are UTF-8 and Windows-1250, 1251 and 1252, including the `cp1250`, `cp1251` and `cp1252` aliases.
+  `XmlEncoding::from_label` resolves one.
+- A byte order mark is stripped. Neither it nor the encoding is kept for writing, so an editor records them itself.
 
 ## Retain source ranges
 
@@ -91,38 +79,22 @@ fn main() -> xrf_error::XrfResult {
 Ranges are byte offsets into the owned UTF-8 string, not into a legacy-encoded file.
 
 - `get_element_range()` includes both tags.
-- `get_content_range()` includes everything between them, comments and child markup included. An empty paired element has
-  an empty content range; a self-closing element has none.
-- The start tag's end skips a `>` inside a quoted attribute value, and a closing tag may carry a prefix or blanks before
-  its `>`.
-- Replacing content removes everything in the range. Apply several edits from the highest offset down, then validate
-  the result before encoding and publishing it.
+- `get_content_range()` covers everything between them, comments and child markup included. It is empty for an empty
+  paired element, and `None` for a self-closing one.
+- Apply several edits from the highest offset down, then validate the result before encoding and publishing it.
 
-### Parsing tolerantly
+`XmlSourceDocument::parse` takes text already decoded, by `XmlEncoding::find_declared` and the fallback the format needs.
 
-`XmlSourceDocument::parse` takes text already decoded: decode the file's bytes first, with
-`XmlEncoding::find_declared` and the fallback your format needs.
-
+- It tries a strict parse, then a same-length copy that neutralizes comment banners (`--` inside a comment), bare
+  ampersands, and an XML declaration that does not open the document, all of which shipped mods write.
+- Ranges, `get_source()` and `into_source()` always refer to the original text, and a value the repair changed is read
+  from it: a bare `&` reads as written, and CDATA keeps its dashes.
 - It always refuses a DTD, since an element expanded from an entity would have its range inside the declaration.
-- It tries strict parsing first. If that fails, it retries on a same-length copy that neutralizes comment banners (`--`
-  inside a comment), bare ampersands, and an XML declaration that does not open the document, all of which shipped mods
-  write.
-- No byte moves, so ranges stay valid, and `get_source()` and `into_source()` always return the original text.
-- A value whose source the repair changed is read again from the original, so a bare `&` reads as written and CDATA
-  keeps its dashes. Every other value is the parser's own.
 
 ## Expand includes
 
 The engine splices `#include "<name>"` lines into a document before parsing it; shipped character descriptions get most
-of their content that way. `XmlIncludes::expand` does the same over bytes, calling a reader for each name, in the
-encoding the caller reads the document in: the engine opens a name by its bytes, so that encoding decodes the names and
-the result alike.
-
-- The engine opens names under `$game_config$`, so a game-tree reader maps `gameplay\x.xml` to
-  `configs\gameplay\x.xml`.
-- Included files lose their byte order mark and declaration, which decide nothing.
-- `XmlIncludes::list` names a document's includes without reading them, to tell a file that only exists to be included
-  from one that stands alone.
+of their content that way. `XmlIncludes::expand` does the same over bytes, calling a reader for each name.
 
 ```rust
 use xrf_text::XrayEncoding;
@@ -142,33 +114,35 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-- A document with no `#include` is returned as written.
-- An included file not ending in a newline is followed by CRLF, as the engine writes every copied line with a break.
-- These are errors, as each is fatal to the engine's loaders: a malformed directive (an unquoted name, or one outside 1
-  to 1024 bytes), a name the document's encoding cannot decode, a missing include, or nesting past 128 levels.
-- `XmlIncludes::list` skips malformed directives instead.
+- The encoding is the one the caller reads the document in. It decodes the names of nested includes too, since included
+  files lose their byte order mark and declaration.
+- An included file not ending in a newline is followed by CRLF, as in the engine.
+- As in the engine's loaders, these are errors: an unquoted name or one outside 1 to 1024 bytes, a name the encoding
+  cannot decode, a missing include, and nesting past 128 levels.
+- `XmlIncludes::list` returns a document's include names without reading them, skipping malformed directives.
 
 ## Read a game tree's XML
 
-`XmlEngineSource` reads a document the way the engine's loader does, for a reader of a whole tree:
+`XmlEngineSource` reads a document as the engine's loader does:
 
-- `parse` expands includes through a reader keyed by logical path (`configs\<name>`, `resolve_include`), decodes the
-  names and the result as `find_encoding` finds, and parses with `XmlSourceDocument::parse`'s repair, so comment banners and bare ampersands read as the engine reads them.
-- `find_encoding` and `decode` take a UTF-8 byte order mark first, then the declaration, then windows-1251, the
-  engine's assumption for gameplay configs; UTF-16 is refused. `split_byte_order_mark` keeps a mark for a rewrite.
-- `list_included` names every file a tree's documents include. Leave those out and read them through the documents
-  including them: the engine never loads a part alone, and many have no root.
-- `XmlSourceDocument::elements_named` walks the root and its descendants as `XmlDocument::elements_named` does.
+- `parse` expands includes through a reader keyed by logical path, then decodes the result and parses it with
+  `XmlSourceDocument::parse`. `resolve_include` gives the path: the engine opens names under `$game_config$`, so
+  `gameplay\x.xml` is `configs\gameplay\x.xml`.
+- `find_encoding` and `decode` take a UTF-8 byte order mark first, then the declaration, then Windows-1251, the engine's
+  assumption for gameplay configs; UTF-16 is refused. `split_byte_order_mark` keeps a mark for a rewrite.
+- `list_included` returns every file that a tree's documents include. Do not read those on their own: the engine never
+  loads a part alone, and many have no root.
 
 ## Write XML
 
-A crate writing XML builds the text itself and escapes each value it splices in:
+A crate writing XML builds the text itself and escapes each raw value it splices in; an existing entity is escaped
+again.
 
-- `XmlEscape::text` escapes `&`, `<`, and the `>` of a `]]>`. Every other `>`, quote and apostrophe stays raw, as
-  shipped data writes them.
-- `XmlEscape::attribute` also escapes `"` for double-quoted attributes, and writes tabs and line breaks as character
-  references, which a parser would otherwise read back as spaces.
-- Pass raw values: an existing entity is escaped again. These helpers do not validate XML characters.
+- `XmlEscape::text` escapes `&`, `<`, and the `>` of a `]]>`. Every other `>`, quote and apostrophe stays raw, as in
+  shipped data.
+- `XmlEscape::attribute` also escapes `"`, and writes tabs and line breaks as character references, which a parser would
+  otherwise read back as spaces.
+- Neither checks that the characters are valid in XML.
 
 ## Errors
 

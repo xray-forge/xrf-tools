@@ -2,19 +2,19 @@ use std::time::Duration;
 
 use serde::Serialize;
 
-/// What one initialization run scanned and scaffolded.
+/// Totals of one initialization run.
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TranslationInitializeResult {
   #[serde(with = "xrf_units::duration_ms")]
   pub duration: Duration,
-  /// Sources read, whether or not they needed anything.
+  /// Sources read.
   pub files_read: u32,
-  /// Sources rewritten because a language was missing from them.
+  /// Sources rewritten because they lacked a language.
   pub files_initialized: u32,
-  /// Files passed over because they are not multi-language JSON sources.
+  /// Files skipped because they are not multi-language JSON sources.
   pub files_skipped: u32,
-  /// Placeholders added across every source, one per id and missing language.
+  /// `null` entries added, one per id and missing language.
   pub keys_added: u32,
 }
 
@@ -23,7 +23,7 @@ impl TranslationInitializeResult {
     Self::default()
   }
 
-  /// Fold one source's totals into the run's.
+  /// Adds one source's totals to the run's.
   pub(crate) fn merge(&mut self, other: &Self) {
     self.files_read += other.files_read;
     self.files_initialized += other.files_initialized;

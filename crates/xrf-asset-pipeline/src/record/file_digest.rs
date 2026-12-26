@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
 use xrf_hash::{ContentKey, DigestHex};
 
-/// The [`ContentKey`] of a file's bytes, which records name its content by, in lowercase hex.
+/// [`ContentKey`] of a file's bytes, written to records in lowercase hex.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct FileDigest([u8; 16]);

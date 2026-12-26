@@ -39,14 +39,14 @@ fn updates_a_far_hidden_object_only_when_the_scheduler_comes_round() {
   let library: ParticleLibrary = library(vec![effect("smoke", 1, vec![source(1_000.0), moving()])], vec![]);
   let mut object: ParticleObject = placed(&library, &profile, 1_000);
 
-  // Due at once, then 400 m away: the longest interval, 525 ms.
+  // Due at once, then scheduled at the longest interval, 525 ms, for 400 m.
   object.advance(1_100, Vec3::ZERO, false, &context(&library, &profile));
   let after_schedule: f32 = age_of(&object);
 
   object.advance(1_400, Vec3::ZERO, false, &context(&library, &profile));
   assert_eq!(age_of(&object), after_schedule);
 
-  // Drawn, it updates by everything since: 300 ms, clamped to three steps.
+  // In view, it updates by all the time passed: 300 ms, clamped to three steps.
   object.advance(1_400, Vec3::ZERO, true, &context(&library, &profile));
   assert_eq!(age_of(&object), after_schedule + 0.033 + 0.033 + 0.033);
 }
@@ -59,7 +59,7 @@ fn is_due_in_view_or_when_the_scheduler_comes_round_as_it_advances() {
 
   assert!(object.is_due(1_100, false));
 
-  // Scheduled 525 ms on, 400 m away: hidden, nothing is due until then; drawn, it always is.
+  // Scheduled 525 ms later: hidden, it is not due until then; in view, it always is.
   object.advance(1_100, Vec3::ZERO, false, &context(&library, &profile));
   assert!(!object.is_due(1_400, false));
   assert!(!object.advance(1_400, Vec3::ZERO, false, &context(&library, &profile)));

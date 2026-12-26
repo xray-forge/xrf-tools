@@ -3,8 +3,7 @@ use xrf_error::XrfResult;
 use crate::layout::chunk_payload::ChunkPayload;
 use crate::writer::chunk_writer::ChunkWriter;
 
-/// A container's children, encoded in the format's own order, then written by a [`crate::ChunkLayout`] in a file's
-/// stored order.
+/// A container's children encoded in the format's own order, for a [`crate::ChunkLayout`] to write in the stored order.
 #[derive(Debug, Default)]
 pub struct ChunkSequence {
   chunks: Vec<ChunkPayload>,

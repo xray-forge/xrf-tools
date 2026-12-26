@@ -2,8 +2,7 @@ use image::codecs::png::PngEncoder;
 use image::{ExtendedColorType, ImageEncoder, RgbaImage};
 use xrf_error::{XrfError, XrfResult};
 
-/// A picture encoded as PNG, with the size it was encoded at: a DDS level as [`crate::DdsFile::to_png`] gives it, or
-/// any picture a caller writes as one.
+/// Picture encoded as PNG, with its size.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DdsPng {
   pub width: u32,
@@ -12,7 +11,7 @@ pub struct DdsPng {
 }
 
 impl DdsPng {
-  /// `image` encoded as an RGBA PNG.
+  /// Encodes `image` as an RGBA PNG.
   ///
   /// # Errors
   ///

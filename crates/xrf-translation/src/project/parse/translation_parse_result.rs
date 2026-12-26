@@ -7,26 +7,22 @@ use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 
 use crate::project::parse::translation_parse_stats::TranslationParseStats;
 
-/// What one import run read, changed, and objected to.
-///
-/// The stats and the findings answer different questions and are kept apart for that reason:
-/// a count says how much moved, a finding says which file has a problem and why. `subject` on a
-/// finding is what makes a per-file breakdown unnecessary.
+/// Outcome of one import run: counts of what changed, and findings on single files.
 #[derive(Debug, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct TranslationParseResult {
-  /// Whether the run read every table or was stopped between them.
+  /// Whether the run read every table or was cancelled between them.
   pub outcome: xrf_job::JobOutcome,
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
-  /// The language this run filed every entry under.
+  /// Language of every entry read.
   pub language: String,
-  /// Whether the run computed its answer without writing it.
+  /// Whether the run wrote nothing.
   pub is_dry_run: bool,
   pub stats: TranslationParseStats,
-  /// The findings, in the shape every other XRF command reports them in.
+  /// Findings of the run as a report.
   pub report: Report,
   #[serde(skip_serializing)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
@@ -46,10 +42,7 @@ impl TranslationParseResult {
     }
   }
 
-  /// Seal the findings into the report, once nothing more can be added.
-  ///
-  /// Separate from recording them because the report carries the run's duration, which is not known
-  /// until the run is over.
+  /// Builds the report from the findings, once the run is over and its duration is known.
   pub(crate) fn finalize(&mut self, duration: Duration) {
     self.duration = duration;
     self.report = self.to_report();
@@ -59,8 +52,7 @@ impl TranslationParseResult {
     &self.findings
   }
 
-  /// The run's verdict, which passes with warnings: an import reports what it skipped or kept and only a strict run
-  /// judges it.
+  /// Returns the run's status, which passes with warnings; only a strict run fails on them.
   pub fn get_status(&self) -> Status {
     Status::from_findings(&self.findings)
   }
@@ -73,10 +65,9 @@ impl TranslationParseResult {
     )])
   }
 
-  /// Record something about a file that was read through the VFS, named by its logical path.
+  /// Records a finding on a file read through the VFS, named by its logical path.
   ///
-  /// Every import finding is a warning: the import goes on past each one, writing what it could and keeping what it
-  /// would not overwrite, so the run is complete either way.
+  /// Every import finding is a warning, because the import continues past it.
   pub(crate) fn record_finding(&mut self, rule: &'static str, subject: &str, message: impl Into<String>) {
     self.findings.push(Finding::warning(
       RuleId::of_static(rule),
@@ -85,7 +76,7 @@ impl TranslationParseResult {
     ));
   }
 
-  /// Record something about a file on the host, whose path is formatted for showing.
+  /// Records a finding on a host file, with its path formatted for display.
   pub(crate) fn record_path_finding(&mut self, rule: &'static str, path: &Path, message: impl Into<String>) {
     self.record_finding(rule, &format_portable_path(path), message);
   }

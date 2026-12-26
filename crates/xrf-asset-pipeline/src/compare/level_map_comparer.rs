@@ -2,18 +2,18 @@ use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, Section};
 use xrf_text::XrayEncoding;
 
-/// Compares two `level.ltx` by the fields the game reads of them, whatever their layout: the SDK's versions lay the
-/// file out otherwise, and write a number to more digits than it keeps.
+/// Compares two `level.ltx` files by the fields the game reads, whatever their layout. SDK versions lay the file out
+/// differently, and write a number with more digits than it keeps.
 pub(super) struct LevelMapComparer;
 
 impl LevelMapComparer {
   pub(super) const FILE_NAME: &'static str = "level.ltx";
 
-  /// How the file `map` differs from `reference`, in words; none where the game takes one for the other.
+  /// Lists the differences between `map` and `reference`; empty when the game reads both the same.
   ///
   /// # Errors
   ///
-  /// Returns an error when either does not read.
+  /// Returns an error when either file does not read.
   pub(super) fn list_differences(map: &[u8], reference: &[u8]) -> XrfResult<Vec<String>> {
     let (map, reference) = (Self::read(map)?, Self::read(reference)?);
     let mut differences: Vec<String> = Vec::new();
@@ -44,12 +44,12 @@ impl LevelMapComparer {
     Ok(differences)
   }
 
-  /// Reads a file whose build options may end in a zero byte, with the next section after it on one line.
+  /// Reads a file whose build options may end in a zero byte, followed by the next section on the same line.
   fn read(bytes: &[u8]) -> XrfResult<Ltx> {
     Ltx::read_from_str(&XrayEncoding::WINDOWS_1251.decode(bytes)?.replace('\0', "\n"))
   }
 
-  /// Whether two values are one, as text or as lists of the numbers the game reads them as.
+  /// Returns whether two values are equal, as text or as the lists of numbers the game reads.
   fn is_one(value: &str, other: &str) -> bool {
     let numbers = |value: &str| -> Option<Vec<f32>> { value.split(',').map(|it| it.trim().parse().ok()).collect() };
 

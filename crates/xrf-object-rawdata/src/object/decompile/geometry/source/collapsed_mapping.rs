@@ -2,26 +2,27 @@ use xrf_math::{Vector2d, Vector3d};
 
 use crate::object::decompile::geometry::source::ogf_corner::OgfCorner;
 
-/// Gives back a texture span to a level triangle whose stored base coordinates collapsed to one point.
+/// Gives a texture span back to a level triangle whose stored base coordinates collapsed to one point.
 ///
-/// A surface mapped across hundreds of metres to a fraction of a texel, as vanilla pripyat's eastern plane is, stores
-/// every corner of a face at one coordinate, which xrLC's `Face::Verify` refuses. Each such triangle is mapped again by
-/// its flattened positions to just over xrLC's least span from its lowest coordinate, so it samples the texel the
-/// level drew; the mapping depends on the corners as a set, so a mirror maps alike and still folds.
+/// A surface mapped across hundreds of metres to a fraction of a texel, as vanilla pripyat's eastern plane, stores one
+/// coordinate for every corner of a face, which xrLC's `Face::Verify` refuses. Such a triangle is mapped again by its
+/// flattened positions to just over the least span, from its lowest coordinate, so it samples the texel the level drew.
+/// The mapping ignores corner order, so a mirror maps alike and still folds.
 pub(crate) struct CollapsedMapping;
 
 impl CollapsedMapping {
-  /// The least perimeter a face's base coordinates may span, half a texel of a 4096 texture (`Face::Verify`).
+  /// Least perimeter of a face's base coordinates, half a texel of a 4096 texture (`Face::Verify`).
   const LEAST_SPAN: f32 = 0.5 / 4096.0;
 
-  /// The perimeter a collapsed face is given, twice xrLC's least, so single-precision rounding keeps it over that.
+  /// Perimeter given to a collapsed face, twice the least so single-precision rounding keeps it over that.
   const SPREAD: f64 = 1.0 / 4096.0;
 
-  /// How many times the spread doubles where a coordinate is so large that its rounding eats the span.
+  /// Most doublings of the spread, for a coordinate so large that its rounding eats the span.
   const SPREAD_DOUBLINGS: usize = 16;
 
-  /// `triangle` with its base coordinates spread where they span under xrLC's least; as it was where they do not, or
-  /// where it has no area to spread them over.
+  /// Returns `triangle` with base coordinates spread where they span under xrLC's least.
+  ///
+  /// A triangle with a sufficient span, or with no area, is returned as it was.
   pub(crate) fn spread(triangle: [OgfCorner; 3]) -> [OgfCorner; 3] {
     if !Self::is_collapsed(&triangle) {
       return triangle;
@@ -65,8 +66,8 @@ impl CollapsedMapping {
     triangle
   }
 
-  /// Whether xrLC refuses `triangle`'s base coordinates: their perimeter, measured in single precision as
-  /// `Face::Verify` measures it, under half a texel of a 4096 texture.
+  /// Whether xrLC refuses the base coordinates of `triangle`, their perimeter in single precision under half a texel of
+  /// a 4096 texture (`Face::Verify`).
   fn is_collapsed(triangle: &[OgfCorner; 3]) -> bool {
     let distance = |first: &Vector2d, second: &Vector2d| {
       let (u, v) = (first.x - second.x, first.y - second.y);
@@ -79,8 +80,9 @@ impl CollapsedMapping {
     span.is_nan() || span < Self::LEAST_SPAN
   }
 
-  /// The corners' positions on the plane of the two axes the triangle's normal leans on least, or `None` for a
-  /// triangle of no normal. The normal's axis is chosen by size alone, so a mirror flattens alike.
+  /// Returns the corners on the plane of the two axes the normal leans on least, or `None` for a triangle of no normal.
+  ///
+  /// The axis is chosen by size alone, so a mirror flattens alike.
   fn flatten(triangle: &[OgfCorner; 3]) -> Option<[[f64; 2]; 3]> {
     let [a, b, c] = triangle.map(|corner| corner.position);
     let normal: Vector3d = (&b - &a).cross(&(&c - &a));
@@ -104,7 +106,7 @@ impl CollapsedMapping {
     }))
   }
 
-  /// The distance between two flattened points.
+  /// Returns the distance between two flattened points.
   fn get_flat_distance(first: [f64; 2], second: [f64; 2]) -> f64 {
     (first[0] - second[0]).hypot(first[1] - second[1])
   }

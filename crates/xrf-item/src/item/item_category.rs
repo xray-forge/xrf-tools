@@ -1,8 +1,8 @@
 use serde::Serialize;
 use xrf_ltx::Section;
 
-/// What sort of item a section makes: by its `kind`, then its `weapon_class`, then its `class`. A section none of them
-/// places is [`Self::Other`].
+/// Category of an item, read from `quest_item`, `kind`, `weapon_class` and `class`; [`Self::Other`] when none of them
+/// gives one.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -39,8 +39,8 @@ pub enum ItemCategory {
 }
 
 impl ItemCategory {
-  /// The category of a resolved section: quest for a quest item, else the first its `kind`, `weapon_class` and `class`
-  /// name.
+  /// Returns the category of a resolved section: [`Self::Quest`] for a quest item, else the first that `kind`,
+  /// `weapon_class` and `class` give.
   pub fn of_section(section: &Section) -> Self {
     if section.get_bool("quest_item").unwrap_or(false) {
       return Self::Quest;
@@ -54,7 +54,7 @@ impl ItemCategory {
       .unwrap_or(Self::Other)
   }
 
-  /// What every view calls it.
+  /// Returns the display name.
   pub const fn get_label(self) -> &'static str {
     match self {
       Self::Artefacts => "Artefacts",
@@ -89,7 +89,7 @@ impl ItemCategory {
     }
   }
 
-  /// What configs call it, in snake case (`outfits_light`).
+  /// Returns the name used in configs, in snake case (`outfits_light`).
   pub const fn get_key(self) -> &'static str {
     match self {
       Self::Artefacts => "artefacts",
@@ -124,7 +124,7 @@ impl ItemCategory {
     }
   }
 
-  /// Whether it is a weapon's or ammo's, whose sections have variants naming the one they vary (`parent_section`).
+  /// Returns whether the category holds weapons or ammo, whose variants name their base section in `parent_section`.
   pub fn is_weapon(self) -> bool {
     matches!(
       self,
@@ -139,7 +139,7 @@ impl ItemCategory {
     )
   }
 
-  /// The category a section's `kind` names.
+  /// Returns the category of a section's `kind`.
   fn of_kind(kind: &str) -> Option<Self> {
     match kind.trim() {
       "i_arty" | "i_arty_junk" => Some(Self::Artefacts),
@@ -173,7 +173,7 @@ impl ItemCategory {
     }
   }
 
-  /// `weapon_class_to_spawn_category`.
+  /// Returns the category of a `weapon_class` (`weapon_class_to_spawn_category`).
   fn of_weapon_class(weapon_class: &str) -> Option<Self> {
     match weapon_class.trim() {
       "shotgun" => Some(Self::Shotguns),
@@ -183,8 +183,8 @@ impl ItemCategory {
     }
   }
 
-  /// `clsid_to_spawn_category`, by the `class` key in the engine's and the scripts' spellings alike. Every weapon's
-  /// class starts alike, so one no list names is still a weapon.
+  /// Returns the category of a `class` in the engine's or the scripts' spelling (`clsid_to_spawn_category`). An
+  /// unlisted class with a weapon prefix is still a weapon.
   fn of_class(class: &str) -> Option<Self> {
     match class.trim() {
       "ARTEFACT" | "SCRPTART" => Some(Self::Artefacts),

@@ -1,4 +1,4 @@
-//! Verifies the game material library and the names resolved against it, over projects written to disk.
+//! Tests the game material library, and the names looked up in it, over projects on disk.
 
 use std::path::PathBuf;
 

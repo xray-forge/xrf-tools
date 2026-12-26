@@ -4,7 +4,7 @@ use crate::output_options::OutputOptions;
 use crate::sequence::OutputSequence;
 use crate::sink::RecordingOutput;
 
-/// One unit of work's reserved position in an [`OutputSequence`].
+/// Reserved position of one unit of work in an [`OutputSequence`].
 pub struct OutputSlot<'sequence> {
   pub(crate) sequence: &'sequence OutputSequence,
   pub(crate) index: usize,
@@ -13,7 +13,7 @@ pub struct OutputSlot<'sequence> {
 }
 
 impl OutputSlot<'_> {
-  /// Where this position's work logs, at the sequence's own verbosity.
+  /// Returns the options this position's work writes to, at the sequence's verbosity.
   pub fn get_output(&self) -> &OutputOptions {
     &self.output
   }

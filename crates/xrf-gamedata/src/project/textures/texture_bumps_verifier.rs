@@ -15,23 +15,23 @@ use crate::project::textures::texture_bump_verdict::TextureBumpVerdict;
 use crate::project::textures::texture_bump_verification::TextureBumpVerification;
 use crate::project::textures::texture_bumps_verification_result::GamedataTextureBumpsVerificationResult;
 
-/// Every bump a texture descriptor asks for is the bump the engine will bind.
+/// Verifies that every bump a texture descriptor asks for is the one the engine binds.
 ///
-/// Walks descriptors the way `CTextureDescrMngr::LoadTHM` does — every `.thm`, whether or not a texture sits beside
-/// it — and hands each to [`XrayMaterialResolver`], which applies the engine's own rules: the texture type that gates
-/// the whole file, the bump name taken verbatim with no `_bump` convention behind it, the `#` companion derived from
-/// it, and the dummy that `texture_load` substitutes for an absent name containing `_bump`. A name that resolves to
-/// nothing does not turn bump mapping off, because `bump_exist` only tests that the name is non-empty: the renderer
-/// still takes the bump shader path and the surface is flat anyway, with `! Fallback to default bump map` in the log.
+/// Every `.thm` is read, with or without a texture beside it, as in `CTextureDescrMngr::LoadTHM`, and resolved by
+/// [`XrayMaterialResolver`] under the engine's rules:
 ///
-/// Findings split by what fixes them: `textures.bump` wants the bump file, `textures.bump-companion` wants its `#`
-/// file, and `textures.bump-declaration` wants the descriptor changed, since the engine never reads what it declares.
-/// A missing companion is counted apart from a missing bump because it costs less: the engine binds
-/// `ed\ed_dummy_bump#`, whose flat alpha removes parallax relief and whose constant error term leaves the DXT normal
-/// uncorrected, while the surface still reads as bumped. Vanilla ships one such pair, so it is a warning.
+/// - The texture type decides whether the engine uses the file at all.
+/// - The bump name is taken as written, without a `_bump` convention, and the `#` companion is derived from it.
+/// - `texture_load` substitutes a dummy for a missing name containing `_bump`.
+/// - A missing bump does not turn bump mapping off, because `bump_exist` only tests that the name is not empty. The
+///   surface is flat but still pays for the bump shader, and the log says `! Fallback to default bump map`.
 ///
-/// A descriptor holding bytes past a chunk's fields is `textures.chunk-residue`: the engine reads each chunk's fields
-/// and nothing after them, so it renders right, and it is a warning too.
+/// Findings are split by their fix: `textures.bump` needs the bump file, `textures.bump-companion` its `#` file, and
+/// `textures.bump-declaration` a changed descriptor, since the engine never reads what it declares. A missing companion
+/// is a warning: the engine binds `ed\ed_dummy_bump#`, whose flat alpha removes parallax and whose constant error term
+/// leaves the DXT normal uncorrected, but the surface is still bumped. Vanilla ships one such pair.
+///
+/// `textures.chunk-residue` warns of bytes past a chunk's fields, which the engine does not read.
 pub(crate) struct TextureBumpsVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -52,7 +52,6 @@ impl<'a> TextureBumpsVerifier<'a> {
       .map(|descriptor| {
         let path: &str = descriptor.get_logical_path().as_str();
 
-        // Read once for both: what the material comes to, and what the file holds past its chunks' fields.
         let file: XrfResult<Arc<ThmFile>> = XrayMaterialResolver::read_descriptor(search, descriptor);
         let verification: TextureBumpVerification = Self::verify_descriptor(
           path,
@@ -99,14 +98,14 @@ impl<'a> TextureBumpsVerifier<'a> {
     result
   }
 
-  /// What one descriptor's material comes to as findings, and which count it belongs in.
+  /// Verifies the material of one descriptor.
   fn verify_descriptor(path: &str, material: &XrayMaterialDescriptor) -> TextureBumpVerification {
     match &material.declaration {
       XrayMaterialDeclaration::NoDescriptor
       | XrayMaterialDeclaration::NoBumpChunk
       | XrayMaterialDeclaration::Disabled { .. } => TextureBumpVerification::undeclared(),
       XrayMaterialDeclaration::Unreadable { reason } => {
-        // Reported by the descriptor rather than silently treated as declaring no bump.
+        // A failure, not a descriptor that declares no bump.
 
         TextureBumpVerification::undeclared().with_finding(GamedataFindingFactory::for_asset(
           GamedataVerificationRule::TexturesRead,
@@ -138,8 +137,7 @@ impl<'a> TextureBumpsVerifier<'a> {
           return TextureBumpVerification::undeclared();
         };
 
-        // A missing bump is one finding, not two: its companion is missing with it, and generating the pair is the one
-        // fix, so the companion rule speaks only when the bump itself is in place.
+        // A missing bump is one finding: its companion is missing too, and generating the pair fixes both.
         let is_bump_missing: bool = !bump.bump.is_declared_file();
         let is_companion_missing: bool = !is_bump_missing && !bump.companion.is_declared_file();
         let mut verification: TextureBumpVerification = TextureBumpVerification::of(TextureBumpVerdict::Bound {
@@ -171,7 +169,7 @@ impl<'a> TextureBumpsVerifier<'a> {
     }
   }
 
-  /// The warning for a descriptor holding bytes past its chunks' fields, naming how many and after which chunks.
+  /// Creates the warning for bytes past the chunks' fields, with their count and the chunks they follow.
   fn describe_trailing(path: &str, trailing: &[ThmTrailingBytes]) -> Finding {
     let ignored: usize = trailing.iter().map(|trailing| trailing.data.len()).sum();
     let chunks: String = trailing
@@ -190,7 +188,7 @@ impl<'a> TextureBumpsVerifier<'a> {
     )
   }
 
-  /// What the renderer puts on the surface for an input that did not resolve, or `None` for one that did.
+  /// Describes the texture the renderer binds instead of a missing input; `None` for one that resolved.
   fn describe_substitution(input: &XrayMaterialBumpInput) -> Option<String> {
     match &input.resolution {
       XrayResolution::Resolved { .. } => None,

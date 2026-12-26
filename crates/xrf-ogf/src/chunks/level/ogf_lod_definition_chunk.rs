@@ -4,22 +4,21 @@ use xrf_math::Aabb;
 
 use crate::data::lod::ogf_lod_facet::OgfLodFacet;
 
-/// The impostor of a `MT_LOD` visual, `OGF_LODDEF2`: eight facets looking at the trees it stands for from eight
-/// sides, in the level's own space.
+/// Impostor of a `MT_LOD` visual, `OGF_LODDEF2`: eight facets seen from eight sides, in level space.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OgfLodDefinitionChunk {
   pub facets: [OgfLodFacet; Self::FACETS],
 }
 
 impl OgfLodDefinitionChunk {
-  /// `OGF_LODDEF2` (`xray-16/src/xrCore/FMesh.hpp`).
+  /// `OGF_LODDEF2` (`xrCore/FMesh.hpp`).
   pub const CHUNK_ID: u32 = 11;
 
-  /// Facets an impostor has.
+  /// Facets of an impostor.
   pub const FACETS: usize = 8;
 
-  /// `FLOD::Load`'s correction to the visual's screen area: how much of its bounding sphere's disc a band of its
-  /// middle extent covers, which is how much of a tree's sphere the impostor's facets fill.
+  /// Returns the share of the bounding sphere's disc that the impostor's facets fill, by which `FLOD::Load` scales the
+  /// visual's screen area. The facets are taken as a band as wide as the box's middle extent.
   pub fn get_lod_factor(bounding_box: &Aabb, radius: f32) -> f32 {
     let mut extents: [f32; 3] = [
       (bounding_box.max.x - bounding_box.min.x) / 2.0,
@@ -80,7 +79,6 @@ mod tests {
   use crate::data::lod::ogf_lod_facet::OgfLodFacet;
   use crate::data::lod::ogf_lod_vertex::OgfLodVertex;
 
-  /// A unit square in the plane `z = depth`, wound so its triangles face `+z`.
   fn facet(depth: f32) -> OgfLodFacet {
     let corner = |x: f32, y: f32| OgfLodVertex {
       position: Vector3d::new(x, y, depth),
@@ -109,7 +107,7 @@ mod tests {
 
     original.write(&mut writer)?;
 
-    // Eight facets of four 28-byte corners: the struct's padding is on disk, 896 bytes on every level measured.
+    // Eight facets of four 28-byte corners, 896 bytes: the struct's padding is stored too.
     assert_eq!(writer.bytes_written(), 8 * 4 * OgfLodVertex::SIZE);
 
     writer.flush_chunk_into(
@@ -145,7 +143,7 @@ mod tests {
       min: Vector3d::new(-1.0, -2.0, -1.0),
     };
     let radius: f32 = 2.0;
-    // Half extents 1, 1 and 2: the middle is 1. The band two across a disc of radius two.
+    // Half extents are 1, 1 and 2, so the middle is 1: a band two wide across a disc of radius two.
     let expected: f32 = 4.0 * f32::midpoint(4.0 * (0.5f32).asin(), 3.0f32.sqrt()) / (std::f32::consts::PI * 4.0);
 
     assert!((OgfLodDefinitionChunk::get_lod_factor(&bounding_box, radius) - expected).abs() < 1e-6);

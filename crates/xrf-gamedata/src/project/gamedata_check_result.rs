@@ -4,20 +4,20 @@ use xrf_report::Finding;
 
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 
-/// What one check answers, which its report is built from.
+/// Result of one check, which its report is built from.
 pub trait GamedataCheckResult {
-  /// How long the check took, where it timed itself.
+  /// Returns the check's duration, if it timed itself.
   fn get_duration(&self) -> Option<Duration> {
     None
   }
 
-  /// The check's verdict.
+  /// Returns the check's verdict.
   fn get_status(&self) -> GamedataVerificationStatus;
 
-  /// One line saying what the check counted, passed or not, such as `1/2 scripts valid`.
+  /// Returns one line of the check's counts, such as `1/2 scripts valid`, whether or not it passed.
   fn get_summary(&self) -> String;
 
-  /// What the check found wrong, each finding naming its rule and the asset it is about.
+  /// Returns the defects found, each with its rule and asset.
   fn get_findings(&self) -> &[Finding] {
     &[]
   }

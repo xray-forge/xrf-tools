@@ -4,36 +4,34 @@ use xrf_ltx::{Ltx, Section, fold_section_name};
 
 use crate::item::{ITEM_CATEGORIES, ItemCategory};
 
-/// Whether an item's icon may be drawn from a model, and what says how (`inv_icon_render`).
+/// Model render setting of an item's icon (`inv_icon_render`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ItemIconRender {
-  /// Its configs say nothing, so it is drawn as its category is.
+  /// Drawn as its category is, when the key is absent or empty.
   #[default]
   Category,
-  /// As the section `name` says, spelled in lower case as section names are kept; whether the configs hold it is not
-  /// looked up.
+  /// Drawn as the section `name` says. The name is in lower case, and the section may not exist.
   Section { name: String },
-  /// Never (`none`): it keeps the picture it has.
+  /// Never drawn from a model (`none`).
   Never,
 }
 
 impl ItemIconRender {
-  /// The key an item's section says it by.
+  /// Key of the setting in an item's section.
   pub const KEY: &'static str = "inv_icon_render";
-  /// The section naming, per category, the section its items are drawn by where they name none themselves: keyed by
-  /// [`ItemCategory::get_key`], valued as [`Self::KEY`] is.
+  /// Section of per-category defaults, keyed by [`ItemCategory::get_key`] with the values [`Self::KEY`] takes.
   pub const DEFAULTS: &'static str = "inv_icon_render_defaults";
   const NEVER: &'static str = "none";
 
-  /// What a `section` says of it, an empty value clearing an inherited one.
+  /// Reads the setting of `section`; an empty value clears an inherited one.
   pub fn read(section: &Section) -> Self {
     section.get(Self::KEY).map_or(Self::Category, Self::parse)
   }
 
-  /// What the configs `ltx` say an item of `category` is drawn by where the item says nothing itself: the key its
-  /// [`ItemCategory::get_key`] names in [`Self::DEFAULTS`], or [`Self::Category`], its view and look in code.
+  /// Reads the default of `category` from [`Self::DEFAULTS`]; [`Self::Category`] when the configs set none, so the view
+  /// and look defined in code apply.
   pub fn read_category(ltx: &Ltx, category: ItemCategory) -> Self {
     ltx
       .section(Self::DEFAULTS)
@@ -41,11 +39,11 @@ impl ItemIconRender {
       .map_or(Self::Category, Self::parse)
   }
 
-  /// Requires each key of the configs' [`Self::DEFAULTS`] to name a category.
+  /// Requires every key of [`Self::DEFAULTS`] to name a category.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the first key that names none.
+  /// Returns an error naming the first key that names no category.
   pub fn require_defaults(ltx: &Ltx) -> XrfResult {
     let Some(section) = ltx.section(Self::DEFAULTS) else {
       return Ok(());
@@ -65,7 +63,7 @@ impl ItemIconRender {
     }
   }
 
-  /// What `value` says of it, an empty one leaving it to the category.
+  /// Parses a value of the setting; an empty one means [`Self::Category`].
   pub fn parse(value: &str) -> Self {
     match value.trim() {
       "" => Self::Category,

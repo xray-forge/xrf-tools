@@ -9,7 +9,6 @@ use crate::project::build::translation_build_options::TranslationBuildOptions;
 use crate::project::build::translation_build_targets::TranslationBuildTargets;
 use crate::project::build::translation_builder::TranslationBuilder;
 
-/// The one source every target test builds from; what it contains is never the point.
 const SOURCE_JSON: &str = r#"{"st_test":{"eng":"text"}}"#;
 
 fn options(output_directory: PathBuf) -> TranslationBuildOptions {
@@ -29,13 +28,12 @@ fn roots(root: &str) -> XrayRoots {
 
 #[test]
 fn a_json_stem_becomes_the_gamedata_file_name_in_the_language_directory() -> XrfResult {
-  // The destination directory carries the language, so the stem is all the name that is needed, and the directory the
-  // source sits in is dropped: the engine opens a table by its bare name in the language directory.
+  // The source's directory is dropped, since the engine opens a table by its bare name in the language directory.
   let target = TranslationBuildTargets::target_path(r"ui\st_ui.json", TranslationLanguage::English)?;
 
   assert_eq!(target.as_path(), Path::new("eng").join("st_ui.xml"));
 
-  // A dot in the stem is part of the name, not a language suffix: nothing strips it any more.
+  // A dot in the stem is part of the name, not a language suffix.
   let dotted = TranslationBuildTargets::target_path(r"ui\st_items.eng.json", TranslationLanguage::English)?;
 
   assert_eq!(dotted.as_path(), Path::new("eng").join("st_items.eng.xml"));
@@ -58,7 +56,6 @@ fn a_target_never_leaves_the_output_directory() {
   }
 }
 
-/// A sentinel `input/st_test.xml` beside the source, and the output directory a single-file build is pointed at.
 fn single_file_layout(test_root: &str) -> XrfResult<(PathBuf, PathBuf)> {
   let root: PathBuf = GeneratedResources::create_dir(test_root)?;
 
@@ -88,14 +85,12 @@ fn assert_built_inside_output(source: &Path, output: &Path) -> XrfResult {
   Ok(())
 }
 
-/// The source path says where the file is read from, never where its string table goes: a single-file build writes
-/// `<output>/<language>/<file name>.xml` whatever the path held.
 #[test]
 fn a_single_file_build_writes_inside_the_output_whatever_its_path_holds() -> XrfResult {
   let (source, output) = single_file_layout("build_targets/single_file_paths")?;
   let current: PathBuf = std::env::current_dir()?;
 
-  // Parent-relative: climb from the working directory to the filesystem root, then down to the source.
+  // Climbs from the working directory to the filesystem root, then down to the source.
   let climb: PathBuf = current
     .components()
     .skip(1)
@@ -118,8 +113,7 @@ fn a_single_file_build_writes_inside_the_output_whatever_its_path_holds() -> Xrf
       .join("st_test.json"),
   ];
 
-  // Verbatim-prefixed, which a drive-qualified component would otherwise carry into the target. A verbatim path takes
-  // no `/`, so it is rebuilt from components first.
+  // A verbatim path takes no `/`, so it is rebuilt from components first.
   if cfg!(windows) {
     sources.push(PathBuf::from(format!(
       r"\\?\{}",
@@ -178,7 +172,7 @@ fn two_sources_of_one_name_in_different_directories_are_refused() -> XrfResult {
     GeneratedResources::write(&format!("{test_root}/source/{relative_path}"), SOURCE_JSON)?;
   }
 
-  // The game loads tables by name alone, so the second would replace the first's strings or vanish under it.
+  // The game loads tables by name alone, so one of the two would replace the other.
   let error = TranslationBuilder::build_roots(
     &roots(&format!("{test_root}/source")),
     None,
@@ -209,8 +203,7 @@ fn builds_report_one_row_per_language() -> XrfResult {
 
   let result = TranslationBuilder::build_roots(&roots(&format!("{test_root}/source")), None, &all)?;
 
-  // One string table per language, whatever the source carries: a missing translation compiles to the
-  // id itself, which is the engine's own fallback.
+  // A language the source lacks still gets a table.
   assert_eq!(result.sources, 1);
   assert_eq!(result.files, 8);
   assert_eq!(result.languages.len(), 8);
@@ -222,7 +215,7 @@ fn builds_report_one_row_per_language() -> XrfResult {
 
 #[test]
 fn builds_reject_two_sources_that_differ_only_in_case() -> XrfResult {
-  // Checked against the target rule directly, because a case-insensitive host cannot hold both to be walked.
+  // Called directly, because a case-insensitive host cannot hold both files.
   let error = TranslationBuildTargets::validate(
     &[String::from("Common.json"), String::from("common.json")],
     &options(PathBuf::from("output")),
@@ -236,8 +229,7 @@ fn builds_reject_two_sources_that_differ_only_in_case() -> XrfResult {
 
 #[test]
 fn builds_reject_output_inside_any_source_root() -> XrfResult {
-  // Every loose root is checked, not just the first: a layered build reads from all of them, and
-  // filling an authored tree with generated tables is nobody's intention whichever one it is.
+  // A layered build reads every loose root, so each one is checked.
   let test_root: &str = "build_targets/output_inside_source";
   let source_root = GeneratedResources::path(&format!("{test_root}/source"));
   let other_root = GeneratedResources::path(&format!("{test_root}/other"));

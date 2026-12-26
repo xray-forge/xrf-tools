@@ -2,7 +2,7 @@ use crate::swc_common::{SourceMap, SourceMapper, Span};
 use crate::swc_ecma_ast::{Pat, TsTypeAnn};
 use crate::typescript_type_renderer::TypeScriptTypeRenderer;
 
-/// One parameter in a resolved TypeScript function signature.
+/// Parameter of a resolved TypeScript function signature.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TypeScriptFunctionParameter {
   pub name: String,
@@ -11,13 +11,13 @@ pub struct TypeScriptFunctionParameter {
 }
 
 impl TypeScriptFunctionParameter {
-  /// What a parameter is named where its pattern cannot be read back.
+  /// Name given to a parameter whose pattern cannot be read.
   pub const PATTERN_NAME: &'static str = "[parameter]";
 
-  /// Read a parameter whose contract a signature can state: an identifier, an array pattern named as written, a rest
-  /// identifier, or either of the first two with a default, which makes it optional.
+  /// Reads an identifier, an array pattern named as written, a rest identifier, or either of the first two with a
+  /// default, which makes it optional; returns `None` for any other pattern.
   ///
-  /// A rest parameter's type is its annotation, the array it collects. Any other pattern answers `None`.
+  /// A rest parameter has the type of its annotation, the array it collects.
   pub fn from_pattern(pattern: &Pat, source_map: &SourceMap) -> Option<Self> {
     let (name, annotation, optional): (String, Option<&TsTypeAnn>, bool) = match pattern {
       Pat::Ident(binding) => (
@@ -30,7 +30,7 @@ impl TypeScriptFunctionParameter {
         array.type_ann.as_deref(),
         array.optional,
       ),
-      // SWC holds a rest parameter's annotation on the rest pattern rather than on the identifier it binds.
+      // SWC holds a rest parameter's annotation on the rest pattern, not on its identifier.
       Pat::Rest(rest) => {
         let Pat::Ident(binding) = rest.arg.as_ref() else {
           return None;
@@ -61,7 +61,7 @@ impl TypeScriptFunctionParameter {
     })
   }
 
-  /// A parameter whose pattern no contract can be read from: `[parameter]` of type `unknown`.
+  /// Creates a parameter for an unreadable pattern: `[parameter]` of type `unknown`.
   pub fn new_unreadable() -> Self {
     Self {
       name: String::from(Self::PATTERN_NAME),
@@ -70,7 +70,7 @@ impl TypeScriptFunctionParameter {
     }
   }
 
-  /// The parameter as a signature writes it: `name?: Type`.
+  /// Returns the parameter as a signature writes it: `name?: Type`.
   pub fn contract(&self) -> String {
     format!(
       "{}{}: {}",
@@ -80,7 +80,7 @@ impl TypeScriptFunctionParameter {
     )
   }
 
-  /// A destructured parameter's pattern as written, up to its type annotation.
+  /// Returns a destructured parameter's pattern as written, up to its type annotation.
   fn read_pattern_name(span: Span, source_map: &SourceMap) -> String {
     let Ok(snippet) = source_map.span_to_snippet(span) else {
       return String::from(Self::PATTERN_NAME);

@@ -4,15 +4,9 @@ use std::sync::Arc;
 
 use crate::source::chunk_data_source::ChunkDataSource;
 
-/// A window onto bytes held in memory, shared with every window cut from it.
+/// A window onto shared bytes in memory. Slicing and cloning share one `Arc`, so neither copies the bytes.
 ///
-/// The sharing is the point. A chunked format is read by slicing a parent into children, and the particles library alone
-/// cuts 921 of them, so a source that owned its bytes copied the whole file once per nesting level. Windows carry offsets
-/// into one `Arc`, which makes both `slice` and `clone` free — the second matters because cloning a reader is otherwise a
-/// silent copy of however many megabytes the asset happens to be.
-///
-/// Positions are window-local, as they were when this held a `Cursor`: `start_pos` is always 0 and the cursor counts from
-/// the window's own beginning, so a child reports offsets relative to itself rather than to the file.
+/// Positions are window-local: `start_pos` is always 0, and a child counts from its own start rather than the file's.
 #[derive(Clone)]
 pub struct InMemoryChunkDataSource {
   data: Arc<Vec<u8>>,
@@ -22,25 +16,17 @@ pub struct InMemoryChunkDataSource {
 }
 
 impl InMemoryChunkDataSource {
-  /// Copies `buf` into a seekable in-memory source.
-  ///
-  /// Prefer [`Self::from_vec`] when the bytes are already owned — this copies them.
+  /// Copies `buf` into a seekable in-memory source. Prefer [`Self::from_vec`] when the bytes are already owned.
   pub fn from_buffer(buf: &[u8]) -> Self {
     Self::from_vec(buf.to_vec())
   }
 
   /// Wraps owned bytes without copying.
-  ///
-  /// The seam for reading assets out of a mounted VFS, where the read already produced an owned buffer per entry and a
-  /// copy would double the allocation of every archived mesh and level read.
   pub fn from_vec(buf: Vec<u8>) -> Self {
     Self::from_shared(Arc::new(buf))
   }
 
-  /// Wraps bytes the caller keeps holding, without copying.
-  ///
-  /// For a caller that reads the same bytes several times and also needs them as a slice, such as a patch checking that
-  /// rewriting a file reproduces it: every pass gets a reader over one buffer.
+  /// Wraps shared bytes without copying, so several readers can use one buffer.
   pub fn from_shared(buf: Arc<Vec<u8>>) -> Self {
     let end: usize = buf.len();
 
@@ -52,7 +38,7 @@ impl InMemoryChunkDataSource {
     }
   }
 
-  /// Count of bytes left to read from the current cursor position.
+  /// Returns the number of bytes left after the cursor.
   pub fn len(&self) -> u64 {
     self.length().saturating_sub(self.position)
   }
@@ -61,14 +47,14 @@ impl InMemoryChunkDataSource {
     self.len() == 0
   }
 
-  /// Size of this window, whatever the cursor is doing.
+  /// Returns the size of this window, regardless of the cursor.
   fn length(&self) -> u64 {
     (self.end - self.start) as u64
   }
 
-  /// Absolute index into the shared buffer for a window-local offset.
+  /// Returns the index into the shared buffer for a window-local offset.
   fn index_of(&self, offset: u64) -> usize {
-    // Saturating rather than wrapping: a cursor seeked past the end reads nothing instead of addressing another window.
+    // Clamped to the window: a cursor past the end reads nothing instead of reaching into another window.
     self.start.saturating_add(offset.min(self.length()) as usize)
   }
 }
@@ -110,7 +96,7 @@ impl ChunkDataSource for InMemoryChunkDataSource {
     Ok(self.position)
   }
 
-  /// Cuts a sub-window, addressed in this window's own coordinates, sharing the same bytes.
+  /// Returns a sub-window sharing the same bytes, addressed from this window's start.
   fn slice<T: RangeBounds<u64>>(&self, range: T) -> Self {
     let start: u64 = match range.start_bound() {
       std::ops::Bound::Included(&start) => start,
@@ -124,7 +110,7 @@ impl ChunkDataSource for InMemoryChunkDataSource {
       std::ops::Bound::Unbounded => self.length(),
     };
 
-    // Clamped rather than indexed: a corrupt chunk header must answer an empty window, never panic inside a reader.
+    // Clamped rather than indexed, so a corrupt chunk header gives an empty window instead of a panic.
     let start: usize = self.index_of(start);
     let end: usize = self.index_of(end).max(start);
 
@@ -141,12 +127,12 @@ impl ChunkDataSource for InMemoryChunkDataSource {
     self.read_with(count, <[u8]>::to_vec)
   }
 
-  /// Lends the bytes where they lie.
+  /// Lends the bytes without a copy.
   fn read_with<R>(&mut self, count: usize, visit: impl FnOnce(&[u8]) -> R) -> IoResult<R> {
     let remaining: &[u8] = self.remaining();
 
     let Some(bytes) = remaining.get(..count) else {
-      // As a short `read_exact` does, the bytes that were there are consumed before the failure.
+      // A short read consumes the bytes that were there, as `read_exact` does.
       self.position += remaining.len() as u64;
 
       return Err(Self::short_read_error());
@@ -161,12 +147,12 @@ impl ChunkDataSource for InMemoryChunkDataSource {
 }
 
 impl InMemoryChunkDataSource {
-  /// The bytes from the cursor to the end of the window, without moving the cursor.
+  /// Returns the bytes from the cursor to the end of the window, without moving the cursor.
   fn remaining(&self) -> &[u8] {
     &self.data[self.index_of(self.position)..self.end]
   }
 
-  /// The error a read past the window returns, worded as `Read::read_exact` words it.
+  /// Returns the error for a read past the window, worded as `Read::read_exact` words it.
   fn short_read_error() -> IoError {
     IoError::new(ErrorKind::UnexpectedEof, "failed to fill whole buffer")
   }
@@ -281,7 +267,6 @@ mod tests {
     assert!(source.set_seek(SeekFrom::Current(-128)).is_err());
   }
 
-  /// A position above `i64::MAX` once read as negative, and an offset past `u64` overflowed.
   #[test]
   fn seeks_across_the_whole_u64_range_and_refuses_past_it() {
     let mut source: InMemoryChunkDataSource = source();

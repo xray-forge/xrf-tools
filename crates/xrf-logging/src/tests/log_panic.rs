@@ -36,8 +36,7 @@ const WRITTEN: &str = "   0: std::backtrace_rs::backtrace::win64::trace
   17: BaseThreadInitThunk
   18: RtlUserThreadStart";
 
-/// Std full-format backtrace of a stripped release build: std frames named, own frames unknown or named by system
-/// exports.
+/// Std full-format backtrace of a stripped release build, where own frames are unknown or named by system exports.
 const UNRESOLVED: &str = "   0:     0x7ff6d1a21b2c - std::panicking::panic_handler
    1:     0x7ff6d1a21c00 - core::panicking::panic_fmt
    2:     0x7ff6d1a3e4f0 - _guard_xfg_dispatch_icall_nop
@@ -60,7 +59,7 @@ fn keeps_every_frame_with_its_address_where_none_is_named_as_the_programs_own_sa
 
 #[test]
 fn keeps_a_nameless_frame_below_the_codes_own_rather_than_taking_it_for_the_systems() {
-  // No frame marked as the thread's start, so the system's frames at the bottom are what the bottom cut takes.
+  // Without a marked thread start, the system's frames at the bottom are cut.
   let written: String = format!("{WRITTEN}\n  19: <unknown>").replace("__rust_begin_short_backtrace", "begin");
   let shown: String = LogBacktrace::of_text(&written).to_string();
 
@@ -145,8 +144,7 @@ fn counts_a_run_of_std_frames_between_the_codes_own_and_keeps_a_lone_one() {
 
 #[test]
 fn keeps_the_codes_own_frames_where_line_tables_name_them_bare() {
-  // macOS with line tables alone names the program's functions without their paths; std's keep theirs, and the
-  // program's still have their sources.
+  // macOS with line tables alone drops the paths of the program's functions but keeps their sources.
   let written: &str = "   0: std::backtrace::Backtrace::force_capture
              at /rustc/abc/library/std/src/backtrace.rs:296:9
    1: capture
@@ -195,8 +193,8 @@ fn logs_a_panic_with_its_threads_name_and_backtrace_flushed_before_the_process_e
 
   assert!(text.starts_with("Panicked on thread 'doomed' at "), "{text}");
   assert!(text.contains(": the reason\nBacktrace ("), "{text}");
-  // The first frame shown is the panicking closure's, named by its path or, from line tables alone on macOS, placed in
-  // this file.
+  // The first frame shown is the panicking closure, named by its path or, on macOS with line tables alone, by this
+  // file.
   let first: String = text
     .split_once("left out):\n")
     .map(|(_, frames)| frames.lines().take(2).collect::<Vec<&str>>().join("\n"))
@@ -243,7 +241,7 @@ fn logs_a_panic_in_a_threads_teardown_with_its_name_as_std_drops_its_handle_afte
   assert!(panics[1].contains(": the teardown's reason\n"), "{}", panics[1]);
 }
 
-/// Child of the test above: installs the logger and panics on a named thread. Does nothing when run alone.
+/// Child of the test above; does nothing when run alone.
 #[test]
 #[ignore = "run by the test above as a process of its own, since a process installs one logger"]
 fn panics_with_the_logger_installed() {
@@ -254,8 +252,8 @@ fn panics_with_the_logger_installed() {
   let joined = thread::Builder::new()
     .name(String::from("doomed"))
     .spawn(|| {
-      // A closure ending in the panic leaves its return address past its own end, which Windows names as whatever
-      // function the linker laid out next; a return after the panic keeps that address inside this closure.
+      // A closure ending in the panic leaves its return address past its end, which Windows names as the next function
+      // linked; a return after the panic keeps the address inside this closure.
       if hint::black_box(true) {
         panic!("the reason");
       }
@@ -271,8 +269,7 @@ thread_local! {
   static DOOMED: PanicOnDrop = const { PanicOnDrop("the teardown's reason") };
 }
 
-/// Child of the teardown test: panics once on a named thread, then again during thread-local teardown, which aborts
-/// after logging. Does nothing when run alone.
+/// Child of the teardown test: its second panic comes during thread-local teardown and aborts after logging.
 #[test]
 #[ignore = "run by the teardown test as a process of its own, since a process installs one logger and this one aborts"]
 fn panics_in_a_threads_teardown() {

@@ -2,7 +2,7 @@ use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use serde::{Deserialize, Serialize};
 
-/// The engine a game data tree targets, which decides how its configs are read where the engines disagree.
+/// Engine a game data tree targets, which decides how its configs are read where the engines differ.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -15,7 +15,7 @@ pub enum XrayEngine {
 }
 
 impl XrayEngine {
-  /// The name the engine is spelled with on a command line and in a setting.
+  /// Returns the engine's name on a command line and in a setting.
   pub const fn as_str(self) -> &'static str {
     match self {
       Self::Vanilla => "vanilla",

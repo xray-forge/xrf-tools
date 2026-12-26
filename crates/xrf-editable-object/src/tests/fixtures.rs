@@ -1,11 +1,10 @@
-//! Editable objects built byte by byte apart from the crate's writer, so a round trip proves the writer against the
-//! layout `CEditableObject::Save` produces rather than against itself.
+//! Editable objects built byte by byte, without the crate's writer, so a round trip checks it against the SDK's layout.
 
 use crate::bone::editable_bone::EditableBone;
 use crate::editable_object_file::EditableObjectFile;
 use crate::mesh::editable_mesh::EditableMesh;
 
-/// A chunk: id, payload size, payload.
+/// Returns the bytes of a chunk: id, payload size, payload.
 pub(crate) fn chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::with_capacity(payload.len() + 8);
 
@@ -16,7 +15,7 @@ pub(crate) fn chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   bytes
 }
 
-/// A null-terminated string.
+/// Returns the bytes of a null-terminated string.
 pub(crate) fn string(value: &str) -> Vec<u8> {
   let mut bytes: Vec<u8> = value.as_bytes().to_vec();
 
@@ -25,17 +24,17 @@ pub(crate) fn string(value: &str) -> Vec<u8> {
   bytes
 }
 
-/// Little-endian `u32`s, one after another.
+/// Returns the bytes of little-endian `u32`s.
 pub(crate) fn words(values: &[u32]) -> Vec<u8> {
   values.iter().flat_map(|value| value.to_le_bytes()).collect()
 }
 
-/// Little-endian `f32`s, one after another.
+/// Returns the bytes of little-endian `f32`s.
 pub(crate) fn floats(values: &[f32]) -> Vec<u8> {
   values.iter().flat_map(|value| value.to_le_bytes()).collect()
 }
 
-/// Children numbered from zero, as the editor stores meshes and bones.
+/// Returns children numbered from zero, as the editor stores meshes and bones.
 pub(crate) fn numbered(children: &[Vec<u8>]) -> Vec<u8> {
   children
     .iter()
@@ -44,14 +43,14 @@ pub(crate) fn numbered(children: &[Vec<u8>]) -> Vec<u8> {
     .collect()
 }
 
-/// One sentinel chunk nothing names, so a test can watch it survive.
+/// Id of a chunk nothing names, which must survive a round trip.
 pub(crate) const SENTINEL_ID: u32 = 0x5eed;
 
 pub(crate) fn sentinel() -> Vec<u8> {
   chunk(SENTINEL_ID, &[0xde, 0xad, 0xbe, 0xef])
 }
 
-/// The vertex map chunk: one UV map over three entries, polygon-mapped where `is_polymap` asks.
+/// Returns a vertex map chunk of one UV map with three entries, polygon-mapped when `is_polymap`.
 pub(crate) fn vmaps_payload(is_polymap: bool) -> Vec<u8> {
   let mut payload: Vec<u8> = words(&[1]);
 
@@ -68,7 +67,7 @@ pub(crate) fn vmaps_payload(is_polymap: bool) -> Vec<u8> {
   payload
 }
 
-/// A mesh's children: one triangle over three points, with a smoothing group, a UV map and one surface.
+/// Returns a mesh's children: one triangle over three points, with a smoothing group, a UV map and one surface.
 pub(crate) fn mesh_children(vmaps: &[u8], tail: &[u8]) -> Vec<u8> {
   let mut faces: Vec<u8> = words(&[1]);
 
@@ -111,7 +110,7 @@ pub(crate) fn mesh_children(vmaps: &[u8], tail: &[u8]) -> Vec<u8> {
   bytes
 }
 
-/// A bone's children as `CBone::Save` writes them, the second definition included where `has_data_name` asks.
+/// Returns a bone's children in `CBone::Save`'s order, with the second definition when `has_data_name`.
 pub(crate) fn bone_children(has_data_name: bool, tail: &[u8]) -> Vec<u8> {
   let mut definition: Vec<u8> = string("root");
 
@@ -161,7 +160,7 @@ pub(crate) fn bone_children(has_data_name: bool, tail: &[u8]) -> Vec<u8> {
   bytes
 }
 
-/// The surfaces chunk: one surface the mesh's face list names.
+/// Returns a surfaces chunk with the surface the mesh names.
 pub(crate) fn surfaces_payload() -> Vec<u8> {
   let mut payload: Vec<u8> = words(&[1]);
 
@@ -181,7 +180,7 @@ pub(crate) fn surfaces_payload() -> Vec<u8> {
   payload
 }
 
-/// The body's children for a dynamic object with one mesh, one bone and every chunk `Save` writes for it.
+/// Returns the body's children of a dynamic object with one mesh, one bone and every chunk `Save` writes for it.
 pub(crate) fn body_children(mesh: &[u8], bone: &[u8], tail: &[u8]) -> Vec<u8> {
   let mut references: Vec<u8> = words(&[2]);
 
@@ -221,12 +220,12 @@ pub(crate) fn body_children(mesh: &[u8], bone: &[u8], tail: &[u8]) -> Vec<u8> {
   bytes
 }
 
-/// A whole file around a body.
+/// Returns a whole file around a body.
 pub(crate) fn file(body: &[u8]) -> Vec<u8> {
   chunk(EditableObjectFile::BODY_CHUNK_ID, body)
 }
 
-/// The dynamic object every test starts from.
+/// Returns the bytes of the dynamic object the tests start from.
 pub(crate) fn dynamic_object() -> Vec<u8> {
   file(&body_children(
     &mesh_children(&vmaps_payload(false), &[]),

@@ -6,23 +6,21 @@ use xrf_visual::{
   VisualMesh, VisualMotions, VisualPackage, VisualPacker, convert_declared_bounds, convert_uvs, convert_vector,
 };
 
-/// An SDK editable object as the renderer draws it: compiled as the Actor Editor's `Export OGF` writes it, then packed
-/// as a model is, so it draws exactly as the visual the game would load from it.
+/// SDK editable object compiled as the Actor Editor's `Export OGF` writes it and packed as a model, so it draws as the
+/// game would draw it.
 pub struct ObjectVisual {
-  /// The model packed for the renderer, in renderer space: a rigid object in its own space, a skeleton in its bind
-  /// pose with its skin.
+  /// Packed model in renderer space: a rigid object in its own space, a skeleton in its bind pose with its skin.
   pub package: VisualPackage,
-  /// What posing needs of a skeleton object, or `None` for one carrying no bind pose.
+  /// Data for posing a skeleton, or `None` for an object without a bind pose.
   pub motions: Option<VisualMotions>,
 }
 
 impl ObjectVisual {
-  /// `object` compiled as `xrf-cli object compile` writes it, then read back as the engine reads the file, so nothing
-  /// the file would not keep reaches the renderer. `options` covers the choices the editor's export leaves open.
+  /// Compiles `object` to an OGF file, reads the file back and packs it, so the renderer gets only what the file keeps.
   ///
   /// # Errors
   ///
-  /// Returns an error where the object does not compile, or its compiled file does not read back.
+  /// Returns an error when the object does not compile or its compiled file does not read back.
   pub fn compile(
     object: &EditableObjectFile,
     source: &ObjectCompileSource,
@@ -37,8 +35,8 @@ impl ObjectVisual {
     })
   }
 
-  /// The compiled file packed for the renderer. `VisualPacker::pack` packs skinned vertices alone, so a rigid object's
-  /// static parts are packed here as meshes, tangents derived from their uvs, under the description its file declares.
+  /// Packs the compiled file. `VisualPacker::pack` packs only skinned vertices, so a rigid object's parts are packed
+  /// here as meshes, with tangents derived from their uvs.
   fn pack(file: &OgfFile) -> VisualPackage {
     let Some(meshes) = Self::list_static_meshes(file) else {
       return VisualPacker::pack(file);
@@ -59,7 +57,7 @@ impl ObjectVisual {
     package
   }
 
-  /// Each part as a renderer-space mesh in file order, or `None` where any part holds no static vertices.
+  /// Lists each part as a renderer-space mesh in file order, or `None` when a part holds no static vertices.
   fn list_static_meshes(file: &OgfFile) -> Option<Vec<VisualMesh>> {
     let parts: Vec<&OgfFile> = match file.children.as_ref().map(|children| children.nested.as_slice()) {
       Some(nested) if !nested.is_empty() => nested.iter().collect(),
@@ -69,8 +67,8 @@ impl ObjectVisual {
     parts.into_iter().map(Self::read_static_mesh).collect()
   }
 
-  /// One part's static vertices and triangles as a renderer-space mesh, `z` mirrored and winding turned with it. A
-  /// vertex lacking its normal or uvs leaves that attribute short, which packing refuses as malformed.
+  /// Reads one part as a renderer-space mesh, mirroring `z` and reversing the winding. A vertex without a normal or uvs
+  /// leaves that attribute short, which packing refuses as malformed.
   fn read_static_mesh(part: &OgfFile) -> Option<VisualMesh> {
     let geometry: &OgfGeometry = part.geometry.as_ref()?;
     let Some(OgfVertexData::Static(vertices)) = &geometry.vertices else {
@@ -98,7 +96,7 @@ impl ObjectVisual {
     })
   }
 
-  /// A static vertex's first uv set, as a renderer binds it.
+  /// Returns the first uv set of a static vertex.
   fn get_uv(vertex: &OgfStaticVertex) -> Option<[f32; 2]> {
     match vertex.texture_coordinates.list_sets().next()? {
       [u, v, ..] => {

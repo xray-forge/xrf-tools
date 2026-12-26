@@ -3,7 +3,6 @@ use xrf_error::XrfResult;
 use crate::residue::{OgfNormalization, OgfResidueCause};
 use crate::tests::fixtures;
 
-/// The residue rides along with the bytes: after a write it is the only record of the path that went.
 #[test]
 fn normalizing_names_what_it_discards() -> XrfResult {
   let split: OgfNormalization = OgfNormalization::normalize(&fixtures::split_motion_ref()?)?;
@@ -70,8 +69,6 @@ fn normalizing_changes_nothing_the_engine_reads() -> XrfResult {
   Ok(())
 }
 
-/// The guard is what makes the byte surgery safe to trust: bytes that read back differently are refused, whatever
-/// produced them.
 #[test]
 fn the_guard_refuses_bytes_that_read_back_differently() -> XrfResult {
   let original: Vec<u8> = fixtures::split_motion_ref()?;
@@ -99,7 +96,6 @@ fn the_guard_refuses_bytes_that_read_back_differently() -> XrfResult {
   Ok(())
 }
 
-/// The two doors answer with the same bytes, so a caller wanting only bytes loses nothing by taking the short one.
 #[test]
 fn the_bytes_door_agrees_with_the_full_one() -> XrfResult {
   for fixture in [

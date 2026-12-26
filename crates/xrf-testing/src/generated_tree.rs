@@ -3,28 +3,28 @@ use std::path::{Path, PathBuf};
 
 use crate::generated_resources::GeneratedResources;
 
-/// A directory of generated files, for a test or a bench that needs a whole tree: a project, an installation.
+/// Directory of generated files, for a test or bench that needs a whole tree.
 pub struct GeneratedTree {
   root: PathBuf,
 }
 
 impl GeneratedTree {
-  /// The empty tree at the generated resource `resource`, cleared of an earlier one.
+  /// Creates an empty tree at the generated resource `resource`, clearing an earlier one.
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the old directory cannot be removed or the new one made.
+  /// Returns an IO error when the old directory cannot be removed or the new one created.
   pub fn create(resource: &str) -> IoResult<Self> {
     Ok(Self {
       root: GeneratedResources::create_dir(resource)?,
     })
   }
 
-  /// A cleared tree holding `files`, each a relative path and its contents, and answers its root.
+  /// Creates a cleared tree of `files`, each a relative path and its contents, and returns its root.
   ///
   /// # Errors
   ///
-  /// As [`Self::create`] and [`Self::write`].
+  /// Fails as [`Self::create`] and [`Self::write`] do.
   pub fn fill<C: AsRef<[u8]>>(resource: &str, files: &[(&str, C)]) -> IoResult<PathBuf> {
     let tree: Self = Self::create(resource)?;
 
@@ -35,12 +35,11 @@ impl GeneratedTree {
     Ok(tree.root)
   }
 
-  /// A cleared tree of `files` that all hold `contents`, for a test of where files are rather than what they say, and
-  /// answers its root.
+  /// Creates a cleared tree of `files` that all hold `contents`, and returns its root.
   ///
   /// # Errors
   ///
-  /// As [`Self::create`] and [`Self::write`].
+  /// Fails as [`Self::create`] and [`Self::write`] do.
   pub fn fill_with<C: AsRef<[u8]>>(resource: &str, files: &[&str], contents: C) -> IoResult<PathBuf> {
     let tree: Self = Self::create(resource)?;
 
@@ -51,13 +50,12 @@ impl GeneratedTree {
     Ok(tree.root)
   }
 
-  /// The tree's absolute path.
+  /// Returns the tree's absolute path.
   pub fn get_root(&self) -> &Path {
     &self.root
   }
 
-  /// Writes one file of the tree, with the directories above it, and answers its path. `relative` is separated by `\` or
-  /// `/`, so a logical path serves as it is.
+  /// Writes one file with its parent directories and returns its path; `relative` is separated by `\` or `/`.
   ///
   /// # Errors
   ///

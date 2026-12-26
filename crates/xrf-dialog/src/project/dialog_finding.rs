@@ -1,9 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-/// Something worth reporting about a project that was opened anyway.
+/// Problem found while opening a project, such as an element outside the schema or an unreadable file.
 ///
-/// The reader refuses nothing on content, so this is how an off-schema element or an unreadable file
-/// reaches a caller: the narrow thing opening a project can say about itself, not a validation of it.
+/// Opening continues past it, and does not validate the project otherwise.
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]

@@ -3,18 +3,18 @@ use std::path::Path;
 use crate::file_extension::{get_file_extension, get_path_extension};
 use crate::xray_extension::XrayExtension;
 
-/// What a file name's extension turned out to be: one this workspace models, one it does not, or none at all.
+/// Extension of a file name: a known one, an unknown one, or none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum XrayExtensionOf<'a> {
   Known(XrayExtension),
-  /// The extension exactly as authored, case included, for a spelling the vocabulary does not hold.
+  /// Extension that [`XrayExtension`] does not declare, as authored.
   Unknown(&'a str),
-  /// The name carries no extension. A level bundle's own `level` file is the engine's example of one.
+  /// No extension, as in a level's own `level` file.
   None,
 }
 
 impl<'a> XrayExtensionOf<'a> {
-  /// Reads the extension of `name`, which may be an engine identity or a host file name.
+  /// Reads the extension of `name`, an engine path or a host file name.
   pub fn of(name: &'a str) -> Self {
     Self::of_split(get_file_extension(name))
   }
@@ -24,7 +24,7 @@ impl<'a> XrayExtensionOf<'a> {
     Self::of_split(get_path_extension(path))
   }
 
-  /// What a splitter's answer turns into, shared so the two doors cannot classify differently.
+  /// Classifies an extension split off a name.
   fn of_split(extension: Option<&'a str>) -> Self {
     match extension {
       Some(extension) => match XrayExtension::parse(extension) {
@@ -35,7 +35,7 @@ impl<'a> XrayExtensionOf<'a> {
     }
   }
 
-  /// The extension this workspace models, for a caller that has nothing to say about the other two answers.
+  /// Returns the known extension, or `None` for an unknown or absent one.
   pub fn known(self) -> Option<XrayExtension> {
     match self {
       Self::Known(extension) => Some(extension),
@@ -43,7 +43,7 @@ impl<'a> XrayExtensionOf<'a> {
     }
   }
 
-  /// The extension as text, for naming it to a person.
+  /// Returns the extension as text: the declared spelling of a known one, the authored text of an unknown one.
   pub fn as_str(self) -> Option<&'a str> {
     match self {
       Self::Known(extension) => Some(extension.as_str()),
@@ -71,7 +71,6 @@ mod tests {
       XrayExtensionOf::of("meshes/actors/stalker.ogf"),
       XrayExtensionOf::Known(XrayExtension::Ogf)
     );
-    // The engine's leading-dot shader script, which `Path::extension` calls a hidden file.
     assert_eq!(
       XrayExtensionOf::of("shaders\\r1\\.s"),
       XrayExtensionOf::Known(XrayExtension::S)
@@ -88,12 +87,10 @@ mod tests {
 
   #[test]
   fn keeps_the_text_of_a_spelling_it_does_not_model() {
-    // What a viewer says instead of refusing silently.
     assert_eq!(
       XrayExtensionOf::of("textures\\wpn\\ak74.psd"),
       XrayExtensionOf::Unknown("psd")
     );
-    // As authored, because an unknown spelling has no declared form to answer with.
     assert_eq!(
       XrayExtensionOf::of("textures\\wpn\\ak74.PSD"),
       XrayExtensionOf::Unknown("PSD")
@@ -102,8 +99,6 @@ mod tests {
 
   #[test]
   fn tells_an_unknown_extension_apart_from_no_extension() {
-    // The distinction the whole type exists for: one is a file this cannot open, the other is a file whose kind is
-    // read from its name instead, which is how a level bundle is recognized.
     assert_eq!(XrayExtensionOf::of("readme.docx"), XrayExtensionOf::Unknown("docx"));
     assert_eq!(XrayExtensionOf::of("levels\\l01_escape\\level"), XrayExtensionOf::None);
     assert_eq!(
@@ -123,8 +118,7 @@ mod tests {
       XrayExtensionOf::of_path(Path::new("preview.PSD")),
       XrayExtensionOf::Unknown("PSD")
     );
-    // The directory carries the dot, so the file has no extension - which is a different refusal from an unsupported
-    // one wherever a caller reports the two apart.
+    // The dot belongs to the directory, so the file has no extension.
     assert_eq!(
       XrayExtensionOf::of_path(Path::new("out.json/pack")),
       XrayExtensionOf::None
@@ -133,8 +127,7 @@ mod tests {
 
   #[test]
   fn reads_a_path_extension_through_a_parent_directory_that_is_not_valid_text() {
-    // Whole-path conversion answers `None` here, which would report a configuration that has an extension as having
-    // none.
+    // Converting the whole path with `to_str` fails here, though the file name is valid text.
     let path: PathBuf = PathBuf::from(HostFilesystem::non_unicode_file_name()).join("pack.ltx");
 
     assert!(path.to_str().is_none(), "the whole path has to be unreadable as text");

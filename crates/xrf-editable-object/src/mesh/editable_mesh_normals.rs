@@ -5,28 +5,27 @@ use xrf_math::Vector3d;
 use crate::mesh::editable_face::EditableFace;
 use crate::mesh::editable_mesh::EditableMesh;
 
-/// A mesh's normals as `CEditableMesh::GenerateVNormals` computes them for drawing and for the OGF export.
+/// Normals of a mesh as `CEditableMesh::GenerateVNormals` computes them for drawing and for the OGF export.
 ///
-/// Each face corner takes the normalised sum of the face normals reachable from its own face around its point, crossing
-/// only edges both faces call soft with their back-face bits agreeing. Each face is summed once, in the SDK's order.
+/// A face corner takes the normalised sum of the face normals reachable from its face around its point, crossing only
+/// edges soft in both faces whose back-face bits agree. Each face is summed once, in the SDK's order.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableMeshNormals {
-  /// Each face's normal, `(p1 - p0) × (p2 - p1)` at unit length (`Fvector::mknormal`).
+  /// Unit normal of each face, `(p1 - p0) × (p2 - p1)` (`Fvector::mknormal`).
   pub faces: Vec<Vector3d>,
-  /// Each face's corner normals, in corner order.
+  /// Corner normals of each face, in corner order.
   pub corners: Vec<[Vector3d; 3]>,
 }
 
 impl EditableMeshNormals {
-  /// A summed normal at or below this length takes the first adjacent face's normal instead (`EPS_S`).
+  /// Length at or below which a summed normal is replaced by the first adjacent face's normal (`EPS_S`).
   const NEGLIGIBLE_LENGTH: f32 = 1e-7;
 
-  /// The normals of `mesh`.
+  /// Computes the normals of `mesh`.
   ///
   /// # Errors
   ///
-  /// Returns an error when a face names a point the mesh does not have, or the mesh holds smoothing words for other
-  /// than its faces.
+  /// Returns an error when a face names a point the mesh does not have, or the smoothing words are not one per face.
   pub fn of(mesh: &EditableMesh) -> XrfResult<Self> {
     let point_faces: Vec<Vec<u32>> = mesh.get_point_faces()?;
     let flags: Vec<u32> = Self::get_face_flags(mesh)?;
@@ -70,8 +69,8 @@ impl EditableMeshNormals {
     Ok(Self { faces, corners })
   }
 
-  /// Each face's smoothing word, or what `CEditableMesh::LoadMesh` fills in where the mesh stores none: every edge soft
-  /// under the older group mask, every edge hard otherwise.
+  /// Returns the smoothing word of each face. A mesh storing none gets `CEditableMesh::LoadMesh`'s default: every edge
+  /// soft under the smoothing group mask, every edge hard otherwise.
   fn get_face_flags(mesh: &EditableMesh) -> XrfResult<Vec<u32>> {
     match &mesh.smoothing_groups {
       Some(groups) if groups.len() != mesh.faces.len() => Err(XrfError::invalid(format!(
@@ -92,24 +91,22 @@ impl EditableMeshNormals {
     }
   }
 
-  /// Whether edge `edge` of a face with smoothing word `flags` is soft.
+  /// Whether edge `edge` is soft in the smoothing word `flags`.
   fn is_soft_edge(flags: u32, edge: usize) -> bool {
     flags & EditableMesh::get_hard_edge_flag(flags, edge) == 0
   }
 }
 
-/// The faces around one point and which each crosses to, built once for every corner there
-/// (`itterate_adjacents::RecurseTri`).
+/// Faces around one point and the links between them, shared by every corner there (`itterate_adjacents::RecurseTri`).
 struct FanWalk<'a> {
-  /// The faces around the point, as the adjacency lists them.
+  /// Faces around the point, in adjacency order.
   around: &'a [u32],
-  /// For each place in `around`, the places the walk crosses to, ascending and including its own, so a corner's own
-  /// face is summed.
+  /// For each place in `around`, the places the walk crosses to, ascending and including itself.
   links: Vec<Vec<usize>>,
 }
 
 impl<'a> FanWalk<'a> {
-  /// Links each face `around` lists to itself and to each it is connected to.
+  /// Links each face in `around` to itself and to each connected face.
   fn of(faces: &[EditableFace], flags: &[u32], around: &'a [u32]) -> Self {
     let mut by_edge: HashMap<[u32; 2], Vec<usize>> = HashMap::new();
 
@@ -139,12 +136,12 @@ impl<'a> FanWalk<'a> {
     Self { around, links }
   }
 
-  /// Sums the normals of the faces reached from place `start`, depth first through the links, each face once as first
-  /// reached: the order the SDK's recursion sums them in. The walk keeps its own stack rather than the thread's.
+  /// Sums the normals of the faces reached from place `start`, depth first and each once, in the order of the SDK's
+  /// recursion. An explicit stack avoids recursing on the thread's.
   fn sum_from(&self, start: usize, face_normals: &[Vector3d]) -> Vector3d {
     let mut is_reached: Vec<bool> = vec![false; self.around.len()];
     let mut sum: Vector3d = Vector3d::ZERO;
-    // Each face being walked from, and how far through its links the walk has gone.
+    // Each face being walked, and the next of its links.
     let mut stack: Vec<(usize, usize)> = vec![(start, 0)];
 
     while let Some(top) = stack.last_mut() {
@@ -166,8 +163,8 @@ impl<'a> FanWalk<'a> {
     sum
   }
 
-  /// Whether the walk crosses from one face to another: the same face, or one sharing an edge both call soft, their
-  /// back-face bits agreeing.
+  /// Whether the walk crosses between two faces: they are the same, or share an edge soft in both and their back-face
+  /// bits agree.
   fn is_connected(faces: &[EditableFace], flags: &[u32], from_face: usize, to_face: usize) -> bool {
     let Some(shared) = Self::find_shared_edge(&faces[from_face], &faces[to_face]) else {
       return false;
@@ -180,14 +177,14 @@ impl<'a> FanWalk<'a> {
         && EditableMeshNormals::is_soft_edge(to_flags, shared.second))
   }
 
-  /// Edge `index` of `face` by its points, the lesser first.
+  /// Returns the points of edge `index`, the lesser first.
   fn get_edge(face: &EditableFace, index: usize) -> [u32; 2] {
     let (start, end): (u32, u32) = (face.corners[index].point, face.corners[(index + 1) % 3].point);
 
     if start <= end { [start, end] } else { [end, start] }
   }
 
-  /// The first edge of `first` that `second` also has, by point, and its index in each (`has_same_edge`).
+  /// Finds the first edge of `first` that `second` also has, comparing points (`has_same_edge`).
   fn find_shared_edge(first: &EditableFace, second: &EditableFace) -> Option<SharedEdge> {
     (0..3).find_map(|own| {
       (0..3)
@@ -200,7 +197,7 @@ impl<'a> FanWalk<'a> {
   }
 }
 
-/// An edge two faces share, by its index in each face's corners.
+/// Edge shared by two faces, as its index in each.
 struct SharedEdge {
   first: usize,
   second: usize,

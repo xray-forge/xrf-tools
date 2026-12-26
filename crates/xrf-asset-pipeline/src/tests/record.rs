@@ -26,7 +26,6 @@ fn keeps_one_file_to_a_line_and_reads_back() -> XrfResult {
 
   record.write(&trees.gamedata)?;
 
-  // Each file's digest is its content key in lowercase hex.
   let abc: String = DigestHex(&ContentKey::of(b"abc")).to_string();
 
   assert_eq!(
@@ -39,7 +38,7 @@ fn keeps_one_file_to_a_line_and_reads_back() -> XrfResult {
   );
   assert_eq!(RawdataRecord::read(&trees.gamedata)?, Some(record));
 
-  // One with no file is written too, and reads back as it was.
+  // A record without files is written and reads back too.
   RawdataRecord::default().write(&trees.gamedata)?;
 
   assert_eq!(RawdataRecord::read(&trees.gamedata)?, Some(RawdataRecord::default()));

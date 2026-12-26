@@ -1,11 +1,12 @@
 use xrf_skeleton::SkeletonJointLimit;
 
-/// The editor and the physics engine turn a joint in opposite senses, so the OGF stores each limit flipped.
+/// Conversion of joint limits between the editor and the physics engine, which turn a joint in opposite senses.
 pub(crate) struct JointLimitSense;
 
 impl JointLimitSense {
-  /// The limit in the other sense: `SJointIKData::Export` stores the authored `(min, max)` as `(-max, -min)`, and the
-  /// same flip turns a stored limit back into the authored one.
+  /// Returns the limit in the other sense.
+  ///
+  /// `SJointIKData::Export` stores the authored `(min, max)` as `(-max, -min)`, and the same flip turns it back.
   pub(crate) fn flip(limit: SkeletonJointLimit) -> SkeletonJointLimit {
     SkeletonJointLimit {
       min: -limit.max,

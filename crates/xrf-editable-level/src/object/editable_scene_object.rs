@@ -7,22 +7,22 @@ use crate::object::editable_custom_object::EditableCustomObject;
 use crate::object::editable_tool_object::EditableToolObject;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A library object the scene places, `CSceneObject`: an object of `scene_object.part`, a `.object` under `$objects$`
-/// at its transform, which the build merges into the level's static geometry or exports as a multi-use model.
+/// Library object placed in a scene, `CSceneObject` in `scene_object.part`. The build merges it into the level's static
+/// geometry or exports it as a multi-use model.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableSceneObject {
   pub object: EditableCustomObject,
-  /// The library object it places, a path under `$objects$` without its extension, such as `statics\stol\stol_4`.
+  /// Path of the `.object` under `$objects$` without its extension, such as `statics\stol\stol_4`.
   pub reference: String,
   /// `CSceneObject::m_Flags`, as stored.
   pub flags: u32,
 }
 
 impl EditableSceneObject {
-  /// `SCENEOBJ_CURRENT_VERSION`, which the editor writes.
+  /// `SCENEOBJ_CURRENT_VERSION`, the version the editor writes.
   pub const VERSION: u32 = 0x12;
 
-  /// The tool's own section, `AppendRandom` as the editor names it, saved lowered.
+  /// Section of the tool itself, the editor's `AppendRandom` saved in lower case.
   pub const APPEND_RANDOM_SECTION: &'static str = "appendrandom";
 }
 
@@ -32,7 +32,7 @@ impl EditableToolObject for EditableSceneObject {
   const TOOL_NAME: &'static str = "scene_object";
   const KEEPS_FLAGS: bool = true;
 
-  /// As `CSceneObject::LoadLTX` reads it, which takes any version.
+  /// Reads the object as `CSceneObject::LoadLTX` does, at any version.
   fn read_from_object(object: &EditablePartObject<'_>) -> XrfResult<Self> {
     let section: &IniSection = object.section;
     let reference: &str = section.get_required("reference_name")?;
@@ -51,7 +51,7 @@ impl EditableToolObject for EditableSceneObject {
     })
   }
 
-  /// As `CSceneObject::SaveLTX` writes it, at [`Self::VERSION`].
+  /// Writes the object as `CSceneObject::SaveLTX` does, at [`Self::VERSION`].
   fn write_to_ini(&self, ini: &mut IniFile, section: &str) {
     let section: &mut IniSection = ini.section_mut(section);
 
@@ -61,8 +61,8 @@ impl EditableToolObject for EditableSceneObject {
     section.set("flags", EditableLevelValue::format_u32(self.flags));
   }
 
-  /// The `[appendrandom]` a new scene object tool holds (`ESceneObjectTool::ESceneObjectTool`): scale 1 to 1, rotation
-  /// 0 to 0, no objects. Its `LoadLTX` reads every key, so a part without them does not open.
+  /// Writes the default `[appendrandom]` (`ESceneObjectTool::ESceneObjectTool`): scale 1 to 1, rotation 0 to 0, no
+  /// objects. `LoadLTX` requires every key.
   fn write_new_tool_data(tool_data: &mut IniFile) {
     let section: &mut IniSection = tool_data.section_mut(Self::APPEND_RANDOM_SECTION);
 

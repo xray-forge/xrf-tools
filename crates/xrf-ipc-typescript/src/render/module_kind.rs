@@ -1,10 +1,10 @@
-/// Which of a plugin's command modules one is, by how what it wraps is reached.
+/// Kind of a plugin's command module, by the way its calls travel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ModuleKind {
-  /// Typed commands, whose types Specta collects.
+  /// Typed commands collected by Specta.
   Command,
-  /// Commands answering raw bytes over IPC, declared by hand.
+  /// Commands returning raw bytes over IPC, declared by hand.
   RawCommand,
-  /// Routes the loopback transport serves, declared by hand.
+  /// Routes served by the loopback transport, declared by hand.
   BulkRoute,
 }

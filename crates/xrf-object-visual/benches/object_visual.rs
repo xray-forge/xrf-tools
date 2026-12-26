@@ -1,7 +1,6 @@
-//! What turning an editable object into a drawn model costs, over an object made here.
+//! Cost of compiling an editable object into a drawn model: OGF export, read back and packing.
 //!
-//! The object is four surfaces of 64² hilly quads, 32,768 triangles, decompiled from level geometry as the scene editor
-//! opens a level's visuals as objects. `compile` runs the Actor Editor's OGF export, reads the file back and packs it.
+//! The object is four surfaces of 64² hilly quads, 32,768 triangles, decompiled from level geometry.
 
 use std::hint::black_box;
 
@@ -11,7 +10,7 @@ use xrf_object_rawdata::fixtures::LevelHillFixture;
 use xrf_object_rawdata::{LevelVisualGeometry, ObjectCompileOptions, ObjectCompileSource, ObjectDecompiler};
 use xrf_object_visual::ObjectVisual;
 
-/// The surfaces the object is decompiled from.
+/// Surfaces the object is decompiled from.
 const HILLS: LevelHillFixture = LevelHillFixture { surfaces: 4, side: 64 };
 
 fn bench_object_visual(criterion: &mut Criterion) {

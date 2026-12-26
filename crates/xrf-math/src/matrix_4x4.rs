@@ -5,7 +5,7 @@ use xrf_error::XrfResult;
 use crate::affine_3d::Affine3d;
 use crate::vector_3d::Vector3d;
 
-/// A full `Fmatrix`, row major, as the engine blits it in and out of a file.
+/// Full `Fmatrix`, row major, stored as the engine copies it.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Matrix4x4 {
@@ -13,13 +13,13 @@ pub struct Matrix4x4 {
 }
 
 impl Matrix4x4 {
-  /// Elements the matrix holds.
+  /// Number of elements.
   pub const ELEMENTS: usize = 16;
 
-  /// Bytes the matrix occupies.
+  /// Size in bytes.
   pub const SERIALIZED_SIZE: u64 = (Self::ELEMENTS * size_of::<f32>()) as u64;
 
-  /// The fourth column of every matrix an affine transform fills, `_14_`, `_24_`, `_34_` and `_44_`.
+  /// Fourth column of an affine transform: `_14_`, `_24_`, `_34_` and `_44_`.
   pub const AFFINE_COLUMN: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
 
   pub const IDENTITY: Self = Self {
@@ -31,7 +31,7 @@ impl Matrix4x4 {
     ],
   };
 
-  /// A move to `translation`, `Fmatrix::translate`.
+  /// Creates a translation, as `Fmatrix::translate`.
   pub fn from_translation(translation: &Vector3d) -> Self {
     Self::from(&Affine3d {
       translation: *translation,
@@ -39,7 +39,7 @@ impl Matrix4x4 {
     })
   }
 
-  /// A scale along each axis, `Fmatrix::scale`.
+  /// Creates a scale along each axis, as `Fmatrix::scale`.
   pub fn from_scale(scale: &Vector3d) -> Self {
     Self::from(&Affine3d {
       x_axis: Vector3d::new(scale.x, 0.0, 0.0),
@@ -49,7 +49,7 @@ impl Matrix4x4 {
     })
   }
 
-  /// The three axis rows and the translation, the fourth column left out.
+  /// Returns the three axis rows and the translation, dropping the fourth column.
   pub const fn to_affine(self) -> Affine3d {
     let values: &[f32; Self::ELEMENTS] = &self.values;
 
@@ -61,13 +61,14 @@ impl Matrix4x4 {
     }
   }
 
-  /// `_14_`, `_24_`, `_34_` and `_44_`, which an affine transform fills with [`Self::AFFINE_COLUMN`].
+  /// Returns `_14_`, `_24_`, `_34_` and `_44_`, equal to [`Self::AFFINE_COLUMN`] in an affine transform.
   pub const fn get_fourth_column(&self) -> [f32; 4] {
     [self.values[3], self.values[7], self.values[11], self.values[15]]
   }
 
-  /// `inner` applied first, then this, `Fmatrix::mul(self, inner)`, summed in the engine's order so an editor-composed
-  /// transform keeps its bits, the signs of its zeros included.
+  /// Returns the matrix that applies `inner` first and then this one, as `Fmatrix::mul(self, inner)`.
+  ///
+  /// Each element is summed in the engine's order, so the result is bit-identical, signs of zeros included.
   pub fn multiply(&self, inner: &Self) -> Self {
     let outer: &[f32; Self::ELEMENTS] = &self.values;
     let inner: &[f32; Self::ELEMENTS] = &inner.values;
@@ -85,8 +86,10 @@ impl Matrix4x4 {
     Self { values }
   }
 
-  /// `inner` applied first, then this, as affine transforms, `Fmatrix::mul_43(self, inner)`: the fourth column left
-  /// out of every sum and set to [`Self::AFFINE_COLUMN`], each element summed in the engine's order.
+  /// Returns the affine transform that applies `inner` first and then this one, as `Fmatrix::mul_43(self, inner)`.
+  ///
+  /// Each element is summed in the engine's order. The fourth column is left out of the sums and set to
+  /// [`Self::AFFINE_COLUMN`].
   pub fn multiply_affine(&self, inner: &Self) -> Self {
     let outer: &[f32; Self::ELEMENTS] = &self.values;
     let inner: &[f32; Self::ELEMENTS] = &inner.values;
@@ -111,7 +114,7 @@ impl Matrix4x4 {
     Self { values }
   }
 
-  /// Where the fourth row points, which is the translation the engine reads as `Fmatrix::c`.
+  /// Returns the translation, the fourth row, which the engine reads as `Fmatrix::c`.
   pub const fn get_translation(&self) -> Vector3d {
     Vector3d {
       x: self.values[12],
@@ -120,7 +123,7 @@ impl Matrix4x4 {
     }
   }
 
-  /// Places a point, translation included.
+  /// Transforms a point, translation included.
   pub fn transform_point(&self, point: &Vector3d) -> Vector3d {
     let rotated: Vector3d = self.transform_direction(point);
 
@@ -131,11 +134,13 @@ impl Matrix4x4 {
     }
   }
 
-  /// The inverse of the affine transform, its fourth column taken as [`Self::AFFINE_COLUMN`]. Solved by cofactors in
-  /// double precision, so scaled and sheared placements invert too; `None` where its axes are singular.
+  /// Returns the inverse of the affine transform, taking the fourth column as [`Self::AFFINE_COLUMN`], or `None` where
+  /// the axes are singular.
+  ///
+  /// It is solved by cofactors in double precision, so scaled and sheared placements invert too.
   pub fn invert_affine(&self) -> Option<Self> {
     let at = |row: usize, column: usize| f64::from(self.values[row * 4 + column]);
-    // Cofactors of the upper 3x3, the transpose of which over the determinant is its inverse.
+    // Cofactors of the upper 3x3: their transpose over the determinant is the inverse.
     let cofactor = |row: usize, column: usize| {
       let (rows, columns) = ([(row + 1) % 3, (row + 2) % 3], [(column + 1) % 3, (column + 2) % 3]);
 
@@ -156,7 +161,7 @@ impl Matrix4x4 {
       }
     }
 
-    // The translation moved back: the origin's image, `-c * inverse`, row vector by rows.
+    // The inverse translation is `-c * inverse`, a row vector times rows.
     for column in 0..3 {
       values[12 + column] = (-(0..3)
         .map(|row| at(3, row) * cofactors[column][row] / determinant)
@@ -169,7 +174,7 @@ impl Matrix4x4 {
     Some(Self { values })
   }
 
-  /// Turns a direction by the upper three rows, leaving the translation out of it.
+  /// Transforms a direction by the upper three rows, ignoring the translation.
   pub fn transform_direction(&self, direction: &Vector3d) -> Vector3d {
     Vector3d {
       x: direction.x * self.values[0] + direction.y * self.values[4] + direction.z * self.values[8],
@@ -179,7 +184,7 @@ impl Matrix4x4 {
   }
 }
 
-/// The affine transform with its fourth column filled as `Fmatrix::setHPB` and `translate` fill it.
+/// Fills the fourth column with [`Matrix4x4::AFFINE_COLUMN`], as `Fmatrix::setHPB` and `translate` do.
 impl From<&Affine3d> for Matrix4x4 {
   fn from(affine: &Affine3d) -> Self {
     let Affine3d {
@@ -200,7 +205,7 @@ impl From<&Affine3d> for Matrix4x4 {
   }
 }
 
-/// Sixteen floats, row by row.
+/// Stored as sixteen floats, row by row.
 impl ChunkFieldReadWrite for Matrix4x4 {
   #[inline]
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
@@ -228,8 +233,6 @@ mod tests {
   use crate::matrix_4x4::Matrix4x4;
   use crate::vector_3d::Vector3d;
 
-  /// A matrix that doubles along x and stands the result at a place, written the way the engine stores one: row
-  /// major, translation in the fourth row.
   fn placed() -> Matrix4x4 {
     Matrix4x4 {
       values: [
@@ -250,8 +253,6 @@ mod tests {
     assert_eq!(placed.z, 33.0);
   }
 
-  // The translation lives in the fourth row, so a direction has to leave it out or every normal points at the tree
-  // rather than away from its surface.
   #[test]
   fn test_a_direction_is_turned_without_being_moved() {
     let turned: Vector3d = placed().transform_direction(&Vector3d { x: 1.0, y: 0.0, z: 0.0 });
@@ -282,7 +283,7 @@ mod tests {
 
   #[test]
   fn test_a_product_keeps_the_sign_the_engine_sums_a_zero_to() {
-    // A negative zero times one, plus positive zeros, sums to a positive zero as `Fmatrix::mul` sums it.
+    // A negative zero times one, plus positive zeros, sums to a positive zero, as in `Fmatrix::mul`.
     let mut negative_zero: Matrix4x4 = Matrix4x4::IDENTITY;
 
     negative_zero.values[1] = -0.0;
@@ -294,7 +295,7 @@ mod tests {
 
   #[test]
   fn test_an_affine_product_leaves_the_fourth_column_out() {
-    // A projective inner matrix: `mul_43` ignores its fourth column, which `mul` would sum into every row.
+    // `mul_43` ignores the fourth column of a projective inner matrix, which `mul` would sum into every row.
     let mut projective: Matrix4x4 = placed();
 
     projective.values[3] = 5.0;

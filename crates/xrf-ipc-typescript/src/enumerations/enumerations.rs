@@ -10,18 +10,17 @@ use crate::enumerations::enumeration_member::EnumerationMember;
 use crate::enumerations::enumeration_subject::EnumerationSubject;
 use crate::typescript::TypeReference;
 
-/// Every exported type that declares a TypeScript enum, keyed by the type's own name.
+/// Enums of the exported types, by type name.
 pub(crate) struct Enumerations {
   declared: BTreeMap<String, Enumeration>,
 }
 
 impl Enumerations {
-  /// Resolves which collected types declare an enum, pairing the Rust variant names with the wire ones.
+  /// Resolves the types that declare an enum, pairing Rust variant names with their serialized spellings.
   ///
   /// # Errors
   ///
-  /// When a mapped type has no Rust source, or its members cannot be paired or collide ([`EnumerationMember::pair`],
-  /// [`EnumerationMember::ensure_distinct`]).
+  /// Returns an error when a mapped type has no Rust source, or its members cannot be paired or collide.
   pub(crate) fn resolve(collected: &Types, types: &Types) -> XrfResult<Self> {
     let sources: BTreeMap<(&str, Location<'static>), &NamedDataType> = collected
       .into_sorted_iter()
@@ -34,7 +33,7 @@ impl Enumerations {
         continue;
       };
 
-      // Located by declaration site rather than by name: a rename leaves the two views agreeing on nothing else.
+      // Matched by declaration site, since a rename changes the name in only one of the two views.
       let source: &NamedDataType = sources
         .get(&(named.module_path.as_ref(), named.location))
         .ok_or_else(|| XrfError::invalid(format!("`{}` was mapped from no collected type", named.name)))?;
@@ -47,12 +46,12 @@ impl Enumerations {
     Ok(Self { declared })
   }
 
-  /// The enum `name` declares, or `None` for a type that declares none.
+  /// Returns the name of the enum a type declares, or `None` when it declares none.
   pub(crate) fn enum_name_of(&self, name: &str) -> Option<String> {
     self.declared.contains_key(name).then(|| Enumeration::enum_name(name))
   }
 
-  /// One type as the frontend declares it: whatever Specta rendered, with the enum this type declares.
+  /// Renders a type's declaration from Specta's `union`, with the type's enum when it has one.
   pub(crate) fn render(&self, named: &NamedDataType, union: &str) -> String {
     self
       .declared
@@ -60,14 +59,13 @@ impl Enumerations {
       .map_or_else(|| union.to_owned(), |enumeration| enumeration.render(named, union))
   }
 
-  /// `source` with each parameter of its wrappers typed by the enum of its type, where that enum is the type itself.
+  /// Replaces parameter types in the wrappers of `source` by their enums, where the enum replaces the type.
   ///
-  /// What a wrapper answers keeps the union: a value off the wire is a raw string, which naming the enum would assert
-  /// rather than check.
+  /// Return types keep the union, because a value received over IPC is an unchecked string.
   ///
   /// # Errors
   ///
-  /// When `source`, rendered for `module`, does not parse as TypeScript.
+  /// Returns an error when `source`, rendered for `module`, does not parse as TypeScript.
   pub(crate) fn rewrite_parameters(&self, module: &str, source: &str) -> XrfResult<String> {
     let mut rewritten: String = String::with_capacity(source.len());
     let mut copied: usize = 0;
@@ -95,7 +93,6 @@ mod tests {
   use crate::enumerations::enumeration::Enumeration;
   use crate::enumerations::enumeration_subject::EnumerationSubject;
 
-  /// Two sets of identities, and a union told apart by its `kind`.
   fn enumerations() -> Enumerations {
     let declare = |name: &str, subject: EnumerationSubject| {
       (

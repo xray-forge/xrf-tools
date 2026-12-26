@@ -1,6 +1,6 @@
 use xrf_error::XrfError;
 
-/// A byte range in the original condition-list value.
+/// Byte range in the original condition-list value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SourceSpan {
   pub start: usize,

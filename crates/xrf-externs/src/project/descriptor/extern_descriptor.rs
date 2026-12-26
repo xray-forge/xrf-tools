@@ -5,7 +5,7 @@ use crate::project::descriptor::extern_parameter_descriptor::ExternParameterDesc
 use crate::project::descriptor::extern_return_descriptor::ExternReturnDescriptor;
 use crate::project::descriptor::extern_source_descriptor::ExternSourceDescriptor;
 
-/// One extern declaration projected for the application-facing externs project.
+/// Extern declaration as the editor shows it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,8 +17,8 @@ pub struct ExternDescriptor {
   pub contract: ExternContractDescriptor,
 }
 
-/// A parsed declaration as the editor shows it: a callable's description and return description from its JSDoc, a
-/// value's description alone.
+/// Converts a parsed declaration: a callable takes its description and return description from the JSDoc, a value its
+/// description alone.
 impl From<ParsedExtern> for ExternDescriptor {
   fn from(parsed: ParsedExtern) -> Self {
     let source: ExternSourceDescriptor = ExternSourceDescriptor::from(parsed.location);

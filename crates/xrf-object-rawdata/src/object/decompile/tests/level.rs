@@ -7,7 +7,7 @@ use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisu
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
 
-// The normal stored as xrLC stores it, a byte a component, `(n + 1) * 127.5` truncated.
+// Normals as xrLC stores them, a byte a component, `(n + 1) * 127.5` truncated.
 fn vertex(position: [f32; 3], normal: [f32; 3]) -> LevelVertex {
   let byte = |component: f32| ((component + 1.0) * 127.5) as u8;
   let normal: Vector3d =
@@ -48,8 +48,7 @@ const DOWN: [f32; 3] = [0.0, -1.0, 0.0];
 
 #[test]
 fn folds_a_mirror_one_quantisation_step_off_into_a_two_sided_face() -> XrfResult {
-  // Up stores as (127, 255, 127), down as (127, 0, 127): each zero truncates to the step below it, so the mirror's
-  // normal turned around stands one step from the face's, as every mirrored corner of the vanilla levels does.
+  // Up stores as (127, 255, 127) and down as (127, 0, 127), so the mirror's normal turned around stands one step off.
   let [a, b, c] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
   let object: EditableObjectFile = decompile(&[visual(
     "wood\\wood_plank6",
@@ -65,7 +64,7 @@ fn folds_a_mirror_one_quantisation_step_off_into_a_two_sided_face() -> XrfResult
   )])?;
   let surfaces: &[EditableSurface] = object.surfaces.as_deref().expect("Expect surfaces");
 
-  // One two-sided face, which a mesh of nothing else gives back halved for the Level Editor.
+  // One two-sided face alone comes back halved for the Level Editor.
   assert_eq!(mesh(&object).faces.len(), 2);
   assert!(surfaces.len() == 1 && surfaces[0].is_two_sided());
 
@@ -74,8 +73,7 @@ fn folds_a_mirror_one_quantisation_step_off_into_a_two_sided_face() -> XrfResult
 
 #[test]
 fn smooths_a_seam_one_step_apart_and_keeps_a_hard_edge_hard() -> XrfResult {
-  // A quad split along `a c` at a seam, each half its own vertices: one smoothed normal stored a step apart on either
-  // side, or two faces meeting at a hard edge.
+  // A quad split along `a c` at a seam, each half with vertices of its own.
   let [a, b, c, d] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 1.0]];
   let seam = |other: [f32; 3]| {
     visual(
@@ -113,7 +111,6 @@ fn smooths_a_seam_one_step_apart_and_keeps_a_hard_edge_hard() -> XrfResult {
 
 #[test]
 fn takes_the_visuals_of_one_texture_and_shader_as_one_surface_welded_across_them() -> XrfResult {
-  // Two halves of a quad in two visuals of one texture, and a third visual of another texture beside them.
   let [a, b, c, d, e] = [
     [0.0, 0.0, 0.0],
     [1.0, 0.0, 0.0],
@@ -232,8 +229,7 @@ fn halves_a_lone_triangle_the_level_editor_would_refuse() -> XrfResult {
   Ok(())
 }
 
-// Two-sided faces of the plane running to vanilla pripyat's eastern edge, as `level.geom` stores them: every corner at
-// one base coordinate, which xrLC refuses as a face mapped to a point.
+// Two-sided faces at vanilla pripyat's eastern edge, every corner stored at one base coordinate, which xrLC refuses.
 #[test]
 fn spreads_the_base_coordinates_of_a_face_stored_mapped_to_a_point() -> XrfResult {
   let points: [[f32; 3]; 5] = [

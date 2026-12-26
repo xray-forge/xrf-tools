@@ -7,27 +7,27 @@ use xrf_math::Vector2d;
 use crate::object::decompile::geometry::welded_mesh::WeldedMesh;
 use crate::object::decompile::mesh::mesh_kind::MeshKind;
 
-/// A mesh's vertex maps as they fill, and the references its corners make into them.
+/// Vertex maps of a mesh under construction, and the references of its corners into them.
 ///
-/// The maps come in a fixed order: the point UV map, a weight map per bone some point follows in bone order, then the
-/// polygon UV map, only where a seam gives some corner a UV other than its point's. A corner refers to its UV and its
-/// point's weight entries, as `CEditableMesh::GenerateSVertices` reads them.
+/// The order is fixed: the point UV map, a weight map per followed bone in bone order, then the polygon UV map. The
+/// last exists only where a seam gives some corner a UV other than its point's. A corner refers to its UV and the
+/// weight entries of its point, as `CEditableMesh::GenerateSVertices` reads them.
 pub(crate) struct VertexMaps {
-  /// The UV of each point, from the first corner standing on it.
+  /// UV of each point, from the first corner standing on it.
   point_uvs: Vec<Option<Vector2d>>,
   polygon_uvs: Vec<f32>,
   polygon_points: Vec<u32>,
   polygon_faces: Vec<u32>,
-  /// The bone each weight map is for.
+  /// Bone of each weight map.
   weight_bones: Vec<u16>,
   weight_points: Vec<Vec<u32>>,
   weight_values: Vec<Vec<f32>>,
-  /// Each point's entries in the weight maps of the bones it follows.
+  /// Entries of each point in the weight maps of the bones it follows.
   point_weights: Vec<Vec<EditableVMapPoint>>,
   bone_names: Vec<String>,
   uv_map_name: &'static str,
   pub(crate) references: Vec<EditableVMapReference>,
-  /// The reference of each UV entry and point a corner has referred to.
+  /// Reference made for each UV entry and point.
   reference_of: HashMap<[u32; 3], u32>,
 }
 
@@ -35,7 +35,7 @@ impl VertexMaps {
   const POINT_UV_MAP: u32 = 0;
   const FIRST_WEIGHT_MAP: u32 = 1;
 
-  /// The maps of `welded`'s points, each weighed to the bones it follows, named as the SDK names a mesh of `kind`'s.
+  /// Creates the maps of the points of `welded`, named as the SDK names those of a mesh of `kind`.
   ///
   /// # Errors
   ///
@@ -97,7 +97,7 @@ impl VertexMaps {
     })
   }
 
-  /// The reference of a corner standing on `point` of `face` with `uv`, shared with every corner that refers alike.
+  /// Returns the reference of a corner on `point` of `face` with `uv`, shared by corners that refer alike.
   ///
   /// # Errors
   ///
@@ -130,7 +130,7 @@ impl VertexMaps {
         }
       }
     };
-    // A point's weight entries are its own, so the UV entry and the point decide the reference.
+    // The weight entries depend on the point alone, so the UV entry and the point decide the reference.
     let key: [u32; 3] = [uv_entry.vmap, uv_entry.index, point];
 
     if let Some(reference) = self.reference_of.get(&key) {
@@ -149,7 +149,7 @@ impl VertexMaps {
     Ok(reference)
   }
 
-  /// The maps, in their fixed order.
+  /// Returns the maps, in their fixed order.
   pub(crate) fn into_vmaps(self) -> Vec<EditableVMap> {
     let mut vmaps: Vec<EditableVMap> = vec![EditableVMap {
       name: String::from(self.uv_map_name),
@@ -189,7 +189,7 @@ impl VertexMaps {
     vmaps
   }
 
-  /// The polygon UV map's place, after every weight map.
+  /// Returns the index of the polygon UV map, after every weight map.
   fn get_polygon_map(&self) -> XrfResult<u32> {
     Ok(Self::FIRST_WEIGHT_MAP + u32::narrow(self.weight_bones.len(), "Decompiled mesh weight maps")?)
   }

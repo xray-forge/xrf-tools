@@ -5,22 +5,25 @@ use xrf_math::{Vector2d, Vector3d};
 
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 
-/// One visual of a compiled level, as the decompile takes it: its dress and full-detail triangles, in the level's space
-/// for static geometry and in a tree's own until its placement is applied.
+/// Visual of a compiled level as input to the decompile, with its full-detail triangles.
+///
+/// Static geometry stands in the level's space, and a tree in its own until its placement is applied.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelVisualGeometry {
   pub texture: String,
   pub shader: String,
-  /// The compiler shader and game material its surface takes, the editor's defaults until inferred.
+  /// Compiler shader and game material of the surface, the editor's defaults until inferred.
   pub dress: SurfaceDress,
   pub vertices: Vec<LevelVertex>,
-  /// Three a triangle, into [`Self::vertices`].
+  /// Indices into [`Self::vertices`], three a triangle.
   pub indices: Vec<u16>,
 }
 
 impl LevelVisualGeometry {
-  /// Geometry of bare triangles, such as collision faces or occluder polygons: each corner takes its face normal and
-  /// the texture spans each triangle once, a mirror as the triangle it mirrors, split into parts that fit `u16` indices.
+  /// Creates the geometry of bare triangles, such as collision faces or occluder polygons.
+  ///
+  /// Each corner takes its face normal and the texture spans each triangle once, a mirror as the triangle it mirrors.
+  /// The result is split into parts that fit `u16` indices.
   pub fn of_triangles(texture: &str, shader: &str, dress: &SurfaceDress, triangles: &[[Vector3d; 3]]) -> Vec<Self> {
     triangles
       .chunks(usize::from(u16::MAX) / 3)
@@ -38,8 +41,10 @@ impl LevelVisualGeometry {
       .collect()
   }
 
-  /// A bare triangle's corners: its own normal at each, straight up where it has none, and a texture coordinate by
-  /// where the corner stands among the three, whatever order they come in, so a mirror is mapped alike and still folds.
+  /// Returns the corners of a bare triangle, with its normal at each, straight up where it has none.
+  ///
+  /// A texture coordinate depends on where the corner stands among the three, not on their order, so a mirror is mapped
+  /// alike and still folds.
   fn get_bare_corners(points: &[Vector3d; 3]) -> [LevelVertex; 3] {
     let [a, b, c] = points;
     let cross: Vector3d = (b - a).cross(&(c - a));

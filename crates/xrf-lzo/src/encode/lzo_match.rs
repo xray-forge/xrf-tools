@@ -7,12 +7,13 @@ use crate::lzo_constants::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct LzoMatch {
   pub(crate) length: usize,
-  /// How far back they lie, at least one.
+  /// Distance back to the repeated bytes, at least 1.
   pub(crate) distance: usize,
 }
 
 impl LzoMatch {
-  /// Whether `literals` before it let a match of three bytes just past a near one's reach take two bytes.
+  /// Returns whether this three-byte match, just past the near reach, takes two bytes because it follows a run of
+  /// `literals`.
   pub(crate) fn is_after_run(&self, literals: usize) -> bool {
     self.length == LENGTH_BASE + 1
       && literals > TRAILING_LITERALS_MAX
@@ -24,7 +25,7 @@ impl LzoMatch {
     self.length <= NEAR_LENGTH_MAX && self.distance <= NEAR_DISTANCE_MAX
   }
 
-  /// Bytes it saves over writing them as they are, where `literals` come before it; nought where it costs as much.
+  /// Returns the bytes the match saves over literals when it follows `literals` of them; 0 when it saves nothing.
   pub(crate) fn get_gain(&self, literals: usize) -> usize {
     let size: usize = if self.is_near() || self.is_after_run(literals) {
       2

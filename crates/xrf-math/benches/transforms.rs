@@ -1,17 +1,17 @@
-//! What placing costs a call: matrix and affine products, inverses, rotations, and boxes grown, merged and placed.
+//! Cost per call of matrix and affine products, inverses, rotations and box operations.
 
 use std::hint::black_box;
 
 use xrf_bench::{BenchCalls, Criterion, Throughput, bench_main};
 use xrf_math::{Aabb, Affine3d, Matrix4x4, Quaternion, Vector3d};
 
-/// Inputs per group, each a call.
+/// Inputs per group, one call each.
 const COUNT: usize = 4_096;
 
 /// Points per box: a large mesh's vertex count.
 const BOX_POINTS: usize = 65_536;
 
-/// Points per small box, as a mesh part bounds its few vertices.
+/// Points per small box, about a mesh part's vertex count.
 const SMALL_BOX_POINTS: usize = 16;
 
 fn angles(index: usize) -> Vector3d {
@@ -20,7 +20,7 @@ fn angles(index: usize) -> Vector3d {
   Vector3d::new((value * 0.013).sin(), value * 0.0071, (value * 0.029).cos())
 }
 
-/// Rotated and moved placements, as scene objects and bones hold them.
+/// Returns rotated and moved placements, like those of scene objects and bones.
 fn placements() -> Vec<Affine3d> {
   (0..COUNT)
     .map(|index| Affine3d::from_xyz(&angles(index)).with_translation(Vector3d::new(index as f32, 2.0, -(index as f32))))

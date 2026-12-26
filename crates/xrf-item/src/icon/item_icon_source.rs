@@ -4,28 +4,28 @@ use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
 use crate::icon::{ItemIconDeclaration, ItemIconRender};
 
-/// Where the pictures rendered from models lie, under the textures, each named for its item's section.
+/// Directory of pictures rendered from models, below the textures; each file is named after its item's section.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDERED_ITEM_ICON_DIRECTORY: &str = "ui\\item_icons";
 
-/// Where an item's picture comes from.
+/// Source of an item's picture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, Hash, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ItemIconSource {
-  /// The whole of a texture the section names for itself (`inv_icon`); whether a tree holds it is not looked up.
+  /// Whole texture named by the section's `inv_icon`; the tree may not hold it.
   File { texture: XrayLogicalPath },
-  /// The whole of a texture rendered from the item's model, found by its section.
+  /// Whole texture rendered from the item's model, found by the section's name.
   Rendered { texture: XrayLogicalPath },
-  /// These cells of the inventory sheet.
+  /// Cells of the inventory sheet.
   Sheet { cells: Rect<u32> },
-  /// No picture of any kind: the section says how to draw one from a model (`inv_icon_render`), and nothing else shows.
+  /// No picture, only a section saying how to draw one from the model (`inv_icon_render`).
   Model,
 }
 
 impl ItemIconSource {
-  /// Finds the picture of the item of section `name` by its `declaration`: its own file, else one rendered from its model
-  /// where `has_file` finds it, else its place on the sheet, else none but what its model draws, where it says how.
+  /// Finds the picture of the item of section `name`: its own file, a rendered file that `has_file` finds, its place on
+  /// the sheet, or [`Self::Model`] when `inv_icon_render` names a section, in that order.
   pub fn find(
     name: &str,
     declaration: ItemIconDeclaration<'_>,

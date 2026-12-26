@@ -1,4 +1,4 @@
-//! Sounds for tests, decoded by this crate's own tests and its dependants'.
+//! Sounds for the tests of this crate and its dependants.
 
 pub(crate) mod vorbis_noise_fixture;
 

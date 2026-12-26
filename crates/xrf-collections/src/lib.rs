@@ -9,17 +9,16 @@ pub(crate) mod ordered_set;
 #[cfg(test)]
 mod tests;
 
-/// The standard library's sorted map's entry and iterator types, which [`BTreeMap`] hands out.
+/// Entry and iterator types of [`BTreeMap`].
 pub use std::collections::btree_map;
-/// The standard library's collections the workspace takes as they are: the sorted map and set, for keys read out in
-/// order, and the double-ended and priority queues.
+/// Standard library collections used as they are: the sorted map and set, and the double-ended and priority queues.
 pub use std::collections::{BTreeMap, BTreeSet, BinaryHeap, VecDeque};
 
 /// `hashbrown`'s raw table, for an index keyed by hashes it computes itself.
 pub use hashbrown;
-/// `indexmap`'s entry and iterator types, which [`OrderedMap`] and [`OrderedSet`] hand out.
+/// Entry and iterator types of [`OrderedMap`] and [`OrderedSet`].
 pub use indexmap;
-/// A lock-free ring of one writer and one reader, for handing values to a real-time thread without a lock.
+/// Lock-free ring with one writer and one reader, for handing values to a real-time thread.
 pub use rtrb;
 
 pub use crate::hash_map::{HashMap, StdHashMap};

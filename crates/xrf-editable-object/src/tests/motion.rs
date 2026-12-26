@@ -6,7 +6,7 @@ use xrf_skeleton::SkeletonMotionMark;
 use crate::motion::editable_bone_motion::EditableBoneMotion;
 use crate::motion::editable_motion::EditableMotion;
 
-// Round-tripped through storage, since the narrow layout quantises the keys' parameters.
+// The narrow layout quantises the keys' parameters, so they are passed through it first.
 fn channel(values: &[f32]) -> AnimationEnvelope {
   let mut channel: AnimationEnvelope = AnimationEnvelope::default();
 
@@ -56,10 +56,10 @@ fn motion(marks: Vec<SkeletonMotionMark>) -> EditableMotion {
   }
 }
 
-// An older SDK's layout: the version field changed and no marks count after the last bone.
+// An older layout differs here in its version field and in having no marks count at the end.
 fn written_as(version: u16, motion: &EditableMotion) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = EditableMotion::write_list(std::slice::from_ref(motion))?;
-  // The count, then the name and its terminator, then the first and last frames and the rate.
+  // The version follows the count, the terminated name, the first and last frames and the rate.
   let at: usize = 4 + motion.name.len() + 1 + 12;
 
   bytes[at..at + 2].copy_from_slice(&version.to_le_bytes());

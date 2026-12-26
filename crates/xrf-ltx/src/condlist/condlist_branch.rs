@@ -2,7 +2,7 @@ use xrf_error::XrfResult;
 
 use crate::condlist::{CondlistCondition, SourceSpan};
 
-/// One comma-separated condition-list branch.
+/// Comma-separated branch of a condition list.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CondlistBranch {
   pub conditions: Vec<CondlistCondition>,
@@ -309,7 +309,7 @@ impl CondlistBranch {
     while let Some(byte) = Self::byte_at(value, cursor) {
       if byte == b')' {
         let parameters_raw: &str = &value[open_parenthesis + 1..cursor];
-        // As `parseFunctionParams` reads them, `[^:]+`: an empty parameter, `a::b` or a trailing `:`, takes no place.
+        // `parseFunctionParams` reads `[^:]+`, so an empty parameter (`a::b` or a trailing `:`) takes no place.
         let parameters: Vec<String> = parameters_raw
           .split(':')
           .map(str::trim)

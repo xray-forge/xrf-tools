@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::manifest::extern_documentation::ExternDocumentation;
 
-/// A non-callable extern with an explicitly asserted value type.
+/// Non-callable extern with an explicitly asserted type.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 pub struct ExternValue {
   #[serde(skip_serializing_if = "Option::is_none")]

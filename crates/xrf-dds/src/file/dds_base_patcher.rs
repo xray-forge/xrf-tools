@@ -1,4 +1,4 @@
-//! Paints patches over the base level of a texture of one level, touching only the blocks they change.
+//! Painting of patches over the base level of a single-level texture, changing only the blocks they touch.
 
 use ddsfile::{Dds, Header};
 use image::{RgbaImage, imageops};
@@ -12,28 +12,28 @@ use crate::file::dds_base_patch::DdsBasePatch;
 use crate::file::dds_block_layout::DdsBlockLayout;
 use crate::file::dds_file::DdsFile;
 
-/// Where one block of a patched level comes from.
+/// Source of one block of a patched level.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DdsBlockSource {
-  /// The bytes of the level's block at this column and row of blocks: its own where no patch touches it and the level
-  /// shows the same pixels of it, or one a move carries whole along block boundaries.
+  /// Bytes of the original block at this column and row: the same block where nothing changed it, or one moved whole
+  /// along block boundaries.
   Copied { column: u32, row: u32 },
-  /// Encoded again from the painted pixels: a patch cuts through it, clears it, or carries it off the block grid.
+  /// Encoded from the painted pixels, where a patch cuts through it, clears it or moves it off the block grid.
   Encoded,
 }
 
-/// What [`DdsFile::patch_base_sized`] does. A block-compressed level keeps the bytes of every block no patch changes
-/// and of every block a move carries whole between block boundaries, so a sheet whose slots move by whole blocks is
-/// written back without one block encoded anew; only the blocks a patch cuts through or clears are, and those a new
-/// size cuts short or adds. Any other layout is encoded again whole, as its pixels are what it stores. The header
-/// changes only in the level's size.
+/// Implementation of [`DdsFile::patch_base_sized`].
+///
+/// A block-compressed level keeps the bytes of every block that no patch changes or that a move carries whole between
+/// block boundaries. Blocks a patch cuts through or clears, and those a new size cuts short or adds, are encoded again.
+/// Any other layout is encoded again whole, and the header changes only in the level's size.
 pub(crate) struct DdsBasePatcher<'a> {
   dds: &'a Dds,
   patches: &'a [DdsBasePatch],
-  /// The level at its new size with every patch painted.
+  /// Level at its new size with every patch painted.
   painted: RgbaImage,
   encoding: DdsEncoding,
-  /// The level's size as it was.
+  /// Width of the level before patching.
   read_width: u32,
   read_height: u32,
   width: u32,
@@ -41,17 +41,16 @@ pub(crate) struct DdsBasePatcher<'a> {
 }
 
 impl<'a> DdsBasePatcher<'a> {
-  /// How blocks encoded anew are encoded, as every sheet writer here encodes them.
+  /// Encoder effort for changed blocks, the same as every sheet writer uses.
   const QUALITY: Quality = Quality::Slow;
 
-  /// The patches of a flat texture of one level whose level decodes to `base`, onto a level `width` by `height` pixels
-  /// from its top left.
+  /// Creates the patcher of a flat single-level texture that decodes to `base`, with a new size of `width` by `height`.
   ///
   /// # Errors
   ///
-  /// Returns an error for a cube, an array, a volume or a texture with mip levels, whose other levels and layers a
-  /// patch of the base would leave telling another story; for a layout this crate cannot name; for a new level of no
-  /// texels; and where `base` is not the level's size or a patch lies off it.
+  /// Returns an error for a cube, an array, a volume or a texture with mip levels, whose other images would no longer
+  /// match the base; for a layout this crate cannot name; for a new size without texels; and when `base` is not the
+  /// level's size or a patch lies off it.
   pub(crate) fn new(
     dds: &'a Dds,
     base: &RgbaImage,
@@ -90,7 +89,7 @@ impl<'a> DdsBasePatcher<'a> {
       dds,
       patches,
       painted: DdsBasePatch::paint_sized(base, width, height, patches)?,
-      // BC1's alpha below half cut out, so a cleared pixel reads transparent as it did.
+      // BC1 keeps its cut-out alpha, so a cleared pixel reads back transparent.
       encoding: if surface.image_format == ImageFormat::BC1RgbaUnorm {
         encoding.with_cut_out()
       } else {
@@ -103,11 +102,11 @@ impl<'a> DdsBasePatcher<'a> {
     })
   }
 
-  /// The texture with every patch painted.
+  /// Returns the texture with every patch painted.
   ///
   /// # Errors
   ///
-  /// Returns an error when the payload is short of the level, or the encoder refuses the pixels.
+  /// Returns an error when the payload is shorter than the level, or the encoder refuses the pixels.
   pub(crate) fn patch(&self) -> XrfResult<DdsFile> {
     let data: Vec<u8> = match DdsBlockLayout::of_compressed(self.encoding.format) {
       Some(layout) => self.patch_blocks(layout)?,
@@ -128,7 +127,7 @@ impl<'a> DdsBasePatcher<'a> {
     })
   }
 
-  /// The level's payload with the blocks every patch changes written anew, on every worker a row of blocks at a time.
+  /// Returns the level's payload with the changed blocks encoded again, rows of blocks in parallel.
   fn patch_blocks(&self, layout: DdsBlockLayout) -> XrfResult<Vec<u8>> {
     let read_row_bytes: usize = layout.row_bytes(self.read_width);
     let original: &[u8] = layout.get_level(self.dds, 0)?;
@@ -188,7 +187,7 @@ impl<'a> DdsBasePatcher<'a> {
     Ok(())
   }
 
-  /// Where the block at `column` and `row` comes from, as the topmost patch reaching it says.
+  /// Returns the source of the block at `column` and `row`, decided by the topmost patch that touches it.
   fn find_source(&self, column: u32, row: u32) -> DdsBlockSource {
     let side: u32 = DdsBlockLayout::SIDE;
     let x: u32 = column * side;
@@ -201,7 +200,7 @@ impl<'a> DdsBasePatcher<'a> {
       .rev()
       .find(|patch| patch.get_target().intersect(&block).is_some())
     else {
-      // Kept where the level read held the same pixels of it: a new size neither cuts it short nor uncovers it.
+      // Kept when the original level holds the same pixels of it: the new size neither cuts it short nor uncovers it.
       let read: Option<Rect<u32>> = (x < self.read_width && y < self.read_height)
         .then(|| Rect::new(x, y, side.min(self.read_width - x), side.min(self.read_height - y)));
 
@@ -213,7 +212,7 @@ impl<'a> DdsBasePatcher<'a> {
     };
 
     match *patch {
-      // A block cut short by the level's edge carries the padding of its own place, which no other place shares.
+      // A block cut short by the level's edge has padding that fits only its own place, so it is never moved whole.
       DdsBasePatch::Moved { from, x: to_x, y: to_y }
         if patch.get_target().intersect(&block) == Some(block)
           && block.width == side
@@ -247,10 +246,9 @@ mod tests {
   use crate::mip::dds_mip_filter::DdsMipFilter;
   use crate::mip::dds_mipmaps::DdsMipmaps;
 
-  /// Bytes of one BC3 block.
   const BLOCK: usize = 16;
 
-  /// A 16x8 picture of flat 8x4 tiles in colours BC3 stores exactly, so every block it encodes decodes as painted.
+  /// Flat 8x4 tiles in colours BC3 stores exactly, so every encoded block decodes as painted.
   fn tiles() -> RgbaImage {
     const COLOURS: [Rgba<u8>; 4] = [
       Rgba([255, 0, 0, 255]),
@@ -284,7 +282,6 @@ mod tests {
       },
     ])?;
 
-    // Carried, then left alone.
     assert_eq!(block(&patched, 2, 1), block(&file, 0, 0));
     assert_eq!(block(&patched, 3, 1), block(&file, 1, 0));
     assert_eq!(block(&patched, 2, 0), block(&file, 2, 0));

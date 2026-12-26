@@ -13,7 +13,7 @@ use crate::rule::{AssetRefusal, AssetUnit};
 use crate::spawn::GameSpawnUnpacker;
 use crate::tree::AssetListing;
 
-/// Carries out a decompile's plan: each unit unpacked by its rule and seeded into the tree.
+/// Runs a decompile's plan: unpacks each unit by its rule and writes it into the tree.
 pub(crate) struct GamedataSeeding<'a> {
   pub(crate) gamedata: &'a XraySearch,
   pub(crate) listing: &'a AssetListing,
@@ -23,7 +23,7 @@ pub(crate) struct GamedataSeeding<'a> {
 }
 
 impl GamedataSeeding<'_> {
-  /// Seeds every unit: the files beside each other, then the levels, then the spawns built from them.
+  /// Writes every unit: files in parallel, then the levels, then the game spawns, which are built from the levels.
   ///
   /// # Errors
   ///
@@ -44,7 +44,7 @@ impl GamedataSeeding<'_> {
       .plan
       .files
       .par_iter()
-      // A model takes a thousand times what a configuration does, so each file is a share of its own.
+      // A model takes about a thousand times as long as a config, so each file is its own task.
       .with_max_len(1)
       .map(|asset| {
         self.job.check_cancelled()?;
@@ -75,7 +75,7 @@ impl GamedataSeeding<'_> {
     Ok(())
   }
 
-  /// Seeds the levels one at a time, as each runs on every thread itself and holds its whole geometry while it does.
+  /// Writes the levels one at a time, since each uses every thread and keeps its whole geometry in memory.
   fn seed_levels(&self, scope: &JobScope, seeded: &mut SeededGamedata) -> XrfResult {
     let libraries: LevelLibraries = LevelLibraries::read(self.gamedata, self.plan)?;
     let unpacker: LevelUnpacker<'_> = LevelUnpacker {
@@ -131,7 +131,7 @@ impl GamedataSeeding<'_> {
     Ok(())
   }
 
-  /// The unit of the file `asset`, or why no rule takes it.
+  /// Finds the unit of the file `asset`, or the reason no rule takes it.
   fn find_unit(&self, asset: &XrayAsset) -> Result<AssetUnit, AssetRefusal> {
     let path: &XrayLogicalPath = asset.get_logical_path();
 

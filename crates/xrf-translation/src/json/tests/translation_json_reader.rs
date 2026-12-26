@@ -21,7 +21,7 @@ fn duplicate_json_ids_return_a_parsing_error() -> XrfResult {
     r#"{"st_test":{"eng":"first"},"st_test":{"eng":"second"}}"#,
   )?;
 
-  // Strict here where XML is tolerant: this file is authored by the project, so a repeat is a bug.
+  // The XML reader tolerates a repeat; an authored source must not have one.
   assert!(
     TranslationJsonReader::read(&path)
       .unwrap_err()

@@ -44,7 +44,7 @@ impl<'a> SoundFilesVerifier<'a> {
     })
   }
 
-  /// The finding decoding one sound raises, read through the VFS so an archived sound is decoded too.
+  /// Returns a finding when a sound does not decode. Reads through the VFS, so archived sounds are decoded too.
   fn verify_sound(&self, path: &str) -> Option<Finding> {
     let error = self
       .project

@@ -1,4 +1,4 @@
-/// The source text that declares one extern.
+/// Source text that declares an extern.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]

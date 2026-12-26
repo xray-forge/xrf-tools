@@ -10,34 +10,33 @@ use crate::syntax::{
   strip_engine_comment,
 };
 
-/// What one statement turned out to be, with its DLTX prefix removed.
+/// Operation of a statement, with its DLTX prefix removed.
 enum StatementOperation<'a> {
   Include,
   Section(LtxSectionOperation, &'a str),
   Key(LtxKeyOperation, &'a str),
 }
 
-/// Ltx parser.
+/// Parser of one LTX file.
 pub(crate) struct LtxParser<'a> {
   char: Option<char>,
-  /// The input from `char` on, so a line is sliced rather than rebuilt a character at a time.
+  /// Input from `char` on, so a line is sliced rather than rebuilt.
   at_char: &'a str,
   reader: Chars<'a>,
   line: usize,
   column: usize,
-  /// Characters a sliced line moved the cursor past and the column has not counted yet: counted only when a position is
-  /// asked for, since a line break resets the column first on nearly every line.
+  /// Characters the cursor has passed but `column` has not counted; they are counted only when a position is asked for.
   uncounted: &'a str,
-  /// Whitespace consumed since the last line break, kept only to rebuild an authored line verbatim.
+  /// Whitespace since the last line break, kept only to rebuild an authored line.
   indent: String,
   is_preserving_source: bool,
-  /// Whether only comments have been read, the block that may carry `@xrf-ltx` directives.
+  /// Whether only comments have been read so far, the block that may carry `@xrf-ltx` directives.
   is_metadata_header: bool,
-  /// Whether a header has been read. `CInifile::Load` drops field lines before the first one, open quotes included.
+  /// Whether a header has been read; `CInifile::Load` drops field lines before the first one, open quotes included.
   is_in_section: bool,
   /// Checks the leading comment block opted out of, in the order first named.
   skipped_checks: Vec<LtxCheck>,
-  /// One authored line per statement, when preserving source.
+  /// Authored line of each statement, when preserving source.
   source_lines: Vec<Box<str>>,
 }
 
@@ -61,10 +60,10 @@ impl Default for LtxParser<'_> {
 }
 
 impl<'a> LtxParser<'a> {
-  /// The word an include statement opens with.
+  /// Word an include statement opens with.
   const INCLUDE_DIRECTIVE: &'static str = "#include";
 
-  /// Create new parser based on characters stream.
+  /// Creates a parser over a character stream.
   pub(crate) fn new(reader: Chars<'a>) -> Self {
     let mut parser: Self = Self {
       reader,
@@ -76,10 +75,7 @@ impl<'a> LtxParser<'a> {
     parser
   }
 
-  /// A parser that also keeps each statement's line exactly as authored.
-  ///
-  /// For an editor that must write a file back with untouched lines byte-identical. Verification and formatting do not
-  /// ask for it, so they do not pay the second copy of every line.
+  /// Creates a parser that also keeps each statement's line as authored, for an editor.
   pub(crate) fn new_preserving_source(reader: Chars<'a>) -> Self {
     let mut parser: Self = Self::new(reader);
 
@@ -88,12 +84,7 @@ impl<'a> LtxParser<'a> {
     parser
   }
 
-  /// Parse the whole input into the document it was written as.
-  ///
-  /// The single scanning pass in this crate. Resolution, formatting, and include listing all read the result, so a
-  /// command that verifies and reformats no longer scans twice.
-  ///
-  /// Every statement keeps its line, and each is exactly one line, so a gap between consecutive spans is a blank run.
+  /// Parses the whole input into a document.
   pub(crate) fn parse_document(&mut self) -> XrfResult<LtxDocument> {
     let mut items: Vec<LtxItem> = Vec::new();
 
@@ -108,10 +99,7 @@ impl<'a> LtxParser<'a> {
     })
   }
 
-  /// The next statement, its text borrowed from the input, or `None` at the end.
-  ///
-  /// For a reader that spends each statement as it comes rather than holding a document of them as
-  /// [`Self::parse_document`] does.
+  /// Returns the next statement, its text borrowed from the input, or `None` at the end.
   pub(crate) fn parse_next_item(&mut self) -> XrfResult<Option<LtxItem<&'a str>>> {
     self.skip_whitespaces();
 
@@ -121,8 +109,7 @@ impl<'a> LtxParser<'a> {
 
     let span: LtxSpan = self.span_here();
 
-    // Kept whole, comment included, because the document carries what a reformat needs to write back. The value of a
-    // statement is unaffected: every `parse_*_from_line` splits the comment off itself.
+    // Kept whole with its comment, which every `parse_*_from_line` splits off itself.
     let line: &'a str = self.parse_until_eol();
 
     if self.is_preserving_source {
@@ -136,7 +123,7 @@ impl<'a> LtxParser<'a> {
       let text: &'a str = line[1..].trim();
 
       if self.is_metadata_header {
-        // One column past the `;`, where the directive itself starts, which is what this diagnostic has always said.
+        // One column past the `;`, where the directive starts.
         let position: LtxSpan = LtxSpan::new(span.line, span.column.saturating_add(1));
 
         self.parse_metadata_directive(text, position)?;
@@ -166,7 +153,7 @@ impl<'a> LtxParser<'a> {
     Ok(Some(LtxItem::new(kind, span)))
   }
 
-  /// The statement `line` holds where it stands inside a section, its first where a break parts it into several.
+  /// Parses the first statement of `line` as it reads inside a section.
   pub(crate) fn parse_line_in_section(line: &'a str) -> XrfResult<Option<LtxItemKind<&'a str>>> {
     let mut parser: Self = Self::new(line.chars());
 
@@ -181,13 +168,13 @@ impl<'a> LtxParser<'a> {
     std::mem::take(&mut self.skipped_checks)
   }
 
-  /// Classify one statement and strip whatever DLTX prefix it carries.
+  /// Classifies one statement and strips its DLTX prefix.
   ///
-  /// No config in any reference tree begins a line with `!`, `@`, `>` or `<`, so reading those as operations cannot
-  /// change how a standard file parses. Whether an operation is *allowed* is the resolver's call, not this one's.
+  /// No shipped config begins a line with `!`, `@`, `>` or `<`, so reading them as operations does not change a
+  /// standard file. Allowing an operation is up to the dialect.
   fn split_statement_operation(line: &str) -> StatementOperation<'_> {
-    // One look at the leading bytes, every marker being ASCII, in the order the operations are told apart: `!![` before
-    // `![`, and a header before a key operation, so `![a]` overrides a section while `!a` deletes a key.
+    // Every marker is ASCII. `!![` is tested before `![`, and a header before a key operation, so `![a]` overrides a
+    // section while `!a` deletes a key.
     const INCLUDE: u8 = LTX_SYMBOL_INCLUDE as u8;
     const OPEN: u8 = LTX_SYMBOL_SECTION_OPEN as u8;
 
@@ -242,11 +229,10 @@ impl<'a> LtxParser<'a> {
 }
 
 impl<'a> LtxParser<'a> {
-  /// Where the cursor is, as a statement records it.
+  /// Returns the cursor's position as a statement records it.
   ///
-  /// `column` already counts from one and names the character now under the cursor, which is this statement's first.
-  /// `line` counts from zero. `error` reports `column + 1` instead, meaning the position after what it consumed, and
-  /// the metadata diagnostic keeps that older reading.
+  /// `line` counts from zero and `column` already from one. `error` and the metadata diagnostic report `column + 1`,
+  /// the position after what was consumed.
   fn span_here(&self) -> LtxSpan {
     LtxSpan::new(
       u32::try_from(self.line + 1).unwrap_or(u32::MAX),
@@ -254,7 +240,7 @@ impl<'a> LtxParser<'a> {
     )
   }
 
-  /// The column under the cursor, counting what a sliced line left uncounted.
+  /// Returns the column under the cursor, including the uncounted characters.
   fn get_column(&self) -> usize {
     self.column + self.uncounted.chars().count()
   }
@@ -276,7 +262,7 @@ impl<'a> LtxParser<'a> {
     }
   }
 
-  /// Places a syntax error at the statement it is of: the cursor stands past the line by the time it is judged.
+  /// Moves a syntax error to the start of its statement, since the cursor is already past the line.
   fn place_at(error: XrfError, span: LtxSpan) -> XrfError {
     match error {
       XrfError::Syntax { message, .. } => XrfError::syntax(span.get_line(), span.get_column(), message),
@@ -284,12 +270,12 @@ impl<'a> LtxParser<'a> {
     }
   }
 
-  /// Create parsing error.
+  /// Returns a syntax error at the cursor.
   fn error<U, M: Into<String>>(&self, message: M) -> XrfResult<U> {
     Err(XrfError::syntax(self.line + 1, self.get_column() + 1, message))
   }
 
-  /// Consume all the white space until the end of the line or a tab.
+  /// Skips whitespace, line breaks included, up to the next statement.
   fn skip_whitespaces(&mut self) {
     self.indent.clear();
 
@@ -298,8 +284,7 @@ impl<'a> LtxParser<'a> {
         break;
       }
 
-      // The run after the last break is the indentation of the statement about to be read, which is the one part of an
-      // authored line the statement text itself cannot carry.
+      // The run after the last break is the next statement's indentation.
       if self.is_preserving_source {
         if char == '\n' || char == '\r' {
           self.indent.clear();
@@ -312,21 +297,19 @@ impl<'a> LtxParser<'a> {
     }
   }
 
-  /// The rest of the current line, leaving the cursor on the break that ends it.
-  ///
-  /// Sliced whole, the cursor still advancing one column per character, as stepping through it would.
+  /// Returns the rest of the current line, leaving the cursor on the break that ends it.
   fn parse_until_eol(&mut self) -> &'a str {
     if matches!(self.char, None | Some('\n' | '\r')) {
       return "";
     }
 
     let text: &'a str = self.at_char;
-    // Searched as bytes: both breaks are ASCII, which no byte of a wider character can be.
+    // Both breaks are ASCII, which no byte of a wider character can be.
     let end: usize = memchr2(b'\n', b'\r', text.as_bytes()).unwrap_or(text.len());
     let line: &'a str = &text[..end];
 
-    // The line's first character is the one under the cursor, already counted; the rest waits until a position is asked
-    // for. A line that a lone `\r` ended leaves the last one standing, so it is counted before it is replaced.
+    // The first character is under the cursor and already counted. A lone `\r` leaves the previous line uncounted, so
+    // that is added before it is replaced.
     self.column += self.uncounted.chars().count();
     self.uncounted = &line[line.chars().next().map_or(0, char::len_utf8)..];
     self.reader = text[line.len()..].chars();
@@ -337,7 +320,7 @@ impl<'a> LtxParser<'a> {
 }
 
 impl LtxParser<'_> {
-  /// Parse section name, inherited sections and comment from the line, under the operation its prefix asked for.
+  /// Parses a section header's name, parents and comment, under the operation its prefix asked for.
   fn parse_section_from_line<'line>(
     &self,
     line: &'line str,
@@ -365,8 +348,8 @@ impl LtxParser<'_> {
     if remainder.is_empty() {
       Ok(header(Box::default(), None))
     } else if let Some(remainder) = after_header.strip_prefix(LTX_SYMBOL_INHERIT) {
-      // Only straight after the bracket, as `CInifile::Load` looks for `]:`: `[child] : base` declares no parent.
-      // Cut as a field's value is, at `;` or `//`, so a comment never reads as a parent's name.
+      // Parents count only straight after the bracket, as `CInifile::Load` looks for `]:`. The rest is cut at `;` or
+      // `//`, so a comment never reads as a parent's name.
       let inherited: &str = strip_engine_comment(remainder);
       let comment: Option<&str> = Self::strip_comment_marker(&remainder[inherited.len()..]);
 
@@ -378,14 +361,14 @@ impl LtxParser<'_> {
 
       Ok(header(parents, comment))
     } else if remainder.starts_with(LTX_SYMBOL_INHERIT) {
-      // `CInifile::Load` looks for `]:` only, so the engine would load `[child] : base` with no parent at all.
+      // `CInifile::Load` looks for `]:` only, so the engine would load `[child] : base` with no parent.
       self.error(format!(
         "Failed to parse section statement '{line}': parents follow ']' directly, as in '[{section}]:base'"
       ))
     } else {
-      // Anything else after the brackets is no part of the header, and the engine reads past it: shipped configs write
-      // column captions there (`[m_dog_step_params]   fwdleftleg ...`). Kept whole as the header's comment, so a
-      // reformat writes it back behind a `;` rather than dropping any of it.
+      // The engine ignores any other text after the brackets, and shipped configs write column captions there
+      // (`[m_dog_step_params]   fwdleftleg ...`). It is kept whole as the header's comment, so a reformat does not drop
+      // it.
       Ok(header(
         Box::default(),
         Some(Self::strip_comment_marker(remainder).unwrap_or(remainder)),
@@ -393,7 +376,7 @@ impl LtxParser<'_> {
     }
   }
 
-  /// The text of a comment `rest` opens with `;` or `//`, trimmed; none where it opens with neither.
+  /// Returns the trimmed text of a comment that `rest` opens with `;` or `//`, or `None` when it opens with neither.
   fn strip_comment_marker(rest: &str) -> Option<&str> {
     rest
       .strip_prefix(LTX_SYMBOL_COMMENT)
@@ -401,10 +384,10 @@ impl LtxParser<'_> {
       .map(str::trim)
   }
 
-  /// Parse the file an include statement names, and its comment.
+  /// Parses the file and comment of an include statement.
   ///
-  /// The name is what sits between the first two quotes after the directive, which is how the engine's `CInifile` reads
-  /// it, so `#include "file.ltx"`, `#include("file.ltx")` and any spacing around the quotes all name `file.ltx`.
+  /// The name is what stands between the first two quotes, as `CInifile` reads it, so `#include "file.ltx"` and
+  /// `#include("file.ltx")` both name `file.ltx`.
   fn parse_include_from_line<'line>(&self, line: &'line str) -> XrfResult<LtxItemKind<&'line str>> {
     let (include, comment) = match line.trim().split_once(LTX_SYMBOL_COMMENT) {
       Some((include, comment)) => (include.trim(), Some(comment.trim())),
@@ -439,10 +422,10 @@ impl LtxParser<'_> {
     })
   }
 
-  /// The key, value and comment of a field line starting at `span`, cut as [`strip_engine_comment`] cuts it.
+  /// Parses the key, value and comment of a field line starting at `span`, cut as [`strip_engine_comment`] cuts it.
   ///
   /// A value in a section with an odd number of quotes is refused: the engine reads the next lines into it, or warns
-  /// and drops the quote at a `[...]` line, and this parser reads one line per statement.
+  /// and drops the quote at a `[...]` line, while this parser reads one line per statement.
   fn parse_key_value_from_line<'line>(
     &self,
     line: &'line str,
@@ -457,13 +440,13 @@ impl LtxParser<'_> {
     let comment: Option<&str> = Self::strip_comment_marker(&line[kept.len()..]);
     let data: &str = kept.trim();
 
-    // By byte rather than with `split_once`, whose search by character is slower to read every field with.
+    // Searched by byte, which is faster than `split_once` with a character.
     let (key, value) = match memchr(b'=', data.as_bytes()) {
       None => (data, None),
       Some(equals) => (data[..equals].trim(), Some(data[equals + 1..].trim())),
     };
 
-    // `CInifile::Load` drops a field with no name without a word, so the line is a mistake the config means to fix.
+    // `CInifile::Load` silently drops a field with no name, so such a line is a mistake.
     if key.is_empty() && value.is_some() {
       return Err(XrfError::syntax(
         span.get_line(),
@@ -472,7 +455,7 @@ impl LtxParser<'_> {
       ));
     }
 
-    // The line is cut already, so its value's quotes are what the engine keeps.
+    // The comment is already cut, so these are the quotes the engine keeps.
     if self.is_in_section && value.is_some_and(|value| value.bytes().filter(|&byte| byte == b'"').count() % 2 == 1) {
       return Err(XrfError::syntax(
         span.get_line(),
@@ -500,7 +483,6 @@ mod test {
   use crate::ltx::Ltx;
   use crate::syntax::ROOT_SECTION;
 
-  /// A plain header, as a line parses to.
   fn section<'a>(name: &'a str, parents: &[&'a str], comment: Option<&'a str>) -> LtxItemKind<&'a str> {
     LtxItemKind::Section {
       comment,
@@ -510,7 +492,6 @@ mod test {
     }
   }
 
-  /// A plain field, as a line parses to.
   fn field<'a>(name: &'a str, value: Option<&'a str>, comment: Option<&'a str>) -> LtxItemKind<&'a str> {
     LtxItemKind::Key {
       comment,
@@ -520,7 +501,6 @@ mod test {
     }
   }
 
-  /// An include, as a line parses to.
   fn include<'a>(path: &'a str, comment: Option<&'a str>) -> LtxItemKind<&'a str> {
     LtxItemKind::Include { comment, path }
   }
@@ -543,7 +523,7 @@ mod test {
     );
   }
 
-  // A line is sliced whole, yet columns count characters and a lone `\r` ends a line without starting a new one.
+  // Columns count characters, and a lone `\r` ends a line without starting a new one.
   #[test]
   fn places_an_error_by_characters_after_wide_text_and_lone_returns() {
     for (input, expected_line, expected_column) in [
@@ -631,7 +611,7 @@ mod test {
     );
   }
 
-  // The engine cuts a header at `//` as it cuts a value, so the comment names no parent.
+  // The engine cuts a header at `//` as it cuts a value.
   #[test]
   fn test_read_section_with_inherited_slash_comment() {
     let parser: LtxParser<'_> = Default::default();
@@ -644,8 +624,7 @@ mod test {
     );
   }
 
-  // `CInifile::Load` finds parents only at `]:`, so a header spacing them apart declares none, and the engine reads
-  // past the rest as it does a caption.
+  // `CInifile::Load` finds parents only at `]:`, so the engine would load these with none.
   #[test]
   fn refuses_parents_apart_from_the_bracket() {
     let parser: LtxParser<'_> = Default::default();
@@ -676,8 +655,6 @@ mod test {
     );
   }
 
-  /// Shipped configs write column captions after a header, and a reformat has to keep every character of them:
-  /// `[m_dog_step_params]   fwdleftleg` becomes a comment reading `fwdleftleg`, not `wdleftleg`.
   #[test]
   fn keeps_text_after_a_header_whole_as_its_comment() {
     let parser: LtxParser<'_> = Default::default();
@@ -699,7 +676,6 @@ mod test {
     );
   }
 
-  /// A header followed by a character wider than a byte is read, never sliced inside that character.
   #[test]
   fn reads_a_header_followed_by_non_ascii_text() {
     let parser: LtxParser<'_> = Default::default();
@@ -735,7 +711,6 @@ mod test {
     );
   }
 
-  /// A malformed include is refused with an error, whatever characters follow the directive.
   #[test]
   fn refuses_an_unquoted_include_rather_than_aborting() {
     let parser: LtxParser<'_> = Default::default();
@@ -799,7 +774,7 @@ mod test {
   #[test]
   fn counts_quotes_in_the_part_of_the_line_the_engine_keeps() {
     for refused in [
-      // The pair spans the `;`, so the engine keeps the line whole and sees three quotes.
+      // The quote pair spans the `;`, so the engine keeps the line whole and sees three quotes.
       "x = \"a ; b\" \"c",
       // The first pair closes before the `;`, so the engine cuts there and sees three quotes.
       "x = \"a\" \"b ; c\"",
@@ -833,7 +808,7 @@ mod test {
     }
   }
 
-  // The engine drops a field line before the first header whole, open quote included.
+  // The engine drops a field line before the first header, open quote included.
   #[test]
   fn reads_an_open_quote_before_the_first_section_as_one_line() {
     let ltx: Ltx = Ltx::read_from_str("root = \"open\n[s]\nx = 1\n").expect("a root field read as one line");

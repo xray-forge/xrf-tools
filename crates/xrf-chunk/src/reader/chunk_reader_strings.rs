@@ -7,19 +7,19 @@ use crate::reader::chunk_line::ChunkLine;
 use crate::reader::chunk_reader::ChunkReader;
 use crate::source::chunk_data_source::ChunkDataSource;
 
-/// Bytes read ahead per step while looking for a terminator.
+/// Bytes read ahead per step when looking for a terminator.
 const STRING_READ_BUFFER_SIZE: usize = 256;
 
-/// Longest value a string read accepts when the caller gives no bound of its own.
+/// Longest value a string read accepts when the caller gives no limit.
 const STRING_READ_DEFAULT_LIMIT: usize = 10_240;
 
 impl<D: ChunkDataSource> ChunkReader<D> {
-  /// Read a null-terminated Windows-1251 string, of at most 10,240 bytes before the terminator.
+  /// Reads a null-terminated Windows-1251 string of at most 10,240 bytes before the terminator.
   pub fn read_w1251_string(&mut self) -> XrfResult<String> {
     self.read_w1251_string_limited(STRING_READ_DEFAULT_LIMIT)
   }
 
-  /// Read a null-terminated Windows-1251 string, of at most `limit` bytes before the terminator.
+  /// Reads a null-terminated Windows-1251 string of at most `limit` bytes before the terminator.
   ///
   /// # Errors
   ///
@@ -55,7 +55,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
 
       self.give_back_read_ahead(bytes_read - offset - 1)?;
 
-      // A value ending inside the first read, as almost every one does, decodes from the read itself.
+      // Almost every value ends inside the first read and decodes straight from it.
       if collected.is_empty() {
         return Ok(XrayEncoding::WINDOWS_1251.decode_field(&read[..offset])?);
       }
@@ -66,25 +66,21 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     }
   }
 
-  /// Read one line-terminated Windows-1251 string, with the terminator that closed it.
+  /// Reads a line-terminated Windows-1251 string and its terminator, of at most 10,240 bytes before the terminator.
   pub fn read_w1251_line(&mut self) -> XrfResult<ChunkLine> {
     self.read_w1251_line_limited(STRING_READ_DEFAULT_LIMIT)
   }
 
-  /// Read one line-terminated Windows-1251 string, of at most `limit` bytes before the terminator.
+  /// Reads a line-terminated Windows-1251 string and its terminator, of at most `limit` bytes before the terminator.
   ///
-  /// Ends the value at the first `\r` or `\n` and then consumes the whole run of them, which is what
-  /// `advance_term_string` does (`xray-16/src/xrCore/FS.cpp:384`) and so what every field the engine reads with
-  /// `IReader::r_string` allows: `\r\n`, a bare `\n`, a bare `\r` and any repetition all end one string. The run is
-  /// reported rather than dropped, so a writer can put back what the file carried.
-  ///
-  /// The engine advances before it tests, so a value opening on a terminator comes back one byte long there rather
-  /// than empty. That off-by-one is not reproduced; either reading re-emits the same bytes.
+  /// The value ends at the first `\r` or `\n`, and the whole run of them is its terminator, as `advance_term_string`
+  /// reads it (`xrCore/FS.cpp`) for `IReader::r_string`. The engine advances before it tests, so a value that starts
+  /// with a terminator reads one byte long there; here it reads empty. Either reading writes the same bytes back.
   ///
   /// # Errors
   ///
-  /// Returns an error when the data ends before any terminator, where the engine takes what is left. A field read
-  /// this way is followed by more of its record, so reaching the end means the value has eaten it.
+  /// Returns an error when the value runs past `limit` or the data ends before any terminator. The engine takes what is
+  /// left instead, but more of the record follows such a field, so reaching the end means the value swallowed it.
   pub fn read_w1251_line_limited(&mut self, limit: usize) -> XrfResult<ChunkLine> {
     let mut buffer: [u8; STRING_READ_BUFFER_SIZE] = [0u8; STRING_READ_BUFFER_SIZE];
     let mut collected: Vec<u8> = Vec::new();
@@ -94,7 +90,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
       let bytes_read: usize = self.read(&mut buffer)?;
 
       if bytes_read == 0 {
-        // The run reaches the end of the data, so no byte is left after it to stop the skip at.
+        // The run reaches the end of the data, so there is no later byte to stop at.
         let Some(start) = terminator_start else {
           return Err(XrfError::invalid(
             "Line terminator is not found in buffer, no data to be read",
@@ -104,7 +100,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
         return self.take_line(&collected, start, collected.len());
       }
 
-      // A value and terminator run both ending inside the first read, as almost every line does, come from the read.
+      // Almost every line ends inside the first read, terminator included, and decodes straight from it.
       if collected.is_empty() {
         let read: &[u8] = &buffer[..bytes_read];
 
@@ -139,14 +135,15 @@ impl<D: ChunkDataSource> ChunkReader<D> {
         return Err(Self::string_over_limit_error());
       }
 
-      // Until a byte past the run is read, the run may go on into what has not been read yet.
+      // Until a byte past the run is read, the run may continue into unread data.
       if let Some(offset) = collected[start..].iter().position(|it| !ChunkLine::is_terminator(*it)) {
         return self.take_line(&collected, start, start + offset);
       }
     }
   }
 
-  /// Splits a read-ahead buffer into the value and its terminator run, giving back the bytes past the run.
+  /// Splits a read-ahead buffer into the value and its terminator run, and returns the bytes past the run to the
+  /// reader.
   fn take_line(&mut self, collected: &[u8], start: usize, end: usize) -> XrfResult<ChunkLine> {
     self.give_back_read_ahead(collected.len() - end)?;
 
@@ -156,7 +153,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     })
   }
 
-  /// Moves the cursor back over bytes read ahead past a terminator, so the next read starts right after it.
+  /// Moves the cursor back over bytes read past a terminator, so the next read starts right after it.
   fn give_back_read_ahead(&mut self, count: usize) -> XrfResult {
     let count: i64 =
       i64::try_from(count).map_err(|_| XrfError::invalid("String read-ahead exceeds the supported seek range"))?;
@@ -330,7 +327,7 @@ mod tests {
 
   #[test]
   fn refuses_a_line_the_data_ends_before_terminating() -> XrfResult {
-    // The engine takes what is left, but here more of the record follows, so running to the end swallows it.
+    // The engine takes what is left, but here that would swallow the rest of the record.
     let mut chunk: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(b"toggle")?;
 
     assert_eq!(
@@ -389,7 +386,7 @@ mod tests {
 
   #[test]
   fn reads_a_line_terminated_by_a_bare_newline() -> XrfResult {
-    // As three Gunslinger animation banks store it: one `\n` ends the name and a count follows.
+    // Some shipped animation banks end a name with one `\n`, followed by a count.
     let mut chunk: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(b"toggle\n\x01\x00\x00\x00")?;
 
     assert_eq!(chunk.read_w1251_line()?, line("toggle", "\n"));

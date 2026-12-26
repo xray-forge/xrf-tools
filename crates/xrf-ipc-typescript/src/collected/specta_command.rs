@@ -8,26 +8,26 @@ use xrf_text::format_camel_case;
 use crate::collected::CommandParameter;
 use crate::typescript::TypeScriptSyntax;
 
-/// One typed command as its builder registered it, its types rendered through Specta's exporter.
+/// Typed command as its builder registered it, with its types rendered by Specta.
 #[derive(Clone, Debug)]
 pub(crate) struct SpectaCommand {
-  /// The command's wire name (`open_level`), its `#[tauri::command(rename)]`, which Tauri Specta gives the function.
+  /// Wire name of the command (`open_level`), from its `#[tauri::command(rename)]`.
   pub name: String,
   pub docs: Cow<'static, str>,
   pub deprecated: Option<Deprecated>,
-  /// The page-sent arguments, named in camel case as Tauri reads them from the payload.
+  /// Arguments the page sends, named in camel case as Tauri reads them.
   pub parameters: Vec<CommandParameter>,
-  /// What the command resolves to.
+  /// TypeScript type the command resolves to.
   pub returns: String,
-  /// Whether it takes or answers a Tauri `Channel`, which its module then imports.
+  /// Whether it takes or returns a Tauri `Channel`, which its module must import.
   pub uses_channel: bool,
 }
 
 impl SpectaCommand {
-  /// The name Tauri gives its `Channel` among the collected types.
+  /// Name of Tauri's `Channel` among the collected types.
   const CHANNEL: &'static str = "TAURI_CHANNEL";
 
-  /// The name and module of the `Result` a command answers, whose success alone a throwing wrapper resolves to.
+  /// Name of the `Result` a command returns; a wrapper resolves to its success type and rejects on error.
   const RESULT: &'static str = "Result";
   const RESULT_MODULES: [&'static str; 2] = ["std::result", "core::result"];
 
@@ -35,7 +35,7 @@ impl SpectaCommand {
   ///
   /// # Errors
   ///
-  /// When Specta cannot render one of its types.
+  /// Returns an error when Specta cannot render one of its types.
   pub(crate) fn read(function: &Function, exporter: &FrameworkExporter<'_>) -> Result<Self, Error> {
     let returned: Option<&DataType> = function
       .result()
@@ -69,8 +69,8 @@ impl SpectaCommand {
     })
   }
 
-  /// A type as a wrapper spells it: Tauri's channel as `Channel<Payload>`, anything else as Specta references it,
-  /// which inlines a type without a name.
+  /// Renders a type for a wrapper: Tauri's channel as `Channel<Payload>`, and any other type as Specta references it,
+  /// with unnamed types inlined.
   fn render_type(data_type: &DataType, exporter: &FrameworkExporter<'_>) -> Result<String, Error> {
     let text: String = match Self::find_channel(data_type, exporter.types).map(|channel| &channel.inner) {
       None => exporter.reference(data_type)?,
@@ -83,7 +83,7 @@ impl SpectaCommand {
     Ok(TypeScriptSyntax::normalize_doc_indentation(&text))
   }
 
-  /// The reference `data_type` makes to Tauri's channel, where it is one.
+  /// Returns the reference to Tauri's channel, or `None` for another type.
   fn find_channel<'a>(data_type: &'a DataType, types: &Types) -> Option<&'a NamedReference> {
     let DataType::Reference(Reference::Named(reference)) = data_type else {
       return None;
@@ -93,8 +93,7 @@ impl SpectaCommand {
     (named.name == Self::CHANNEL && named.module_path.starts_with("tauri::")).then_some(reference)
   }
 
-  /// What a command resolves to when it answers a `Result`, which a throwing wrapper rejects on error; the answer
-  /// itself otherwise.
+  /// Returns the success type of a `Result`, or `data_type` itself when it is not one.
   fn get_success<'a>(data_type: &'a DataType, types: &Types) -> &'a DataType {
     if let DataType::Reference(Reference::Named(reference)) = data_type
       && let Some(named) = types.get(reference)

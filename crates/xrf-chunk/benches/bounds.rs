@@ -1,4 +1,4 @@
-//! What a binary format pays before it trusts a count read from a file, and to narrow a length into its field.
+//! Cost of checking a count read from a file before reserving for it, and of narrowing a length into its field.
 
 use std::hint::black_box;
 

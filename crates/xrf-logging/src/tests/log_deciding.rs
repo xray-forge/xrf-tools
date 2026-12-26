@@ -5,8 +5,7 @@ use log::{Level, Metadata};
 
 use crate::levels::log_levels::LogLevels;
 
-/// Message that makes `levels` decide its own record while being written, noting the result in `inner`; it writes
-/// `needle`.
+/// Message that logs while it is being formatted, noting the levels' decision in `inner`.
 pub(crate) struct LogDeciding<'a> {
   pub levels: &'a LogLevels,
   pub inner: &'a Cell<Option<bool>>,

@@ -1,7 +1,5 @@
-//! What LZ4 costs to compress and decompress an archive's entries: a config's text, which shrinks to a fraction, and a
-//! texture's blocks, which repeat a few bytes at a time and are most of what a level reads. With `XRF_BENCH_CORPUS`, a
-//! sample of real textures, meshes and level geometry too, cut into blocks as an archive stores them: their runs and
-//! near repeats are copied in ways the synthetic inputs never ask for.
+//! Cost of compressing and decompressing archive blocks: a config's text and a texture. With `XRF_BENCH_CORPUS`, also a
+//! sample of real textures, meshes and level geometry, whose runs and near repeats the synthetic inputs do not have.
 
 use std::hint::black_box;
 use std::path::Path;
@@ -9,41 +7,41 @@ use std::path::Path;
 use xrf_bench::{BenchCorpus, CorpusFile, Criterion, SyntheticConfig, Throughput, bench_main};
 use xrf_lz4::{Lz4Decoder, Lz4Encoder};
 
-/// Sections of the config, which bring it to about 250 KB, a large one of the game's.
+/// Sections of the config, about 250 KB, as in a large game config.
 const SECTION_COUNT: usize = 512;
 
-/// Blocks along each side of the texture, so 256 KB of them, half its 1,024 texels' worth.
+/// Blocks along each side of the texture, 256 KB in total.
 const TEXTURE_SIDE: u32 = 181;
 
-/// Bytes of an archive block, compressed on its own.
+/// Size of an archive block, which is compressed on its own.
 const BLOCK_SIZE: usize = 256 * 1024;
 
-/// Corpus blocks kept of each kind, 8 MB of source.
+/// Corpus blocks kept per kind, 8 MB of source.
 const CORPUS_BLOCKS_MAX: usize = 32;
 
-/// One file of this many of each kind is read, picked by its name, so a whole installation is sampled quickly.
+/// Sampling rate of the corpus: one file in this many of each kind is read, picked by its name.
 const CORPUS_SAMPLING: u32 = 16;
 
 /// Kinds of corpus file measured, by extension.
 const CORPUS_KINDS: [&str; 3] = ["dds", "ogf", "geom"];
 
-/// One kind's corpus blocks.
+/// Corpus blocks of one kind.
 struct CorpusBlocks {
-  /// The files' extension.
+  /// File extension.
   kind: &'static str,
   sources: Vec<Vec<u8>>,
 }
 
-/// Corpus blocks an archive would store compressed: a sample of each kind's files, cut into blocks that shrink.
+/// Returns corpus blocks an archive would store compressed: a sample of each kind's files, cut into blocks that shrink.
 fn corpus_blocks(encoder: &mut Lz4Encoder) -> Vec<CorpusBlocks> {
   let sampled = |path: &Path| {
     let name: &[u8] = path.file_name().map_or(&[], |name| name.as_encoded_bytes());
-    // FNV-1a over the name, so the sample does not depend on where the corpus lies.
+    // FNV-1a over the name, so the sample does not depend on the corpus's location.
     let hash: u32 = name.iter().fold(0x811c_9dc5_u32, |hash, &byte| {
       (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
     });
 
-    // A level has one geometry file, named as every other level's, so each is read.
+    // Every level names its one geometry file the same, so all of them are read.
     name == b"level.geom" || hash.is_multiple_of(CORPUS_SAMPLING)
   };
 
@@ -72,8 +70,8 @@ fn corpus_blocks(encoder: &mut Lz4Encoder) -> Vec<CorpusBlocks> {
     .collect()
 }
 
-/// Colour blocks of eight bytes over a smooth picture: two end colours that change slowly, then a pattern of texels
-/// that comes back often on flat stretches and seldom on rough ones.
+/// Returns eight-byte colour blocks of a smooth picture: two end colours that change slowly, then a texel pattern that
+/// repeats often on flat stretches and rarely on rough ones.
 fn texture() -> Vec<u8> {
   let mut state: u32 = 0x9e37_79b9;
 

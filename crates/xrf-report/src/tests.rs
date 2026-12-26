@@ -1,4 +1,4 @@
-//! The serialized report, which the CLI's JSON reports, their e2e snapshots and the editor's TypeScript mirrors read.
+//! Tests the serialized report, which the CLI's JSON reports and the editor's TypeScript mirrors read.
 
 use std::time::Duration;
 
@@ -31,7 +31,7 @@ fn serializes_in_the_shape_its_readers_expect() {
     CheckReport::new(CheckId::of_static("scripts"), Status::Skipped, None, Vec::new()),
   ]);
 
-  // Keys come out alphabetical, as the fields are declared, so a report diffs the same however it was built.
+  // Keys serialize in alphabetical order, as the fields are declared.
   assert_eq!(
     serde_json::to_string(&report).unwrap(),
     json!({
@@ -90,7 +90,6 @@ fn judges_a_check_by_its_failures_alone() {
   assert_eq!(judge(vec![warning(), failure()]), Status::Failed);
 }
 
-/// Strict promotes a pass with warnings and nothing else: a skipped, stopped or broken check says the same either way.
 #[test]
 fn fails_a_check_that_passed_with_warnings_only_when_strict() {
   let check =
@@ -112,6 +111,5 @@ fn fails_a_check_that_passed_with_warnings_only_when_strict() {
     strict.checks().iter().map(CheckReport::status).collect::<Vec<Status>>(),
     [Status::Failed, Status::Passed, Status::Skipped]
   );
-  // The finding keeps what it is; only the verdict it leads to changes.
   assert_eq!(strict.checks()[0].findings()[0].severity(), Severity::Warning);
 }

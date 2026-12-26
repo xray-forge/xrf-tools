@@ -2,10 +2,11 @@ use xrf_collections::HashMap;
 use xrf_editable_object::EditableBone;
 use xrf_math::Affine3d;
 
-/// Which bone hangs under which, `CEditableObject::PrepareBones`: a bone's parent found by name, ignoring case as the
-/// SDK lowercases both, and an order visiting every parent before its children.
+/// Parent of each bone and an order visiting parents before children (`CEditableObject::PrepareBones`).
+///
+/// A parent is found by name ignoring case, since the SDK lowercases both.
 pub(crate) struct SkeletonHierarchy {
-  /// Each bone's parent by index, none for a root.
+  /// Parent of each bone by index, `None` for a root.
   pub(crate) parents: Vec<Option<usize>>,
   /// Every bone once, each after its parent.
   order: Vec<usize>,
@@ -53,7 +54,7 @@ impl SkeletonHierarchy {
       visit(root, &mut order, &mut is_visited);
     }
 
-    // A parent chain that loops reaches no root; its bones stand as roots, as no transform reaches them otherwise.
+    // The bones of a looping parent chain reach no root, so they stand as roots.
     for bone in 0..bones.len() {
       if !is_visited[bone] {
         parents[bone] = None;
@@ -64,12 +65,12 @@ impl SkeletonHierarchy {
     Self { parents, order }
   }
 
-  /// Every bone once, each after its parent.
+  /// Returns every bone once, each after its parent.
   pub(crate) fn order(&self) -> impl Iterator<Item = usize> + '_ {
     self.order.iter().copied()
   }
 
-  /// Each bone's transform in the object from each's own under its parent, `CalculateRest` and `CalculateAnim`.
+  /// Returns the transform of each bone in the object from those under its parent (`CalculateRest`, `CalculateAnim`).
   pub(crate) fn to_object(&self, local: &[Affine3d]) -> Vec<Affine3d> {
     let mut placed: Vec<Affine3d> = local.to_vec();
 
@@ -82,8 +83,8 @@ impl SkeletonHierarchy {
     placed
   }
 
-  /// Each bone's rest transform in the object, `CalculateRest`: its bind rotation (`setXYZi`) and offset under its
-  /// parent's.
+  /// Returns the rest transform of each bone in the object, from its bind rotation (`setXYZi`) and offset
+  /// (`CalculateRest`).
   pub(crate) fn rest_transforms(&self, bones: &[EditableBone]) -> Vec<Affine3d> {
     self.to_object(
       &bones

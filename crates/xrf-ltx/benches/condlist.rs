@@ -1,18 +1,18 @@
-//! What parsing a logic field's condition list costs, from a bare switch to a scheme's long branch list.
+//! Cost of parsing a condition list, from a bare switch to a long branch list.
 
 use std::hint::black_box;
 
 use xrf_bench::{BenchmarkId, Criterion, bench_main};
 use xrf_ltx::Condlist;
 
-/// A condition list to parse, and how many branches it holds.
+/// Condition list to parse, with its branch count.
 struct Case {
   name: &'static str,
   text: &'static str,
   branches: usize,
 }
 
-/// Condition lists as logic sections write them, from a bare switch to a long branch list.
+/// Condition lists as logic sections write them.
 const CASES: [Case; 3] = [
   Case {
     name: "switch",

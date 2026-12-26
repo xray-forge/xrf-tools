@@ -9,20 +9,20 @@ use crate::project::dialogs::verify_dialogs_result::GamedataDialogsVerificationR
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::scripts::gamedata_script_functions::GamedataScriptFunctions;
 
-/// A script call a dialog makes, with the dialog or phrase it is written on.
+/// Script call made by a dialog, with the dialog or phrase it is written on.
 struct CalledFunction<'a> {
   owner: String,
   element: &'a DialogElement,
 }
 
-/// The script functions dialogs name: preconditions, actions, script texts and the `init_func` of a scripted dialog.
+/// Script functions named by dialogs: preconditions, actions, script texts and `init_func`.
 impl DialogsVerifier<'_> {
-  /// Every script function a dialog the engine reads names, itself or in a phrase it reaches, is defined.
+  /// Verifies that every script function the engine calls for a dialog is defined.
   ///
-  /// `CDialogScriptHelper` throws on a precondition, action or script text the script engine cannot find when it
-  /// evaluates it, and `CPhraseDialog::load_shared` on a missing `init_func` when it builds the dialog; a release build
-  /// skips the throw and calls nothing, which fails as surely. A condition of phrase `0` the engine never reads, and an
-  /// `init_func` beside a phrase list, are not judged, and nothing is in a tree holding no scripts.
+  /// `CDialogScriptHelper` throws on a missing precondition, action or script text when it evaluates it, and
+  /// `CPhraseDialog::load_shared` on a missing `init_func` when it builds the dialog; a release build calls nothing
+  /// instead. A condition of phrase `0` that the engine never reads and an `init_func` beside a phrase list are not
+  /// judged, nor is anything in a tree without scripts.
   pub(super) fn verify_functors(
     &self,
     project: &DialogProject,
@@ -63,7 +63,7 @@ impl DialogsVerifier<'_> {
     }
   }
 
-  /// The script calls the engine reads from a dialog, each with the dialog or phrase it is written on.
+  /// Lists the script calls the engine reads from a dialog, each with the dialog or phrase it is written on.
   fn list_called(dialog: &Dialog) -> Vec<CalledFunction<'_>> {
     let id: &str = dialog.get_id();
     let graph: DialogPhraseGraph<'_> = DialogPhraseGraph::new(dialog);

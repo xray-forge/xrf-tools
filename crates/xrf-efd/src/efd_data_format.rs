@@ -2,22 +2,21 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
-/// How wide the real numbers of an evaluation function are stored: its result range and every weight.
+/// Stored width of an evaluation function's real numbers: the result range and every weight.
 ///
-/// The SDK's builder writes either: `DOUBLE_DATA_FORMAT` and `FLOAT_DATA_FORMAT` in a later copy of its source,
-/// `utils/efc/fitter.cpp`, which narrows each value with a plain cast when asked to convert. The engine reads only the
-/// float layout: `vfLoadEF` never looks at the field, so a double file loads there as garbage.
+/// The SDK's builder writes either (`DOUBLE_DATA_FORMAT` and `FLOAT_DATA_FORMAT` in `utils/efc/fitter.cpp`), narrowing
+/// with a plain cast. The engine's `vfLoadEF` ignores the field and reads floats, so a double file loads as garbage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum EfdDataFormat {
   /// Eight-byte reals, as the builder fits them.
   Double,
-  /// Four-byte reals, the layout every shipped function is in and the only one the engine reads.
+  /// Four-byte reals, the layout of every shipped function and the only one the engine reads.
   Float,
 }
 
 impl EfdDataFormat {
-  /// The format a header's `u32` names.
+  /// Returns the format a header's `u32` names.
   ///
   /// # Errors
   ///
@@ -32,7 +31,7 @@ impl EfdDataFormat {
     }
   }
 
-  /// The `u32` a header stores for this format.
+  /// Returns the `u32` a header stores for this format.
   pub const fn to_value(self) -> u32 {
     match self {
       Self::Double => 0,
@@ -40,12 +39,12 @@ impl EfdDataFormat {
     }
   }
 
-  /// Whether the engine reads a function stored in this format as what it is.
+  /// Returns whether the engine reads a function in this format correctly.
   pub const fn is_engine_readable(self) -> bool {
     matches!(self, Self::Float)
   }
 
-  /// Bytes one real occupies in this format.
+  /// Returns the bytes one real occupies.
   pub const fn get_real_size(self) -> u64 {
     match self {
       Self::Double => 8,

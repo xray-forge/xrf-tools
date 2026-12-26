@@ -7,7 +7,6 @@ fn read(text: &str) -> ExecutionRequest {
   ExecutionRequest::from_str(text).expect("the request is readable")
 }
 
-/// The message a rejected request answers with, which is the part a person retypes from.
 fn rejection(text: &str) -> String {
   ExecutionRequest::from_str(text)
     .expect_err("the request is rejected")
@@ -55,7 +54,6 @@ fn accepts_the_ceiling_and_rejects_the_typo_above_it() {
     ExecutionRequest::Workers(workers(ExecutionRequest::MAX_WORKERS))
   );
 
-  // The message names the limit, because a rejected command line is retyped rather than looked up.
   let rejected: String = rejection(&(ExecutionRequest::MAX_WORKERS + 1).to_string());
 
   assert!(rejected.contains(&ExecutionRequest::MAX_WORKERS.to_string()));
@@ -64,7 +62,6 @@ fn accepts_the_ceiling_and_rejects_the_typo_above_it() {
 
 #[test]
 fn rejects_a_share_larger_than_the_machine() {
-  // A share is a fraction of the host. Oversubscription is available by naming the count outright.
   assert!(rejection("150%").contains("at most 100%"));
 }
 
@@ -91,7 +88,6 @@ fn resolves_a_named_count_to_itself_and_records_that_it_was_named() {
   let plan: ExecutionPlan = read("3").resolve();
 
   assert_eq!(plan.get_workers(), workers(3));
-  // The distinction an operation needs before it may decide to use less than it was given.
   assert_eq!(plan.get_origin(), ExecutionOrigin::Requested);
 }
 
@@ -105,7 +101,6 @@ fn resolves_a_full_share_to_the_whole_host() {
 
 #[test]
 fn rounds_a_share_down_but_never_away() {
-  // Down rather than to nearest, so a share is a promise not to exceed a fraction of the machine.
   assert_eq!(
     read("50%").resolve().get_workers().get(),
     (host().get() / 2).max(1),
@@ -113,8 +108,7 @@ fn rounds_a_share_down_but_never_away() {
     host()
   );
 
-  // Never away, because a pool with no workers in it cannot run the work. On a host of fewer than a hundred workers
-  // the arithmetic floors to zero and the clamp is the only reason this is runnable at all.
+  // On a host of fewer than a hundred workers the share rounds down to zero, so the clamp is what keeps this runnable.
   assert_eq!(
     read("1%").resolve().get_workers().get(),
     (host().get() / 100).max(1),
@@ -125,9 +119,7 @@ fn rounds_a_share_down_but_never_away() {
 
 #[test]
 fn never_resolves_a_share_past_the_machine_it_is_a_share_of() {
-  // Reading a command line rejects this with a message, but the variant is constructible directly, so the ceiling lives
-  // where the number is turned into workers rather than only where text is turned into a request. A share that resolved
-  // to several times the host would be oversubscription nobody asked for.
+  // Parsing rejects this, but the variant can be built directly.
   let plan: ExecutionPlan = ExecutionRequest::Share(workers(500)).resolve();
 
   assert_eq!(plan.get_workers(), host());
@@ -153,10 +145,6 @@ mod bounds {
 
   use super::{read, workers};
 
-  /// The claim the whole policy rests on: one install bounds everything below it.
-  ///
-  /// Asserted through nested parallel iterators, because the bound is worth nothing if it holds only at the scope that
-  /// installed it. Work that fans out again inside a worker is where an unbounded pool would otherwise reappear.
   #[test]
   fn bounds_nested_parallel_work_by_the_plan() {
     let observed: usize = read("3")
@@ -187,12 +175,11 @@ mod bounds {
     assert_eq!(plan.install(|| "done").expect("two workers start"), "done");
   }
 
-  /// Every worker runs the start hook once, on itself, before any work, and carries the name it was given.
   #[test]
   fn starts_each_worker_through_the_hook_under_its_name() {
     use std::sync::{Arc, Mutex};
 
-    // Each hook's index and the name of the thread it ran on.
+    // Each hook's index and the name of its thread.
     let started: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
     let recorded = Arc::clone(&started);
     let pool = read("3")

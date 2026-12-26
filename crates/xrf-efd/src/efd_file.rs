@@ -9,37 +9,35 @@ use crate::efd_data_format::EfdDataFormat;
 use crate::efd_pattern::EfdPattern;
 use crate::efd_variable::EfdVariable;
 
-/// A trained evaluation function, `CPatternFunction` (`xrGame/ef_pattern.cpp`).
+/// Trained evaluation function, `CPatternFunction` (`xrGame/ef_pattern.cpp`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EfdFile {
   pub builder_version: u32,
-  /// How wide the result range and the weights are stored.
+  /// Stored width of the result range and the weights.
   pub data_format: EfdDataFormat,
-  /// The slot of `CEF_Storage::m_fpaBaseFunctions` this function registers itself in, which another function's
-  /// variable names to read it.
+  /// Slot of `CEF_Storage::m_fpaBaseFunctions` this function registers in, named by the variables that read it.
   pub function_type: u32,
-  /// The range `get_discrete_value` divides a result over.
+  /// Lower end of the range `get_discrete_value` divides.
   pub minimum_result: f64,
   pub maximum_result: f64,
   pub variables: Vec<EfdVariable>,
   pub patterns: Vec<EfdPattern>,
-  /// The weights, one per combination of every pattern's inputs, laid out pattern by pattern.
+  /// Weights, one per combination of a pattern's inputs, laid out pattern by pattern.
   ///
-  /// Held at the double width whatever the format: a float file's weights widen exactly, so it is written back byte for
-  /// byte.
+  /// Held as `f64` in either format: a float file's weights widen exactly, so it writes back byte for byte.
   pub parameters: Vec<f64>,
 }
 
 impl EfdFile {
-  /// The builder version `vfLoadEF` accepts, `EFC_VERSION`.
+  /// Builder version `vfLoadEF` accepts, `EFC_VERSION`.
   pub const CURRENT_VERSION: u32 = 1;
 
   /// Reads an evaluation function from a path.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened, or is not an evaluation function this reads.
+  /// Returns an error when the file cannot be opened or is not a valid evaluation function.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(open_file(path, "Evaluation function was not read")?)
   }
@@ -48,27 +46,26 @@ impl EfdFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, or is not an evaluation function this reads.
+  /// Returns an error when the file cannot be read or is not a valid evaluation function.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived function arrives.
+  /// Reads an evaluation function from bytes, such as an archived entry's.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not an evaluation function this reads.
+  /// Returns an error when the bytes are not a valid evaluation function.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Reads off a reader positioned at the file's first byte.
+  /// Reads an evaluation function from a reader at the file's first byte.
   ///
   /// # Errors
   ///
-  /// Returns an error when the builder version is one the engine refuses, the data format one the builder never
-  /// writes, a pattern names an input the function does not declare, or the parameter block is not the size the
-  /// patterns claim.
+  /// Returns an error for another builder version, an unknown data format, a pattern naming an undeclared input, or a
+  /// weight block that is not the size the patterns claim.
   pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let builder_version: u32 = reader.read_u32()?;
 
@@ -134,12 +131,11 @@ impl EfdFile {
     })
   }
 
-  /// Writes the function back in the layout the engine reads, at its data format's width.
+  /// Writes the complete file, with reals at the width of its data format.
   ///
   /// # Errors
   ///
-  /// Returns an error when the parameter block does not match what the patterns claim, or a count exceeds what the
-  /// format's `u32` holds.
+  /// Returns an error when the weight count does not match what the patterns claim, or a count exceeds a `u32`.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let expected: u64 = Self::count_parameters(&self.patterns, &self.variables)?;
 
@@ -179,12 +175,12 @@ impl EfdFile {
     Ok(())
   }
 
-  /// The function's value for one bucketed value per input, in the order its variables are declared.
+  /// Returns the function's result for one bucketed value per input, in the order the variables are declared.
   ///
   /// # Errors
   ///
-  /// Returns an error when `values` does not hold one value per input, a value is past its input's range, or the
-  /// weight block is not the size the patterns claim.
+  /// Returns an error when `values` does not hold one value per input, a value is past its input's range, or a pattern
+  /// selects a weight the block does not hold.
   pub fn evaluate(&self, values: &[u32]) -> XrfResult<f64> {
     if values.len() != self.variables.len() {
       return Err(XrfError::invalid(format!(
@@ -230,7 +226,7 @@ impl EfdFile {
     })
   }
 
-  /// Which of `range` buckets a result of this function falls in, which is the value it hands a function reading it.
+  /// Returns which of `range` buckets a result falls in, the value handed to a function that reads this one.
   pub fn get_discrete_value(&self, result: f64, range: u32) -> u32 {
     let last: u32 = range.saturating_sub(1);
 
@@ -256,12 +252,11 @@ impl EfdFile {
     bucket as u32
   }
 
-  /// Weights the patterns together claim, which is the only thing that sizes the trailing block.
+  /// Returns the number of weights the patterns claim, which the file does not store.
   ///
   /// # Errors
   ///
-  /// Returns an error when a pattern names an input the function does not declare, which would otherwise size the
-  /// block from a range that is not there.
+  /// Returns an error when a pattern names an input the function does not declare.
   fn count_parameters(patterns: &[EfdPattern], variables: &[EfdVariable]) -> XrfResult<u64> {
     let mut total: u64 = 0;
 

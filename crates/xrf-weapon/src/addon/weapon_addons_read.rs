@@ -8,12 +8,13 @@ use crate::addon::{
 };
 
 impl WeaponAddons {
-  /// What a config counts an addon's offset in: fiftieths of a cell, the pixels of the sheets it was written for, which
-  /// stay so whatever a sheet's pixels are.
+  /// Config offset units per inventory cell: the pixels of a vanilla sheet cell, whatever the sheet's real cell size.
   const OFFSET_UNITS: f32 = 50.0;
 
-  /// Reads the addons of the weapon `section` of a resolved `ltx`. What cannot be read is told to `report` by its key
-  /// and left out, a status as [`WeaponAddonStatus::Disabled`].
+  /// Reads the addons of the weapon `section` from a resolved `ltx`.
+  ///
+  /// An unreadable key is passed to `report` and left out; an unreadable status reads as
+  /// [`WeaponAddonStatus::Disabled`].
   pub fn read(ltx: &Ltx, section: &str, report: &mut dyn FnMut(&str, String)) -> Self {
     let weapon: Option<&Section> = ltx.section(section);
     let is_modular: bool = weapon
@@ -38,8 +39,7 @@ impl WeaponAddons {
     }
   }
 
-  /// The addons of `section` where it declares any, for a reader of every item, which are mostly no weapons. What
-  /// cannot be read is left out as [`Self::read`] leaves it.
+  /// Reads the addons of `section` as [`Self::read`] does without reporting; `None` when it has no addon status key.
   pub fn read_declared(ltx: &Ltx, section: &str) -> Option<Self> {
     let weapon: &Section = ltx.section(section)?;
 
@@ -65,7 +65,7 @@ impl WeaponAddons {
       .unwrap_or_default()
   }
 
-  /// The items that fit an attachable kind: a weapon's one, or a scope for every section `scopes_sect` lists.
+  /// Reads the items that fit an attachable kind: the weapon's own, or one scope per section in `scopes_sect`.
   fn read_fitting(
     ltx: &Ltx,
     weapon: Option<&Section>,

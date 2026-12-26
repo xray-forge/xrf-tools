@@ -72,8 +72,7 @@ impl LogSetup {
     }
   }
 
-  /// Installs the process logger with `levels`, writing to the console and `file`, feeding `tail` and `watches`, and
-  /// logging panics.
+  /// Installs the process logger over the given outputs and starts logging panics.
   fn start(levels: Arc<LogLevels>, file: Option<File>, tail: Option<Arc<LogTail>>, watches: Option<Arc<LogWatches>>) {
     let installed: Result<(), SetLoggerError> = log::set_boxed_logger(Box::new(LogTee {
       levels: Arc::clone(&levels),

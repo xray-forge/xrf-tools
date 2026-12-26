@@ -6,15 +6,10 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::execution::ExecutionOrigin;
 
-/// How much of the machine one operation may use, and whether anybody chose it.
+/// Resolved limit on the workers one operation may use, made only by [`crate::ExecutionRequest::resolve`].
 ///
-/// Resolved, never a preference: [`crate::ExecutionRequest::resolve`] is the only way to obtain one, so an operation
-/// receiving a plan is receiving a decision that has already been made rather than a question it has to answer. That is
-/// what lets a report state the width a run actually used instead of the words a command line happened to carry.
-///
-/// The count is a ceiling on the whole operation, not a suggestion per call site. A caller bounds itself by installing
-/// the plan's pool once, around everything; work nested inside inherits it, so a count means what it says even when the
-/// work fans out several scopes deep.
+/// The count is a ceiling on the whole operation. Install the plan's pool once around it, and all nested parallel work
+/// runs on that pool.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,7 +23,7 @@ impl ExecutionPlan {
     Self { workers, origin }
   }
 
-  /// The most workers this operation may run at once. One is a real sequential run.
+  /// Returns the most workers the operation may run at once; one means a sequential run.
   pub fn get_workers(&self) -> NonZeroUsize {
     self.workers
   }
@@ -37,10 +32,9 @@ impl ExecutionPlan {
     self.origin
   }
 
-  /// Builds the pool this plan describes.
+  /// Builds the plan's pool, for a caller that keeps one pool across several operations.
   ///
-  /// For a caller that keeps one pool across several operations — a desktop application running concurrent jobs, where
-  /// a pool per job would multiply the plan by the job count and leave nothing bounding the total.
+  /// One pool per concurrent job would multiply the plan by the number of jobs.
   ///
   /// # Errors
   ///
@@ -49,10 +43,10 @@ impl ExecutionPlan {
     self.build_pool_with("xrf-worker", |_| {})
   }
 
-  /// Builds the pool this plan describes, its threads named `{name}-{index}`, each running `on_start` with its index
-  /// before it takes any work.
+  /// Builds the plan's pool with threads named `{name}-{index}`, each running `on_start` with its index before any
+  /// work.
   ///
-  /// For a caller that places its workers, such as a renderer keeping the threads of its frame under one cache.
+  /// Use `on_start` to place or prioritize the workers.
   ///
   /// # Errors
   ///
@@ -70,15 +64,14 @@ impl ExecutionPlan {
       .map_err(|error| XrfError::internal(format!("cannot start {} worker(s): {error}", self.get_workers())))
   }
 
-  /// Runs `operation` inside this plan's pool, so everything it reaches is bounded by the plan.
+  /// Runs `operation` in a new pool of this plan, for a process that runs one operation.
   ///
-  /// For a caller running one operation per process. Parallel work nested anywhere inside — including inside a
-  /// dependency that reaches for Rayon on its own — runs on this pool rather than the global one, which is what makes
-  /// the count an upper bound rather than a hint honoured only where somebody remembered to.
+  /// Parallel work nested inside, including a dependency's own Rayon calls, runs on this pool and not on the global
+  /// one.
   ///
   /// # Errors
   ///
-  /// Returns an error when the threads cannot be started. `operation` does not run in that case.
+  /// Returns an error when the threads cannot be started; `operation` does not run then.
   pub fn install<R, F>(&self, operation: F) -> XrfResult<R>
   where
     F: FnOnce() -> R + Send,

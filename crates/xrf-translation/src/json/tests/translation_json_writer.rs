@@ -49,7 +49,7 @@ fn adds_an_entry_that_was_not_there() -> XrfResult {
 
   TranslationJsonWriter::apply_edits(&path, "eng", &[set("st_b", "B")])?;
 
-  // Appended, so the order the file was authored in survives a save.
+  // Appended, so a save keeps the order of the file.
   assert_eq!(
     TranslationJsonReader::read(&path)?.keys().collect::<Vec<_>>(),
     vec!["st_a", "st_b"]
@@ -91,9 +91,7 @@ fn an_entry_with_no_languages_left_goes_entirely() -> XrfResult {
 
 #[test]
 fn a_file_without_a_trailing_newline_gains_one() -> XrfResult {
-  // Every writer in this crate goes through the canonical serializer, which appends one unconditionally. Preserving
-  // its absence was one of three answers the crate used to give: the importer and this editor kept whatever a file
-  // had, and the initializer silently dropped it.
+  // The canonical form ends with a newline, whatever the file had.
   let path = GeneratedResources::write(
     "json_write/no_newline.json",
     "{\n  \"st_a\": {\n    \"eng\": \"A\"\n  }\n}",

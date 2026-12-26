@@ -17,7 +17,7 @@ pub fn enum_display_derive(input: TokenStream) -> TokenStream {
     .into()
 }
 
-/// Implements `FromStr`, reading back the text `EnumDisplay` writes, in any ASCII case; see the crate's README.
+/// Implements `FromStr`, reading the text `EnumDisplay` writes in any ASCII case; see the crate's README.
 #[proc_macro_derive(EnumFromStr, attributes(display))]
 pub fn enum_from_str_derive(input: TokenStream) -> TokenStream {
   TextEnum::read(input.into(), "EnumFromStr")
@@ -26,7 +26,7 @@ pub fn enum_from_str_derive(input: TokenStream) -> TokenStream {
     .into()
 }
 
-/// Adds `const VARIANTS: &[Self]`, every variant in declaration order; see the crate's README.
+/// Adds `const VARIANTS: &[Self]` with every variant in declaration order; see the crate's README.
 #[proc_macro_derive(EnumVariants)]
 pub fn enum_variants_derive(input: TokenStream) -> TokenStream {
   TextEnum::read(input.into(), "EnumVariants")

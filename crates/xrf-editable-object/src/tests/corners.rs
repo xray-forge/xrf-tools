@@ -11,7 +11,6 @@ use crate::mesh::vmap::editable_vmap_kind::EditableVMapKind;
 use crate::mesh::vmap::editable_vmap_point::EditableVMapPoint;
 use crate::mesh::vmap::editable_vmap_reference::EditableVMapReference;
 
-// A map of one entry, at the mesh's first point.
 fn vmap(name: &str, kind: EditableVMapKind, values: &[f32]) -> EditableVMap {
   EditableVMap {
     name: String::from(name),
@@ -23,7 +22,7 @@ fn vmap(name: &str, kind: EditableVMapKind, values: &[f32]) -> EditableVMap {
   }
 }
 
-// One triangle whose corner `n` takes reference `n`, each reference naming the first entry of the maps listed.
+// Corner `n` takes reference `n`, which names the first entry of each listed map.
 fn triangle(vmaps: Vec<EditableVMap>, references: [&[u32]; 3]) -> EditableMesh {
   EditableMesh {
     name: String::from("triangle"),

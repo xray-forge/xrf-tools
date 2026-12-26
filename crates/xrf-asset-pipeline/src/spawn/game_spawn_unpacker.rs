@@ -10,8 +10,8 @@ use crate::spawn::game_spawn_configs::GameSpawnConfigs;
 use crate::spawn::game_spawn_level_files::GameSpawnLevelFiles;
 use crate::spawn::game_spawn_recipe::GameSpawnRecipe;
 
-/// Unpacks a game's spawn into the levels it is built from, and proves on the spot that they build it: one changed
-/// since it was built would lose the change, and is held as its objects.
+/// Unpacks a game spawn into a recipe of its levels, and builds the spawn from them to check it. A spawn that was
+/// changed since it was built would lose the change, so it is unpacked into its objects instead.
 pub(crate) struct GameSpawnUnpacker<'a> {
   pub(crate) gamedata: &'a XraySearch,
   pub(crate) plan: &'a DecompilePlan<'a>,
@@ -19,7 +19,7 @@ pub(crate) struct GameSpawnUnpacker<'a> {
 }
 
 impl GameSpawnUnpacker<'_> {
-  /// What the spawn `asset` gives, or why no rule takes it.
+  /// Unpacks the spawn `asset`, or returns the reason no rule takes it.
   ///
   /// # Errors
   ///
@@ -32,7 +32,7 @@ impl GameSpawnUnpacker<'_> {
       Ok(Some(recipe)) => Ok(recipe),
       Ok(None) => DecompiledUnit::of(AssetUnit::new(path, AssetRule::Spawn), bytes),
       Err(error) => {
-        // A build stopped is no spawn its levels do not build.
+        // A cancelled build says nothing about the spawn.
         self.job.check_cancelled()?;
 
         DecompiledUnit::of(AssetUnit::new(path, AssetRule::Spawn), bytes).map(|mut unit| {
@@ -45,11 +45,11 @@ impl GameSpawnUnpacker<'_> {
     })
   }
 
-  /// The spawn holding `bytes` as its recipe, or none where it is a level's own spawn list.
+  /// Unpacks the spawn in `bytes` into its recipe; `None` when it is a level's own spawn.
   ///
   /// # Errors
   ///
-  /// Returns an error when a level of it is not there or does not read, or the levels build another spawn.
+  /// Returns an error when one of its levels is missing or does not read, or the levels build another spawn.
   fn unpack_recipe(&self, asset: &XrayLogicalPath, bytes: &[u8]) -> XrfResult<Option<DecompiledUnit>> {
     let AnySpawnFile::Game(shipped): AnySpawnFile = AnySpawnFile::read_from_bytes(bytes.to_vec())? else {
       return Ok(None);
@@ -76,7 +76,7 @@ impl GameSpawnUnpacker<'_> {
     }))
   }
 
-  /// Refuses a `recipe` whose levels, as the gamedata holds them, build another spawn than `shipped`.
+  /// Refuses a `recipe` whose levels in the gamedata build another spawn than `shipped`.
   fn ensure_built(&self, recipe: &GameSpawnRecipe, shipped: &SpawnFile) -> XrfResult {
     let configs: GameSpawnConfigs = GameSpawnConfigs::read(self.gamedata)?;
     let levels: Vec<SpawnLevelSource> = recipe

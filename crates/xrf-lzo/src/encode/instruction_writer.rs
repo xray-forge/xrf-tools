@@ -4,20 +4,20 @@ use crate::lzo_constants::{
   NEAR_DISTANCE_MAX, OPENING_RUN_BASE, OPENING_RUN_MAX, RUN_LENGTH_BASE, RUN_LENGTH_BITS, TRAILING_LITERALS_MAX,
 };
 
-/// Lays out literals and matches as LZO1X instructions.
+/// Writes literals and matches as LZO1X instructions.
 pub(crate) struct InstructionWriter {
   stream: Vec<u8>,
 }
 
 impl InstructionWriter {
-  /// A writer with room for the worst `size` bytes of source can come to.
+  /// Creates a writer with room for the longest stream `size` source bytes can give.
   pub(crate) fn new(size: usize) -> Self {
     Self {
       stream: Vec::with_capacity(size + size / 255 + 16),
     }
   }
 
-  /// Write the literals before a match or the end, if any.
+  /// Writes the literals before a match or the end, if any.
   pub(crate) fn write_literals(&mut self, literals: &[u8]) {
     let length: usize = literals.len();
 
@@ -30,7 +30,7 @@ impl InstructionWriter {
     } else if length > TRAILING_LITERALS_MAX {
       self.write_length(0, length - RUN_LENGTH_BASE, RUN_LENGTH_BITS);
     } else {
-      // Every match instruction keeps the count of the literals after it in the byte before its last.
+      // Every match instruction keeps the count of literals after it in its second to last byte.
       let count: usize = self.stream.len() - 2;
 
       self.stream[count] |= length as u8;
@@ -39,7 +39,7 @@ impl InstructionWriter {
     self.stream.extend_from_slice(literals);
   }
 
-  /// Write a match that comes after `literals` literals.
+  /// Writes a match that follows `literals` literals.
   pub(crate) fn write_match(&mut self, found: LzoMatch, literals: usize) {
     let LzoMatch { length, distance } = found;
 
@@ -68,14 +68,14 @@ impl InstructionWriter {
     }
   }
 
-  /// End the stream and return it.
+  /// Ends the stream and returns it.
   pub(crate) fn finish(mut self) -> Vec<u8> {
     self.stream.extend(END_OF_STREAM);
 
     self.stream
   }
 
-  /// Write an instruction's first byte with `length` in it, or after it where it is above `limit`.
+  /// Writes an instruction's first byte with `length` in it, or in the bytes after it when `length` is above `limit`.
   fn write_length(&mut self, marker: u8, length: usize, limit: usize) {
     if length <= limit {
       self.stream.push(marker | length as u8);
@@ -90,7 +90,7 @@ impl InstructionWriter {
     self.stream.push((rest % 255 + 1) as u8);
   }
 
-  /// Write the low 14 bits of an offset above the count of literals to come.
+  /// Writes the low 14 bits of an offset, above the two bits that count the literals to come.
   fn write_offset(&mut self, offset: usize) {
     self.stream.extend([(offset << 2) as u8, (offset >> 6) as u8]);
   }

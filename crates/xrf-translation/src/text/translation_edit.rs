@@ -2,19 +2,16 @@ use serde::{Deserialize, Serialize};
 
 use crate::text::translation_variant::TranslationVariant;
 
-/// One change to a translation entry, in whichever kind of file holds it.
+/// Change to one translation entry, in either file format.
 ///
-/// Format-neutral on purpose. It used to live beside the XML writer and carry a bare `String`, which
-/// quietly could not express what a JSON source already holds: an entry whose text is an array of
-/// lines. Editing one of those flattened it on save, and roughly 190 entries across ten files in the
-/// engine's own translations are that shape.
+/// The value is a [`TranslationVariant`], so an edit can keep the array of lines a JSON source may hold.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum TranslationEdit {
-  /// Replace the winning entry's value, or append the entry when the file has none.
+  /// Replaces the entry's value, the last one when the id repeats, or appends the entry.
   Set { id: String, value: TranslationVariant },
-  /// Remove the entry entirely, shadowed duplicates included.
+  /// Removes the entry with all its duplicates.
   Remove { id: String },
 }
 

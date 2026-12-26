@@ -2,27 +2,27 @@ use xrf_chunk::{ChunkRecord, XrayBytes};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::AiNodePosition;
 
-/// One node of the AI map tool, `SAINode` as `SAINode::SaveStream` writes it.
+/// Node of the AI map tool, `SAINode`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EditableAiMapNode {
-  /// The neighbours across each edge, by node index, [`Self::NO_LINK`] for none.
+  /// Indices of the neighbours across each edge, [`Self::NO_LINK`] for none.
   pub links: [u32; 4],
-  /// The plane normal, compressed (`pvCompress`).
+  /// Compressed plane normal (`pvCompress`).
   pub plane: u16,
-  /// The cell, and the height across the tool's box.
+  /// Cell, and height across the tool's box.
   pub position: AiNodePosition,
-  /// `SAINode`'s flags: selected and the like.
+  /// Editor flags, such as selected.
   pub flags: u8,
 }
 
 impl EditableAiMapNode {
-  /// `InvalidNode` as the three bytes a link is stored in.
+  /// `InvalidNode` in the three bytes of a link.
   pub const NO_LINK: u32 = 0x00FF_FFFF;
 
-  /// Bytes a node occupies: four three-byte links, the plane, the position and the flags.
+  /// Size of a node in bytes: four three-byte links, the plane, the position and the flags.
   pub const SERIALIZED_SIZE: u64 = 4 * 3 + 2 + 6 + 1;
 
-  /// Refuses a link of `nodes` its three bytes cannot hold, before any is written.
+  /// Checks that every link of `nodes` fits its three bytes.
   ///
   /// # Errors
   ///
@@ -41,8 +41,8 @@ impl EditableAiMapNode {
   }
 }
 
-/// A node as `SAINode::SaveStream` lays it out: the links, the plane, the position and the flags. Each link is cut to
-/// its three bytes, which [`EditableAiMapNode::ensure_links_fit`] checks first.
+/// Layout of `SAINode::SaveStream`: the links, the plane, the position and the flags. A write cuts each link to three
+/// bytes, so run `EditableAiMapNode::ensure_links_fit` first.
 impl ChunkRecord<{ Self::SERIALIZED_SIZE as usize }> for EditableAiMapNode {
   fn decode(bytes: &[u8; Self::SERIALIZED_SIZE as usize]) -> Self {
     Self {

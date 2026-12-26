@@ -4,16 +4,17 @@ use crate::read::log_line_read::LogLineRead;
 use crate::read::log_record::LogRecord;
 use crate::read::log_record_head::LogRecordHead;
 
-/// Records of a log file read from an offset, each whole, in bounded memory ([`Self::LONGEST_LINE`]). Lines before the
-/// first record are skipped. An unended last line is shown marked, and its record is read again later with what was
-/// written since.
+/// Iterator over the whole records of a log file from an offset, in bounded memory ([`Self::LONGEST_LINE`]).
+///
+/// Lines before the first record are skipped. A last line without an ending is marked, and [`Self::get_end`] stays
+/// before its record so that a later read returns it again.
 pub struct LogRecords<R: BufRead> {
   reader: R,
   /// Byte offset of the next read.
   offset: u64,
   /// Offset a later read starts at: after the last whole line, or at the start of a record with an unended line.
   end: u64,
-  /// Last record read, held until a following line ends it.
+  /// Last record read, held until the next one starts or the file ends.
   pending: Option<LogRecord>,
   line: Vec<u8>,
 }
@@ -36,17 +37,18 @@ impl<R: BufRead> LogRecords<R> {
     }
   }
 
-  /// Returns the offset a later read starts at: past every returned record, or at a record whose last line was unended.
+  /// Returns the offset a later read starts at, before a record whose last line had no ending.
   pub fn get_end(&self) -> u64 {
     self.end
   }
 
-  /// Reads the next line without its ending, cut at [`Self::LONGEST_LINE`] and marked [`Self::NOT_ENDED`] when the file
-  /// ends within it; `None` at end of file.
+  /// Reads the next line without its ending, or returns `None` at the end of the file.
+  ///
+  /// A line over [`Self::LONGEST_LINE`] is cut, and one the file ends within is marked [`Self::NOT_ENDED`].
   ///
   /// # Errors
   ///
-  /// Returns the invalid error.
+  /// Returns an error when the reader fails.
   fn read_line(&mut self) -> io::Result<Option<LogLineRead>> {
     let start: u64 = self.offset;
     let mut length: usize = 0;
@@ -76,7 +78,7 @@ impl<R: BufRead> LogRecords<R> {
       return Ok(None);
     }
 
-    // The ending is none of the line's bytes: a line of just the longest length is whole.
+    // The line ending is not part of the length, so a line of exactly the longest length is not cut.
     length -= usize::from(is_ended);
 
     let mut text: String = String::from_utf8_lossy(&self.line).into_owned();
@@ -100,7 +102,7 @@ impl<R: BufRead> LogRecords<R> {
 impl<R: BufRead> Iterator for LogRecords<R> {
   type Item = LogRecord;
 
-  /// Returns the next record; a read failure ends the records.
+  /// Returns the next record, or `None` at the end of the file or on a read failure.
   fn next(&mut self) -> Option<LogRecord> {
     loop {
       let Ok(Some(line)) = self.read_line() else {

@@ -6,24 +6,24 @@ use xrf_ipc::IpcConstant;
 
 use crate::render::TypeOwnership;
 
-/// Every constant marked `#[xrf_ipc::constant]`, by the bindings module it lands in, each beside its type's definition.
+/// Constants marked `#[xrf_ipc::constant]`, grouped by bindings module, each with its type.
 pub(crate) struct CollectedConstants {
-  /// Module to its constants, sorted by name.
+  /// Constants by module, sorted by name.
   modules: BTreeMap<String, Vec<(&'static IpcConstant, DataType)>>,
 }
 
 impl CollectedConstants {
-  /// Collects every constant linked into the binary, registering each one's type into `types` with the named types
-  /// that one references, so a type only a constant carries is declared like one a command carries.
+  /// Collects every constant linked into the binary and registers their types, with the types those reference, into
+  /// `types`.
   ///
   /// # Errors
   ///
-  /// On a constant no workspace crate declares, and on two of one name in one module.
+  /// Returns an error for a constant declared outside the workspace, or for two constants of one name in a module.
   pub(crate) fn collect(types: &mut Types) -> XrfResult<Self> {
     Self::of(IpcConstant::list(), types)
   }
 
-  /// The same over `constants` rather than every one registered.
+  /// Collects the given constants instead of every registered one.
   fn of(constants: impl IntoIterator<Item = &'static IpcConstant>, types: &mut Types) -> XrfResult<Self> {
     let mut modules: BTreeMap<String, Vec<(&IpcConstant, DataType)>> = BTreeMap::new();
 
@@ -59,12 +59,12 @@ impl CollectedConstants {
     Ok(Self { modules })
   }
 
-  /// Every module holding a constant.
+  /// Returns every module that holds a constant.
   pub(crate) fn modules(&self) -> impl Iterator<Item = &String> {
     self.modules.keys()
   }
 
-  /// The constants `module` holds, sorted by name, each beside its type.
+  /// Returns the constants of `module` with their types, sorted by name.
   pub(crate) fn of_module(&self, module: &str) -> impl Iterator<Item = (&'static IpcConstant, &DataType)> {
     self
       .modules

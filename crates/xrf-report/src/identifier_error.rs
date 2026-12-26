@@ -3,7 +3,7 @@ use std::fmt::{Display, Formatter};
 
 use xrf_error::XrfError;
 
-/// Error returned when a stable report identifier is empty.
+/// Error for an empty report identifier.
 #[derive(Debug, Eq, PartialEq)]
 pub struct IdentifierError {
   kind: &'static str,
@@ -23,8 +23,7 @@ impl Display for IdentifierError {
 
 impl Error for IdentifierError {}
 
-// Lets fallible identifier construction propagate with `?` where a caller returns `XrfResult`,
-// instead of forcing an `expect` at every dynamic call site.
+// Lets a caller returning `XrfResult` propagate the error with `?`.
 impl From<IdentifierError> for XrfError {
   fn from(value: IdentifierError) -> Self {
     Self::Invalid {

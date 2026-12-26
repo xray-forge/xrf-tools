@@ -15,8 +15,8 @@ use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOption
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::materials::verify_materials_result::GamedataMaterialsVerificationResult;
 
-/// Verifies the game material library against what the engine asserts on while loading it, and every name the engine,
-/// configs and spawn objects resolve against it.
+/// Materials check: the game material library loads without an engine assertion, and defines every material that the
+/// engine, configs and spawn objects name.
 pub(crate) struct MaterialsVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -68,10 +68,9 @@ impl<'a> GamedataCheck<'a> for MaterialsVerifier<'a> {
 }
 
 impl MaterialsVerifier<'_> {
-  /// Materials the engine looks up by names of its own: `default` in
-  /// `Level_load.cpp` and `material_manager.cpp`, `default_object` in `ModelPool.cpp`, the small box in
-  /// `PHGeometryOwner.cpp`, and `WEAPON_MATERIAL_NAME` and `KNIFE_MATERIAL_NAME`. A name missing from the library reads
-  /// as an index past its end in a release build.
+  /// Materials the engine looks up by fixed names: `default` in `Level_load.cpp` and `material_manager.cpp`,
+  /// `default_object` in `ModelPool.cpp`, the small box in `PHGeometryOwner.cpp`, and `WEAPON_MATERIAL_NAME` and
+  /// `KNIFE_MATERIAL_NAME`. A release build reads past the end of the library for a missing one.
   const ENGINE_MATERIALS: [EngineMaterial; 5] = [
     EngineMaterial {
       name: "default",
@@ -95,7 +94,7 @@ impl MaterialsVerifier<'_> {
     },
   ];
 
-  /// The key `CMaterialManager::Load` reads an actor's or a monster's material from.
+  /// Key that `CMaterialManager::Load` reads the material of an actor or monster from.
   const MATERIAL_KEY: &'static str = "material";
 
   fn verify_engine_materials(&self, library: &GameMtlFile, result: &mut GamedataMaterialsVerificationResult) {
@@ -119,8 +118,9 @@ impl MaterialsVerifier<'_> {
     }
   }
 
-  /// `CGameMtlLibrary::Load` resolves both materials of every pair, reading past its table for a number it does not
-  /// hold, and `SGameMtlPair::Load` asserts on a list longer than it loads.
+  /// Verifies that every pair names two defined materials and has no list over the engine's limit.
+  /// `CGameMtlLibrary::Load` reads past its table for an undefined number, and `SGameMtlPair::Load` asserts on a longer
+  /// list.
   fn verify_pairs(&self, library: &GameMtlFile, result: &mut GamedataMaterialsVerificationResult) {
     for pair in &library.pairs {
       if self.options.job.is_cancelled() {
@@ -168,7 +168,7 @@ impl MaterialsVerifier<'_> {
     }
   }
 
-  /// Each wallmark texture once, however many pairs name it: a missing one is drawn as the renderer's placeholder.
+  /// Verifies each wallmark texture that pairs name, once. The renderer draws a placeholder for a missing one.
   fn verify_marks(&self, library: &GameMtlFile, result: &mut GamedataMaterialsVerificationResult) {
     for (mark, pairs_count) in library.get_list_entries(|pair| &pair.collide_marks) {
       if self.options.job.is_cancelled() {
@@ -188,7 +188,7 @@ impl MaterialsVerifier<'_> {
     }
   }
 
-  /// Every config's material names, taken in the project's order.
+  /// Verifies the materials that configs name, in project order.
   fn verify_configs(&self, library: &GameMtlFile, result: &mut GamedataMaterialsVerificationResult) {
     let visits: Vec<GamedataConfigVisit<GamedataMaterialsVerificationResult>> =
       self.project.visit_configs(&self.options.job, |ltx, reported| {
@@ -199,7 +199,7 @@ impl MaterialsVerifier<'_> {
         found
       });
 
-    // Malformed ltx files are reported by the generic ltx check, not this one.
+    // The LTX check reports a config that does not resolve.
     for visit in visits {
       if let Ok(found) = visit.outcome {
         result.checked_references_count += found.checked_references_count;
@@ -233,7 +233,7 @@ impl MaterialsVerifier<'_> {
     }
   }
 
-  /// `CClimableObject::net_Spawn` resolves a ladder's material by name.
+  /// Verifies the materials of ladders, which `CClimableObject::net_Spawn` looks up by name.
   fn verify_spawns(&self, library: &GameMtlFile, result: &mut GamedataMaterialsVerificationResult) {
     for spawn_path in &self.project.spawn_paths() {
       if self.options.job.is_cancelled() {
@@ -242,7 +242,7 @@ impl MaterialsVerifier<'_> {
 
       let spawn: Arc<SpawnFile> = match self.project.read_parsed(spawn_path, SpawnFile::read_from_chunk) {
         Ok(spawn) => spawn,
-        // An unreadable spawn file is the spawns check's finding, not this one's.
+        // The spawns check reports a spawn file that does not read.
         Err(_) => continue,
       };
 
@@ -269,9 +269,9 @@ impl MaterialsVerifier<'_> {
   }
 }
 
-/// A material the engine looks up by a name of its own.
+/// Material the engine looks up by a fixed name.
 struct EngineMaterial {
   name: &'static str,
-  /// Whether the engine asserts the material is dynamic.
+  /// Whether the engine asserts that the material is dynamic.
   is_dynamic: bool,
 }

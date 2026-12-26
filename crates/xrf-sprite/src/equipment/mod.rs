@@ -1,4 +1,4 @@
-//! Inventory equipment sheets: the icons a section declares, and the three operations over them.
+//! Inventory equipment sheets: the icons sections declare, and packing, unpacking and checking them.
 
 mod equipment_grid_overlap;
 mod equipment_grid_verifier;

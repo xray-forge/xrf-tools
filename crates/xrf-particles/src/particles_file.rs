@@ -26,30 +26,30 @@ pub struct ParticlesFile {
 }
 
 impl ParticlesFile {
-  /// `PSLIB_FILENAME`, the library's path under `$game_data$`, the one `CPSLibrary::OnCreate` loads.
+  /// `PSLIB_FILENAME`, the library's path under `$game_data$`, loaded by `CPSLibrary::OnCreate`.
   pub const FILE_NAME: &'static str = "particles.xr";
 
-  /// The files a library unpacks into.
+  /// Files of an unpacked library.
   pub const UNPACKED_FILE_NAMES: [&'static str; 3] = ["effects.ltx", "groups.ltx", "header.ltx"];
 
-  /// The root chunks the engine reads, which are the ones a library is written with.
+  /// Root chunks the engine reads, and the ones a library is written with.
   pub const ROOT_CHUNK_IDS: [u32; 3] = [
     ParticlesHeaderChunk::CHUNK_ID,
     ParticlesEffectsChunk::CHUNK_ID,
     ParticlesGroupsChunk::CHUNK_ID,
   ];
 
-  /// Read particles from provided path.
+  /// Reads a library from a path.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path)?)
   }
 
-  /// Read particles from file.
+  /// Reads a library from a file.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from a chunk reader over any data source.
+  /// Reads a library held in memory.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
@@ -60,13 +60,13 @@ impl ParticlesFile {
     Self::read_from_chunks(&chunks)
   }
 
-  /// Reads a library from its root chunks, as `CPSLibrary::Load` does: the header is required, and a library without
-  /// effects or without groups holds none.
+  /// Reads a library from its root chunks, as `CPSLibrary::Load` does. Only the header is required: missing effects or
+  /// groups read as none.
   ///
   /// # Errors
   ///
-  /// Returns an error when the header is missing or is not version 1, when a root chunk is one the engine does not
-  /// read, which a rewrite would drop, or when a first-generation chunk is present, which this crate does not read.
+  /// Returns an error when the header is missing or is not version 1, or when a root chunk is a first-generation one or
+  /// one the engine does not read, which a rewrite would drop.
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
     XrfError::ensure(
       !chunks.iter().any(|it| it.id == ParticlesFirstgenChunk::CHUNK_ID),
@@ -88,7 +88,7 @@ impl ParticlesFile {
     })
   }
 
-  /// Write particles file data to the file by provided path.
+  /// Writes the library to a path.
   pub fn write_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
     let mut bytes: Vec<u8> = Vec::new();
 
@@ -97,7 +97,7 @@ impl ParticlesFile {
     Ok(StagedFile::write_creating_directories(path.as_ref(), &bytes)?)
   }
 
-  /// Write particles file data to the writer.
+  /// Writes the library to a writer.
   pub fn write_to(&self, writer: &mut dyn Write) -> XrfResult {
     log::info!(
       "Writing particles file: version {}, {} effects, {} groups",
@@ -121,12 +121,13 @@ impl ParticlesFile {
     Ok(())
   }
 
-  /// Whether an effect or a group has the name, which the SDK keeps unique across both (`CPSLibrary::FindByName`).
+  /// Returns whether an effect or a group has the name; the SDK keeps names unique across both
+  /// (`CPSLibrary::FindByName`).
   pub fn contains_name(&self, name: &str) -> bool {
     self.effects.get(name).is_some() || self.groups.get(name).is_some()
   }
 
-  /// Adds an effect, as the SDK appends one.
+  /// Adds an effect in name order.
   ///
   /// # Errors
   ///
@@ -136,7 +137,7 @@ impl ParticlesFile {
     self.effects.insert(effect)
   }
 
-  /// Adds a group, as the SDK appends one.
+  /// Adds a group in name order.
   ///
   /// # Errors
   ///
@@ -146,8 +147,7 @@ impl ParticlesFile {
     self.groups.insert(group)
   }
 
-  /// Renames an effect and every group reference to it, the played effect and the children alike, as the SDK's
-  /// effect editor does.
+  /// Renames an effect and every group reference to it, children included, as the SDK's effect editor does.
   ///
   /// # Errors
   ///
@@ -187,10 +187,10 @@ impl ParticlesFile {
     self.groups.insert(group)
   }
 
-  /// Every fault the SDK's particle editor would refuse to save over, in library order: effects without a `KillOld`
-  /// action, then groups playing undefined effects or spawning unnamed children.
+  /// Returns every fault the SDK's particle editor refuses to save, in library order: effects without a `KillOld`
+  /// action or with unreadable editor data, then groups playing undefined effects or spawning unnamed children.
   ///
-  /// An effect is judged by its editor actions where it keeps them, as the SDK does, and by its compiled ones otherwise.
+  /// An effect with editor actions is checked by those, as in the SDK, and by its compiled ones otherwise.
   pub fn validate(&self) -> Vec<ParticlesFileIssue> {
     let mut issues: Vec<ParticlesFileIssue> = Vec::new();
 
@@ -253,23 +253,22 @@ impl ParticlesFile {
     Ok(())
   }
 
-  /// Imports the unpacked library on disk at `path`, as [`Self::import`] does one in memory.
+  /// Imports the unpacked library from the directory at `path`; see [`Self::import`].
   ///
   /// # Errors
   ///
-  /// Returns an error when `path` is not a directory or a file in it cannot be read, or for what [`Self::import`]
-  /// refuses.
+  /// Returns an error when `path` is not a directory, a file in it cannot be read, or [`Self::import`] fails.
   pub fn import_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::import(&UnpackedDirectory::read_from_path(path.as_ref(), |name| {
       Self::UNPACKED_FILE_NAMES.contains(&name)
     })?)
   }
 
-  /// Exports the library into the directory on disk at `path`, creating it.
+  /// Exports the library into the directory at `path`, creating it.
   ///
   /// # Errors
   ///
-  /// Returns an error for what [`Self::export`] refuses, or when a file cannot be written.
+  /// Returns an error when [`Self::export`] fails or a file cannot be written.
   pub fn export_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
     let mut directory: UnpackedDirectory = UnpackedDirectory::new(path.as_ref());
 

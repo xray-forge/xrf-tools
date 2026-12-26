@@ -2,7 +2,7 @@ use base64::engine::{GeneralPurpose, general_purpose};
 use base64::{Engine, alphabet};
 use xrf_error::{XrfError, XrfResult};
 
-/// URL-safe Base64 without padding, the one alphabet the workspace writes.
+/// URL-safe Base64 without padding.
 pub struct UrlBase64;
 
 impl UrlBase64 {

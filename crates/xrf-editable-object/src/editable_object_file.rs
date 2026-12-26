@@ -18,37 +18,36 @@ use crate::object::editable_description::EditableDescription;
 use crate::object::editable_occluder::EditableOccluder;
 use crate::object::editable_surface::EditableSurface;
 
-/// An editable object, the `.object` file the SDK's Actor and Level editors open and an OGF is exported from. It holds
-/// what the export drops: shared points, vertex maps, smoothing groups and every surface's names.
+/// Editable object, the `.object` file the SDK's Actor and Level editors open and export an OGF from.
 ///
-/// Every chunk the SDK names is a field. The body's, each mesh's and each bone's [`ChunkLayout`] keep the stored order
-/// and any chunk no field takes, so a file writes back byte for byte whichever tool saved it, and an object built in
-/// code is written in `CEditableObject::Save`'s order.
+/// Every chunk the SDK names is a field. The [`ChunkLayout`] of the body, each mesh and each bone keeps the stored
+/// order and the chunks no field takes, so a file writes back byte for byte. An object built in code is written in
+/// `CEditableObject::Save`'s order.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableObjectFile {
-  /// `CEditableObject::m_objectFlags`: dynamic, HOM, multiple usage, sound occluder and the rest.
+  /// `CEditableObject::m_objectFlags`, a set of the `*_FLAG` constants.
   pub flags: u32,
-  /// Bytes the flags chunk holds: 4 as the editor writes it, 1 in an older object. `CEditableObject::Load` copies
-  /// however many there are into the low bytes.
+  /// Size of the flags chunk in bytes: 4 as the editor writes it, 1 in an older object. `CEditableObject::Load` copies
+  /// the stored bytes into the low bytes.
   pub flags_size: u8,
-  /// The script class the Level Editor gives the object, `None` where the chunk is absent.
+  /// Script class set in the Level Editor, `None` where the chunk is absent.
   pub class_script: Option<String>,
-  /// The LOD reference, `None` where the chunk is absent.
+  /// LOD reference, `None` where the chunk is absent.
   pub lods: Option<String>,
-  /// `None` where the object stores no mesh list at all.
+  /// `None` where the object stores no mesh list.
   pub meshes: Option<Vec<EditableMesh>>,
   // todo: Read the older `EOBJ_CHUNK_SURFACES` and `_SURFACES2` layouts the SDK still loads, which stay extra chunks.
   pub surfaces: Option<Vec<EditableSurface>>,
   pub bones: Option<Vec<EditableBone>>,
-  /// Skeleton motions stored in the object itself, `EOBJ_CHUNK_SMOTIONS`, kept as stored bytes so an older layout
-  /// writes back as it was; [`Self::get_embedded_motions`] reads them.
+  /// Stored bytes of the skeleton motions in the object, `EOBJ_CHUNK_SMOTIONS`; [`Self::get_embedded_motions`] reads
+  /// them.
   pub embedded_motions: Option<Vec<u8>>,
-  /// The `.skls` motion files the object plays, by path.
+  /// Paths of the `.skls` motion files the object plays.
   pub motion_references: Option<Vec<String>>,
   pub bone_parts: Option<Vec<EditableBonePart>>,
   pub actor_transform: Option<EditableActorTransform>,
   pub description: Option<EditableDescription>,
-  /// How the body's chunks were laid out in its file.
+  /// Stored order of the body's chunks, with the ones no field takes.
   pub layout: ChunkLayout,
 }
 
@@ -56,7 +55,7 @@ impl EditableObjectFile {
   /// `EOBJ_CURRENT_VERSION`, the only version `CEditableObject::Load` accepts.
   pub const VERSION: u16 = 0x0010;
 
-  /// `EOBJ_CHUNK_OBJECT_BODY`, the one chunk at the root of the file that holds every other.
+  /// `EOBJ_CHUNK_OBJECT_BODY`, the root chunk that holds every other.
   pub const BODY_CHUNK_ID: u32 = 0x7777;
 
   pub const VERSION_CHUNK_ID: u32 = 0x0900;
@@ -72,33 +71,32 @@ impl EditableObjectFile {
   pub const LODS_CHUNK_ID: u32 = 0x0925;
   pub const MOTION_REFERENCES_CHUNK_ID: u32 = 0x0926;
 
-  /// `CEditableObject::eoDynamic`: the object is a skinned or animated model rather than level geometry.
+  /// `CEditableObject::eoDynamic`: a skinned or animated model rather than level geometry.
   pub const DYNAMIC_FLAG: u32 = 1 << 0;
 
-  /// `CEditableObject::eoProgressive`: the export builds sliding-window detail levels of the mesh.
+  /// `CEditableObject::eoProgressive`: the export builds sliding-window detail levels.
   pub const PROGRESSIVE_FLAG: u32 = 1 << 1;
 
-  /// `CEditableObject::eoUsingLOD`: a multi-use object drawn far off as the impostor its LOD textures give.
+  /// `CEditableObject::eoUsingLOD`: a multi-use object drawn far off as an impostor from its LOD textures.
   pub const USING_LOD_FLAG: u32 = 1 << 2;
 
-  /// `CEditableObject::eoHOM`: the object is an occluder the Build writes to `level.hom`, not level geometry.
+  /// `CEditableObject::eoHOM`: an occluder the Build writes to `level.hom` instead of level geometry.
   pub const HOM_FLAG: u32 = 1 << 3;
 
-  /// `CEditableObject::eoMultipleUsage`: the object is a model placed many times, built once with each placement
-  /// referencing it.
+  /// `CEditableObject::eoMultipleUsage`: a model built once and referenced by each of its placements.
   pub const MULTIPLE_USAGE_FLAG: u32 = 1 << 4;
 
-  /// `CEditableObject::eoSoundOccluder`: the object is a sound occluder the Build writes to `level.som`.
+  /// `CEditableObject::eoSoundOccluder`: a sound occluder the Build writes to `level.som`.
   pub const SOUND_OCCLUDER_FLAG: u32 = 1 << 5;
 
-  /// Bytes the flags chunk holds as the current editor writes it.
+  /// Size of the flags chunk the current editor writes, in bytes.
   pub const FLAGS_SIZE: u8 = 4;
 
-  /// The skeleton motions the object stores itself, none where it stores no chunk of them.
+  /// Reads the skeleton motions stored in the object, none where the chunk is absent.
   ///
   /// # Errors
   ///
-  /// Returns an error where the stored motions are not ones [`EditableMotion::read_list`] reads.
+  /// Returns an error when [`EditableMotion::read_list`] cannot read the stored motions.
   pub fn get_embedded_motions(&self) -> XrfResult<Vec<EditableMotion>> {
     self
       .embedded_motions
@@ -110,7 +108,7 @@ impl EditableObjectFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened, or is not an editable object [`Self::read_from_chunk`] reads.
+  /// Returns an error when the file cannot be opened, or [`Self::read_from_chunk`] refuses it.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(open_file(path, "Editable object was not read")?)
   }
@@ -119,27 +117,27 @@ impl EditableObjectFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, or is not an editable object [`Self::read_from_chunk`] reads.
+  /// Returns an error when the file cannot be read, or [`Self::read_from_chunk`] refuses it.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads an editable object from bytes already in hand.
+  /// Reads an editable object from bytes.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not an editable object [`Self::read_from_chunk`] reads.
+  /// Returns an error when [`Self::read_from_chunk`] refuses the bytes.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Reads the file's root, which must hold the body chunk alone: the SDK reads nothing else, so anything beside it
+  /// Reads the root of a file, which must hold only the body chunk; the SDK reads nothing else, so anything beside it
   /// would be lost on write.
   ///
   /// # Errors
   ///
-  /// Returns an error when the root holds anything but one body chunk, or the body is not one
-  /// [`Self::read_from_body_chunk`] reads.
+  /// Returns an error when the root holds anything but one body chunk, or [`Self::read_from_body_chunk`] refuses the
+  /// body.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let mut chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
@@ -153,13 +151,13 @@ impl EditableObjectFile {
     }
   }
 
-  /// Reads the body chunk's children, as `CEditableObject::Load` finds them.
+  /// Reads the children of the body chunk, as `CEditableObject::Load` finds them.
   ///
   /// # Errors
   ///
   /// Returns an error on a version other than [`Self::VERSION`], no flags chunk, a chunk holding more or less than its
-  /// fields, a mesh or bone list not numbered from zero, a count running past its chunk, or a mesh or bone that fails
-  /// to read.
+  /// fields, a mesh or bone list not numbered from zero, a count running past its chunk, or a mesh or bone that does
+  /// not read.
   pub fn read_from_body_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let mut version: Option<u16> = None;
     let mut flags: Option<u32> = None;
@@ -256,11 +254,11 @@ impl EditableObjectFile {
     })
   }
 
-  /// Writes the object to a path, creating the directories leading to it.
+  /// Writes the object to a path, creating its parent directories.
   ///
   /// # Errors
   ///
-  /// Returns an error when the object cannot be written as [`Self::write_to_bytes`] says, or the file cannot be.
+  /// Returns an error when [`Self::write_to_bytes`] fails or the file cannot be written.
   pub fn write_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
     Ok(StagedFile::write_creating_directories(
       path.as_ref(),
@@ -268,7 +266,7 @@ impl EditableObjectFile {
     )?)
   }
 
-  /// The object as the bytes of a file: the body chunk alone, as `CEditableObject::Save` frames it.
+  /// Writes the object to the bytes of a whole file, which holds only the body chunk.
   ///
   /// # Errors
   ///
@@ -282,12 +280,12 @@ impl EditableObjectFile {
     writer.flush_chunk_into_buffer(Self::BODY_CHUNK_ID)
   }
 
-  /// Writes the body's children as [`Self::layout`] lays them out, and any it does not list in the order
-  /// `CEditableObject::Save` writes them.
+  /// Writes the body's children in the order of [`Self::layout`], and any it does not list in `CEditableObject::Save`'s
+  /// order.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::write_to_bytes`] does.
+  /// Fails as [`Self::write_to_bytes`] does.
   pub fn write_body(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut sequence: ChunkSequence = ChunkSequence::new();
 
@@ -377,18 +375,18 @@ impl EditableObjectFile {
     self.layout.write(writer, sequence)
   }
 
-  /// Whether the object is a dynamic model the Actor Editor exports to its own OGF, rather than level geometry.
+  /// Whether the object is a dynamic model, exported to its own OGF, rather than level geometry.
   pub const fn is_dynamic(&self) -> bool {
     self.flags & Self::DYNAMIC_FLAG != 0
   }
 
-  /// Whether the object's export builds the coarser levels it is drawn from at a distance.
+  /// Whether the export builds detail levels for drawing at a distance.
   pub const fn is_progressive(&self) -> bool {
     self.flags & Self::PROGRESSIVE_FLAG != 0
   }
 
-  /// What the object occludes, sight before sound where it is flagged both, as the Level Editor reads the flags; `None`
-  /// for an object not flagged an occluder.
+  /// Returns what the object occludes, or `None` for no occluder. Sight wins where both flags are set, as in the Level
+  /// Editor.
   pub const fn get_occluder(&self) -> Option<EditableOccluder> {
     if self.flags & Self::HOM_FLAG != 0 {
       Some(EditableOccluder::Hom)
@@ -399,7 +397,7 @@ impl EditableObjectFile {
     }
   }
 
-  /// Refuses a flags chunk `r_chunk` could not read into the flags: empty, or wider than them.
+  /// Returns the size of a flags chunk, failing when it is empty or wider than the flags.
   fn check_flags_size(size: u64) -> XrfResult<u8> {
     match u8::try_from(size) {
       Ok(size @ 1..=Self::FLAGS_SIZE) => Ok(size),

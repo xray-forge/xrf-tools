@@ -9,7 +9,7 @@ use crate::data::domain::particle_domain_points::ParticleDomainPoints;
 use crate::simulation::domain::engine_vector::EngineVector;
 use crate::simulation::domain::particle_volume_kind::ParticleVolumeKind;
 
-/// A region as the SDK edits it (`PDomain`): its shape and the nine numbers the shape is given by, three to a point.
+/// A region as the SDK edits it (`PDomain`): a shape and nine numbers, three to a point.
 ///
 /// The engine never reads this form; [`Self::compile`] turns it into the [`ParticleDomain`] an action stores.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -18,20 +18,20 @@ pub struct ParticleEditorDomain {
   /// `PDomainEnum`: point 0, line 1, triangle 2, plane 3, box 4, sphere 5, cylinder 6, cone 7, blob 8, disc 9,
   /// rectangle 10.
   pub domain_type: u32,
-  /// `v[0]` to `v[2]`, which each shape reads its own way: corners, a centre and a normal, or radii in `x` and `y`.
+  /// `v[0]` to `v[2]`, with a meaning set by the shape: corners, a centre and a normal, or radii in `x` and `y`.
   pub points: [Vector3d; 3],
 }
 
 impl ParticleEditorDomain {
-  /// `1 / sqrt(2 pi)`, which a blob's falloff is scaled by.
+  /// `1 / sqrt(2 pi)`, the scale of a blob's falloff.
   const ONE_OVER_SQRT_2PI: f32 = 1.0 / 2.506_628_3;
 
-  /// A point at the origin, which every domain property starts as.
+  /// Creates a point at the origin, the start value of a domain property.
   pub fn new_point() -> Self {
     Self::new_filled(0, 0.0)
   }
 
-  /// A domain whose nine numbers are all `value`, as the source's colour starts at white.
+  /// Creates a domain whose nine numbers are all `value`, such as a source's white start colour.
   pub fn new_filled(domain_type: u32, value: f32) -> Self {
     let point: Vector3d = Vector3d::new(value, value, value);
 
@@ -41,9 +41,9 @@ impl ParticleEditorDomain {
     }
   }
 
-  /// The domain an action stores, as `pDomain`'s constructor derives it (`xrParticles/particle_core.cpp`).
+  /// Returns the domain an action stores, as `pDomain`'s constructor derives it (`xrParticles/particle_core.cpp`).
   ///
-  /// Fields a shape does not derive are zero; the SDK leaves them as whatever memory held, which no shape reads.
+  /// Fields the shape does not use are zero; the SDK leaves them uninitialized.
   pub fn compile(&self) -> ParticleDomain {
     let [a, b, c] = &self.points;
     let mut domain: ParticleDomain = ParticleDomain {
@@ -96,7 +96,7 @@ impl ParticleEditorDomain {
 
         (domain.radius1, domain.radius2) = Self::order_radii(c.x, c.y);
         domain.radius1_sqr = domain.radius1 * domain.radius1;
-        // Holds `1 / (p2 . p2)` rather than a radius, which the cone and cylinder tests divide by.
+        // Holds `1 / (p2 . p2)` rather than a squared radius, for the cone and cylinder tests.
         domain.radius2_sqr = if axis_length_squared != 0.0 {
           1.0 / axis_length_squared
         } else {
@@ -117,7 +117,7 @@ impl ParticleEditorDomain {
         let normal: Vector3d = (*b).normalize_safe();
 
         (domain.radius1, domain.radius2) = Self::order_radii(c.x, c.y);
-        // Holds the plane equation's `d` rather than a radius.
+        // Holds the plane equation's `d` rather than a squared radius.
         domain.radius1_sqr = -a.dot(&normal);
         domain.coordinates = ParticleDomainPoints { p1: *a, p2: normal };
         domain.basis = Self::orthonormal_basis(&normal);
@@ -128,9 +128,9 @@ impl ParticleEditorDomain {
     domain
   }
 
-  /// A triangle or rectangle: a corner, two edges, the unit normal, and the plane equation's `d`.
+  /// Fills a triangle or rectangle: a corner, two edges, the unit normal, and the plane equation's `d`.
   fn compile_planar(domain: &mut ParticleDomain, corner: Vector3d, u: Vector3d, v: Vector3d) {
-    // The edges' lengths are kept in the squared radii's places, which the bounce tests read as such.
+    // The squared radii hold the edges' lengths, as the bounce tests expect.
     domain.radius1_sqr = u.length();
     domain.radius2_sqr = v.length();
 
@@ -143,7 +143,7 @@ impl ParticleEditorDomain {
     domain.basis = ParticleDomainBasis { u, v };
   }
 
-  /// Two unit vectors across `normal`, built from the X axis unless it lies almost along it.
+  /// Returns two unit vectors across `normal`, built from the X axis unless the normal lies almost along it.
   fn orthonormal_basis(normal: &Vector3d) -> ParticleDomainBasis {
     let mut basis: Vector3d = Vector3d::X;
 
@@ -157,7 +157,7 @@ impl ParticleEditorDomain {
     ParticleDomainBasis { u, v }
   }
 
-  /// The pair low first, as the constructor orders a box's corners: equal values keep the second first.
+  /// Returns the pair low first, as the constructor orders a box's corners; equal values are swapped.
   fn order_pair(first: f32, second: f32) -> (f32, f32) {
     if first < second {
       (first, second)
@@ -166,7 +166,7 @@ impl ParticleEditorDomain {
     }
   }
 
-  /// The pair high first, as the constructor orders an outer and inner radius: equal values keep the second first.
+  /// Returns the pair high first, as the constructor orders an outer and inner radius; equal values are swapped.
   fn order_radii(first: f32, second: f32) -> (f32, f32) {
     if first > second {
       (first, second)
@@ -177,7 +177,7 @@ impl ParticleEditorDomain {
 }
 
 impl ChunkReadWrite for ParticleEditorDomain {
-  /// Reads a domain as `PDomain::Load` does: its shape and its three points.
+  /// Reads a domain as `PDomain::Load` does: the shape and its three points.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       domain_type: reader.read_u32()?,
@@ -255,7 +255,7 @@ mod tests {
 
   #[test]
   fn compiles_a_cylinder_with_a_basis_across_its_axis() {
-    // An axis along X turns the basis from Y, since crossing X with itself gives nothing.
+    // An axis along X takes its basis from Y, since X crossed with itself is zero.
     let compiled: ParticleDomain = domain(6, [[0.0; 3], [2.0, 0.0, 0.0], [1.0, 0.5, 0.0]]).compile();
 
     assert_eq!(compiled.coordinates.p2, Vector3d::new(2.0, 0.0, 0.0));

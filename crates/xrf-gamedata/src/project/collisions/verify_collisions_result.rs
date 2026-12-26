@@ -5,7 +5,7 @@ use xrf_report::Finding;
 use crate::project::gamedata_check_result::GamedataCheckResult;
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 
-/// What one source holds that the engine cannot reach, independently of any asset kind.
+/// Result of the collisions check.
 #[derive(Default)]
 pub(crate) struct GamedataCollisionsVerificationResult {
   pub(crate) duration: Duration,
@@ -18,11 +18,8 @@ impl GamedataCheckResult for GamedataCollisionsVerificationResult {
     Some(self.duration)
   }
 
-  /// Reports a defect list rather than a certification, which is why a clean project answers `Skipped`.
-  ///
-  /// This check runs whatever `--checks` selected, so `Passed` would lift the aggregate of a run whose selected checks
-  /// judged nothing: a reachable index says nothing about content. Having nothing to add to a verdict is exactly what
-  /// `Skipped` means here, and the summary states what was examined.
+  /// Returns `Skipped` rather than `Passed` for a project without collisions. The check always runs, and a pass would
+  /// lift the verdict of a run whose selected checks judged nothing.
   fn get_status(&self) -> GamedataVerificationStatus {
     if self.unreachable_files_count == 0 {
       GamedataVerificationStatus::Skipped

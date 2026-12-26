@@ -3,7 +3,6 @@ use xrf_dds::{Rgba, RgbaImage};
 
 use crate::alignment::{BumpAlignment, BumpAlignmentVerdict};
 
-/// A tiling relief of soft mounds `side` texels a side, laid out by `seed`, from nought to one.
 fn relief(side: u32, seed: u32) -> Vec<f32> {
   let mut state: u32 = seed;
   let mut next = || {
@@ -32,7 +31,6 @@ fn relief(side: u32, seed: u32) -> Vec<f32> {
   heights.iter().map(|height| height / peak).collect()
 }
 
-/// The relief painted as a diffuse: higher is lighter, as a photo lit from above reads.
 fn diffuse_of(side: u32, heights: &[f32]) -> RgbaImage {
   RgbaImage::from_fn(side, side, |x, y| {
     let value: u8 = (40.0 + 180.0 * heights[(y * side + x) as usize]) as u8;
@@ -41,7 +39,7 @@ fn diffuse_of(side: u32, heights: &[f32]) -> RgbaImage {
   })
 }
 
-/// The relief as a bump: its normal reversed behind a constant gloss, `x` in alpha and `y` in blue, as the SDK packs it.
+/// The normal is reversed behind a constant gloss, `x` in alpha and `y` in blue, as the SDK packs it.
 fn bump_of(side: u32, heights: &[f32], strength: f32) -> RgbaImage {
   let at = |x: i64, y: i64| {
     heights[(y.rem_euclid(i64::from(side)) * i64::from(side) + x.rem_euclid(i64::from(side))) as usize]
@@ -88,7 +86,7 @@ fn a_bump_of_another_set_is_mismatched() {
 
 #[test]
 fn a_bump_at_a_coarser_resolution_is_still_its_diffuses() {
-  // An upscaled diffuse over its original bump, as a high resolution pack leaves the bumps it did not redraw.
+  // An upscaled diffuse over its original bump, as in a high resolution pack.
   let fine: Vec<f32> = relief(128, 7);
   let coarse: Vec<f32> = relief(64, 7);
   let alignment: BumpAlignment = BumpAlignment::measure(
@@ -103,7 +101,7 @@ fn a_bump_at_a_coarser_resolution_is_still_its_diffuses() {
 
 #[test]
 fn textures_of_different_proportions_are_compared_over_the_same_coordinates() {
-  // Half as tall, and still the same picture: both are sampled across the whole of the surface's coordinates.
+  // Half as tall, but both are sampled over the same texture coordinates.
   let heights: Vec<f32> = relief(64, 7);
   let squeezed: RgbaImage = imageops::resize(&diffuse_of(64, &heights), 64, 32, FilterType::Triangle);
   let alignment: BumpAlignment = BumpAlignment::measure([64, 32], &squeezed, [64, 64], &bump_of(64, &heights, 8.0));
@@ -113,7 +111,7 @@ fn textures_of_different_proportions_are_compared_over_the_same_coordinates() {
 
 #[test]
 fn an_atlas_left_black_around_its_islands_is_compared_by_its_islands() {
-  // One island of relief in the middle, the rest of the bump unpainted black and the diffuse one flat grey.
+  // One island of relief in the middle; around it the bump is black and the diffuse a flat grey.
   let heights: Vec<f32> = relief(64, 7);
   let inside = |x: u32, y: u32| (16..48).contains(&x) && (16..48).contains(&y);
   let painted: RgbaImage = diffuse_of(64, &heights);
@@ -151,7 +149,7 @@ fn a_flat_bump_has_nothing_to_compare() {
   assert_eq!(alignment.verdict, BumpAlignmentVerdict::Featureless, "{alignment:?}");
 }
 
-/// The edges of three channels of `image`, read through `value`, one texel at a time.
+/// Computes the edges one texel at a time.
 fn edges_plainly(image: &RgbaImage, channels: [usize; 3], value: impl Fn(f32) -> f32) -> Vec<f32> {
   let (width, height): (u32, u32) = image.dimensions();
 
@@ -161,7 +159,6 @@ fn edges_plainly(image: &RgbaImage, channels: [usize; 3], value: impl Fn(f32) ->
       let mut square: f32 = 0.0;
 
       for channel in channels {
-        // The texel `across` and `down` of this one, each counted from the one before it.
         let at = |across: u32, down: u32| {
           let pixel: &Rgba<u8> = image.get_pixel((x + width + across - 1) % width, (y + height + down - 1) % height);
 
@@ -181,7 +178,7 @@ fn edges_plainly(image: &RgbaImage, channels: [usize; 3], value: impl Fn(f32) ->
 
 #[test]
 fn texels_measured_side_by_side_answer_as_one_at_a_time() {
-  // Sides no whole number of vectors fills, under noise, so every lane and every rounding counts.
+  // Sides that no whole number of vectors fills, under noise, so every lane and every rounding counts.
   let (width, height): (u32, u32) = (21, 13);
   let mut state: u32 = 77;
   let mut noise = || {

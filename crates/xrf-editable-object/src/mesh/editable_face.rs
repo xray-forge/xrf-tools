@@ -3,15 +3,15 @@ use xrf_error::XrfResult;
 
 use crate::mesh::editable_face_corner::EditableFaceCorner;
 
-/// One triangle of a mesh, `st_Face`. Corners sharing a point but not a vertex map reference mark a UV seam on a joined
-/// surface, which an OGF loses and a decompiler must weld back.
+/// Triangle of a mesh, `st_Face`. Corners sharing a point but not a vertex map reference mark a UV seam on a joined
+/// surface, which an OGF does not keep.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct EditableFace {
   pub corners: [EditableFaceCorner; 3],
 }
 
 impl EditableFace {
-  /// Three corners of two `int`s each.
+  /// Size of three corners of two `int`s each.
   pub const SIZE: u64 = 3 * 2 * 4;
 }
 

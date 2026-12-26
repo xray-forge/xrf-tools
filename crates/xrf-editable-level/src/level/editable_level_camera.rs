@@ -4,7 +4,7 @@ use xrf_math::Vector3d;
 
 use crate::level::editable_level_value::EditableLevelValue;
 
-/// Where the editor's camera stood when the scene was saved, the scene's `[camera]`.
+/// Editor camera at the time the scene was saved, `[camera]`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EditableLevelCamera {
   /// `pos`.
@@ -13,7 +13,7 @@ pub struct EditableLevelCamera {
   pub rotation: Vector3d,
 }
 
-/// A camera at the origin, unturned.
+/// Camera at the origin without rotation.
 impl Default for EditableLevelCamera {
   fn default() -> Self {
     Self {

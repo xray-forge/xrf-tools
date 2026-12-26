@@ -5,14 +5,12 @@ use crate::icon::{ItemCells, ItemIcon, ItemIconSource};
 const CELLS: &str = "inv_grid_width = 5\ninv_grid_height = 2\n";
 const PLACE: &str = "inv_grid_x = 25\ninv_grid_y = 4\n";
 
-/// The icon of `wpn_ak74` declaring `fields`, in a tree holding the files at `held`.
 fn icon_of(fields: &str, held: &[&str]) -> Option<ItemIcon> {
   let ltx: Ltx = Ltx::read_from_str(&format!("[wpn_ak74]\n{fields}")).expect("the test config reads");
 
   ItemIcon::read("wpn_ak74", &ltx["wpn_ak74"], &|path| held.contains(&path.as_str()))
 }
 
-/// Where that icon's picture comes from: the texture of one with its own, else its place on the sheet.
 fn describe(icon: Option<ItemIcon>) -> String {
   match icon.expect("the section has an icon").source {
     ItemIconSource::File { texture } => format!("file {}", texture.as_str()),

@@ -2,14 +2,14 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::report::{SpriteListener, SpriteNotice};
 
-/// Keeps every notice a run hands its listener, for a test asserting what a run noticed and in which order.
+/// Test listener that keeps every notice in order.
 #[derive(Clone, Default)]
 pub(crate) struct SpriteNoticeRecorder {
   notices: Arc<Mutex<Vec<SpriteNotice>>>,
 }
 
 impl SpriteNoticeRecorder {
-  /// A listener that records into this recorder.
+  /// Creates a listener that records into this recorder.
   pub(crate) fn new_listener(&self) -> Option<SpriteListener> {
     let notices: Arc<Mutex<Vec<SpriteNotice>>> = Arc::clone(&self.notices);
 
@@ -21,7 +21,7 @@ impl SpriteNoticeRecorder {
     }))
   }
 
-  /// Every notice recorded so far.
+  /// Returns every notice recorded so far.
   pub(crate) fn list_notices(&self) -> Vec<SpriteNotice> {
     self.notices.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }

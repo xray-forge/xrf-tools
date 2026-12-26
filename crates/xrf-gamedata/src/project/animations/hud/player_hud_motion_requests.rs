@@ -6,16 +6,15 @@ use crate::project::animations::hud::player_hud_motion_verdict::PlayerHudMotionV
 use crate::project::animations::hud::player_hud_motions::PlayerHudMotions;
 use crate::project::gamedata_item_section::GamedataItemSection;
 
-/// The hands motions weapon HUD sections ask for, by motion: one missing motion is one problem however many HUD sections
-/// and player hands it reaches.
+/// Hands motions that weapon HUD sections ask for, grouped by motion so that a missing one is a single problem.
 #[derive(Debug, Default)]
 pub(crate) struct PlayerHudMotionRequests {
-  /// Motion name, then the HUD section asking for it, then the `anm_*` fields that do.
+  /// `anm_*` fields by HUD section, by motion name.
   requests: BTreeMap<String, BTreeMap<String, BTreeSet<String>>>,
 }
 
 impl PlayerHudMotionRequests {
-  /// The `anm_*` motions of every HUD section a weapon names. Each section is read once however many weapons share it.
+  /// Collects the `anm_*` motions of every HUD section a weapon names, reading a shared section once.
   pub(crate) fn collect(system_ltx: &Ltx) -> Self {
     let mut requests: Self = Self::default();
     let huds: BTreeSet<&str> = system_ltx
@@ -24,7 +23,7 @@ impl PlayerHudMotionRequests {
       .filter_map(|(_, weapon)| weapon.get("hud"))
       .collect();
 
-    // A weapon without a HUD section the hands can play is reported by the weapons check.
+    // The weapons check reports a weapon without a usable HUD section.
     for hud_name in huds {
       let Some(hud) = system_ltx.section(hud_name) else {
         continue;
@@ -50,7 +49,7 @@ impl PlayerHudMotionRequests {
       .insert(field.to_owned());
   }
 
-  /// Judges every requested motion against each player hands set the way `engine` binds it.
+  /// Checks every requested motion against each set of player hands, as `engine` binds it.
   pub(crate) fn verify(&self, hands: &[(String, PlayerHudMotions)], engine: XrayEngine) -> PlayerHudMotionVerdict {
     let mut verdict: PlayerHudMotionVerdict = PlayerHudMotionVerdict::default();
 
@@ -77,7 +76,8 @@ impl PlayerHudMotionRequests {
     verdict
   }
 
-  /// `[hud_a], [hud_b] as anm_x, anm_y and [hud_c] as anm_z`, sections asking through the same fields together.
+  /// Formats the requests as `[hud_a], [hud_b] as anm_x, anm_y and [hud_c] as anm_z`, grouping sections with the same
+  /// fields.
   fn describe_requests(huds: &BTreeMap<String, BTreeSet<String>>) -> String {
     let mut by_fields: BTreeMap<&BTreeSet<String>, Vec<String>> = BTreeMap::new();
 
@@ -98,7 +98,7 @@ impl PlayerHudMotionRequests {
       .join(" and ")
   }
 
-  /// `all 101 player HUD sections`, or the ones named when not all of them miss it.
+  /// Formats the hands missing a motion as `all 101 player HUD sections`, or by name when only some miss it.
   fn describe_hands(missing: &[&(String, PlayerHudMotions)], hands_count: usize) -> String {
     if missing.len() == hands_count && hands_count > 1 {
       return format!("all {hands_count} player HUD sections");
@@ -116,7 +116,7 @@ impl PlayerHudMotionRequests {
     }
   }
 
-  /// What the engine does with hands that do not play the motion.
+  /// Describes how the engine treats hands that do not play the motion.
   fn describe_outcome(missing: &[&(String, PlayerHudMotions)], engine: XrayEngine) -> String {
     let without_fallback: Vec<String> = missing
       .iter()

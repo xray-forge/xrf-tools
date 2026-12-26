@@ -14,7 +14,7 @@ use crate::scene::editable_group_tool::EditableGroupTool;
 use crate::scene::editable_scene_tool::EditableSceneTool;
 use crate::tests::fixtures::GUID;
 
-// As GSC's `labx8` saves them: only the last group holds members, the second with a spawn data section.
+// As in GSC's `labx8`, only the last group holds members, the second with a spawn data section.
 fn group_part(group: usize, classes: &[i32]) -> XrfResult<EditableLevelPart> {
   let mut file: IniFile = IniFile::default();
   let name: String = format!("object_{group}");
@@ -89,7 +89,7 @@ fn reads_each_groups_members_of_a_class_in_place_across_its_files() -> XrfResult
   Ok(())
 }
 
-// The SDK saves sections sorted as strings, `ingroup_10` before `ingroup_2`; the editor loads them by number.
+// Sections are sorted as strings, `ingroup_10` before `ingroup_2`, but the editor loads them by number.
 #[test]
 fn reads_a_groups_members_in_the_editors_numeric_order() -> XrfResult {
   let tool: EditableSceneTool = EditableSceneTool {

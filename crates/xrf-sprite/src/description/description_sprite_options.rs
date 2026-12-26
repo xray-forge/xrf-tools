@@ -5,21 +5,21 @@ use xrf_fs::HostLinkPolicy;
 
 use crate::report::SpriteListener;
 
-/// What a texture description run packs or unpacks, in either direction.
+/// Options of a texture description run, packing or unpacking.
 pub struct DescriptionSpriteOptions {
-  /// Where progress goes; a run over many files does not stop part way.
+  /// Receiver of progress; the run cannot be cancelled.
   pub job: xrf_job::JobHandle,
-  /// What hears the run's notices, or nothing.
+  /// Receiver of the run's notices, if any.
   pub listener: Option<SpriteListener>,
   pub description: PathBuf,
   pub base: PathBuf,
   pub output_path: PathBuf,
   pub dds_compression_format: ImageFormat,
-  /// Names of the described files to process. Empty processes every file in the description.
+  /// Names of the described files to process; empty processes every one.
   pub files: Vec<String>,
   pub is_strict: bool,
-  /// What to do with a link already below `output_path`.
+  /// Handling of a link already below `output_path`.
   pub link_policy: HostLinkPolicy,
-  /// Whether unpacking writes over a sprite already under `output_path`; unforced, it refuses before cutting any.
+  /// Whether unpacking overwrites existing sprites under `output_path`; otherwise it refuses before cutting any.
   pub is_forced: bool,
 }

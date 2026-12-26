@@ -18,8 +18,7 @@ impl LtxWrite for Ltx {
 }
 
 impl Ltx {
-  /// Whether the file at `filename` differs from its canonical rendering, rewriting it in that rendering when `write`
-  /// is set.
+  /// Returns whether the file differs from its canonical rendering, rewriting it when `write` is set.
   ///
   /// # Errors
   ///
@@ -33,8 +32,7 @@ impl Ltx {
       Ok(false)
     } else {
       if write {
-        // The read path above decodes Windows-1251, so the rewrite has to go back in that encoding. Staged, so a
-        // failed write leaves the source as it was.
+        // Encoded back to the Windows-1251 it was read in. Staged, so a failed write leaves the source unchanged.
         StagedFile::write(filename.as_ref(), &XrayEncoding::WINDOWS_1251.encode_owned(formatted)?)?;
       }
 
@@ -42,8 +40,8 @@ impl Ltx {
     }
   }
 
-  /// Write to a file, making the directories above it: encoded whole first and staged beside it, so a value the
-  /// encoding refuses or a failed write leaves whatever was there before.
+  /// Writes the config to a file, creating its directories; a failed encoding or write leaves the previous file
+  /// unchanged.
   pub fn write_to_path<P: AsRef<Path>>(&self, filename: P) -> XrfResult {
     Ok(StagedFile::write_creating_directories(
       filename.as_ref(),
@@ -51,26 +49,25 @@ impl Ltx {
     )?)
   }
 
-  /// Write to a writer, in the Windows-1251 encoding the read path decodes.
+  /// Writes the config to a writer in Windows-1251.
   pub fn write_to<W: Write>(&self, writer: &mut W) -> XrfResult {
     writer.write_all(&self.write_to_bytes()?)?;
 
     Ok(())
   }
 
-  /// The file's bytes, in the Windows-1251 encoding the read path decodes.
+  /// Returns the file's bytes in Windows-1251, reusing the text buffer when the text is ASCII.
   ///
-  /// ASCII text, as an exported spawn or particle library is, hands its buffer back as the bytes without a copy.
+  /// Values are written as given; [`crate::is_value_kept`] tells whether one reads back as itself.
   ///
   /// # Errors
   ///
-  /// Returns an error when a value has no Windows-1251 encoding. Values are written as given: whether one reads back as
-  /// itself is [`crate::is_value_kept`]'s to answer, and the format and verify commands' to report.
+  /// Returns an error when a value has no Windows-1251 encoding.
   pub fn write_to_bytes(&self) -> XrfResult<Vec<u8>> {
     Ok(XrayEncoding::WINDOWS_1251.encode_owned(self.render())?)
   }
 
-  /// The text of the file, sized by a first pass so tens of megabytes are not copied each time a buffer doubles.
+  /// Renders the file's text, sizing the buffer in a first pass so it never grows.
   fn render(&self) -> String {
     let mut length: usize = 0;
 
@@ -83,7 +80,7 @@ impl Ltx {
     rendered
   }
 
-  /// Hands `emit` the file's text piece by piece, in order: the one place its layout is defined.
+  /// Passes the file's text to `emit` piece by piece, in order.
   fn render_pieces(&self, mut emit: impl FnMut(&str)) {
     let mut firstline: bool = true;
 
@@ -104,12 +101,10 @@ impl Ltx {
       .filter(|(section, _)| section.as_str() != ROOT_SECTION);
 
     for (section, props) in root.chain(named) {
-      // If root section with data or generic section.
       if section != ROOT_SECTION || !props.data.is_empty() {
         if firstline {
           firstline = false;
         } else {
-          // Write an empty line between sections
           emit(LTX_LINE_SEPARATOR);
         }
       }
@@ -274,8 +269,6 @@ a3 = n3
     );
   }
 
-  /// Non-ASCII values survive the write, which emits Windows-1251 rather than UTF-8 so that the read path decodes
-  /// back to the same text. Characters outside that encoding are refused rather than silently mangled.
   #[test]
   fn write_non_ascii_as_windows_1251() {
     let input: String = format!("some-key = мова{LTX_LINE_SEPARATOR}");

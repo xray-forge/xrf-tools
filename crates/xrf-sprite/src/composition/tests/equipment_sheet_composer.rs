@@ -23,7 +23,6 @@ const BAKED: Rgba<u8> = Rgba([0, 255, 0, 255]);
 const DRAWN: Rgba<u8> = Rgba([0, 0, 255, 255]);
 const PAINTED: Rgba<u8> = Rgba([255, 255, 255, 255]);
 
-/// Pixels a cell of the sheet held spans.
 const CELL: u32 = 8;
 
 const ITEMS: &[(&str, &str, u32, &str)] = &[
@@ -32,11 +31,10 @@ const ITEMS: &[(&str, &str, u32, &str)] = &[
   ("drawn", "II_MEDKI", 2, ""),
   ("hollow", "II_MEDKI", 3, ""),
   ("kept", "II_MEDKI", 4, "inv_icon_render = none"),
-  // Past the sheet held, so nothing of it is kept.
+  // Past the current sheet, so nothing of it is kept.
   ("far", "II_MEDKI", 7, "inv_icon_render = none"),
 ];
 
-/// A tree whose sheet is six painted cells, the last claimed by no item, with a picture of `own` and of `baked`.
 fn open_tree(name: &str) -> XraySearch {
   let root: PathBuf = GeneratedResources::create_dir(&format!("equipment-sheet/{name}")).expect("a tree");
   let write = |path: &str, width: u32, colour: Rgba<u8>| {
@@ -61,12 +59,10 @@ fn open_tree(name: &str) -> XraySearch {
     .expect("the tree opens")
 }
 
-/// The sheet of [`ITEMS`] at `density` as `job`, `hollow` failing as `failure` says.
 fn compose(name: &str, density: u32, job: JobHandle, failure: fn(&str) -> XrfError) -> XrfResult<EquipmentSheet> {
   compose_edited(name, density, job, failure, &EquipmentSlotEdits::default())
 }
 
-/// As [`compose`], with `edits` laying the items.
 fn compose_edited(
   name: &str,
   density: u32,

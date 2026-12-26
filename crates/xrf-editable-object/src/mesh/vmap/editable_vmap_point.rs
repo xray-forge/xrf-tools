@@ -1,7 +1,7 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// One entry a face corner takes from a vertex map, `st_VMapPt`: which map, and which entry in it.
+/// Reference to one vertex map entry, `st_VMapPt`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct EditableVMapPoint {
   /// Index into the mesh's vertex maps.
@@ -11,7 +11,7 @@ pub struct EditableVMapPoint {
 }
 
 impl EditableVMapPoint {
-  /// Two `int`s.
+  /// Size of two `int`s.
   pub const SIZE: u64 = 2 * 4;
 }
 

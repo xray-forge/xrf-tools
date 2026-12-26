@@ -2,18 +2,18 @@ use xrf_collections::OrderedMap;
 use xrf_dialog::DialogListedFiles;
 use xrf_ltx::Ltx;
 
-/// What `system.ltx`, with its includes, tells the dialogs check: which dialog and partner files the engine loads, and
-/// which profiles its sections name for the NPCs spawned from them.
+/// Settings the dialogs check takes from `system.ltx`: the dialog and partner files the engine loads, and the profiles
+/// of spawned NPCs.
 pub(crate) struct DialogSystemConfig {
-  /// The files the engine loads, or `None` for a tree whose `system.ltx` lists none, such as a mod carrying only part
-  /// of a game. A list it leaves out is empty, as the engine reads it.
+  /// Files the engine loads, or `None` when `system.ltx` lists none, as in a mod with only part of a game. A missing
+  /// list is empty, as in the engine.
   pub(crate) listed: Option<DialogListedFiles>,
-  /// Each profile a section names as its `character_profile`, by the first section naming it.
+  /// First section naming each profile as its `character_profile`, by profile.
   pub(crate) profile_sections: OrderedMap<String, String>,
 }
 
 impl DialogSystemConfig {
-  /// The key `CSE_ALifeTraderAbstract` reads an NPC's profile from.
+  /// Key of an NPC's profile, read by `CSE_ALifeTraderAbstract`.
   const CHARACTER_PROFILE_KEY: &'static str = "character_profile";
 
   pub(crate) fn read(ltx: &Ltx) -> Self {

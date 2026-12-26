@@ -1,6 +1,6 @@
-//! What the skeleton and the static export do alike: reading an editable object's meshes' corners and the box over
-//! them, and building the levels a progressive object is drawn from at a distance. Packing, the tangent pass, cutting
-//! and ordering a split are `xrf-geometry`'s, shared with the level compiler.
+//! Geometry steps shared by the skeleton and the static export: face corners, object bounds and detail levels.
+//!
+//! Packing, tangents, cutting and ordering a split come from `xrf-geometry`, shared with the level compiler.
 
 pub(crate) mod child_levels;
 pub(crate) mod object_bounds;

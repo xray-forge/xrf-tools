@@ -1,26 +1,25 @@
 use xrf_error::{XrfError, XrfResult};
 
-/// Parsing behavior shared by X-Ray XML readers.
+/// Options for parsing XML.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct XmlParseOptions {
-  /// Whether a document declaring a DTD is accepted. Off by default, because a DTD is an input the
-  /// engine never writes and a parser feature worth not exposing to untrusted game data.
+  /// Whether a document declaring a DTD is accepted; off by default, since the engine never writes one and game data is
+  /// untrusted input.
   pub allow_dtd: bool,
 }
 
 impl XmlParseOptions {
-  /// How deep elements may nest, the root counting as one.
+  /// Deepest nesting of elements, the root counting as one.
   ///
-  /// Both trees are built, compared, cloned and dropped by recursion, once per level, so an unbounded depth would let a
-  /// few kilobytes of nested tags overflow the stack and abort the process rather than fail the parse. Shipped game
-  /// data nests eight levels at most; the bound leaves four times that.
+  /// Both trees are built, compared, cloned and dropped by recursion, so a few kilobytes of nested tags could otherwise
+  /// overflow the stack and abort the process. Shipped game data nests eight levels at most.
   pub const MAX_DEPTH: usize = 32;
 
-  /// Parse `input` under these options, refusing a document nested deeper than [`Self::MAX_DEPTH`].
+  /// Parses `input` under these options.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for malformed XML, a DTD these options refuse, or nesting past the bound.
+  /// Returns an invalid error for malformed XML, a DTD these options refuse, or nesting past [`Self::MAX_DEPTH`].
   pub(crate) fn parse(self, input: &str) -> XrfResult<roxmltree::Document<'_>> {
     let document: roxmltree::Document<'_> = roxmltree::Document::parse_with_options(
       input,
@@ -36,17 +35,17 @@ impl XmlParseOptions {
     Ok(document)
   }
 
-  /// Fails when the parsed document's elements nest deeper than [`Self::MAX_DEPTH`].
+  /// Checks that the document's elements nest no deeper than [`Self::MAX_DEPTH`].
   ///
-  /// Measured on the parser's own tree, which it builds and walks without recursing, before any recursive tree is built
-  /// from it. Every element counts, those a DTD's entities expand included.
+  /// Measured on the parser's tree, which is built and walked without recursing, before any recursive tree is built
+  /// from it. Elements that a DTD's entities expand count too.
   ///
   /// # Errors
   ///
   /// Returns an invalid error naming the line where nesting first passes the bound.
   fn ensure_depth(document: &roxmltree::Document<'_>) -> XrfResult {
-    // The elements enclosing the one visited, outermost first. Elements come in document order, so whichever of them is
-    // not the visited one's parent has closed before it.
+    // Open ancestors, outermost first. Elements come in document order, so any that is not the visited one's parent has
+    // closed before it.
     let mut open: Vec<roxmltree::NodeId> = Vec::with_capacity(Self::MAX_DEPTH);
 
     for element in document.descendants().filter(roxmltree::Node::is_element) {

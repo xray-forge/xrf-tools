@@ -1,8 +1,4 @@
-//! Reads LTX through a mounted VFS, which is how configs come out of an installation.
-//!
-//! Trees are built on disk and mounted as directories rather than packed into volumes: what these check is include
-//! resolution over logical paths, and a directory source exercises that identically to an archive one while staying
-//! fast.
+//! LTX read through a mounted VFS; directories stand in for archives, since include resolution treats both alike.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -14,7 +10,6 @@ use xrf_vfs::{XrayLogicalPath, XrayLookupScope, XraySearch, XrayVfs};
 
 use crate::source::LtxVfsSource;
 
-/// Builds a config tree and mounts it, returning the VFS and an all-mounts scope.
 fn mount(name: &str, files: &[(&str, &str)]) -> (Arc<XrayVfs>, XrayLookupScope) {
   let root: PathBuf = GeneratedTree::fill(&format!("ltx_vfs_read/{name}"), files).expect("config root");
 
@@ -25,8 +20,6 @@ fn mount(name: &str, files: &[(&str, &str)]) -> (Arc<XrayVfs>, XrayLookupScope) 
   (Arc::new(vfs), XrayLookupScope::all())
 }
 
-/// Reads a config through a search searching one scope, under standard rules, by its engine identity as a project
-/// names it.
 fn read(vfs: &Arc<XrayVfs>, scope: &XrayLookupScope, logical_path: &str) -> XrfResult<Ltx> {
   let search: XraySearch = XraySearch::new(Arc::clone(vfs)).with_search_path("configs", scope.clone());
   let logical_path: XrayLogicalPath = XrayLogicalPath::new(logical_path)?;
@@ -72,7 +65,7 @@ fn resolves_a_named_include_against_the_logical_directory() {
 
 #[test]
 fn expands_a_wildcard_include_by_enumerating_its_directory() {
-  // The case that cannot work through `read_dir` once configs live in volumes.
+  // Expanded from the VFS listing, since `read_dir` cannot see archived configs.
   let (vfs, scope) = mount(
     "wildcard",
     &[
@@ -96,8 +89,7 @@ fn expands_a_wildcard_include_by_enumerating_its_directory() {
 
 #[test]
 fn a_wildcard_include_does_not_reach_into_nested_directories() {
-  // A prefix scope answers everything below it, but the statement names one directory. Without a direct-child check a
-  // mask would pull in files the engine never loads.
+  // The scope lists everything below the directory, but a mask names only its direct children.
   let (vfs, scope) = mount(
     "nested",
     &[
@@ -136,7 +128,7 @@ fn resolves_includes_recursively_through_the_same_source() {
 
 #[test]
 fn an_include_the_vfs_does_not_hold_is_nothing_to_merge() {
-  // The same tolerance the filesystem source shows a config not yet generated from TypeScript.
+  // A config not generated from TypeScript yet is tolerated, as on the filesystem.
   let (vfs, scope) = mount(
     "absent",
     &[("configs\\system.ltx", "#include \"generated.ltx\"\n[own]\nvalue = 1\n")],
@@ -157,7 +149,7 @@ fn a_config_outside_the_scope_is_an_error_rather_than_an_empty_result() {
 
 #[test]
 fn records_the_logical_path_it_was_read_from() {
-  // Nested includes resolve against this, so it has to be the logical location rather than a filesystem one.
+  // Nested includes resolve against this, so it must be the logical directory.
   let (vfs, scope) = mount("logical", &[("configs\\system.ltx", "[section]\nvalue = 1\n")]);
 
   let ltx: Ltx = read(&vfs, &scope, "configs\\system.ltx").expect("config reads");
@@ -171,8 +163,7 @@ fn records_the_logical_path_it_was_read_from() {
 
 #[test]
 fn records_that_location_as_the_normalized_identity() {
-  // The recorded location is an engine identity, so it is derived by logical rules rather than host ones. Normalization
-  // is the half of that a Windows run can see; the separator half only shows up where `\` does not split a path.
+  // The recorded path is a logical one, normalized by logical rules rather than host ones.
   let (vfs, scope) = mount(
     "normalized",
     &[("configs\\system.ltx", "#include \"sections\\first.ltx\"\n")],
@@ -189,7 +180,7 @@ fn records_that_location_as_the_normalized_identity() {
 
 #[test]
 fn a_loose_config_overrides_one_lower_in_the_mount_order() {
-  // What the whole layer is for: an override in front of a base tree is what the reader sees.
+  // An overlay in front of a base tree wins.
   let overlay: PathBuf = GeneratedResources::create_dir("ltx_vfs_read/override_overlay").expect("overlay root");
   let base: PathBuf = GeneratedResources::create_dir("ltx_vfs_read/override_base").expect("base root");
 

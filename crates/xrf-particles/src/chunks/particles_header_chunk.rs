@@ -16,8 +16,7 @@ impl ParticlesHeaderChunk {
 }
 
 impl ChunkReadWrite for ParticlesHeaderChunk {
-  /// Read version chunk by position descriptor.
-  /// Parses binary data into version chunk representation object.
+  /// Reads the header, refusing any version but 1.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let header_chunk: Self = Self {
       version: reader.read_u16()?,
@@ -36,7 +35,7 @@ impl ChunkReadWrite for ParticlesHeaderChunk {
     Ok(header_chunk)
   }
 
-  /// Write particle header into chunk writer.
+  /// Writes the header into the chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u16(self.version)?;
 
@@ -47,8 +46,7 @@ impl ChunkReadWrite for ParticlesHeaderChunk {
 }
 
 impl DirectoryImportExport for ParticlesHeaderChunk {
-  /// Import header data from the unpacked directory.
-  /// Parse ltx files and populate spawn file.
+  /// Imports the header from `header.ltx` of the unpacked directory.
   fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
     let ltx: Ltx = Ltx::read_from_unpacked(directory, "header.ltx")?;
     let section: &Section = ltx
@@ -66,8 +64,7 @@ impl DirectoryImportExport for ParticlesHeaderChunk {
     Ok(header_chunk)
   }
 
-  /// Export header data into the unpacked directory.
-  /// Creates ltx file config with header chunk description.
+  /// Exports the header into `header.ltx` of the unpacked directory.
   fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut ltx: LtxRecordWriter = LtxRecordWriter::new();
 

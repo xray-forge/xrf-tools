@@ -6,28 +6,30 @@ use crate::object::decompile::geometry::source::bone_influences::BoneInfluences;
 use crate::object::decompile::geometry::source::ogf_surface::OgfSurface;
 use crate::object::decompile::geometry::welded_face::WeldedFace;
 
-/// The exported triangles of every surface welded back into one mesh: a point for each distinct position, bones and
-/// weights, in first-use order. Weights count because `VPack` moves a vertex onto a neighbour within a millimetre, so
-/// two source points can share a position and bones with different weights.
+/// Exported triangles of every surface welded into one mesh.
+///
+/// Each distinct position, bones and weights makes a point, in first-use order. Weights count because `VPack` moves a
+/// vertex onto a neighbour within a millimetre, so two source points can share a position and bones.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct WeldedMesh {
   pub(crate) points: Vec<Vector3d>,
-  /// The bones each point follows and their weights, by index into the OGF's bones, from the first corner reaching it.
+  /// Bones and weights of each point from the first corner reaching it, by index into the OGF's bones.
+  ///
   /// Every corner welded into a point carries alike weights.
   pub(crate) point_influences: Vec<BoneInfluences>,
   pub(crate) faces: Vec<WeldedFace>,
 }
 
 impl WeldedMesh {
-  /// Welds every surface's triangles into one mesh.
+  /// Welds the triangles of every surface into one mesh.
   ///
   /// # Errors
   ///
-  /// Returns an error when the points outnumber a `u32`, which an `.object` indexes them by.
+  /// Returns an error when the points outnumber a `u32`, the index type of an `.object`.
   pub(crate) fn weld(surfaces: &[OgfSurface]) -> XrfResult<Self> {
     let mut points: Vec<Vector3d> = Vec::new();
     let mut point_influences: Vec<BoneInfluences> = Vec::new();
-    // The points at each position following each set of bones, told apart by their weights.
+    // Points by position and set of bones, told apart by their weights.
     let corners: usize = surfaces.iter().map(|surface| surface.triangles.len() * 3).sum();
     let mut points_of_key: IndexChains<[u32; 3 + BoneInfluences::CAPACITY]> = IndexChains::with_capacity(corners);
     let mut faces: Vec<WeldedFace> = Vec::new();

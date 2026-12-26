@@ -1,42 +1,43 @@
-/// How the generated modules address one another and the runtime they call.
+/// Import specifiers of the generated modules and of the runtime they call.
 #[derive(Clone, Debug)]
 pub struct MirrorImports {
   root: &'static str,
 }
 
 impl MirrorImports {
-  /// Specifiers under `root`, which names the mirror's output directory as its modules import it.
+  /// Creates specifiers under `root`, the mirror's output directory as its modules import it.
   pub const fn new(root: &'static str) -> Self {
     Self { root }
   }
 
-  /// The counted `invoke` every generated command calls.
+  /// Returns the module of the counted `invoke` that generated commands call.
   pub(crate) fn invoke(&self) -> String {
     format!("{}/invoke", self.root)
   }
 
-  /// `invokeRaw`, which raw command wrappers call.
+  /// Returns the module of `invokeRaw`, which raw command wrappers call.
   pub(crate) fn raw(&self) -> String {
     format!("{}/raw", self.root)
   }
 
-  /// `IBulkCall`, which bulk route wrappers answer: the module declaring it, since a package's own `#/*` mapping
-  /// resolves a file and never a directory's barrel.
+  /// Returns the module of `IBulkCall`, which bulk route wrappers return.
+  ///
+  /// It names a file, because a package's `#/*` mapping does not resolve a directory's index.
   pub(crate) fn bulk(&self) -> String {
     format!("{}/bulk/bulk-call", self.root)
   }
 
-  /// The helper types each plugin's signatures are read through.
+  /// Returns the module of the helper types for command signatures.
   pub(crate) fn signature(&self) -> String {
     format!("{}/signature", self.root)
   }
 
-  /// The types module `module`.
+  /// Returns the specifier of a types module.
   pub(crate) fn type_module(&self, module: &str) -> String {
     format!("{}/types/{module}", self.root)
   }
 
-  /// The command module `module` (`levels`, `archives-bulk`).
+  /// Returns the specifier of a command module, such as `levels` or `archives-bulk`.
   pub(crate) fn command_module(&self, module: &str) -> String {
     format!("{}/commands/{module}", self.root)
   }

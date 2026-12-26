@@ -4,8 +4,7 @@ use std::hash::{Hash, Hasher};
 
 use crate::session_part::SessionPart;
 
-/// A part type as a value, for lists of parts such as a part's [`SessionPart::DEPENDENCIES`]: its name, whether it is
-/// pooled or transient, and the parts its build reads. Two ids are equal when they name the same part type.
+/// Part type as a value, for lists such as [`SessionPart::DEPENDENCIES`]. Ids are equal when they name the same type.
 #[derive(Clone, Copy)]
 pub struct SessionPartId {
   type_id: TypeId,
@@ -16,7 +15,7 @@ pub struct SessionPartId {
 }
 
 impl SessionPartId {
-  /// The id of part `K`. A cycle among parts' dependencies fails to compile here, as each id holds its dependencies'.
+  /// Returns the id of part `K`. A dependency cycle fails to compile here, as each id holds its dependencies.
   pub const fn of<K: SessionPart>() -> Self {
     Self {
       type_id: TypeId::of::<K>(),
@@ -27,32 +26,32 @@ impl SessionPartId {
     }
   }
 
-  /// The part's [`SessionPart::NAME`].
+  /// Returns the part's [`SessionPart::NAME`].
   pub fn get_name(self) -> &'static str {
     self.name
   }
 
-  /// The part's [`SessionPart::IS_POOLED`].
+  /// Returns the part's [`SessionPart::IS_POOLED`].
   pub fn is_pooled(self) -> bool {
     self.is_pooled
   }
 
-  /// The part's [`SessionPart::IS_TRANSIENT`].
+  /// Returns the part's [`SessionPart::IS_TRANSIENT`].
   pub fn is_transient(self) -> bool {
     self.is_transient
   }
 
-  /// The parts its build reads, its [`SessionPart::DEPENDENCIES`].
+  /// Returns the part's [`SessionPart::DEPENDENCIES`].
   pub fn get_dependencies(self) -> &'static [Self] {
     self.dependencies
   }
 
-  /// The part's type, as a map of parts keys it.
+  /// Returns the part's type, used as its key.
   pub fn get_type_id(self) -> TypeId {
     self.type_id
   }
 
-  /// Lists `parts` and every part they depend on, directly or through others, each once, in the order first reached.
+  /// Lists `parts` and all their direct and indirect dependencies, each once, in the order first reached.
   pub fn list_transitive(parts: &[Self]) -> Vec<Self> {
     let mut listed: Vec<Self> = Vec::new();
     let mut pending: Vec<Self> = parts.iter().rev().copied().collect();

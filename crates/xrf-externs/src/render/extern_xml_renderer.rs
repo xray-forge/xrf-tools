@@ -2,14 +2,14 @@ use xrf_xml::XmlEscape;
 
 use crate::manifest::{ExternDocumentation, ExternExport, ExternManifest};
 
-/// Lays a manifest out as `<externs><exports>`, one `<export>` element per name.
+/// Renders a manifest as `<externs><exports>`, with one `<export>` element per name.
 pub(crate) struct ExternXmlRenderer;
 
 impl ExternXmlRenderer {
-  /// Spaces an element is indented by for each level it nests.
+  /// Number of spaces per nesting level.
   const INDENT: usize = 2;
 
-  /// The manifest as XML, without a final newline.
+  /// Returns the manifest as XML, without a final newline.
   pub(crate) fn render(manifest: &ExternManifest) -> String {
     let mut result: String = String::from("<externs>\n  <exports>");
 
@@ -81,7 +81,7 @@ impl ExternXmlRenderer {
     Self::append_line(result, depth, "</doc>");
   }
 
-  /// One element holding escaped text, on a line of its own.
+  /// Appends one element holding escaped text, on its own line.
   fn append_text(result: &mut String, depth: usize, element: &str, text: &str) {
     Self::append_line(
       result,

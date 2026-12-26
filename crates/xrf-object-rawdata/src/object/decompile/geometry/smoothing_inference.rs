@@ -3,15 +3,15 @@ use xrf_editable_object::EditableMesh;
 use crate::object::decompile::geometry::index_chains::IndexChains;
 use crate::object::decompile::geometry::welded_face::WeldedFace;
 
-/// Infers each face's smoothing edge flags from the normals the export gave its corners.
+/// Infers the smoothing edge flags of each face from its exported corner normals.
 ///
-/// `CEditableMesh::GenerateVNormals` sums the face normals a corner reaches through soft edges, so faces smoothed across
-/// an edge share a normal at both its ends. An edge is soft where every face across it agrees at both ends, and hard
-/// otherwise, an open edge included; a face with no soft edge is written as the SDK's flat face.
+/// `CEditableMesh::GenerateVNormals` sums the normals reached through soft edges, so faces smoothed across an edge
+/// share a normal at both its ends. An edge is soft where every face across it agrees at both ends, and hard otherwise,
+/// an open edge included. A face with no soft edge is written as the SDK's flat face.
 pub(crate) struct SmoothingInference;
 
 impl SmoothingInference {
-  /// The word of a front face with every edge hard.
+  /// Flags of a front face with every edge hard.
   const ALL_EDGES_HARD: u32 = 0b111;
 
   pub(crate) fn infer(faces: &[WeldedFace]) -> Vec<u32> {

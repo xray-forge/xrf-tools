@@ -1,6 +1,6 @@
 use xrf_report::Finding;
 
-/// Findings and counters from resolving what a level's geometry references.
+/// Findings and counts from resolving the shaders and textures that a level's geometry names.
 #[derive(Default)]
 pub(crate) struct LevelReferencesOutcome {
   pub(crate) findings: Vec<Finding>,

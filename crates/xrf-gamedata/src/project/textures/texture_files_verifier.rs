@@ -11,7 +11,7 @@ use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOption
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::textures::texture_files_verification_result::GamedataTextureFilesVerificationResult;
 
-/// Every `.dds` the project holds reads as a texture the engine can upload.
+/// Verifies that every `.dds` in the project is a texture the engine can upload.
 pub(crate) struct TextureFilesVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -44,9 +44,8 @@ impl<'a> TextureFilesVerifier<'a> {
     })
   }
 
-  /// Whether one texture reads as a DDS the engine uploads, addressed by its logical path and read through the VFS, so
-  /// an archived texture is inspected rather than skipped. Shared with the particles check, which asks the same of the
-  /// textures an effect names.
+  /// Returns whether the texture at a logical path is a DDS the engine can upload. Reads through the VFS, archived
+  /// textures included.
   ///
   /// # Errors
   ///

@@ -1,7 +1,6 @@
 use crate::data::geometry::ogf_vertex_data::OgfVertexData;
 
-/// Contents of an OGF vertex chunk: the stored format tag, the vertex count it declares, and the
-/// decoded vertices when the layout of that format is known.
+/// Contents of an OGF vertex chunk: the format tag, the declared count, and the vertices when the format is known.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct OgfVertices {
   pub(crate) format: u32,
@@ -10,7 +9,7 @@ pub(crate) struct OgfVertices {
 }
 
 impl OgfVertices {
-  /// Flatten the per-vertex bone links back into the order they were stored in, none for static vertices.
+  /// Returns the bone indices of every vertex in stored order, none for static vertices.
   pub(crate) fn collect_bone_indices(&self) -> Vec<u16> {
     match &self.data {
       Some(OgfVertexData::Skinned(vertices)) => vertices

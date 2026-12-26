@@ -1,12 +1,12 @@
 use std::io::{self, Write};
 use std::process::ExitCode;
 
-/// Whether the processor runs what the build is compiled for, asked before anything else of a program runs.
+/// Startup check that the processor supports the instructions the build is compiled for.
 pub struct CpuCheck;
 
 impl CpuCheck {
-  /// Says on standard error that `program` cannot start on this processor and answers the failure to end with; none
-  /// where it can.
+  /// Prints to standard error that `program` cannot start on this processor and returns the failure code to exit with,
+  /// or returns `None` when the processor is supported.
   #[inline(never)]
   pub fn report_to_console(program: &str) -> Option<ExitCode> {
     if Self::is_supported() {
@@ -18,8 +18,8 @@ impl CpuCheck {
     Some(ExitCode::FAILURE)
   }
 
-  /// [`Self::report_to_console`], and in an error box on Windows, where a program started without a console has nowhere
-  /// else to say it.
+  /// Reports as [`Self::report_to_console`] does and, on Windows, also shows an error box for programs without a
+  /// console.
   #[inline(never)]
   pub fn report_to_dialog(program: &str) -> Option<ExitCode> {
     let failure: ExitCode = Self::report_to_console(program)?;
@@ -51,19 +51,19 @@ impl CpuCheck {
     )
   }
 
-  /// Asks the processor itself: `is_x86_feature_detected!` answers yes to whatever the build is compiled for.
+  /// Queries `cpuid` directly, because `is_x86_feature_detected!` always returns true for features the build enables.
   #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
   fn is_supported() -> bool {
     use std::arch::x86_64::{__cpuid, _xgetbv};
 
-    /// The leaf of the extended features, and AVX2's bit in its `ebx`.
+    /// Extended features leaf, with the AVX2 bit in its `ebx`.
     const EXTENDED_LEAF: u32 = 7;
     const AVX2: u32 = 1 << 5;
-    /// The bits of leaf 1's `ecx`: fused multiply-add, and the system answering which registers it keeps.
+    /// Bits of leaf 1's `ecx`: fused multiply-add, and whether the system reports the registers it saves.
     const FMA: u32 = 1 << 12;
     const OSXSAVE: u32 = 1 << 27;
-    /// The bits of its answer (`XCR0`) for both halves of the wide registers, which a system may leave off on a
-    /// processor with AVX2: every instruction on them is then illegal.
+    /// `XCR0` bits for both halves of the wide registers. The system may leave them off on a processor with AVX2, which
+    /// makes every instruction on them illegal.
     const WIDE_REGISTERS: u64 = 0b110;
 
     let is_capable: bool = __cpuid(0).eax >= EXTENDED_LEAF
@@ -75,7 +75,7 @@ impl CpuCheck {
     }
 
     #[expect(unsafe_code, reason = "the instruction is illegal where the system does not answer")]
-    // SAFETY: `OSXSAVE` is set, which says the system answers.
+    // SAFETY: `OSXSAVE` is set, so the system allows `xgetbv`.
     let kept: u64 = unsafe { _xgetbv(0) };
 
     kept & WIDE_REGISTERS == WIDE_REGISTERS

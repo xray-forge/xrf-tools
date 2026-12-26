@@ -2,7 +2,5 @@ use std::sync::Arc;
 
 use crate::project::events::GamedataEvent;
 
-/// What hears a gamedata verification's events, called on the thread that runs the verification.
-///
-/// Shared rather than boxed, because the options carrying it are cloned for every check.
+/// Callback for the events of a verification, called on the thread that runs it.
 pub type GamedataListener = Arc<dyn Fn(&GamedataEvent<'_>) + Send + Sync>;

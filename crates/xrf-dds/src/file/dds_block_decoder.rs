@@ -1,4 +1,4 @@
-//! Decodes one level of a flat block-compressed surface in stripes, on every worker at once.
+//! Parallel decoding of one level of a flat block-compressed surface, in stripes.
 
 use ddsfile::Dds;
 use image::RgbaImage;
@@ -9,13 +9,13 @@ use crate::encode::dds_image_squares::DdsImageSquares;
 use crate::file::dds_block_layout::DdsBlockLayout;
 use crate::mip::dds_mip_chain::DdsMipChain;
 
-/// The decoder [`crate::DdsFile::decode_rgba`] tries first, for block-compressed layouts.
+/// Decoder [`crate::DdsFile::decode_rgba`] tries first, for block-compressed layouts.
 ///
-/// A block decodes from its own bytes alone, so a level decoded a stripe at a time is the pixels the whole level decodes
-/// to, and a stripe can be used and let go before the next is decoded.
+/// A block depends only on its own bytes, so stripes decode to the same pixels as the whole level, and each can be
+/// freed before the next is decoded.
 pub(crate) struct DdsBlockDecoder<'a> {
   format: ImageFormat,
-  /// The level's blocks, row of blocks after row of blocks.
+  /// Blocks of the level, row by row.
   blocks: &'a [u8],
   width: u32,
   height: u32,
@@ -27,8 +27,9 @@ impl<'a> DdsBlockDecoder<'a> {
   /// Rows of a level decoded as one piece, a whole number of blocks high.
   const STRIPE_ROWS: u32 = 16 * DdsBlockLayout::SIDE;
 
-  /// One level of a flat BC1 to BC7 texture, or `None` for a cube, an array, a volume, another layout or a payload
-  /// `image_dds` refuses, which the caller then decodes whole.
+  /// Decodes one level of a flat BC1 to BC7 texture.
+  ///
+  /// Returns `None` for a cube, an array, a volume, another layout or a payload `image_dds` refuses.
   pub(crate) fn decode(dds: &Dds, mipmap_level: u32) -> Option<RgbaImage> {
     let decoder: DdsBlockDecoder<'_> = DdsBlockDecoder::of(dds, mipmap_level)?;
     let stripe_bytes: usize = Self::STRIPE_ROWS as usize * decoder.width as usize * 4;
@@ -48,9 +49,9 @@ impl<'a> DdsBlockDecoder<'a> {
     is_decoded.then_some(image)
   }
 
-  /// One level of a flat BC1 to BC7 texture compared with `reference` stripe by stripe, never decoded whole; `None`
-  /// where [`Self::decode`] would answer none, or `reference` is not the level's size, which the caller then compares
-  /// whole.
+  /// Compares one level of a flat BC1 to BC7 texture with `reference`, stripe by stripe.
+  ///
+  /// Returns `None` where [`Self::decode`] does, or when `reference` is not the level's size.
   pub(crate) fn compare(dds: &Dds, mipmap_level: u32, reference: &RgbaImage) -> Option<DdsImageSquares> {
     let decoder: DdsBlockDecoder<'_> = DdsBlockDecoder::of(dds, mipmap_level)?;
 
@@ -72,7 +73,7 @@ impl<'a> DdsBlockDecoder<'a> {
       .try_reduce(DdsImageSquares::default, |left, right| Some(left.add(right)))
   }
 
-  /// The decoder of one level of a flat BC1 to BC7 texture; `None` where [`Self::decode`] answers none.
+  /// Creates the decoder of one level, or returns `None` where [`Self::decode`] does.
   fn of(dds: &'a Dds, mipmap_level: u32) -> Option<Self> {
     let surface: Surface<&'a [u8]> = Surface::from_dds(dds).ok()?;
 
@@ -92,13 +93,13 @@ impl<'a> DdsBlockDecoder<'a> {
     })
   }
 
-  /// The first row of each stripe, on every worker.
+  /// Iterates the first row of each stripe, in parallel.
   fn list_stripes(&self) -> impl IndexedParallelIterator<Item = u32> {
     (0..self.height).into_par_iter().step_by(Self::STRIPE_ROWS as usize)
   }
 
-  /// The pixels of the stripe starting at row `first`, or `None` for blocks the payload is short of or `image_dds`
-  /// refuses.
+  /// Decodes the stripe starting at row `first`, or returns `None` when its blocks are missing or `image_dds` refuses
+  /// them.
   fn decode_stripe(&self, first: u32) -> Option<Vec<u8>> {
     let rows: u32 = Self::STRIPE_ROWS.min(self.height - first);
     let start: usize = (first / DdsBlockLayout::SIDE) as usize * self.block_row_bytes;
@@ -135,7 +136,7 @@ mod tests {
   use crate::mip::dds_mip_filter::DdsMipFilter;
   use crate::mip::dds_mipmaps::DdsMipmaps;
 
-  /// A picture whose every channel varies, at sides that are not whole blocks and taller than one stripe.
+  /// Every channel varies, the sides are not whole blocks, and there are more rows than one stripe.
   fn varied() -> RgbaImage {
     let byte = |value: u32| u8::try_from(value % 256).unwrap_or_default();
 
@@ -146,7 +147,6 @@ mod tests {
 
   #[test]
   fn decodes_every_level_as_image_dds_decodes_it_whole() -> XrfResult {
-    // Sides that are not whole blocks and levels taller than one stripe, in every block layout the encoder writes.
     let chain: DdsMipChain = DdsMipChain::build(varied(), DdsMipmaps::Filtered(DdsMipFilter::Box))?;
 
     for format in [

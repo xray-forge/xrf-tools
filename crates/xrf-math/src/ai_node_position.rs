@@ -6,31 +6,31 @@ use crate::math_constants::EPS_L;
 use crate::shape::aabb::Aabb;
 use crate::vector_3d::Vector3d;
 
-/// Where an AI map node stands as the level editor packs it, `SNodePositionOld`: its cell along x and z in patches
-/// from the world origin, and its height across a box's height. The AI map tool's part and its `build.aimap` export
-/// store nodes this way.
+/// Position of an AI map node as the level editor packs it, `SNodePositionOld`.
 ///
-/// `level.ai` packs its height across its header's extent by the same rule ([`Self::pack_height`],
-/// [`Self::unpack_height`]).
+/// The cell along x and z counts patches from the world origin, and the height is packed across a box's height. The AI
+/// map tool's part and its `build.aimap` export store nodes this way; `level.ai` packs heights by the same rule across
+/// its header's extent.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiNodePosition {
   pub x: i16,
-  /// The height across the box, 0 at its floor and 65535 at its top.
+  /// Height across the box, 0 at its floor and 65535 at its top.
   pub y: u16,
   pub z: i16,
 }
 
 impl AiNodePosition {
-  /// Three 16-bit fields, x, y and z.
+  /// Size of three 16-bit fields.
   pub const SERIALIZED_SIZE: u64 = 6;
 
-  /// The packed height's top, `u16::MAX`.
+  /// Highest packed height, `u16::MAX`.
   const HEIGHT_STEPS: f32 = 65535.0;
 
-  /// A point packed against `bounds` with cells of `patch_size`, `ESceneAIMapTool::PackPosition`: each cell
-  /// `iFloor(coordinate / patch + EPS_L)`, the height [`Self::pack_height`] over the box's height.
+  /// Packs a point against `bounds` with cells of `patch_size`, as `ESceneAIMapTool::PackPosition`.
+  ///
+  /// Each cell is `iFloor(coordinate / patch + EPS_L)`, and the height is [`Self::pack_height`] over the box's height.
   pub fn pack(position: &Vector3d, patch_size: f32, bounds: &Aabb) -> Self {
     let cell = |coordinate: f32| (coordinate / patch_size + EPS_L).floor().clamp(-32767.0, 32767.0) as i16;
 
@@ -41,8 +41,8 @@ impl AiNodePosition {
     }
   }
 
-  /// The point it names, `ESceneAIMapTool::UnpackPosition`: its cell scaled by `patch_size`, its height unpacked across
-  /// the box's height.
+  /// Returns the packed point, as `ESceneAIMapTool::UnpackPosition`: the cell times `patch_size`, and the height
+  /// unpacked across the height of `bounds`.
   pub fn unpack(&self, patch_size: f32, bounds: &Aabb) -> Vector3d {
     Vector3d::new(
       f32::from(self.x) * patch_size,
@@ -51,8 +51,10 @@ impl AiNodePosition {
     )
   }
 
-  /// A height packed across `extent` above `floor`: `iFloor(65535 * (y - floor) / extent + EPS_L)`, clamped to 16 bits,
-  /// as the editor's export and xrAI's save compute it. An empty extent, where the engine divides by zero, packs 0.
+  /// Packs a height across `extent` above `floor`, as the editor's export and xrAI's save compute it.
+  ///
+  /// The result is `iFloor(65535 * (y - floor) / extent + EPS_L)`, clamped to 16 bits. An empty extent, where the
+  /// engine divides by zero, packs 0.
   pub fn pack_height(y: f32, floor: f32, extent: f32) -> u16 {
     if extent <= 0.0 {
       return 0;
@@ -63,19 +65,21 @@ impl AiNodePosition {
       .clamp(0.0, Self::HEIGHT_STEPS) as u16
   }
 
-  /// The height a packed one names, `packed / 65535 * extent + floor`, as the SDK's editor and converters divide.
+  /// Unpacks a height as the SDK's editor and converters do, `packed / 65535 * extent + floor`.
   pub fn unpack_height(packed: u16, floor: f32, extent: f32) -> f32 {
     f32::from(packed) / Self::HEIGHT_STEPS * extent + floor
   }
 
-  /// The height a packed one names as the shipped game computes it, `CLevelGraph::vertex_position`: a multiply by the
-  /// reciprocal of 65535, which can land an ulp from [`Self::unpack_height`]. Shipped level points' heights need it.
+  /// Unpacks a height as the shipped game does, `CLevelGraph::vertex_position`.
+  ///
+  /// It multiplies by the reciprocal of 65535, which can land an ulp from [`Self::unpack_height`]. The heights of
+  /// shipped level points need it.
   pub fn unpack_height_as_built(packed: u16, floor: f32, extent: f32) -> f32 {
     f32::from(packed) * (1.0 / Self::HEIGHT_STEPS) * extent + floor
   }
 }
 
-/// x, y, z as the editor writes them: `s16`, `u16`, `s16`.
+/// Stored as the editor writes it: x as `s16`, y as `u16`, z as `s16`.
 impl ChunkFieldReadWrite for AiNodePosition {
   #[inline]
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {

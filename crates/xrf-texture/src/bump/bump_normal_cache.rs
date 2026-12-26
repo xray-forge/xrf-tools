@@ -2,16 +2,16 @@ use xrf_math::Vector3d;
 
 use crate::bump::bump_vector::BumpVector;
 
-/// The packed normals of the slopes met last, so a slope that comes again is not searched for again.
+/// Cache of packed normals by slope, which saves searching for a repeated slope again.
 ///
-/// A height is bytes, so a texture's slopes repeat: between half and all of a shipped one's are found here. A slope has
-/// one slot, which it takes from whichever held it before.
+/// A height is bytes, so its slopes repeat: between half and all of a shipped texture's are found here. Each slope has
+/// one slot, and a new slope replaces the old one.
 pub(crate) struct BumpNormalCache {
   slots: Vec<BumpNormalSlot>,
 }
 
 impl BumpNormalCache {
-  /// Slots, as a power of two: four times as many find little more.
+  /// Slots, as a power of two; four times as many find little more.
   const SLOT_BITS: u32 = 14;
 
   pub(crate) fn new() -> Self {
@@ -20,10 +20,9 @@ impl BumpNormalCache {
     }
   }
 
-  /// The normal of a surface that climbs `du` along the texture and `dv` down it, as the bytes it is stored in.
+  /// Returns the packed normal of a surface that climbs `du` along the texture and `dv` down it.
   ///
-  /// The cross product of the two slope vectors `(1, 0, du)` and `(0, 1, dv)` is `(-du, -dv, 1)`, so a flat region
-  /// answers straight up and a steep one leans against the slope.
+  /// The normal is `(-du, -dv, 1)`, the cross product of the slope vectors `(1, 0, du)` and `(0, 1, dv)`.
   pub(crate) fn get_packed(&mut self, du: f32, dv: f32) -> [u8; 3] {
     let slopes: [u32; 2] = [du.to_bits(), dv.to_bits()];
     let slot: &mut BumpNormalSlot = &mut self.slots[Self::slot_of(slopes)];
@@ -42,10 +41,10 @@ impl BumpNormalCache {
   }
 }
 
-/// One slope and its normal.
+/// Slope and its normal.
 #[derive(Clone, Copy)]
 struct BumpNormalSlot {
-  /// Both slopes' bits, so no two that differ in the last one share an answer.
+  /// Bits of both slopes, compared exactly.
   slopes: [u32; 2],
   packed: [u8; 3],
 }
@@ -69,7 +68,7 @@ mod tests {
   fn answers_as_the_search_does_whatever_was_asked_before() {
     let mut cache: BumpNormalCache = BumpNormalCache::new();
 
-    // More slopes than there are slots, so some are driven out and asked for again.
+    // More slopes than slots, so some are replaced and asked for again.
     for _ in 0..2 {
       for step in 0..200u16 {
         for other in 0..200u16 {

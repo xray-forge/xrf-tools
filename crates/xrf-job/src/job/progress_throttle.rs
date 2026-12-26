@@ -1,11 +1,11 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-/// Decides when a running job's next snapshot is worth sending, and which thread sends it.
+/// Run clock that decides when the next snapshot is due and which thread sends it.
 pub(crate) struct ProgressThrottle {
   started_at: Instant,
   interval: Duration,
-  /// Milliseconds since `started_at` at the last emission, and the claim one thread wins to emit.
+  /// Milliseconds from `started_at` to the last emission; the thread that advances it emits.
   last_emit: AtomicU64,
 }
 
@@ -18,7 +18,7 @@ impl ProgressThrottle {
     }
   }
 
-  /// A throttle on the same clock that has never emitted.
+  /// Creates a throttle on the same clock that has not emitted yet.
   pub(crate) fn sharing_clock(&self) -> Self {
     Self {
       started_at: self.started_at,
@@ -27,17 +27,17 @@ impl ProgressThrottle {
     }
   }
 
-  /// How long the run has been going.
+  /// Returns the time since the run started.
   pub(crate) fn elapsed(&self) -> Duration {
     self.started_at.elapsed()
   }
 
-  /// Whether every unit is reported, which is what a test asserting the sequence asks for.
+  /// Returns whether every unit is reported, as tests of the report sequence need.
   pub(crate) fn is_immediate(&self) -> bool {
     self.interval.is_zero()
   }
 
-  /// Whether this thread is the one that reports now.
+  /// Returns whether a report is due and this thread sends it.
   pub(crate) fn claim(&self) -> bool {
     let elapsed: u64 = self.elapsed_millis();
     let last: u64 = self.last_emit.load(Ordering::Relaxed);
@@ -46,15 +46,14 @@ impl ProgressThrottle {
       return false;
     }
 
-    // Whoever wins the exchange emits; whoever loses has nothing to add, because the winner is about to describe the
-    // same stack. Losing is the common case under a pool and must stay cheap.
+    // A thread that loses the exchange skips its report, as the winner describes the same stack.
     self
       .last_emit
       .compare_exchange(last, elapsed, Ordering::AcqRel, Ordering::Relaxed)
       .is_ok()
   }
 
-  /// Take the current interval without contending for it, for an emission that is never throttled.
+  /// Restarts the interval, after a report that was not throttled.
   pub(crate) fn stamp(&self) {
     self.last_emit.store(self.elapsed_millis(), Ordering::Relaxed);
   }

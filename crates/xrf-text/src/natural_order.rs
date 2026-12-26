@@ -1,9 +1,9 @@
 use std::cmp::Ordering;
 
-/// Compare two strings the way rustfmt orders identifiers under `style_edition = "2024"`.
+/// Compares two strings as rustfmt orders identifiers under `style_edition = "2024"`.
 ///
-/// Compares bytes, not characters: UTF-8 orders as the code points it spells, and `_` and the digits are single ASCII
-/// bytes no multi-byte character contains, so the order is the one a character walk gives without decoding one.
+/// Compares bytes, which gives the order of the characters: UTF-8 sorts as its code points, and no multi-byte character
+/// contains the bytes of `_` or a digit.
 pub fn natural_cmp(left: &str, right: &str) -> Ordering {
   let left: &[u8] = left.as_bytes();
   let right: &[u8] = right.as_bytes();
@@ -43,7 +43,7 @@ pub fn natural_cmp(left: &str, right: &str) -> Ordering {
   }
 }
 
-/// Where the run of digits starting at `at` ends.
+/// Returns the end of the run of digits starting at `at`.
 fn digit_run_end(value: &[u8], at: usize) -> usize {
   at + value[at..]
     .iter()
@@ -51,10 +51,9 @@ fn digit_run_end(value: &[u8], at: usize) -> usize {
     .unwrap_or(value.len() - at)
 }
 
-/// Compare two runs of digits as the numbers they spell.
+/// Compares two runs of digits as numbers.
 ///
-/// Leading zeros are stripped before the comparison rather than parsed away, so an id carrying a number longer than any
-/// integer type still orders correctly instead of saturating or refusing.
+/// Leading zeros are stripped and nothing is parsed, so a number longer than any integer type still orders correctly.
 fn compare_digit_runs(left: &[u8], right: &[u8]) -> Ordering {
   let left_digits: &[u8] = trim_leading_zeros(left);
   let right_digits: &[u8] = trim_leading_zeros(right);
@@ -63,8 +62,7 @@ fn compare_digit_runs(left: &[u8], right: &[u8]) -> Ordering {
     .len()
     .cmp(&right_digits.len())
     .then_with(|| left_digits.cmp(right_digits))
-    // Numerically equal and spelled differently: the longer run first. Two equal-length runs of the same value are the
-    // same bytes, so this leaves nothing undecided.
+    // Of two spellings of one number the longer sorts first; at equal length they are the same bytes.
     .then_with(|| right.len().cmp(&left.len()))
 }
 
@@ -74,7 +72,7 @@ fn trim_leading_zeros(digits: &[u8]) -> &[u8] {
   &digits[zeros..]
 }
 
-/// Compare two bytes, with `_` ahead of everything else.
+/// Compares two bytes, with `_` ahead of everything else.
 fn compare_bytes(left: u8, right: u8) -> Ordering {
   match (left == b'_', right == b'_') {
     (true, true) => Ordering::Equal,
@@ -102,8 +100,7 @@ mod tests {
 
   #[test]
   fn matches_what_rustfmt_emits_for_a_mixed_list() {
-    // Pinned against `rustfmt --edition 2024` over the same identifiers, so a change here is an intentional divergence
-    // from the ordering the workspace's own Rust sources are formatted with.
+    // Matches the output of `rustfmt --edition 2024` on the same identifiers.
     assert_eq!(
       sorted(&[
         "Aa", "Ba", "_a", "_b", "aa", "ba", "a_b", "ab", "a1", "a01", "a001", "a2", "a10", "x1y2", "x1y10", "Zz", "zZ"
@@ -127,7 +124,7 @@ mod tests {
 
   #[test]
   fn a_digit_meeting_a_non_digit_falls_through_to_the_character_rule() {
-    // Chunked as `a_b` against `a` these would compare as prefixes and come out the other way round.
+    // Compared as whole chunks, `a_b` and `a` would sort the other way round.
     assert_eq!(sorted(&["a1", "a_b"]), ["a_b", "a1"]);
     assert_eq!(sorted(&["aa", "a1"]), ["a1", "aa"]);
   }
@@ -169,7 +166,7 @@ mod tests {
 
   #[test]
   fn multi_byte_characters_order_by_code_point() {
-    // `ё` (U+0451) sorts after `я` (U+044F) by code point, and both after every ASCII letter and before `€` (U+20AC).
+    // `ё` (U+0451) sorts after `я` (U+044F) by code point; both sort after ASCII letters and before `€` (U+20AC).
     assert_eq!(sorted(&["€", "ё", "я", "z", "_"]), ["_", "z", "я", "ё", "€"]);
     assert_eq!(sorted(&["aё1", "aя2", "a_"]), ["a_", "aя2", "aё1"]);
   }

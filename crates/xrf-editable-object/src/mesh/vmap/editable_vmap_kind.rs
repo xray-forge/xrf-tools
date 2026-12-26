@@ -1,12 +1,12 @@
-/// What a vertex map holds, `vmtUV` or `vmtWeight`.
+/// Kind of data in a vertex map, `vmtUV` or `vmtWeight`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EditableVMapKind {
   /// Two texture coordinates per entry.
   Uv,
-  /// One bone weight per entry; the map's name is the bone's weight map.
+  /// One bone weight per entry; the map is named after the bone's weight map.
   Weight,
-  /// A kind the SDK does not name, kept so it writes back as stored. Never 0 or 1 when read; one built
-  /// with either writes as [`Self::Uv`] or [`Self::Weight`].
+  /// Kind the SDK does not name, written back as stored. Never 0 or 1 when read; one built with either writes as
+  /// [`Self::Uv`] or [`Self::Weight`].
   Unknown(u8),
 }
 

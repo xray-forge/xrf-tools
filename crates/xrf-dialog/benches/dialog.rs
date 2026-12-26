@@ -1,9 +1,8 @@
-//! What reading dialog files and describing a dialog with its lines cost, over files made here.
+//! Measures reading dialog files and describing a dialog with its lines, over generated files.
 //!
-//! A dialog file holds 400 dialogs of 12 phrases, each phrase with its text key, links on, and the preconditions,
-//! actions and info portions a quest dialog carries: one modded `dialogs*.xml` at its largest. The project is 10 such
-//! files of 40 dialogs under `configs\gameplay` and their lines in `configs\text\eng`, written under the generated test
-//! resources and read through the filesystem's cache after the first open.
+//! A dialog file holds 400 dialogs of 12 phrases with text keys, links, preconditions, actions and info portions, the
+//! size of the largest modded `dialogs*.xml`. The project is 10 such files of 40 dialogs under `configs\gameplay` and
+//! their lines in `configs\text\eng`, read from the filesystem's cache after the first open.
 
 use std::fmt::Write;
 use std::hint::black_box;
@@ -13,14 +12,14 @@ use xrf_dialog::{DialogFile, DialogProject, DialogProjectLayout, DialogProjectMo
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayMountMode, XrayRoots};
 
-/// Phrases each dialog holds.
+/// Phrases in each dialog.
 const PHRASES: usize = 12;
 
-/// Dialog files of the project, and dialogs each holds.
+/// Dialog files of the project, and dialogs in each.
 const FILES: usize = 10;
 const FILE_DIALOGS: usize = 40;
 
-/// The dialogs `first` to `first + count` of a file, numbered across the project.
+/// Writes the dialogs `first` to `first + count` of a file, numbered across the project.
 fn dialogs(first: usize, count: usize) -> String {
   let mut text: String = String::from("<?xml version=\"1.0\" encoding=\"windows-1251\"?>\n<game_dialogs>\n");
 
@@ -58,7 +57,7 @@ fn dialogs(first: usize, count: usize) -> String {
   text
 }
 
-/// Every line the project's dialogs name, as one English string table.
+/// Writes every line the project's dialogs name, as one English string table.
 fn lines() -> String {
   let mut text: String = String::from("<?xml version=\"1.0\" encoding=\"windows-1251\"?>\n<string_table>\n");
 

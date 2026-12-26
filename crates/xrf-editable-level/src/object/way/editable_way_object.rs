@@ -9,8 +9,8 @@ use crate::object::way::editable_way_link::EditableWayLink;
 use crate::object::way::editable_way_point::EditableWayPoint;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A patrol path, `CWayObject`: an object of `way.part`, its points and links. The build exports every way into
-/// `level.game`'s patrol path table under the object's name.
+/// Patrol path of a scene, `CWayObject` in `way.part`. The build exports it into `level.game`'s patrol path table under
+/// the object's name.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableWayObject {
   pub object: EditableCustomObject,
@@ -20,7 +20,7 @@ pub struct EditableWayObject {
 }
 
 impl EditableWayObject {
-  /// `WAYOBJECT_VERSION`, the only one `LoadLTX` reads.
+  /// `WAYOBJECT_VERSION`, the only version `LoadLTX` reads.
   pub const VERSION: u32 = 0x13;
 
   /// `wtPatrolPath`.
@@ -28,16 +28,16 @@ impl EditableWayObject {
 
   const LINK_PREFIX: &'static str = "link_wp_";
 
-  /// The most digits `%4d` reads of a number; a key holding more fails the editor's `R_ASSERT4(res == 2, …)`.
+  /// Maximum digits `%4d` reads of a number; a key with more fails the editor's `R_ASSERT4(res == 2, …)`.
   const LINK_KEY_DIGITS: usize = 4;
 
-  /// A link's key, `link_wp_%4d_%4d`: the padding sorts the keys in the order of their numbers.
+  /// Returns the key of a link, `link_wp_%4d_%4d`; the padding sorts keys by number.
   fn get_link_key(point: usize, link: usize) -> String {
     format!("{}{point:4}_{link:4}", Self::LINK_PREFIX)
   }
 
-  /// A link key's point number, as `sscanf("link_wp_%4d_%4d")` reads it: at most four digits after the padding, and
-  /// the link number after it the same.
+  /// Parses the point number of a link key as `sscanf("link_wp_%4d_%4d")` does: at most four digits after the padding,
+  /// and the same for the link number.
   fn parse_link_point(key: &str) -> Option<usize> {
     let (point, link) = key.strip_prefix(Self::LINK_PREFIX)?.split_once('_')?;
     let number = |field: &str| -> Option<usize> {
@@ -51,14 +51,14 @@ impl EditableWayObject {
     number(link).and(number(point))
   }
 
-  /// Whether every link leads to another point of the way: `CWayPoint::CreateLink` drops a link to its own point, a link
-  /// past the points names none, and a link from or to a point past 9999 has a key `%4d` cannot read back.
+  /// Checks that every link leads to another point of the way. `CWayPoint::CreateLink` drops a link to its own point,
+  /// and `%4d` cannot read back the key of a point past 9999.
   ///
   /// # Errors
   ///
   /// Returns an invalid error naming the way, the point and the link.
   pub fn check_links(&self) -> XrfResult {
-    // The first point number a link key's four digits cannot spell.
+    // First point number past a link key's four digits.
     const UNKEYED: usize = 10_000;
 
     for (index, point) in self.points.iter().enumerate() {
@@ -99,8 +99,8 @@ impl EditableToolObject for EditableWayObject {
   const CLASS_ID: i32 = 7;
   const TOOL_NAME: &'static str = "way";
 
-  /// As `CWayObject::LoadLTX` reads it, each link appended to its point in key order. Refuses another version, an empty
-  /// name, a link key the editor's `sscanf` cannot read, and a link [`Self::check_links`] refuses.
+  /// Reads the object as `CWayObject::LoadLTX` does, appending each link to its point in key order. Refuses another
+  /// version, an empty name, a link key the editor's `sscanf` cannot read, and a link [`Self::check_links`] refuses.
   fn read_from_object(object: &EditablePartObject<'_>) -> XrfResult<Self> {
     let section: &IniSection = object.section;
     let version: u32 = section.get_parsed::<u32>("version")?;
@@ -163,7 +163,7 @@ impl EditableToolObject for EditableWayObject {
     Ok(way)
   }
 
-  /// As `CWayObject::SaveLTX` writes it, at [`Self::VERSION`]. Links are written unchecked; every reader and the
+  /// Writes the object as `CWayObject::SaveLTX` does, at [`Self::VERSION`]. Links are not checked; a read and the
   /// level's export run [`Self::check_links`].
   fn write_to_ini(&self, ini: &mut IniFile, section: &str) {
     let section: &mut IniSection = ini.section_mut(section);

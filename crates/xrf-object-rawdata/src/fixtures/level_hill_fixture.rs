@@ -3,22 +3,22 @@ use xrf_math::{Vector2d, Vector3d};
 
 use crate::{LevelVisualGeometry, SurfaceDress};
 
-/// A row of square hilly surfaces as a level's visuals reach the decompiler: each a run of bare triangles.
+/// Row of square hilly surfaces as a level's visuals reach the decompiler, each a run of bare triangles.
 #[derive(Clone, Copy)]
 pub struct LevelHillFixture {
-  /// Surfaces side by side along x, each of its own texture.
+  /// Surfaces side by side along x, each with its own texture.
   pub surfaces: u32,
-  /// Quads a side of each surface, a metre each.
+  /// Quads along each side of a surface, one metre each.
   pub side: u32,
 }
 
 impl LevelHillFixture {
-  /// How many triangles the row holds.
+  /// Returns the number of triangles in the row.
   pub const fn get_triangles_count(&self) -> usize {
     (self.surfaces * self.side * self.side * 2) as usize
   }
 
-  /// The geometry of every surface, in the row's order.
+  /// Creates the geometry of every surface, in row order.
   pub fn render(&self) -> Vec<LevelVisualGeometry> {
     (0..self.surfaces).map(|index| self.render_surface(index)).collect()
   }
@@ -46,7 +46,7 @@ impl LevelHillFixture {
     }
   }
 
-  /// The hills' vertex at `x`, `z`, its normal the slope's own.
+  /// Creates the hill vertex at `x`, `z`, with the slope's normal.
   fn render_vertex(x: f32, z: f32) -> LevelVertex {
     let (along_x, along_z): (f32, f32) = (x * 0.2, z * 0.15);
     let normal: Vector3d = Vector3d::new(

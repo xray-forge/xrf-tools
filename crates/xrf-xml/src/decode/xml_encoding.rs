@@ -3,19 +3,19 @@ use xrf_text::XrayEncoding;
 
 use crate::markup::XmlMarkup;
 
-/// The encoding an XML document's bytes are written in, read from its declaration before the bytes are text.
+/// Text encoding of an XML document, read from its declaration before the bytes are text.
 pub struct XmlEncoding;
 
 impl XmlEncoding {
-  /// The encoding a document's XML declaration names, if it has one.
+  /// Returns the encoding a document's XML declaration names, if it has one.
   ///
-  /// The declaration is looked for where it may stand: after an optional UTF-8 byte order mark, blanks and the comment
-  /// banners shipped mods write above it, and before anything else. A declaration quoted inside a comment, a processing
-  /// instruction such as `<?xml-stylesheet`, or a string deep in the document therefore never decides how it is read.
+  /// The declaration must open the document, after an optional UTF-8 byte order mark, blanks and the comment banners
+  /// shipped mods write above it. One quoted inside a comment, in a string, or another instruction such as
+  /// `<?xml-stylesheet`, does not count.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the declaration names a code page there is no encoder for.
+  /// Returns an invalid error when the declaration names an unsupported encoding.
   pub fn find_declared(input: &[u8]) -> XrfResult<Option<XrayEncoding>> {
     let Some(label) = Self::find_declaration(input).and_then(Self::find_label) else {
       return Ok(None);
@@ -24,11 +24,11 @@ impl XmlEncoding {
     Ok(Some(Self::from_label(&label)?))
   }
 
-  /// Resolve an encoding name to the encoder that reads and writes it.
+  /// Returns the encoding a label names.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a name none of the X-Ray encoders cover.
+  /// Returns an invalid error for a label no X-Ray encoder covers.
   pub fn from_label(label: &str) -> XrfResult<XrayEncoding> {
     let normalized: String = label
       .chars()
@@ -45,23 +45,22 @@ impl XmlEncoding {
     }
   }
 
-  /// Decode XML bytes from their declaration, defaulting to UTF-8 when no declaration is present.
+  /// Decodes XML bytes by their declaration, or as UTF-8 without one.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the declaration is unsupported or the bytes do not decode.
+  /// Returns an invalid error when the declared encoding is unsupported or the bytes do not decode.
   pub(crate) fn decode(input: &[u8]) -> XrfResult<String> {
-    // Mapped rather than converted: bytes that do not decode are the document's own defect, and `From<io::Error>` would
-    // report them as an IO failure, which a caller reads as the file never having been read.
+    // Not converted through `From<io::Error>`: that reports an IO failure, as if the file had not been read, while
+    // bytes that do not decode are a defect of the document.
     (Self::find_declared(input)?.unwrap_or(XrayEncoding::UTF_8))
       .decode(input)
       .map_err(|error| XrfError::invalid(error.to_string()))
   }
 
-  /// The body of the declaration that opens the document, between `<?xml` and `?>`.
+  /// Returns the text between `<?xml` and `?>` of the declaration that opens the document.
   ///
-  /// Read by hand rather than parsed, because the declaration has to be read before the document can be decoded, and
-  /// decoding is what the declaration decides.
+  /// Read by hand, since the parser needs decoded text and the declaration decides the decoding.
   fn find_declaration(input: &[u8]) -> Option<&[u8]> {
     let mut rest: &[u8] = input.strip_prefix(XmlMarkup::UTF8_BYTE_ORDER_MARK).unwrap_or(input);
 
@@ -75,7 +74,7 @@ impl XmlEncoding {
       rest = &comment[XmlMarkup::find(comment, XmlMarkup::COMMENT_END)? + XmlMarkup::COMMENT_END.len()..];
     }
 
-    // Matched in any case: this scan only decides the encoding, and judging the declaration is the parser's job.
+    // Matched in any case, since judging the declaration is left to the parser.
     let start: &[u8] = rest.get(..XmlMarkup::DECLARATION_START.len())?;
     let body: &[u8] = &rest[XmlMarkup::DECLARATION_START.len()..];
 
@@ -86,7 +85,7 @@ impl XmlEncoding {
     Some(&body[..XmlMarkup::find(body, XmlMarkup::INSTRUCTION_END)?])
   }
 
-  /// The value of a declaration's `encoding` pseudo-attribute, without judging whether it is supported.
+  /// Returns the value of a declaration's `encoding` pseudo-attribute, supported or not.
   fn find_label(declaration: &[u8]) -> Option<String> {
     let declaration: String = String::from_utf8_lossy(declaration).into_owned();
     let mut rest: &str = &declaration;
@@ -186,7 +185,7 @@ mod tests {
   #[test]
   fn ignores_what_only_looks_like_a_declaration() {
     for input in [
-      // Quoted in a comment, named by another processing instruction, or past the start of the document.
+      // In a comment, in another processing instruction, or past the start of the document.
       "<!-- <?xml version=\"1.0\" encoding=\"windows-1251\"?> --><root>Привет</root>",
       "<?xml-stylesheet encoding=\"windows-1251\"?><root>Привет</root>",
       "<root><?xml version=\"1.0\" encoding=\"windows-1251\"?></root>",

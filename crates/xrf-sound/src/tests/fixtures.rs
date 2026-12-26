@@ -3,13 +3,13 @@ use std::io::Cursor;
 use ogg::reading::PacketReader;
 use ogg::writing::{PacketWriteEndInfo, PacketWriter};
 
-/// The stream serial every fixture sound carries.
+/// Stream serial of every fixture sound.
 pub(crate) const SERIAL: u32 = 0x5852_4600;
 
-/// Samples a channel of a fixture sound plays.
+/// Samples per channel of a fixture sound.
 pub(crate) const SAMPLES_COUNT: u64 = 3000;
 
-/// An identification packet of a stereo 44.1 kHz stream, with the block sizes `block_sizes` packs.
+/// Returns an identification packet of a stereo 44.1 kHz stream, with the block sizes packed in `block_sizes`.
 pub(crate) fn identification(block_sizes: u8) -> Vec<u8> {
   let mut packet: Vec<u8> = b"\x01vorbis".to_vec();
 
@@ -22,7 +22,7 @@ pub(crate) fn identification(block_sizes: u8) -> Vec<u8> {
   packet
 }
 
-/// A comment packet holding `comments` behind a vendor string, closed by `framing`.
+/// Returns a comment packet of a vendor string, `comments` and the `framing` byte.
 pub(crate) fn comment(comments: &[Vec<u8>], framing: u8) -> Vec<u8> {
   let vendor: &[u8] = b"Xiph.Org libVorbis I 20020717";
   let mut packet: Vec<u8> = b"\x03vorbis".to_vec();
@@ -40,7 +40,7 @@ pub(crate) fn comment(comments: &[Vec<u8>], framing: u8) -> Vec<u8> {
   packet
 }
 
-/// A version 3 X-Ray parameter block.
+/// Returns a version 3 X-Ray parameter block.
 pub(crate) fn xray_comment(
   min_distance: f32,
   max_distance: f32,
@@ -59,8 +59,8 @@ pub(crate) fn xray_comment(
   .concat()
 }
 
-/// A sound of the three headers given and three audio packets on two pages, the last closing the stream at
-/// [`SAMPLES_COUNT`]. The audio packets are not Vorbis audio, so only a header read accepts the sound.
+/// Returns a sound of the given headers and three audio packets on two pages, the last closing the stream at
+/// [`SAMPLES_COUNT`]. The packets are not Vorbis audio, so only a header read accepts the sound.
 pub(crate) fn sound_of(identification: Vec<u8>, comment: Vec<u8>) -> Vec<u8> {
   let mut writer: PacketWriter<'_, Vec<u8>> = PacketWriter::new(Vec::new());
   let packets: [(Vec<u8>, PacketWriteEndInfo, u64); 6] = [
@@ -81,12 +81,12 @@ pub(crate) fn sound_of(identification: Vec<u8>, comment: Vec<u8>) -> Vec<u8> {
   writer.into_inner()
 }
 
-/// A sound whose comment header holds `comments`.
+/// Returns a sound whose comment header holds `comments`.
 pub(crate) fn sound(comments: &[Vec<u8>]) -> Vec<u8> {
   sound_of(identification(0xB8), comment(comments, 1))
 }
 
-/// Every packet of a sound after its headers, with the granule position of the page it ends on.
+/// Returns every packet after a sound's headers, with the granule position of the page it ends on.
 pub(crate) fn audio_packets(bytes: &[u8]) -> Vec<(Vec<u8>, u64)> {
   let mut reader: PacketReader<Cursor<&[u8]>> = PacketReader::new(Cursor::new(bytes));
   let mut packets: Vec<(Vec<u8>, u64)> = Vec::new();

@@ -1,4 +1,4 @@
-/// A bone of a weapon's model shown or hidden, with every bone under it.
+/// Visibility of a bone of a weapon's model, applied to every bone under it too.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WeaponBoneVisibility {
   pub bone: &'static str,

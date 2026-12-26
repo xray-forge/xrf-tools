@@ -6,34 +6,25 @@ use xrf_collections::HashMap;
 use crate::dialect::LtxFieldOrigin;
 use crate::syntax::fold_section_name;
 
-/// Where every resolved field came from, grouped by the section holding it.
+/// Origins of a resolved config's fields, grouped by section, which is found in any case as [`crate::Ltx::section`]
+/// finds it.
 ///
-/// Nested rather than keyed by a `(section, key)` pair, for two reasons. A pair key cannot be looked up from two
-/// `&str` without building the owned halves first, so every read would allocate; and the question a caller actually
-/// asks is "explain this section", which a flat map answers only by scanning. Both levels key on `Arc<str>`, which
-/// borrows as `str`, so a lookup allocates nothing.
-///
-/// Storage is private: this is a record with a few questions, not a map that happens to hold origins. Each finds a
-/// section however its name is cased, as [`crate::Ltx::section`] finds it.
-///
-/// One known limitation, pinned by `ltx::tests::field_provenance`: the root section is the only section that merges
-/// across files instead of colliding, so when two files of one tree both write root fields, every root field reports
-/// the first file merged. Every named section is exact, because `Ltx::merge_sections_from` refuses a duplicate of one.
+/// Root fields are the one inexact case: the root section merges across files, so when two files write root fields, all
+/// of them report the first file merged.
 #[derive(Debug, Default)]
 pub struct LtxProvenance {
   sections: HashMap<Arc<str>, HashMap<Arc<str>, LtxFieldOrigin>>,
-  /// The parents of every section that has any, in the order its header names them.
+  /// Parents of every section that has any, in header order.
   parents: HashMap<Arc<str>, Vec<Arc<str>>>,
 }
 
 impl LtxProvenance {
-  /// Whether nothing was recorded, which is the state of any resolution that was not asked for provenance.
+  /// Whether nothing was recorded, as when the resolution was not asked for provenance.
   pub fn is_empty(&self) -> bool {
     self.sections.is_empty()
   }
 
-  /// Whether the fields won a load-order contest ([`LtxFieldOrigin::Loaded`]), under a dialect that ranks statements.
-  /// Such a dialect records every field so, patched or not, and any other none, so one answers for all.
+  /// Whether the dialect ranks statements by load order, so every field is [`LtxFieldOrigin::Loaded`].
   pub fn is_ranked(&self) -> bool {
     self
       .sections
@@ -42,31 +33,29 @@ impl LtxProvenance {
       .is_some_and(|origin| matches!(origin, LtxFieldOrigin::Loaded { .. }))
   }
 
-  /// How many sections carry a record.
+  /// Returns the number of recorded sections.
   pub fn len(&self) -> usize {
     self.sections.len()
   }
 
-  /// Where one field came from.
+  /// Returns the origin of one field.
   pub fn get(&self, section: &str, key: &str) -> Option<&LtxFieldOrigin> {
     Self::find(&self.sections, section)?.get(key)
   }
 
-  /// Every recorded field of one section, in no particular order.
-  ///
-  /// Answers an empty iterator both for a section nothing recorded and for a section that does not exist, because a
-  /// caller holding the resolved section already knows which it is looking at.
+  /// Iterates over the recorded fields of one section, in no particular order; empty for an unknown section.
   pub fn iter_section(&self, section: &str) -> impl Iterator<Item = (&str, &LtxFieldOrigin)> {
     Self::find(&self.sections, section)
       .into_iter()
       .flat_map(|fields| fields.iter().map(|(key, origin)| (&**key, origin)))
   }
 
-  /// The sections asked for `key` where `section` is read, in the order inheritance lets them answer: itself, then its
-  /// parents from the last named, each with its own, down to the one that writes the key; every one of them where none
-  /// does. So giving the key to any of them changes `section`, unless one before it has it.
+  /// Returns the sections inheritance searches for `key` when `section` is read, down to the one that writes it, or all
+  /// of them when none does.
   ///
-  /// The section alone under a dialect that records no parents.
+  /// The order is the section itself, then its parents from the last named, each with its own. Setting the key in any
+  /// of them changes `section` unless an earlier one has it. Under a dialect that records no parents, the list is the
+  /// section alone.
   pub fn list_lineage<'a>(&'a self, section: &'a str, key: &str) -> Vec<&'a str> {
     let mut lineage: Vec<&str> = Vec::new();
 
@@ -75,25 +64,22 @@ impl LtxProvenance {
     lineage
   }
 
-  /// Records where one field came from, replacing any earlier answer for it.
-  ///
-  /// Public for the same reason [`crate::Section::set_origin`] is: a dialect lives in another crate and has to fill in
-  /// what it resolved. Reading stays through [`Self::get`] and [`Self::iter_section`].
+  /// Records the origin of one field, replacing any earlier one.
   pub fn insert(&mut self, section: Arc<str>, key: Arc<str>, origin: LtxFieldOrigin) {
     self.sections.entry(section).or_default().insert(key, origin);
   }
 
-  /// Records a whole section's fields at once, which is how a dialect fills this in.
+  /// Records the fields of a whole section.
   pub(crate) fn insert_section(&mut self, section: Arc<str>, fields: HashMap<Arc<str>, LtxFieldOrigin>) {
     self.sections.insert(section, fields);
   }
 
-  /// Records the parents one section's header names.
+  /// Records the parents a section's header names.
   pub(crate) fn insert_parents(&mut self, section: Arc<str>, parents: Vec<Arc<str>>) {
     self.parents.insert(section, parents);
   }
 
-  /// What `held` keeps for `section`: under the name as given, else under its lowercase form.
+  /// Returns the entry of `section`, under the name as given or its lowercase form.
   fn find<'m, T>(held: &'m HashMap<Arc<str>, T>, section: &str) -> Option<&'m T> {
     held.get(section).or_else(|| match fold_section_name(section) {
       Cow::Owned(folded) => held.get(&*folded),
@@ -101,9 +87,9 @@ impl LtxProvenance {
     })
   }
 
-  /// Adds `section` and those asked after it to `lineage`; answers whether one of them writes `key`.
+  /// Adds `section` and its ancestors to `lineage`, in search order; returns whether one of them writes `key`.
   fn extend_lineage<'a>(&'a self, section: &'a str, key: &str, lineage: &mut Vec<&'a str>) -> bool {
-    // Reached by another way already, and it had no answer then.
+    // Already searched through another parent, without finding the key.
     if lineage.contains(&section) {
       return false;
     }
@@ -119,7 +105,7 @@ impl LtxProvenance {
       })
   }
 
-  /// Give back the growth room the record no longer needs.
+  /// Releases spare capacity.
   pub(crate) fn shrink_to_fit(&mut self) {
     self.sections.shrink_to_fit();
     self.parents.shrink_to_fit();

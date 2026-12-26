@@ -67,7 +67,7 @@ fn reports_collision_faces_of_undefined_or_dynamic_materials() {
 
 #[test]
 fn reads_only_the_collision_form_header_without_a_library() {
-  // The face payload is absent, which only matters once faces are read for their materials.
+  // The face data is absent, which matters only when face materials are read.
   let result: GamedataLevelsVerificationResult = GamedataFixture::new().verify();
 
   assert_eq!(result.get_status(), GamedataVerificationStatus::Passed);
@@ -153,7 +153,6 @@ fn requires_ai_map_only_for_levels_the_graph_declares() {
 
   assert_only_rule(&with_graph_level, "levels.missing-file");
 
-  // The same bundle without an AI-map is only an orphan when the graph does not declare it.
   let without_graph_level: GamedataLevelsVerificationResult = GamedataFixture::new()
     .with_bundles(vec![
       LevelBundleFixture::valid("zaton"),
@@ -330,8 +329,7 @@ fn reports_ai_node_count_that_disagrees_with_the_cross_table() {
 
 #[test]
 fn addresses_cross_tables_by_ascending_level_id_rank() {
-  // Level ids are sparse and unordered in shipped graphs, so the cross table of the level with the
-  // lowest id is the first one regardless of the order levels appear in the file.
+  // Shipped graphs have sparse, unordered level ids, and the first cross table belongs to the lowest id.
   let result: GamedataLevelsVerificationResult = GamedataFixture::new()
     .with_bundles(vec![
       LevelBundleFixture::valid("jupiter")

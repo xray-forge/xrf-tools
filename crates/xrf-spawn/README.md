@@ -191,7 +191,3 @@ rounds. No GSC scene holds stalkers, monsters or squads, so their field form fol
 ## Checks
 
 Run `cargo test --locked -p xrf-spawn` from the repository root.
-
-Sources: the [spawn set](src/spawn_file.rs), [alife objects](src/chunks/spawn_alife_spawns_chunk.rs),
-[level spawn list](src/level/level_spawn_file.rs), [spawn packet header](src/data/alife/packet/spawn_packet_header.rs),
-and [public exports](src/lib.rs).

@@ -46,7 +46,6 @@ fn compiled(object: &EditableObjectFile) -> XrfResult<OgfFile> {
   OgfFile::read_from_bytes(ObjectCompiler::compile(object, &source)?.bytes)
 }
 
-/// `visual` drawn from a level of one face at a distance.
 fn make_progressive(visual: &mut OgfFile) {
   visual.swi_data = Some(OgfSwiDataChunk {
     reserved: [0; 4],
@@ -119,7 +118,7 @@ fn finds_a_renamed_bone_and_changed_physics() -> XrfResult {
 
 #[test]
 fn takes_a_stored_nan_for_itself() -> XrfResult {
-  // Vanilla bones store a NaN friction, which a round trip keeps and plain equality never finds equal.
+  // Vanilla bones store a NaN friction, which plain equality never finds equal.
   let mut object: EditableObjectFile = quad()?;
 
   object.bones.as_mut().expect("the quad has bones")[0].friction = Some(f32::NAN);
@@ -134,7 +133,6 @@ fn takes_a_stored_nan_for_itself() -> XrfResult {
 
 #[test]
 fn reads_user_data_up_to_its_terminators() -> XrfResult {
-  // Exporters end the user data with a terminator or not; the engine reads the same ini text either way.
   let mut object: EditableObjectFile = quad()?;
 
   object.class_script = Some(String::from("[collide]\nignore_static"));
@@ -185,8 +183,7 @@ fn finds_a_child_drawn_with_another_texture() -> XrfResult {
 
 #[test]
 fn takes_a_surface_split_by_breakable_part_for_the_one_child_it_was() -> XrfResult {
-  // One triangle on the root and one on the lid: with the lid breakable the export draws them as two children, which
-  // an older exporter or another tool kept as one; the engine draws either alike.
+  // With the lid breakable the export draws two children, which another tool may keep as one.
   let triangles = |offset: f32| {
     let at = |x: f32, z: f32| [x + offset, 0.0, z];
 
@@ -252,8 +249,7 @@ fn finds_a_moved_corner_in_its_vertices_faces_and_bounds() -> XrfResult {
   Ok(())
 }
 
-/// `visual` with every vertex carried by `frame` and following no bone, as another build writes one model in a frame of
-/// its own, cut into other fragments.
+/// Every vertex carried by `frame` and following no bone, as another build writes one model in a frame of its own.
 fn carry(visual: &mut OgfFile, frame: &Affine3d) {
   if let Some(OgfVertexData::Skinned(vertices)) =
     visual.geometry.as_mut().and_then(|geometry| geometry.vertices.as_mut())
@@ -284,7 +280,6 @@ fn holds_a_model_placed_from_another_frame_to_where_its_faces_stand() -> XrfResu
     Vec::<String>::new()
   );
 
-  // Placed where it was built, it stands elsewhere.
   let differences: Vec<String> =
     ObjectVerifier::compare_placed(&carried, &Affine3d::IDENTITY, &model, &Affine3d::IDENTITY);
 
@@ -311,8 +306,7 @@ fn vertex(x: f32) -> OgfVertex {
 
 #[test]
 fn compares_no_face_that_draws_nothing_on_either_side() {
-  // The fourth vertex stands where the first does, as `VPack` leaves a corner it moved onto another: a face on both
-  // draws nothing, so one kept by either side alone is no difference.
+  // The fourth vertex stands where the first does, as `VPack` leaves a moved corner. A face on both draws nothing.
   let vertices: [OgfVertex; 4] = [vertex(0.0), vertex(1.0), vertex(2.0), vertex(0.0)];
   let material = |faces: Vec<[u32; 3]>| OgfMaterialGeometry {
     texture: "wood",
@@ -361,15 +355,13 @@ fn leaves_out_a_face_naming_a_vertex_it_lacks() {
     faces: vec![[0, 1, 2]],
   };
 
-  // One face is left, and whichever corner it starts at makes it no other.
   assert_eq!(material.count_faces(), 1);
   assert_eq!(material.compare(&turned).faces_matched, 1);
 }
 
 #[test]
 fn finds_a_lost_layer_and_a_corner_drawn_as_another_at_its_position() {
-  // Two layers on one triangle, as a decal lies on its wall: the second three vertices stand where the first do, with
-  // another texture coordinate.
+  // Two layers on one triangle, as a decal lies on its wall.
   let decal = |x: f32| OgfVertex {
     texture_u: 0.5,
     ..vertex(x)
@@ -449,7 +441,7 @@ fn compares_each_face_once_and_its_mirror_apart() {
     vertices: vertices.iter().map(MaterialVertex::from).collect(),
     faces,
   };
-  // The static export's second walk of a two-sided surface: each face and its mirror written again.
+  // The static export's second walk of a two-sided surface writes each face and its mirror again.
   let repeated: OgfMaterialGeometry<'_> = material(vec![[0, 1, 2], [2, 1, 0], [1, 2, 0], [0, 2, 1]]);
   let once: OgfMaterialGeometry<'_> = material(vec![[0, 1, 2], [2, 1, 0]]);
   let one_side: OgfMaterialGeometry<'_> = material(vec![[0, 1, 2]]);

@@ -1,8 +1,6 @@
 use crate::progress::{JobProgress, ProgressSink};
 
-/// Discards every snapshot.
-///
-/// What a job reporting to nobody holds, so an operation never branches on whether anyone is watching.
+/// Discards every snapshot, for a job nobody watches.
 #[derive(Default)]
 pub struct NoopSink;
 

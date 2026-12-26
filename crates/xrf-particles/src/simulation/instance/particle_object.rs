@@ -3,28 +3,29 @@ use xrf_math::glam::{Mat4, Vec3};
 use crate::simulation::instance::particle_instance::ParticleInstance;
 use crate::simulation::particle_update_context::ParticleUpdateContext;
 
-/// `CParticlesObject`: a placed effect or group, updated while drawn and by the distance-paced scheduler.
+/// `CParticlesObject`: a placed effect or group, updated every frame in view and otherwise on a distance-based
+/// schedule.
 pub struct ParticleObject {
   instance: ParticleInstance,
-  /// `dwLastTime`: the milliseconds it was last updated at.
+  /// `dwLastTime`: milliseconds of the last update.
   last_time: u64,
-  /// When the scheduler next updates it.
+  /// Milliseconds of the next scheduled update.
   next_scheduled: u64,
-  /// `m_bLooped`: plays until stopped, its time limit not positive.
+  /// `m_bLooped`: whether it plays until stopped, its time limit not positive.
   is_looped: bool,
-  /// `m_bStopping`.
+  /// `m_bStopping`: whether a stop was requested.
   is_stopping: bool,
 }
 
 impl ParticleObject {
-  /// `Play` backdates the last update by this, so the first update takes a step.
+  /// Milliseconds `Play` backdates the last update by, so the first update takes a step.
   const PLAY_BACKDATE: u64 = 33;
 
-  /// The scheduler's interval bounds for a particle object: `max(30, t_min = 20)` and `(1000 + t_max = 50) / 2`.
+  /// Bounds of the scheduler's interval in milliseconds: `max(30, t_min = 20)` and `(1000 + t_max = 50) / 2`.
   const SCHEDULE_MIN: u32 = 30;
   const SCHEDULE_MAX: u32 = 525;
 
-  /// `shedule_Scale`'s distance unit: the interval reaches its maximum this far away.
+  /// Distance in metres at which the interval reaches its maximum, from `shedule_Scale`.
   const SCHEDULE_DISTANCE: f32 = 200.0;
 
   pub fn new(instance: ParticleInstance) -> Self {
@@ -53,12 +54,12 @@ impl ParticleObject {
     self.is_stopping
   }
 
-  /// `UpdateParent`: places the effect or group in world space.
+  /// Places the effect or group in world space, `UpdateParent`.
   pub fn update_parent(&mut self, matrix: &Mat4, velocity: Vec3) {
     self.instance.update_parent(matrix, velocity);
   }
 
-  /// `Play`: plays at once and takes a first update as if 33 ms had passed.
+  /// Starts playing and takes a first update as if 33 ms had passed, `Play`.
   pub fn play(&mut self, now: u64, context: &ParticleUpdateContext<'_>) {
     self.instance.play();
     self.last_time = now.saturating_sub(Self::PLAY_BACKDATE);
@@ -71,13 +72,13 @@ impl ParticleObject {
     self.is_stopping = true;
   }
 
-  /// Whether `advance` would update it: in view, or due for the scheduler.
+  /// Returns whether [`Self::advance`] would update it: in view, or due on the schedule.
   pub fn is_due(&self, now: u64, is_in_view: bool) -> bool {
     is_in_view || now >= self.next_scheduled
   }
 
-  /// The scheduler's update when due, then the drawn update when in view (`shedule_Update`, `renderable_Render`);
-  /// whether either took any time.
+  /// Takes the scheduled update when due, then the drawn update when in view (`shedule_Update`, `renderable_Render`).
+  /// Returns whether either advanced time.
   pub fn advance(&mut self, now: u64, view: Vec3, is_in_view: bool, context: &ParticleUpdateContext<'_>) -> bool {
     let mut is_updated: bool = false;
 
@@ -96,7 +97,7 @@ impl ParticleObject {
     is_updated
   }
 
-  /// `CSheduler`'s interval for an object at a distance from the view, in milliseconds.
+  /// Returns `CSheduler`'s interval in milliseconds for an object at a distance from the view.
   pub fn get_schedule_interval(distance: f32) -> u32 {
     let scale: f32 = distance / Self::SCHEDULE_DISTANCE;
     let interval: u32 = Self::SCHEDULE_MIN
@@ -105,7 +106,7 @@ impl ParticleObject {
     interval.clamp(Self::SCHEDULE_MIN, Self::SCHEDULE_MAX)
   }
 
-  /// `PerformAllTheWork`: an update by the milliseconds since the last one, if any passed.
+  /// Updates by the milliseconds since the last update, if any passed: `PerformAllTheWork`.
   fn perform(&mut self, now: u64, context: &ParticleUpdateContext<'_>) -> bool {
     let elapsed: u64 = now.saturating_sub(self.last_time);
     let is_elapsed: bool = elapsed > 0;

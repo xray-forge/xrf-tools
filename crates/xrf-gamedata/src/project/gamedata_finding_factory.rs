@@ -6,11 +6,11 @@ use xrf_report::{Finding, RuleId};
 
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 
-/// Constructs shared report findings from gamedata verification inputs.
+/// Factory of report findings for gamedata checks.
 pub(crate) struct GamedataFindingFactory;
 
 impl GamedataFindingFactory {
-  /// A failure about one asset: what the engine cannot work with.
+  /// Creates a failure about one asset, for a defect the engine cannot work with.
   pub(crate) fn for_asset<P, M>(rule: GamedataVerificationRule, asset_path: P, message: M) -> Finding
   where
     P: AsRef<Path>,
@@ -19,7 +19,7 @@ impl GamedataFindingFactory {
     Finding::failure(Self::rule_id(rule), Some(format_portable_path(asset_path)), message)
   }
 
-  /// A warning about one asset: what the engine tolerates, which fails the check only when the run is strict.
+  /// Creates a warning about one asset, for a defect the engine tolerates.
   pub(crate) fn warning_for_asset<P, M>(rule: GamedataVerificationRule, asset_path: P, message: M) -> Finding
   where
     P: AsRef<Path>,
@@ -43,7 +43,7 @@ impl GamedataFindingFactory {
       .then_with(|| left.message().cmp(right.message()))
   }
 
-  /// Orders findings by asset path, rule, then message.
+  /// Orders findings by asset path, then rule, then message.
   pub(crate) fn cmp_by_asset_path_rule_and_message(left: &Finding, right: &Finding) -> Ordering {
     left
       .subject()

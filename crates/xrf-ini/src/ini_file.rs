@@ -10,16 +10,15 @@ use crate::ini_override::IniOverride;
 use crate::ini_repeated_key::IniRepeatedKey;
 use crate::ini_section::IniSection;
 
-/// An INI file: sections and their fields, in the order they were read or added, each section name once.
+/// INI file: its sections and fields, in the order they were read or added.
 ///
-/// Every method without a format reads or writes [`IniFormat::PLAIN`]; the `_as` methods take the format to use, such
-/// as [`IniFormat::XRAY_SAVE_AS`] for a file the engine or the SDK saved.
+/// Methods without an `_as` suffix use [`IniFormat::PLAIN`]; the `_as` methods take a format, such as
+/// [`IniFormat::XRAY_SAVE_AS`] for a file the engine or the SDK saved.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct IniFile {
-  /// Added to only through [`Self::push_section`], which [`Self::section_mut`], [`Self::insert_section`] and a read
-  /// call only for a name the file does not hold.
+  /// Added to only through [`Self::push_section`], and only for a name the file does not hold yet.
   pub(crate) sections: Vec<IniSection>,
-  /// Each section's position by name, so finding one costs the same in a part of tens of thousands of objects.
+  /// Section positions by name.
   pub(crate) positions: HashMap<String, usize>,
   pub(crate) overridden: Vec<IniOverride>,
 }
@@ -29,7 +28,7 @@ impl IniFile {
     &self.sections
   }
 
-  /// Values a read dropped for a later line of the same key.
+  /// Returns the values a read dropped for a later line of the same key.
   pub fn get_overridden(&self) -> &[IniOverride] {
     &self.overridden
   }
@@ -38,7 +37,7 @@ impl IniFile {
     self.sections.get(*self.positions.get(name)?)
   }
 
-  /// A section the file must hold.
+  /// Returns a section the file must hold.
   ///
   /// # Errors
   ///
@@ -49,7 +48,7 @@ impl IniFile {
       .ok_or_else(|| XrfError::invalid(format!("File has no section [{name}]")))
   }
 
-  /// The section of that name, added after the others when the file has none.
+  /// Returns the section of that name, adding it after the others when missing.
   pub fn section_mut(&mut self, name: &str) -> &mut IniSection {
     let index: usize = match self.positions.get(name) {
       Some(index) => *index,
@@ -59,8 +58,7 @@ impl IniFile {
     &mut self.sections[index]
   }
 
-  /// Puts `section` in place of the one of its name, or after the others when the file has none; returns the one it
-  /// replaced.
+  /// Replaces the section of the same name and returns the old one, or adds `section` after the others.
   pub fn insert_section(&mut self, section: IniSection) -> Option<IniSection> {
     match self.positions.get(&section.name) {
       Some(index) => Some(std::mem::replace(&mut self.sections[*index], section)),
@@ -72,7 +70,7 @@ impl IniFile {
     }
   }
 
-  /// Adds a section of a name the file does not hold yet after the others, and returns its position.
+  /// Adds a section after the others and returns its position; its name must be new to the file.
   fn push_section(&mut self, section: IniSection) -> usize {
     let index: usize = self.sections.len();
 
@@ -86,6 +84,8 @@ impl IniFile {
     self.get_section(section)?.get(key)
   }
 
+  /// Reads a plain file.
+  ///
   /// # Errors
   ///
   /// Returns an error when the file cannot be read or is not a plain INI file.
@@ -93,15 +93,19 @@ impl IniFile {
     Self::read_from_path_as(path, &IniFormat::PLAIN)
   }
 
+  /// Reads a file in `format`.
+  ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read or does not read in `format`.
+  /// Returns an error when the file cannot be read or is not valid in `format`.
   pub fn read_from_path_as<P: AsRef<Path>>(path: &P, format: &IniFormat) -> XrfResult<Self> {
     let bytes: Vec<u8> = read_file(path, "INI file was not read")?;
 
     Self::read_from_bytes_as(&bytes, format)
   }
 
+  /// Reads a plain file's bytes.
+  ///
   /// # Errors
   ///
   /// Returns an error when the bytes are not a plain INI file.
@@ -109,30 +113,36 @@ impl IniFile {
     Self::read_from_bytes_as(bytes, &IniFormat::PLAIN)
   }
 
+  /// Decodes and reads a file's bytes in `format`.
+  ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are invalid in the format's encoding, or as [`Self::read_from_str_as`] does.
+  /// Returns an error when the bytes are invalid in the format's encoding, or for what [`Self::read_from_str_as`]
+  /// refuses.
   pub fn read_from_bytes_as(bytes: &[u8], format: &IniFormat) -> XrfResult<Self> {
     Self::read_from_str_as(&format.encoding.decode(bytes)?, format)
   }
 
+  /// Reads a plain file's text.
+  ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::read_from_str_as`] does.
+  /// Returns an error for what [`Self::read_from_str_as`] refuses.
   pub fn read_from_str(text: &str) -> XrfResult<Self> {
     Self::read_from_str_as(text, &IniFormat::PLAIN)
   }
 
   /// Reads `[name]` headers and `key = value` fields, skipping blank and `;` lines; no `=` means an empty value.
   ///
-  /// Keys and values are trimmed. Under a multi-line format, a value leaving a double quote open takes the next lines,
-  /// joined by the format's line end. A repeated key is refused or keeps its last value in the first one's place, as
+  /// Keys and values are trimmed. In a multi-line format, a value with an open double quote takes the next lines,
+  /// joined by the format's line end. A repeated key is refused, or keeps its last value in the first one's place, as
   /// [`IniFormat::repeated_key`] says.
   ///
   /// # Errors
   ///
-  /// Returns an error, with the line, for a field before any section, anything but a `;` comment after a header's `]`
-  /// (LTX parents included), a field with no key, a refused repeated key, a repeated section, or an unclosed quote.
+  /// Returns an error naming the line for a field before any section, a field with no key, a header without `]` or
+  /// followed by anything but a `;` comment (LTX parents included), a refused repeated key, a repeated section, or an
+  /// unclosed quote.
   pub fn read_from_str_as(text: &str, format: &IniFormat) -> XrfResult<Self> {
     let mut file: Self = Self::default();
     let mut lines = text
@@ -219,18 +229,20 @@ impl IniFile {
     Ok(file)
   }
 
+  /// Writes a plain file, creating its directories.
+  ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::write_to_path_as`] does.
+  /// Returns an error for the same reasons as [`Self::write_to_path_as`].
   pub fn write_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
     self.write_to_path_as(path, &IniFormat::PLAIN)
   }
 
-  /// Writes the file through a staged file, creating the directories leading to it.
+  /// Writes the file in `format` through a staged file, creating its directories.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::write_to_bytes_as`] does, or when the file cannot be written.
+  /// Returns an error for what [`Self::write_to_bytes_as`] refuses, or when the file cannot be written.
   pub fn write_to_path_as<P: AsRef<Path>>(&self, path: &P, format: &IniFormat) -> XrfResult {
     Ok(StagedFile::write_creating_directories(
       path.as_ref(),
@@ -238,30 +250,35 @@ impl IniFile {
     )?)
   }
 
+  /// Returns the bytes of a plain file.
+  ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::write_to_string_as`] does.
+  /// Returns an error for what [`Self::write_to_string_as`] refuses.
   pub fn write_to_bytes(&self) -> XrfResult<Vec<u8>> {
     self.write_to_bytes_as(&IniFormat::PLAIN)
   }
 
+  /// Returns the bytes of the file in `format`.
+  ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::write_to_string_as`] does, or for a character the format's encoding cannot hold.
+  /// Returns an error for what [`Self::write_to_string_as`] refuses, or for a character the format's encoding cannot
+  /// hold.
   pub fn write_to_bytes_as(&self, format: &IniFormat) -> XrfResult<Vec<u8>> {
     format.encoding.encode(self.write_to_string_as(format)?)
   }
 
+  /// Returns the text of a plain file.
+  ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::write_to_string_as`] does.
+  /// Returns an error for what [`Self::write_to_string_as`] refuses.
   pub fn write_to_string(&self) -> XrfResult<String> {
     self.write_to_string_as(&IniFormat::PLAIN)
   }
 
-  /// Writes the text in `format`'s layout: indent, padded columns trimmed at the right, section end line, line end.
-  ///
-  /// A sorted format writes sections and fields in `strcmp` order.
+  /// Returns the text in `format`'s layout; a sorted format writes sections and fields in `strcmp` order.
   ///
   /// # Errors
   ///
@@ -311,7 +328,7 @@ impl IniFile {
     Ok(text)
   }
 
-  /// The items in write order: as given, or by name as `strcmp` sorts the encoded bytes, each name encoded once.
+  /// Returns the items in write order: as given, or sorted by name as `strcmp` compares the encoded bytes.
   fn ordered<'a, T>(items: &'a [T], format: &IniFormat, name: impl Fn(&'a T) -> &'a String) -> Vec<&'a T> {
     let mut ordered: Vec<&'a T> = items.iter().collect();
 
@@ -322,10 +339,9 @@ impl IniFile {
     ordered
   }
 
-  /// One field as `format` lays it out, `%*s%-*s = %-*s` with the line trimmed at the right, as `save_as` writes it.
+  /// Writes one field as `save_as` does, `%*s%-*s = %-*s` trimmed at the right.
   ///
-  /// The key pads to the column width in characters, as `{:<width$}` would; the value's padding is never written, since
-  /// the trim takes it and a written value holds no trailing whitespace of its own.
+  /// The key is padded to the column width in characters. The value is not padded, since the trim would remove it.
   fn push_field(text: &mut String, field: &IniField, format: &IniFormat) {
     let start: usize = text.len();
     let padding: usize = format.column_width.saturating_sub(field.key.chars().count());

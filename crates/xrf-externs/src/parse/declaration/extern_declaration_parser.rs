@@ -11,17 +11,17 @@ use crate::parse::declaration::extern_value_parser::ExternValueParser;
 use crate::parse::extern_source_location::ExternSourceLocation;
 use crate::parse::parsed_extern::ParsedExtern;
 
-/// Extracts canonical extern declarations from one parsed TypeScript source.
+/// Reads the extern declarations of one parsed TypeScript source.
 pub(crate) struct ExternDeclarationParser<'a> {
   source: DeclarationSource<'a>,
   value_parser: ExternValueParser<'a>,
 }
 
 impl<'a> ExternDeclarationParser<'a> {
-  /// The function a declaration calls, `xray16/lib`'s `extern`.
+  /// Name of the function a declaration calls, `extern` of `xray16/lib`.
   pub(crate) const CALLEE: &'static str = "extern";
 
-  /// Create a parser for one declaration source.
+  /// Creates a parser for one declaration source.
   pub(crate) fn new(source: DeclarationSource<'a>) -> Self {
     Self {
       source,
@@ -29,7 +29,7 @@ impl<'a> ExternDeclarationParser<'a> {
     }
   }
 
-  /// Every top-level `extern(...)` call of the source, in the order it makes them.
+  /// Returns every top-level `extern(...)` call of the source, in source order.
   pub(crate) fn parse(&self) -> XrfResult<Vec<ExternStatement>> {
     let statements: Vec<&Stmt> = match &self.source.parsed.program {
       Program::Module(module) => module
@@ -53,7 +53,7 @@ impl<'a> ExternDeclarationParser<'a> {
     Ok(declarations)
   }
 
-  /// The call a statement makes, where it is an `extern(...)` call at all.
+  /// Reads the call a statement makes, or returns `None` when it is not an `extern(...)` call.
   fn parse_statement(&self, statement: &Stmt) -> XrfResult<Option<ExternStatement>> {
     let Stmt::Expr(statement) = statement else {
       return Ok(None);
@@ -98,7 +98,7 @@ impl<'a> ExternDeclarationParser<'a> {
     }))
   }
 
-  /// Parse each named property in an object-form extern declaration.
+  /// Reads each named property of an object-form declaration.
   fn parse_object(&self, key: &str, object: &ObjectLit, doc: &ExternJsDoc) -> XrfResult<Vec<ParsedExtern>> {
     let mut externs: Vec<ParsedExtern> = Vec::with_capacity(object.props.len());
 
@@ -132,12 +132,12 @@ impl<'a> ExternDeclarationParser<'a> {
     Ok(externs)
   }
 
-  /// What the JSDoc block above a position of this source says.
+  /// Reads the JSDoc block above a position of this source.
   fn read_doc(&self, position: BytePos) -> ExternJsDoc {
     ExternJsDoc::read(&self.source.parsed.comments, position)
   }
 
-  /// Whether a call names `extern` itself, unqualified.
+  /// Returns whether a call names `extern` itself, unqualified.
   fn is_extern_callee(callee: &Callee) -> bool {
     let Callee::Expr(callee) = callee else {
       return false;
@@ -146,7 +146,7 @@ impl<'a> ExternDeclarationParser<'a> {
     matches!(callee.as_ref(), Expr::Ident(identifier) if identifier.sym == *Self::CALLEE)
   }
 
-  /// An argument's value where it is a string literal.
+  /// Returns the value of a string literal argument.
   fn get_string_argument(argument: &ExprOrSpread) -> Option<String> {
     let Expr::Lit(Lit::Str(literal)) = argument.expr.as_ref() else {
       return None;
@@ -155,7 +155,7 @@ impl<'a> ExternDeclarationParser<'a> {
     Some(literal.value.to_string_lossy().to_string())
   }
 
-  /// An object property's name, which the extern schema takes only as an identifier or a string literal.
+  /// Returns the name of an object property, which must be an identifier or a string literal.
   fn get_property_name(name: &PropName) -> Option<String> {
     match name {
       PropName::Ident(value) => Some(value.sym.to_string()),

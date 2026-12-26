@@ -1,5 +1,5 @@
-/// One bone a partition names, and the key run every motion of the bank stores for it: `motions_value::load` reads the
-/// run as `m_idx` and points it at the bone (`rm_bones[m_idx]`).
+/// Bone of a partition and the index of its key run in every motion of the bank (`rm_bones[m_idx]` in
+/// `motions_value::load`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SkeletonPartBone {
   pub name: String,

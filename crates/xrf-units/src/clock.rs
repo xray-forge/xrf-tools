@@ -2,7 +2,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::duration::duration_to_millis;
 
-/// Read the wall clock, as milliseconds since the Unix epoch.
+/// Returns the wall clock in milliseconds since the Unix epoch, or zero for a clock set before it.
 pub fn wall_clock_millis() -> u64 {
   SystemTime::now()
     .duration_since(UNIX_EPOCH)
@@ -13,12 +13,11 @@ pub fn wall_clock_millis() -> u64 {
 mod tests {
   use super::wall_clock_millis;
 
-  /// Milliseconds at the start of 2020, which every clock this runs on is past.
   const YEAR_2020: u64 = 1_577_836_800_000;
 
   #[test]
   fn reads_the_wall_clock_and_not_an_arbitrary_origin() {
-    // The distinction this exists for: a monotonic reading would be small and meaningless as a date.
+    // A monotonic reading would be far below any date.
     assert!(wall_clock_millis() > YEAR_2020);
   }
 

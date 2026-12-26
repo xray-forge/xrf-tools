@@ -1,4 +1,4 @@
-//! Giving every identity the frontend compares against a name the compiler resolves.
+//! TypeScript enums of exported Rust enums, so the frontend compares checked members instead of strings.
 
 mod enumeration;
 mod enumeration_member;

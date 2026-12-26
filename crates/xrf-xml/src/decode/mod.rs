@@ -1,4 +1,4 @@
-//! Reading XML bytes before they are text: the declared encoding and the engine's `#include` splicing.
+//! Steps taken on XML bytes before they are text: finding the declared encoding and splicing `#include` lines.
 
 pub(crate) mod xml_encoding;
 pub(crate) mod xml_includes;

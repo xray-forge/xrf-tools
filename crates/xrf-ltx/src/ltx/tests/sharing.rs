@@ -1,10 +1,9 @@
-//! That sharing a resolved config's text is invisible to whoever holds it.
+//! Sharing a resolved config's text does not show through edits.
 
 use xrf_error::XrfResult;
 
 use crate::ltx::{Ltx, Section};
 
-/// A base section and two children that inherit it, resolved.
 fn inherited_tree() -> XrfResult<Ltx> {
   Ltx::read_from_str("[base]\ncost = 100\nrpm = 600\n\n[first]:base\n\n[second]:base\ncost = 200\n")?.into_inherited()
 }
@@ -13,7 +12,7 @@ fn inherited_tree() -> XrfResult<Ltx> {
 fn changing_one_section_leaves_the_section_it_inherits_from_alone() -> XrfResult {
   let mut ltx: Ltx = inherited_tree()?;
 
-  // Both hold the same handle for "100" before this, which is the whole point of the storage.
+  // Both hold the same handle for "100" before this.
   assert_eq!(ltx.get_from("first", "cost"), Some("100"));
   assert_eq!(ltx.get_from("base", "cost"), Some("100"));
 
@@ -40,8 +39,7 @@ fn changing_a_parent_after_resolution_leaves_the_sections_that_inherited_it_alon
 
   assert_eq!(ltx.get_from("base", "rpm"), Some("1"));
 
-  // Inheritance is resolved eagerly, so a child holds what the parent said at the time. Editing the parent afterwards
-  // does not reach back into it - which is the same answer the engine gives, since it resolves at load.
+  // Inheritance is resolved once, as in the engine, so a later edit of the parent does not reach the child.
   assert_eq!(ltx.get_from("first", "rpm"), Some("600"));
 
   Ok(())
@@ -64,8 +62,7 @@ fn a_cloned_config_is_independent_of_the_one_it_came_from() -> XrfResult {
   let ltx: Ltx = inherited_tree()?;
   let mut edited: Ltx = ltx.clone();
 
-  // Cheap now - a clone copies handles, not text - which is what makes a copy-on-write editing model affordable. It
-  // still has to be a real copy as far as the caller can tell.
+  // A clone copies handles, not text, yet must act as a real copy.
   edited
     .section_mut("base")
     .expect("the base section to exist")

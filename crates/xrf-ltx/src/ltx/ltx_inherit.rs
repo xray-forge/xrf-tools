@@ -9,24 +9,23 @@ use crate::document::LtxCheck;
 use crate::ltx::{Ltx, LtxSections, Section};
 use crate::syntax::VIRTUAL_LTX_PATH;
 
-/// Where the fields of one resolved section come from.
+/// Origins of one resolved section's fields.
 #[derive(Default)]
 struct SectionAttribution {
-  /// Which section writes each field, keyed by the field's own shared handle.
+  /// Section that writes each field, by field name.
   writers: HashMap<Arc<str>, Arc<str>>,
-  /// The parents its header names.
+  /// Parents its header names.
   parents: Vec<Arc<str>>,
 }
 
-/// Converter object to process and inject all inherit section statements.
+/// Folds the fields of parents into the sections that inherit them.
 #[derive(Default)]
 pub(crate) struct LtxInheritConvertor {
-  /// Where each resolved section's fields come from, or nothing when no caller asked.
+  /// Origins of each resolved section's fields, or `None` when not requested.
   ///
-  /// Built alongside the fields rather than reconstructed afterwards, because after inheritance a copied field is
-  /// indistinguishable from a written one - that is the whole point of the copy.
+  /// Recorded during inheritance, since a copied field cannot be told from a written one afterwards.
   attributions: Option<HashMap<String, SectionAttribution>>,
-  /// The sections whose parents are being resolved, outermost first, so a parent already among them is a cycle.
+  /// Sections whose parents are being resolved, outermost first; a parent already among them is a cycle.
   resolving: Vec<String>,
 }
 
@@ -35,7 +34,7 @@ impl LtxInheritConvertor {
     Default::default()
   }
 
-  /// The same, recording which section writes each resolved field.
+  /// Creates a converter that records the section writing each resolved field.
   fn new_recording() -> Self {
     Self {
       attributions: Some(Default::default()),
@@ -43,15 +42,13 @@ impl LtxInheritConvertor {
     }
   }
 
-  /// Cast LTX file to fully parsed with include sections.
+  /// Folds parents into every section of `ltx`.
   pub(crate) fn convert(ltx: Ltx) -> XrfResult<Ltx> {
     Ok(Self::new().convert_ltx(ltx)?.0)
   }
 
-  /// The same, answering also with where each resolved field is written.
-  ///
-  /// Costs one map entry per resolved field, which is why it is a separate door rather than a return value everyone
-  /// pays for. See [`crate::LtxResolveRequest`].
+  /// Folds parents as [`Self::convert`] does, also returning the origin of each field at the cost of a map entry per
+  /// field.
   pub(crate) fn convert_recording(ltx: Ltx) -> XrfResult<(Ltx, LtxProvenance)> {
     let (ltx, provenance) = Self::new_recording().convert_ltx(ltx)?;
 
@@ -60,7 +57,7 @@ impl LtxInheritConvertor {
 }
 
 impl LtxInheritConvertor {
-  /// Convert ltx file with inclusion of inherited sections.
+  /// Folds parents into every section, recording origins when requested.
   fn convert_ltx(mut self, mut ltx: Ltx) -> XrfResult<(Ltx, Option<LtxProvenance>)> {
     if !ltx.includes.is_empty() {
       return Err(XrfError::invalid(
@@ -68,18 +65,16 @@ impl LtxInheritConvertor {
       ));
     }
 
-    // The last step of standard resolution either way, so this is where the growth room every section was sized for
-    // stops being needed. Here rather than in the dialect, because the free readers finish here too.
+    // Both branches release spare capacity here, since this is the last step of standard resolution.
     if ltx.is_check_skipped(LtxCheck::Inheritance) {
       ltx.shrink_to_fit();
 
-      // Nothing was copied, so every field is written where it sits - which is an answer, not an absence.
+      // Nothing was copied, so every field is recorded as declared.
       let provenance: Option<LtxProvenance> = self.attributions.is_some().then(|| Self::all_declared(&ltx));
 
       return Ok((ltx, provenance));
     }
 
-    // Nothing to parse - no child sections.
     if ltx.sections.is_empty() {
       let provenance: Option<LtxProvenance> = self.attributions.is_some().then(LtxProvenance::default);
 
@@ -93,8 +88,7 @@ impl LtxInheritConvertor {
     ltx.sections = new_sections;
     ltx.shrink_to_fit();
 
-    // Folded after the sections are in place, because an inherited field's file is the declaring file of the section
-    // that writes it, and only the resolved map knows that for every ancestor.
+    // Resolved last, since an inherited field's file is that of the section writing it.
     let provenance: Option<LtxProvenance> = self.attributions.take().map(|attributions| {
       let mut provenance: LtxProvenance = Self::fold_attributions(&ltx, attributions);
 
@@ -106,7 +100,7 @@ impl LtxInheritConvertor {
     Ok((ltx, provenance))
   }
 
-  /// Every field written where it sits, which is what a tree with no inheritance applied comes to.
+  /// Records every field as declared in its own section.
   fn all_declared(ltx: &Ltx) -> LtxProvenance {
     let mut provenance: LtxProvenance = LtxProvenance::default();
 
@@ -129,7 +123,7 @@ impl LtxInheritConvertor {
     provenance
   }
 
-  /// Turns "which section writes this field" into "and which file that section was declared in".
+  /// Turns the writing section of each field into its origin, with the file that declared the section.
   fn fold_attributions(ltx: &Ltx, attributions: HashMap<String, SectionAttribution>) -> LtxProvenance {
     let mut provenance: LtxProvenance = LtxProvenance::default();
 
@@ -181,7 +175,7 @@ impl LtxInheritConvertor {
       Some(it) => it,
     };
 
-    // No need in recursive check multiple times with re-declaration.
+    // Already resolved as a parent of an earlier section.
     if destination.contains_key(section_name) {
       return Ok(());
     }
@@ -191,7 +185,7 @@ impl LtxInheritConvertor {
 
       destination.insert(section_name.into(), section.clone());
     } else {
-      // A parent is named as authored, `[child]:Weapon`, and found in any case, as the engine finds it.
+      // Parents are named as authored, `[child]:Weapon`, and found in any case, as the engine finds them.
       let parents: Vec<String> = section
         .inherited
         .iter()
@@ -207,8 +201,7 @@ impl LtxInheritConvertor {
           )));
         }
 
-        // The engine never meets a cycle: it resolves a parent when it reads the header, so one declared after its
-        // child fails to load first.
+        // The engine resolves a parent when it reads the header, so a cycle there fails as a parent not declared yet.
         if let Some(start) = self.resolving.iter().position(|it| it == inherited) {
           let mut chain: Vec<&str> = self.resolving[start..].iter().map(String::as_str).collect();
 
@@ -227,8 +220,7 @@ impl LtxInheritConvertor {
 
       let mut new_props: Section = Default::default();
 
-      // Shared, not copied: a parent's fields end up in every child that inherits it, and on a weapon tree that is the
-      // same text stored dozens of times over.
+      // Text is shared, not copied, since every inheriting child holds its parent's fields.
       for inherited in &parents {
         let parent: &Section = destination.get(inherited).ok_or_else(|| {
           XrfError::invalid(format!(
@@ -241,11 +233,10 @@ impl LtxInheritConvertor {
 
       new_props.extend_shared(section);
       new_props.inherited = Default::default();
-      // The child's own declaring file, not a parent's: inheritance copies fields in, it does not move the header.
+      // The child keeps its own declaring file, since inheritance copies fields and not the header.
       new_props.origin = section.origin.clone();
 
-      // Parents folded left then the section's own fields on top, which is the order the two `extend_shared` passes
-      // above apply, so the recorded winner is the one the value came from.
+      // Parents in order, then the section's own fields, as the `extend_shared` calls above apply them.
       self.attribute_own(section_name, section, Some(&parents));
 
       destination.insert(section_name.into(), new_props);
@@ -254,10 +245,9 @@ impl LtxInheritConvertor {
     Ok(())
   }
 
-  /// Records which section writes each field this one ends up with.
+  /// Records which section writes each field of a resolved section.
   ///
-  /// A parent contributes what its own resolution attributed, not its name, so a field two levels up reports where it
-  /// is written rather than the step it arrived through.
+  /// A parent contributes the writers of its own fields, so a field two levels up reports the section that writes it.
   fn attribute_own(&mut self, section_name: &str, section: &Section, parents: Option<&[String]>) {
     let Some(attributions) = self.attributions.as_mut() else {
       return;
@@ -363,7 +353,6 @@ mod reported_path_test {
 
   use crate::ltx::Ltx;
 
-  /// Reads a file that inherits an undeclared section, and returns the rendered diagnostic.
   fn inherit_error_for(root: &Path, name: impl AsRef<Path>) -> XrfResult<String> {
     xrf_fs::create_dir_all(root)?;
 
@@ -392,9 +381,7 @@ mod reported_path_test {
     Ok(())
   }
 
-  /// Linux filenames are bytes, not text, so a valid path can still not be valid Unicode. Rendering the
-  /// inheritance diagnostic used to unwrap `Path::to_str` on it and abort the process instead of
-  /// returning the error the caller asked for.
+  /// Unix file names may be invalid Unicode, and the diagnostic must still render.
   #[test]
   #[cfg(target_os = "linux")]
   fn returns_an_inheritance_error_for_a_file_whose_name_is_not_valid_unicode() -> XrfResult {

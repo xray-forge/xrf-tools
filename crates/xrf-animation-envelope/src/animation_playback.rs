@@ -1,9 +1,9 @@
-/// How the engine plays an animation: once, or over and over, as its animators' `bLoop` and `m_bCyclic` choose. What
-/// either means for a format's time is that format's own rule, such as `AnmFile::get_played_time`.
+/// Playback mode of an animation, the engine animators' `bLoop` and `m_bCyclic`. Each format applies it to its own
+/// time, as `AnmFile::get_played_time` does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnimationPlayback {
-  /// Played once, as a camera or post-process effect that is not cyclic is.
+  /// Played once, as a non-cyclic camera or post-process effect.
   Once,
-  /// Played over and over, as a torrid zone's motion and a cyclic effect are.
+  /// Repeated, as a torrid zone's motion or a cyclic effect.
   Looped,
 }

@@ -5,28 +5,27 @@ use xrf_vfs::XrayAssetType;
 
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 
-/// A format of animation envelopes the animations check reads, writes back, evaluates and plays as the engine does, one
-/// implementation per format.
+/// Format of animation envelopes that the animations check reads, writes back, evaluates and plays as the engine does.
 pub(crate) trait EnvelopeAnimation: Sized {
-  /// The kind of asset its files are, which is how they are enumerated.
+  /// Asset type of the files, used to enumerate them.
   const ASSET_TYPE: XrayAssetType;
 
-  /// What one file is called in a finding.
+  /// Name of one file in a finding.
   const NAME: &'static str;
 
-  /// What its files are called in a summary.
+  /// Name of the files in a summary.
   const PLURAL_NAME: &'static str;
 
-  /// The rule a file that does not read is reported under.
+  /// Rule for a file that does not read.
   const READ_RULE: GamedataVerificationRule;
 
-  /// The rule a file that does not write back to the bytes it was read from is reported under.
+  /// Rule for a file that does not write back to the same bytes.
   const ROUND_TRIP_RULE: GamedataVerificationRule;
 
-  /// The rule a channel with a key earlier than the one before it is reported under.
+  /// Rule for a channel with a key earlier than the one before it.
   const KEY_ORDER_RULE: GamedataVerificationRule;
 
-  /// The rule a channel evaluating to something other than a finite number is reported under.
+  /// Rule for a channel that evaluates to a non-finite number.
   const VALUE_RULE: GamedataVerificationRule;
 
   /// Reads a whole file.
@@ -36,17 +35,17 @@ pub(crate) trait EnvelopeAnimation: Sized {
   /// Returns an error when the bytes are not a file of this format.
   fn read_file(bytes: Vec<u8>) -> XrfResult<Self>;
 
-  /// The whole file it writes back as, or `None` for a version the writer does not lay out.
+  /// Writes the whole file back, or returns `None` for a version the writer does not support.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses what was read.
+  /// Returns an error when the writer refuses the file's contents.
   fn write_file(&self) -> XrfResult<Option<Vec<u8>>>;
 
-  /// Every envelope it carries under the name an author knows its channel by, in the order the file stores them.
+  /// Returns every envelope with its channel's name, in file order.
   fn get_channels(&self) -> Vec<AnimationChannel<'_>>;
 
-  /// What the engine refuses while it plays the file at `path`, each a finding under its own rule: faults a file can
-  /// carry even when it reads, writes back and evaluates to finite numbers.
+  /// Finds what the engine refuses while playing the file at `path`, each under its own rule. A file can have these
+  /// faults even when it reads, writes back and evaluates to finite numbers.
   fn find_playback_refusals(&self, path: &str) -> Vec<Finding>;
 }

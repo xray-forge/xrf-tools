@@ -6,17 +6,15 @@ use xrf_thm::ThmFile;
 
 use crate::build::build_texture_normal_map::BuildTextureNormalMap;
 
-/// What a texture is rebuilt from.
+/// Inputs of a texture build.
 pub struct BuildTextureOptions {
-  /// Where the texture is written, which is the `.dds` beside the descriptor; a bump descriptor's companion is written
-  /// beside it with `#` after its name.
+  /// Path of the written texture, normally the `.dds` beside the descriptor; a bump's companion adds `#` to its name.
   pub destination: PathBuf,
-  /// Pixels to encode, from whatever image the author is building out of; for a bump descriptor, the height in its
-  /// colour and the gloss in its alpha.
+  /// Pixels to encode; for a bump descriptor, the height in the colour and the gloss in the alpha.
   pub source: RgbaImage,
-  /// The descriptor that says how, read as a recipe by [`crate::BuildTextureRecipe`].
+  /// Descriptor read as a recipe by [`crate::BuildTextureRecipe`].
   pub descriptor: ThmFile,
-  /// The external normal map a bump descriptor names, which only its caller can find; none for any other.
+  /// External normal map a bump descriptor names, found by the caller; `None` for any other descriptor.
   pub normal_map: Option<BuildTextureNormalMap>,
   pub quality: Quality,
 }

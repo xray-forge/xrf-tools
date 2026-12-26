@@ -10,12 +10,11 @@ use crate::mesh::editable_mesh_normals::EditableMeshNormals;
 use crate::mesh::vmap::editable_vmap::EditableVMap;
 use crate::mesh::vmap::editable_vmap_entry::EditableVMapEntry;
 
-/// A mesh's face corners as the editors' exports read them (`CEditableMesh::GenerateSVertices` and `PrepareMESH`),
-/// every index a face or a reference stores checked, so a broken `.object` is refused rather than read past its end.
+/// Face corners of a mesh as the editors' exports read them (`CEditableMesh::GenerateSVertices` and `PrepareMESH`),
+/// with every stored index checked.
 ///
-/// A corner's normal is the one the mesh stores for it where it stores them, as `blender-xray` and the decompile do,
-/// else the SDK's from the smoothing ([`EditableMeshNormals`]). The editors read no stored normals, so an object
-/// carrying them gives the normals it was made with here, and its smoothing's in the SDK.
+/// A corner takes the normal the mesh stores, or else the SDK's from the smoothing ([`EditableMeshNormals`]). The
+/// editors ignore stored normals, so an object carrying them exports differently there.
 pub struct EditableMeshCorners<'a> {
   mesh: &'a EditableMesh,
   vmaps: &'a [EditableVMap],
@@ -23,12 +22,11 @@ pub struct EditableMeshCorners<'a> {
 }
 
 impl<'a> EditableMeshCorners<'a> {
-  /// The corners of `mesh`.
+  /// Creates the corners of `mesh`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the mesh stores normals for another number of faces than it holds, or its smoothing does
-  /// not hold together.
+  /// Returns an error when the stored normals are not one triple per face, or [`EditableMeshNormals::of`] fails.
   pub fn of(mesh: &'a EditableMesh) -> XrfResult<Self> {
     let normals: Cow<'a, [[Vector3d; 3]]> = match &mesh.corner_normals {
       Some(stored) if stored.len() == mesh.faces.len() => Cow::Borrowed(stored),
@@ -50,8 +48,8 @@ impl<'a> EditableMeshCorners<'a> {
     })
   }
 
-  /// The corners of `mesh` for an export that reads no normal, as `EDetail::Update` reads none: each corner's normal is
-  /// zero, and the smoothing is never walked.
+  /// Creates the corners of `mesh` with zero normals, skipping the smoothing, for an export such as `EDetail::Update`
+  /// that reads none.
   pub fn without_normals(mesh: &'a EditableMesh) -> Self {
     Self {
       mesh,
@@ -60,7 +58,7 @@ impl<'a> EditableMeshCorners<'a> {
     }
   }
 
-  /// Each face's three corners, each as `read` takes it.
+  /// Converts the three corners of each face with `read`.
   ///
   /// # Errors
   ///

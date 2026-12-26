@@ -1,5 +1,4 @@
-//! What translation runs tell whoever is watching: the events they hand out as they work, and the printer that says
-//! them.
+//! Events of translation runs, their listener, and the printer for a console.
 
 pub(crate) mod translation_emitter;
 pub(crate) mod translation_event;

@@ -3,7 +3,7 @@ use xrf_collections::BTreeMap;
 
 use crate::setting_field::SettingField;
 
-/// One node of the settings' description: a setting's field, or a group of nodes by each one's serialized name.
+/// Node of a settings description: one setting, or a group of nodes by serialized name.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
@@ -17,8 +17,7 @@ pub enum SettingNode {
 }
 
 impl SettingNode {
-  /// This node as an `Option` of its type describes it: a field that may be unset, none meaning `none`. A group stays
-  /// as it is, as no editor offers a whole group unset.
+  /// Marks a field as one that may be unset, where `none` tells the meaning of that. A group stays unchanged.
   pub fn into_optional(self, none: &str) -> Self {
     match self {
       Self::Field(field) => Self::Field(SettingField {
@@ -29,7 +28,7 @@ impl SettingNode {
     }
   }
 
-  /// This node marked a tunable, every field of a group with it.
+  /// Marks a field, or every field of a group, as a tunable.
   pub fn into_tuning(self) -> Self {
     match self {
       Self::Field(field) => Self::Field(SettingField {
@@ -40,7 +39,7 @@ impl SettingNode {
     }
   }
 
-  /// Returns the field at `keys`, each a group's serialized name from this node down; `None` when they name a group or
+  /// Finds the field at `keys`, the serialized names leading to it from this node; `None` when they name a group or
   /// nothing.
   pub fn find_field<'a>(&self, keys: impl IntoIterator<Item = &'a str>) -> Option<&SettingField> {
     let node: &Self = keys.into_iter().try_fold(self, |node, key| match node {

@@ -1,7 +1,6 @@
 use log::LevelFilter;
 
-/// Runtime level over the start rules: targets starting with `target`, or all targets when `None`, log at `level` or
-/// above.
+/// Level set at runtime for targets starting with `target`, or for all targets when `None`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LogLevelChange {
   pub target: Option<String>,

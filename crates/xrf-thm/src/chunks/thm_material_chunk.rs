@@ -17,7 +17,7 @@ impl ThmMaterialChunk {
 }
 
 impl Default for ThmMaterialChunk {
-  /// `STextureParams::STextureParams` sets the material and zeroes the weight (`ETextureParams.h`).
+  /// Uses the values of `STextureParams::STextureParams`: its default material and a zero weight (`ETextureParams.h`).
   fn default() -> Self {
     Self {
       material: ThmMaterial::default(),
@@ -33,7 +33,7 @@ impl ChunkReadWrite for ThmMaterialChunk {
       weight: reader.read_f32()?,
     };
 
-    // Bytes past the fields are the descriptor's to keep, as `ThmFile::trailing`.
+    // Bytes past the fields are kept by the descriptor, in `ThmFile::trailing`.
 
     Ok(chunk)
   }

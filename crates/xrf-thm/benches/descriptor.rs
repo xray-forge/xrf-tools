@@ -1,17 +1,16 @@
-//! What a texture descriptor costs to read, write, detect and edit, once per `.thm` a survey or build reads.
+//! Cost of reading, writing, detecting and editing a texture descriptor.
 
 use std::hint::black_box;
 
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_thm::{ThmBumpChunk, ThmBumpMode, ThmFile, ThmKind, ThmTextureEdit};
 
-/// A descriptor as the corpus holds one: every chunk at the SDK's defaults, 138 bytes, which is the size of almost all
-/// of the shipped descriptors.
+/// Creates a descriptor with every chunk at the SDK's defaults, 138 bytes, the size of almost every shipped one.
 fn shipped() -> ThmFile {
   ThmFile::new_texture()
 }
 
-/// A descriptor naming its bump and detail, as a weapon or a terrain texture does.
+/// Creates a descriptor naming a bump and a detail, as a weapon or terrain texture does.
 fn named() -> ThmFile {
   let mut file: ThmFile = ThmFile::new_texture();
 

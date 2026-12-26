@@ -1,12 +1,11 @@
 use std::path::Path;
 
-/// What a format crate's `write_to_path` promises when its staged write fails: the file a caller had is still the file
-/// they have, and no hidden sibling is left for them to find. Pair it with `xrf_fs::StagingFaults`, which arms the
-/// failure.
+/// Check that a failed staged write keeps the previous file and leaves no staged file beside it.
+/// `xrf_fs::StagingFaults` arms the failure.
 pub struct RefusedPublication;
 
 impl RefusedPublication {
-  /// Assert that a publication refused part way left `path` holding `previous` and nothing staged beside it.
+  /// Asserts that `path` still holds `previous` and is alone in its directory.
   ///
   /// # Panics
   ///

@@ -7,34 +7,33 @@ use crate::project::info_portions::info_portion_script_functions::InfoPortionScr
 use crate::project::info_portions::info_portion_table::InfoPortionTable;
 use crate::project::scripts::gamedata_parsed_script::GamedataParsedScript;
 
-/// What a tree's scripts do with the names they spell out, by name.
+/// Names spelled out in a tree's scripts, by use.
 ///
-/// A call `InfoPortionScriptFunctions` knows gives, takes or reads the names passed to it. Any other call, a table key
-/// or value, and a name built onto a literal prefix, which may be any name the prefix opens, do something unknown with
-/// them.
+/// A call that `InfoPortionScriptFunctions` knows gives, takes or reads its names. The use of a name is unknown in any
+/// other call, as a table key or value, and when it is built onto a literal prefix.
 #[derive(Default)]
 pub(crate) struct InfoPortionScriptNames<'a> {
-  /// Each name a giver call passes, by the first script and call giving it.
+  /// Names passed to a giving call, each with the first script and call giving it.
   pub(crate) given: HashMap<&'a str, InfoPortionPlace>,
-  /// The names a reader call passes.
+  /// Names passed to a reading call.
   pub(crate) read: HashSet<&'a str>,
-  /// The names a call of an unknown function passes, or a table keeps.
+  /// Names passed to an unknown function or kept in a table.
   pub(crate) unknown: HashSet<&'a str>,
-  /// The prefixes scripts build names onto that open a family of names.
+  /// Prefixes that scripts build a family of names onto.
   pub(crate) prefixes: HashSet<&'a str>,
-  /// Every name a call passes or a table keeps, whatever is done with it.
+  /// Every name passed to a call or kept in a table.
   pub(crate) named: HashSet<&'a str>,
-  /// Scripts that did not read or parse, whose names are not known.
+  /// Scripts that did not read or parse, so their names are unknown.
   pub(crate) unread_count: usize,
 }
 
 impl<'a> InfoPortionScriptNames<'a> {
-  /// How many `_`-separated parts a concatenated prefix needs before it names a family of info portions.
+  /// Number of `_`-separated parts a concatenated prefix needs to count as a family of info portions.
   const NAME_PREFIX_PARTS: usize = 2;
-  /// What ends a prefix opening a family of names, before the part a script appends.
+  /// Character that ends a family's prefix, before the part a script appends.
   const NAME_SEPARATOR: char = '_';
 
-  /// What the parsed scripts do with their names, a script that did not read or parse counted.
+  /// Collects the names of the parsed scripts, counting scripts that did not read or parse.
   pub(crate) fn read(project: &GamedataProject, scripts: &'a [GamedataParsedScript]) -> Self {
     let mut names: Self = Self::default();
 
@@ -60,7 +59,7 @@ impl<'a> InfoPortionScriptNames<'a> {
             Some(InfoPortionRole::Read) => {
               names.read.insert(name);
             }
-            // A take neither gives nor reads.
+            // Taking a portion neither gives nor reads it.
             Some(_) => {}
             None => {
               names.unknown.insert(name);
@@ -86,8 +85,8 @@ impl<'a> InfoPortionScriptNames<'a> {
     names
   }
 
-  /// Whether scripts name a portion where what they do with it is unknown: in a call this table does not know, in a
-  /// table, or as one of a family a prefix opens.
+  /// Returns whether scripts name a portion with an unknown use: in an unknown call, in a table, or through a family
+  /// prefix.
   pub(crate) fn is_unknown(&self, name: &str) -> bool {
     self.unknown.contains(name)
       || self
@@ -96,8 +95,7 @@ impl<'a> InfoPortionScriptNames<'a> {
         .any(|prefix| name.len() > prefix.len() && name.starts_with(prefix))
   }
 
-  /// The names scripts spell out that are written as info portion names are, the ones a misspelling may have been
-  /// meant as.
+  /// Lists the script names shaped like info portion names, as candidates for a misspelling.
   pub(crate) fn list_identifiers(&self) -> impl Iterator<Item = &'a str> + '_ {
     self
       .named
@@ -106,9 +104,9 @@ impl<'a> InfoPortionScriptNames<'a> {
       .filter(|name| Self::is_identifier(name) && name.contains(Self::NAME_SEPARATOR))
   }
 
-  /// Whether a prefix a script concatenates onto opens a family of names rather than any text: an identifier of at
-  /// least two parts ending at a separator, such as `zat_b51_ordered_item_` or `jup_b221_`. A separator, a word, a
-  /// level's prefix or a part cut short, such as `_`, `layer_`, `jup_` or `zat_b`, would excuse every name it starts.
+  /// Returns whether a concatenated prefix opens a family of names: an identifier of at least two parts ending at a
+  /// separator, such as `zat_b51_ordered_item_` or `jup_b221_`. A shorter one, such as `_`, `layer_`, `jup_` or
+  /// `zat_b`, would match too many names.
   fn is_name_prefix(prefix: &str) -> bool {
     Self::is_identifier(prefix)
       && prefix.ends_with(Self::NAME_SEPARATOR)
@@ -119,7 +117,7 @@ impl<'a> InfoPortionScriptNames<'a> {
         >= Self::NAME_PREFIX_PARTS
   }
 
-  /// Whether a string is written as info portion names are: ASCII letters, digits and underscores.
+  /// Returns whether a string is shaped like an info portion name: ASCII letters, digits and underscores.
   fn is_identifier(name: &str) -> bool {
     !name.is_empty()
       && name

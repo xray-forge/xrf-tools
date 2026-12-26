@@ -1,4 +1,4 @@
-//! Multi-language JSON sources: the form the project authors translations in.
+//! Multi-language JSON sources, the form translations are authored in.
 
 pub(crate) mod translation_json_canon;
 pub(crate) mod translation_json_reader;

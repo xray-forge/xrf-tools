@@ -1,4 +1,4 @@
-//! Walking a resolved config: its sections in declared order and each section's fields in written order.
+//! Iterators over a resolved config's sections in declared order and their fields in written order.
 
 pub(crate) mod ltx_iterator;
 pub(crate) mod properties_into_iter;

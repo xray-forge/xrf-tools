@@ -1,10 +1,11 @@
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 
-/// `Fvector` operations whose float steps the simulation and the SDK's compile must repeat as
-/// `xrMiscMath/vector.cpp` takes them.
+/// `Fvector` operations that must round exactly as `xrMiscMath/vector.cpp` does, for the simulation and the SDK's
+/// compile.
 pub(crate) trait EngineVector {
-  /// `normalize_safe`: scaled by the inverse square root of its square length, unless that is denormal.
+  /// Scales the vector by the inverse square root of its square length, unless that is zero or denormal:
+  /// `normalize_safe`.
   fn normalize_safe(self) -> Self;
 }
 

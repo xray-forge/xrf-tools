@@ -1,12 +1,12 @@
 use std::path::{Path, PathBuf};
 
-/// One application's caches in the data directory the applications share: `cache/<application>`, each apart from the
-/// others, since each prunes only its own.
+/// Caches of one application, `cache/<application>` in the shared data directory. They are separate because each
+/// application prunes only its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DataCache {
-  /// The native game's: its renderer's pipeline cache among others.
+  /// Caches of the native game, such as its renderer's pipeline cache.
   Game,
-  /// The desktop app's.
+  /// Caches of the desktop app.
   Editor,
 }
 
@@ -14,23 +14,22 @@ impl DataCache {
   /// Every application's caches.
   pub const ALL: [Self; 2] = [Self::Game, Self::Editor];
 
-  /// Directory within the data directory that every application's caches are in.
+  /// Parent of every application's caches within the data directory.
   const DIRECTORY: &'static str = "cache";
 
-  /// Returns its directory within a data directory, such as `cache/game`.
+  /// Returns the directory within a data directory, such as `cache/game`.
   pub fn get_path(self) -> PathBuf {
     Path::new(Self::DIRECTORY).join(self.get_name())
   }
 
-  /// Returns the caches that `relative`, a path within a data directory, lies in, and its path within them; `None` for
-  /// a path in no application's caches.
+  /// Finds the caches holding `relative`, a path within a data directory, and the path within them.
   pub fn find(relative: &Path) -> Option<(Self, &Path)> {
     Self::ALL
       .into_iter()
       .find_map(|cache| Some((cache, relative.strip_prefix(cache.get_path()).ok()?)))
   }
 
-  /// Returns its directory's name within [`Self::DIRECTORY`].
+  /// Returns the directory's name within [`Self::DIRECTORY`].
   fn get_name(self) -> &'static str {
     match self {
       Self::Game => "game",

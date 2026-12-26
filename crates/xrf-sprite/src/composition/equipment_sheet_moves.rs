@@ -10,7 +10,7 @@ use xrf_math::Rect;
 use crate::composition::{EquipmentItemPicture, EquipmentSheet, EquipmentSheetSize};
 use crate::equipment::EquipmentSprite;
 
-/// Items of one slot carried to the same other cells, and the first of them, which names them.
+/// Move of items of one slot to the same cells, named by the first of them.
 #[derive(Clone, Debug)]
 struct EquipmentSlotMove<'a> {
   section: &'a str,
@@ -18,34 +18,35 @@ struct EquipmentSlotMove<'a> {
   to: Rect<u32>,
 }
 
-/// Slots of a sheet carried to other cells at once, as items laid elsewhere say: a slot's items go together, or some
-/// leave it alone or to places of their own while the rest stay; items laid where they are read stay. Nothing lands off
-/// the sheet or over another slot, the one left included, but items of one slot may go to the same cells. What goes
-/// carries the slot's picture, so nothing is drawn again: a slot every item left is empty sheet, but where a slot left
-/// in place still covers it, and one some stay in keeps its picture as those leaving take a copy. The sheet may grow or
-/// shrink from its top left as it does; no slot that stays may lie off it. Pictures given to items are painted last,
-/// over wherever their items lie.
+/// Moves of a sheet's items to other cells, made at once.
+///
+/// A moved item takes a copy of its slot's picture, so nothing is drawn again, and items of one slot may go to the same
+/// cells. A slot every item left becomes empty, except where a remaining slot overlaps it. No item may land off the
+/// sheet or over another slot, its old one included.
+///
+/// The sheet may grow or shrink from its top left, as long as every remaining slot fits. Pictures given to items are
+/// painted last.
 pub struct EquipmentSheetMoves<'a> {
-  /// Every slot some item stays in, by the first item of it.
+  /// First remaining item of every slot that keeps one.
   kept: Vec<&'a EquipmentSprite>,
-  /// The cells of every slot each item of it left.
+  /// Cells of every slot that all of its items left.
   vacated: Vec<Rect<u32>>,
   moves: Vec<EquipmentSlotMove<'a>>,
-  /// The sheet's cells once the slots have moved.
+  /// Size of the sheet after the moves.
   size: EquipmentSheetSize,
-  /// Every item, where it lies once the slots have moved.
+  /// Every item where it lies after the moves.
   laid: Vec<EquipmentSprite>,
-  /// Pictures given to items, painted last over wherever those lie.
+  /// Pictures given to items, painted last.
   pictures: Vec<EquipmentItemPicture>,
 }
 
 impl<'a> EquipmentSheetMoves<'a> {
-  /// The moves `changes` make of the slots of `sprites` on a sheet of `size` once they are made.
+  /// Creates the moves `changes` make among `sprites`, on a sheet of `size` after them.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the item when it lies on no slot or not where it was read, and when items would lie off
-  /// the sheet or over another slot.
+  /// Returns an error naming the item when it does not lie where the change read it, or when it would lie off the sheet
+  /// or over another slot.
   pub fn new(
     sprites: &'a [EquipmentSprite],
     changes: &'a [ItemPlaceChange],
@@ -107,24 +108,25 @@ impl<'a> EquipmentSheetMoves<'a> {
     Ok(moved)
   }
 
-  /// The same moves, with `pictures` painted over the items they are given to wherever those lie.
+  /// Returns the moves with `pictures` painted over their items, wherever those lie.
   #[must_use]
   pub fn with_pictures(self, pictures: Vec<EquipmentItemPicture>) -> Self {
     Self { pictures, ..self }
   }
 
-  /// Whether no slot moves.
+  /// Returns whether no slot moves.
   pub fn is_empty(&self) -> bool {
     self.moves.is_empty()
   }
 
-  /// How a picture of the sheet whose cells span `density` pixels is painted anew: every slot left by all its items
-  /// cleared, every slot left in place over what that cleared shown again, every slot's items moved shown where they
-  /// go, then every picture given over its item.
+  /// Returns the patches that make the moves on a sheet whose cells span `density` pixels.
+  ///
+  /// In order, they clear every slot all items left, show again the remaining slots that this clearing touched, copy
+  /// the moved slots to their new cells, and paint the pictures given to items.
   ///
   /// # Errors
   ///
-  /// As [`EquipmentItemPicture::list_patches`].
+  /// Returns the errors of [`EquipmentItemPicture::list_patches`].
   pub fn list_patches(&self, density: u32) -> XrfResult<Vec<DdsBasePatch>> {
     let cleared: Vec<DdsBasePatch> = self
       .vacated
@@ -163,13 +165,15 @@ impl<'a> EquipmentSheetMoves<'a> {
     )
   }
 
-  /// `texture`, a sheet whose cells span `density` pixels, with its slots moved and its size made as the file `path`
-  /// names it: a `.dds` keeping every block no move or new size touches, a `.png` as the picture it decodes to.
+  /// Encodes `texture`, a sheet whose cells span `density` pixels, with the moves and the new size, as the file `path`
+  /// names.
+  ///
+  /// A `.dds` keeps every block that no move or new size touches; a `.png` is the decoded picture.
   ///
   /// # Errors
   ///
-  /// Returns an error when `path` names another kind of file ([`EquipmentSheet::require_format`]), and where
-  /// [`DdsFile::patch_base`] or the decoder fails.
+  /// Returns an error when [`EquipmentSheet::require_format`] refuses `path`, or [`DdsFile::patch_base`] or the decoder
+  /// fails.
   pub fn encode_texture(&self, texture: &DdsFile, density: u32, path: &Path) -> XrfResult<Vec<u8>> {
     EquipmentSheet::require_format(path)?;
 
@@ -187,7 +191,7 @@ impl<'a> EquipmentSheetMoves<'a> {
     Ok(DdsPng::encode(&image)?.bytes)
   }
 
-  /// Requires every item to lie on the sheet once all have moved, and every one moved over no other slot.
+  /// Requires every item to lie on the sheet after the moves, and no moved one to lie over another slot.
   fn require_laid(&self) -> XrfResult {
     let EquipmentSheetSize { columns, rows } = self.size;
 

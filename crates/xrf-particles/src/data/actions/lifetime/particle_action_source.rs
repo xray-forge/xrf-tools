@@ -26,11 +26,11 @@ pub struct ParticleActionSource {
 }
 
 impl ParticleActionSource {
-  /// `PASource::flSingleSize`: a particle's size takes one random number for all three axes.
+  /// `PASource::flSingleSize`: one random number sets a particle's size on all three axes.
   pub const SINGLE_SIZE: u32 = 1 << 29;
 
-  /// `PASource::flVertexB_tracks`: a particle's secondary position follows its position, which every source the SDK
-  /// compiles sets.
+  /// `PASource::flVertexB_tracks`: a particle's previous position starts at its position. Every source the SDK compiles
+  /// sets it.
   pub const VERTEX_B_TRACKS: u32 = 1 << 31;
 }
 

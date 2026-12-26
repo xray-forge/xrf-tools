@@ -1,10 +1,10 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// How far one axis of a joint turns and how it springs back, `SJointLimit`.
+/// Limits of one joint axis in radians, with its spring and damping, `SJointLimit`.
 ///
-/// The range is in radians, `limit.x` to `limit.y` in the engine. The editor stores it as authored; an OGF stores
-/// each limit negated and the two swapped (`SJointIKData::Export`). The format that reads it says which it holds.
+/// An editable object stores the range as authored; an OGF stores each limit negated and the two swapped
+/// (`SJointIKData::Export`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SkeletonJointLimit {
   pub min: f32,
@@ -14,7 +14,7 @@ pub struct SkeletonJointLimit {
 }
 
 impl SkeletonJointLimit {
-  /// Four `f32`s.
+  /// Size of four `f32`s.
   pub const SERIALIZED_SIZE: u64 = 16;
 }
 

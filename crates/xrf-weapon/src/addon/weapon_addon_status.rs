@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// Whether a weapon takes an addon, `ALife::EWeaponAddonStatus`.
+/// Support of a weapon for one addon kind (`ALife::EWeaponAddonStatus`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -15,7 +15,7 @@ pub enum WeaponAddonStatus {
 }
 
 impl WeaponAddonStatus {
-  /// The status a section's number names; `None` for one X-Ray does not define.
+  /// Returns the status of a config number; `None` for a number X-Ray does not define.
   pub fn from_number(number: i32) -> Option<Self> {
     match number {
       0 => Some(Self::Disabled),
@@ -25,7 +25,7 @@ impl WeaponAddonStatus {
     }
   }
 
-  /// Whether a weapon of this status carries the addon given its attached flag.
+  /// Returns whether the weapon carries the addon, given its attached flag.
   pub fn is_fitted(self, is_attached: bool) -> bool {
     match self {
       Self::Disabled => false,

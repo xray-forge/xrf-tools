@@ -3,12 +3,12 @@ use std::ops::Deref;
 use crate::env_flag::EnvFlag;
 use crate::env_flag_value::EnvFlagValue;
 
-/// A variable read as a switch, on or off.
+/// Variable read as on or off.
 #[derive(Clone, Copy, Debug)]
 pub struct SwitchFlag(EnvFlag);
 
 impl SwitchFlag {
-  /// Declares a switch: one whose value is not a switch fails to compile where it is declared.
+  /// Declares a switch variable. A flag whose value is not a switch fails to compile.
   pub const fn new(flag: EnvFlag) -> Self {
     assert!(
       matches!(flag.value, EnvFlagValue::Switch),
@@ -18,7 +18,7 @@ impl SwitchFlag {
     Self(flag)
   }
 
-  /// Its state, or none if it is unset or invalid. An invalid value is logged as a warning.
+  /// Returns the switch's state, or `None` when unset or invalid; an invalid value is logged as a warning.
   pub fn read_switch(&self) -> Option<bool> {
     self.0.read_as(EnvFlagValue::parse_switch)
   }

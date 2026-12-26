@@ -1,11 +1,11 @@
 use std::fmt::Display;
 
-/// A test returning early because the host lacks what it checks: a device, a capability, a privilege. The note goes to
+/// Report of a test that returns early because the host lacks a device, capability or privilege it needs. It goes to
 /// stderr, which the harness shows with `--nocapture` or when the test fails.
 pub struct TestSkip;
 
 impl TestSkip {
-  /// Says why the test skips; the test returns after it.
+  /// Prints why the test skips; the caller then returns.
   #[expect(
     clippy::print_stderr,
     reason = "a skip's note is test output, which the test harness captures from stderr"

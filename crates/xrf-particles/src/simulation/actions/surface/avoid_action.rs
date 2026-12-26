@@ -72,7 +72,7 @@ impl AvoidAction {
             let vofs: Vec3 = vn * vn.dot(offset) - offset;
             let far_offset: Vec3 = (u + v) - offset;
             let fofs: Vec3 = un * un.dot(far_offset) - far_offset;
-            // The engine projects on `un` again where the fourth edge wants `vn`.
+            // The engine projects on `un` again, although the fourth edge needs `vn`.
             let gofs: Vec3 = un * un.dot(far_offset) - far_offset;
             let (udist, vdist, fdist, gdist) = (
               uofs.length_squared(),
@@ -169,7 +169,7 @@ impl AvoidAction {
     }
   }
 
-  /// Blends a direction to safety into the velocity by how near the surface is, keeping its speed.
+  /// Blends a safe direction into the velocity by how near the surface is, keeping its speed.
   fn steer(&self, velocity: Vec3, safety: Vec3, magdt: f32, near: f32) -> Vec3 {
     let vm: f32 = velocity.length();
     let vn: Vec3 = velocity / vm;

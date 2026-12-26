@@ -1,12 +1,11 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
-/// The chunk handling every container of an editable object shares: one framed child at a time on write, and on read
-/// each child either folded into a field or kept as it was stored.
+/// Chunk reading and writing shared by every container of an editable object.
 pub(crate) struct EditableChunks;
 
 impl EditableChunks {
-  /// Frames what `write` puts in one child chunk and appends it to `destination`.
+  /// Writes one child chunk with the content `write` produces into `destination`.
   pub(crate) fn write(
     destination: &mut ChunkWriter,
     id: u32,
@@ -20,8 +19,8 @@ impl EditableChunks {
     Ok(())
   }
 
-  /// Frames a run of children numbered from zero, which is how the SDK stores a list of meshes or bones: it opens
-  /// child 0, 1, 2 and stops at the first number missing.
+  /// Writes child chunks numbered from zero, as the SDK stores meshes and bones; it stops reading at the first missing
+  /// number.
   pub(crate) fn write_numbered<I>(
     destination: &mut ChunkWriter,
     items: &[I],
@@ -36,7 +35,7 @@ impl EditableChunks {
     Ok(())
   }
 
-  /// Reads a chunk folded into a field and proves the field was all of it, so no byte is dropped on the way back.
+  /// Reads a field from a chunk and fails when bytes remain after it.
   pub(crate) fn read_whole<D: ChunkDataSource, V>(
     chunk: &mut ChunkReader<D>,
     what: &str,
@@ -49,7 +48,7 @@ impl EditableChunks {
     Ok(value)
   }
 
-  /// Reads a `u32` count and that many records, bounding the count by the bytes left before reserving for it.
+  /// Reads a `u32` count and that many records, checking the count against the bytes left before reserving.
   pub(crate) fn read_counted<D: ChunkDataSource, R>(
     chunk: &mut ChunkReader<D>,
     min_record_size: u64,
@@ -77,12 +76,12 @@ impl EditableChunks {
     Ok(())
   }
 
-  /// Fails with the SDK's own complaint when a chunk it requires is missing.
+  /// Fails when a chunk the SDK requires is missing.
   pub(crate) fn require<V>(value: Option<V>, what: &str) -> XrfResult<V> {
     value.ok_or_else(|| XrfError::invalid(format!("Editable object carries no {what} chunk")))
   }
 
-  /// Refuses a version the SDK refuses to load.
+  /// Fails on a version the SDK does not load.
   pub(crate) fn require_version(version: u16, expected: u16, what: &str) -> XrfResult {
     if version == expected {
       Ok(())

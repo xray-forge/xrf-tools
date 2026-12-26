@@ -14,26 +14,25 @@ use crate::scene::editable_scene_part_source::EditableScenePartSource;
 use crate::scene::editable_scene_read::EditableSceneRead;
 use crate::scene::editable_scene_tool::EditableSceneTool;
 
-/// A whole scene as the Level Editor opens it: the `.level` and, in the directory beside it named after it, each
-/// tool's part files.
+/// Whole scene of the Level Editor: the `.level`, and each tool's part files from the directory named after it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditableLevelScene {
   pub level: EditableLevelFile,
-  /// The tools whose parts the scene holds, ordered by name.
+  /// Tools with parts in the scene, ordered by name.
   pub tools: Vec<EditableSceneTool>,
 }
 
 impl EditableLevelScene {
-  /// The directory a scene's parts live in: the `.level` path without its extension (`EScene::LevelPartPath`).
+  /// Returns the directory of a scene's parts: the `.level` path without its extension (`EScene::LevelPartPath`).
   pub fn get_parts_directory(level_path: &Path) -> PathBuf {
     level_path.with_extension("")
   }
 
-  /// Reads a scene from the host: the `.level`, then its part directory as [`Self::read_from_source`] reads it.
+  /// Reads a scene from the host: the `.level`, then its part directory.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::read_from_source`] does, or when the `.level` or any part does not read.
+  /// Returns an error when [`Self::read_from_source`] fails, or the `.level` or any part does not read.
   pub fn read_from_path<P: AsRef<Path>>(level_path: &P) -> XrfResult<Self> {
     let directory: EditableScenePartDirectory = EditableScenePartDirectory {
       directory: Self::get_parts_directory(level_path.as_ref()),
@@ -51,16 +50,16 @@ impl EditableLevelScene {
     Ok(read.scene)
   }
 
-  /// Reads a scene's parts from `source` as `EScene::LoadLevelPartLTX` finds them: for each `<tool>.part`, that file
-  /// and the numbered ones following it without a gap. Other files, such as a `.~part` copy, are not part of the scene.
+  /// Reads a scene's parts from `source` as `EScene::LoadLevelPartLTX` finds them: each `<tool>.part`, then its
+  /// numbered files until one is missing. Other files, such as a `.~part` copy, are ignored.
   ///
-  /// A file that does not read as a part with a GUID stops its tool's walk there, so each tool's parts keep their
-  /// files' places; the read keeps the file beside the scene with the reason.
+  /// A file that does not read stops its tool there, so each part keeps its file's place. The result records the file
+  /// and the reason.
   ///
   /// # Errors
   ///
-  /// Returns an error when `level` carries no GUID, the directory cannot be listed, or a part carries another GUID: the
-  /// editor would skip that stale part, so the scene is refused rather than opened without the tool's objects.
+  /// Returns an error when `level` carries no GUID, the directory cannot be listed, or a part carries another GUID,
+  /// which the editor would skip, losing the tool's objects.
   pub fn read_from_source(
     level: EditableLevelFile,
     source: &impl EditableScenePartSource,
@@ -133,7 +132,7 @@ impl EditableLevelScene {
     })
   }
 
-  /// Reads `file` from `source` as a part, its data chunk `class_id`'s, recording its size and the GUID it carries.
+  /// Reads `file` as a part with the stream of `class_id`, recording its size and GUID.
   fn read_part(
     source: &impl EditableScenePartSource,
     file: &mut EditableScenePartFile,
@@ -150,12 +149,12 @@ impl EditableLevelScene {
     Ok(part)
   }
 
-  /// Writes the `.level` and every tool's parts into the directory beside it, leaving any other file there as it is.
+  /// Writes the `.level` and every tool's parts into the directory beside it, leaving any other file there.
   ///
   /// # Errors
   ///
-  /// Returns an error, with no file changed, as [`Self::check_writable`] and [`Self::stage`] do; or when a staged file
-  /// cannot be put in place.
+  /// Returns an error, with no file changed, when [`Self::check_writable`] or [`Self::stage`] fails; or when a staged
+  /// file cannot be put in place.
   pub fn write_to_path<P: AsRef<Path>>(&self, level_path: &P) -> XrfResult {
     let batch: StagedBatch = StagedBatch::default();
 
@@ -166,13 +165,13 @@ impl EditableLevelScene {
     Ok(())
   }
 
-  /// Stages what [`Self::write_to_path`] writes into `batch`, for a caller that puts other files in place with the
-  /// scene. What the directory already holds is not looked at: the caller runs [`Self::check_writable`] before it
-  /// publishes.
+  /// Stages the files of [`Self::write_to_path`] into `batch`, for a caller that publishes other files with them.
+  ///
+  /// The directory's existing files are not checked: run [`Self::check_writable`] before publishing.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::get_part_paths`] does, or when a file does not encode or cannot be staged.
+  /// Returns an error when [`Self::get_part_paths`] fails, or a file does not encode or cannot be staged.
   pub fn stage(&self, level_path: &Path, batch: &StagedBatch) -> XrfResult {
     batch.stage_creating_directories(level_path, &self.level.write_to_bytes()?)?;
 
@@ -187,8 +186,8 @@ impl EditableLevelScene {
     Ok(())
   }
 
-  /// Checks, writing nothing, that [`Self::write_to_path`] would accept the scene at `level_path`. Names compare
-  /// without case, as Windows and the editor compare them.
+  /// Checks that [`Self::write_to_path`] would accept the scene at `level_path`, writing nothing. Names compare without
+  /// case, as on Windows and in the editor.
   ///
   /// # Errors
   ///
@@ -225,7 +224,7 @@ impl EditableLevelScene {
     }
   }
 
-  /// The part files a write of the scene at `level_path` writes, in the directory beside it, in the scene's order.
+  /// Returns the paths of the part files a write at `level_path` creates, in the scene's order.
   ///
   /// # Errors
   ///
@@ -250,7 +249,7 @@ impl EditableLevelScene {
     self.tools.iter().find(|tool| tool.name == name)
   }
 
-  /// The files in the directory the editor reads as parts, sorted; none when the directory does not exist.
+  /// Lists the files the editor reads as parts, sorted; none when the directory does not exist.
   fn list_part_file_names(directory: &Path) -> XrfResult<Vec<String>> {
     let mut names: Vec<String> = EditableScenePartDirectory {
       directory: directory.to_path_buf(),

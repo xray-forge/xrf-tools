@@ -1,4 +1,4 @@
-//! Reading a generated tree back and comparing a committed mirror with a fresh one.
+//! Comparison of a committed mirror with a fresh one.
 
 mod surface;
 mod surface_drift;

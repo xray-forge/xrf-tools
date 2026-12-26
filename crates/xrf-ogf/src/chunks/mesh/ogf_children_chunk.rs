@@ -3,10 +3,10 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::ogf_file::OgfFile;
 
-/// Child visuals carried whole, `OGF_CHILDREN`: numbered chunks from zero, each a visual of its own.
+/// Child visuals stored whole, `OGF_CHILDREN`: chunks numbered from zero, each a visual of its own.
 ///
-/// Read as [`OgfFile`] inspection views; a narrow edit rewrites the bytes around a child instead.
-/// [`Self::write_nested`] writes a new visual's children from their own bytes.
+/// [`OgfFile`] children are for inspection; a patch rewrites the bytes around a child instead. [`Self::write_nested`]
+/// writes a new visual's children from their own bytes.
 #[derive(Debug)]
 pub struct OgfChildrenChunk {
   pub nested: Vec<OgfFile>,

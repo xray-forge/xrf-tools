@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// One bit of the texture param flag word the SDK has a name for (`ETextureParams.h`).
+/// Named bit of the texture param flag word (`ETextureParams.h`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ThmTextureFlag {
@@ -35,7 +35,7 @@ impl ThmTextureFlag {
     Self::BumpDetail,
   ];
 
-  /// The bit this flag occupies in the flag word.
+  /// Returns the bit of this flag in the flag word.
   pub const fn bit(self) -> u32 {
     match self {
       Self::GenerateMipMaps => 1 << 0,
@@ -53,7 +53,7 @@ impl ThmTextureFlag {
     }
   }
 
-  /// SDK identifier for the flag, which is the name an author of a `.thm` would recognise.
+  /// Returns the SDK's identifier for the flag.
   pub const fn label(self) -> &'static str {
     match self {
       Self::GenerateMipMaps => "flGenerateMipMaps",

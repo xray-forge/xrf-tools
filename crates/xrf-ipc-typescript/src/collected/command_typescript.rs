@@ -9,8 +9,7 @@ use tauri_specta::{BuilderConfiguration, ErrorHandlingMode, LanguageExt};
 use crate::collected::{CollectedCommands, SpectaCommand};
 use crate::typescript::TypeScriptFormat;
 
-/// The language a builder is exported through, which writes nothing: it collects the plugin's commands, and every type
-/// they reference, from the builder's own function data.
+/// Specta export language that writes no file and collects a plugin's commands and their types from its builder.
 pub(crate) struct CommandTypescript<'a> {
   pub collected: &'a mut CollectedCommands,
 }
@@ -34,10 +33,10 @@ impl LanguageExt for CommandTypescript<'_> {
 }
 
 impl CommandTypescript<'_> {
-  /// The commands `config` declares, their types rendered as the exporter references them.
+  /// Reads the commands `config` declares, with their types rendered as the exporter references them.
   ///
-  /// Only an exporter's runtime callback is handed the exporter that applies the format to a type it references, so the
-  /// commands are read in one, and the types the export writes beside it are dropped.
+  /// Specta hands the exporter that applies the format to referenced types only to a runtime callback, so the commands
+  /// are read inside one and the exported text is dropped.
   fn read_commands(config: &BuilderConfiguration) -> Result<Vec<SpectaCommand>, Error> {
     let functions: Vec<Function> = config.commands.clone();
     let read: Arc<Mutex<Option<Vec<SpectaCommand>>>> = Arc::new(Mutex::new(None));
@@ -71,8 +70,8 @@ impl CommandTypescript<'_> {
     })
   }
 
-  /// Fails on a builder whose wrappers would need what is not rendered here: typed errors, serde phases, wide
-  /// integers, events, semantic types or constants.
+  /// Refuses a builder that uses features not rendered here: typed errors, serde phases, wide integers, events,
+  /// semantic types or constants.
   fn ensure_supported(config: &BuilderConfiguration) -> Result<(), Error> {
     let is_supported: bool = config.error_handling == ErrorHandlingMode::Throw
       && config.disable_serde_phases

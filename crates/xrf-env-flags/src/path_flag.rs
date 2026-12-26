@@ -5,12 +5,12 @@ use std::path::PathBuf;
 use crate::env_flag::EnvFlag;
 use crate::env_flag_value::EnvFlagValue;
 
-/// A variable read as a path.
+/// Variable read as a path.
 #[derive(Clone, Copy, Debug)]
 pub struct PathFlag(EnvFlag);
 
 impl PathFlag {
-  /// Declares a path: one whose value is not a path fails to compile where it is declared.
+  /// Declares a path variable. A flag whose value is not a path fails to compile.
   pub const fn new(flag: EnvFlag) -> Self {
     assert!(
       matches!(flag.value, EnvFlagValue::Path),
@@ -20,8 +20,7 @@ impl PathFlag {
     Self(flag)
   }
 
-  /// The path, trimmed, or none if it is unset or empty; one that is not Unicode as it is set, which a text reading of it
-  /// would change.
+  /// Returns the trimmed path, or `None` when unset or empty; a path that is not Unicode is returned exactly as set.
   pub fn read_path(&self) -> Option<PathBuf> {
     let raw: OsString = std::env::var_os(self.0.name)?;
 

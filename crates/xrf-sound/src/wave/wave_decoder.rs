@@ -11,8 +11,8 @@ use symphonia::core::meta::MetadataOptions;
 use symphonia::core::units::Timestamp;
 use xrf_error::{XrfError, XrfResult};
 
-/// A WAV sound, as the SDK keeps sources, read and decoded by symphonia: its audio track's packets, each with the frame
-/// it starts on, as [`crate::VorbisDecoder`] hands the game's sounds.
+/// Decoder of a WAV sound, the SDK's source format, packet by packet through symphonia, with the interface of
+/// [`crate::VorbisDecoder`].
 pub struct WaveDecoder {
   reader: Box<dyn FormatReader>,
   decoder: Box<dyn AudioDecoder>,
@@ -27,8 +27,8 @@ impl WaveDecoder {
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not a container symphonia reads, or carry no audio track, or one without a
-  /// sample rate or a length.
+  /// Returns an error when symphonia does not read the container, or it has no audio track with a sample rate and a
+  /// length.
   pub fn open(bytes: Arc<[u8]>) -> XrfResult<Self> {
     let stream: MediaSourceStream<'static> =
       MediaSourceStream::new(Box::new(Cursor::new(bytes)), MediaSourceStreamOptions::default());
@@ -81,16 +81,16 @@ impl WaveDecoder {
     self.channels
   }
 
-  /// Samples each channel plays: the track's stated length.
+  /// Returns the samples per channel, the track's stated length.
   pub fn get_samples_count(&self) -> u64 {
     self.samples_count
   }
 
-  /// Moves to the packet holding `frame`, which may start before it.
+  /// Moves to the packet that holds `frame`, which may start before it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the container cannot seek to it.
+  /// Returns an error when the container cannot seek there.
   pub fn seek(&mut self, frame: u64) -> XrfResult<()> {
     self
       .reader
@@ -107,13 +107,13 @@ impl WaveDecoder {
     Ok(())
   }
 
-  /// Decodes the next packet into `samples`, interleaved, replacing what they held, and answers the frame it starts
-  /// on; none once the track has no audio left. A packet the codec refuses as corrupt is skipped.
+  /// Decodes the next packet into `samples`, interleaved, replacing their contents, and returns its first frame. At the
+  /// end of the track it returns `None`. A packet the codec refuses as corrupt is skipped.
   ///
   /// # Errors
   ///
-  /// Returns an error when the container cannot be read further, the codec fails for good, or a packet decodes to
-  /// another count of channels than the track's.
+  /// Returns an error when the container cannot be read further, the codec fails permanently, or a packet's channel
+  /// count is not the track's.
   pub fn decode_next(&mut self, samples: &mut Vec<f32>) -> XrfResult<Option<u64>> {
     loop {
       let packet = match self.reader.next_packet() {

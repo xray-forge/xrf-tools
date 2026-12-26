@@ -13,19 +13,20 @@ use crate::sheet::SpriteCutter;
 pub struct EquipmentSpriteUnpacker {}
 
 impl EquipmentSpriteUnpacker {
-  /// Cuts every declared icon out of the sheet into a file named by its section, answering how many it wrote and
-  /// handing each one it passed over to the options' listener. No file changes until every icon is cut.
+  /// Cuts every declared icon out of the sheet into a file named by its section, and returns how many it wrote.
+  ///
+  /// Skipped icons go to the options' listener. No file changes until every icon is cut.
   ///
   /// # Errors
   ///
-  /// Returns an error when the config declares no usable cell size, when a section is no file name, or when an icon
-  /// cannot be encoded or written.
+  /// Returns an error when the config has no usable cell size, a section is not a file name, or an icon cannot be
+  /// encoded or written.
   pub fn unpack_sprites(options: EquipmentSpriteUnpackOptions) -> XrfResult<u32> {
     let mut count: u32 = 0;
     let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_declared_list_from_ltx(&options.ltx);
     let sheet: ItemIconSheet = ItemIconSheet::read(&options.ltx)?;
 
-    // Every name is checked before the first icon is written, so a refused one leaves no partial output behind.
+    // Every name is checked before the first icon is written, so a refused one leaves no partial output.
     for sprite in &sprites {
       sprite.to_host_file_name(XrayExtension::Dds)?;
     }
@@ -57,7 +58,7 @@ impl EquipmentSpriteUnpacker {
     Ok(count)
   }
 
-  /// Cuts one icon out of `rect` of the sheet, answering whether it did; one outside the sheet is noticed and skipped.
+  /// Cuts one icon out of `rect` and returns whether it did; one outside the sheet is skipped with a notice.
   fn unpack_sprite(
     options: &EquipmentSpriteUnpackOptions,
     cutter: &SpriteCutter<'_>,

@@ -18,8 +18,7 @@ use crate::texture::thm_detail_usage::ThmDetailUsage;
 use crate::texture::thm_texture_flag::ThmTextureFlag;
 use crate::texture::thm_texture_type::ThmTextureType;
 
-/// Texture descriptor file: `ETextureThumbnail` wrapping `STextureParams` (`EThumbnailTexture.cpp`,
-/// `ETextureParams.cpp`).
+/// Texture descriptor file: `STextureParams` in an `ETextureThumbnail` (`EThumbnailTexture.cpp`, `ETextureParams.cpp`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThmFile {
@@ -31,13 +30,13 @@ pub struct ThmFile {
   pub detail: Option<ThmDetailChunk>,
   pub material: Option<ThmMaterialChunk>,
   pub bump: Option<ThmBumpChunk>,
-  /// Normal map replacing the one the generator would derive, read at generation time and never at runtime.
+  /// Normal map the bump generator uses instead of deriving one; never read at runtime.
   pub ext_normal_map_name: Option<String>,
   /// Mip level the converter starts fading from, `fade_delay` (`ETextureParams.h:88`).
   pub fade_delay: Option<u8>,
-  /// What the reader could not fold into a field; see [`ThmExtraChunk`].
+  /// Chunks the reader did not take into a field.
   pub extra: Vec<ThmExtraChunk>,
-  /// What folded chunks hold past their fields; see [`ThmTrailingBytes`].
+  /// Bytes that known chunks hold past their fields.
   pub trailing: Vec<ThmTrailingBytes>,
 }
 
@@ -53,13 +52,13 @@ impl ThmFile {
   /// `THM_CHUNK_FADE_DELAY` (`ETextureParams.h`).
   pub const FADE_DELAY_CHUNK_ID: u32 = 0x0819;
 
-  /// `THM_TEXTURE_VERSION`, the only version `ETextureThumbnail::Load` accepts (`EThumbnailTexture.cpp`).
+  /// Only version `ETextureThumbnail::Load` accepts, `THM_TEXTURE_VERSION` (`EThumbnailTexture.cpp`).
   pub const VERSION: u16 = 0x0012;
 
-  /// `ECustomThumbnail::ETTexture`, the only subject these tools describe (`EThumbnail.h`).
+  /// Thumbnail type of a texture, `ECustomThumbnail::ETTexture` (`EThumbnail.h`).
   pub const THUMBNAIL_TYPE_TEXTURE: u32 = 1;
 
-  /// A descriptor for a texture that has none, with the values the SDK starts one at.
+  /// Creates a descriptor with the values the SDK gives a new one.
   pub fn new_texture() -> Self {
     Self {
       version: Some(Self::VERSION),
@@ -87,12 +86,12 @@ impl ThmFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads a descriptor from bytes already in hand.
+  /// Reads a descriptor from bytes.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Reads a descriptor from a chunk reader over any data source, keeping what a chunk holds past its fields.
+  /// Reads a descriptor from a chunk reader, keeping what a chunk holds past its fields.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let mut file: Self = Self::default();
 
@@ -157,7 +156,7 @@ impl ThmFile {
     )?)
   }
 
-  /// The descriptor as the bytes of a file.
+  /// Returns the descriptor as the bytes of a file.
   pub fn write_to_bytes(&self) -> XrfResult<Vec<u8>> {
     let mut bytes: Vec<u8> = Vec::new();
 
@@ -227,8 +226,7 @@ impl ThmFile {
     ThmChunks::write_extra(destination, &self.extra)
   }
 
-  /// Frames a folded chunk's fields as a chunk of `id`, the bytes read past them after, so that the order above reads
-  /// as the order on disk.
+  /// Writes a chunk of `id` with its fields, then the bytes kept past them.
   fn write_chunk(
     &self,
     destination: &mut dyn Write,
@@ -240,25 +238,25 @@ impl ThmFile {
 }
 
 impl ThmFile {
-  /// Whether the file declares the version `ETextureThumbnail::Load` accepts.
+  /// Returns whether the version is the one `ETextureThumbnail::Load` accepts, or absent.
   pub fn is_supported_version(&self) -> bool {
     self.version.is_none_or(|version| version == Self::VERSION)
   }
 
-  /// Whether the file describes a texture rather than one of the other thumbnail subjects.
+  /// Returns whether the thumbnail type is a texture's, or absent.
   pub fn is_texture_thumbnail(&self) -> bool {
     self
       .thumbnail_type
       .is_none_or(|thumbnail_type| thumbnail_type == Self::THUMBNAIL_TYPE_TEXTURE)
   }
 
-  /// The texture type the engine sees, which for a file without the chunk is the zeroed default.
+  /// Returns the texture type the engine sees, an image for a file without the chunk.
   pub fn texture_type(&self) -> ThmTextureType {
     self.texture_type.unwrap_or_default()
   }
 
-  /// Gives the descriptor `texture_type` as the SDK's editor does, with the flags, format and mip filter that type
-  /// brings; see [`ThmTextureParamChunk::apply_texture_type`].
+  /// Sets `texture_type` as the SDK's editor does, with the flags, format and mip filter that type brings; see
+  /// [`ThmTextureParamChunk::apply_texture_type`].
   pub fn change_texture_type(&mut self, texture_type: ThmTextureType) {
     self.texture_type = Some(texture_type);
 
@@ -267,12 +265,12 @@ impl ThmFile {
     }
   }
 
-  /// Whether `LoadTHM` reads this descriptor's bump and detail at all.
+  /// Returns whether `LoadTHM` reads this descriptor's bump and detail.
   pub fn is_described_by_engine(&self) -> bool {
     self.texture_type().is_described_by_engine()
   }
 
-  /// Bump texture this descriptor asks the engine to resolve, if any.
+  /// Returns the bump texture this descriptor asks the engine to resolve, if any.
   pub fn used_bump_name(&self) -> Option<&str> {
     self
       .bump
@@ -281,7 +279,7 @@ impl ThmFile {
       .map(|bump| bump.name.as_str())
   }
 
-  /// How the detail chunk is applied, or `None` when the engine would not associate it.
+  /// Returns the use of the detail texture, or `None` when the engine would not associate it.
   pub fn used_detail_usage(&self) -> Option<ThmDetailUsage> {
     self.detail.as_ref().filter(|detail| !detail.name.is_empty())?;
 

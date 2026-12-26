@@ -11,7 +11,7 @@ use crate::document::LtxDocument;
 use crate::ltx::Ltx;
 use crate::source::{LtxDocumentSource, LtxIncludeMask};
 
-/// Resolves and reads configs on the host filesystem, which is what an LTX file read by path uses.
+/// Document source over the host filesystem.
 #[derive(Default)]
 pub(crate) struct LtxFilesystemSource;
 
@@ -21,8 +21,8 @@ impl LtxDocumentSource for LtxFilesystemSource {
 
     match xrf_fs::File::open(&path) {
       Ok(mut file) => Ok(Some(Arc::new(Ltx::read_document_from(&mut file)?))),
-      // A config generated from TypeScript is absent until the project is built, and a project that has not been built
-      // must still parse.
+      // A config generated from TypeScript is absent until the project is built, and an unbuilt project must still
+      // parse.
       Err(error) if error.kind() == io::ErrorKind::NotFound && Self::is_raw_ts_variant_existing(&path) => Ok(None),
       Err(error) => Err(XrfError::io(
         format!("Failed to read included ltx file '{}': {error}", format_path(&path)),
@@ -31,8 +31,7 @@ impl LtxDocumentSource for LtxFilesystemSource {
     }
   }
 
-  /// Refuses a match whose name is not valid Unicode, as the VFS refuses to index one: a source addresses configs by
-  /// text, and a lossy name would read a different file or none, silently.
+  /// Refuses a match whose name is not valid Unicode, since a lossy name would silently read a different file or none.
   fn resolve_include(&self, directory: &str, statement: &str) -> XrfResult<Vec<String>> {
     Self::resolve_include_paths(Path::new(directory), statement)?
       .into_iter()
@@ -67,11 +66,10 @@ impl LtxDocumentSource for LtxFilesystemSource {
 }
 
 impl LtxFilesystemSource {
-  /// The files an include statement names in `directory`, sorted so section merging is deterministic.
+  /// Returns the files an include statement names in `directory`, sorted so section merging is deterministic.
   ///
-  /// The statement's `\` separators are the engine's, so they are turned into the host's before joining. A mask such as
-  /// `w_*.ltx` loads every matching file directly in its own directory, and every directory entry is weighed against it,
-  /// including one whose name is not valid Unicode (see [`LtxIncludeMask::matches`]).
+  /// The statement's `\` separators become the host's. A mask such as `w_*.ltx` matches files directly in its own
+  /// directory, including names that are not valid Unicode (see [`LtxIncludeMask::matches`]).
   fn resolve_include_paths(directory: &Path, statement: &str) -> XrfResult<Vec<PathBuf>> {
     let included_path: PathBuf = directory.join(statement.replace('\\', MAIN_SEPARATOR_STR));
 
@@ -109,7 +107,7 @@ impl LtxFilesystemSource {
     Ok(resolved)
   }
 
-  /// Whether a `.ts` counterpart of an absent `.ltx` exists, meaning the config is generated and not yet built.
+  /// Whether an absent `.ltx` has a `.ts` counterpart, meaning the config is generated and not built yet.
   fn is_raw_ts_variant_existing(path: &Path) -> bool {
     XrayExtension::Ltx.matches_path(path) && path.with_extension(XrayExtension::Ts.as_str()).exists()
   }
@@ -126,7 +124,7 @@ mod tests {
 
   #[test]
   fn loads_each_file_matched_by_wildcard_include() -> XrfResult {
-    // The include is a wildcard, so a section file an earlier run left behind would join this run's matches.
+    // A section file left by an earlier run would match this run's wildcard.
     let root: PathBuf = GeneratedResources::create_dir("include/wildcard")?;
     let sections: PathBuf = root.join("sections");
     let root_ltx: PathBuf = root.join("root.ltx");
@@ -148,9 +146,6 @@ mod tests {
     Ok(())
   }
 
-  /// Linux filenames are bytes, not text, so a wildcard can match a file whose name is not valid Unicode. Every source
-  /// addresses configs by text, so such a match is refused by name rather than skipped, which would leave its sections
-  /// silently absent from the merged result.
   #[test]
   #[cfg(target_os = "linux")]
   fn refuses_a_wildcard_match_whose_file_name_is_not_valid_unicode() -> XrfResult {
@@ -176,7 +171,7 @@ mod tests {
     assert!(error.contains("not valid Unicode"), "{error}");
     assert!(error.contains("section_"), "{error}");
 
-    // Not left behind: the CI cache archives `target/` with tar, which cannot read a name that is not valid Unicode.
+    // Removed, since the CI cache archives `target/` with tar, which cannot read a name that is not valid Unicode.
     xrf_fs::remove_dir_all(root)?;
 
     Ok(())

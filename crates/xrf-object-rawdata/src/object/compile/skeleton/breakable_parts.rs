@@ -1,16 +1,17 @@
 use xrf_editable_object::EditableBone;
 
-/// The breakable part each bone belongs to, as `BuildGroups` numbers them for the skeleton export.
+/// Breakable part of each bone, numbered as `BuildGroups` does for the skeleton export.
 ///
-/// Walking down from the root, a breakable bone (`SJointIKData::flBreakable`) opens a new part, numbered in the order
-/// the walk reaches it, and every other bone stays in its parent's. An object with no breakable bone is one part.
+/// Walking down from the root, a breakable bone (`SJointIKData::flBreakable`) opens a new part, and every other bone
+/// stays in its parent's. Parts are numbered in the order they are reached, and an object with no breakable bone is one
+/// part.
 pub(crate) struct BreakableParts;
 
 impl BreakableParts {
   /// `SJointIKData::flBreakable`.
   const BREAKABLE_FLAG: u32 = 1 << 0;
 
-  /// Each bone's part, by bone index, all 0 where no bone is breakable.
+  /// Returns the part of each bone, by bone index, all 0 where no bone is breakable.
   pub(crate) fn of(bones: &[EditableBone]) -> Vec<u16> {
     let mut parts: Vec<u16> = vec![0; bones.len()];
     let is_breakable = |bone: &EditableBone| bone.joint_flags.unwrap_or(0) & Self::BREAKABLE_FLAG != 0;

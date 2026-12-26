@@ -5,14 +5,12 @@ use xrf_job::testing::create_test_pool;
 use crate::project::gamedata_asset_sweep::GamedataAssetSweep;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
 
-/// The sweep the script, texture, sound, particle, mesh and animation checks share starts no item once the job is
-/// cancelled, so a check stopped mid-way reads no further assets.
 #[test]
 fn a_sweep_starts_no_item_after_cancellation() {
   let options: GamedataProjectVerifyOptions = GamedataProjectVerifyOptions::default();
   let visited: AtomicUsize = AtomicUsize::new(0);
 
-  // A single worker makes the stop boundary deterministic.
+  // One worker makes the stopping point deterministic.
   let pool = create_test_pool(1);
 
   pool

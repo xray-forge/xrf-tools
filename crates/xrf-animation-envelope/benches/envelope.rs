@@ -1,5 +1,4 @@
-//! What one animated channel costs to read and write, once per channel of each motion or effect loaded, and to
-//! evaluate, once a frame per channel an animated object or effect plays.
+//! Cost of reading, writing and evaluating one animated channel.
 
 use std::hint::black_box;
 
@@ -9,8 +8,8 @@ use xrf_animation_envelope::{
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::{ChunkReader, ChunkWriter};
 
-/// A channel of `keys` keys of one shape, a key every tenth of a second. 8 keys is about the median channel of the
-/// corpus's motions, 128 about their 90th percentile; effects key 2 to 9 times.
+/// Returns a channel of `keys` keys of one shape, a key every tenth of a second. 8 keys is about the median channel of
+/// shipped motions and 128 about the 90th percentile; effects have 2 to 9.
 fn envelope(keys: usize, shape: AnimationShape, behavior: AnimationBehavior) -> AnimationEnvelope {
   let envelope: AnimationEnvelope = AnimationEnvelope {
     behavior_before: behavior,
@@ -34,7 +33,7 @@ fn envelope(keys: usize, shape: AnimationShape, behavior: AnimationBehavior) -> 
       .collect(),
   };
 
-  // The format quantises each key's curve parameters, so the channel a file holds is the one read back.
+  // The format quantises curve parameters, so use the channel as it reads back.
   AnimationEnvelope::read(&mut ChunkReader::from_vec(bytes(&envelope)).expect("reads")).expect("reads")
 }
 
@@ -85,7 +84,7 @@ fn bench_evaluate(criterion: &mut Criterion) {
   group.throughput(Throughput::Elements(1));
 
   for keys in [8, 128] {
-    // Three quarters of the way through, where the span search has most of the keys behind it.
+    // Three quarters of the way through, where the span search has passed most of the keys.
     let time: f32 = (keys - 1) as f32 * 0.1 * 0.73;
 
     for (name, shape) in [
@@ -102,7 +101,7 @@ fn bench_evaluate(criterion: &mut Criterion) {
       });
     }
 
-    // Past the last key, wrapped back into the keys first.
+    // Past the last key, so the time wraps first.
     let repeated: AnimationEnvelope = envelope(keys, AnimationShape::Tcb, AnimationBehavior::Repeat);
     let past: f32 = time + (keys - 1) as f32 * 0.1 * 3.0;
 

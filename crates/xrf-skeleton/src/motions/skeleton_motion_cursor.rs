@@ -2,24 +2,23 @@ use xrf_chunk::XrayRead;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Quaternion, Vector3d};
 
-/// A position in one motion's key runs, reading the engine's key structs (`SkeletonMotions.hpp:31`) and reporting how
-/// much is left rather than panicking past the end.
+/// Reader of the engine's key structs (`SkeletonMotions.hpp:31`) that fails past the end instead of panicking.
 pub(crate) struct SkeletonMotionCursor<'a> {
   bytes: &'a [u8],
   offset: usize,
 }
 
 impl<'a> SkeletonMotionCursor<'a> {
-  /// Bytes one quantised rotation key occupies, `CKeyQR`: four `i16` components.
+  /// Size of a quantised rotation key in bytes, `CKeyQR`: four `i16` components.
   pub(crate) const ROTATION_KEY_SIZE: usize = 8;
-  /// Bytes one 16 bit translation key occupies, `CKeyQT16`.
+  /// Size of a 16-bit translation key in bytes, `CKeyQT16`.
   pub(crate) const TRANSLATION_KEY_16_SIZE: usize = 6;
-  /// Bytes one 8 bit translation key occupies, `CKeyQT8`.
+  /// Size of an 8-bit translation key in bytes, `CKeyQT8`.
   pub(crate) const TRANSLATION_KEY_8_SIZE: usize = 3;
-  /// Bytes of the checksum leading a keyed stream, which the engine caches the keys by and nothing here needs.
+  /// Size of the checksum before a keyed stream in bytes. The engine caches keys by it; it is skipped here.
   pub(crate) const CHECKSUM_SIZE: usize = 4;
 
-  /// Divisor rotation components are quantised by, `KEY_Quant` (`SkeletonMotionDefs.hpp:11`).
+  /// Divisor of quantised rotation components, `KEY_Quant` (`SkeletonMotionDefs.hpp:11`).
   pub(crate) const KEY_QUANT: f32 = 32767.0;
 
   pub(crate) fn new(bytes: &'a [u8]) -> Self {

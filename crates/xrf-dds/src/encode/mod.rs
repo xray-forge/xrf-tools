@@ -1,4 +1,4 @@
-//! Writing a texture: the layout to write it in, and what that choice costs.
+//! Encoding of textures, and measuring what a format costs and loses.
 
 pub(crate) mod dds_bc1_cut_out;
 pub(crate) mod dds_encode_attempt;

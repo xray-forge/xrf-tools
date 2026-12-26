@@ -32,10 +32,8 @@ impl GamedataVerificationReport {
     &self.checks
   }
 
-  /// Whether every selected check finished, or the run stopped before or inside a check.
-  ///
-  /// What separates a clean verdict from a partial one: the checks that never ran report nothing, and nothing about
-  /// their silence says they would have passed.
+  /// Returns whether every selected check finished, or the run stopped before or inside one. Checks that never ran are
+  /// not in the report.
   pub const fn get_outcome(&self) -> JobOutcome {
     self.outcome
   }
@@ -94,9 +92,7 @@ impl GamedataVerificationReport {
     })
   }
 
-  /// Creates a shared report without gamedata-specific summaries.
-  ///
-  /// Gamedata retains its check counters and human summaries separately.
+  /// Creates a shared [`Report`], without the gamedata counters and summaries.
   pub fn to_report(&self) -> Report {
     let checks: Vec<CheckReport> = self.checks.iter().map(|check| check.get_report().clone()).collect();
 

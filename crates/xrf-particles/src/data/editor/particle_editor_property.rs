@@ -6,7 +6,7 @@ use crate::data::editor::particle_editor_value::ParticleEditorValue;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ParticleEditorProperty {
-  /// The name the SDK shows and keys the property by, which also orders it when stored.
+  /// Name shown by the SDK, which also decides its stored order.
   pub name: String,
   pub value: ParticleEditorValue,
 }

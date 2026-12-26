@@ -12,12 +12,11 @@ fn finds_the_character_an_encoding_cannot_hold() {
     TranslationCodePage::find_unencodable("Привет", XrayEncoding::WINDOWS_1252),
     Some('П')
   );
-  // Cyrillic is not in 1250 either, which is what makes a Polish target refuse it.
+  // Windows-1250 holds no Cyrillic either.
   assert_eq!(
     TranslationCodePage::find_unencodable("Й", XrayEncoding::WINDOWS_1250),
     Some('Й')
   );
-  // The first one, not merely some, so a refusal names the character a reader meets first.
   assert_eq!(
     TranslationCodePage::find_unencodable("ok, José and Jürgen", XrayEncoding::WINDOWS_1251),
     Some('é')

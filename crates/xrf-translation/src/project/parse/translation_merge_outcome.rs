@@ -1,6 +1,6 @@
 use crate::project::parse::translation_parse_stats::TranslationParseStats;
 
-/// What merging one string table into one JSON source changed.
+/// Counts of the entries one merge changed.
 #[derive(Debug, Default)]
 pub(crate) struct TranslationMergeOutcome {
   pub inserted: u32,
@@ -11,7 +11,7 @@ pub(crate) struct TranslationMergeOutcome {
 }
 
 impl TranslationMergeOutcome {
-  /// Add this merge's counts to a run's stats.
+  /// Adds this merge's counts to a run's stats.
   pub(crate) fn record(&self, stats: &mut TranslationParseStats) {
     stats.entries_inserted += self.inserted;
     stats.entries_filled += self.filled;

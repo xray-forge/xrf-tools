@@ -11,21 +11,20 @@ use crate::language::translation_language::TranslationLanguage;
 use crate::project::build::translation_build_collision::TranslationBuildCollision;
 use crate::project::build::translation_build_options::TranslationBuildOptions;
 
-/// Where a build writes, and the builds it refuses before writing anything.
+/// Targets of a build, and the checks made before it writes anything.
 pub(crate) struct TranslationBuildTargets;
 
 impl TranslationBuildTargets {
-  /// Where one source lands below the output directory: `<language>/<source name>.xml`, whatever directory the source
-  /// sits in.
+  /// Returns the table path of one source below the output directory: `<language>/<source name>.xml`, without the
+  /// source's own directory.
   ///
-  /// Flat because the engine loads it flat: `CStringTable::Init` lists `text\<language>\*.xml` and opens each table by
-  /// its bare file name in the language directory, so a table written a directory further down is opened from the
-  /// wrong place and stops the game with "Can't find specified xml file". Sources may still be organised in
-  /// directories; two of one name are refused by [`Self::validate`].
+  /// The engine needs the tables flat: `CStringTable::Init` lists `text\<language>\*.xml` and opens each by its bare
+  /// file name in the language directory, so a nested table stops the game with "Can't find specified xml file".
+  /// [`Self::validate`] refuses two sources of one name.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the source is not a name this builds from, or is not a relative path.
+  /// Returns an invalid error when `source` is not a source name or not a relative path.
   pub(crate) fn target_path(source: &str, language: TranslationLanguage) -> XrfResult<HostRelativePath> {
     let relative: HostRelativePath = HostRelativePath::new(source, "Translation source")?;
 
@@ -41,11 +40,11 @@ impl TranslationBuildTargets {
     Ok(HostRelativePath::new(&language.to_string(), "Translation language")?.join(&file))
   }
 
-  /// Refuse a build where two sources would write the same file.
+  /// Checks that no two sources write the same table.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming both sources and the target they collide on.
+  /// Returns an invalid error naming both sources and their target when two do.
   pub(crate) fn validate(sources: &[String], options: &TranslationBuildOptions) -> XrfResult {
     match Self::find_collision(sources, options.language)? {
       Some(TranslationBuildCollision {
@@ -60,7 +59,7 @@ impl TranslationBuildTargets {
     }
   }
 
-  /// The first two sources that would write one table, and the table, below the output directory.
+  /// Finds the first two sources that write one table.
   ///
   /// # Errors
   ///
@@ -74,7 +73,7 @@ impl TranslationBuildTargets {
     for source in sources {
       for language in Self::languages_for(source, language) {
         let target: HostRelativePath = Self::target_path(source, language)?;
-        // Without case, because the game's file system finds a table whatever case it was named in.
+        // Case is ignored, as the game's file system does.
         let target_key: String = format_portable_path(target.as_path()).to_lowercase();
 
         if let Some(existing) = target_sources.insert(target_key, source)
@@ -92,7 +91,7 @@ impl TranslationBuildTargets {
     Ok(None)
   }
 
-  /// Every language one source will be written for, which decides what its targets collide with.
+  /// Returns every language a source builds to, or none when the name is not a source's.
   pub(crate) fn languages_for(source: &str, language: TranslationLanguage) -> Vec<TranslationLanguage> {
     if Path::new(source)
       .file_name()
@@ -105,11 +104,11 @@ impl TranslationBuildTargets {
     language.expand()
   }
 
-  /// Refuse to write build output inside any of the trees it was built from.
+  /// Checks that the output is outside every root the build reads.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming the root the output would sit inside.
+  /// Returns an invalid error naming the root that holds the output.
   pub(crate) fn ensure_output_outside_roots(roots: &XrayRoots, output: &Path) -> XrfResult {
     for root in &roots.roots {
       let source: &Path = &root.path;
@@ -124,7 +123,7 @@ impl TranslationBuildTargets {
     Ok(())
   }
 
-  /// Refuse to write build output into the sources it was built from.
+  /// Checks that the output is outside the source directory.
   ///
   /// # Errors
   ///
@@ -146,7 +145,7 @@ impl TranslationBuildTargets {
     Ok(())
   }
 
-  /// Whether `path` sits at or below `parent`, compared component by component.
+  /// Returns whether `path` is `parent` or below it, compared by component.
   fn is_within(path: &Path, parent: &Path) -> bool {
     let path_components: Vec<String> = path
       .components()

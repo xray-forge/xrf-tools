@@ -1,4 +1,4 @@
-//! What a post-process effect does to the screen over time, as `CPostprocessAnimator::Process` plays it.
+//! Evaluation of a post-process effect over time, as `CPostprocessAnimator::Process` plays it.
 
 use std::time::Duration;
 
@@ -9,13 +9,14 @@ use crate::ppe_file::PpeFile;
 use crate::ppe_refused_noise_granularity::PpeRefusedNoiseGranularity;
 use crate::ppe_screen::PpeScreen;
 
-/// What a keyed noise fps is multiplied by: the file stores the rate in hundredths.
+/// Factor of a keyed noise fps, which the file stores in hundredths.
 const NOISE_FPS_SCALE: f32 = 100.0;
 
 impl PpeFile {
-  /// What the effect does to the screen `time` seconds into it, at full strength: each colour is the identity's plus
-  /// its own channels, a noise parameter carrying no keys keeps the identity's value, a keyed noise fps plays at a
-  /// hundred times its stored value, and the rest are their envelopes' values.
+  /// Returns the screen `time` seconds into the effect, at full strength.
+  ///
+  /// Each colour is the identity's plus its own channels. A noise parameter without keys keeps the identity's value,
+  /// and a keyed noise fps is multiplied by a hundred. The rest are their envelopes' values.
   pub fn evaluate(&self, time: f32) -> PpeScreen {
     let identity: PpeScreen = PpeScreen::IDENTITY;
     let color = |color: &PpeColor, identity: [f32; 3]| {
@@ -49,10 +50,10 @@ impl PpeFile {
     }
   }
 
-  /// The time, in seconds, the effect plays at `elapsed` after it starts: from zero rather than from its first key, and
-  /// past [`Self::get_length_seconds`], a looped (cyclic) effect starts again by whole lengths while one played once
-  /// runs on, its envelopes' behaviours deciding what it shows, until its effector ends that long after it began. An
-  /// effect of no length never starts again.
+  /// Returns the effect time in seconds at `elapsed` after the start, counted from zero rather than from the first key.
+  ///
+  /// Past [`Self::get_length_seconds`] a looped (cyclic) effect starts again by whole lengths, unless its length is
+  /// zero. One played once runs on, its envelopes' behaviours deciding the values, until its effector ends.
   pub fn get_played_time(&self, elapsed: Duration, playback: AnimationPlayback) -> f32 {
     let Some(period) = Duration::try_from_secs_f32(self.get_length_seconds())
       .ok()
@@ -69,11 +70,12 @@ impl PpeFile {
     }
   }
 
-  /// The first time the effect plays at where its noise granularity is zero or below, and the granularity there.
-  /// `CPostprocessAnimator::Process` stops the game with `R_ASSERT3` on such a granularity at any effector factor:
-  /// `SPPInfo::lerp` copies the noise rather than fading it. Sampled over the times the effect plays at, from zero to
-  /// its length: at each key there, the middle of each span, and both ends. An unkeyed granularity keeps the identity's
-  /// and is never refused.
+  /// Finds the first time the noise granularity is zero or below, where `CPostprocessAnimator::Process` stops the game
+  /// with `R_ASSERT3`.
+  ///
+  /// It does so at any effector factor, since `SPPInfo::lerp` copies the noise rather than fading it. The search covers
+  /// zero to the effect's length and samples each key, the middle of each span, and both ends. A granularity without
+  /// keys keeps the identity's and is never refused.
   pub fn find_refused_noise_granularity(&self) -> Option<PpeRefusedNoiseGranularity> {
     let keys: &[AnimationKey] = &self.noise_granularity.keys;
 
@@ -96,7 +98,7 @@ impl PpeFile {
       .into_iter()
       .map(|time| PpeRefusedNoiseGranularity {
         time,
-        // Keyed, as checked above, so it is the envelope's value, as `evaluate` plays it.
+        // It has keys, as checked above, so the envelope's value is the one `evaluate` gives.
         granularity: self.noise_granularity.evaluate(time),
       })
       .find(|refused| refused.granularity <= 0.0)

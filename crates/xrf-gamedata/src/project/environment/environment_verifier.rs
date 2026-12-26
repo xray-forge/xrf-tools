@@ -18,8 +18,8 @@ use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 
-/// The environment check: `xrf-environment`'s findings over every environment config as this project's engine reads it,
-/// placed in the report, and each texture its weather keyframes name.
+/// Environment check: the findings of `xrf-environment` over every environment config, as the project's engine reads
+/// it, and the textures of the weather keyframes.
 pub(crate) struct EnvironmentVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -73,8 +73,8 @@ impl<'a> GamedataCheck<'a> for EnvironmentVerifier<'a> {
 }
 
 impl<'a> EnvironmentVerifier<'a> {
-  /// Every sky cube, its `#small` twin and every clouds texture a keyframe names, each looked up once; each finding
-  /// with the config it is in.
+  /// Verifies every sky cube, its `#small` twin and every clouds texture of the keyframes, looking each up once.
+  /// Returns findings with their config.
   fn verify_textures<'c>(&self, catalog: &'c EnvironmentCatalog) -> XrfResult<Vec<(&'c str, Finding)>> {
     let mut is_present: HashMap<String, bool> = HashMap::new();
     let mut findings: Vec<(&'c str, Finding)> = Vec::new();
@@ -109,8 +109,8 @@ impl<'a> EnvironmentVerifier<'a> {
     Ok(findings)
   }
 
-  /// The textures a keyframe draws, by what they are: its sky cube and the cube's `#small` twin, and its clouds. An
-  /// empty name draws nothing rather than a missing texture, as the extended tree's cycles name no clouds.
+  /// Lists the textures a keyframe draws, with their kind: the sky cube, its `#small` twin and the clouds. An empty
+  /// name draws nothing, as for the clouds of the extended tree's cycles.
   fn list_keyframe_textures(
     section: &EnvironmentSection<WeatherKey>,
     engine: XrayEngine,
@@ -131,7 +131,7 @@ impl<'a> EnvironmentVerifier<'a> {
     textures
   }
 
-  /// Whether the game holds a texture, as the engine finds one.
+  /// Returns whether the project has the texture, resolved as the engine does.
   fn has_texture(&self, texture: &str) -> bool {
     self.project.dds_texture(texture).ok().flatten().is_some()
   }

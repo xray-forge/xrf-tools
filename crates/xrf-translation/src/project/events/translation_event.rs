@@ -2,10 +2,9 @@ use std::path::Path;
 
 use crate::project::describe::translation_finding::TranslationFinding;
 
-/// One thing a translation run did or found, handed to its listener as it happens.
+/// Event of a build, format, initialize, parse or verify run, sent to its listener as it happens.
 ///
-/// One vocabulary across the build, format, initialize, parse and verify runs, so a surface watching any of them reads
-/// the same words. Borrowed from the run, so emitting one costs a call; a listener that keeps one copies what it needs.
+/// It borrows from the run, so a listener that keeps one must copy what it needs.
 #[derive(Clone, Copy, Debug)]
 pub enum TranslationEvent<'e> {
   /// A path passed over because it is not a source the run reads.
@@ -18,7 +17,7 @@ pub enum TranslationEvent<'e> {
   TableWriting { path: &'e Path },
   /// A format run or check selected its sources.
   FormatStarted { files: usize, is_check: bool },
-  /// A format run or check judged one source: already canonical, reported by a check, or rewritten.
+  /// A format run or check finished one source: already canonical, reported by a check, or rewritten.
   SourceFormatted {
     path: &'e Path,
     is_changed: bool,
@@ -28,7 +27,7 @@ pub enum TranslationEvent<'e> {
   InitializeStarted { directory: &'e Path },
   /// An initialization gave an id an explicit empty entry for a language.
   KeyInitialized { id: &'e str, language: &'e str },
-  /// An import resolved where it reads from, described as the run names it.
+  /// An import resolved the scope it reads from.
   ParseStarted {
     scope: &'e str,
     language: &'e str,
@@ -42,7 +41,7 @@ pub enum TranslationEvent<'e> {
     is_new: bool,
     is_dry_run: bool,
   },
-  /// A verification found its sources and is about to judge them.
+  /// A verification found its sources and is about to check them.
   VerifyStarted { sources: usize },
   /// A verification found an id with no text in a language.
   KeyMissing {
@@ -50,7 +49,7 @@ pub enum TranslationEvent<'e> {
     language: &'e str,
     subject: &'e str,
   },
-  /// A verification found something in one source the game would refuse or mangle.
+  /// A verification found text in one source that the game would refuse or show wrong.
   FindingFound {
     subject: &'e str,
     finding: &'e TranslationFinding,

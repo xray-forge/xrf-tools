@@ -5,18 +5,16 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::syntax::read_engine_bool;
 
-/// Reads fields of the one section an [`crate::LtxRead`] found.
-///
-/// A key written twice reads as the last value it was given.
+/// Field reader of the section an [`crate::LtxRead`] found; a key written twice reads as its last value.
 pub trait LtxSectionRead {
   fn get(&self, key: &str) -> Option<&str>;
 
-  /// The value as `CInifile::r_bool` reads it; `None` for a key the section lacks.
+  /// Returns the value as `CInifile::r_bool` reads it, or `None` when the section lacks the key.
   fn get_bool(&self, key: &str) -> Option<bool> {
     self.get(key).map(read_engine_bool)
   }
 
-  /// A required field parsed strictly as `T`, as an exported record is read back.
+  /// Returns a required field parsed strictly as `T`.
   ///
   /// # Errors
   ///
@@ -34,7 +32,7 @@ pub trait LtxSectionRead {
     })
   }
 
-  /// An optional field parsed strictly as `T`; `None` for a key the section lacks.
+  /// Returns an optional field parsed strictly as `T`, or `None` when the section lacks the key.
   ///
   /// # Errors
   ///

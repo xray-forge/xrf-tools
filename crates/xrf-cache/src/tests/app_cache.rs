@@ -91,8 +91,7 @@ fn removes_the_least_recently_used_until_the_rest_fit_the_limit() {
   assert!(newest.exists());
 }
 
-// However full the caches and however old the files beside them, a prune removes nothing outside the cache directory:
-// an application's saved screenshots, sequences and views, logs, preferences and exports stay.
+// An application's saved screenshots, logs, preferences and exports beside the caches must stay.
 #[test]
 fn removes_nothing_outside_the_cache_directory() {
   let data: PathBuf = GeneratedResources::path("app_cache/outside/appdata");
@@ -145,7 +144,7 @@ fn removes_a_write_its_process_left_unfinished_and_keeps_one_under_way() {
 
   set_last_use(&leftover, Duration::from_secs(2 * 60 * 60));
 
-  // Over the limit only while the leftover, the newer of the two, is held against it.
+  // Over the limit only while the leftover, the newer of the two, counts against it.
   let policy: AppCachePolicy = AppCachePolicy {
     unused_days: 7,
     size_limit: 10,

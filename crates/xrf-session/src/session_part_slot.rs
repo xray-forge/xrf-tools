@@ -8,18 +8,18 @@ use crate::session_part_cell::SessionPartCell;
 use crate::session_part_id::SessionPartId;
 use crate::session_part_state::SessionPartState;
 
-/// One part's cell, its type erased, and its recorded inputs.
+/// Type-erased cell of one part, with its recorded inputs.
 #[derive(Clone)]
 pub(crate) struct SessionPartSlot {
   cell: Arc<dyn Any + Send + Sync>,
   pub(crate) inputs: XrayInputRecord,
-  /// The part, whose name reports and change events use.
+  /// Id of the part held.
   pub(crate) id: SessionPartId,
   /// Returns the cell's state.
   get_state: fn(&Self) -> SessionPartState,
   /// Returns the slot the next snapshot keeps, or `None` for a part not built.
   to_detached: fn(&Self) -> Option<Self>,
-  /// Returns the slot kept once the value is let go of.
+  /// Returns the slot kept after the value is dropped.
   to_released: fn(&Self) -> Self,
 }
 
@@ -36,7 +36,7 @@ impl SessionPartSlot {
     }
   }
 
-  /// Returns the cell of part `K`, whose slot this is.
+  /// Returns the cell, which must be of part `K`.
   pub(crate) fn get_cell<K: SessionPart>(&self) -> &SessionPartCell<K::Value> {
     self
       .cell
@@ -48,20 +48,21 @@ impl SessionPartSlot {
     (self.get_state)(self)
   }
 
-  /// Returns the slot the part keeps once its value is let go of: an empty cell to build in again, and the same inputs.
+  /// Returns the slot kept after the value is dropped: an empty cell and the same inputs.
   pub(crate) fn to_released(&self) -> Self {
     (self.to_released)(self)
   }
 
-  /// Returns the slot the next snapshot keeps, with what [`SessionPart::to_detached`] hands it, or released where this
-  /// one is, and an input record of its own; `None` while the part is not built.
+  /// Returns the slot for the next snapshot, or `None` while the part is not built.
+  ///
+  /// It holds the value from [`SessionPart::to_detached`], or none if released, and its own copy of the inputs.
   pub(crate) fn to_detached(&self) -> Option<Self> {
     (self.to_detached)(self)
   }
 
   fn to_detached_as<K: SessionPart>(&self) -> Option<Self> {
-    // The value before its inputs: a read files its inputs first, so the copy names every input of the value it is kept
-    // with, whatever a reader still on the old snapshot adds meanwhile.
+    // The value is copied before its inputs: a read records its inputs first, so the copy holds every input of the
+    // value even while a reader of the old snapshot adds more.
     let cell: SessionPartCell<K::Value> = match self.get_cell::<K>().get() {
       Some(value) => SessionPartCell::of(K::to_detached(value)),
       None if self.get_state() == SessionPartState::Released => SessionPartCell::released::<K>(),

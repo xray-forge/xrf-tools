@@ -6,26 +6,25 @@ use crate::reader::chunk_reader::ChunkReader;
 use crate::source::chunk_data_source::ChunkDataSource;
 use crate::writer::chunk_writer::ChunkWriter;
 
-/// How a file laid out a container's children: their stored order, and the children no field takes, kept as stored.
+/// Stored order of a container's children, and the children no field takes, kept as stored.
 ///
-/// Formats that find chunks by id ignore that order and write their own; keeping it lets a file from another writer
-/// round trip byte for byte. The default, for a container built in code, keeps nothing and uses the format's order.
+/// Formats that find chunks by id write their own order; keeping the stored one lets a file from another writer round
+/// trip byte for byte. The default keeps nothing and uses the format's order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ChunkLayout {
-  /// The children's ids in the order the file stored them.
+  /// Ids of the children in stored order.
   pub order: Vec<u32>,
   /// Children no field takes, including a repeat of an id a field took, in read order.
   pub kept: Vec<ChunkPayload>,
 }
 
 impl ChunkLayout {
-  /// Reads every child of `reader` through `fold`, which returns `true` when it took the child into a field and
-  /// `false` to keep it as stored.
+  /// Reads every child of `reader` through `fold`, which returns `true` when it took the child into a field and `false`
+  /// to keep it as stored.
   ///
   /// # Errors
   ///
-  /// Returns an error when the children are not well-formed chunks, one is compressed (as
-  /// [`ChunkReader::read_children`] refuses), or `fold` fails.
+  /// Returns an error when the children are not well-formed chunks, one is compressed, or `fold` fails.
   pub fn read<D: ChunkDataSource>(
     reader: &mut ChunkReader<D>,
     mut fold: impl FnMut(&mut ChunkReader<D>) -> XrfResult<bool>,

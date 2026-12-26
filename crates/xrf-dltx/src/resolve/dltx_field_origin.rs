@@ -4,17 +4,14 @@ use xrf_ltx::LtxKeyOperation;
 
 use crate::load::dltx_item::DltxItem;
 
-/// Where one resolved field came from.
-///
-/// The engine keeps this per item and exposes it to Lua, because in a patched install the only way to explain a value
-/// is to name the file that won it (`xr_ini.h`).
+/// Origin of one resolved field: the statement that won it, as the engine keeps per item (`xr_ini.h`).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct DltxFieldOrigin {
-  /// Lowercased base name of the winning file, as the handle the loader interned.
+  /// Lowercased base name of the winning file.
   pub file: Arc<str>,
-  /// Load rank of the winning statement. Negative means a mod file.
+  /// Load rank of the winning statement; negative for a mod file.
   pub depth: i32,
-  /// Which operation produced the value.
+  /// Operation that produced the value.
   pub operation: LtxKeyOperation,
 }
 
@@ -27,9 +24,9 @@ impl DltxFieldOrigin {
     }
   }
 
-  /// Whether a mod file rather than the base tree set this value.
+  /// Whether a mod file set this value, rather than the base tree.
   ///
-  /// The engine answers the same question by testing the file name for a `mod_` prefix.
+  /// The engine tests the file name for a `mod_` prefix instead.
   #[cfg(test)]
   pub(crate) fn is_from_mod_file(&self) -> bool {
     use crate::discovery::dltx_discovery::DltxDiscovery;

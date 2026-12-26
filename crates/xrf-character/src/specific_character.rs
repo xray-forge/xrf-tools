@@ -112,8 +112,8 @@ impl SpecificCharacter {
     &self.actor_dialogs
   }
 
-  /// Returns the items an NPC of this character is made with, an LTX text of `[spawn]` and `[spawn_loadout]` sections
-  /// (`SupplySpawn`); `None` when it declares none.
+  /// Returns the LTX text of `[spawn]` and `[spawn_loadout]` sections with the items an NPC is created with
+  /// (`SupplySpawn`); `None` when the character declares none.
   pub fn get_supplies(&self) -> Option<&str> {
     self.supplies.as_deref()
   }

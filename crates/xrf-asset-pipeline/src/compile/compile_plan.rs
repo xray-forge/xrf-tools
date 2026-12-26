@@ -6,24 +6,24 @@ use crate::level::LevelPaths;
 use crate::rule::{AssetRefusal, AssetRule, AssetUnit};
 use crate::tree::AssetTree;
 
-/// What a compile of a rawdata tree is to do: its files gathered into units, before any is read.
+/// Units of a rawdata tree to compile, gathered before any file is read.
 #[derive(Default)]
 pub(crate) struct CompilePlan {
-  /// The units to compile into one file each, in the order of those files.
+  /// Units that compile into one file each, ordered by that file.
   pub(crate) units: Vec<CompileUnit>,
-  /// The levels to compile, in the order of their names.
+  /// Levels to compile, ordered by name.
   pub(crate) levels: Vec<CompileUnit>,
-  /// The spawns to build once the levels are compiled.
+  /// Game spawns to build once the levels are compiled.
   pub(crate) spawns: Vec<CompileUnit>,
   pub(crate) refused: Vec<AssetRefusal>,
-  /// Every gamedata file the tree speaks for. One whose unit is refused is among them, as an earlier build of it is no
-  /// orphan: the refusal settles it.
+  /// Every gamedata file the tree gives. Files of refused units are included, so an earlier build of one is not an
+  /// orphan.
   pub(crate) assets: HashSet<XrayLogicalPath>,
 }
 
 impl CompilePlan {
-  /// The plan of `source`. A unit with a file that cannot be told from another is refused whole, and so are two units
-  /// giving one file.
+  /// Creates the plan of `source`. A unit is refused whole when one of its files is ambiguous, and so are two units
+  /// that give one file.
   pub(crate) fn of(source: &AssetTree) -> Self {
     let mut plan: Self = Self::default();
     let mut units: BTreeMap<AssetUnit, Vec<XrayLogicalPath>> = BTreeMap::new();
@@ -77,17 +77,17 @@ impl CompilePlan {
     plan
   }
 
-  /// How many units the plan compiles.
+  /// Returns the number of units to compile.
   pub(crate) fn count(&self) -> usize {
     self.units.len() + self.levels.len() + self.spawns.len()
   }
 
-  /// Every unit the plan compiles, in the order they are to be.
+  /// Returns every unit in the order it is compiled.
   pub(crate) fn list(&self) -> impl Iterator<Item = &CompileUnit> {
     self.units.iter().chain(&self.levels).chain(&self.spawns)
   }
 
-  /// Why the files of `level` cannot be its scene, if they cannot.
+  /// Returns a refusal when the files of `level` cannot be its scene.
   fn refuse_level(source: &AssetTree, level: &XrayLogicalPath) -> Option<AssetRefusal> {
     let file: XrayLogicalPath = LevelPaths::get_level_file(level).ok()?;
     let scene: XrayLogicalPath = LevelPaths::get_scene(level).ok()?;

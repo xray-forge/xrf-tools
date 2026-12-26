@@ -21,35 +21,36 @@ pub struct Ltx {
 }
 
 impl Ltx {
-  /// Create an instance.
+  /// Creates an empty config.
   pub fn new() -> Self {
     Self::default()
   }
 
-  /// The same config with every section's parents folded into it, under standard rules.
+  /// Returns the config with every section's parents folded into it, unless the file opted out of inheritance.
   ///
   /// # Errors
   ///
-  /// Returns an error when a section inherits one that is not declared before it, or inherits itself.
+  /// Returns an error when a parent is not declared anywhere in the config, sections inherit each other in a cycle, or
+  /// an include was not merged.
   pub fn into_inherited(self) -> XrfResult<Self> {
     LtxInheritConvertor::convert(self)
   }
 
-  /// The same, answering also with which section writes each resolved field.
+  /// Folds parents as [`Self::into_inherited`] does, also returning the origin of each resolved field.
   ///
   /// # Errors
   ///
-  /// Whatever [`Self::into_inherited`] answers with.
+  /// Returns an error for what [`Self::into_inherited`] refuses.
   pub(crate) fn into_inherited_recording(self) -> XrfResult<(Self, LtxProvenance)> {
     LtxInheritConvertor::convert_recording(self)
   }
 
-  /// Get parent directory of LTX file.
+  /// Returns the directory of the file the config was read from.
   pub fn get_directory(&self) -> Option<&PathBuf> {
     self.directory.as_ref()
   }
 
-  /// A setter writing into `section`, which it creates on the first write; an empty name is the root section.
+  /// Returns a setter for `section`, which its first write creates; an empty name is the root section.
   pub fn with_section<S>(&mut self, section: S) -> SectionSetter<'_>
   where
     S: Into<String>,
@@ -57,7 +58,7 @@ impl Ltx {
     SectionSetter::new(self, section.into())
   }
 
-  /// Set with general section, a simple wrapper of `with_section(ROOT_SECTION)`
+  /// Returns a setter for the root section.
   pub fn with_root_section(&mut self) -> SectionSetter<'_> {
     self.with_section(ROOT_SECTION)
   }
@@ -67,12 +68,12 @@ impl Ltx {
     self.section(ROOT_SECTION)
   }
 
-  /// The root section, created empty when it does not exist yet.
+  /// Returns the root section, creating it empty when missing.
   pub fn root_section_mut(&mut self) -> &mut Section {
     self.entry(ROOT_SECTION.into()).or_insert_with(Default::default)
   }
 
-  /// The section named `name` in any case, as the engine looks sections up.
+  /// Returns the section named `name` in any case, as the engine looks sections up.
   pub fn section(&self, name: &str) -> Option<&Section> {
     self.sections.get(self.get_stored_name(name).as_ref())
   }
@@ -81,7 +82,7 @@ impl Ltx {
     self.section(name).is_some()
   }
 
-  /// The key `name` is held under: itself when a section was built in code so, otherwise its lowercase form.
+  /// Returns the key `name` is stored under: itself when a section was added in code so, otherwise its lowercase form.
   pub(crate) fn get_stored_name<'n>(&self, name: &'n str) -> Cow<'n, str> {
     if self.sections.contains_key(name) {
       Cow::Borrowed(name)
@@ -104,7 +105,7 @@ impl Ltx {
     self.sections.insert(name, section);
   }
 
-  /// The section named `name` in any case, mutably.
+  /// Returns the section named `name` in any case, mutably.
   pub fn section_mut(&mut self, name: &str) -> Option<&mut Section> {
     let stored: Cow<'_, str> = self.get_stored_name(name);
 
@@ -123,7 +124,7 @@ impl Ltx {
     self.includes.iter().any(|included| included == file)
   }
 
-  /// Check whether this LTX file opted out of a conversion or verification check.
+  /// Whether this LTX file opted out of a check.
   pub fn is_check_skipped(&self, check: LtxCheck) -> bool {
     self.skipped_checks.contains(&check)
   }
@@ -132,17 +133,17 @@ impl Ltx {
     &self.includes
   }
 
-  /// Clear all entries
+  /// Removes every section.
   pub fn clear(&mut self) {
     self.sections.clear();
   }
 
-  /// Iterate with sections
+  /// Iterates over the section names in declared order.
   pub fn sections(&self) -> impl DoubleEndedIterator<Item = &str> {
     self.sections.keys().map(|section_name| section_name.as_str())
   }
 
-  /// Set key-value to a section
+  /// Sets a field of a section, creating the section when missing.
   pub fn set_to<S>(&mut self, section: S, key: String, value: String)
   where
     S: Into<String>,
@@ -150,12 +151,12 @@ impl Ltx {
     self.with_section(section).set(key, value);
   }
 
-  /// Get the first value from the sections with key
+  /// Returns the value of a section's field.
   pub fn get_from(&self, section: &str, key: &str) -> Option<&str> {
     self.section(section).and_then(|section| section.get(key))
   }
 
-  /// Get the first value from the sections with key, return the default value if it does not exist
+  /// Returns the value of a section's field, or `default` when it is missing.
   pub fn get_from_or<'a>(&'a self, section: &str, key: &str, default: &'a str) -> &'a str {
     self.get_from(section, key).unwrap_or(default)
   }
@@ -169,14 +170,14 @@ impl Ltx {
     }
   }
 
-  /// Delete the section named `section` in any case, as [`Self::section`] finds it, returning it where it existed.
+  /// Removes the section named `section` in any case and returns it.
   pub fn delete(&mut self, section: &str) -> Option<Section> {
     let stored: String = self.get_stored_name(section).into_owned();
 
     self.sections.shift_remove(&stored)
   }
 
-  /// Delete the key from the section, return the value if key exists or None
+  /// Removes a field from a section and returns its value.
   pub fn delete_from(&mut self, section: &str, key: &str) -> Option<Arc<str>> {
     self.section_mut(section).and_then(|section| section.remove(key))
   }
@@ -195,9 +196,7 @@ impl Ltx {
     }
   }
 
-  /// Merges another document's sections into this one, refusing a duplicate the way an include does.
-  ///
-  /// Root fields are the one section that merges instead of colliding, because several files may each declare some.
+  /// Merges the sections of another document into this one; only root fields may be in both.
   ///
   /// # Errors
   ///
@@ -220,12 +219,12 @@ impl Ltx {
     Ok(())
   }
 
-  /// Total sections count
+  /// Returns the number of sections.
   pub fn len(&self) -> usize {
     self.sections.len()
   }
 
-  /// Check if object contains no section
+  /// Whether the config has no sections.
   pub fn is_empty(&self) -> bool {
     self.sections.is_empty()
   }
@@ -281,7 +280,7 @@ mod test {
     assert_eq!(props2.len(), 1);
     assert_eq!(props2.get("key1"), Some("val1"));
 
-    // Root section added.
+    // The setter adds the root section.
     assert_eq!(output.len(), 2);
   }
 
@@ -325,7 +324,7 @@ mod test {
     assert!(opt.is_ok());
 
     let output = opt.unwrap();
-    // there is always a general section
+    // The setter adds the root section.
     assert_eq!(output.len(), 2);
     assert!(output.section("sec1").is_some());
 
@@ -386,7 +385,6 @@ gender = mail ; abdddd
 
     for _ in &mut ltx {}
     for _ in &ltx {}
-    // for _ in ini {}
   }
 
   #[test]
@@ -464,7 +462,7 @@ name = hello
     let ltx = Ltx::read_from_str(input);
 
     assert!(ltx.is_err());
-    // Points at the repeated statement, for the same reason as the duplicate-section diagnostic.
+    // Points at the repeated statement.
     assert_eq!(
       ltx.unwrap_err().to_string(),
       "Syntax error: 3:1 Failed to parse include statement in ltx file, including 'file1.ltx' more than once"
@@ -513,8 +511,6 @@ name = hello
     Ok(())
   }
 
-  /// The crate compared a byte suffix against a hard-coded `".ltx"` here rather than asking the vocabulary, so a
-  /// config the engine loads happily was refused for the case its name was written in.
   #[test]
   fn includes_ltx_whatever_case_the_name_was_written_in() -> XrfResult {
     let input = "
@@ -531,7 +527,6 @@ name = hello
     Ok(())
   }
 
-  /// And a name that merely ends with the spelling is still not an LTX, which is what the dot used to be there for.
   #[test]
   fn refuses_an_include_whose_name_merely_ends_with_the_extension() -> XrfResult {
     let input = "
@@ -811,18 +806,14 @@ foo = c
     let value = "On";
     let new_value = "Off";
 
-    // create a new configuration
     let mut conf = Ltx::new();
     conf.with_section(section).set(key, value);
 
-    // assert the value is the one expected
     let v = conf.get_from(section, key).unwrap();
     assert_eq!(v, value);
 
-    // update the section/key with a new value
     conf.set_to(section, key.to_string(), new_value.to_string());
 
-    // assert the new value was set
     let v = conf.get_from(section, key).unwrap();
     assert_eq!(v, new_value);
   }
@@ -836,8 +827,8 @@ x3 = nb
 ";
 
     let mut str: Ltx = Ltx::read_from_str(input).unwrap();
-    // Replaced, not edited: a resolved value is shared between every section that inherits it, so the operation is
-    // `insert`. Order survives it - a replaced key keeps the position it already had.
+    // Values are shared between inheriting sections, so they are replaced, not edited; a replaced key keeps its
+    // position.
     let replacements: Vec<String> = str
       .root_section_mut()
       .iter()

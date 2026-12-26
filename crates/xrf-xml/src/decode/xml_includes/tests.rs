@@ -4,7 +4,6 @@ use xrf_text::XrayEncoding;
 
 use crate::decode::XmlIncludes;
 
-/// Expand UTF-8 `source` against a set of named files, failing on a name the set does not hold.
 fn expand(source: &str, files: &[(&str, &str)]) -> XrfResult<String> {
   let files: HashMap<&str, &str> = files.iter().copied().collect();
 

@@ -5,33 +5,30 @@ use crate::project::descriptor::dialog_element_descriptor::DialogElementDescript
 use crate::project::descriptor::dialog_phrase_descriptor::DialogPhraseDescriptor;
 use crate::project::text::dialog_text_language::DialogTextLanguage;
 
-/// One whole dialog: its own elements and every phrase it declares.
+/// Whole dialog: its own elements and every phrase.
 ///
-/// What a selection fetches, against the summary the project index already gave. Both names it was
-/// addressed by are echoed back, so a response arriving late cannot be read as another dialog's — the
-/// same rule the asset commands follow.
+/// Repeats the logical path and id it was requested by, so a late response cannot be taken for another dialog.
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct DialogDescriptor {
-  /// Logical path of the file holding it, as the project keys that file.
+  /// Logical path of the declaring file, as the project keys it.
   pub logical_path: String,
   pub id: String,
   /// Selection priority, negative for a dialog meant to sort last.
   pub priority: Option<i32>,
-  /// Dialog-level elements — preconditions, info gates, `init_func` — excluding the phrases.
+  /// The dialog's own elements, such as preconditions, info conditions and `init_func`, without the phrases.
   pub elements: Vec<DialogElementDescriptor>,
-  /// The language the phrase text was resolved in, echoed back.
+  /// Language the phrase text was resolved in.
   pub language: Option<String>,
   /// Phrases in document order.
   ///
-  /// Empty is legitimate: `dm_traveler_dialog` carries only a precondition and an init function and
-  /// builds its phrases from script at runtime.
+  /// Empty for a dialog that builds its phrases from script at runtime, such as `dm_traveler_dialog`.
   pub phrases: Vec<DialogPhraseDescriptor>,
 }
 
 impl DialogDescriptor {
-  /// Describe a dialog found under a logical path, resolving its lines where a text tree was read.
+  /// Describes the dialog of the file at `logical_path`, resolving its lines when `text` is given.
   pub fn new(logical_path: impl Into<String>, dialog: &Dialog, text: Option<DialogTextLanguage<'_>>) -> Self {
     Self {
       logical_path: logical_path.into(),

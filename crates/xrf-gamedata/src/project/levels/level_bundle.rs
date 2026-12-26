@@ -4,10 +4,7 @@ use xrf_vfs::XrayAssetType;
 use crate::project::gamedata_project::GamedataProject;
 use crate::project::levels::level_engine_constants::LEVELS_DIRECTORY;
 
-/// One level bundle directory, addressed the way the engine addresses `$level$`.
-///
-/// Rules receive a bundle rather than a name so that finding subjects, on-disk lookups and
-/// level-local asset resolution all derive from one place.
+/// Level bundle directory, addressed as the engine addresses `$level$`.
 pub(crate) struct LevelBundle<'a> {
   job: &'a JobHandle,
   project: &'a GamedataProject,
@@ -31,29 +28,29 @@ impl<'a> LevelBundle<'a> {
     self.project
   }
 
-  /// Logical path of the bundle directory, used as a finding subject.
+  /// Returns the logical path of the bundle directory, used as a finding subject.
   pub(crate) fn path(&self) -> String {
     Self::path_of(self.name)
   }
 
-  /// Logical path of a file inside the bundle, used as a finding subject.
+  /// Returns the logical path of a file inside the bundle, used as a finding subject.
   pub(crate) fn file_path(&self, file: &str) -> String {
     format!("{LEVELS_DIRECTORY}\\{}\\{file}", self.name)
   }
 
-  /// Logical path of a bundle directory that does not need to exist.
+  /// Returns the logical path of a bundle directory, which need not exist.
   pub(crate) fn path_of(name: &str) -> String {
     format!("{LEVELS_DIRECTORY}\\{name}")
   }
 
-  /// Logical path of a bundle file the project actually holds, loose or archived.
+  /// Returns the logical path of a bundle file that the project has, loose or archived.
   pub(crate) fn resolved_file(&self, file: &str) -> Option<String> {
     let logical: String = self.file_path(file);
 
     self.project.find(&logical).ok().flatten().map(|_| logical)
   }
 
-  /// Size of a bundle file without reading it, so a truncated asset is caught before parsing.
+  /// Returns the size of a bundle file without reading it, so a truncated file is caught before parsing.
   pub(crate) fn file_size(&self, file: &str) -> Option<u64> {
     self.project.size(&self.file_path(file))
   }
@@ -62,11 +59,10 @@ impl<'a> LevelBundle<'a> {
     self.file_size(file).is_some()
   }
 
-  /// Resolve a texture reference the way the renderer does.
+  /// Returns whether a texture reference resolves as in the renderer.
   ///
-  /// `CRender::texture_load` probes `$level$` before `$game_textures$`, so lightmaps and terrain
-  /// atlases shipped inside the bundle resolve even though they are absent from the shared texture
-  /// tree. `$game_saves$` is probed in between, but it is not part of gamedata.
+  /// `CRender::texture_load` tries `$level$` before `$game_textures$`, so lightmaps and terrain atlases inside the
+  /// bundle resolve too. It tries `$game_saves$` in between, which is not part of gamedata.
   pub(crate) fn resolves_texture(&self, reference: &str) -> bool {
     let logical: String = XrayAssetType::Dds
       .get_rules()

@@ -41,7 +41,6 @@ struct Settings {
   key: Option<String>,
   #[setting(tuning)]
   look: Look,
-  /// Set some other way than by the settings.
   #[setting(skip)]
   seed: u64,
 }

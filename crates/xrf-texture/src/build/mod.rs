@@ -1,4 +1,4 @@
-//! Rebuilding a texture from a source image, the way its descriptor says to.
+//! Building a texture from a source image, as its descriptor says.
 
 mod build_texture_normal_map;
 mod build_texture_options;

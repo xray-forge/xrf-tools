@@ -5,11 +5,11 @@ use xrf_report::Finding;
 use crate::project::gamedata_check_result::GamedataCheckResult;
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 
-/// Counts, duration and findings reported by the environment check.
+/// Result of the environment check.
 #[derive(Default)]
 pub(crate) struct GamedataEnvironmentVerificationResult {
   pub(crate) duration: Duration,
-  /// Configs read, and configs the engine needed that were not there.
+  /// Configs read, and configs the engine needs that are missing.
   pub(crate) checked_configs_count: u32,
   /// Configs with at least one finding.
   pub(crate) invalid_configs_count: u32,

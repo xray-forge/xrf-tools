@@ -1,19 +1,16 @@
-//! What a sprite sheet run calls the work it is doing.
-//!
-//! Beside each other rather than in four option modules, because they are one vocabulary: whichever surface is
-//! watching sees the same words across them all.
+//! Names of the job phases sprite runs report.
 
-/// Phase an equipment sprite pack reports while it draws sections into the sheet.
+/// Phase of an equipment sprite pack, drawing sections into the sheet.
 pub const SPRITE_PHASE_PACK_EQUIPMENT: &str = "pack";
 
-/// Phase an equipment sprite unpack reports while it cuts sections out of the sheet.
+/// Phase of an equipment sprite unpack, cutting sections out of the sheet.
 pub const SPRITE_PHASE_UNPACK_EQUIPMENT: &str = "unpack";
 
-/// Phase a description pack reports while it writes each described texture.
+/// Phase of a description pack, writing each described texture.
 pub const SPRITE_PHASE_PACK_DESCRIPTIONS: &str = "pack";
 
-/// Phase a description unpack reports while it reads each described texture.
+/// Phase of a description unpack, reading each described texture.
 pub const SPRITE_PHASE_UNPACK_DESCRIPTIONS: &str = "unpack";
 
-/// Phase an equipment sheet composition reports while it gives each slot its picture.
+/// Phase of an equipment sheet composition, giving each slot its picture.
 pub const SPRITE_PHASE_COMPOSE_EQUIPMENT: &str = "compose";

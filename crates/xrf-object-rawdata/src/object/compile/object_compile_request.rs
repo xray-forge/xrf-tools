@@ -7,28 +7,28 @@ use crate::object::compile::object_compile_options::ObjectCompileOptions;
 use crate::object::compile::tangent_method::TangentMethod;
 use crate::provenance::object_provenance::ObjectProvenance;
 
-/// An object's compile into a file, as a front-end asks for it: the `.object` read, the file written, a detail model
-/// where it ends in `.dm` and the OGF otherwise, the tangent method a skeleton takes, and whether an existing file is
-/// replaced.
+/// Request to compile an `.object` into a file, a detail model where the destination ends in `.dm` and an OGF
+/// otherwise.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ObjectCompileRequest {
   pub source: PathBuf,
   pub destination: PathBuf,
-  /// The tangent method a skeleton's vertices are given; none follows the sidecar beside an object decompiled from
-  /// one, and is the Actor Editor's otherwise. A static visual and a detail model store no tangents.
+  /// Tangent method of a skeleton's vertices.
+  ///
+  /// `None` follows the sidecar of a decompiled object and falls back to the Actor Editor's. A static visual and a
+  /// detail model store no tangents.
   pub tangents: Option<TangentMethod>,
   /// Whether an existing destination is replaced rather than refused before the object is read.
   pub is_forced: bool,
 }
 
 impl ObjectCompileRequest {
-  /// Whether the destination is a detail model, whose flags and scale range a decompiled object's sidecar keeps.
+  /// Whether the destination is a detail model, whose flags and scale range come from the sidecar.
   pub fn is_detail(&self) -> bool {
     XrayExtension::Dm.matches_path(&self.destination)
   }
 
-  /// The options the compile takes: those the source's sidecar records, with the tangent method asked for in place of
-  /// its own.
+  /// Returns the options recorded in the source's sidecar, with the requested tangent method in place of its own.
   ///
   /// # Errors
   ///

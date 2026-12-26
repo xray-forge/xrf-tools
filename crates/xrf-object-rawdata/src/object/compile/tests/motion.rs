@@ -46,7 +46,7 @@ fn along_x(values: &[f32]) -> Vec<Vector3d> {
 #[test]
 fn holds_a_still_bone_in_one_rotation_and_its_mean_position() -> XrfResult {
   let rotation: [i16; 4] = EDITOR.quantize_rotation(&Quaternion::IDENTITY);
-  // Within a millimetre of the mean on every axis, which the export takes for not moving.
+  // Within a millimetre of the mean on every axis, which counts as still.
   let (flags, bone): (u8, SkeletonBoneMotion) = run(&[rotation; 3], &along_x(&[0.0, 0.0004, 0.0008]))?;
 
   assert_eq!(flags, 1 << 1, "expect the rotation held and no translation stream");
@@ -69,7 +69,6 @@ fn quantises_a_short_move_to_8_bits_and_a_long_one_to_16() -> XrfResult {
 
     for (decoded, value) in bone.translations.iter().zip(values) {
       assert!((decoded.x - value).abs() <= step, "{} against {value}", decoded.x);
-      // An axis that never moves comes back exactly, whatever its keys hold.
       assert_eq!((decoded.y, decoded.z), (2.0, -1.0));
     }
   }
@@ -140,7 +139,6 @@ fn samples_each_frame_of_the_objects_own_motion() -> XrfResult {
     (bank.motions.len(), payload.label.as_str(), payload.count),
     (1, "open", 31)
   );
-  // `lid` rises by its name in any case; the bones the motion leaves out hold still.
   assert!((bones[1].get_translation(15).y - 0.5).abs() < 1e-3);
   assert!((bones[1].get_translation(30).y - 1.0).abs() < 1e-3);
   assert_eq!((bones[0].translations.len(), bones[2].translations.len()), (1, 1));
@@ -186,7 +184,6 @@ fn decompiles_its_motions_into_keys_that_compile_alike() -> XrfResult {
       for frame in 0..motion.count as usize {
         let (rotation, expected) = (run.get_rotation(frame), other.get_rotation(frame));
 
-        // A quantised key turned to angles and back lands within a step of where it was.
         for (component, expected) in [rotation.x, rotation.y, rotation.z, rotation.w]
           .into_iter()
           .zip([expected.x, expected.y, expected.z, expected.w])
@@ -197,8 +194,7 @@ fn decompiles_its_motions_into_keys_that_compile_alike() -> XrfResult {
           );
         }
 
-        // Quantised again as the editor does, a position truncates towards zero and may slip a step: half the metre
-        // `lid` rises over 127 steps.
+        // The editor cuts a position towards zero and may slip a step, half the metre `lid` rises over 127 steps.
         let gap: f32 = run.get_translation(frame).distance(other.get_translation(frame));
 
         assert!(gap <= 0.5 / 127.0 + 1e-6, "frame {frame} moved {gap}");
@@ -234,7 +230,7 @@ fn verifies_the_keys_of_its_motions_which_only_an_exact_compile_gives_back() -> 
 
 #[test]
 fn reads_a_motion_declaring_one_frame_fewer_than_its_keys_at_their_length() -> XrfResult {
-  // As `blender-xray` writes an action starting between frames: 31 keys a run under a header of 30.
+  // As `blender-xray` writes an action starting between frames: 31 keys under a header of 30.
   let sampled: OgfFile = compile(&animated(EditableMotion::STOP_AT_END_FLAG)?)?;
   let declaring = |count: u32| -> XrfResult<OgfFile> {
     let mut file: OgfFile = compile(&animated(EditableMotion::STOP_AT_END_FLAG)?)?;
@@ -277,7 +273,7 @@ fn refuses_a_motion_moving_the_object_through_its_root() -> XrfResult {
 
 #[test]
 fn refuses_by_name_a_frame_range_whose_keys_no_real_motion_needs_before_allocating_them() -> XrfResult {
-  // Within the format's 24-bit frame count, but 50 million keys over the object's three bones.
+  // Within the format's 24-bit frame count, but 50 million keys over three bones.
   let motion: EditableMotion = EditableMotion {
     frame_end: (1 << 24) - 2,
     ..opening(EditableMotion::STOP_AT_END_FLAG)
@@ -313,8 +309,7 @@ fn refuses_a_frame_range_or_rate_that_times_no_motion_before_sampling() -> XrfRe
   Ok(())
 }
 
-// `motions_value::load` pairs definition `n` with payload `n`, whatever the definition's `motion` field says; an edit that
-// leaves the fields alone, as the bank's do when they never matched the ordinals, must not swap the motions' names.
+// `motions_value::load` pairs definition `n` with payload `n`, whatever the definition's `motion` field says.
 #[test]
 fn decompiles_each_motion_with_the_definition_at_its_place() -> XrfResult {
   let mut closing: EditableMotion = opening(0);
@@ -348,8 +343,7 @@ fn decompiles_each_motion_with_the_definition_at_its_place() -> XrfResult {
 fn keeps_every_position_of_an_exact_compile_in_the_fewest_bits_that_hold_it() -> XrfResult {
   let exact: MotionKeys = MotionKeys::new(PackingMethod::Exact);
   let rotations: [[i16; 4]; 4] = [exact.quantize_rotation(&Quaternion::IDENTITY); 4];
-  // What 8 bit keys over 1.3 metres to either side decode to, and the same with the last key one step short of the end,
-  // whose range gives 8 bits other steps.
+  // 8-bit keys over 1.3 metres to either side, then the last key one step short, whose range gives 8 bits other steps.
   let step: f32 = 1.3 / 127.0;
   let stored = |keys: [f32; 4]| along_x(&keys.map(|key| key * step + 0.2));
 

@@ -1,21 +1,21 @@
-//! What reading a scheme file's declarations and judging values against them costs.
+//! Cost of reading a scheme file's declarations and checking values against them.
 
 use std::hint::black_box;
 
 use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_ltx::{Ltx, LtxFieldScheme, LtxSchemeParser, LtxSectionSchemes};
 
-/// Section schemes to declare, about a large mod's scheme set.
+/// Section schemes to declare, about as many as a large mod has.
 const SCHEME_COUNT: usize = 256;
 
-/// A field's declared type and a value it accepts.
+/// Declared field type with a value it accepts.
 struct Field {
   name: &'static str,
   declared: &'static str,
   value: &'static str,
 }
 
-/// One field of every kind a weapon or item scheme declares, each with a value that passes.
+/// One field of every kind a weapon or item scheme declares.
 const FIELDS: [Field; 12] = [
   Field {
     name: "cost",
@@ -79,7 +79,7 @@ const FIELDS: [Field; 12] = [
   },
 ];
 
-/// A scheme file of `count` section schemes, each declaring every field of [`FIELDS`].
+/// Returns a scheme file of `count` section schemes, each declaring every field of [`FIELDS`].
 fn scheme_text(count: usize) -> String {
   let mut text: String = String::new();
 
@@ -107,7 +107,7 @@ fn bench_scheme(criterion: &mut Criterion) {
     bencher.iter(|| black_box(LtxSchemeParser::parse_from_ltx(black_box(&declared))));
   });
 
-  // The config being judged, holding the sections the `section` fields name.
+  // The checked config holds the sections the `section` fields name.
   let config: Ltx = Ltx::read_from_str("[ammo_a]\n[ammo_b]\n").expect("the config to read");
   let scheme: Vec<&LtxFieldScheme> = FIELDS
     .iter()
@@ -123,7 +123,7 @@ fn bench_scheme(criterion: &mut Criterion) {
     );
   }
 
-  // Every field of one section, as verifying a config judges each section that names a scheme.
+  // Every field of one section, as verification checks it.
   group.throughput(Throughput::Elements(FIELDS.len() as u64));
   group.bench_function("validate_section", |bencher| {
     bencher.iter(|| {

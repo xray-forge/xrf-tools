@@ -6,8 +6,7 @@ use crate::writer::chunk_writer::ChunkWriter;
 
 /// A typed payload a format may leave out, read back as `None` when absent.
 ///
-/// The format decides what absence looks like on disk, such as a leading presence flag, which is why this is its own
-/// trait rather than a blanket implementation over [`crate::ChunkReadWrite`].
+/// The format decides how absence is stored, such as a leading presence flag.
 pub trait ChunkReadWriteOptional: Sized {
   fn read_optional<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Option<Self>>;
 

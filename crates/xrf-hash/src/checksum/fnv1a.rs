@@ -1,6 +1,7 @@
-/// The 64-bit FNV-1a of content: a few instructions a byte, the same on every build and platform, and computed at
-/// compile time where a constant names a domain by it. It spreads short names well but resists no crafted collision,
-/// so it tells apart what the tools themselves name, never content a cache trusts ([`crate::ContentKey`]).
+/// 64-bit FNV-1a, the same on every build and platform and usable in constants.
+///
+/// It spreads short names well but does not resist crafted collisions. Use it for names the tools define, and
+/// [`crate::ContentKey`] for content.
 pub struct Fnv1a;
 
 impl Fnv1a {
@@ -10,7 +11,7 @@ impl Fnv1a {
   /// FNV-1a's 64-bit prime.
   const PRIME: u64 = 0x0000_0100_0000_01b3;
 
-  /// The FNV-1a of `bytes`.
+  /// Returns the FNV-1a of `bytes`.
   pub const fn of(bytes: &[u8]) -> u64 {
     let mut hash: u64 = Self::OFFSET_BASIS;
     let mut index: usize = 0;

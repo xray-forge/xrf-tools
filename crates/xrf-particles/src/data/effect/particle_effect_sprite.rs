@@ -13,8 +13,8 @@ pub struct ParticleEffectSprite {
 impl ParticleEffectSprite {
   pub const META_TYPE: &'static str = "particle_effect_sprite";
 
-  /// The textures the sprite names, as the engine's `_ParseList` reads `texture_name`: comma-separated, each trimmed,
-  /// empty ones dropped, the base first.
+  /// Returns the textures in `texture_name`, the base first, as the engine's `_ParseList` reads them: comma-separated
+  /// and trimmed, without empty ones.
   pub fn list_textures(&self) -> Vec<String> {
     self
       .texture_name
@@ -27,7 +27,7 @@ impl ParticleEffectSprite {
 }
 
 impl ChunkReadWrite for ParticleEffectSprite {
-  /// Read effect sprite data from chunk redder.
+  /// Reads the sprite from the chunk reader.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let particle_sprite: Self = Self {
       shader_name: reader.read_w1251_string()?,
@@ -39,7 +39,7 @@ impl ChunkReadWrite for ParticleEffectSprite {
     Ok(particle_sprite)
   }
 
-  /// Write sprite data into the writer.
+  /// Writes the sprite into the chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_w1251_string(&self.shader_name)?;
     writer.write_w1251_string(&self.texture_name)?;
@@ -49,7 +49,7 @@ impl ChunkReadWrite for ParticleEffectSprite {
 }
 
 impl LtxImportExport for ParticleEffectSprite {
-  /// Import particle effect sprite data from provided path.
+  /// Imports the sprite from an LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -69,7 +69,7 @@ impl LtxImportExport for ParticleEffectSprite {
     })
   }
 
-  /// Export particle effect sprite data into provided path.
+  /// Exports the sprite into an LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

@@ -1,8 +1,8 @@
 # xrf-anm
 
-Reads and writes `.anm` and `.anm1` object motion files, one format under two extensions, which the engine plays a
-camera effect or an animated level object from. `AnmFile` holds the motion name, frame range, frame rate, version, and
-six animation channels. The level world, the archive describer and the animation verifier read motions through it.
+Reads and writes `.anm` and `.anm1` object motion files, one format under two extensions, which the engine plays as
+camera effects and animated level objects. `AnmFile` holds the motion name, frame range, frame rate, version, and six
+animation channels.
 
 ## Read a motion
 
@@ -93,7 +93,7 @@ Envelopes and their encoding constraints belong to [xrf-animation-envelope](../x
 
 ## Play a motion
 
-`get_played_time(elapsed, playback)` answers the motion time, in seconds, that a `CObjectAnimator` shows `elapsed` after
+`get_played_time(elapsed, playback)` returns the motion time, in seconds, that a `CObjectAnimator` shows `elapsed` after
 `Play`. Time starts at the first frame. Past the last frame, `AnimationPlayback::Looped` wraps back by whole lengths and
 `AnimationPlayback::Once` holds the last frame. A one-frame motion holds its first frame either way. Pass the result to
 `evaluate`:
@@ -139,6 +139,3 @@ Writes reject unsupported versions and return envelope encoding errors.
 ## Checks
 
 Run `cargo test --locked -p xrf-anm` from the repository root.
-
-Sources: the [motion type and operations](src/anm_file.rs), the [channels](src/anm_channel.rs) and
-[format tests](src/tests.rs).

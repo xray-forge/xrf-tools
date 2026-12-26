@@ -3,7 +3,7 @@ use std::fmt::{Display, Formatter, Result as FmtResult};
 use serde::Serialize;
 use xrf_vfs::XrayLogicalPath;
 
-/// One file a run, or the rule with a form for it, did not take, with why.
+/// File that a run or its rule's source form did not take, with the reason.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

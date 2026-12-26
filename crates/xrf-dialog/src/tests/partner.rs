@@ -12,7 +12,6 @@ use crate::partner::dialog_offer::DialogOffer;
 use crate::partner::dialog_partners::DialogPartners;
 use crate::project::dialog_project_mode::DialogProjectMode;
 
-/// The shared include shipped characters take their dialogs from, which declares a start dialog of its own.
 const CHARACTER_DIALOGS: &str =
   "<start_dialog>hello_dialog</start_dialog>\r\n<actor_dialog>about_quests</actor_dialog>\r\n";
 
@@ -52,7 +51,6 @@ const INFO_PORTIONS: &str = r#"<game_information_portions>
 </game_information_portions>
 "#;
 
-/// Lay out a gameplay directory with the shared character include beside the given files, and return its root.
 fn lay_out(name: &str, files: &[(&str, &str)]) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("partner/{name}"))?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
@@ -67,7 +65,6 @@ fn lay_out(name: &str, files: &[(&str, &str)]) -> XrfResult<PathBuf> {
   Ok(root)
 }
 
-/// Lay out a gameplay directory and read its partners, choosing the files by name.
 fn read_partners(name: &str, files: &[(&str, &str)]) -> XrfResult<DialogPartners> {
   let root: PathBuf = lay_out(name, files)?;
   let partners: DialogPartners = DialogPartners::from_search(&open(&root)?, DialogProjectMode::DIALOGS_PREFIX)?;
@@ -83,7 +80,6 @@ fn open(root: &Path) -> XrfResult<XraySearch> {
     .open()
 }
 
-/// Read the shipped-shaped tree under a root of its own, since tests run in parallel.
 fn read_shipped(name: &str) -> XrfResult<DialogPartners> {
   read_partners(
     name,
@@ -113,7 +109,7 @@ fn reads_characters_with_their_includes_spliced_in() -> XrfResult {
   let snag: &SpecificCharacter = &partners.get_characters()["snag"];
 
   assert_eq!(snag.get_class(), Some("snag_class"));
-  // The include declares `hello_dialog` after the character's own, and the first declaration is the one read.
+  // The include declares `hello_dialog` after the character's own, and the first declaration wins.
   assert_eq!(snag.get_start_dialog(), Some("snag_cache_dialog"));
   assert_eq!(snag.get_actor_dialogs(), ["about_quests", "snag_share_dialog"]);
   assert!(snag.is_random());
@@ -179,7 +175,7 @@ fn resolves_a_class_profile_only_through_a_team_default_character_of_its_class()
   assert!(is_resolvable("story"));
   assert!(!is_resolvable("lost"));
   assert!(is_resolvable("novice"));
-  // A class with random characters and no team default one is what the engine asserts on.
+  // The engine asserts on a class with random characters but no default one for the team.
   assert_eq!(resolve(&partners, "loner"), ["lone"]);
   assert!(!is_resolvable("loner"));
   // A class only a `no_random` character has picks nothing.
@@ -246,7 +242,7 @@ fn keeps_the_first_declaration_of_an_id_and_reports_the_others() -> XrfResult {
   Ok(())
 }
 
-// The engine's id index skips an element whose id is empty, so it neither stands as a character nor duplicates one.
+// The engine's id index skips an element with an empty id.
 #[test]
 fn skips_a_character_or_profile_whose_id_is_empty() -> XrfResult {
   let partners: DialogPartners = read_partners(
@@ -284,7 +280,7 @@ fn reports_a_file_it_cannot_read_and_reads_the_rest() -> XrfResult {
         "<xml>\n#include \"gameplay\\missing.xml\"\n</xml>",
       ),
       ("npc_profile.xml", PROFILES),
-      // Neither a character, a profile nor an info portion file, so it is not read at all.
+      // Not a partner file, so it is never read.
       ("dialogs.xml", "<game_dialogs>"),
     ],
   )?;
@@ -298,7 +294,6 @@ fn reports_a_file_it_cannot_read_and_reads_the_rest() -> XrfResult {
   Ok(())
 }
 
-/// The engine reads only the files `system.ltx` lists, so a file the lists leave out declares nothing.
 #[test]
 fn reads_only_the_listed_files_and_reports_a_missing_one() -> XrfResult {
   let root: PathBuf = lay_out(
@@ -333,7 +328,6 @@ fn reads_only_the_listed_files_and_reports_a_missing_one() -> XrfResult {
   Ok(())
 }
 
-/// `system.ltx` lists each kind under its own key, a list it leaves out empty; one listing none names no lists at all.
 #[test]
 fn reads_the_lists_system_ltx_holds() -> XrfResult {
   let system: Ltx = Ltx::read_from_str(
@@ -358,8 +352,6 @@ fn reads_the_lists_system_ltx_holds() -> XrfResult {
   Ok(())
 }
 
-/// The files a caller holding the lists compares them against: every partner file by name, but not a part another
-/// includes, which the engine reads through its includer.
 #[test]
 fn lists_partner_files_by_name_without_the_parts_they_include() -> XrfResult {
   let root: PathBuf = lay_out(
@@ -391,7 +383,7 @@ fn lists_partner_files_by_name_without_the_parts_they_include() -> XrfResult {
 
 #[test]
 fn reads_a_part_another_file_includes_only_through_that_file() -> XrfResult {
-  // The extended tree splits its characters into parts with no root, each carrying a declaration, and includes them.
+  // Some mods split their characters into included parts, each with a declaration and no root.
   let partners: DialogPartners = read_partners(
     "parts",
     &[

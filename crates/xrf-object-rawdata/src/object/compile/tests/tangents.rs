@@ -21,9 +21,8 @@ fn is_near(first: &Vector3d, second: &Vector3d) -> bool {
 
 #[test]
 fn gives_mikktspace_the_same_basis_where_the_mapping_is_square() -> XrfResult {
-  // On a square mapped square every basis agrees: the binormal, `sign · (normal × tangent)`, runs along `v` as the
-  // mender's does. MikkTSpace reads the sign off the winding, so the faces turn about their normal as the export's do,
-  // `(p1 - p0) × (p2 - p1)` along it; the mender reads none.
+  // On a square mapped square every basis agrees, the binormal along `v`. MikkTSpace reads the sign off the winding, so
+  // the faces turn about their normal as the export's do, `(p1 - p0) × (p2 - p1)` along it.
   let Mesh { vertices, faces } = MikkTSpaceBasis::generate(Mesh {
     vertices: vec![
       vertex([0.0, 0.0, 0.0], [0.0, 0.0]),
@@ -57,7 +56,6 @@ fn splits_mikktspace_vertices_where_the_texture_is_mirrored() -> XrfResult {
   assert_eq!(vertices.len(), 6);
   assert!(is_near(&vertices[faces[0][0] as usize].tangent, &Vector3d::X));
   assert!(is_near(&vertices[faces[1][0] as usize].tangent, &-&Vector3d::X));
-  // The mirrored face's binormal still runs along `v`.
   assert!(is_near(&vertices[faces[1][0] as usize].binormal, &Vector3d::Z));
 
   Ok(())
@@ -65,7 +63,7 @@ fn splits_mikktspace_vertices_where_the_texture_is_mirrored() -> XrfResult {
 
 #[test]
 fn gives_a_face_mapped_to_a_point_a_basis_from_its_normal() -> XrfResult {
-  // Every corner at one texture coordinate: MikkTSpace has no direction to give, and nothing near to borrow one from.
+  // Every corner at one texture coordinate gives MikkTSpace no direction and no neighbour to borrow one from.
   let mesh: Mesh<u32> = MikkTSpaceBasis::generate(Mesh {
     vertices: vec![
       vertex([0.0, 0.0, 0.0], [0.5, 0.5]),

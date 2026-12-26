@@ -1,5 +1,4 @@
-//! `evalEnvelope` (`xrCore/Animation/interp.cpp`): the value of a LightWave envelope at a time, between its keys by
-//! each key's shape and outside them by the envelope's behaviours.
+//! Evaluation of a LightWave envelope at a time, `evalEnvelope` (`xrCore/Animation/interp.cpp`).
 
 use crate::animation_behavior::AnimationBehavior;
 use crate::animation_envelope::AnimationEnvelope;
@@ -8,19 +7,18 @@ use crate::animation_key::AnimationKey;
 use crate::animation_shape::AnimationShape;
 use crate::animation_wrap::AnimationWrap;
 
-/// How close `bez2_time` brings the curve's time to the one asked for.
+/// Largest error of the time `bez2_time` finds, in seconds.
 const BEZ2_TIME_TOLERANCE: f32 = 0.0001;
 
-/// Span ends from which the span search halves rather than walks: below it walking is the quicker, over a median motion
-/// channel's 8 keys and an effect's 2 to 9.
+/// Number of span ends from which a binary search is faster than a linear one. Shipped channels are usually shorter.
 const SPAN_SEARCH_HALVING_FROM: usize = 16;
 
-/// Halvings `bez2_time` takes at most: it recurses until within its tolerance, which a float reaches long before.
+/// Most halvings of `bez2_time`. The engine recurses until within the tolerance, which a float reaches much sooner.
 const BEZ2_TIME_STEPS: u32 = 64;
 
 impl AnimationEnvelope {
-  /// The channel's value at a time in seconds, `CEnvelope::Evaluate`: zero without keys, the one key's value with one,
-  /// else the keys' curve at the time.
+  /// Returns the channel's value at a time in seconds, `CEnvelope::Evaluate`: zero without keys, and the key's value
+  /// with only one.
   pub fn evaluate(&self, time: f32) -> f32 {
     let keys: &[AnimationKey] = &self.keys;
 
@@ -46,7 +44,7 @@ impl AnimationEnvelope {
         AnimationBehavior::Oscillate => {
           let wrap: AnimationWrap = AnimationWrap::new(time, start.time, end.time);
 
-          // As the engine writes it: the span's length less the time, not its end.
+          // The engine subtracts from the span's length, not from its end.
           time = if wrap.spans % 2 != 0 {
             end.time - start.time - wrap.time
           } else {
@@ -75,14 +73,14 @@ impl AnimationEnvelope {
       }
     }
 
-    // The span the time falls in, its keys and their neighbours: the first whose end the time does not pass. The search
-    // stops at the last span, where the engine reads past its keys for a time an unnamed behaviour left beyond them.
+    // Find the first span whose end the time does not pass. The search stops at the last span; for a time an unnamed
+    // behaviour leaves past the keys, the engine reads out of bounds.
     let ends: &[AnimationKey] = &keys[1..keys.len() - 1];
     let index: usize = if ends.len() < SPAN_SEARCH_HALVING_FROM {
       ends.iter().take_while(|key| time > key.time).count()
     } else {
-      // The engine walks the keys; halving finds the same span for keys in time order, as every editor writes them and
-      // every channel of the shipped motions and effects holds them.
+      // The engine searches linearly. A binary search finds the same span when keys are in time order, as they are in
+      // every shipped motion and effect.
       ends.partition_point(|key| time > key.time)
     };
 
@@ -115,7 +113,7 @@ impl AnimationEnvelope {
     }
   }
 
-  /// `hermite`: the four Hermite coefficients at `t`.
+  /// Returns the four Hermite coefficients at `t`, `hermite`.
   fn get_hermite(t: f32) -> [f32; 4] {
     let t2: f32 = t * t;
     let t3: f32 = t * t2;
@@ -125,7 +123,7 @@ impl AnimationEnvelope {
     [1.0 - h2, h2, h4 - t2 + t, h4]
   }
 
-  /// `bezier`: a one-dimensional cubic Bezier curve at `t`.
+  /// Returns a one-dimensional cubic Bezier curve at `t`, `bezier`.
   fn get_bezier(x0: f32, x1: f32, x2: f32, x3: f32, t: f32) -> f32 {
     let t2: f32 = t * t;
     let t3: f32 = t2 * t;
@@ -136,7 +134,7 @@ impl AnimationEnvelope {
     a * t3 + b * t2 + c * t + x0
   }
 
-  /// `bez2_time`: the curve parameter at which a `BEZ2` span's time curve reaches the time, by halving.
+  /// Returns the curve parameter at which a `BEZ2` span reaches `time`, found by halving, `bez2_time`.
   fn get_bez2_parameter(x: [f32; 4], time: f32) -> f32 {
     let (mut t0, mut t1): (f32, f32) = (0.0, 1.0);
     let mut t: f32 = 0.5;
@@ -160,7 +158,7 @@ impl AnimationEnvelope {
     t
   }
 
-  /// `bez2`: a `BEZ2` span's value at a time.
+  /// Returns a `BEZ2` span's value at a time, `bez2`.
   fn get_bez2(key0: &AnimationKey, key1: &AnimationKey, time: f32) -> f32 {
     let [_, p1, p2, p3] = key0.interpolation.parameters;
     let [q0, q1, ..] = key1.interpolation.parameters;
@@ -178,7 +176,7 @@ impl AnimationEnvelope {
     Self::get_bezier(key0.value, y, q1 + key1.value, key1.value, t)
   }
 
-  /// `outgoing`: the curve's tangent leaving `key0` towards `key1`.
+  /// Returns the curve's tangent leaving `key0` towards `key1`, `outgoing`.
   fn get_outgoing(previous: Option<&AnimationKey>, key0: &AnimationKey, key1: &AnimationKey) -> f32 {
     let AnimationInterpolation {
       tension,
@@ -217,7 +215,7 @@ impl AnimationEnvelope {
     }
   }
 
-  /// `incoming`: the curve's tangent arriving at `key1` from `key0`.
+  /// Returns the curve's tangent arriving at `key1` from `key0`, `incoming`.
   fn get_incoming(key0: &AnimationKey, key1: &AnimationKey, next: Option<&AnimationKey>) -> f32 {
     let AnimationInterpolation {
       tension,
@@ -317,7 +315,7 @@ mod tests {
     assert_near(step.evaluate(2.0), 6.0);
   }
 
-  // Two plain TCB keys: each tangent is the whole rise, so the Hermite curve is the straight line, h3 and h4 cancelling.
+  // Each tangent is the whole rise, so h3 and h4 cancel and the curve is a straight line.
   #[test]
   fn draws_two_plain_tcb_keys_straight() {
     let tcb: AnimationEnvelope = envelope(
@@ -329,8 +327,8 @@ mod tests {
     assert_near(tcb.evaluate(0.5), 2.0);
   }
 
-  // Through a third key the middle tangent is (2 - 0 + 4 - 2) * 1 / 2 = 2 at t = 0.5 of the first span:
-  // h1 = 0.5, h2 = 0.5, h3 = 0.125, h4 = -0.125; out of the first key 2 (b * rise), into the second 2.
+  // The middle tangent is (2 - 0 + 4 - 2) * 1 / 2 = 2 at t = 0.5 of the first span: h1 = 0.5, h2 = 0.5, h3 = 0.125, h4
+  // = -0.125; out of the first key 2 (b * rise), into the second 2.
   #[test]
   fn bends_tcb_through_its_neighbours() {
     let tcb: AnimationEnvelope = envelope(
@@ -345,7 +343,7 @@ mod tests {
     assert_near(tcb.evaluate(0.5), 1.0);
   }
 
-  // A Hermite span takes the keys' own tangents: leaving the first at 2, arriving flat, h3 = 0.125 at t = 0.5.
+  // Leaves the first key at tangent 2 and arrives flat, with h3 = 0.125 at t = 0.5.
   #[test]
   fn follows_hermite_tangents() {
     let mut leaving: AnimationKey = key(0.0, 0.0, AnimationShape::Hermite);
@@ -359,8 +357,8 @@ mod tests {
     );
   }
 
-  // A shape the engine does not name falls to its `default`, the offset alone. A behaviour it does not name leaves the
-  // time as it is, which past the last key the engine reads beyond its keys for; here the last span is carried on.
+  // The engine's `default` case evaluates an unnamed shape as the offset alone. With an unnamed behaviour it reads past
+  // the last key; here the last span is extended instead.
   #[test]
   fn reads_unknown_codes_without_leaving_the_keys() {
     let shape: AnimationEnvelope = envelope(
@@ -397,15 +395,15 @@ mod tests {
     assert_eq!(envelope(AnimationBehavior::Constant, keys()).evaluate(9.0), 20.0);
     // `range` is `low + time - span * floor(time / span)`, not a shift by `low`: 4 s over a 2 s span from 1 reads 1 s.
     assert_near(envelope(AnimationBehavior::Repeat, keys()).evaluate(4.0), 10.0);
-    // Offset: the same 1 s, two spans on by `range`'s count, so twice the rise of 10 added.
+    // The same 1 s, two spans on by `range`'s count, so twice the rise of 10 is added.
     assert_near(envelope(AnimationBehavior::Offset, keys()).evaluate(4.0), 30.0);
-    // Linear: on along the slope of 5 a second.
+    // Along the slope of 5 a second.
     assert_near(envelope(AnimationBehavior::Linear, keys()).evaluate(5.0), 30.0);
     assert_near(envelope(AnimationBehavior::Linear, keys()).evaluate(0.0), 5.0);
   }
 
-  // Oscillate as the engine writes it: 3.5 s ranges to 2.5 s one span on, an odd count, so it reads the span's length
-  // less that, 2 - 2.5 = -0.5 s. That falls before the first key, and the line is extended back to it: t = -0.75.
+  // 3.5 s wraps to 2.5 s after one span, an odd count, so it reads the span's length less that, 2 - 2.5 = -0.5 s. That
+  // is before the first key, and the line extends back to it: t = -0.75.
   #[test]
   fn oscillates_as_the_engine_writes_it() {
     let keys: Vec<AnimationKey> = vec![

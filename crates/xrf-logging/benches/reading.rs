@@ -1,4 +1,4 @@
-//! What reading a log file back as records costs, over a file of a long session's shape.
+//! Cost of reading the log file of a long session back as records.
 
 use std::hint::black_box;
 use std::io::Cursor;
@@ -13,7 +13,7 @@ const RECORDS: u64 = 10_000;
 /// One record in this many is an error with a backtrace under it.
 const ERROR_STEP: u64 = 100;
 
-/// Lines under an error's first.
+/// Lines after an error's first.
 const ERROR_FRAMES: u64 = 40;
 
 fn create_log() -> String {

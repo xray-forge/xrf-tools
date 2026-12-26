@@ -14,7 +14,6 @@ use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOption
 
 static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 
-/// A game tree whose environment configs define what its keyframes name, and whose textures hold its skies.
 struct EnvironmentTree {
   root: PathBuf,
 }
@@ -108,7 +107,6 @@ wind_velocity = 0
   )
 }
 
-/// Each finding's rule and message, which is what the report carries.
 fn reported(result: &GamedataEnvironmentVerificationResult) -> Vec<(String, String)> {
   result
     .get_findings()
@@ -169,7 +167,7 @@ fn reports_a_sky_the_game_does_not_hold() {
   assert_eq!(result.get_summary(), "4/5 environment configs valid");
 }
 
-// The extended tree's cycles name no clouds at all, which draws none rather than a missing texture.
+// The extended tree's cycles name no clouds.
 #[test]
 fn takes_an_empty_clouds_texture_for_none() {
   let clear: String =

@@ -61,7 +61,7 @@ impl LtxImportExport for ParticleActionScatter {
     })
   }
 
-  /// Export scatter action data.
+  /// Exports the action into an LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

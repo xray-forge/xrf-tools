@@ -4,12 +4,12 @@ use xrf_math::{Cylinder, Obb, Sphere};
 
 use crate::physics::SkeletonBoneShapeKind;
 
-/// A bone's collision shape, `SBoneShape`, as OGF visuals and editable objects store it. `kind` selects one of the
-/// three shapes; the engine keeps the other two as last edited.
+/// Collision shape of a bone, `SBoneShape`. `kind` selects one of the three shapes; the engine keeps the other two as
+/// last edited.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SkeletonBoneShape {
   pub kind: SkeletonBoneShapeKind,
-  /// `EShapeFlags`, see the `*_FLAG` constants.
+  /// `EShapeFlags`, a set of the `*_FLAG` constants.
   pub flags: u16,
   pub obb: Obb,
   pub sphere: Sphere,
@@ -17,16 +17,16 @@ pub struct SkeletonBoneShape {
 }
 
 impl SkeletonBoneShape {
-  /// The kind, the flags and the three shapes.
+  /// Size of the kind, the flags and the three shapes.
   pub const SERIALIZED_SIZE: u64 = 2 + 2 + Obb::SERIALIZED_SIZE + Sphere::SERIALIZED_SIZE + Cylinder::SERIALIZED_SIZE;
 
-  /// `sfNoPickable`: rays pass through it.
+  /// `sfNoPickable`: rays pass through the shape.
   pub const NO_PICKABLE_FLAG: u16 = 1 << 0;
   /// `sfRemoveAfterBreak`: the bone's part is removed once its joint breaks.
   pub const REMOVE_AFTER_BREAK_FLAG: u16 = 1 << 1;
   /// `sfNoPhysics`: the shape takes no part in physics.
   pub const NO_PHYSICS_FLAG: u16 = 1 << 2;
-  /// `sfNoFogCollider`: fog volumes do not collide with it.
+  /// `sfNoFogCollider`: fog volumes do not collide with the shape.
   pub const NO_FOG_COLLIDER_FLAG: u16 = 1 << 3;
 }
 

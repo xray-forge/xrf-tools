@@ -1,14 +1,14 @@
-/// How wide a description stores its three times: `time_t` as the tool that wrote the visual compiled it.
+/// Width of a description's three times, the size of `time_t` in the tool that wrote the visual.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OgfDescriptionTimeWidth {
-  /// Four bytes a time.
+  /// Four bytes per time.
   Narrow,
-  /// Eight bytes a time.
+  /// Eight bytes per time.
   Wide,
 }
 
 impl OgfDescriptionTimeWidth {
-  /// Bytes one time occupies.
+  /// Returns the bytes of one time.
   pub const fn get_size(self) -> u64 {
     match self {
       Self::Narrow => 4,

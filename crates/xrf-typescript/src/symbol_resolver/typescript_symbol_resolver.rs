@@ -8,31 +8,30 @@ use super::typescript_symbol::TypeScriptSymbol;
 use crate::swc_ecma_ast::{ExportSpecifier, ImportSpecifier, ModuleDecl, ModuleItem, NamedExport, Program};
 use crate::typescript_source::TypeScriptSource;
 
-/// Resolves the contracts of the symbols TypeScript sources use within one project.
+/// Resolves the contracts of the symbols that one project's TypeScript sources use.
 ///
-/// The resolver follows local declarations, named imports, configured path aliases, and named, local and wildcard
-/// exports.
+/// Follows local declarations, named imports, configured path aliases, and named, local and wildcard exports.
 pub struct TypeScriptSymbolResolver {
   project: TypeScriptProject,
 }
 
 impl TypeScriptSymbolResolver {
-  /// Create a resolver by discovering the nearest TypeScript project configuration.
+  /// Creates a resolver from the nearest TypeScript project configuration.
   pub fn discover(source_root: &Path) -> XrfResult<Self> {
     Ok(Self {
       project: TypeScriptProject::discover(source_root)?,
     })
   }
 
-  /// Resolve the symbol `local_name` names in a parsed source: its own declaration, or the export it imports.
+  /// Resolves the symbol `local_name` names in a parsed source: its own declaration, or the export it imports.
   ///
-  /// Returns `None` when the name resolves to no declaration with a readable contract; an error reading or parsing a
-  /// module the resolution reaches is an error.
+  /// Returns `None` when no declaration with a readable contract is found, and an error when a module on the way cannot
+  /// be read or parsed.
   pub fn resolve_symbol(&self, source: &TypeScriptSource, local_name: &str) -> XrfResult<Option<TypeScriptSymbol>> {
     self.resolve_binding(source, local_name, &mut BTreeSet::new())
   }
 
-  /// Resolve the type of a named property on a referenced object literal.
+  /// Resolves the type of a named property of an object literal.
   pub fn resolve_member_type(
     &self,
     source: &TypeScriptSource,
@@ -44,7 +43,7 @@ impl TypeScriptSymbolResolver {
     Ok(symbol.and_then(|symbol| symbol.property_type(property_name).map(String::from)))
   }
 
-  /// Resolve a name bound in one module, by its own declaration or by an import.
+  /// Resolves a name bound in one module, by its own declaration or by an import.
   fn resolve_binding(
     &self,
     source: &TypeScriptSource,
@@ -65,17 +64,17 @@ impl TypeScriptSymbolResolver {
     }
   }
 
-  /// Resolve one name a module exports, through its declarations, named exports and wildcard re-exports.
+  /// Resolves a name a module exports, through its declarations, named exports and wildcard re-exports.
   ///
-  /// A name a module exports explicitly is bound by that export alone, so wildcard re-exports are searched only after
-  /// every explicit one. `visited` holds each module and name already asked, which ends a re-export cycle unresolved.
+  /// Wildcard re-exports are searched last, since an explicit export shadows them. `visited` holds each module and name
+  /// already asked for, which ends a re-export cycle unresolved.
   fn resolve_export(
     &self,
     module_path: &Path,
     export_name: &str,
     visited: &mut BTreeSet<(PathBuf, String)>,
   ) -> XrfResult<Option<TypeScriptSymbol>> {
-    // Canonical, so that two spellings of one module, `./a` and `../dir/a`, meet in a cycle.
+    // Canonical, so two spellings of one module, `./a` and `../dir/a`, meet in a cycle.
     let module_key: PathBuf = xrf_fs::canonicalize(module_path).unwrap_or_else(|_| module_path.to_path_buf());
 
     if !visited.insert((module_key, export_name.to_owned())) {
@@ -135,7 +134,7 @@ impl TypeScriptSymbolResolver {
     Ok(None)
   }
 
-  /// The module specifier and exported name a value import binds to `local_name`.
+  /// Returns the module specifier and exported name that a value import binds to `local_name`.
   fn find_import(program: &Program, local_name: &str) -> Option<(String, String)> {
     let Program::Module(module) = program else {
       return None;
@@ -146,7 +145,7 @@ impl TypeScriptSymbolResolver {
         continue;
       };
 
-      // `import type { X }` binds no value, whatever its specifiers say one by one.
+      // `import type { X }` binds no value, whatever its specifiers say.
       if import.type_only {
         continue;
       }
@@ -172,9 +171,9 @@ impl TypeScriptSymbolResolver {
     None
   }
 
-  /// The name a named export binds where it exports a value as `export_name`.
+  /// Returns the name behind the value a named export exports as `export_name`.
   fn find_reexported_name(named: &NamedExport, export_name: &str) -> Option<String> {
-    // `export type { X } from` exports no value either.
+    // `export type { X } from` exports no value.
     if named.type_only {
       return None;
     }
@@ -217,7 +216,6 @@ mod tests {
     xrf_fs::write(path, source).unwrap();
   }
 
-  /// The symbol `name` names in the root's `externs.ts`.
   fn resolve(root: &Path, name: &str) -> Option<TypeScriptSymbol> {
     let path: PathBuf = root.join("externs.ts");
     let source: TypeScriptSource = TypeScriptSource::parse_file(&path).unwrap();
@@ -380,7 +378,7 @@ mod tests {
       resolve(&root, "entry"),
       Some(TypeScriptSymbol::Value(String::from("number")))
     );
-    // Each module re-exports the other wholesale, through a parent-relative path that never repeats as written.
+    // Each module re-exports the other wholesale, through relative paths that never repeat as written.
     assert_eq!(resolve(&root, "missing"), None);
   }
 
@@ -388,7 +386,6 @@ mod tests {
   fn types_an_unannotated_variable_by_its_assertion_or_object() {
     let root: PathBuf = create_test_root("unannotated");
 
-    // Without imports or exports the source is a script, whose declarations resolve like a module's.
     write_source(
       &root,
       "externs.ts",

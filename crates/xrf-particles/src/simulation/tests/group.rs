@@ -44,7 +44,7 @@ fn plays_an_effect_as_the_clock_passes_its_start_and_stops_it_at_its_end() {
   instance.update(33, &context(&library, &profile));
   assert_eq!(instance.get_effects().next().map(|it| it.is_playing()), Some(true));
 
-  // Past 0.1 s the effect stops at once, having no deferred stop, and so does the group timed to it.
+  // Past 0.1 s the effect stops at once, since it has no deferred stop, and so does the group timed to it.
   instance.update(33, &context(&library, &profile));
   instance.update(33, &context(&library, &profile));
   assert_eq!(instance.get_effects().next().map(|it| it.is_playing()), Some(false));
@@ -90,7 +90,7 @@ fn follows_each_particle_with_a_child_and_frees_it_when_the_particle_dies() {
   );
   let mut instance: ParticleGroupInstance = playing(&library, "fire");
 
-  // Two sparks born and moved up 0.033 m, each followed by a trail placed there, which emits there.
+  // Two sparks are born and move up 0.033 m, each followed by a trail that emits at its position.
   instance.update(33, &context(&library, &profile));
 
   let effects: Vec<_> = instance.get_effects().collect();

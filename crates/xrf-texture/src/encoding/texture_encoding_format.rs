@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_dds::DdsEncodeCandidate;
 use xrf_thm::ThmFormat;
 
-/// A format a texture can be written in, of the five worth offering.
+/// Format offered for writing a texture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,8 +35,9 @@ impl TextureEncodingFormat {
     }
   }
 
-  /// The `ETFormat` a descriptor names this format by, `has_alpha` choosing BC1's `tfADXT1`, cut-out alpha, over
-  /// `tfDXT1`. `None` for BC7, which `ETFormat` has no member for.
+  /// Returns the descriptor format, or `None` for BC7, which `ETFormat` cannot name.
+  ///
+  /// With `has_alpha`, BC1 is `tfADXT1`, cut-out alpha, instead of `tfDXT1`.
   pub const fn to_thm_format(self, has_alpha: bool) -> Option<ThmFormat> {
     match self {
       Self::Bc1 if has_alpha => Some(ThmFormat::Dxt1Alpha),

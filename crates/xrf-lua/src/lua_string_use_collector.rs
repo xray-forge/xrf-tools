@@ -10,22 +10,22 @@ use crate::lua_scope::LuaScope;
 use crate::xray_lua_string_call::XrayLuaStringCall;
 use crate::xray_lua_value::XrayLuaValue;
 
-/// Collects the literal strings a script uses as names: those it passes straight to a call, whatever it calls, those it
-/// keeps in a table as data, and those it builds names from by concatenating something onto them.
+/// Collects the literal strings a script uses as names.
 ///
-/// `give_info_portion("name")`, `db.actor:has_info("name")`, `hasInfoPortion("name")` and `f "name"` pass a name,
-/// `{ ordered = "name" }`, `{ [1] = "name" }` and `{ name = {...} }` keep one for later, and
-/// `"zat_b51_ordered_item_" .. index` builds one. A field whose key spells its own value, `name = "name"`, only mirrors a name into a table of constants, such as
-/// the one xrf-engine compiles its info portion names into, and names nothing here.
+/// - Passed to a call: `give_info_portion("name")`, `db.actor:has_info("name")` or `f "name"`.
+/// - Kept in a table: `{ ordered = "name" }`, `{ [1] = "name" }` or `{ name = {...} }`.
+/// - Opening a concatenation: `"zat_b51_ordered_item_" .. index`.
+///
+/// A field whose key equals its value, `name = "name"`, only mirrors a constant and is left out.
 #[derive(Default)]
 pub(crate) struct LuaStringUseCollector {
-  /// The calls passed literal strings, each with the function it names, in source order.
+  /// Calls passed literal strings, each with the function it names, in source order.
   pub(crate) calls: Vec<XrayLuaStringCall>,
-  /// Strings a table constructor holds as keys or values, in source order, a field whose key spells its value left out.
+  /// Strings a table constructor holds as keys or values, in source order, without fields whose key equals the value.
   pub(crate) table_strings: Vec<String>,
   /// Strings opening a chain of `..`, in source order.
   pub(crate) concatenation_prefixes: Vec<String>,
-  /// The right sides of the `..` met so far, which continue a chain rather than open one.
+  /// Right sides of the `..` met so far, which continue a chain rather than open one.
   concatenation_tails: HashSet<*const Expression>,
 }
 
@@ -37,14 +37,14 @@ impl LuaStringUseCollector {
     collector
   }
 
-  /// The string an expression is, for a literal one.
+  /// Returns the value of a literal string expression.
   fn read_string(expression: &Expression) -> Option<String> {
     XrayLuaValue::of(expression, &LuaScope::default())
       .as_string()
       .map(str::to_owned)
   }
 
-  /// Records one call to the function a name gives, when it passes any literal string.
+  /// Records one call of `function` when it passes any literal string.
   fn add_call(&mut self, function: Option<String>, arguments: &FunctionArgs) {
     let strings: Vec<String> = match arguments {
       FunctionArgs::Parentheses { arguments, .. } => arguments.iter().filter_map(Self::read_string).collect(),
@@ -61,8 +61,8 @@ impl LuaStringUseCollector {
 }
 
 impl Visitor for LuaStringUseCollector {
-  /// Each call of a chain, named by what its spelling last named before it: the prefix of `f(...)`, the field of
-  /// `a.b(...)`, or the method of `a:b(...)`. A bracketed index or a call's result names nothing.
+  /// Records each call of a chain under the last name before it: `f(...)`, the field of `a.b(...)`, or the method of
+  /// `a:b(...)`. A bracketed index or a call's result gives no name.
   fn visit_function_call(&mut self, call: &FunctionCall) {
     let mut named: Option<String> = match call.prefix() {
       Prefix::Name(name) => Some(name.token().to_string()),
@@ -97,8 +97,7 @@ impl Visitor for LuaStringUseCollector {
 
       let value: Option<String> = Self::read_string(value);
 
-      // `name = "name"` mirrors a constant; any other field keeps its key and its string as data, as `supplies =
-      // { supply_ammo_1 = {...} }` keys the portions a loop checks.
+      // `name = "name"` mirrors a constant; any other field keeps its key and its string as data.
       if value.is_some() && key == value {
         continue;
       }
@@ -108,8 +107,8 @@ impl Visitor for LuaStringUseCollector {
     }
   }
 
-  // `..` is right associative, so the literal opening `"a" .. b .. "c"` is the left side of the outermost one; an inner
-  // one, the right side of another, starts in the middle of the name and opens nothing.
+  // `..` is right associative, so the literal opening `"a" .. b .. "c"` is the left side of the outermost one, and the
+  // left side of an inner one is in the middle of the name.
   fn visit_expression(&mut self, expression: &Expression) {
     let Expression::BinaryOperator {
       lhs,
@@ -120,7 +119,7 @@ impl Visitor for LuaStringUseCollector {
       return;
     };
 
-    // Visited before its parts, so its right side is marked before the walk reaches it.
+    // Visited before its parts, so the right side is marked before the walk reaches it.
     self.concatenation_tails.insert(ptr::from_ref(rhs.as_ref()));
 
     if !self.concatenation_tails.contains(&ptr::from_ref(expression)) {

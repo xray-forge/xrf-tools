@@ -8,35 +8,33 @@ use crate::xrf_result::XrfResult;
 
 /// Error produced by XRF tools and libraries.
 ///
-/// Internal to Rust: a boundary carries one as its message. What a surface reports about the data it judged is a
-/// finding of that domain's own type, never one of these.
+/// It does not serialize; a boundary carries its message. Problems in the data being judged are findings of that
+/// domain's own type instead.
 #[derive(ThisError, Clone, Debug)]
 pub enum XrfError {
-  /// A request this code does not handle: an operation, format version or variant it was not built for.
+  /// An operation, format version or variant this code does not handle.
   #[error("Unsupported error: {message}")]
   Unsupported { message: String },
-  /// A state the code should never reach, or a failure from a dependency that says nothing about the input.
+  /// A state the code should never reach, or a dependency failing for no reason in the input.
   #[error("Internal error: {message}")]
   Internal { message: String },
-  /// What was asked for is not there: a file, an entry, a section or a name.
+  /// A requested file, entry, section or name that does not exist.
   #[error("Not found error: {message}")]
   NotFound { message: String },
-  /// Data or a request that cannot be read or used as given: a malformed file, a value out of its range, an argument
-  /// that names nothing usable.
+  /// Data or a request that cannot be read or used as given: a malformed file, a value out of range, an unusable
+  /// argument.
   #[error("Invalid error: {message}")]
   Invalid { message: String },
-  /// A value that cannot be written to, or read from, its serialized form: a binary format, JSON or another text form.
+  /// A value that cannot be written to, or read from, a binary format, JSON or another serialized form.
   #[error("Serialization error: {message}")]
   Serialization { message: String },
-  /// Text that does not parse, placed at the 1-based `line` and character `col` where its parser stopped, so a report
-  /// can point at the spot rather than quote a message.
+  /// Text that does not parse, with the 1-based `line` and character `col` where its parser stopped.
   #[error("Syntax error: {line}:{col} {message}")]
   Syntax { line: usize, col: usize, message: String },
   /// An operation stopped at a safe boundary because it was asked to.
   #[error("Cancelled: {message}")]
   Cancelled { message: String },
-  /// Host I/O that failed, keeping the [`ErrorKind`] beside the message so a caller can tell a missing file from an
-  /// unreadable one.
+  /// Failed host I/O; the [`ErrorKind`] tells a missing file from an unreadable one.
   #[error("IO error: {message}")]
   Io { message: String, kind: ErrorKind },
 }
@@ -98,8 +96,9 @@ impl XrfError {
     }
   }
 
-  /// Returns the error naming `file` when it is one of syntax, for a reader of a file its caller did not name, such as
-  /// one another file includes: the line alone would be looked for in the wrong file.
+  /// Appends `file` to the message of a syntax error, and returns any other error unchanged.
+  ///
+  /// Use it when the caller did not name the file, as for an included one, since the error holds only a position.
   #[must_use]
   pub fn with_syntax_file(self, file: &str) -> Self {
     match self {
@@ -131,14 +130,14 @@ impl XrfError {
     }
   }
 
-  /// Refuses a format check that did not hold, with `message` as the invalid error.
+  /// Fails with `message` as an `Invalid` error when `condition` is false.
   #[inline]
   pub fn ensure(condition: bool, message: &str) -> XrfResult {
     if condition { Ok(()) } else { Err(Self::invalid(message)) }
   }
 
-  /// Refuses a container whose length is not the one its format declared, as
-  /// "{subject}: expected {expected} items, found {actual}".
+  /// Fails as `Invalid` when the container's length is not the declared one, with "{subject}: expected {expected}
+  /// items, found {actual}".
   #[inline]
   pub fn ensure_length<T>(container: &[T], expected: usize, subject: &str) -> XrfResult {
     if container.len() == expected {
@@ -151,8 +150,8 @@ impl XrfError {
     }
   }
 
-  /// Refuses a value read from data that is not the one its format requires, as
-  /// "{subject}: expected {expected}, found {actual}".
+  /// Fails as `Invalid` when a value read from data is not the required one, with "{subject}: expected {expected},
+  /// found {actual}".
   #[inline]
   pub fn ensure_equal<T: PartialEq + Debug>(actual: T, expected: T, subject: &str) -> XrfResult {
     if actual == expected {
@@ -164,8 +163,8 @@ impl XrfError {
     }
   }
 
-  /// Refuses a value read from data that its format forbids, as
-  /// "{subject}: expected a value other than {unexpected}".
+  /// Fails as `Invalid` when a value read from data is the forbidden one, with "{subject}: expected a value other than
+  /// {unexpected}".
   #[inline]
   pub fn ensure_not_equal<T: PartialEq + Debug>(actual: T, unexpected: T, subject: &str) -> XrfResult {
     if actual != unexpected {
@@ -195,7 +194,7 @@ impl From<Box<dyn Error + Send + Sync>> for XrfError {
   }
 }
 
-/// A boundary that carries messages rather than errors, as an editor command does, takes one with `?`.
+/// Converts to the `Display` text, so `?` works in a function that returns messages.
 impl From<XrfError> for String {
   fn from(value: XrfError) -> Self {
     value.to_string()

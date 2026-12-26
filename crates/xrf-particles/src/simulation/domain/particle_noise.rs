@@ -7,11 +7,11 @@ use xrf_math::simd::{Level, dispatch, f32x4};
 use crate::simulation::domain::particle_noise_axis::ParticleNoiseAxis;
 use crate::simulation::domain::particle_random::ParticleRandom;
 
-/// `noise.cpp`: Perlin gradient noise, its tables filled from `srand(1)` as `noise3Init` fills them.
+/// `noise.cpp`: Perlin gradient noise, with tables filled from `srand(1)` as `noise3Init` does.
 pub(crate) struct ParticleNoise {
-  /// Lattice indices below [`Self::TABLE`], as bytes so every sum of two indexes the tables without a bounds check.
+  /// Lattice indices below [`Self::TABLE`], as bytes so a sum of two indexes the tables without a bounds check.
   permutation: [u8; Self::TABLE + Self::TABLE + 2],
-  /// Unit vectors, each with a fourth value of nought, so four of them load as vectors.
+  /// Unit vectors with a zero fourth value, so four of them load as SIMD vectors.
   gradients: [[f32; 4]; Self::TABLE + Self::TABLE + 2],
 }
 
@@ -22,14 +22,14 @@ impl ParticleNoise {
   /// `fractalsum3`'s frequency step between octaves.
   const LACUNARITY: f32 = 2.059;
 
-  /// The tables, built on first use.
+  /// Returns the tables, built on first use.
   pub(crate) fn get() -> &'static Self {
     static NOISE: OnceLock<ParticleNoise> = OnceLock::new();
 
     NOISE.get_or_init(Self::new)
   }
 
-  /// `noise3Init`.
+  /// Fills the tables, `noise3Init`.
   fn new() -> Self {
     let table: usize = Self::TABLE;
     let signed_table: i32 = i32::try_from(table).expect("the lattice period fits the engine's `int`");
@@ -81,18 +81,18 @@ impl ParticleNoise {
     Self { permutation, gradients }
   }
 
-  /// `fractalsum3` at each of four points: octaves of noise, each 2.059 times the last frequency and weighed by its
-  /// inverse.
+  /// Returns `fractalsum3` at each of four points: octaves of noise, each at 2.059 times the last frequency and
+  /// weighted by its inverse.
   pub(crate) fn fractal_sums(&self, points: [Vec3; 4], frequency: f32, octaves: i32) -> [f32; 4] {
     dispatch!(Level::new(), simd => self.sum_octaves(simd, points, frequency, octaves))
   }
 
-  /// [`Self::fractal_sums`] on vectors.
+  /// Computes [`Self::fractal_sums`] with SIMD.
   ///
-  /// - What: each of the four points has a lane, and every step of the noise is done for all four at once. Only the
-  ///   table lookups go one at a time, as each depends on the one before.
-  /// - Why: turbulence reads the noise at a particle and a step from it along each axis, so it always wants four, and
-  ///   that is most of what a busy effect's frame costs.
+  /// - What: each of the four points has a lane, and every step runs for all four at once. Only the table lookups run
+  ///   one at a time, since each depends on the one before.
+  /// - Why: turbulence needs the noise at a particle and one step from it along each axis, so always at four points,
+  ///   and that is most of a busy effect's frame.
   /// - Gain: a frame of 200 effects takes 0.6 of the time on an M3 Pro, with the same bits.
   #[inline(always)]
   fn sum_octaves<S: Simd>(&self, simd: S, points: [Vec3; 4], frequency: f32, octaves: i32) -> [f32; 4] {
@@ -113,12 +113,12 @@ impl ParticleNoise {
     (sums * f32x4::splat(simd, boost)).into()
   }
 
-  /// `noise3` at each of four points.
+  /// Returns `noise3` at each of four points.
   #[inline(always)]
   fn sample<S: Simd>(&self, simd: S, x: f32x4<S>, y: f32x4<S>, z: f32x4<S>) -> f32x4<S> {
     let [x, y, z]: [ParticleNoiseAxis<S>; 3] = [x, y, z].map(|axis| ParticleNoiseAxis::new(simd, axis));
     let corners: [[f32x4<S>; 4]; 8] = self.read_corners(simd, &x, &y, &z);
-    // `AT`: a corner's gradient by the points' offsets from it.
+    // `AT`: the dot product of a corner's gradient and the points' offsets from the corner.
     let at = |corner: usize, x: f32x4<S>, y: f32x4<S>, z: f32x4<S>| {
       let [gradient_x, gradient_y, gradient_z, _] = corners[corner];
 
@@ -142,8 +142,8 @@ impl ParticleNoise {
     f32x4::splat(simd, 1.5) * lerp(deep, near, far)
   }
 
-  /// The gradients at the eight corners of each point's cell, in [`Self::find_corners`]' order, by component: points
-  /// in one cell, as a small step leaves them, have theirs looked up once.
+  /// Returns the gradients at the eight corners of each point's cell, by component, in [`Self::find_corners`]' order.
+  /// Points sharing one cell share one lookup.
   #[inline(always)]
   fn read_corners<S: Simd>(
     &self,
@@ -167,11 +167,11 @@ impl ParticleNoise {
     })
   }
 
-  /// Where the gradients of a cell's corners are in the table: `x` near then far, within `y` near then far, within `z`
+  /// Returns the table indices of a cell's corner gradients: `x` near then far, within `y` near then far, within `z`
   /// near then far.
   #[inline(always)]
   fn find_corners(&self, cell: [i32; 3]) -> [usize; 8] {
-    // Masking the bits as unsigned keeps the low ones exactly as the engine's `int` mask does, negative or not.
+    // Masking the unsigned bits keeps the same low ones as the engine's `int` mask, negative or not.
     let near: [usize; 3] = cell.map(|at| at.cast_unsigned() as usize & (Self::TABLE - 1));
     let far: [usize; 3] = near.map(|at| (at + 1) & (Self::TABLE - 1));
     let left: usize = usize::from(self.permutation[near[0]]);
@@ -189,12 +189,12 @@ mod tests {
 
   use super::ParticleNoise;
 
-  /// `noise3` as the engine writes it, one point at a time.
+  /// The engine's scalar `noise3`, as the reference.
   fn sample_plainly(noise: &ParticleNoise, point: Vec3) -> f32 {
     let shifted: Vec3 = point + Vec3::splat(10_000.0);
     let cell: [i32; 3] = shifted.to_array().map(|at| at as i32);
     let near: Vec3 = shifted - Vec3::from(cell.map(|at| at as f32));
-    // Each bit of a corner is an axis it lies on the far side of.
+    // Each bit of a corner index picks the far side of one axis.
     let at = |corner: usize| {
       let index = |axis: usize| (cell[axis].cast_unsigned() as usize + ((corner >> axis) & 1)) % ParticleNoise::TABLE;
       let side = |axis: usize| near[axis] - ((corner >> axis) & 1) as f32;
@@ -236,7 +236,7 @@ mod tests {
     assert_eq!(ParticleNoise::get().fractal_sums(points, 1.0, 1), [0.0; 4]);
   }
 
-  // The small step leaves the four points in one cell, the others spread them over several.
+  // The small step keeps the four points in one cell; the others spread them over several.
   #[test]
   fn sums_four_points_at_once_as_one_at_a_time() {
     let noise: &ParticleNoise = ParticleNoise::get();

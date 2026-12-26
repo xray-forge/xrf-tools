@@ -57,7 +57,7 @@ fn reports_a_character_the_language_cannot_hold_and_a_line_the_game_refuses() ->
     rules(&result),
     vec!["translations.unencodable", "translations.overlong"]
   );
-  // Nothing is missing, and the run fails anyway: these are tables the game shows wrong or will not load.
+  // The run fails although nothing is missing.
   assert_eq!(result.missing_translations_count, 0);
   assert_eq!(result.to_report().status(), Status::Failed);
   assert_eq!(result.to_report().checks()[1].status(), Status::Failed);

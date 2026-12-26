@@ -68,6 +68,3 @@ unpacked payload, which `xrf-archive` checks.
 ## Checks
 
 Run `cargo test --locked -p xrf-lzhuf` from the repository root.
-
-Sources: the [encoder](src/encode/lzhuf_encoder.rs), [decoder](src/decode/lzhuf_decoder.rs),
-[constants](src/lzhuf_constants.rs), and [tests](src/tests).

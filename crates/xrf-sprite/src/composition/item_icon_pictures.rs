@@ -5,17 +5,18 @@ use xrf_item::{ItemIconSheet, ItemIconSource};
 use xrf_math::Rect;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
-/// The pictures a tree holds of its items, each read from wherever it comes: a texture of its own, or its cells of the
-/// inventory sheet, decoded once on first use and kept. Slow work, never for a thread that draws.
+/// Pictures a tree holds of its items, each read from its own texture or from its cells of the inventory sheet.
+///
+/// The sheet is decoded once, on first use. Reads are slow, so keep them off a thread that draws.
 pub struct ItemIconPictures {
   search: XraySearch,
   layout: ItemIconSheet,
-  /// The decoded sheet once first asked; `Err` holds why it did not decode, so it is tried once.
+  /// Decoded sheet after its first use; `Err` holds the reason it did not decode, so it is tried only once.
   sheet: Option<Result<RgbaImage, String>>,
 }
 
 impl ItemIconPictures {
-  /// The pictures of `search`, whose inventory sheet is laid out as `layout` says.
+  /// Creates the pictures of `search`, whose inventory sheet is laid out by `layout`.
   pub fn new(search: XraySearch, layout: ItemIconSheet) -> Self {
     Self {
       search,
@@ -28,12 +29,12 @@ impl ItemIconPictures {
     self.layout
   }
 
-  /// Reads the picture `source` names, as many pixels as it was made with.
+  /// Reads the picture `source` names, at its stored size.
   ///
   /// # Errors
   ///
-  /// Returns an error when its texture or the sheet does not read or decode, when its cells lie off the sheet, or when
-  /// only a model draws it.
+  /// Returns an error when its texture or the sheet cannot be read or decoded, its cells lie off the sheet, or only a
+  /// model draws it.
   pub fn read(&mut self, source: &ItemIconSource) -> XrfResult<RgbaImage> {
     match source {
       ItemIconSource::File { texture } | ItemIconSource::Rendered { texture } => Self::decode(&self.search, texture),
@@ -53,12 +54,11 @@ impl ItemIconPictures {
     }
   }
 
-  /// What the inventory sheet shows in `cells`, transparent wherever they lie off it, and all of it where the tree holds
-  /// no sheet.
+  /// Reads what the inventory sheet shows in `cells`, transparent wherever they lie off it or the tree holds no sheet.
   ///
   /// # Errors
   ///
-  /// Returns an error when the sheet does not read or decode.
+  /// Returns an error when the sheet cannot be read or decoded.
   pub fn read_slot(&mut self, cells: &Rect<u32>) -> XrfResult<RgbaImage> {
     let rect: Rect<u32> = self.layout.get_pixels(cells);
     let mut slot: RgbaImage = RgbaImage::new(rect.width, rect.height);
@@ -78,7 +78,7 @@ impl ItemIconPictures {
     Ok(slot)
   }
 
-  /// Whether the tree holds an inventory sheet.
+  /// Returns whether the tree holds an inventory sheet.
   ///
   /// # Errors
   ///
@@ -87,11 +87,11 @@ impl ItemIconPictures {
     Ok(self.search.find(ItemIconSheet::locate_texture()?.as_str())?.is_some())
   }
 
-  /// The whole inventory sheet.
+  /// Returns the whole inventory sheet.
   ///
   /// # Errors
   ///
-  /// Returns an error when it does not read or decode.
+  /// Returns an error when it cannot be read or decoded.
   pub fn read_sheet(&mut self) -> XrfResult<&RgbaImage> {
     let search: &XraySearch = &self.search;
 

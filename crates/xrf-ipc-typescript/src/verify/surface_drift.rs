@@ -1,4 +1,4 @@
-/// How a fresh generation differs from the committed mirrors.
+/// Differences between a committed mirror and a freshly generated one.
 pub struct SurfaceDrift {
   pub removed: Vec<String>,
   pub changed: Vec<String>,
@@ -6,12 +6,12 @@ pub struct SurfaceDrift {
 }
 
 impl SurfaceDrift {
-  /// Whether the committed mirrors still describe types the Rust sources produce.
+  /// Returns whether a committed declaration was removed or changed shape; additions alone do not count.
   pub fn is_breaking(&self) -> bool {
     !self.removed.is_empty() || !self.changed.is_empty()
   }
 
-  /// Failure text naming what to regenerate and why, listing additions only as context.
+  /// Returns a failure text naming the command to run and every difference, additions last.
   pub fn describe(&self) -> String {
     let mut report: String = String::from(
       "Committed frontend bindings no longer match the Rust sources.\nRun `cargo make generate-typescript`.\n",

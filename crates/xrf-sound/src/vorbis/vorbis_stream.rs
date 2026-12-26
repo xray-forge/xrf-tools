@@ -13,25 +13,25 @@ use crate::vorbis::ogg_page_header::OggPageHeader;
 use crate::vorbis::vorbis_comment::VorbisComment;
 use crate::vorbis::vorbis_identification::VorbisIdentification;
 
-/// The one logical Vorbis stream a sound carries, opened as `ov_open_callbacks` opens it: three header packets of one
-/// Ogg stream, then its audio.
+/// Vorbis stream of a sound, opened as `ov_open_callbacks` opens it: three header packets of one Ogg stream, then its
+/// audio.
 pub(crate) struct VorbisStream {
   pub(crate) identification: VorbisIdentification,
   pub(crate) comment: VorbisComment,
   identification_packet: Vec<u8>,
   setup_packet: Vec<u8>,
   serial: u32,
-  /// Whether the setup packet closes the stream, which leaves it without audio.
+  /// Whether the setup packet closes the stream, which then has no audio.
   is_ended_by_setup: bool,
 }
 
 impl VorbisStream {
   const SETUP_MAGIC: &'static [u8] = b"\x05vorbis";
 
-  /// The largest Ogg page: its 27-byte header, 255 lacing values and 255 segments of 255 bytes.
+  /// Size of the largest Ogg page: a 27-byte header, 255 lacing values and 255 segments of 255 bytes.
   const MAX_PAGE_SIZE: u64 = 27 + 255 + 255 * 255;
 
-  /// Reads the three header packets, leaving `reader` at the first audio packet.
+  /// Reads the three header packets and leaves `reader` at the first audio packet.
   pub(crate) fn read<R: Read + Seek>(reader: &mut PacketReader<R>) -> Result<Self, String> {
     let identification_packet: OggPacket = Self::read_header_packet(reader, "identification")?;
     let identification: VorbisIdentification = VorbisIdentification::read(&identification_packet.data)?;
@@ -57,8 +57,7 @@ impl VorbisStream {
     })
   }
 
-  /// Reads the comment header alone, behind an identification header that reads, so `reader` needs only the pages those
-  /// two end on.
+  /// Reads only the identification and comment headers, so `reader` needs only the pages those two end on.
   pub(crate) fn read_comment<R: Read + Seek>(reader: &mut PacketReader<R>) -> Result<VorbisComment, String> {
     let identification: OggPacket = Self::read_header_packet(reader, "identification")?;
     let comment: OggPacket = Self::read_header_packet(reader, "comment")?;
@@ -72,7 +71,7 @@ impl VorbisStream {
     VorbisComment::read(&comment.data)
   }
 
-  /// Decodes every audio packet after the headers, which is what proves the payload playable.
+  /// Decodes every audio packet after the headers, which proves that the payload plays.
   pub(crate) fn decode<R: Read + Seek>(&self, reader: &mut PacketReader<R>) -> Result<(), String> {
     let mut decoder: Box<dyn AudioDecoder> = self.make_decoder()?;
 
@@ -89,7 +88,7 @@ impl VorbisStream {
     Ok(())
   }
 
-  /// The stream's audio codec, symphonia's Vorbis decoder set up from the identification and setup packets.
+  /// Creates symphonia's Vorbis decoder from the identification and setup packets.
   ///
   /// It trims as libvorbis does: the first packet after a start or reset renders nothing.
   pub(crate) fn make_decoder(&self) -> Result<Box<dyn AudioDecoder>, String> {
@@ -113,10 +112,10 @@ impl VorbisStream {
     self.serial
   }
 
-  /// Samples a channel plays, `ov_pcm_total`: the granule position of the stream's last page that places one, found
-  /// from the end of `source` as libvorbisfile finds it, so the audio between is not read.
+  /// Returns the samples per channel, `ov_pcm_total`: the granule position of the stream's last page that has one. Like
+  /// libvorbisfile, it searches from the end of `source` and does not read the audio.
   ///
-  /// The count runs from granule zero; the rare stream cut to start at a later granule counts the samples it cut too.
+  /// The count starts at granule zero, so a stream cut to start at a later granule also counts the samples cut off.
   pub(crate) fn read_samples_count<R: Read + Seek>(&self, source: &mut R) -> Result<u64, String> {
     let length: u64 = source
       .seek(SeekFrom::End(0))
@@ -131,7 +130,7 @@ impl VorbisStream {
     self.find_samples_count(&tail)
   }
 
-  /// [`Self::read_samples_count`] of a stream held whole in `bytes`.
+  /// Returns the same count as [`Self::read_samples_count`] for a stream held whole in `bytes`.
   pub(crate) fn find_samples_count(&self, bytes: &[u8]) -> Result<u64, String> {
     let tail: &[u8] = &bytes[bytes.len().saturating_sub(Self::MAX_PAGE_SIZE as usize)..];
 
@@ -145,14 +144,15 @@ impl VorbisStream {
       .ok_or_else(|| String::from("Ogg stream has no page placing its last sample"))
   }
 
-  /// The stream written again, `reader` standing at its first audio packet as [`Self::read`] leaves it: the comment
-  /// header as [`Self::comment`] holds it now and every other packet as it was, the identification packet on a page of
-  /// its own, the comment and setup closing the next, and each audio packet ending the page and carrying the granule
-  /// position it did.
+  /// Returns the stream's bytes with the current [`Self::comment`] and every other packet unchanged. `reader` must be
+  /// at the first audio packet, as [`Self::read`] leaves it.
+  ///
+  /// The identification packet gets its own page, and the comment and setup packets end the next. Each audio packet
+  /// that ended a page still ends one, with the same granule position.
   ///
   /// # Errors
   ///
-  /// Returns an error when a packet of another Ogg stream follows the headers, since the rewrite carries one stream.
+  /// Returns an error when a packet of another Ogg stream follows the headers, since only one stream is written.
   pub(crate) fn rewrite<R: Read + Seek>(&self, reader: &mut PacketReader<R>) -> Result<Vec<u8>, String> {
     let mut writer: PacketWriter<'_, Vec<u8>> = PacketWriter::new(Vec::new());
     let setup_end: PacketWriteEndInfo = if self.is_ended_by_setup {

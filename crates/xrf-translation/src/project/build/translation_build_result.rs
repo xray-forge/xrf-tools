@@ -5,21 +5,21 @@ use xrf_collections::OrderedMap;
 
 use crate::project::build::translation_build_language_summary::TranslationBuildLanguageSummary;
 
-/// What a build produced, across every language it built.
+/// Totals of a build over every language.
 #[derive(Debug, Default, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct TranslationBuildResult {
-  /// Whether the run compiled every source or was stopped between them.
+  /// Whether the run compiled every source or was cancelled between them.
   pub outcome: xrf_job::JobOutcome,
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
-  /// Sources read, whatever they built into.
+  /// Sources read.
   pub sources: u32,
-  /// String tables written, across every language.
+  /// String tables written, over every language.
   pub files: u32,
-  /// Per language, in build order.
+  /// Totals per language, in build order.
   pub languages: Vec<TranslationBuildLanguageSummary>,
   #[serde(skip_serializing)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
@@ -31,7 +31,7 @@ impl TranslationBuildResult {
     Self::default()
   }
 
-  /// Record one written string table against the language it belongs to.
+  /// Records one written string table of a language.
   pub(crate) fn record_built_file(&mut self, language: &str, entries: u32) {
     self.files += 1;
 

@@ -15,7 +15,7 @@ use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOption
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::gamedata_visual_motions::GamedataVisualMotions;
 
-/// Verifies that motion names stay unique within the set of banks a hands model loads.
+/// Verifies that motion names are unique within the banks a hands model loads.
 pub(crate) struct HudMotionCollisionsVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -47,8 +47,7 @@ impl<'a> HudMotionCollisionsVerifier<'a> {
       .flat_map(|(_, section)| self.collect_collisions(section))
       .collect();
 
-    // Hands models usually share one bank directory, so the same collision is reported by each of
-    // them. It is a property of the banks, not of any single hands model, so report it once.
+    // Hands models usually share their banks, so each would report the same collision.
     messages.sort();
     messages.dedup();
 
@@ -79,13 +78,13 @@ impl<'a> HudMotionCollisionsVerifier<'a> {
     })
   }
 
-  /// Report each motion name provided by more than one of the banks this hud section loads.
+  /// Describes each motion name found in more than one bank that this HUD section loads.
   fn collect_collisions(&self, section: &Section) -> Vec<String> {
     let Some(visual) = section.get("visual") else {
       return Vec::new();
     };
 
-    // Resolved and read through the VFS, so an archived visual and its animation banks are checked too.
+    // Read through the VFS, so archived visuals and animation banks are checked too.
     let Ok(Some(visual_path)) = self
       .project
       .ogf(visual)
@@ -94,7 +93,7 @@ impl<'a> HudMotionCollisionsVerifier<'a> {
       return Vec::new();
     };
 
-    // A visual or bank that does not read is the player HUD check's finding, not a collision.
+    // The player HUD check reports a visual or bank that does not read.
     let Ok(Some(refs)) = GamedataVisualMotions::read_refs(self.project, &visual_path) else {
       return Vec::new();
     };
@@ -105,7 +104,7 @@ impl<'a> HudMotionCollisionsVerifier<'a> {
       .flatten()
       .collect();
 
-    // Ordered so the reported bank list is stable between runs.
+    // Ordered, so the reported bank list is stable between runs.
     let mut owners: BTreeMap<String, Vec<String>> = BTreeMap::new();
 
     for bank in &banks {
@@ -117,7 +116,7 @@ impl<'a> HudMotionCollisionsVerifier<'a> {
         continue;
       };
 
-      // The bank's file name, taken from the logical path: reports name the omf, not its whole path.
+      // Reports name the bank by its file name.
       let bank_name: String = bank.rsplit('\\').next().unwrap_or(bank).to_string();
 
       for motion in motions {

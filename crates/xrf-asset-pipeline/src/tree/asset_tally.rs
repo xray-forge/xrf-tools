@@ -2,15 +2,15 @@ use serde::Serialize;
 
 use crate::tree::asset_write::AssetWrite;
 
-/// How many files one rule made of a run's inputs.
+/// Counts of the files that one rule gave in a run.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AssetTally {
   pub written: usize,
-  /// The files that already held what the rule gives.
+  /// Files that already had the right contents.
   pub unchanged: usize,
-  /// The files of units an earlier compile left up to date, which were not built again.
+  /// Files of units left up to date, which were not built again.
   pub current: usize,
 }
 

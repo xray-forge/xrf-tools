@@ -1,7 +1,7 @@
 use xrf_chunk::ChunkWriter;
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial, GameMtlPair};
 
-/// The bytes of a game material library, as a project holds it.
+/// Returns the bytes of a game material library file.
 pub(crate) fn game_materials_bytes(library: &GameMtlFile) -> Vec<u8> {
   let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -10,8 +10,8 @@ pub(crate) fn game_materials_bytes(library: &GameMtlFile) -> Vec<u8> {
   writer.into_bytes()
 }
 
-/// A library holding every material the engine looks up by name, a static ground material numbered 5 and a dynamic
-/// barrel material numbered 6, and the pair the two make.
+/// Creates a library with every material the engine looks up by name, a static ground material numbered 5, a dynamic
+/// barrel material numbered 6, and the pair of those two.
 pub(crate) fn engine_game_materials() -> GameMtlFile {
   let mut default_object: GameMtlMaterial = GameMtlMaterial::new(1, "default_object");
   let mut barrel: GameMtlMaterial = GameMtlMaterial::new(6, "objects\\barrel");

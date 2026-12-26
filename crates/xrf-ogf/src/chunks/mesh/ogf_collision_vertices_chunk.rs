@@ -2,15 +2,15 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 
-/// The collision vertices the SDK exports beside a static visual, `OGF_COLLISION_VERTICES`: a packed run of positions,
-/// counted by the chunk's size.
+/// Collision vertices the SDK exports beside a static visual, `OGF_COLLISION_VERTICES`: positions, counted by the
+/// chunk's size. No engine loader reads it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OgfCollisionVerticesChunk {
   pub vertices: Vec<Vector3d<f32>>,
 }
 
 impl OgfCollisionVerticesChunk {
-  /// `OGF_COLLISION_VERTICES` (`xray-16/src/xrCore/FMesh.hpp`).
+  /// `OGF_COLLISION_VERTICES` (`xrCore/FMesh.hpp`).
   pub const CHUNK_ID: u32 = 25;
 }
 

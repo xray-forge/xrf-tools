@@ -4,8 +4,6 @@ use std::time::Duration;
 use crate::job::{JobHandle, JobScope};
 use crate::progress::{JobProgress, ProgressScope, ProgressUnit, RecordingSink};
 
-/// A handle reporting every unit, which is what an assertion over the sequence needs and what production never asks
-/// for.
 fn recording() -> (JobHandle, Arc<RecordingSink>) {
   let sink: Arc<RecordingSink> = Arc::new(RecordingSink::default());
 
@@ -15,12 +13,10 @@ fn recording() -> (JobHandle, Arc<RecordingSink>) {
   )
 }
 
-/// The scope ids of one snapshot, which is what most of these assertions are actually about.
 fn ids(progress: &JobProgress) -> Vec<&str> {
   progress.scopes.iter().map(|scope| scope.id.as_str()).collect()
 }
 
-/// Every snapshot's stack, as ids.
 fn reported_ids(sink: &RecordingSink) -> Vec<Vec<String>> {
   sink
     .list_reported()
@@ -31,8 +27,7 @@ fn reported_ids(sink: &RecordingSink) -> Vec<Vec<String>> {
 
 #[test]
 fn an_entered_scope_is_reported_before_any_work_happens() {
-  // A job that said nothing until its first unit would leave a reader on a blank spinner for as long as the first
-  // entry takes, which for a large archive entry is exactly when it matters.
+  // Without a report on entry, a reader sees nothing until the first unit, which can take long.
   let (job, sink) = recording();
   let _writing: JobScope = job.enter("write", Some(3));
 
@@ -57,8 +52,7 @@ fn a_scope_counts_its_own_units() {
 
 #[test]
 fn a_parent_counts_what_its_owner_advances_rather_than_its_children() {
-  // A scope over checks advances once per check. Only some checks nest a scope of their own, so a parent that also
-  // counted its children's exits would pass its total by however many of them nested (issue 0154).
+  // Only some checks nest a scope, so a parent that also counted its children's exits would pass its total.
   let (job, sink) = recording();
   let verifying: JobScope = job.enter("verify", Some(2));
 
@@ -82,8 +76,7 @@ fn a_parent_counts_what_its_owner_advances_rather_than_its_children() {
 
 #[test]
 fn a_handle_without_progress_shares_cancellation_but_reports_nothing() {
-  // What a worker beside sibling work holds: its scopes and detail would otherwise land on the job's one stack as if
-  // nested inside a sibling's, while a cancel from either side still has to stop both.
+  // Scopes of parallel work would otherwise appear nested in a sibling's, while a cancel must still stop both.
   let (job, sink) = recording();
   let _checks: JobScope = job.enter("checks", Some(1));
   let check: JobHandle = job.without_progress();
@@ -108,8 +101,7 @@ fn a_handle_without_progress_shares_cancellation_but_reports_nothing() {
 
 #[test]
 fn a_snapshot_carries_the_whole_active_stack_at_one_instant() {
-  // Three scopes, which is the depth archives never reach and gamedata verification does: a run, a check, and what the
-  // check is walking. Deep nesting shipping unexercised is how a generalization turns out to be wrong later.
+  // Three scopes deep, as gamedata verification goes: a run, a check, and the files the check walks.
   let (job, sink) = recording();
   let verifying: JobScope = job.enter("verify", Some(7));
   let checking: JobScope = verifying.enter("textures", Some(3));
@@ -145,9 +137,8 @@ fn leaving_a_deep_scope_unwinds_one_scope_at_a_time() {
 
   let stacks: Vec<Vec<String>> = reported_ids(&sink);
 
-  // Entering reports twice, then the child's exit reports itself complete and its parent with it counted. The
-  // outermost exit reports itself and then has no parent left to describe, which is a job between phases rather than a
-  // job with none.
+  // Two reports on entry, then the child's exit reports it complete and its parent after it. The outermost exit reports
+  // only itself.
   assert_eq!(
     stacks,
     vec![
@@ -162,8 +153,7 @@ fn leaving_a_deep_scope_unwinds_one_scope_at_a_time() {
 
 #[test]
 fn an_uncountable_scope_reports_no_total_rather_than_zero() {
-  // Packing walks its source before it knows how much there is. A zero would render as a finished bar; absence renders
-  // as the indeterminate state that is actually true.
+  // A total of zero would show a finished bar; `None` shows an indeterminate one.
   let (job, sink) = recording();
   let collecting: JobScope = job.enter("collect", None);
 
@@ -202,8 +192,7 @@ fn units_default_to_things() {
 
 #[test]
 fn the_interval_bounds_how_often_units_are_reported() {
-  // The rule that keeps a hundred thousand entries from flooding whatever is watching. Entering still reports, so the
-  // count below is that one snapshot and no more.
+  // Entering still reports, so the count below is that one snapshot.
   let sink: Arc<RecordingSink> = Arc::new(RecordingSink::default());
   let job: JobHandle = JobHandle::with_interval(Arc::<RecordingSink>::clone(&sink), Duration::from_secs(3600));
   let writing: JobScope = job.enter("write", Some(10_000));
@@ -218,8 +207,7 @@ fn the_interval_bounds_how_often_units_are_reported() {
 
 #[test]
 fn a_phase_change_is_never_swallowed_by_the_interval() {
-  // A throttled unit is one a later snapshot supersedes; a throttled phase change leaves the wrong phase on screen for
-  // as long as the next phase lasts.
+  // A throttled phase change would leave the wrong phase on screen until the next one.
   let sink: Arc<RecordingSink> = Arc::new(RecordingSink::default());
   let job: JobHandle = JobHandle::with_interval(Arc::<RecordingSink>::clone(&sink), Duration::from_secs(3600));
 
@@ -241,7 +229,7 @@ fn a_phase_change_is_never_swallowed_by_the_interval() {
 
 #[test]
 fn one_throttle_governs_the_whole_stack() {
-  // A fast leaf must not multiply the rate for the scopes above it: the throttle belongs to the run, not to a scope.
+  // The throttle belongs to the run, so a fast leaf does not raise the rate of the scopes above it.
   let sink: Arc<RecordingSink> = Arc::new(RecordingSink::default());
   let job: JobHandle = JobHandle::with_interval(Arc::<RecordingSink>::clone(&sink), Duration::from_secs(3600));
   let outer: JobScope = job.enter("outer", Some(1));
@@ -251,7 +239,7 @@ fn one_throttle_governs_the_whole_stack() {
     inner.advance();
   }
 
-  // Only the two entries reported; nothing the leaf did added a third.
+  // Only the two entries reported.
   assert_eq!(sink.list_reported().len(), 2);
 }
 
@@ -290,8 +278,7 @@ fn a_job_between_scopes_reports_nothing_rather_than_an_empty_stack() {
 
 #[test]
 fn cancellation_is_visible_through_every_clone_of_the_handle() {
-  // The editor keeps one handle to cancel with and moves a clone onto a blocking thread. If the flag did not travel,
-  // the control would do nothing at all.
+  // The editor cancels through one handle while a clone runs on a blocking thread.
   let (job, _sink) = recording();
   let working: JobHandle = job.clone();
 
@@ -306,7 +293,7 @@ fn cancellation_is_visible_through_every_clone_of_the_handle() {
 
 #[test]
 fn a_cancellation_check_yields_an_error_that_breaks_a_loop() {
-  // The `?`-composing form exists because a parallel iterator stops on an error and on nothing else.
+  // A parallel iterator stops only on an error.
   let (job, _sink) = recording();
   let writing: JobScope = job.enter("write", Some(10));
 
@@ -324,14 +311,13 @@ fn a_cancellation_check_yields_an_error_that_breaks_a_loop() {
 
   assert!(matches!(outcome, Err(xrf_error::XrfError::Cancelled { .. })));
 
-  // Four entries were finished before the check refused the fifth, and none was left half done.
+  // The check stopped the loop before the fifth entry.
   assert_eq!(writing.get_completed(), 4);
 }
 
 #[test]
 fn an_inert_job_counts_without_reporting() {
-  // What the command line and every test that is not about progress hold. It still counts, so an operation reporting
-  // its own totals needs no second path.
+  // An inert job still counts, so an operation can report its own totals.
   let job: JobHandle = JobHandle::inert();
   let writing: JobScope = job.enter("write", Some(2));
 
@@ -344,8 +330,6 @@ fn an_inert_job_counts_without_reporting() {
 
 #[test]
 fn an_inert_job_can_still_be_cancelled_by_whoever_holds_it() {
-  // Inert names where it reports, not whether it can be stopped. A lease-only run with no watcher is still a run
-  // somebody may want to end.
   let job: JobHandle = JobHandle::inert();
 
   job.cancel();
@@ -355,7 +339,6 @@ fn an_inert_job_can_still_be_cancelled_by_whoever_holds_it() {
 
 #[test]
 fn a_reported_scope_describes_the_counts_at_the_instant_it_was_taken() {
-  // Snapshots are values, not views: a reader holding one must not watch it change underneath.
   let (job, sink) = recording();
   let writing: JobScope = job.enter("write", Some(3));
 

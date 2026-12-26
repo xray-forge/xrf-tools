@@ -1,9 +1,9 @@
 use xrf_job::JobHandle;
 
-/// Formatting configuration.
+/// Options of a formatting run or check.
 #[derive(Clone, Default)]
 pub struct LtxFormatOptions {
-  /// Where progress goes and where cancellation comes from.
+  /// Job that receives progress and provides cancellation.
   pub job: JobHandle,
 }
 
@@ -14,7 +14,7 @@ impl LtxFormatOptions {
   /// Phase a formatting check reports while it reads files without rewriting any.
   pub const PHASE_CHECK: &'static str = "check";
 
-  /// The same options, reporting to and cancellable through `job`.
+  /// Sets the job that receives progress and provides cancellation.
   pub fn with_job(mut self, job: JobHandle) -> Self {
     self.job = job;
 

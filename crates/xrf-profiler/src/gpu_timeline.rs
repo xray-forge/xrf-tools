@@ -1,7 +1,8 @@
 use crate::gpu_zone::GpuZone;
 
-/// A GPU's own timeline beside the CPU's zones in a capture, from timestamps the GPU wrote; nothing without the `tracy`
-/// feature or a running client.
+/// GPU timeline beside the CPU's zones in a capture, built from timestamps the GPU wrote.
+///
+/// It does nothing without the `tracy` feature or a running client.
 #[derive(Default)]
 pub struct GpuTimeline {
   #[cfg(feature = "tracy")]
@@ -11,8 +12,8 @@ pub struct GpuTimeline {
 impl GpuTimeline {
   /// Sends zones stamped in ticks of `period` nanoseconds.
   ///
-  /// The first call anchors the timeline at `origin`, a timestamp standing for now: zones then sit as late beside the
-  /// CPU's as the stamps took to read back.
+  /// The first call anchors the timeline, taking the GPU timestamp `origin` as now, so zones sit later than the CPU's
+  /// by the time the stamps took to read back.
   #[cfg(feature = "tracy")]
   pub fn send<N: AsRef<str>>(&mut self, origin: u64, period: f32, zones: impl IntoIterator<Item = GpuZone<N>>) {
     if self.context.is_none() {
@@ -41,7 +42,7 @@ impl GpuTimeline {
     }
   }
 
-  /// Nothing without the `tracy` feature.
+  /// Does nothing without the `tracy` feature.
   #[cfg(not(feature = "tracy"))]
   pub fn send<N: AsRef<str>>(&mut self, _origin: u64, _period: f32, _zones: impl IntoIterator<Item = GpuZone<N>>) {}
 }

@@ -3,17 +3,18 @@ use xrf_editable_object::EditableSurface;
 use crate::object::decompile::geometry::source::ogf_surface::OgfSurface;
 use crate::object::decompile::geometry::welded_face::WeldedFace;
 
-/// The editable surfaces the OGF surfaces' faces land in: one for an OGF surface's single-sided faces and one for its
-/// two-sided ones, each only where it has such faces. The export merged surfaces sharing a texture and shader into one
-/// child, so a child holding both kinds of face was at least two surfaces.
+/// Editable surfaces for the faces of the OGF surfaces.
+///
+/// Each OGF surface gives one for its single-sided faces and one for its two-sided faces, where it has any. The export
+/// merges surfaces sharing a texture and shader, so a child holding both kinds was at least two surfaces.
 pub(crate) struct SurfaceLayout {
   pub(crate) surfaces: Vec<EditableSurface>,
-  /// The editable surface of each OGF surface's single-sided and two-sided faces, in that order.
+  /// Editable surface of the single-sided and the two-sided faces of each OGF surface, in that order.
   indices: Vec<[Option<usize>; 2]>,
 }
 
 impl SurfaceLayout {
-  /// What a surface carries the two-sided flag for, when its OGF child also held single-sided faces.
+  /// Name suffix of the two-sided surface where its OGF child also held single-sided faces.
   const TWO_SIDED_SUFFIX: &'static str = "_2sided";
 
   pub(crate) fn of(surfaces: &[OgfSurface], faces: &[WeldedFace]) -> Self {
@@ -63,17 +64,17 @@ impl SurfaceLayout {
     layout
   }
 
-  /// The editable surface a face of OGF surface `surface` lands in.
+  /// Returns the editable surface for a face of OGF surface `surface`.
   pub(crate) fn get_surface(&self, surface: usize, is_two_sided: bool) -> usize {
     self.indices[surface][usize::from(is_two_sided)].expect("every face's side was laid out a surface")
   }
 
-  /// The texture's file name without its directories, which names a surface the OGF kept no name for.
+  /// Returns the file name of the texture without directories, which names a surface the OGF kept no name for.
   fn get_texture_stem(texture: &str) -> &str {
     texture.rsplit(['\\', '/']).next().unwrap_or(texture)
   }
 
-  /// `name`, or it with the first free `_n` where a surface already has it.
+  /// Returns `name`, with the first free `_n` where a surface already has it.
   fn get_unique_name(&self, name: &str) -> String {
     let is_taken = |candidate: &str| self.surfaces.iter().any(|surface| surface.name == candidate);
 

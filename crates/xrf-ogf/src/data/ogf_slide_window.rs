@@ -1,7 +1,7 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// One progressive mesh level of detail, `FSlideWindow` in the engine (`FMesh.hpp:109`).
+/// One level of detail of a progressive mesh, the engine's `FSlideWindow` (`FMesh.hpp`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OgfSlideWindow {
   /// Start position in the index buffer.

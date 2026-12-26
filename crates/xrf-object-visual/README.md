@@ -1,13 +1,11 @@
 # xrf-object-visual
 
-Turns an SDK `.object` editable object into the model a renderer draws: compiled as the Actor Editor's `Export OGF`
-writes it, then packed as any game visual is. The editor's model viewer and scene editor draw `.object` files
-through it.
+Turns an SDK `.object` into the model a renderer draws, for the editor's model viewer and scene editor.
+[xrf-object-rawdata](../xrf-object-rawdata/README.md) compiles the object as the Actor Editor's `Export OGF` does, and
+[xrf-visual](../xrf-visual/README.md) packs the model and describes its surfaces through
+[xrf-material](../xrf-material/README.md).
 
-It joins [xrf-object-rawdata](../xrf-object-rawdata/README.md), which compiles the object, and
-[xrf-visual](../xrf-visual/README.md), which packs the model and describes its surfaces through
-[xrf-material](../xrf-material/README.md). The join is a crate of its own so that renderer builds taking `xrf-visual` do
-not pull in the compile's tangent work.
+The crate is separate so that renderer builds taking `xrf-visual` do not pull in the compile's tangent work.
 
 ## Draw an object
 
@@ -45,12 +43,10 @@ fn main() -> xrf_error::XrfResult {
   converted as `xrf-visual` converts the model. A skeleton packs in its bind pose with its skin.
 - `VisualPacker::pack` packs skinned vertices only, so a rigid object's parts pack as `VisualMesh` values, their
   tangents derived from their uvs, under the description the file declares.
-- `motions` holds what posing a skeleton needs, and is `None` for an object with no bind pose.
-- `VisualSurfaces::describe` answers every submesh in order. Share one `XraySurfaceResolver` across a tree's models:
-  one `shaders.xr` answers every surface in it.
+- `motions` holds the data for posing a skeleton, and is `None` for an object with no bind pose.
+- `VisualSurfaces::describe` describes every submesh in order. Share one `XraySurfaceResolver` across a tree's models,
+  since one `shaders.xr` describes every surface in it.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-object-visual` from the repository root.
-
-Sources: the [object visual](src/object_visual.rs).

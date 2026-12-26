@@ -2,15 +2,15 @@ use xrf_math::Vector3d;
 
 use crate::object::way::editable_way_link::EditableWayLink;
 
-/// One point of a way, `CWayPoint`.
+/// Point of a way, `CWayPoint`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableWayPoint {
-  /// Unique within its way, `wp00` upwards for a point the editor adds.
+  /// Name, unique within its way; the editor numbers new ones from `wp00`.
   pub name: String,
   pub position: Vector3d,
-  /// Thirty-two flags the scripts give meaning to.
+  /// Flags whose meaning the scripts define.
   pub flags: u32,
   pub selected: bool,
-  /// Its links in the order the editor keeps them.
+  /// Links in the editor's order.
   pub links: Vec<EditableWayLink>,
 }

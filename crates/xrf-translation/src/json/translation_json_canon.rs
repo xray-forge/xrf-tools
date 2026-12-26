@@ -3,12 +3,12 @@ use xrf_text::{LineEndings, natural_cmp};
 
 use crate::text::translation_json::TranslationJson;
 
-/// The canonical form every writer of a source shares: ids and languages in natural order, two-space indentation, a
-/// trailing newline, and the line endings the file already uses unless a caller names others.
+/// Canonical form of a source: ids and languages in natural order, two-space indentation, a trailing newline, and the
+/// file's own line endings unless a caller names others.
 pub(crate) struct TranslationJsonCanon;
 
 impl TranslationJsonCanon {
-  /// Sort ids and language keys into the order a canonical source carries them.
+  /// Sorts ids and language keys into canonical order.
   pub(crate) fn sort(document: &mut TranslationJson) {
     document.sort_by(|left, _, right, _| natural_cmp(left, right));
 
@@ -17,7 +17,7 @@ impl TranslationJsonCanon {
     }
   }
 
-  /// Render a document as the bytes a canonical source holds.
+  /// Renders a document as the bytes of a canonical source, without sorting it.
   ///
   /// # Errors
   ///
@@ -30,12 +30,11 @@ impl TranslationJsonCanon {
     let rendered: String = serde_json::to_string_pretty(document)
       .map_err(|error| XrfError::serialization(format!("Failed to serialize translation JSON '{subject}': {error}")))?;
 
-    // Appended rather than preserved. Two of this crate's writers used to keep whatever a file already had and a third
-    // silently dropped it, which is three answers to a question that has one.
+    // Always ends with one newline, whatever the file had.
     Ok(line_endings.apply(&format!("{rendered}\n")).into_bytes())
   }
 
-  /// The line endings a rewrite of `existing` should use: the caller's explicit choice, else the file's own, else LF.
+  /// Returns the line endings for a rewrite of `existing`: the requested ones, else the file's own, else LF.
   pub(crate) fn resolve_line_endings(requested: Option<LineEndings>, existing: Option<&[u8]>) -> LineEndings {
     requested
       .or_else(|| existing.and_then(LineEndings::detect))

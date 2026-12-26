@@ -9,19 +9,19 @@ use crate::bone::editable_bone_joint::EditableBoneJoint;
 use crate::bone::editable_bone_mass::EditableBoneMass;
 use crate::editable_chunks::EditableChunks;
 
-/// One bone of an editable object's skeleton, `CBone` as `CBone::Save` stores it.
+/// Bone of an editable object's skeleton, `CBone`.
 ///
-/// The editor writes `BONE_CHUNK_DEF` twice: the skeleton place first, then the name alone ahead of the physics data
-/// `CBone::SaveData` writes. `CBone::Load_1` reads only the first; the second is kept as [`Self::data_name`].
+/// The editor writes `BONE_CHUNK_DEF` twice: the skeleton place first, then the name alone before the physics data.
+/// `CBone::Load_1` reads only the first; the second is kept as [`Self::data_name`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableBone {
-  /// `BONE_VERSION`: 1 or 2, which the SDK both loads.
+  /// `BONE_VERSION`, 1 or 2.
   pub version: u16,
   pub definition: EditableBoneDefinition,
   pub bind_pose: EditableBoneBindPose,
-  /// The name the second definition chunk repeats, `None` where it is absent.
+  /// Name in the second definition chunk, `None` where that chunk is absent.
   pub data_name: Option<String>,
-  /// The game material the bone's collision shape is made of.
+  /// Game material of the bone's collision shape.
   pub game_material: String,
   pub shape: SkeletonBoneShape,
   /// `SJointIKData::ik_flags`, `None` where the chunk is absent.
@@ -30,15 +30,15 @@ pub struct EditableBone {
   pub joint_break: Option<EditableBoneBreak>,
   pub friction: Option<f32>,
   pub mass: Option<EditableBoneMass>,
-  /// How the bone's chunks were laid out in its file.
+  /// Stored order of the bone's chunks, with the ones no field takes.
   pub layout: ChunkLayout,
 }
 
 impl EditableBone {
-  /// The versions `CBone::Load_1` reads.
+  /// Versions `CBone::Load_1` reads.
   pub const SUPPORTED_VERSIONS: [u16; 2] = [1, 2];
 
-  /// `BONE_VERSION`, the one `CBone::Save` writes.
+  /// Version `CBone::Save` writes.
   pub const CURRENT_VERSION: u16 = 2;
 
   pub const VERSION_CHUNK_ID: u32 = 0x0001;
@@ -139,8 +139,7 @@ impl EditableBone {
     })
   }
 
-  /// Writes the bone's children as [`Self::layout`] lays them out, and any it does not list in the order
-  /// `CBone::Save` writes them.
+  /// Writes the bone's children in the order of [`Self::layout`], and any it does not list in `CBone::Save`'s order.
   ///
   /// # Errors
   ///

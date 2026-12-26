@@ -3,19 +3,18 @@ use std::sync::Arc;
 use crate::ltx::{Ltx, Section};
 use crate::syntax::ROOT_SECTION;
 
-/// The section a lowering pass is reading into, before it is placed in the result.
+/// Section a lowering pass is reading into, before it is placed in the result.
 ///
-/// Held rather than looked up. Entering [`Ltx`]'s section map for every field line cloned the section name and hashed
-/// it again, which on a vanilla tree was 293,441 allocations and as many lookups to fill 23,541 sections.
+/// Holding it saves a section lookup and a name clone per field.
 pub(crate) struct LtxOpenSection {
   name: String,
   section: Section,
-  /// Whether a header opened it, as opposed to a field arriving before any header did.
+  /// Whether a header opened it, rather than a field before any header.
   is_declared: bool,
 }
 
 impl Default for LtxOpenSection {
-  /// The implicit section that fields sit in before the first header.
+  /// Creates the implicit root section, for fields before the first header.
   fn default() -> Self {
     Self {
       is_declared: false,
@@ -26,7 +25,7 @@ impl Default for LtxOpenSection {
 }
 
 impl LtxOpenSection {
-  /// A section a header just opened, carrying the parents that header declared.
+  /// Creates the section a header opened, with the parents the header declared.
   pub(crate) fn declared<S: AsRef<str>>(name: &str, parents: &[S]) -> Self {
     let mut section: Section = Section::default();
 
@@ -41,15 +40,15 @@ impl LtxOpenSection {
     }
   }
 
-  /// Record one field, sharing text the interner already holds.
+  /// Adds one field from interned text.
   pub(crate) fn insert(&mut self, key: Arc<str>, value: Arc<str>) {
     self.section.insert_shared(key, value);
   }
 
-  /// Place this section in `ltx`, which is the end of it.
+  /// Places this section in `ltx`.
   ///
-  /// A declared section lands even when it holds nothing, because the engine loaded it; an undeclared one lands only
-  /// when a field reached it, so a file that opens with a header has no root section.
+  /// A declared section is placed even when empty, as the engine loads it. The implicit root section is placed only
+  /// when it has fields.
   pub(crate) fn close_into(self, ltx: &mut Ltx) {
     if self.is_declared || !self.section.is_empty() {
       ltx.insert_section(self.name, self.section);

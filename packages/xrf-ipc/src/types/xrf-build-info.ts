@@ -1,44 +1,41 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/** Where a binary came from, as recorded when it was compiled. */
+/** Provenance of a binary, recorded when it was compiled. */
 export type BuildInfo = {
-  /** Crate version of the binary itself. */
+  /** Crate version of the binary. */
   version: string;
-  /** How the binary was produced, which is what separates a fast nightly from a size-optimised release. */
+  /** Kind of the build, such as a development or an optimized one. */
   kind: BuildKind;
-  /** Full commit the sources were at. */
+  /** Full hash of the source commit. */
   commit: string | null;
-  /** Branch or tag the build ran from. */
+  /** Branch or tag of the build. */
   reference: string | null;
-  /**
-   * Whether what the binary was built from differed from `commit`: uncommitted changes or untracked files among its
-   * sources, or no Git to tell.
-   */
+  /** Whether the binary's sources had uncommitted changes or untracked files; also true when Git could not tell. */
   isDirty: boolean;
-  /** RFC 3339 instant the build script ran. */
+  /** Time the build script ran, in RFC 3339. */
   builtAt: string | null;
-  /** Target triple the binary runs on. */
+  /** Target triple of the binary. */
   target: string | null;
-  /** Compiler that produced it. */
+  /** Version line of the compiler. */
   rustc: string | null;
-  /** Cargo profile name, as opposed to the optimisation settings below. */
+  /** Cargo profile name. */
   profile: string | null;
   /**
-   * The optimisation level cargo built with, and the link-time optimisation and codegen unit count the environment
-   * overrode, `profile default` where it overrode neither: cargo hands a build script the level, not the profile.
+   * Optimization level, with the link-time optimization and codegen units that the environment overrode, or
+   * `profile default` for each it did not.
    */
   optimization: string | null;
-  /** Identifier of the workflow run that produced the binary, absent for a local build. */
+  /** Identifier of the CI run; `None` for a local build. */
   runId: string | null;
 };
 
-/** Why a binary exists, which is the difference a downloaded artifact cannot show on its own. */
+/** Kind of a build. */
 export enum EBuildKind {
   /** Built on a developer machine. */
   LOCAL = "local",
-  /** Continuous integration artifact, built for turnaround rather than size. */
+  /** CI build made for fast turnaround rather than size. */
   DEVELOPMENT = "development",
-  /** Release build, carrying the full optimisation the release profile describes. */
+  /** Release build with the full optimization of the release profile. */
   OPTIMIZED = "optimized",
 }
 

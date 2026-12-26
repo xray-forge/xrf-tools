@@ -1,7 +1,4 @@
-//! Covers the always-run coverage check, over installations whose declared sources partly fail to open.
-//!
-//! Arranged through real plans rather than a stub source, because what is under test is the record mounting keeps when
-//! it tolerates a source it cannot open — and only mounting can produce that record.
+//! Tests the always-run coverage check over real mounts, some of whose declared sources fail to open.
 
 use std::path::PathBuf;
 
@@ -18,8 +15,6 @@ use crate::project::gamedata_verification_report::GamedataVerificationReport;
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 use crate::project::gamedata_verification_type::GamedataVerificationType;
 
-/// An installation shaped like a real one: gamedata declared beside aliases that resolve inside it, and writable state
-/// directories that a copied install simply does not have yet.
 const FSGAME: &str = "\
 ;abbreviation   = recurs| notif | root             | add
 $app_data_root$ = true  | false | $fs_root$        | appdata\\
@@ -35,10 +30,10 @@ fn resource(name: &str) -> PathBuf {
   GeneratedResources::create_dir(&format!("gamedata_coverage/{name}")).expect("installation root")
 }
 
-/// An installation holding the one config that makes it a project, declaring one archive alias per `broken` entry over
-/// a directory whose only volume cannot be read, so each alias is planned and then fails to open.
+/// Declares one archive alias per `broken` entry, each over a directory with one unreadable volume.
 ///
-/// Declared in reverse, because the engine searches the last declaration first: the sources fail in the order given.
+/// The aliases are declared in reverse, because the engine searches the last one first, so the sources fail in the
+/// order given.
 fn installation_with_unreadable_volumes(name: &str, broken: &[(&str, &str)]) -> (PathBuf, GamedataProject) {
   let root: PathBuf = resource(name);
   let configs: PathBuf = root.join("gamedata").join("configs");
@@ -72,7 +67,6 @@ fn options(checks: Vec<GamedataVerificationType>) -> GamedataProjectVerifyOption
   }
 }
 
-/// The three things a reader needs: the alias to find the declaration, the path to find the source, the reason to act.
 #[test]
 fn reports_every_unopened_source_with_its_alias_and_reason() {
   let (root, project) =
@@ -121,7 +115,6 @@ fn reports_every_unopened_source_with_its_alias_and_reason() {
   xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
-/// Full coverage is not a passing verdict, or a run whose selected checks judged nothing would read as success.
 #[test]
 fn adds_nothing_to_the_verdict_when_every_declared_source_opened() {
   let (root, project) = installation_with_unreadable_volumes("complete", &[]);
@@ -137,7 +130,6 @@ fn adds_nothing_to_the_verdict_when_every_declared_source_opened() {
   xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
-/// The point of the issue: passing checks over part of an installation must not report that the whole one passed.
 #[test]
 fn marks_a_run_incomplete_whose_selected_check_passed() {
   let (root, project) = installation_with_unreadable_volumes("incomplete_run", &[("$arch_dir$", "db")]);
@@ -184,7 +176,6 @@ fn marks_a_run_incomplete_whose_selected_check_passed() {
   xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
-/// Files registered outside gamedata answer no lookup, so the run saw less than the volumes hold.
 #[test]
 fn marks_a_run_incomplete_whose_volumes_hold_files_outside_gamedata() {
   let outside: GamedataCoverageVerificationResult = GamedataCoverageVerificationResult {
@@ -211,11 +202,8 @@ fn marks_a_run_incomplete_whose_volumes_hold_files_outside_gamedata() {
   );
 }
 
-/// An `fsgame.ltx` alias omitted while planning is not the same fact, and must not cost a healthy project its verdict.
-///
-/// A real installation declares some thirty-five aliases and mounts around ten: the rest resolve inside the gamedata
-/// root already mounted, or name writable state a copied install has not created yet. Recording those as lost coverage
-/// would leave every project permanently incomplete, which is the same as reporting nothing at all.
+/// A real installation declares about thirty-five aliases and mounts about ten. The rest resolve inside gamedata or
+/// name state directories that do not exist yet.
 #[test]
 fn does_not_treat_a_declared_alias_omitted_while_planning_as_lost_coverage() {
   let root: PathBuf = resource("planned_omissions");

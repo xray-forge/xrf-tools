@@ -4,26 +4,29 @@ use xrf_math::{Obb, Vector3d};
 
 use crate::object::compile::bounds::convex_hull::ConvexHull;
 
-/// The least-volume box around a point set with a face flush to a face of its convex hull, or along its principal axes
-/// where that is smaller or the points span no volume: one answer for one input, with no search.
+/// Least-volume box around a point set with a face flush to a face of its convex hull.
 ///
-/// It stands in for the export's Wild Magic `MinBox3`, whose Powell search moves to another local minimum for a
-/// last-bit change of its input: on vanilla's bones this one is 11% to 15% smaller and never leaves a point out.
+/// The principal axes are used where they give a smaller box or the points span no volume. One input gives one box,
+/// without a search.
+///
+/// The export's Wild Magic `MinBox3` moves to another local minimum for a last-bit change of its input. On vanilla's
+/// bones this box is 11% to 15% smaller and never leaves a point out.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct FlushBox {
   /// Three orthonormal axes, right-handed.
   pub(crate) axes: [DVec3; 3],
   pub(crate) center: DVec3,
-  /// Half its extent along each axis.
+  /// Half extent along each axis.
   pub(crate) half_extents: DVec3,
 }
 
 impl FlushBox {
-  /// The thickness, against the points' extent, every box is compared as having at least.
+  /// Least thickness used to compare boxes, as a share of the extent of the points.
   const RELATIVE_THICKNESS: f64 = 1e-9;
 
-  /// The box around `points`, or nothing when there are none. Its extents are taken over every point, since the hull
-  /// leaves out points within its tolerance of a face.
+  /// Returns the box around `points`, or `None` when there are none.
+  ///
+  /// Extents are taken over every point, since the hull leaves out points within its tolerance of a face.
   pub(crate) fn around(points: &[DVec3]) -> Option<Self> {
     if points.is_empty() {
       return None;
@@ -57,8 +60,9 @@ impl FlushBox {
     8.0 * self.half_extents.element_product()
   }
 
-  /// The volume boxes are compared by, each half extent at least `floor`: flat points give every box no volume, and
-  /// the floor compares those by area instead, leaving a box of any real thickness as it is.
+  /// Returns the volume used to compare boxes, each half extent at least `floor`.
+  ///
+  /// The floor compares boxes of flat points by area, since all of them have no volume.
   fn size(&self, floor: f64) -> f64 {
     self.half_extents.max(DVec3::splat(floor)).element_product()
   }
@@ -67,7 +71,7 @@ impl FlushBox {
     candidate.filter(|it| it.size(floor) < best.size(floor)).unwrap_or(best)
   }
 
-  /// The box along `axes` holding every point.
+  /// Returns the box along `axes` that holds every point.
   fn along(points: &[DVec3], axes: [DVec3; 3]) -> Self {
     let project = |point: &DVec3| DVec3::new(point.dot(axes[0]), point.dot(axes[1]), point.dot(axes[2]));
     let (low, high) = points
@@ -85,11 +89,11 @@ impl FlushBox {
     }
   }
 
-  /// The smallest box with one axis along `normal`: the smallest rectangle around the points projected on the plane
-  /// across it, with a side along each edge of their 2D hull in turn.
+  /// Finds the smallest box with one axis along `normal`.
   ///
-  /// A rectangle's extremes lie on the 2D hull and its depth along `normal` is the same for every edge, so each edge is
-  /// measured over the outline alone, and only the chosen one over every point.
+  /// The points are projected on the plane across `normal`, and a rectangle is tried along each edge of their 2D hull.
+  /// Each edge is measured over the hull outline alone, since the extremes lie on it, and only the chosen one over
+  /// every point.
   fn flush_to(points: &[DVec3], normal: DVec3, floor: f64) -> Option<Self> {
     let normal: DVec3 = normal.try_normalize()?;
     let helper: DVec3 = if normal.x.abs() < 0.9 { DVec3::X } else { DVec3::Y };
@@ -125,7 +129,7 @@ impl FlushBox {
     Some(Self::along(points, [along, normal.cross(along), normal]))
   }
 
-  /// Half the distance between the least and the greatest of `values`.
+  /// Returns half the distance between the least and the greatest of `values`.
   fn half_span(values: impl Iterator<Item = f64>) -> f64 {
     let (low, high) = values.fold((f64::MAX, f64::MIN), |(low, high), value| {
       (low.min(value), high.max(value))
@@ -134,7 +138,7 @@ impl FlushBox {
     0.5 * (high - low)
   }
 
-  /// The principal axes of the points, the eigenvectors of their covariance, right-handed.
+  /// Returns the principal axes of the points, the eigenvectors of their covariance, right-handed.
   fn principal_axes(points: &[DVec3]) -> [DVec3; 3] {
     let count: f64 = points.len() as f64;
     let mean: DVec3 = points.iter().sum::<DVec3>() / count;
@@ -156,7 +160,7 @@ impl FlushBox {
   }
 }
 
-/// The engine's `Fobb`: its rows are the box's axes.
+/// The rows of the engine's `Fobb` are the box axes.
 impl From<&FlushBox> for Obb {
   fn from(fitted: &FlushBox) -> Self {
     let single = |vector: DVec3| Vector3d::from(vector.as_vec3());

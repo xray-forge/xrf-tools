@@ -1,4 +1,4 @@
-//! Which rule turns which file, and the files no rule takes.
+//! Rules that convert files, and refusals of files that no rule takes.
 
 mod asset_pattern;
 mod asset_refusal;

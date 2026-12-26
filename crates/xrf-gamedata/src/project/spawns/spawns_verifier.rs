@@ -11,7 +11,7 @@ use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOption
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::spawns::verify_spawns_result::GamedataSpawnsVerificationResult;
 
-/// The spawns check: every merged spawn file under `spawns` reads, the level spawn files aside.
+/// Spawns check: every merged spawn file under `spawns` reads. Level spawn files are not covered.
 pub(crate) struct SpawnsVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -70,8 +70,8 @@ impl<'a> GamedataCheck<'a> for SpawnsVerifier<'a> {
 }
 
 impl SpawnsVerifier<'_> {
-  /// The finding reading one spawn file raises, addressed by its logical path and read through the VFS, so an archived
-  /// spawn file is verified too.
+  /// Returns a finding when a spawn file does not read. Reads by logical path through the VFS, so archived files are
+  /// verified too.
   fn verify_spawn(&self, path: &str) -> Option<Finding> {
     let error = self.project.read_parsed(path, SpawnFile::read_from_chunk).err()?;
 

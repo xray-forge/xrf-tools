@@ -19,7 +19,7 @@ use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOption
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::gamedata_visual_motions::GamedataVisualMotions;
 
-/// Verifies the player hands: their visual plays motions, and every motion a weapon's HUD section asks of them.
+/// Verifies the player hands: their visual, and every motion that weapon HUD sections ask of them.
 pub(crate) struct PlayerHudAnimationsVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -64,7 +64,7 @@ impl<'a> PlayerHudAnimationsVerifier<'a> {
         messages.extend(findings);
       }
 
-      // Hands playing nothing were reported above; judging every weapon's motions against them would only repeat it.
+      // Hands without motions are reported above, so each weapon's motions would only repeat it.
       if !motions.is_empty() {
         hands.push((section_name, motions));
       }
@@ -95,8 +95,8 @@ impl<'a> PlayerHudAnimationsVerifier<'a> {
     })
   }
 
-  /// The motions the hands visual plays, each problem reading them added to `problems`. Resolved and read through the
-  /// VFS, so an archived hands visual and its banks are checked too.
+  /// Reads the motions of the hands visual through the VFS, archived ones included, and adds each problem to
+  /// `findings`.
   fn read_motions(&self, section_name: &str, section: &Section, findings: &mut Vec<String>) -> PlayerHudMotions {
     let mut motions: BTreeSet<String> = BTreeSet::new();
     let visual: &str = section.get("visual").unwrap_or_default();
@@ -127,7 +127,7 @@ impl<'a> PlayerHudAnimationsVerifier<'a> {
       }
     };
 
-    // A ref that resolves to no bank is the meshes check's finding, against the visual that names it.
+    // The meshes check reports a ref that resolves to no bank.
     for motion_ref in &refs {
       for bank in GamedataVisualMotions::resolve_banks(self.project, motion_ref).unwrap_or_default() {
         match GamedataVisualMotions::read_names(self.project, &bank) {
@@ -142,7 +142,7 @@ impl<'a> PlayerHudAnimationsVerifier<'a> {
       }
     }
 
-    // One message for hands that play nothing, unless a problem above already says why.
+    // Reported only when no problem above explains it.
     if motions.is_empty() && findings.is_empty() {
       findings.push(format!("Player HUD section [{section_name}] has no animations"));
     }

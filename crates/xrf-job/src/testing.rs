@@ -1,15 +1,15 @@
-//! Pools for tests, which build theirs here like every other pool rather than reaching for Rayon themselves.
+//! Thread pools for tests.
 
 use rayon::{ThreadPool, ThreadPoolBuilder};
 
-/// What a test pool's threads are named, so a test can tell its pool's work from another thread's.
+/// Name prefix of a test pool's threads, so a test can recognize them.
 pub const TEST_WORKER_NAME: &str = "xrf-test-worker";
 
-/// A pool of `workers` threads, named `TEST_WORKER_NAME-<index>`.
+/// Creates a pool of `workers` threads, named `TEST_WORKER_NAME-<index>`.
 ///
 /// # Panics
 ///
-/// Panics when the threads cannot be started, which fails the test that asked.
+/// Panics when the threads cannot be started.
 pub fn create_test_pool(workers: usize) -> ThreadPool {
   ThreadPoolBuilder::new()
     .num_threads(workers)

@@ -1,16 +1,13 @@
-/// Splitting the path a document source names a config by, as named operations.
+/// Splitting of the path a document source names a config by.
 ///
-/// A source's paths are logical ones, backslash separated, out of a VFS, or host paths for a file read by path, which
-/// separate with `/` on Linux and wherever a caller wrote them so on Windows. Both separators split, as
-/// [`xrf_ltx::Ltx::directory_of`] splits them, so the directory a config's patches are listed in and its includes are
-/// resolved from is the one it sits in whichever kind of path named it. Not `XrayLogicalPath`, which would normalise a
-/// host path into an engine one.
+/// Such a path is a logical one from a VFS or a host path for a file read by path, so both `\` and `/` split it, as in
+/// [`xrf_ltx::Ltx::directory_of`]. `XrayLogicalPath` would turn a host path into an engine one.
 pub(crate) struct DltxSourcePath;
 
 impl DltxSourcePath {
   const SEPARATORS: [char; 2] = ['\\', '/'];
 
-  /// The last separated segment, or the whole path when it has no separator.
+  /// Returns the last segment, or the whole path when it has no separator.
   pub(crate) fn file_name_of(path: &str) -> &str {
     match path.rfind(Self::SEPARATORS) {
       Some(index) => &path[index + 1..],
@@ -18,7 +15,7 @@ impl DltxSourcePath {
     }
   }
 
-  /// Everything before the last separator, or the empty string for a top-level config.
+  /// Returns everything before the last separator, or an empty string for a top-level config.
   pub(crate) fn directory_of(path: &str) -> &str {
     match path.rfind(Self::SEPARATORS) {
       Some(index) => &path[..index],
@@ -26,7 +23,7 @@ impl DltxSourcePath {
     }
   }
 
-  /// The file `name` beside `path`, in its directory and written with the separator `path` already uses.
+  /// Returns the path of the file `name` beside `path`, using the separator `path` already uses.
   pub(crate) fn sibling_of(path: &str, name: &str) -> String {
     match path.rfind(Self::SEPARATORS) {
       Some(index) => format!("{}{name}", &path[..=index]),
@@ -60,7 +57,7 @@ mod tests {
 
   #[test]
   fn splits_a_host_path_at_either_separator() {
-    // A file read by path names itself as the host does, which on Linux is never a backslash.
+    // A file read by path has a host path, which on Linux never uses a backslash.
     assert_eq!(
       DltxSourcePath::directory_of("/games/configs/system.ltx"),
       "/games/configs"
@@ -73,7 +70,7 @@ mod tests {
 
   #[test]
   fn names_a_sibling_with_the_separator_the_path_uses() {
-    // A backslash appended to a Linux path is part of a file name there, not a separator.
+    // On Linux an appended backslash would be part of the file name.
     assert_eq!(
       DltxSourcePath::sibling_of("/games/configs/system.ltx", "mod_system_a.ltx"),
       "/games/configs/mod_system_a.ltx"

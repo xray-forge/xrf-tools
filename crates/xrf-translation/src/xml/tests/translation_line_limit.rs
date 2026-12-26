@@ -34,7 +34,7 @@ fn line_breaks_do_not_count_and_lines_are_numbered_by_line_feeds() {
 
 #[test]
 fn a_carriage_return_ends_a_line_as_the_engine_reads_it() {
-  // Two halves under the limit, joined only by a lone carriage return, are two lines to the engine's reader.
+  // The engine's reader also ends a line at a lone carriage return.
   let mut bytes: Vec<u8> = vec![b'a'; 3000];
 
   bytes.push(b'\r');

@@ -15,18 +15,19 @@ use crate::partner::dialog_offer::DialogOffer;
 use crate::project::dialog_finding::DialogFinding;
 use crate::project::dialog_project::DialogProject;
 
-/// Reads one partner file into the partners, given its logical path.
+/// Reads the partner file at a logical path into the partners.
 type PartnerReader = fn(&mut DialogPartners, &XraySearch, &str);
 
-/// A file whose name marks it as holding partners, with the reader its name picks.
+/// File whose name marks it as holding partners, with the reader for its kind.
 struct NamedPartnerFile {
   logical_path: String,
   reader: PartnerReader,
 }
 
-/// Talk partners a game tree declares: characters, their profiles, and the info portions that open dialogs. Answers
-/// which dialogs reach the actor when talking to an NPC, as `CActor::UpdateAvailableDialogs` does. An unreadable file
-/// becomes a finding.
+/// Talk partners a game tree declares: characters, their profiles, and the info portions that open dialogs.
+///
+/// Lists the dialogs that reach the actor when talking to an NPC, as `CActor::UpdateAvailableDialogs` does. An
+/// unreadable file becomes a finding.
 #[derive(Debug, Default)]
 pub struct DialogPartners {
   characters: Characters,
@@ -35,19 +36,19 @@ pub struct DialogPartners {
 }
 
 impl DialogPartners {
-  /// The finding a file that could not be read becomes.
+  /// Rule of the finding for a file that cannot be read.
   pub const UNREADABLE_RULE: &'static str = "dialog.partner-unreadable";
-  /// The finding a listed file the tree does not hold becomes.
+  /// Rule of the finding for a listed file the tree does not hold.
   pub const MISSING_RULE: &'static str = "dialog.partner-missing";
-  /// The finding a second declaration of an id becomes.
+  /// Rule of the finding for a second declaration of an id.
   pub const DUPLICATE_RULE: &'static str = "dialog.partner-duplicate";
 
   const CHARACTERS_FILE_PREFIX: &'static str = "character_desc";
   const PROFILES_FILE_PREFIX: &'static str = "npc_profile";
   const INFO_PORTIONS_FILE_PREFIX: &'static str = "info_";
 
-  /// Read the partners of a project the way it read its dialogs: the files the `system.ltx` lists it was opened over
-  /// name, or else every file whose name marks it a partner file.
+  /// Reads the partners of a project: the files its `system.ltx` lists, or every file named as a partner file when the
+  /// project was opened without lists.
   ///
   /// # Errors
   ///
@@ -63,9 +64,9 @@ impl DialogPartners {
     }
   }
 
-  /// Read exactly the partner files `system.ltx` lists under a prefix, in list order, as the engine's id index does.
+  /// Reads exactly the partner files `system.ltx` lists under a prefix, in list order, as the engine's id index does.
   ///
-  /// A listed file the tree does not hold, or one that does not read, becomes a finding.
+  /// A listed file that is missing or unreadable becomes a finding.
   pub fn from_listed(search: &XraySearch, prefix: &str, files: &DialogListedFiles) -> Self {
     let mut partners: Self = Self::default();
     let characters: CharacterListedFiles = CharacterListedFiles {
@@ -95,8 +96,8 @@ impl DialogPartners {
     partners
   }
 
-  /// Read every character description, profile list and info portion file a search reaches under a prefix, choosing
-  /// them by name, for a tree whose `system.ltx` lists none.
+  /// Reads every character description, profile list and info portion file under a prefix, chosen by name, for a tree
+  /// whose `system.ltx` lists none.
   ///
   /// # Errors
   ///
@@ -111,11 +112,10 @@ impl DialogPartners {
     Ok(partners)
   }
 
-  /// Every file under a prefix whose name marks it a character description, profile list or info portion file, in
-  /// engine-identity order, leaving out the parts another such file includes.
+  /// Lists every file under a prefix whose name marks it as a character description, profile list or info portion file,
+  /// in engine-identity order, without the parts another such file includes.
   ///
-  /// These are the files a tree would declare partners in were every one of them listed, so a caller holding the
-  /// `system.ltx` lists can tell which ones the engine never loads.
+  /// Compared with the `system.ltx` lists, this gives the files the engine never loads.
   ///
   /// # Errors
   ///
@@ -130,7 +130,7 @@ impl DialogPartners {
   }
 
   fn list_named(search: &XraySearch, prefix: &str) -> XrfResult<Vec<NamedPartnerFile>> {
-    // In engine-identity order rather than mount order, since the first of two declarations is the one kept.
+    // Engine-identity order and not mount order, since the first of two declarations is kept.
     let named: Vec<NamedPartnerFile> = search
       .clone()
       .with_prefix(prefix)?
@@ -145,7 +145,7 @@ impl DialogPartners {
       })
       .collect();
 
-    // A part another file includes is read through that file; the extended tree writes such parts without a root.
+    // An included part is read through the file including it; some mods write such parts without a root.
     let sources: Vec<Vec<u8>> = named
       .iter()
       .filter_map(|file| search.read(&file.logical_path).ok())
@@ -163,17 +163,17 @@ impl DialogPartners {
     )
   }
 
-  /// Specific characters by id, in the order their files were read.
+  /// Returns the specific characters by id, in the order their files were read.
   pub fn get_characters(&self) -> &OrderedMap<String, SpecificCharacter> {
     self.characters.get_characters()
   }
 
-  /// Profiles by id, in the order their files were read.
+  /// Returns the profiles by id, in the order their files were read.
   pub fn get_profiles(&self) -> &OrderedMap<String, CharacterProfile> {
     self.characters.get_profiles()
   }
 
-  /// Every info portion by id, with the dialogs it opens with every NPC, which for most is none.
+  /// Returns every info portion by id, including those that open no dialog.
   pub fn get_info_portions(&self) -> &OrderedMap<String, DialogInfoPortion> {
     &self.info_portions
   }
@@ -196,10 +196,10 @@ impl DialogPartners {
     self.characters.is_profile_resolvable(profile)
   }
 
-  /// Every dialog that reaches the actor when it talks to an NPC of a profile, with each way it does.
+  /// Lists every dialog that reaches the actor when it talks to an NPC of a profile, with each way it does.
   ///
   /// Start dialogs come first, then the characters' actor dialogs, then the dialogs of info portions, each in
-  /// declaration order. A dialog reached two ways lists both, since either one offers it.
+  /// declaration order.
   pub fn list_offers(&self, profile: &CharacterProfile) -> OrderedMap<String, Vec<DialogOffer>> {
     let characters: Vec<&SpecificCharacter> = self.resolve_profile(profile);
     let mut offers: OrderedMap<String, Vec<DialogOffer>> = OrderedMap::default();
@@ -232,7 +232,7 @@ impl DialogPartners {
     offers
   }
 
-  /// The reader for a file, by its name, or `None` for a file holding no partners.
+  /// Finds the reader for a file by its name, or `None` for a file without partners.
   fn find_reader(file_name: &str) -> Option<PartnerReader> {
     if file_name.starts_with(Self::CHARACTERS_FILE_PREFIX) {
       Some(Self::read_characters)
@@ -275,7 +275,7 @@ impl DialogPartners {
     }));
   }
 
-  /// Reads one info portion file with its includes and keeps its info portions, or records why it failed.
+  /// Reads one info portion file with its includes, or records why it failed.
   fn read_info_portions(&mut self, search: &XraySearch, logical_path: &str) {
     let document: XrfResult<XmlSourceDocument> = search
       .read(logical_path)
@@ -298,7 +298,7 @@ impl DialogPartners {
       .children_named(DialogInfoPortion::ELEMENT)
       .filter_map(|element| DialogInfoPortion::read(element, logical_path))
     {
-      // Kept whether it opens anything or not, so a later declaration of the id is a duplicate either way.
+      // Kept even when it opens nothing, so a later declaration of the id is found as a duplicate.
       match self.info_portions.entry(portion.get_id().to_owned()) {
         Entry::Vacant(entry) => {
           entry.insert(portion);

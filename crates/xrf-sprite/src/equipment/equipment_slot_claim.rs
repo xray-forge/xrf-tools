@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_item::ItemIcon;
 use xrf_ltx::Section;
 
-/// How strongly a section claims the slot it names.
+/// Strength of a section's claim to its slot.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,10 +14,8 @@ pub enum EquipmentSlotClaim {
 }
 
 impl EquipmentSlotClaim {
-  /// How a section claims its icon, or `None` when it has opted out of having one.
-  ///
-  /// An explicit `$inventory_icon = false` is a refusal, not a weaker claim: a section that has opted out of the packing
-  /// tools has said something about its icon, and reporting it anyway would turn that statement into its opposite.
+  /// Returns the claim of a section, or `None` for an explicit `$inventory_icon = false`, which opts out of having an
+  /// icon.
   pub(crate) fn of_section(section: &Section) -> Option<Self> {
     match ItemIcon::read_claim(section) {
       Some(true) => Some(Self::Declared),

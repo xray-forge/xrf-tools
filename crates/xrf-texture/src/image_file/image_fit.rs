@@ -7,18 +7,17 @@ use xrf_fs::format_path;
 
 use crate::image_file::ImageAlpha;
 
-/// Makes an image exactly the size something else needs it.
+/// Scaling of an image to an exact size.
 pub struct ImageFit;
 
 impl ImageFit {
-  /// Scale an image to the given bounds and centre it on a transparent canvas of exactly that size.
+  /// Scales an image to the given bounds and centres it on a transparent canvas of exactly that size.
   ///
-  /// Scaling preserves the aspect ratio, so an image whose proportions differ from the bounds ends up
-  /// letterboxed rather than distorted. An image that already matches the bounds is returned untouched.
+  /// The aspect ratio is kept, and an image already of that size is returned unchanged. `source` names it in the log.
   ///
   /// # Errors
   ///
-  /// Returns an error when scaling answers an image larger than the bounds.
+  /// Returns an error when scaling gives an image larger than the bounds.
   pub fn fit_to_bounds(
     image: RgbaImage,
     width: u32,
@@ -72,8 +71,9 @@ impl ImageFit {
     Ok(centered)
   }
 
-  /// The image as large as the bounds let it be, its colours weighed by an alpha of [`ImageAlpha::Coverage`]: what is
-  /// transparent would otherwise darken the edges beside it.
+  /// Scales the image as large as the bounds allow.
+  ///
+  /// With [`ImageAlpha::Coverage`] its colours are weighted by alpha, or transparent pixels would darken the edges.
   fn rescale(image: RgbaImage, width: u32, height: u32, alpha: ImageAlpha) -> RgbaImage {
     let image: DynamicImage = DynamicImage::from(image);
 

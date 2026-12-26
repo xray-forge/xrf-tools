@@ -12,16 +12,16 @@ use crate::form::{ModelForm, SourceForm, SourceMatch};
 use crate::level::LevelPaths;
 use crate::rule::AssetRule;
 
-/// Compares two files of one path by what the engine reads of them, for the kinds whose bytes two compiles of one
-/// source may write otherwise.
+/// Compares two files of one path by what the engine reads of them, for kinds whose bytes can differ between two
+/// compiles of one source.
 pub(crate) struct EngineComparer;
 
 impl EngineComparer {
-  /// How `ours` stands to `theirs`, other bytes for the file at `path`, or none for a kind told by its bytes alone.
+  /// Compares two files at `path` whose bytes differ. Returns `None` for a kind that is compared by its bytes alone.
   ///
   /// # Errors
   ///
-  /// Returns an error when either does not read.
+  /// Returns an error when either file does not read.
   pub(crate) fn compare(path: &XrayLogicalPath, ours: &[u8], theirs: &[u8]) -> XrfResult<Option<SourceMatch>> {
     match AssetRule::of_asset(path) {
       AssetRule::Model => ModelForm.compare(path, ours, theirs).map(Some),
@@ -32,13 +32,14 @@ impl EngineComparer {
     }
   }
 
-  /// How the spawn `ours` at `path` stands to `theirs`: a game spawn held to what the game starts from
-  /// ([`GameSpawnVerifier::verify_opt`]), a level's to the entities it lists ([`GameSpawnVerifier::verify_entities`]),
-  /// but for where an entity stands and turns wherever `is_placed_alike` says so of its level's name and its own.
+  /// Compares two spawns at `path`: a game spawn by [`GameSpawnVerifier::verify_opt`], and a level's by
+  /// [`GameSpawnVerifier::verify_entities`]. The position and angles of an entity are ignored when `is_placed_alike`
+  /// returns `true` for its level's name and its own.
   ///
   /// # Errors
   ///
-  /// Returns an error when either does not read, or an entity of a level's is not of a class its section names.
+  /// Returns an error when either spawn does not read, or an entity of a level's spawn is not of the class its section
+  /// names.
   pub(crate) fn compare_spawns(
     path: &XrayLogicalPath,
     ours: &[u8],
@@ -75,8 +76,8 @@ impl EngineComparer {
     )))
   }
 
-  /// Compares the files of a level its compile computes anew. Its render geometry and its light maps are told by their
-  /// bytes: no comparison says of them that two are drawn alike.
+  /// Compares two files of a level that its compile computes. Returns `None` for render geometry and lightmaps, which
+  /// are compared by bytes alone.
   fn compare_level_files(path: &XrayLogicalPath, ours: &[u8], theirs: &[u8]) -> XrfResult<Option<SourceMatch>> {
     let Some(level) = LevelPaths::find_of_gamedata(path) else {
       return Ok(None);

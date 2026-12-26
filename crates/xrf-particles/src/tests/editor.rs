@@ -1,6 +1,5 @@
-//! The SDK editor's actions: how they are stored, edited and compiled into what the engine plays.
-//!
-//! Stored layouts are framed by hand from `EParticleAction::Save`, so the reader cannot pass by agreeing with its writer.
+//! SDK editor actions: storing, editing and compiling them. Stored bytes are built by hand from
+//! `EParticleAction::Save`.
 
 use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
@@ -20,14 +19,13 @@ fn floats(values: &[f32]) -> Vec<u8> {
   values.iter().flat_map(|value| value.to_le_bytes()).collect()
 }
 
-/// A bounce as the SDK stores it: floats by name, then the domain, then the bool.
 fn stored_bounce() -> Vec<u8> {
   [
     &(ParticleActionType::Bounce as u32).to_le_bytes()[..],
     &1u32.to_le_bytes(),
     b"floor\0",
     &ParticleEditorAction::FLAG_ENABLED.to_le_bytes(),
-    // `Cutoff`, `Friction`, `Resilience`: sorted by name, whatever order the SDK shows them in.
+    // `Cutoff`, `Friction`, `Resilience`: stored sorted by name.
     &floats(&[2.0, 0.25, 0.5]),
     // `Position`: a plane through the origin facing up.
     &3u32.to_le_bytes(),
@@ -66,7 +64,7 @@ fn reads_properties_in_the_order_the_sdk_stores_them() -> XrfResult {
   assert_eq!(action.get_domain("Position")?.domain_type, 3);
   assert!(action.get_bool("Allow Rotate")?);
 
-  // Kept in the order the SDK shows them, which is not the stored one.
+  // Kept in the order the SDK shows them, not the stored one.
   assert_eq!(
     action.properties.iter().map(|it| it.name.as_str()).collect::<Vec<_>>(),
     ["Position", "Friction", "Resilience", "Cutoff", "Allow Rotate"]
@@ -112,7 +110,7 @@ fn compiles_a_source_with_the_flags_psource_sets() -> XrfResult {
     panic!("expect a source to compile to a source");
   };
 
-  // A new source does not turn with its placement, but always tracks its secondary position.
+  // A new source does not rotate with its placement but always tracks its previous position.
   assert_eq!(
     compiled.action_flags,
     ParticleActionSource::VERTEX_B_TRACKS | ParticleActionSource::SINGLE_SIZE
@@ -125,7 +123,7 @@ fn compiles_a_source_with_the_flags_psource_sets() -> XrfResult {
 
 #[test]
 fn compiles_a_shadow_of_chernobyl_target_colour_over_its_whole_life() -> XrfResult {
-  // Version 0 has no `TimeFrom` or `TimeTo`, which the later SDK starts at 0 and 1.
+  // Version 0 has no `TimeFrom` or `TimeTo`; the later SDK defaults them to 0 and 1.
   let stored: Vec<u8> = [
     &(ParticleActionType::TargetColor as u32).to_le_bytes()[..],
     &ParticleEditorSchema::SHADOW_OF_CHERNOBYL_VERSION.to_le_bytes(),
@@ -215,7 +213,7 @@ fn saves_an_effects_editor_actions_and_compiles_the_enabled_ones() -> XrfResult 
 
 #[test]
 fn keeps_editor_data_that_does_not_decode_as_it_is() -> XrfResult {
-  // The engine never reads editor data, so a library carrying a broken copy still plays; it decodes only on request.
+  // The engine never reads editor data, so a library with a broken copy still reads.
   let editor_data: ParticleEffectEditorData = ParticleEffectEditorData {
     value: vec![1, 0, 0, 0, 99],
   };

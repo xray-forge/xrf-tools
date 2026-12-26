@@ -1,36 +1,27 @@
-//! What the mesh check's bone comparison costs per mesh-and-motion pair.
+//! Benchmarks the mesh check's bone comparison per mesh and motion pair, by linear scan and by hash set.
 //!
-//! `MeshAssetsVerifier` compares an OGF skeleton against an OMF's bones with
-//! `bones.iter().any(|it| !omf_bones.contains(&it.name.as_str()))`, which is O(mesh × motion) in string comparisons.
-//! It runs only when the two counts already match, so the matching case is the worst case: `any` returns false only
-//! after every bone has been searched for.
-//!
-//! The question this answers is not whether a `HashSet` is faster — it is — but whether the difference is worth a
-//! change at the sizes real skeletons have. Multiply the per-pair figure by the pairs a sweep performs before
-//! concluding anything: the extended tree's whole `meshes` check costs 1,216ms.
-//!
-//! Names are generated rather than read from a corpus. The shape that matters here is the count and the shared prefix
-//! that forces comparisons past the first byte, and both are parameters.
+//! `MeshAssetsVerifier` compares bones only when the two counts match, so the worst case is a full match, where every
+//! bone is searched for. The names are generated with a shared prefix, so comparisons go past the first byte.
 
 use std::hint::black_box;
 
 use xrf_bench::{BenchmarkId, Criterion, bench_main};
 use xrf_collections::HashSet;
 
-/// Bone counts spanning what X-Ray skeletons actually carry.
+/// Bone counts covering the range of real X-Ray skeletons.
 const BONE_COUNTS: [usize; 4] = [32, 64, 128, 256];
 
-/// Builds a skeleton's bone names.
+/// Returns the bone names of a skeleton.
 fn bone_names(count: usize) -> Vec<String> {
   (0..count).map(|index| format!("bip01_spine_bone_{index:03}")).collect()
 }
 
-/// The current call site: a linear scan of the motion's bones for each of the mesh's.
+/// Scans the motion's bones for each bone of the mesh, as the check does.
 fn matches_by_scan(mesh: &[String], motion: &[&str]) -> bool {
   !mesh.iter().any(|name| !motion.contains(&name.as_str()))
 }
 
-/// The proposed shape: the motion's bones hashed once, then one lookup per mesh bone.
+/// Hashes the motion's bones once, then looks up each bone of the mesh.
 fn matches_by_set(mesh: &[String], motion: &[&str]) -> bool {
   let motion: HashSet<&str> = motion.iter().copied().collect();
 

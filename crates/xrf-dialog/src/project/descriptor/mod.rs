@@ -1,4 +1,4 @@
-//! What a project says about itself across the wire: the index, one dialog, and the references a search matched.
+//! Serialized descriptions of a project: its index, one whole dialog, and the matches of a reference search.
 
 pub(crate) mod dialog_descriptor;
 pub(crate) mod dialog_element_descriptor;

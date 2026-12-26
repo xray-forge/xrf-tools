@@ -2,7 +2,7 @@ use std::task::Waker;
 
 use crate::tail::log_entry::LogEntry;
 
-/// Armed watch state: text to match, excluded target, waker, and the matched record until taken.
+/// State of an armed watch: the text to match, the skipped target, the waker, and the matched record until taken.
 #[derive(Debug)]
 pub(crate) struct LogWatchSlot {
   pub id: u64,

@@ -1,12 +1,12 @@
-//! What LZO costs to compress and decompress an archive's entries: a config's text, which a volume stores compressed,
-//! and vertices as a mesh lays them out, which repeat less and further apart.
+//! Cost of compressing and decompressing archive entries: a config's text, and a mesh's vertices, which repeat less and
+//! further apart.
 
 use std::hint::black_box;
 
 use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_lzo::{LzoDecoder, LzoEncoder};
 
-/// Sections of the config, which bring it to about 200 KB, a large one of the game's.
+/// Sections of the config, about 200 KB, as in a large game config.
 const SECTION_COUNT: u32 = 512;
 
 /// Vertices of the mesh, 32 bytes each.
@@ -26,7 +26,7 @@ fn config() -> Vec<u8> {
   text.into_bytes()
 }
 
-/// A position on a wavy sheet, packed normals and a texture coordinate, as floats and words.
+/// Returns vertices on a wavy sheet: a position, packed normals and a texture coordinate, as floats and words.
 fn mesh() -> Vec<u8> {
   (0..VERTEX_COUNT)
     .flat_map(|index| {

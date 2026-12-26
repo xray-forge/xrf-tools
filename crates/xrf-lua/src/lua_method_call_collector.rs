@@ -14,29 +14,30 @@ use crate::xray_lua_chained_call::XrayLuaChainedCall;
 use crate::xray_lua_method_call::XrayLuaMethodCall;
 use crate::xray_lua_value::XrayLuaValue;
 
-/// Collects a script's method calls, each argument read with the scope it is written in.
+/// Collects a script's method calls, reading each argument with the scope it is written in.
 ///
-/// A scope opens where Lua's does: a block, a function body, a loop's body with its variables, and a `repeat` body
-/// whose locals its `until` still sees. A local some assignment gives another value reads as unknown throughout.
+/// Scopes follow Lua: a block, a function body, a loop's body with its variables, and a `repeat` body whose locals its
+/// `until` still sees. A local that any assignment changes reads as unknown everywhere.
 #[derive(Default)]
 pub(crate) struct LuaMethodCallCollector {
   method_calls: Vec<XrayLuaMethodCall>,
   scope: LuaScope,
-  /// The named functions the walk is inside, the innermost last.
+  /// Named functions enclosing the walk, the innermost last.
   functions: Vec<String>,
-  /// Declarations an assignment gives another value, by where each is written, found by the first walk.
+  /// Byte positions of the declarations an assignment changes, found by the first walk.
   reassigned: HashSet<usize>,
-  /// The body of each loop being entered and the variables it declares there, which its bounds do not see.
+  /// Bodies of the loops being entered, with the variables each declares there; the loop's bounds do not see them.
   loops: Vec<(*const Block, Vec<(String, usize)>)>,
-  /// The body of each `repeat` being walked, whose frame stays open for its `until`.
+  /// Bodies of the `repeat` loops being walked, whose frame stays open for the `until`.
   repeats: Vec<*const Block>,
-  /// Where the method a declaration names is written, whose body binds `self` there.
+  /// Position of the method name being declared, whose body binds `self` there.
   method: Option<usize>,
 }
 
 impl LuaMethodCallCollector {
-  /// Every method call of a script, in source order: a first walk finds the locals assignments change, and the
-  /// second reads the calls knowing them.
+  /// Returns every method call of a script, in source order.
+  ///
+  /// A first walk finds the locals that assignments change, and a second reads the calls.
   pub(crate) fn collect(ast: &Ast) -> Vec<XrayLuaMethodCall> {
     let mut first: Self = Self::default();
 
@@ -51,26 +52,26 @@ impl LuaMethodCallCollector {
     collector.method_calls
   }
 
-  /// Where a name token is written, which is what tells one declaration of a name from another.
+  /// Returns the byte position of a name token, which identifies its declaration.
   fn position(token: &TokenReference) -> usize {
     token.token().start_position().bytes()
   }
 
-  /// Notes that an assignment gives the declaration a name means here another value.
+  /// Records that an assignment changes the declaration `name` refers to here.
   fn reassign(&mut self, name: &TokenReference) {
     if let Some(at) = self.scope.resolve_declaration(&name.token().to_string()) {
       self.reassigned.insert(at);
     }
   }
 
-  /// The arguments of one call, each read as far as a reader that never runs the script can read it.
+  /// Reads the arguments of one call, without running the script.
   fn arguments(&self, arguments: &FunctionArgs) -> Vec<XrayLuaValue> {
     match arguments {
       FunctionArgs::Parentheses { arguments, .. } => arguments
         .iter()
         .map(|argument| XrayLuaValue::of(argument, &self.scope))
         .collect(),
-      // `shader:begin "name"` is the same call written without its parentheses.
+      // `shader:begin "name"` is a call written without parentheses.
       FunctionArgs::String(string) => vec![XrayLuaValue::of(&Expression::String(string.clone()), &self.scope)],
       _ => vec![XrayLuaValue::Other],
     }
@@ -81,7 +82,7 @@ impl Visitor for LuaMethodCallCollector {
   fn visit_block(&mut self, block: &Block) {
     self.scope.push();
 
-    // A loop's variables are declared in its body, after its bounds were read outside them.
+    // A loop's variables are declared in its body, after its bounds were read.
     if self.loops.last().is_some_and(|(body, _)| ptr::eq(*body, block))
       && let Some((_, variables)) = self.loops.pop()
     {
@@ -92,7 +93,7 @@ impl Visitor for LuaMethodCallCollector {
   }
 
   fn visit_block_end(&mut self, block: &Block) {
-    // A `repeat` body's locals are in scope for its `until`, which is walked after the body.
+    // A `repeat` body's locals are visible to its `until`, which is walked after the body.
     if self.repeats.last().is_some_and(|body| ptr::eq(*body, block)) {
       return;
     }
@@ -159,7 +160,7 @@ impl Visitor for LuaMethodCallCollector {
     ));
   }
 
-  // After its values are read: `local x = x` reads the `x` outside.
+  // Bound after the values are read, since `local x = x` reads the outer `x`.
   fn visit_local_assignment_end(&mut self, assignment: &LocalAssignment) {
     let values: Vec<XrayLuaBinding> = assignment
       .expressions()
@@ -176,7 +177,7 @@ impl Visitor for LuaMethodCallCollector {
     }
   }
 
-  // Before its body: a local function sees itself, and the calls in it are written in it.
+  // Bound before the body, since a local function sees itself.
   fn visit_local_function(&mut self, function: &LocalFunction) {
     let name: String = function.name().token().to_string();
 
@@ -230,8 +231,7 @@ impl Visitor for LuaMethodCallCollector {
       return;
     };
 
-    // Everything after the first suffix is chained onto what the one before it answered, which is how a script states
-    // a pass: one `begin` and then the states it is drawn with.
+    // Every call after the first is chained onto the result of the one before it, such as the states after a `begin`.
     let chained: Vec<XrayLuaChainedCall> = suffixes
       .filter_map(|suffix| match suffix {
         Suffix::Call(Call::MethodCall(call)) => Some(XrayLuaChainedCall::from_parts(

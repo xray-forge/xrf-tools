@@ -10,22 +10,19 @@ use crate::project::LtxEntryVerification;
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LtxProjectVerifyResult {
-  /// Whether the run reached the end of the project or was stopped between files.
-  ///
-  /// A stopped run reports the findings it had reached, so this is what separates "these are the problems" from
-  /// "these are the problems found so far" - the one way a partial check can mislead.
+  /// Whether the run finished or was stopped between files; a stopped run has only the findings reached so far.
   pub outcome: JobOutcome,
   pub checked_fields: usize,
   pub checked_sections: usize,
-  /// Everything the run took, measured from when its caller created the job handle.
+  /// Duration of the run, measured from the creation of the job handle.
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
-  /// How much of `duration` had already passed when the per-file work began.
+  /// Part of `duration` that had passed when the per-file work began.
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub startup_duration: Duration,
-  /// Everything wrong with the project, every one of which fails the verification.
+  /// Problems of the project, any of which fails the verification.
   pub findings: Vec<LtxFinding>,
   pub invalid_sections: usize,
   pub skipped_sections: usize,
@@ -51,10 +48,7 @@ impl LtxProjectVerifyResult {
     }
   }
 
-  /// Folds one entry point's findings and counts into this run.
-  ///
-  /// The run owns everything about itself - which files it read, how long it took, whether it finished - and an entry
-  /// point owns only what was found in it, so this adds rather than merges.
+  /// Adds one entry point's findings and counts to this run.
   pub(crate) fn absorb(&mut self, found: LtxEntryVerification) {
     self.checked_fields += found.checked_fields;
     self.checked_sections += found.checked_sections;

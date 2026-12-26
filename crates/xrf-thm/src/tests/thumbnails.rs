@@ -1,4 +1,4 @@
-//! The thumbnails of the SDK's other subjects: sounds, objects and groups, and telling them from a texture's.
+//! Thumbnails of sounds, objects and groups, and their detection.
 
 use image::{Rgba, RgbaImage};
 use xrf_error::XrfResult;
@@ -11,7 +11,7 @@ use crate::tests::fixtures::{descriptor, raw_chunk, read_chunk_ids};
 use crate::thm_file::ThmFile;
 use crate::thm_kind::ThmKind;
 
-/// A preview whose every texel differs from its mirror, so a flip in either direction shows.
+/// Every texel differs from its mirror, so a flip in either direction shows.
 fn preview() -> RgbaImage {
   RgbaImage::from_fn(ThmThumbnailChunk::SIZE, ThmThumbnailChunk::SIZE, |x, y| {
     Rgba([x as u8, y as u8, (x ^ y) as u8, 255 - y as u8])
@@ -42,7 +42,7 @@ fn a_sound_thumbnail_round_trips_in_the_sdk_order() -> XrfResult {
 
 #[test]
 fn an_older_sound_thumbnail_falls_back_as_the_sdk_reads_it() -> XrfResult {
-  // Version, type and the first parameter chunk alone: neither base volume nor AI distance had chunks yet.
+  // Version, type and the first parameter chunk alone, as in older thumbnails.
   let bytes: Vec<u8> = [
     raw_chunk(0x0810, &ThmSoundFile::VERSION.to_le_bytes()),
     raw_chunk(0x0813, &ThmSoundFile::THUMBNAIL_TYPE.to_le_bytes()),
@@ -97,7 +97,7 @@ fn an_object_thumbnail_round_trips_with_its_preview() -> XrfResult {
 
 #[test]
 fn a_group_thumbnail_is_told_from_an_objects_by_its_version() -> XrfResult {
-  // The SDK stamps a group's thumbnail with the object type, so only the version tells the two apart.
+  // The SDK gives a group's thumbnail the object type, so only the version tells the two apart.
   let group: ThmGroupFile = ThmGroupFile {
     thumbnail: ThmThumbnailChunk::encode(&preview())?,
     objects: vec![String::from("trees\\tree_pine_01"), String::from("rocks\\rock_02")],
@@ -165,7 +165,7 @@ fn a_type_change_brings_the_sdk_editors_defaults() {
   assert!(param.flags.has(ThmTextureFlag::ImplicitLighted));
   assert!(!param.flags.has(ThmTextureFlag::GenerateMipMaps));
 
-  // An image keeps whatever the descriptor had.
+  // The image type keeps the descriptor's flags, format and filter.
   descriptor.change_texture_type(ThmTextureType::Image);
 
   assert_eq!(descriptor.texture_param, Some(param));

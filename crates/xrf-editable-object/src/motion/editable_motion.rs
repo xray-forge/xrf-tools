@@ -7,60 +7,59 @@ use xrf_skeleton::SkeletonMotionMark;
 
 use crate::motion::editable_bone_motion::EditableBoneMotion;
 
-/// A skeleton motion an object keeps itself, `CSMotion` as `EOBJ_CHUNK_SMOTIONS` stores it: its frames, how it
-/// plays, and each bone's keyed channels.
+/// Skeleton motion stored in an object, `CSMotion` in `EOBJ_CHUNK_SMOTIONS`.
 ///
-/// The object keeps the stored bytes rather than these: the SDK reads four layouts but saves only version 7, so
-/// rewriting an older motion would change bytes nobody edited. [`Self::write_list`] writes version 7.
+/// Versions 4 to 7 are read, but [`Self::write_list`] writes only version 7, as the SDK does, so the object keeps the
+/// stored bytes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableMotion {
   pub name: String,
   pub frame_start: i32,
   pub frame_end: i32,
   pub fps: f32,
-  /// The stored layout, `EOBJ_SMOTION_VERSION` at the latest.
+  /// Version of the stored layout.
   pub version: u16,
-  /// `ESMFlags`: whether it plays as an effect, stops at its end, moves the root and so on.
+  /// `ESMFlags`, a set of the `*_FLAG` constants and the bits they do not name.
   pub flags: u8,
-  /// The bone part it plays on, `BI_NONE` for all.
+  /// Bone part the motion plays on, `BI_NONE` for all.
   pub bone_or_part: u16,
   pub speed: f32,
   pub accrue: f32,
   pub falloff: f32,
   pub power: f32,
   pub bones: Vec<EditableBoneMotion>,
-  /// Named time intervals the game listens for, from version 7.
+  /// Named time intervals, stored from version 7.
   pub marks: Vec<SkeletonMotionMark>,
 }
 
 impl EditableMotion {
-  /// The oldest layout read, `CSMotion::Load`'s first branch.
+  /// Oldest version `CSMotion::Load` reads.
   pub const OLDEST_VERSION: u16 = 4;
 
-  /// `EOBJ_SMOTION_VERSION`, the layout the SDK saves.
+  /// `EOBJ_SMOTION_VERSION`, the version the SDK saves.
   pub const CURRENT_VERSION: u16 = 7;
 
-  /// The first layout to store bones' envelopes narrow (`CEnvelope::Load_2`), their counts and flags small.
+  /// First version with narrow bone envelopes (`CEnvelope::Load_2`).
   const NARROW_VERSION: u16 = 6;
 
-  /// The first layout to store marks.
+  /// First version with marks.
   const MARKS_VERSION: u16 = 7;
 
-  /// The motion plays as an effect over others, `esmFX`.
+  /// `esmFX`: the motion plays as an effect over others.
   pub const FX_FLAG: u8 = 1 << 0;
 
-  /// The motion stops at its last frame, `esmStopAtEnd`.
+  /// `esmStopAtEnd`: the motion stops at its last frame.
   pub const STOP_AT_END_FLAG: u8 = 1 << 1;
 
-  /// The motion moves the whole object through its root, `esmRootMover`.
+  /// `esmRootMover`: the motion moves the whole object through its root.
   pub const ROOT_MOVER_FLAG: u8 = 1 << 5;
 
-  /// Frames the motion spans, its first and last included, `CCustomMotion::Length`.
+  /// Returns the number of frames, the first and last included, `CCustomMotion::Length`.
   pub fn get_length(&self) -> i64 {
     i64::from(self.frame_end) - i64::from(self.frame_start) + 1
   }
 
-  /// The motions an object's `EOBJ_CHUNK_SMOTIONS` stores: a count, then each motion.
+  /// Reads the motions of an `EOBJ_CHUNK_SMOTIONS`: a count, then each motion.
   ///
   /// # Errors
   ///
@@ -80,8 +79,7 @@ impl EditableMotion {
     Ok(motions)
   }
 
-  /// The bytes of an `EOBJ_CHUNK_SMOTIONS` holding `motions`, each as `CSMotion::Save` writes it: version 7, whatever
-  /// its stored version.
+  /// Writes `motions` as the bytes of an `EOBJ_CHUNK_SMOTIONS`, all in version 7 whatever their stored version.
   ///
   /// # Errors
   ///
@@ -133,7 +131,7 @@ impl EditableMotion {
     Ok(())
   }
 
-  /// One motion, `CSMotion::Load`.
+  /// Reads one motion, as `CSMotion::Load` does.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let name: String = reader.read_w1251_string()?;
     let frame_start: i32 = reader.read_i32()?;
@@ -213,7 +211,7 @@ impl EditableMotion {
     Ok(motion)
   }
 
-  /// Speed, accrue, falloff and power, in the order every layout stores them.
+  /// Reads speed, accrue, falloff and power, stored in this order by every version.
   fn read_parameters<D: ChunkDataSource>(&mut self, reader: &mut ChunkReader<D>) -> XrfResult {
     self.speed = reader.read_f32()?;
     self.accrue = reader.read_f32()?;

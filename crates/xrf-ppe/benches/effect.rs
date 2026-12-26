@@ -1,5 +1,4 @@
-//! What a post-process effect costs to read and write, once per `.ppe` a describer or verifier opens, and to evaluate,
-//! once per time the verifier samples its noise at.
+//! Cost of reading, writing and evaluating a post-process effect.
 
 use std::hint::black_box;
 use std::time::Duration;
@@ -9,9 +8,10 @@ use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkWriter;
 use xrf_ppe::{PpeColorChannel, PpeFile, PpeParameter};
 
-/// An effect keyed `keys` times on its colours, blur, duality and noise, a key every half second, as a psi or
-/// explosion effect is. 2 keys (540 bytes) sit between the median (361 bytes) and 90th percentile (1 KB) of the
-/// corpus's 41 effects, 9 keys (2.1 KB) about its largest (2.2 KB).
+/// Creates an effect keyed `keys` times on its colours, blur, duality and noise, a key every half second.
+///
+/// 2 keys (540 bytes) sit between the median (361 bytes) and 90th percentile (1 KB) of the corpus's 41 effects, and 9
+/// keys (2.1 KB) are about its largest (2.2 KB).
 fn effect(keys: usize) -> PpeFile {
   let mut effect: PpeFile = PpeFile::default();
 
@@ -40,7 +40,7 @@ fn effect(keys: usize) -> PpeFile {
     );
   }
 
-  // The format quantises each key's curve parameters, so the effect a file holds is the one read back.
+  // The format quantises each key's curve parameters, so the effect is taken as read back.
   PpeFile::read_from_bytes(bytes(&effect)).expect("reads")
 }
 

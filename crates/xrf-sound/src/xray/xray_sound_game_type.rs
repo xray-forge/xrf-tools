@@ -1,12 +1,12 @@
 use serde::{Deserialize, Serialize};
 
-/// What a sound means to the AI hearing it, `ESoundTypes` (`xrServerEntities/ai_sounds.h`): a category bit
-/// (`SOUND_TYPE_ITEM`, `SOUND_TYPE_WEAPON`, ...) with an action bit. The named ones are those the SDK's sound editor
-/// offers, `anomaly_type_token` (`xrGame/ai_sounds.cpp`), in its order.
+/// Kind of sound as the AI hears it, `ESoundTypes` (`xrServerEntities/ai_sounds.h`): a category bit (`SOUND_TYPE_ITEM`,
+/// `SOUND_TYPE_WEAPON`, ...) with an action bit. The named variants are those of the SDK's sound editor,
+/// `anomaly_type_token` (`xrGame/ai_sounds.cpp`), in its order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "u32", into = "u32")]
 pub enum XraySoundGameType {
-  /// `sg_Undefined`: the AI hears nothing it tells apart.
+  /// `sg_Undefined`: a sound of no kind the AI distinguishes.
   Undefined,
   ItemPickingUp,
   ItemDropping,
@@ -27,15 +27,15 @@ pub enum XraySoundGameType {
   ObjectBreaking,
   ObjectColliding,
   ObjectExploding,
-  /// The one type the sound renderer itself tells apart: it never occludes an ambient sound
+  /// The only type the sound renderer treats specially: it never occludes an ambient sound
   /// (`CSoundRender_Emitter::update`).
   WorldAmbient,
-  /// A mask the SDK has no name for, kept as it was read so a sound written back says what it said.
+  /// Mask the SDK does not name, kept as read so it is written back unchanged.
   Unknown(u32),
 }
 
 impl XraySoundGameType {
-  /// Every type the SDK names, in the order its sound editor offers them.
+  /// Every type the SDK names, in the order of its sound editor.
   pub const NAMED: [Self; 21] = [
     Self::Undefined,
     Self::ItemPickingUp,
@@ -60,7 +60,7 @@ impl XraySoundGameType {
     Self::WorldAmbient,
   ];
 
-  /// The `ESoundTypes` mask the sound stores, its category bit with its action bit.
+  /// Returns the stored `ESoundTypes` mask, a category bit with an action bit.
   pub const fn get_mask(self) -> u32 {
     match self {
       Self::Undefined => 0x0000_0000,
@@ -88,7 +88,7 @@ impl XraySoundGameType {
     }
   }
 
-  /// The SDK's token for the type, or the mask in hexadecimal for one it has no name for.
+  /// Returns the SDK's token for the type, or the mask in hexadecimal for an unnamed one.
   pub fn label(self) -> String {
     String::from(match self {
       Self::Undefined => "undefined",
@@ -118,7 +118,7 @@ impl XraySoundGameType {
 }
 
 impl Default for XraySoundGameType {
-  /// `SoundSourceInfo::gameType` starts zeroed, and so does `ESoundThumbnail`'s.
+  /// Returns the zero mask that `SoundSourceInfo::gameType` and `ESoundThumbnail` start with.
   fn default() -> Self {
     Self::Undefined
   }

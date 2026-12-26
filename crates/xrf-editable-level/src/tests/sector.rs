@@ -7,7 +7,7 @@ use crate::part::editable_object_part::EditableObjectPart;
 use crate::part::editable_text_part::EditableTextPart;
 use crate::tests::fixtures::GUID;
 
-// As the CoP SDK saves `labx8`'s, its flags printed through `%d`.
+// Flags are printed through `%d`.
 fn sector_part_text(fields: &[(&str, &str)]) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
 

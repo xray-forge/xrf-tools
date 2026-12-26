@@ -7,18 +7,17 @@ use crate::object::editable_custom_object::EditableCustomObject;
 use crate::object::editable_tool_object::EditableToolObject;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A sound the scene plants, `ESoundSource`: an object of `sound_src.part`, which the build exports into
-/// `level.snd_static`.
+/// Sound of a scene, `ESoundSource` in `sound_src.part`, which the build exports into `level.snd_static`.
 ///
-/// The sound stands at [`Self::position`]: `ESoundSource` overrides `SetPosition`, so the object's transform moves
-/// nothing. The editor rereads the distances from the sound file on load (`ESoundSource::ResetSource`), and the export
-/// leaves them out.
+/// It stands at [`Self::position`]: `ESoundSource` overrides `SetPosition`, so the object's transform moves nothing.
+/// The editor rereads the distances from the sound file on load (`ESoundSource::ResetSource`), and the export leaves
+/// them out.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableSoundSourceObject {
   pub object: EditableCustomObject,
-  /// The sound it plays, a path under `$game_sounds$` without its extension, such as `ambient\air_2`.
+  /// Path of the sound under `$game_sounds$` without its extension, such as `ambient\air_2`.
   pub sound: String,
-  /// `flLooped`, `flPlaying` and `flSimulating`, only [`Self::LOOPED`] set by the editor: GSC's objects hold
+  /// `flLooped`, `flPlaying` and `flSimulating`. The editor sets only [`Self::LOOPED`]; GSC's objects hold
   /// uninitialised bits above them, which nothing reads.
   pub flags: u32,
   pub position: Vector3d,
@@ -27,25 +26,25 @@ pub struct EditableSoundSourceObject {
   pub min_distance: f32,
   pub max_distance: f32,
   pub max_ai_distance: f32,
-  /// The pause between playings, at random within the range, in seconds; zero for a looped sound.
+  /// Range of the random pause between playings, in seconds; zero for a looped sound.
   pub random_pause: Vector2d,
-  /// The window of the game's day it plays in, in seconds from midnight; zero for round the clock.
+  /// Window of the game's day the sound plays in, in seconds from midnight; zero for round the clock.
   pub active_time: Vector2d,
-  /// How long one playing lasts, at random within the range, in seconds; zero to play the sound once through.
+  /// Range of the random length of one playing, in seconds; zero to play the sound once through.
   pub play_time: Vector2d,
 }
 
 impl EditableSoundSourceObject {
-  /// `SOUND_SOURCE_VERSION`, the only one `LoadLTX` reads.
+  /// `SOUND_SOURCE_VERSION`, the only version `LoadLTX` reads.
   pub const VERSION: u32 = 0x14;
 
   /// `stStaticSource`, the only kind of sound source.
   pub const STATIC_TYPE: u32 = 0;
 
-  /// `flLooped`, which a new sound source sets.
+  /// `flLooped`, set on a new sound source.
   pub const LOOPED: u32 = 1;
 
-  /// The distances a new sound source takes before its file gives its own (`ESoundSource::Construct`).
+  /// Distances of a new sound source before its file gives its own (`ESoundSource::Construct`).
   pub const DEFAULT_MIN_DISTANCE: f32 = 1.0;
   pub const DEFAULT_MAX_DISTANCE: f32 = 300.0;
   pub const DEFAULT_MAX_AI_DISTANCE: f32 = 300.0;
@@ -56,7 +55,7 @@ impl EditableToolObject for EditableSoundSourceObject {
   const CLASS_ID: i32 = 5;
   const TOOL_NAME: &'static str = "sound_src";
 
-  /// As `ESoundSource::LoadLTX` reads it, refusing another version or kind as it does.
+  /// Reads the object as `ESoundSource::LoadLTX` does, refusing another version or kind.
   fn read_from_object(object: &EditablePartObject<'_>) -> XrfResult<Self> {
     let section: &IniSection = object.section;
     let version: u32 = section.get_parsed::<u32>("version")?;
@@ -87,7 +86,7 @@ impl EditableToolObject for EditableSoundSourceObject {
     })
   }
 
-  /// As `ESoundSource::SaveLTX` writes it, at [`Self::VERSION`].
+  /// Writes the object as `ESoundSource::SaveLTX` does, at [`Self::VERSION`].
   fn write_to_ini(&self, ini: &mut IniFile, section: &str) {
     let section: &mut IniSection = ini.section_mut(section);
 

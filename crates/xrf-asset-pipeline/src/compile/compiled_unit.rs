@@ -2,26 +2,26 @@ use crate::record::BuildUnit;
 use crate::rule::AssetRefusal;
 use crate::tree::AssetWrite;
 
-/// What a compile made of one unit of the rawdata.
+/// Result of settling one unit of the rawdata.
 pub(crate) enum CompiledUnit {
   Built {
     record: BuildUnit,
-    /// What writing each file the record names came to.
+    /// Result of writing each file the record names.
     writes: Vec<AssetWrite>,
   },
-  /// Left as an earlier compile built it, nothing it was built from or gave having changed since.
+  /// Up to date: nothing it was built from or gave has changed since an earlier compile.
   Current(BuildUnit),
-  /// Left as it was, though what it was built from or gave changed: a compile not asked to build it builds nothing.
+  /// Out of date, but not selected to be built.
   Stale {
     finding: AssetRefusal,
-    /// What the last compile recorded of it, which still names the files it left in the gamedata.
+    /// Record of its last build, which names the files it left in the gamedata.
     record: Option<BuildUnit>,
   },
   Refused(AssetRefusal),
 }
 
 impl CompiledUnit {
-  /// The record of what the unit gives: what it was built as, is current as, or was last built as where it is stale.
+  /// Finds the record of the files the unit gives; for a stale unit, that of its last build.
   pub(crate) fn find_record(&self) -> Option<&BuildUnit> {
     match self {
       Self::Built { record, .. }

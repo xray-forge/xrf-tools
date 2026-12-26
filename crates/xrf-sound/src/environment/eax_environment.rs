@@ -1,11 +1,10 @@
 use serde::{Deserialize, Serialize};
 
-/// The EAX 2 room a sound environment was authored from, `EAX_ENVIRONMENT_*` (`sdk/include/eax/eax.h`), numbered as
-/// EAX numbers them.
+/// EAX 2 room a sound environment was authored from, `EAX_ENVIRONMENT_*` (`sdk/include/eax/eax.h`), in EAX's numbering.
 ///
-/// Only authoring reads it: the SDK's environment editor filled every reverb parameter from the room chosen by asking
-/// the sound card's EAX driver, which held the preset table, while the engine plays the twelve stored parameters and
-/// hands EAX its default room (`CSoundRender_EffectsA_EAX::set_listener`). xray-16 has that editor call commented out.
+/// Only authoring uses it: the SDK's environment editor filled the reverb parameters from the room through the sound
+/// card's EAX driver. The engine plays the twelve stored parameters and gives EAX its default room
+/// (`CSoundRender_EffectsA_EAX::set_listener`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "u32", into = "u32")]
 pub enum EaxEnvironment {
@@ -35,12 +34,12 @@ pub enum EaxEnvironment {
   Drugged,
   Dizzy,
   Psychotic,
-  /// A number EAX has no room for, kept as it was read so a library written back says what it said.
+  /// Number EAX does not name, kept as read so it is written back unchanged.
   Unknown(u32),
 }
 
 impl EaxEnvironment {
-  /// Every room EAX names, in its numbering.
+  /// Every room EAX names, in EAX's numbering.
   pub const NAMED: [Self; 26] = [
     Self::Generic,
     Self::PaddedCell,
@@ -70,8 +69,8 @@ impl EaxEnvironment {
     Self::Psychotic,
   ];
 
-  /// The SDK's token for the room, `eax_environment` (`ShaderEditor/SHSoundEnvTools.cpp`), or the number for one EAX
-  /// has no name for.
+  /// Returns the SDK's token for the room, `eax_environment` (`ShaderEditor/SHSoundEnvTools.cpp`), or the number of an
+  /// unnamed one.
   pub fn label(self) -> String {
     String::from(match self {
       Self::Generic => "Generic",
@@ -106,7 +105,7 @@ impl EaxEnvironment {
 }
 
 impl Default for EaxEnvironment {
-  /// `EAXLISTENER_DEFAULTENVIRONMENT`, which `CSoundRender_Environment::set_default` sets.
+  /// Returns `EAXLISTENER_DEFAULTENVIRONMENT`, as `CSoundRender_Environment::set_default` sets it.
   fn default() -> Self {
     Self::Generic
   }

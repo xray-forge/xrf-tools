@@ -1,9 +1,9 @@
-/// Which count a descriptor belongs in.
+/// Result of judging one descriptor's bump declaration.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum TextureBumpVerdict {
-  /// Nothing to bind, and nothing wrong with saying so.
+  /// The descriptor asks for no bump.
   Undeclared,
-  /// The engine binds a pair for this descriptor, each half either the declared file or a substitute.
+  /// The engine binds a bump and its companion, each either the declared file or a substitute.
   Bound {
     is_bump_missing: bool,
     is_companion_missing: bool,

@@ -2,12 +2,12 @@ use xrf_vfs::XrayInputRecord;
 
 use crate::session_parts::SessionParts;
 
-/// Value a session host derived again after its inputs changed.
+/// Value derived again after its inputs changed.
 pub struct SessionDerived<T> {
   pub value: T,
   /// Inputs the derivation read.
   pub inputs: XrayInputRecord,
-  /// Parts the derivation built along the way.
+  /// Parts the derivation built.
   pub parts: SessionParts,
 }
 

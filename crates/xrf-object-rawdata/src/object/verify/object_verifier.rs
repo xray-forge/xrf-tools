@@ -17,19 +17,18 @@ use crate::object::verify::ogf_material_comparison::OgfMaterialComparison;
 use crate::object::verify::ogf_material_geometry::OgfMaterialGeometry;
 use crate::object::verify::placed_face_grid::PlacedFaceGrid;
 
-/// Compiles an object and compares the OGF with one it should stand in for, by what the engine reads: the model, the
-/// skeleton and its physics, the motions, and the geometry.
+/// Compiles an object and compares the OGF with one it should stand in for, by what the engine reads.
 ///
-/// Left out, as the compile builds them its own way and the engine draws either alike: the order of children, vertices
-/// and triangles, tangents, bone boxes and the description's authoring stamps. The children drawn from detail levels at
-/// a distance are counted, and no difference either ([`ObjectVerification::is_drawn_whole`]).
+/// The model, the skeleton with its physics, the motions and the geometry are compared. The order of children, vertices
+/// and triangles, tangents, bone boxes and authoring stamps are left out, since the engine draws either alike. Children
+/// drawn from detail levels are only counted ([`ObjectVerification::is_drawn_whole`]).
 pub struct ObjectVerifier;
 
 impl ObjectVerifier {
-  /// Header bounds within this of the reference's are the same bounds.
+  /// Difference within which header bounds are the same.
   const BOUNDS_TOLERANCE: f32 = 1e-4;
 
-  /// How `object` compiled with `options` compares with `reference`, with how long each area's comparison took.
+  /// Compiles `object` with `options` and compares it with `reference`.
   ///
   /// # Errors
   ///
@@ -55,7 +54,7 @@ impl ObjectVerifier {
     Ok(Self::compare(&compiled, reference))
   }
 
-  /// How `compiled` compares with `reference`, each area timed.
+  /// Compares `compiled` with `reference`, each area timed.
   pub fn compare(compiled: &OgfFile, reference: &OgfFile) -> ObjectVerification {
     let mut verification: ObjectVerification = ObjectVerification::default();
 
@@ -71,11 +70,11 @@ impl ObjectVerifier {
     verification
   }
 
-  /// How the faces `compiled` draws at rest, placed in the world by `frame`, stand to those `reference` draws placed by
-  /// `reference_frame`: two models of one thing, each built in a frame of its own, as the parts two builds cut out of
-  /// one level's glass. Each texture and shader's faces are held to the other's, each to one whose corners in winding
-  /// order stand within a millimetre, their normals within half a degree and their texture coordinates alike. Bones, and
-  /// how faces fall among them, are no part of it. Empty where both draw alike.
+  /// Compares the faces drawn at rest by two models of one thing, each placed in the world by its own frame.
+  ///
+  /// The parts cut out of one level's glass by two builds are such models. Each face is held to one of the same texture
+  /// and shader whose corners, in winding order, stand within a millimetre with normals within half a degree and
+  /// texture coordinates alike. Bones are ignored, and the list is empty where both draw alike.
   pub fn compare_placed(
     compiled: &OgfFile,
     frame: &Affine3d,
@@ -127,7 +126,7 @@ impl ObjectVerifier {
     differences
   }
 
-  /// How long `area` takes.
+  /// Measures the time taken by `area`.
   fn time(area: impl FnOnce()) -> Duration {
     let started: Instant = Instant::now();
 
@@ -145,8 +144,7 @@ impl ObjectVerifier {
     };
 
     Self::note(differences, "model type", model_type(compiled), model_type(reference));
-    // The engine reads the user data as ini text, so a terminator one exporter wrote and another did not is no
-    // difference.
+    // The engine reads the user data as ini text, so a missing terminator is no difference.
     Self::note(
       differences,
       "user data",
@@ -159,7 +157,7 @@ impl ObjectVerifier {
         .as_ref()
         .map(|it| it.user_data.trim_end_matches('\0')),
     );
-    // The engine reads the LODs' first line alone, and exporters end it differently.
+    // The engine reads only the first line of the LODs, and exporters end it differently.
     Self::note(
       differences,
       "LODs",
@@ -225,8 +223,9 @@ impl ObjectVerifier {
     }
   }
 
-  /// Whether two stored values are one: equal, or both not a number. Some vanilla bones store a NaN friction, which a
-  /// round trip keeps and `==` never finds equal to itself.
+  /// Whether two stored values are equal, or both not a number.
+  ///
+  /// Some vanilla bones store a NaN friction, which a round trip keeps.
   fn is_same(first: f32, second: f32) -> bool {
     first == second || (first.is_nan() && second.is_nan())
   }
@@ -272,7 +271,7 @@ impl ObjectVerifier {
       }
   }
 
-  /// Each bone's name and its parent's, in the order stored.
+  /// Returns the name and parent name of each bone, in stored order.
   fn bones(file: &OgfFile) -> Vec<(&str, &str)> {
     file
       .bones
@@ -282,12 +281,12 @@ impl ObjectVerifier {
       .collect()
   }
 
-  /// Each bone's physics, in the order of the bones.
+  /// Returns the physics of each bone, in bone order.
   fn physics(file: &OgfFile) -> &[OgfBoneIkData] {
     file.ik_data.as_ref().map_or(&[], |it| it.bones.as_slice())
   }
 
-  /// Each own motion's keys, in the order stored.
+  /// Returns the keys of each own motion, in stored order.
   fn motions(file: &OgfFile) -> Vec<&SkeletonMotionPayload> {
     file
       .motions
@@ -297,7 +296,7 @@ impl ObjectVerifier {
       .collect()
   }
 
-  /// A bank's motion definitions, in the order stored.
+  /// Returns the motion definitions of a bank, in stored order.
   fn definitions(bank: &SkeletonMotionBank) -> Vec<&SkeletonMotionDefinition> {
     bank.motions.iter().map(|motion| &motion.definition).collect()
   }
@@ -361,8 +360,8 @@ impl ObjectVerifier {
       differences.push(format!("bounds {bounds:?}, the reference's {reference_bounds:?}"));
     }
 
-    // The export orders children by where their surfaces sat in the editor's memory, which nothing records, and where a
-    // surface's faces fall among children is the exporter's choice, so each texture and shader is compared whole.
+    // The export orders children by memory address, which nothing records, and the spread of a surface over children is
+    // the exporter's choice. Each texture and shader is therefore compared whole.
     let materials: Vec<OgfMaterialGeometry<'_>> = OgfMaterialGeometry::collect(compiled);
     let reference_materials: Vec<OgfMaterialGeometry<'_>> = OgfMaterialGeometry::collect(reference);
     let mut stats: ObjectGeometryStats = ObjectGeometryStats {

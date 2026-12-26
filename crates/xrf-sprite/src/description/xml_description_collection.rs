@@ -13,21 +13,22 @@ use crate::description::{
 };
 use crate::report::{SpriteListener, SpriteNotice};
 
-/// The sheets a run's descriptions declare, in the order they are first met: files by name, then as each is written.
+/// Sheets the descriptions of a run declare, in the order first met: description files by name, then document order.
 pub(crate) struct XmlDescriptionCollection {
-  /// By the path the engine knows a sheet under, so one spelled two ways is one sheet and not two writing over each
-  /// other.
+  /// Keyed by the engine's path, so one sheet spelled two ways stays one sheet.
   files: OrderedMap<XrayLogicalPath, TextureFileDescriptor>,
 }
 
 impl XmlDescriptionCollection {
-  /// Reads the descriptions `options` names, one file or every XML file in a directory, merging sheets described
-  /// in several files and handing whatever is passed over to their listener.
+  /// Reads the description file `options` names, or every XML file in a directory, and merges sheets described in
+  /// several.
+  ///
+  /// Notices go to the options' listener.
   ///
   /// # Errors
   ///
-  /// Returns an error when a description cannot be read or names a sheet by no path the engine has, or when one cannot
-  /// be parsed in strict mode.
+  /// Returns an error when a description cannot be read or gives a sheet an invalid path, or cannot be parsed in strict
+  /// mode.
   pub(crate) fn read(options: &DescriptionSpriteOptions) -> XrfResult<Self> {
     let mut collection: Self = Self {
       files: OrderedMap::default(),
@@ -44,8 +45,9 @@ impl XmlDescriptionCollection {
     Ok(collection)
   }
 
-  /// Every XML file directly in a directory, by name: a file system lists them in an order of its own, and where two
-  /// describe one sheet the order decides which sprite is drawn last.
+  /// Lists the XML files directly in a directory, sorted by name.
+  ///
+  /// The order decides which sprite is drawn last when two files describe one sheet.
   fn list_descriptions(directory: &Path) -> XrfResult<Vec<PathBuf>> {
     let mut paths: Vec<PathBuf> = Vec::new();
 
@@ -124,7 +126,7 @@ impl XmlDescriptionCollection {
     Ok(())
   }
 
-  /// The sprites one `<file>` node declares, whatever its `<texture>` nodes are nested in.
+  /// Reads the sprites of a `<file>` node, at any nesting of its `<texture>` nodes.
   fn read_sprites(file: &XmlElement, listener: Option<&SpriteListener>) -> Vec<TextureSpriteDescriptor> {
     let mut sprites: Vec<TextureSpriteDescriptor> = Vec::new();
 
@@ -145,11 +147,9 @@ impl XmlDescriptionCollection {
     sprites
   }
 
-  /// Narrow the described files down to the ones requested by name, each once and in the order requested.
+  /// Returns the described files requested by name, each once and in the requested order.
   ///
-  /// A description usually names several sheets, and packing rewrites every one of them. Selecting by
-  /// name keeps a change to a single sheet from touching its neighbours. An unknown name is an error
-  /// rather than a silently empty run, because that is almost always a typo.
+  /// An unknown name is an error, since it is almost always a typo.
   pub(crate) fn select_files(&self, options: &DescriptionSpriteOptions) -> XrfResult<Vec<&TextureFileDescriptor>> {
     if options.files.is_empty() {
       return Ok(self.files.values().collect());
@@ -159,7 +159,7 @@ impl XmlDescriptionCollection {
     let mut unknown: Vec<&str> = Vec::new();
 
     for name in &options.files {
-      // What is no path names no sheet either.
+      // A name that is no valid path matches no sheet.
       let requested: Option<XrayLogicalPath> = XrayLogicalPath::new(name).ok();
       let matched: Vec<(&XrayLogicalPath, &TextureFileDescriptor)> = self
         .files
@@ -206,10 +206,7 @@ impl XmlDescriptionCollection {
     Ok(selected.into_values().collect())
   }
 
-  /// Whether a described file name refers to the requested one.
-  ///
-  /// Described names carry their directory, as in `ui\ui_actor_weapons`, which is awkward to type on a
-  /// command line. The bare file name is accepted too.
+  /// Returns whether a described file is the requested one, by its full path or its bare file name.
   fn is_file_named(described: &XrayLogicalPath, requested: &XrayLogicalPath) -> bool {
     described == requested || described.file_name() == requested.as_str()
   }
@@ -253,9 +250,6 @@ mod tests {
     assert!(result.is_err());
   }
 
-  /// A directory of descriptions was selected with a byte-exact `Path::extension` comparison, so a file the author
-  /// named `ui_icon_equipment.XML` contributed nothing and the pack produced a sprite sheet missing every icon it
-  /// declared, with no error to say why.
   #[test]
   fn reads_a_description_whose_name_was_typed_in_upper_case() {
     let directory: PathBuf = GeneratedResources::write(
@@ -278,7 +272,7 @@ mod tests {
     let directory: PathBuf = GeneratedResources::create_dir("xml_description/merged").expect("description directory");
     let sprite = |id: &str| format!("<texture id=\"{id}\" x=\"0\" y=\"0\" width=\"4\" height=\"4\" />");
 
-    // Written last to first, so an order of creation would not pass for an order by name.
+    // Written last to first, so creation order differs from name order.
     for (file, sheet, id) in [
       ("c.xml", "ui\\other", "third"),
       ("b.xml", "\\UI/Sheet", "second"),

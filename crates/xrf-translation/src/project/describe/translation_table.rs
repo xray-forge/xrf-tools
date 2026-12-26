@@ -7,19 +7,19 @@ use crate::xml::translation_identity::TranslationIdentity;
 use crate::xml::translation_table_entry::TranslationTableEntry;
 use crate::xml::translation_xml_reader::TranslationXmlReader;
 
-/// One language's text as the game looks it up: every string table directly in its language directory merged by id, as
-/// `CStringTable::Load` fills its table. A read model for showing text, holding none of what an editor needs to write
-/// it back.
+/// Text of one language as the game looks it up: the tables directly in its language directory, merged by id as
+/// `CStringTable::Load` does. It is for reading only and cannot be written back.
 #[derive(Clone, Debug, Default)]
 pub struct TranslationTable {
   texts: HashMap<String, String>,
 }
 
 impl TranslationTable {
-  /// Reads every string table in `directory`, the `configs\text\<language>` of a mounted tree, its bytes decoded as the
-  /// game draws `language`. A table nested below the directory is not read, as the game never loads it; one that does
-  /// not read is logged and skipped, costing its own strings alone. A repeated id keeps its last text, the one the
-  /// game's table ends with.
+  /// Reads every string table in `directory`, the `configs\text\<language>` of a mounted tree, in the code page the
+  /// game draws `language` with.
+  ///
+  /// A nested table is not read, as the game never loads it, and an unreadable one is logged and skipped. A repeated id
+  /// keeps its last text, as in the game.
   ///
   /// # Errors
   ///
@@ -33,7 +33,7 @@ impl TranslationTable {
       .filter(TranslationGamedataReader::is_string_table)
       .collect();
 
-    // Name order, so which of two tables repeating an id wins does not hang on the listing.
+    // Sorted, so the winner of an id in two tables does not depend on the listing order.
     tables.sort_by(|left, right| left.get_logical_path().as_str().cmp(right.get_logical_path().as_str()));
 
     for asset in &tables {
@@ -57,12 +57,12 @@ impl TranslationTable {
     Ok(Self { texts })
   }
 
-  /// Sets the text of `id`, as a table read later in the game's order does.
+  /// Sets the text of `id`, replacing any earlier one.
   pub fn insert(&mut self, id: impl Into<String>, text: impl Into<String>) {
     self.texts.insert(id.into(), text.into());
   }
 
-  /// The text of `id`; `None` for an id no table holds.
+  /// Returns the text of `id`, or `None` when no table holds it.
   pub fn get(&self, id: &str) -> Option<&str> {
     self.texts.get(id).map(String::as_str)
   }

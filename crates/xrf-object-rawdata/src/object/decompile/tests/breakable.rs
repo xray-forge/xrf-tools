@@ -7,7 +7,7 @@ use crate::object::compile::object_compiler::ObjectCompiler;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
 use crate::object::decompile::tests::fixtures::{UP, assemble, chain, corner, object, surface, with_links};
 
-// As the Level Editor cuts a breakable part: one triangle on each of two bones, each of its own game material.
+// One triangle on each of two bones, each of its own game material.
 fn part() -> XrfResult<OgfFile> {
   let [a, b, c, d] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 1.0]];
   let on_second = |position: [f32; 3]| with_links(corner(position, UP), &[(1, 1.0)]);

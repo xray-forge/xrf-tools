@@ -6,29 +6,29 @@ use crate::xray_engine::XrayEngine;
 use crate::xray_engine_evidence::XrayEngineEvidence;
 use crate::xray_engine_resolution::XrayEngineResolution;
 
-/// Which engine a set of roots targets, as its installations and data show it.
+/// Detects the engine a set of roots targets from their installations and data.
 pub struct XrayEngineDetector;
 
 impl XrayEngineDetector {
-  /// Where Atmosfear's weather graphs live, as a mount answers for them.
+  /// Logical path of Atmosfear's weather graphs.
   const WEATHER_GRAPHS_LOGICAL_PATH: &str = "configs\\environment\\dynamic_weather_graphs.ltx";
 
-  /// The section Atmosfear lists its weather states in on the extended engine, which no other reference tree writes.
+  /// Section that lists Atmosfear's weather states on the extended engine; no other reference tree has it.
   const ATMOSFEAR_CYCLES_SECTION: &[u8] = b"[weather_cycles]";
-  /// The alias an extended installation's `fsgame.ltx` declares for its Warfare mode, which no other reference
-  /// installation declares.
+  /// Alias an extended installation's `fsgame.ltx` declares for its Warfare mode; no other reference installation has
+  /// it.
   const WARFARE_PRESETS_ALIAS: &str = "$warfare_presets$";
   const EXECUTABLES_DIRECTORY: &str = "bin";
-  /// Executables only an extended engine installation ships: its launcher, and its renderers by prefix.
+  /// Launcher that only an extended engine installation ships, as it does the renderers below.
   const LAUNCHER_EXECUTABLE: &str = "anomalylauncher.exe";
   const RENDERER_EXECUTABLE_PREFIX: &str = "anomalydx";
   const VERIFIED_EXECUTABLE: &str = "verifieddx11.exe";
   const EXECUTABLE_EXTENSION: &str = ".exe";
 
-  /// The engine roots show they target: by installation layout, then by data, then Vanilla.
+  /// Detects the engine from the installation layout, then from data, and falls back to Vanilla.
   ///
-  /// `read_config` reads one logical path through whatever the caller mounted, answering `None` where nothing resolves;
-  /// it is called only when no installation's layout decides.
+  /// `read_config` reads a logical path through the caller's mounts and returns `None` when nothing resolves. It is
+  /// called only when no installation layout decides.
   pub fn detect(roots: &XrayRoots, read_config: impl FnOnce(&str) -> Option<Vec<u8>>) -> XrayEngineResolution {
     let installations: Vec<PathBuf> = roots.list_installations();
 
@@ -68,7 +68,7 @@ impl XrayEngineDetector {
       .unwrap_or_else(XrayEngineResolution::undetected)
   }
 
-  /// An executable only an extended engine installation ships, if this one holds one.
+  /// Finds an executable that only an extended engine installation ships.
   fn find_extended_executable(installation: &Path) -> Option<PathBuf> {
     Self::find_file(installation, |name| name == Self::LAUNCHER_EXECUTABLE).or_else(|| {
       Self::find_file(&installation.join(Self::EXECUTABLES_DIRECTORY), |name| {
@@ -78,19 +78,20 @@ impl XrayEngineDetector {
     })
   }
 
-  /// The first file directly in a directory whose lower-cased name matches, in name order.
+  /// Finds the first file, in name order, directly in a directory whose lowercase name matches.
   fn find_file(directory: &Path, is_matching: impl Fn(&str) -> bool) -> Option<PathBuf> {
     xrf_fs::read_dir(directory)
       .ok()?
       .filter_map(Result::ok)
       .filter(|entry| is_matching(&entry.file_name().to_string_lossy().to_ascii_lowercase()))
       .map(|entry| entry.path())
-      // Asked of the path, which follows a link, as the fsgame file beside it is looked up.
+      // Checks the path rather than the entry, so a link to a file counts.
       .filter(|path| path.is_file())
       .min()
   }
 
-  /// The installation's fsgame file when it declares the Warfare presets; one that cannot be read declares nothing.
+  /// Finds the installation's fsgame file when it declares the Warfare presets; an unreadable one counts as declaring
+  /// none.
   fn find_warfare_fsgame(installation: &Path) -> Option<PathBuf> {
     let path: PathBuf = FsgameFile::find(installation)?;
     let fsgame: FsgameFile = FsgameFile::read_file(&path).ok()?;
@@ -98,7 +99,7 @@ impl XrayEngineDetector {
     fsgame.find_declaration(Self::WARFARE_PRESETS_ALIAS).map(|_| path)
   }
 
-  /// Whether an LTX file opens a section of this header at the start of a line, whatever its indent, parents or case.
+  /// Returns whether a line of an LTX file starts with this section header, ignoring indentation and case.
   fn has_section(bytes: &[u8], header: &[u8]) -> bool {
     bytes.split(|byte| *byte == b'\n').any(|line| {
       let line: &[u8] = line.trim_ascii_start();
@@ -133,12 +134,10 @@ mod tests {
   const VANILLA_GRAPHS: &str = "[dynamic_default]\nclear = 0.4\n";
   const COC_MAPS: &str = "[zaton]\nweathers = atmosfear\n";
 
-  /// Builds a throwaway tree under the generated scratch root, scoped by name since tests share it.
   fn tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
     GeneratedTree::fill(&format!("engine_detection/{name}"), files).expect("detection root")
   }
 
-  /// Detects as the editor does: the data rule reads through the roots' own mounts.
   fn detect(roots: &XrayRoots) -> XrayEngineResolution {
     XrayEngineDetector::detect(roots, |path| roots.to_search_plan().ok()?.open().ok()?.read(path).ok())
   }
@@ -269,7 +268,7 @@ mod tests {
 
   #[test]
   fn leaves_a_tree_with_sun_positions_but_no_atmosfear_vanilla() {
-    // Gunslinger ships `sun_positions.ltx` for the vanilla engine, which is no sign of the extended one.
+    // Gunslinger ships `sun_positions.ltx` for the vanilla engine.
     let root: PathBuf = tree(
       "gunslinger",
       &[

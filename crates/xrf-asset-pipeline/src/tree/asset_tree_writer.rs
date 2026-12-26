@@ -8,8 +8,8 @@ use xrf_vfs::XrayLogicalPath;
 use crate::tree::asset_tree::AssetTree;
 use crate::tree::asset_write::AssetWrite;
 
-/// Writes files into a tree: each staged beside its place, all put there at once by [`Self::publish`], so a run that
-/// fails or is cancelled leaves the tree as it was.
+/// Writes files into a tree. Each file is staged beside its place, and [`Self::publish`] moves all of them there, so a
+/// run that fails or is cancelled leaves the tree as it was.
 pub(crate) struct AssetTreeWriter<'a> {
   tree: &'a AssetTree,
   destination: HostDestination,
@@ -17,7 +17,7 @@ pub(crate) struct AssetTreeWriter<'a> {
 }
 
 impl<'a> AssetTreeWriter<'a> {
-  /// A writer into `tree`, whose directory it creates.
+  /// Creates a writer into `tree`, and its directory.
   ///
   /// # Errors
   ///
@@ -34,9 +34,8 @@ impl<'a> AssetTreeWriter<'a> {
     })
   }
 
-  /// Stages `bytes` as the file at `path`, unless the directory holds them there already. A file the tree holds keeps
-  /// the name it is held by; a new one takes the engine's spelling. The path may be one the tree's listing leaves out,
-  /// such as the build's store.
+  /// Stages `bytes` as the file at `path`, unless the file already has them. An existing file keeps its spelling, and a
+  /// new one gets the engine's. The path may be one the listing leaves out, such as the build's store.
   ///
   /// # Errors
   ///
@@ -60,7 +59,7 @@ impl<'a> AssetTreeWriter<'a> {
     Ok(AssetWrite::Written)
   }
 
-  /// The bytes the directory is to hold at `path` once published: those written, or those it holds already.
+  /// Reads the file at `path` as it will be once published: the staged bytes, or the existing ones.
   ///
   /// # Errors
   ///
@@ -74,7 +73,7 @@ impl<'a> AssetTreeWriter<'a> {
     }
   }
 
-  /// Where the directory holds the file at `path`, or would hold a new one.
+  /// Returns the host path of the file at `path`, existing or new.
   fn resolve(&self, path: &XrayLogicalPath) -> XrfResult<PathBuf> {
     match self.tree.find(path) {
       Some(file) => Ok(file.to_path_buf()),
@@ -84,7 +83,7 @@ impl<'a> AssetTreeWriter<'a> {
     }
   }
 
-  /// The bytes of the file at `file`, or none where there is none.
+  /// Reads the file at `file`; `None` when it does not exist.
   fn read_file(file: &Path) -> XrfResult<Option<Vec<u8>>> {
     match xrf_fs::read(file) {
       Ok(bytes) => Ok(Some(bytes)),
@@ -96,11 +95,11 @@ impl<'a> AssetTreeWriter<'a> {
     }
   }
 
-  /// Puts every staged file in place.
+  /// Moves every staged file into place.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the file that could not be replaced; those before it are.
+  /// Returns an error naming the file that could not be replaced. Files before it are already in place.
   pub(crate) fn publish(self) -> XrfResult {
     self.batch.publish()?;
 

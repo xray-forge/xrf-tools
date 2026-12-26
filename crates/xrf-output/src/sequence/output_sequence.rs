@@ -5,21 +5,21 @@ use crate::output_record::OutputRecord;
 use crate::sequence::OutputSlot;
 use crate::sink::RecordingOutput;
 
-/// Releases the messages of parallel work in the order the work was listed in.
+/// Releases the messages of parallel work in input order.
 pub struct OutputSequence {
   sink: OutputOptions,
   state: Mutex<SequenceState>,
 }
 
 struct SequenceState {
-  /// The position to release next; everything before it has already been written.
+  /// Next position to release; every earlier one is already written.
   next: usize,
-  /// Messages of positions that have finished but cannot be written yet, by position.
+  /// Messages of finished positions that cannot be written yet, by position.
   pending: Vec<Option<Vec<OutputRecord>>>,
 }
 
 impl OutputSequence {
-  /// Orders the messages of `length` units of work into `sink`.
+  /// Creates a sequence that orders the messages of `length` units of work into `sink`.
   pub fn new(sink: &OutputOptions, length: usize) -> Self {
     Self {
       sink: sink.clone(),
@@ -30,7 +30,7 @@ impl OutputSequence {
     }
   }
 
-  /// Reserves the position `index` in the sequence.
+  /// Reserves position `index` in the sequence.
   pub fn new_slot(&self, index: usize) -> OutputSlot<'_> {
     let recorder: Arc<RecordingOutput> = Arc::new(RecordingOutput::default());
 
@@ -54,7 +54,7 @@ impl OutputSequence {
     self.release(&mut state);
   }
 
-  /// Writes each position from `next` that has arrived, stopping at the first that has not.
+  /// Writes the finished positions from `next` on, stopping at the first unfinished one.
   fn release(&self, state: &mut SequenceState) {
     while state.next < state.pending.len() {
       let Some(records) = state.pending[state.next].take() else {
@@ -73,8 +73,8 @@ impl OutputSequence {
     }
   }
 
-  /// A panicking worker leaves the sequence usable rather than poisoning it: its own position is
-  /// committed as it unwinds, and every later position must still be able to release.
+  /// Locks the state, ignoring poisoning: a panicking worker commits its position as it unwinds, and later positions
+  /// must still release.
   fn lock(&self) -> MutexGuard<'_, SequenceState> {
     self.state.lock().unwrap_or_else(PoisonError::into_inner)
   }
@@ -136,7 +136,7 @@ mod tests {
         crate::info!(slot.get_output(), "position {index}");
       }
 
-      // Finish them in an order no scheduler would have produced.
+      // Finishes out of order.
       let mut slots: Vec<Option<OutputSlot<'_>>> = slots.into_iter().map(Some).collect();
 
       for index in [3, 1, 0, 2] {
@@ -171,7 +171,7 @@ mod tests {
       crate::info!(second.get_output(), "second");
     }
 
-    // Position 0 is still open, so nothing behind it may be written yet.
+    // Position 0 is still open.
     assert!(messages(&recorded).is_empty());
 
     drop(first);
@@ -198,7 +198,7 @@ mod tests {
 
             crate::info!(slot.get_output(), "position {index}");
 
-            // Later positions intentionally finish first.
+            // Later positions finish first.
             thread::sleep(Duration::from_millis((16 - index as u64) * 2));
           });
         }
@@ -258,7 +258,7 @@ mod tests {
 
     {
       let sequence: OutputSequence = OutputSequence::new(&options, 2);
-      // Position 0 is never taken, so position 1 cannot be released while the sequence lives.
+      // Position 0 is never taken, so position 1 waits until the sequence is dropped.
       let second: OutputSlot<'_> = sequence.new_slot(1);
 
       crate::info!(second.get_output(), "second");

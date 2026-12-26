@@ -12,28 +12,21 @@ use crate::finding::LtxFinding;
 use crate::project::{LtxEntryVerification, LtxProject, LtxProjectVerifyResult, LtxVerifyEvent, LtxVerifyOptions};
 
 impl LtxProject {
-  /// Verify all the entries in current ltx project.
-  /// Make sure that:
-  /// - All included files exist or `.ts` counterpart is declared
-  /// - All the inherited sections are valid and declared before inherit attempt
+  /// Verifies every entry point of the project: each must resolve, and its sections must follow their schemes.
   ///
-  /// Each field checked against a scheme is handed to the options' listener as [`LtxVerifyEvent::FieldChecked`]. Where
-  /// an entry point is found is resolved once per entry, and only while something listens.
+  /// Each field checked against a scheme goes to the options' listener as [`LtxVerifyEvent::FieldChecked`].
   pub fn verify_entries_opt(&self, options: LtxVerifyOptions) -> XrfResult<LtxProjectVerifyResult> {
     let mut result: LtxProjectVerifyResult = LtxProjectVerifyResult::new();
 
-    // Captured where the per-file work begins, so what came before it - mounting, indexing, assembling this project -
-    // is named rather than lost.
+    // Startup covers the work before this point: mounting, indexing and assembling the project.
     result.startup_duration = options.job.elapsed();
 
     let verifying: JobScope = options
       .job
       .enter(LtxVerifyOptions::PHASE_VERIFY, Some(self.ltx_file_entries.len() as u64));
 
-    // For each file entry in the project:
     for entry in &self.ltx_file_entries {
-      // A stopped verification reports the findings it had reached and says it stopped. Without the outcome those
-      // findings read as a complete verdict, which is the one way a partial check can do harm.
+      // The outcome tells a partial result from a complete one.
       if options.job.is_cancelled() {
         result.outcome = JobOutcome::Cancelled;
 
@@ -42,15 +35,13 @@ impl LtxProject {
 
       verifying.advance();
 
-      // Do not check scheme definitions for scheme files - makes no sense.
+      // Scheme files have no schemes of their own.
       if Self::is_ltx_scheme_path(entry) {
         continue;
       }
       result.total_files += 1;
 
       // One unreadable config must not end the run.
-      // Not retained: a sweep reads every root once, and holding them all is what `is_caching_resolutions` exists to
-      // let a session opt into rather than something every verify pays for.
       let resolved: Arc<LtxResolution> = match self.read_resolution(entry) {
         Ok(resolved) => resolved,
         Err(error) => {
@@ -86,8 +77,7 @@ impl LtxProject {
     Ok(result)
   }
 
-  /// The same finding with its entry point and file named by the path a person can act on: the file on disk when it
-  /// is loose, the logical path when it is archived.
+  /// Returns the finding with its paths as files on disk where they are loose, and logical where they are archived.
   pub fn with_reported_paths(&self, finding: &LtxFinding) -> LtxFinding {
     LtxFinding {
       entry: self.report_path(&finding.entry),
@@ -96,17 +86,14 @@ impl LtxProject {
     }
   }
 
-  /// Verifies one entry point that the caller has already resolved: its sections against their schemes, and what its
-  /// dialect said while resolving it.
+  /// Verifies one resolved entry point: its sections against their schemes, and the diagnostics of its dialect.
   ///
-  /// The door for a surface inspecting a single config: it holds a resolution for its own reasons and must not pay for
-  /// a second one, and it wants the findings of that root alone rather than of the tree around it. The sweep above is
-  /// this same check in a loop, so the two can never disagree about a file.
+  /// [`Self::verify_entries_opt`] runs the same check for every entry point.
   pub fn verify_resolved(&self, entry: &XrayLogicalPath, resolution: &LtxResolution) -> LtxEntryVerification {
     self.verify_resolved_traced(entry, resolution, &mut |_, _, _| {})
   }
 
-  /// The same check, calling `on_field_checked` for each field it judges against a scheme.
+  /// Verifies as [`Self::verify_resolved`] does, calling `on_field_checked` for each field checked against a scheme.
   fn verify_resolved_traced(
     &self,
     entry: &XrayLogicalPath,
@@ -119,10 +106,9 @@ impl LtxProject {
     for (section_name, section) in ltx {
       found.total_sections += 1;
 
-      // The file a person has to open, which the entry point stays beside.
+      // File that declares the section, reported beside the entry point.
       let declared_in: Option<&str> = section.get_origin();
 
-      // Check only if schema is defined:
       let Some(scheme_name) = section.get(LTX_SCHEME_FIELD) else {
         found.skipped_sections += 1;
 
@@ -133,15 +119,13 @@ impl LtxProject {
 
       found.checked_sections += 1;
 
-      // Check if definition or required schema exists:
       if let Some(scheme_definition) = self.ltx_scheme_declarations.get(scheme_name) {
         let mut validated: OrderedSet<String> = Default::default();
 
-        // Check all fields in section data.
         for (field_name, value) in section {
           validated.insert(field_name.into());
 
-          // Respect `*` definition for mapping sections.
+          // A `*` field in a scheme covers every field without its own definition.
           if let Some(field_definition) = scheme_definition
             .fields
             .get(field_name)
@@ -209,8 +193,7 @@ impl LtxProject {
       }
     }
 
-    // What the dialect noticed is judged with the rest: each is a statement the game loads and then ignores, which a
-    // modder cannot see any other way.
+    // Each diagnostic is a statement the game loads and then silently ignores.
     for diagnostic in &resolution.diagnostics {
       let declared_in: Option<&str> = ltx
         .section(&diagnostic.section)
@@ -224,7 +207,7 @@ impl LtxProject {
     found
   }
 
-  /// One logical path as a person can act on it, or as written where the VFS will not accept it.
+  /// Returns the path to show for a logical one, unchanged when it is not a valid logical path.
   fn report_path(&self, logical: &str) -> String {
     match XrayLogicalPath::new(logical) {
       Ok(logical) => format_path(&self.path_of(&logical)).to_string(),
@@ -232,16 +215,16 @@ impl LtxProject {
     }
   }
 
-  /// Verify all the section/field entries in current ltx project.
+  /// Verifies every entry point of the project with default options.
   pub fn verify_entries(&self) -> XrfResult<LtxProjectVerifyResult> {
     self.verify_entries_opt(Default::default())
   }
 
-  /// Whether one config on the filesystem resolves under standard rules, its includes and inheritance included.
+  /// Checks that a config on the filesystem resolves under standard rules, its includes and inheritance included.
   ///
   /// # Errors
   ///
-  /// Returns the error resolving it ends with.
+  /// Returns the error that stops the resolution.
   pub fn verify_file<P: AsRef<Path>>(path: P) -> XrfResult<()> {
     Ltx::read_from_file_standard(path)?;
 

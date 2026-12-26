@@ -5,8 +5,9 @@ use xrf_typescript::{TypeScriptFunctionParameter, TypeScriptFunctionSignature, T
 
 use crate::parse::declaration::declaration_source::DeclarationSource;
 
-/// Reads the signature a callable extern states in its own declaration, refusing a parameter it cannot name: a
-/// function found by reference keeps such a place as unreadable, but a declaration is there to be read.
+/// Reads the signature a callable extern states in its own declaration.
+///
+/// Refuses a parameter it cannot name, while a function found by reference keeps a placeholder for it.
 pub(crate) struct ExternSignatureParser<'a> {
   source: DeclarationSource<'a>,
 }
@@ -16,7 +17,7 @@ impl<'a> ExternSignatureParser<'a> {
     Self { source }
   }
 
-  /// The signature of an inline arrow function.
+  /// Reads the signature of an inline arrow function.
   pub(crate) fn parse_arrow(&self, arrow: &ArrowExpr) -> XrfResult<TypeScriptFunctionSignature> {
     Ok(TypeScriptFunctionSignature {
       params: arrow
@@ -28,7 +29,7 @@ impl<'a> ExternSignatureParser<'a> {
     })
   }
 
-  /// The signature of a function type asserted on a value.
+  /// Reads the signature of a function type asserted on a value.
   pub(crate) fn parse_function_type(&self, function_type: &TsFnType) -> XrfResult<TypeScriptFunctionSignature> {
     let mut params: Vec<TypeScriptFunctionParameter> = Vec::with_capacity(function_type.params.len());
 
@@ -53,7 +54,7 @@ impl<'a> ExternSignatureParser<'a> {
     })
   }
 
-  /// One parameter of an inline arrow function.
+  /// Reads one parameter of an inline arrow function.
   fn parse_parameter(&self, parameter: &Pat) -> XrfResult<TypeScriptFunctionParameter> {
     TypeScriptFunctionParameter::from_pattern(parameter, self.source.get_source_map()).ok_or_else(|| {
       let reason: &str = match parameter {

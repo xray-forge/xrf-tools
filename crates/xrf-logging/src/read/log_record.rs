@@ -5,17 +5,17 @@ use log::Level;
 use crate::line::log_layout::LogLayout;
 use crate::read::log_record_head::LogRecordHead;
 
-/// Record read back from a log file: its lines, file span and parts. `Display` writes it as logged, with a count of
-/// lines past [`Self::MOST_LINES`].
+/// Record read back from a log file. `Display` writes it as logged, with a count of the lines past
+/// [`Self::MOST_LINES`].
 #[derive(Clone, Debug)]
 pub struct LogRecord {
   start: u64,
   end: u64,
-  /// The first line's parts.
+  /// Parts of the first line.
   head: LogRecordHead,
   /// Record lines as written.
   written: String,
-  /// Message with continuation lines unindented, where it has any; else it is the first line's text.
+  /// Message with continuation lines unindented; `None` when the first line holds all of it.
   further: Option<String>,
   lines: usize,
   /// Number of lines cut past `MOST_LINES`.
@@ -26,7 +26,7 @@ impl LogRecord {
   /// Maximum lines kept per record; backtraces fit, large dumps are cut.
   pub const MOST_LINES: usize = 400;
 
-  /// Creates the record whose first line is `line`, of `head`, spanning `start` to `end`.
+  /// Creates a record from its first line, spanning `start` to `end`.
   pub(crate) fn new(head: LogRecordHead, start: u64, end: u64, line: String) -> Self {
     Self {
       start,

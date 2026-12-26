@@ -36,17 +36,17 @@ use crate::data::domain::particle_domain::ParticleDomain;
 use crate::data::editor::particle_editor_action::ParticleEditorAction;
 use crate::simulation::domain::engine_vector::EngineVector;
 
-/// Turns an editor action into the action the engine plays, as each `EPA*::Compile` calls its `p*` function
+/// Compiles an editor action into the action the engine plays, as each `EPA*::Compile` does
 /// (`editors/ParticleEditor/ParticleEffectActionsImpl.cpp`).
 pub(crate) struct ParticleEditorActionCompiler;
 
 impl ParticleEditorActionCompiler {
-  /// `EPS_L`, which an explosion's softening falls back to where it is negative.
+  /// `EPS_L`, used for an explosion whose softening is negative.
   const SOFTENING: f32 = 0.001;
 
   /// # Errors
   ///
-  /// Returns an error when the action lacks a property its kind needs, or is of a kind nothing compiles.
+  /// Returns an error when the action lacks a property its kind needs, or its kind cannot be compiled.
   pub(crate) fn compile(action: &ParticleEditorAction) -> XrfResult<ParticleAction> {
     let flags: u32 = Self::read_rotate_flag(action)?;
 
@@ -220,7 +220,7 @@ impl ParticleEditorActionCompiler {
         min_speed: action.get_float("Min Speed")?,
         max_speed: action.get_float("Max Speed")?,
       })),
-      // An action saved before `TimeFrom` and `TimeTo` existed compiles at the span a new one starts with: all of it.
+      // A version 0 action has no `TimeFrom` and `TimeTo`, so it compiles with the defaults, 0 and 1.
       ParticleActionType::TargetColor => ParticleAction::TargetColor(Box::new(ParticleActionTargetColor {
         action_flags: flags,
         action_type: ParticleActionType::TargetColor,
@@ -236,7 +236,7 @@ impl ParticleEditorActionCompiler {
         size: *action.get_vector("Size")?,
         scale: *action.get_vector("Scale")?,
       })),
-      // The SDK edits both rotations as one action and always compiles the plain one.
+      // The SDK edits both rotations as one action and always compiles the base type.
       ParticleActionType::TargetRotate | ParticleActionType::TargetRotateD => {
         ParticleAction::TargetRotate(Box::new(ParticleActionTargetRotate {
           action_flags: flags,
@@ -280,7 +280,7 @@ impl ParticleEditorActionCompiler {
     })
   }
 
-  /// `ALLOW_ROTATE` where the action has an `Allow Rotate` property that is set; actions without one never turn.
+  /// Returns `ALLOW_ROTATE` when the action's `Allow Rotate` property is set, or zero when it is unset or absent.
   fn read_rotate_flag(action: &ParticleEditorAction) -> XrfResult<u32> {
     Ok(match action.get("Allow Rotate") {
       Some(_) if action.get_bool("Allow Rotate")? => ParticleAction::ALLOW_ROTATE,
@@ -292,7 +292,7 @@ impl ParticleEditorActionCompiler {
     Ok(action.get_domain(name)?.compile())
   }
 
-  /// `_sqr`, which the SDK keeps cutoff and damping speeds as.
+  /// Returns the square of a value, `_sqr`. The engine stores cutoff and damping speeds squared.
   fn square(value: f32) -> f32 {
     value * value
   }

@@ -8,24 +8,24 @@ use crate::object::shape::editable_shape::EditableShape;
 use crate::object::shape::editable_shape_element::EditableShapeElement;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A volume of reverb, `ESoundEnvironment`: an object of `sound_env.part`, a shape whose first box separates an inner
-/// environment from an outer one, each a section of the sound environment library.
+/// Reverb volume of a scene, `ESoundEnvironment` in `sound_env.part`: a shape whose first box separates an inner
+/// environment from an outer one.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableSoundEnvironmentObject {
   pub object: EditableCustomObject,
   pub shape: EditableShape,
-  /// `env_inner`, the environment inside the box.
+  /// `env_inner`, the section of the sound environment library used inside the box.
   pub inner: String,
-  /// `env_outer`, the environment outside it.
+  /// `env_outer`, the section used outside it.
   pub outer: String,
 }
 
 impl EditableSoundEnvironmentObject {
-  /// `SOUND_ENV_VERSION`, written over the shape's own `version` and the only one `LoadLTX` reads.
+  /// `SOUND_ENV_VERSION`, written over the shape's `version` and the only one `LoadLTX` reads.
   pub const VERSION: u32 = 0x12;
 
-  /// The world-space box splitting the volume's environments, `ESoundEnvironment::get_box`. None when the first element
-  /// is not a box, which the editor asserts on.
+  /// Returns the world-space box between the two environments (`ESoundEnvironment::get_box`), or `None` when the first
+  /// element is not a box, which the editor asserts on.
   pub fn get_box(&self) -> Option<Matrix4x4> {
     match self.shape.elements.first()? {
       EditableShapeElement::Box(matrix) => Some(self.object.transform.to_matrix().multiply(&Matrix4x4::from(matrix))),
@@ -33,8 +33,8 @@ impl EditableSoundEnvironmentObject {
     }
   }
 
-  /// The world-space box holding the volume, `CEditShape::GetBox`. None for a shape of no elements, which the editor
-  /// asserts on.
+  /// Returns the world-space bounds of the volume (`CEditShape::GetBox`), or `None` for a shape without elements, which
+  /// the editor asserts on.
   pub fn get_bounds(&self) -> Option<Aabb> {
     Some(self.shape.get_bounds()?.transform(&self.object.transform.to_matrix()))
   }
@@ -50,7 +50,7 @@ impl EditableToolObject for EditableSoundEnvironmentObject {
   const CLASS_ID: i32 = 10;
   const TOOL_NAME: &'static str = "sound_env";
 
-  /// As `ESoundEnvironment::LoadLTX` reads it, refusing another version as it does.
+  /// Reads the object as `ESoundEnvironment::LoadLTX` does, refusing another version.
   fn read_from_object(object: &EditablePartObject<'_>) -> XrfResult<Self> {
     let section: &IniSection = object.section;
     let version: u32 = section.get_parsed::<u32>("version")?;
@@ -71,7 +71,7 @@ impl EditableToolObject for EditableSoundEnvironmentObject {
     })
   }
 
-  /// As `ESoundEnvironment::SaveLTX` writes it, its [`Self::VERSION`] over the shape's.
+  /// Writes the object as `ESoundEnvironment::SaveLTX` does, with [`Self::VERSION`] over the shape's.
   fn write_to_ini(&self, ini: &mut IniFile, section: &str) {
     let section: &mut IniSection = ini.section_mut(section);
 

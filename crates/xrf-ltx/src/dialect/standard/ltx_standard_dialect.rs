@@ -5,10 +5,10 @@ use crate::document::LtxDocument;
 use crate::ltx::Ltx;
 use crate::source::LtxDocumentSource;
 
-/// Standard LTX: what the vanilla engine loads.
+/// Standard LTX, as the vanilla engine loads it.
 ///
-/// Includes merge in read order, and inheritance resolves against sections already declared. Section names ignore
-/// case, so `[A]` after `[a]` is a refused duplicate. Patch operations are refused, since nothing here evaluates them.
+/// Includes merge in read order, and inheritance resolves once all of them are merged. Section names ignore case, so
+/// `[A]` after `[a]` is a refused duplicate. DLTX operations are refused.
 #[derive(Debug, Default)]
 pub struct LtxStandardDialect;
 
@@ -17,12 +17,12 @@ impl LtxDialect for LtxStandardDialect {
     "ltx"
   }
 
-  /// Yes, as in the engine's `CInifile` (`xr_ini.cpp`).
+  /// Returns true, as in the engine's `CInifile` (`xr_ini.cpp`).
   fn is_folding_section_names(&self) -> bool {
     true
   }
 
-  /// Nothing. Standard LTX has no notion of one config patching another, so every config stands on its own.
+  /// Returns nothing, since no standard config patches another.
   fn plan_attachments(&self, _roots: &[String], _source: &dyn LtxDocumentSource) -> XrfResult<Vec<String>> {
     Ok(Vec::new())
   }
@@ -33,9 +33,8 @@ impl LtxDialect for LtxStandardDialect {
     source: &dyn LtxDocumentSource,
     request: LtxResolveRequest,
   ) -> XrfResult<LtxResolution> {
-    // One interner for the root and every file it includes, so a key name written in fifty of them is stored once.
-    // Scoped to the merge: it holds a strong handle to every string it has seen, including text a later file overrides,
-    // and nothing after this point creates any.
+    // One interner for the root and its includes. It is dropped after the merge, since it keeps every text it has seen
+    // alive, overridden ones included.
     let mut ltx: Ltx = Self::merge(root, source, &mut LtxTextInterner::default())?;
 
     ltx.set_source_paths(root);
@@ -44,9 +43,8 @@ impl LtxDialect for LtxStandardDialect {
       return Ok(LtxResolution::new_plain(ltx.into_inherited()?));
     }
 
-    // Inheritance is the only thing that moves a field between sections here: a named section may be declared in
-    // exactly one file, because `merge_sections_from` refuses a second one, so every field a section writes itself
-    // comes from that section's own declaring file.
+    // A named section is declared in exactly one file, since `merge_sections_from` refuses a second, so every field a
+    // section writes itself comes from that file.
     let (ltx, provenance): (Ltx, LtxProvenance) = ltx.into_inherited_recording()?;
 
     Ok(LtxResolution {
@@ -71,8 +69,8 @@ impl LtxStandardDialect {
     Self::merge_own(included, logical_path, &document, interner)
   }
 
-  /// Reads one included config and merges everything it includes; `None` for one the source does not hold. A syntax
-  /// error names the config, since the caller knows only the root.
+  /// Reads one included config with everything it includes, or `None` when the source does not hold it; a syntax error
+  /// names the config.
   fn merge_included(
     logical_path: &str,
     source: &dyn LtxDocumentSource,
@@ -91,7 +89,7 @@ impl LtxStandardDialect {
       .map_err(|error| error.with_syntax_file(logical_path))
   }
 
-  /// Merges what one already-read document includes, in read order.
+  /// Merges the includes of a parsed document, in read order.
   fn merge_includes(
     logical_path: &str,
     document: &LtxDocument,
@@ -112,8 +110,7 @@ impl LtxStandardDialect {
       included.push(String::from(statement));
 
       for path in source.resolve_include(directory, statement)? {
-        // An include the VFS does not hold is nothing to merge, which is the tolerance a not-yet-generated config
-        // gets. A wildcard that matches nothing is the same case.
+        // A missing include merges nothing, so a config that is not generated yet is tolerated.
         if let Some(nested) = Self::merge_included(&path, source, interner)? {
           merged.merge_sections_from(nested, &path)?;
         }
@@ -123,10 +120,7 @@ impl LtxStandardDialect {
     Ok(merged)
   }
 
-  /// Merges one document's own sections on top of what it includes, `merged`.
-  ///
-  /// Includes first and the file's own sections last, which is what lets a config declare root fields beside the
-  /// files it pulls in.
+  /// Merges a document's own sections into `merged`, after the files it includes.
   fn merge_own(
     mut merged: Ltx,
     logical_path: &str,
@@ -135,12 +129,10 @@ impl LtxStandardDialect {
   ) -> XrfResult<Ltx> {
     let mut lowered: Ltx = Self::lower_with(document, interner)?;
 
-    // Stamped before the merge, so every section keeps the file whose header declared it. Interned, because one file
-    // commonly declares hundreds of sections and they can share the one name.
+    // Stamped before the merge, so each section keeps the file whose header declared it.
     lowered.set_section_origins(&interner.intern(logical_path));
 
-    // Only the entry file's opt-out counts, which is what the previous include pass did: an included file's directive
-    // is dropped along with the rest of its metadata when its sections are merged.
+    // Only the entry file's opt-out counts; an included file's is dropped.
     merged.skipped_checks = lowered.skipped_checks.clone();
 
     merged.merge_sections_from(lowered, logical_path)?;

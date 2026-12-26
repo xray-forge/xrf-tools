@@ -1,23 +1,17 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
 /**
- * How a job stopped, carried by whatever result the operation reports.
+ * End state of a job, held by the operation's own result type.
  *
- * A cancelled run answers with a result rather than an error: it wrote files, and a caller that is only told "stopped"
- * cannot say which ones. Each operation puts this on its own result type instead of the type becoming a sum, so the
- * callers that can never be cancelled — the CLI among them — are not forced through a discriminant they gain nothing
- * from. The trade is that a `Cancelled` result carries the same fields as a completed one, so its counts describe what
- * happened before the stop and nothing downstream may read them as a finished total.
+ * A cancelled operation returns its normal result, so the caller learns which files were written. The counts of a
+ * `Cancelled` result describe the work done before the stop, not a finished total.
  */
 export enum EJobOutcome {
   /** The operation ran to the end of its work. */
   COMPLETED = "completed",
   /** The operation stopped at a safe boundary because it was asked to. */
   CANCELLED = "cancelled",
-  /**
-   * The run ended in an error or a panic. Only the host that ran the job records it: an operation that fails returns
-   * its error instead of a result carrying this.
-   */
+  /** The run ended in an error or a panic. Only the host records it, as a failed operation returns its error instead. */
   FAILED = "failed",
 }
 
@@ -25,64 +19,51 @@ export enum EJobOutcome {
 export type JobOutcome = `${EJobOutcome}`;
 
 /**
- * One snapshot of a running job, as it crosses to whoever is watching.
+ * Snapshot of a running job, sent to its watcher.
  *
- * The whole active stack rather than the deepest scope, because a reader showing two bars needs both at the same
- * instant. Two snapshots taken a moment apart would let the outer bar describe a phase the inner one has left.
- *
- * It carries no job identity and no wall-clock timestamp. Identity belongs to whoever addressed the job — repeating
- * it in every update would make the payload the second place it can be wrong — and elapsed time is measured from a
- * monotonic start, so a clock adjustment mid-run cannot make a job appear to run backwards.
+ * It holds the whole active stack, so nested bars always match. It names no job, as the receiver knows which one it
+ * asked about.
  */
 export type JobProgress = {
-  /** The active stack, outermost first. Never empty while a job is reporting. */
+  /** Active stack, outermost first; never empty in a reported snapshot. */
   scopes: Array<ProgressScope>;
-  /** How long the job has been running, preparation included. */
+  /** Time since the job started, on a monotonic clock; serialized as whole milliseconds. */
   duration: number;
   /**
-   * What the job is on right now, where saying so is meaningful.
-   *
-   * Replaced by the next snapshot and never accumulated: this is a line on screen, not a log. An operation running
-   * its units across a pool leaves it empty, because naming one arbitrary worker's entry reads as thrashing rather
-   * than as progress.
+   * Name of what the job is working on now, or `None`. Parallel work leaves it empty, as each worker is on another
+   * entry.
    */
   detail: string | null;
 };
 
 /**
- * A named stretch of a job's work and when it ran, by the job's own clock: a span, as a trace records one.
+ * Named, timed part of a job's work, measured on the job's clock.
  *
- * Spans run beside each other where the work does, so a job's spans may add up to more than the job.
+ * Spans of parallel work overlap, so they may add up to more than the job.
  */
 export type JobSpan = {
   name: string;
-  /** When it started, from the job's start. */
+  /** Time from the job's start; serialized as whole milliseconds. */
   start: number;
-  /** How long it ran. */
+  /** Length of the span; serialized as whole milliseconds. */
   duration: number;
 };
 
-/** One scope of an active job's progress, as reported. */
+/** One scope of a reported snapshot. */
 export type ProgressScope = {
-  /** Stable machine identity, declared as a constant beside the operation that enters it, and what a reader shows. */
+  /** Stable name of the phase, declared as a constant beside the operation that enters it. */
   id: string;
   completed: number;
-  /** Absent where the work cannot be counted before it is done. */
+  /** Units expected, or `None` when they cannot be counted ahead. */
   total: number | null;
   unit: ProgressUnit;
 };
 
-/**
- * What a scope's counts are counting.
- *
- * Carried rather than inferred because entry counts mislead where entry sizes do not agree: an archive whose last two
- * hundred entries are scope meshes sits at ninety-nine per cent for a third of its run. A reader that cannot tell a
- * count of things from a count of bytes has to hardcode per-operation knowledge to render either one.
- */
+/** Unit of a scope's counts, so a reader can format bytes and items differently. */
 export enum EProgressUnit {
-  /** Discrete things: files, entries, checks, volumes. */
+  /** Files, entries, checks or other discrete things. */
   ITEMS = "items",
-  /** Bytes, rendered through the reader's own size formatting. */
+  /** Bytes, for work whose entries differ too much in size to count. */
   BYTES = "bytes",
 }
 

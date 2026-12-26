@@ -1,4 +1,4 @@
-//! The levels below a texture's base, and the kernels the X-Ray converter reduces them with.
+//! Mip chains, and the X-Ray converter's kernels that reduce them.
 
 pub(crate) mod bessel;
 pub(crate) mod dds_mip_chain;

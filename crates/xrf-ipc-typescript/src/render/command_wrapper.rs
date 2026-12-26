@@ -2,31 +2,31 @@ use xrf_text::format_camel_case;
 
 use crate::collected::CommandParameter;
 
-/// One wrapper of a command module: the function a page calls for a command or a route.
+/// Generated function that calls one command or route.
 pub(crate) struct CommandWrapper {
-  /// What it wraps, by its Rust name (`open_level`).
+  /// Rust name of the command or route, such as `open_level`.
   pub name: String,
-  /// Its JSDoc, indented and ending its line, empty for none.
+  /// Indented JSDoc with a trailing newline, or empty.
   pub docs: String,
   pub parameters: Vec<CommandParameter>,
-  /// The annotation of what it answers, empty where the call's own type argument says it.
+  /// Return type annotation, empty when the call's own type argument gives it.
   pub returns: &'static str,
-  /// The expression it answers.
+  /// Expression the function returns.
   pub call: String,
 }
 
 impl CommandWrapper {
-  /// The enum member naming `name` (`open_level` is `OPEN_LEVEL`).
+  /// Converts a Rust name to its enum member, such as `open_level` to `OPEN_LEVEL`.
   pub(crate) fn member(name: &str) -> String {
     name.to_uppercase()
   }
 
-  /// The key wrapping `name` in its module's object (`open_level` is `openLevel`).
+  /// Converts a Rust name to its key in the object of wrappers, such as `open_level` to `openLevel`.
   pub(crate) fn key(name: &str) -> String {
     format_camel_case(name)
   }
 
-  /// The object shorthand passing `parameters` on, in order: `sessionId, jobId`.
+  /// Renders the parameter names in order as object shorthand, such as `sessionId, jobId`.
   pub(crate) fn render_payload(parameters: &[CommandParameter]) -> String {
     parameters
       .iter()
@@ -35,7 +35,7 @@ impl CommandWrapper {
       .join(", ")
   }
 
-  /// The wrapper as a field of its module's object.
+  /// Renders the wrapper as a field of its module's object.
   pub(crate) fn render(&self) -> String {
     let parameters: Vec<String> = self
       .parameters

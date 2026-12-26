@@ -1,11 +1,10 @@
 use xrf_math::Vector3d;
 
-/// Where a motion has its object at one time, `COMotion::_Evaluate`'s two outputs.
+/// Pose of an object at one time of its motion, the outputs of `COMotion::_Evaluate`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AnmPose {
-  /// The position channels, x, y and z.
+  /// Position from the x, y and z channels.
   pub position: Vector3d,
-  /// The rotation as an object animator hands it to `setXYZi`: the pitch in `x`, the heading in `y` and the bank in
-  /// `z`.
+  /// Rotation as an object animator passes it to `setXYZi`: pitch in `x`, heading in `y` and bank in `z`.
   pub rotation: Vector3d,
 }

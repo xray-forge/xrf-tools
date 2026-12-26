@@ -3,19 +3,19 @@ use serde::{Deserialize, Serialize};
 use crate::xray_engine::XrayEngine;
 use crate::xray_engine_evidence::XrayEngineEvidence;
 
-/// The engine a tree is read as, and what decided it.
+/// Engine a tree is read as, with the evidence that decided it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Hash, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct XrayEngineResolution {
   pub engine: XrayEngine,
   pub evidence: XrayEngineEvidence,
-  /// The file or logical path that showed it, where one did.
+  /// File or logical path that showed the engine, if any.
   pub subject: Option<String>,
 }
 
 impl XrayEngineResolution {
-  /// An engine the caller named.
+  /// Creates a resolution to an engine the caller named.
   pub fn named(engine: XrayEngine) -> Self {
     Self {
       engine,
@@ -24,7 +24,7 @@ impl XrayEngineResolution {
     }
   }
 
-  /// An engine a file of the tree showed.
+  /// Creates a resolution to an engine shown by a file of the tree.
   pub fn detected(engine: XrayEngine, evidence: XrayEngineEvidence, subject: impl Into<String>) -> Self {
     Self {
       engine,
@@ -33,7 +33,7 @@ impl XrayEngineResolution {
     }
   }
 
-  /// Vanilla, for a tree showing nothing else.
+  /// Creates a resolution to Vanilla, for a tree without signs of the extended engine.
   pub fn undetected() -> Self {
     Self {
       engine: XrayEngine::Vanilla,
@@ -42,7 +42,7 @@ impl XrayEngineResolution {
     }
   }
 
-  /// The engine and why, as one line: `extended (extended engine executables found)`.
+  /// Returns the engine and its evidence as one line: `extended (extended engine executables found)`.
   pub fn describe(&self) -> String {
     format!("{} ({})", self.engine, self.evidence.describe())
   }

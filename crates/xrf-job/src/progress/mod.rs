@@ -1,4 +1,4 @@
-//! What a run reports: the snapshot and its scopes, and the sinks that receive them.
+//! Progress snapshots and the sinks that receive them.
 
 mod job_progress;
 mod noop_sink;

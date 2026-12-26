@@ -1,4 +1,4 @@
-//! Standard LTX: includes merged in read order, inheritance resolved eagerly, each document lowered as it is read.
+//! Standard LTX: includes merged in read order, inheritance resolved eagerly.
 
 pub(crate) mod ltx_open_section;
 pub(crate) mod ltx_standard_dialect;

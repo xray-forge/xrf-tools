@@ -3,32 +3,32 @@ use xrf_ini::IniSection;
 
 use crate::level::editable_level_value::EditableLevelValue;
 
-/// The scene's `[build_params]`, `b_params::SaveLTX` (`LevelEditor/Engine/communicate.h`): what the compilers weld,
-/// smooth and bake with, and the reserved fields, which the Build copies into `build.prj` as they are.
+/// Build parameters of a scene, `[build_params]` (`b_params::SaveLTX`, `LevelEditor/Engine/communicate.h`). The Build
+/// copies the reserved fields into `build.prj` as they are.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EditableBuildParams {
-  /// Degrees between faces' normals that still smooth into one.
+  /// Largest angle between face normals that is smoothed, in degrees.
   pub smooth_angle: f32,
-  /// Metres within which xrLC welds vertices; the editor's default is 0.005.
+  /// Distance within which xrLC welds vertices, in metres; the editor's default is 0.005.
   pub weld_distance: f32,
   pub light_pixel_per_meter: f32,
   pub light_jitter_samples: u32,
   pub light_rms_zero: u32,
   pub light_rms: u32,
   pub light_quality: u16,
-  /// `m_quality`'s padding as `b_params` holds it, whatever memory left there: GSC's `labx8` holds 29795.
+  /// Padding of `m_quality`, whatever memory left there: GSC's `labx8` holds 29795.
   pub light_quality_reserved: u16,
-  /// `reserved_0` to `reserved_5`, likewise.
+  /// `reserved_0` to `reserved_5`, whatever memory left there.
   pub reserved: [f32; Self::RESERVED_FLOATS],
 }
 
 impl EditableBuildParams {
   pub const SECTION: &str = "build_params";
 
-  /// The reserved floats `b_params` saves and loads, `reserved_0` to `reserved_5`.
+  /// Number of reserved floats, `reserved_0` to `reserved_5`.
   pub const RESERVED_FLOATS: usize = 6;
 
-  /// `b_params::Init` then `setHighQuality`, what `st_LevelOptions::Reset` gives a new level, its reserved fields zero.
+  /// Parameters of a new level (`b_params::Init`, then `setHighQuality`), with zero reserved fields.
   pub const DEFAULT: Self = Self {
     smooth_angle: 75.0,
     weld_distance: 0.005,
@@ -41,7 +41,7 @@ impl EditableBuildParams {
     reserved: [0.0; Self::RESERVED_FLOATS],
   };
 
-  /// Reads the section, taking a reserved field it lacks as zero, as an early decompiled scene lacks them.
+  /// Reads the section. A missing reserved field reads as zero, as in an early decompiled scene.
   ///
   /// # Errors
   ///
@@ -73,7 +73,7 @@ impl EditableBuildParams {
     })
   }
 
-  /// Writes every field `b_params::LoadLTX` reads, reserved ones included: the SDK's editor refuses a scene lacking one
+  /// Writes every field, reserved ones included, since the SDK's editor refuses a scene lacking one
   /// (`Can't find variable reserved_1 in [build_params]`).
   pub fn write_to_section(&self, section: &mut IniSection) {
     section.set("smooth_angle", EditableLevelValue::format_f32(self.smooth_angle));

@@ -79,7 +79,7 @@ fn refuses_a_spawn_part_keeping_no_flags_as_the_spawn_tool_requires_them() -> Xr
 
 #[test]
 fn takes_an_older_spawn_point_as_the_editor_does() -> XrfResult {
-  // Version 0x16 keeps no respawn profile, and version 0x15 no modifier flags, which then mix in every value.
+  // Version 0x16 has no respawn profile, and version 0x15 no modifier flags, which then mix in every value.
   let part = read_spawn_points(&spawn_point_part_text(
     &GUID,
     &[

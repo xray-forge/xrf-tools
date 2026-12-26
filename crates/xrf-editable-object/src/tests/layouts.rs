@@ -1,4 +1,4 @@
-// Layouts older editors saved, each reduced from a file in the CoP SDK 0.7 `rawdata` to the bytes that carry it.
+// Layouts older editors saved, reduced from files in the CoP SDK 0.7 `rawdata`.
 
 use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
 use xrf_error::XrfResult;
@@ -123,8 +123,7 @@ fn written_points(mesh: &EditableMesh) -> XrfResult<Vec<u8>> {
 
 #[test]
 fn points_followed_by_their_faces_read_and_come_back() -> XrfResult {
-  // 24 of the SDK's objects, `objects\editor\shadertest_plane.object` among them. The fixture's one face sits on all
-  // three points.
+  // 24 of the SDK's objects, `objects\editor\shadertest_plane.object` among them.
   let payload: Vec<u8> = points_payload(&[&[0], &[0], &[0]]);
   let mesh: EditableMesh = mesh_with_points(&payload)?;
 
@@ -153,7 +152,7 @@ fn point_faces_follow_the_faces_an_edit_leaves() -> XrfResult {
 
 #[test]
 fn stored_point_faces_the_faces_do_not_give_are_refused() {
-  // Point 2 claims a face that is not there.
+  // Point 2 names a missing face.
   let error: String = mesh_with_points(&points_payload(&[&[0], &[0], &[1]]))
     .expect_err("expect stale lists refused")
     .to_string();

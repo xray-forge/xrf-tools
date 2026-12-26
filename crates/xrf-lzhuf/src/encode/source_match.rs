@@ -1,6 +1,6 @@
-/// A back-reference the encoder can code: copy `length` bytes from `distance` back.
+/// Back-reference that copies `length` bytes from `distance` back.
 pub(crate) struct SourceMatch {
   pub(crate) length: usize,
-  /// Distance in the decoder's terms, where 0 names the byte most recently produced.
+  /// Distance as the decoder counts it, where 0 is the byte produced last.
   pub(crate) distance: usize,
 }

@@ -1,4 +1,4 @@
-//! One statement of a document: what it is, where it was written, and the DLTX operation it carries.
+//! Statements of a document: their content, position and DLTX operation.
 
 pub(crate) mod ltx_item;
 pub(crate) mod ltx_item_kind;

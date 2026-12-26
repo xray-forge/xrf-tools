@@ -2,7 +2,7 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
 use xrf_math::Obb;
 
-/// One bone of `OGF_S_BONE_NAMES`: its name, its parent's, and the oriented box the engine reads with them.
+/// One bone of `OGF_S_BONE_NAMES`: its name, its parent's name and its oriented box.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OgfBone {
   pub name: String,
@@ -11,7 +11,7 @@ pub struct OgfBone {
 }
 
 impl OgfBone {
-  /// Two terminated names and the box.
+  /// Bytes of two empty terminated names and the box.
   pub const MIN_SERIALIZED_SIZE: u64 = 1 + 1 + Obb::SERIALIZED_SIZE;
 }
 

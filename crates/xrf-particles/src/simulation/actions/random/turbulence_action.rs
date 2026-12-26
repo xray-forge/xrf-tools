@@ -17,7 +17,7 @@ pub(crate) struct TurbulenceAction {
 }
 
 impl TurbulenceAction {
-  /// `PlayEffect` starts the drift over.
+  /// Restarts the drift, as `PlayEffect` does.
   pub(crate) fn play(&mut self) {
     self.age = 0.0;
   }

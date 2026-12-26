@@ -7,26 +7,28 @@ use crate::object::thm_object_file::ThmObjectFile;
 use crate::sound::thm_sound_file::ThmSoundFile;
 use crate::thm_file::ThmFile;
 
-/// What a `.thm` describes, which decides the reader it takes: the SDK's `ECustomThumbnail::THMType` with its version,
-/// since a group's thumbnail carries an object's type and the two share chunk ids that mean different things.
+/// Subject of a `.thm`, which decides its reader.
+///
+/// It is the SDK's `ECustomThumbnail::THMType` together with the version, since a group's thumbnail carries an object's
+/// type, and kinds share chunk ids that mean different things.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ThmKind {
-  /// A texture descriptor, [`ThmFile`], which the engine reads too.
+  /// Texture descriptor, [`ThmFile`], the only kind the engine reads.
   Texture,
-  /// An object's thumbnail, [`ThmObjectFile`].
+  /// Object thumbnail, [`ThmObjectFile`].
   Object,
-  /// A group's thumbnail, [`ThmGroupFile`].
+  /// Object group thumbnail, [`ThmGroupFile`].
   Group,
-  /// A sound's thumbnail, [`ThmSoundFile`].
+  /// Sound thumbnail, [`ThmSoundFile`].
   Sound,
 }
 
 impl ThmKind {
-  /// Every kind, in the order `THMType` numbers them, the group after the object it is marked as.
+  /// Every kind, in the order of `THMType`, with the group after the object.
   pub const ALL: [Self; 4] = [Self::Object, Self::Group, Self::Texture, Self::Sound];
 
-  /// The version a thumbnail of this kind declares, the only one its SDK reader accepts.
+  /// Returns the only version the SDK's reader of this kind accepts.
   pub const fn get_version(self) -> u16 {
     match self {
       Self::Texture => ThmFile::VERSION,
@@ -36,7 +38,7 @@ impl ThmKind {
     }
   }
 
-  /// The thumbnail type a thumbnail of this kind declares, which a group shares with an object.
+  /// Returns the thumbnail type of this kind, which a group shares with an object.
   pub const fn get_thumbnail_type(self) -> u32 {
     match self {
       Self::Texture => ThmFile::THUMBNAIL_TYPE_TEXTURE,
@@ -46,7 +48,7 @@ impl ThmKind {
     }
   }
 
-  /// What a thumbnail of this kind describes, as an error names it.
+  /// Returns the subject of this kind for an error message.
   const fn get_subject(self) -> &'static str {
     match self {
       Self::Texture => "a texture",
@@ -56,8 +58,7 @@ impl ThmKind {
     }
   }
 
-  /// Checks a thumbnail declares this kind's version and type, as the SDK's `Load` refuses another version and asserts
-  /// on another type.
+  /// Checks that a thumbnail declares this kind's version and type, both of which the SDK's `Load` insists on.
   ///
   /// # Errors
   ///
@@ -82,8 +83,8 @@ impl ThmKind {
     Ok(())
   }
 
-  /// The kind a thumbnail's version and type chunks declare, or none for a pair no SDK reader accepts or a file lacking
-  /// either.
+  /// Returns the kind the version and type chunks declare, or `None` where either is missing or no SDK reader accepts
+  /// the pair.
   ///
   /// # Errors
   ///
@@ -92,7 +93,7 @@ impl ThmKind {
     Self::detect_in(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// [`Self::detect`] over a chunk reader over any data source.
+  /// Detects the kind as [`Self::detect`] does, from a chunk reader.
   ///
   /// # Errors
   ///

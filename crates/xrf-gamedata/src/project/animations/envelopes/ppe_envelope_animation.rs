@@ -28,7 +28,7 @@ impl EnvelopeAnimation for PpeFile {
     Self::read_from_bytes(bytes)
   }
 
-  // Every version this reads is one it writes, and an effect is flat: the writer's buffer is the whole file.
+  // Every version that reads can be written, and the writer's buffer is the whole file.
   fn write_file(&self) -> XrfResult<Option<Vec<u8>>> {
     let mut writer: ChunkWriter = ChunkWriter::new();
 

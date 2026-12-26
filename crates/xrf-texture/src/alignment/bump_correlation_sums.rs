@@ -3,9 +3,9 @@ use xrf_math::simd::{Level, dispatch, f32x8, f64x4};
 
 use crate::alignment::BumpAlignment;
 
-/// The sums Pearson's correlation of two fields is made of, at each of a comparison's shifts of the second.
+/// Sums for Pearson's correlation of two fields, at each shift of the second.
 ///
-/// Each shift's sums are added to texel by texel in order, so they hold what summing at that shift alone gives.
+/// Each shift adds its texels in order, so its sums equal those of that shift alone.
 pub(super) struct BumpCorrelationSums {
   first_mean: f64,
   second_mean: f64,
@@ -25,12 +25,12 @@ impl BumpCorrelationSums {
     }
   }
 
-  /// Adds a row of the first field, `shifted` being what each shift reads of the second beside each of its texels.
+  /// Adds a row of the first field; `shifted` holds the second field's texel at each shift, for each of its texels.
   pub(super) fn add_row(&mut self, row: &[f32], shifted: &[[f32; BumpAlignment::SHIFTS]]) {
     dispatch!(Level::new(), simd => self.add_row_with(simd, row, shifted));
   }
 
-  /// The correlation at `shift`; `None` where either field's variance is under `spread`, as good as constant.
+  /// Returns the correlation at `shift`, or `None` where either field's variance is under `spread`.
   pub(super) fn get_correlation(&self, shift: usize, spread: f64) -> Option<f64> {
     if self.first_variance < spread || self.second_variances[shift] < spread {
       return None;
@@ -39,13 +39,12 @@ impl BumpCorrelationSums {
     Some(self.covariances[shift] / (self.first_variance * self.second_variances[shift]).sqrt())
   }
 
-  /// The tile as it lies is summed by itself, the shifts measuring chance side by side.
+  /// Adds the unshifted tile by itself and the shifts that measure chance side by side.
   ///
-  /// - What: the eight shifts are the lanes, not eight texels of one shift. Each sum still takes its texels one by one,
-  ///   so it rounds as a plain loop over that shift does; adding texels up in lanes would change the last bits. `f64`
-  ///   sums take two vectors of four, a low and a high half.
-  /// - Why: each addition waits for the one before it, so one sum alone leaves the processor idle. Eight that do not
-  ///   depend on each other fill that wait, and the first field's value is read once for all.
+  /// - What: each lane is one of the eight shifts, not one of eight texels. Each sum still takes its texels one by one,
+  ///   so it rounds as a plain loop does. The `f64` sums take two vectors of four, a low and a high half.
+  /// - Why: each addition waits for the one before it, so a single sum leaves the processor idle. Eight independent
+  ///   sums fill that wait, and the first field's value is read once for all.
   /// - Gain: with the edges' vectors, a comparison takes 0.6 of the time on an M3 Pro, with the same bits.
   #[inline(always)]
   fn add_row_with<S: Simd>(&mut self, simd: S, row: &[f32], shifted: &[[f32; BumpAlignment::SHIFTS]]) {

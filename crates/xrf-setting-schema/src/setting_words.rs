@@ -5,25 +5,24 @@ use crate::setting_kind::SettingKind;
 use crate::setting_node::SettingNode;
 use crate::setting_schema::SettingSchema;
 
-/// A setting's value as a config file or a console writes it, read by the kind its schema describes: a flag as
-/// LTX writes one (`on`, `yes`, `1` and opposites too), a whole number or a fraction, a choice in snake case
-/// (`pbr_neutral`, its stored `pbrNeutral` taken too), a supplied choice as its word, a list comma-separated, and
-/// `none` for a setting unset where it may be.
+/// Setting values as text in a config file or a console, read by the setting's described kind.
+///
+/// A flag is written as in LTX, a choice in snake case (`pbr_neutral`, with the stored `pbrNeutral` also read), a
+/// supplied choice as its word, a list with commas, and an unset setting as `none`.
 pub struct SettingWords;
 
 impl SettingWords {
-  /// What an optional setting is written as while it is unset.
+  /// Text of an unset optional setting.
   pub const UNSET: &'static str = "none";
 
-  /// Reads `text` as the value `field` takes, `field` as its schema describes it, a choice's values as stored; none for
-  /// `none`, in any case, where the field may be unset. A choice whose own value is `none`, where the field may not be
-  /// unset, reads as that value.
+  /// Parses `text` as a value of `field`, with a choice as it is stored and `300.0` accepted for a whole number.
+  ///
+  /// `none`, in any case, gives `None` when the field may be unset; otherwise it can be a choice's own value.
   ///
   /// # Errors
   ///
-  /// Returns why `text` is no value of the field's kind. A value of its kind it does not take (out of a choice's
-  /// values, of a list's length, a whole number's fraction with a part after its point) is the access's to refuse: a
-  /// whole number reads from a fraction's text too, as a person may write one (`300.0`).
+  /// Returns an error when `text` is not of the field's kind. A value of the right kind that the setting does not take,
+  /// such as an unknown choice, a wrong list length or `1.5` for a whole number, parses here and is refused on writing.
   pub fn parse(field: &SettingField, text: &str) -> Result<Option<SettingValue>, String> {
     let text: &str = text.trim();
 
@@ -53,7 +52,7 @@ impl SettingWords {
     Ok(Some(value))
   }
 
-  /// Writes `value`, a value of `kind`, as a file writes it; `none` for none.
+  /// Writes a value of `kind` as text, with `none` for `None`.
   pub fn format(kind: &SettingKind, value: Option<&SettingValue>) -> String {
     match (kind, value) {
       (_, None) => String::from(Self::UNSET),
@@ -70,8 +69,7 @@ impl SettingWords {
     }
   }
 
-  /// Writes a choice's stored value as a file does: a variant name in snake case (`pbr_neutral`),
-  /// other text as it is.
+  /// Writes a stored variant name in snake case (`pbr_neutral`), and any other text unchanged.
   pub fn format_choice(value: &str) -> String {
     let is_variant: bool = value.starts_with(|character: char| character.is_ascii_lowercase())
       && value.chars().all(|character| character.is_ascii_alphanumeric());
@@ -83,7 +81,7 @@ impl SettingWords {
     }
   }
 
-  /// Parses an LTX flag: `true`, `on`, `yes` or `1` and their opposites, in any case.
+  /// Parses an LTX flag in any case: `true`, `on`, `yes` or `1`, or `false`, `off`, `no` or `0`.
   fn parse_flag(text: &str) -> Result<bool, String> {
     match text.to_ascii_lowercase().as_str() {
       "true" | "on" | "yes" | "1" => Ok(true),
@@ -101,8 +99,8 @@ impl SettingWords {
       .ok_or_else(|| format!("'{text}' is no number"))
   }
 
-  /// Takes the stored value `text` names, as stored or as a file writes it (`pbrNeutral` or `pbr_neutral`); one it
-  /// does not take stays as written, for the access to refuse.
+  /// Finds the stored value that `text` names, as stored or in snake case; unknown text is returned unchanged and
+  /// refused on writing.
   fn parse_choice(values: &[String], text: &str) -> String {
     values
       .iter()
@@ -111,12 +109,12 @@ impl SettingWords {
       .unwrap_or_else(|| text.to_owned())
   }
 
-  /// Writes a fraction in the shortest text that reads back as it, as a person writes one (`1`, `0.7`, `0.00001`).
+  /// Writes a fraction as the shortest text that reads back equal, such as `1`, `0.7` or `0.00001`.
   pub fn format_fraction(value: f32) -> String {
     value.to_string()
   }
 
-  /// Converts a stored name to the snake case a file writes it in, such as `shadowRadius` to `shadow_radius`.
+  /// Converts a stored name to snake case, such as `shadowRadius` to `shadow_radius`.
   pub fn format_snake_case(name: &str) -> String {
     let mut formatted: String = String::with_capacity(name.len() + 4);
 
@@ -132,8 +130,8 @@ impl SettingWords {
     formatted
   }
 
-  /// Converts a name to stored camel case, such as `shadow_radius` to `shadowRadius`; an underscore before a digit,
-  /// which has no case, stays, so `wpn_1` is stored as written.
+  /// Converts a name to camel case, such as `shadow_radius` to `shadowRadius`; an underscore before a digit stays, as
+  /// in `wpn_1`.
   pub fn format_camel_case(name: &str) -> String {
     let mut formatted: String = String::with_capacity(name.len());
     let mut is_upper: bool = false;
@@ -156,7 +154,7 @@ impl SettingWords {
     formatted
   }
 
-  /// Writes what names a setting: its `keys`, as typed access lists them, in snake case with `separator` between.
+  /// Joins a setting's `keys` in snake case with `separator`.
   pub fn format_path(keys: &[&str], separator: &str) -> String {
     keys
       .iter()
@@ -165,7 +163,7 @@ impl SettingWords {
       .join(separator)
   }
 
-  /// Every setting of `settings` in declared order, by what names it (`format_path`) and with its value written.
+  /// Lists every setting in declared order as its path ([`Self::format_path`]) and its value as text.
   pub fn list_entries<S: SettingSchema>(settings: &S, separator: &str) -> Vec<(String, String)> {
     let described: SettingNode = S::describe();
 

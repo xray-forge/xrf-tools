@@ -18,16 +18,15 @@ resolution, use [xrf-material](../xrf-material/README.md).
 | `TextureAlbedo::read`, `AlbedoVerdict`           | Measures a diffuse texture's albedo and judges it                                   |
 | `BumpAlignment::compare`, `BumpAlignmentVerdict` | Measures whether a bump belongs to its diffuse, and judges it                       |
 
-General points:
+The shared parts:
 
-- Each operation takes an options value carrying its inputs, output paths and policy.
-- `ImageFileReader::read_rgba` reads authoring input (a height map, a gloss mask) as BMP, DDS, JPEG, PNG or TGA, chosen
-  by extension. No other `image` codec is built.
-- `ImageFit` scales an image into a rectangle, letterboxed, and `ImageFileWriter` writes DDS or PNG; the sprite sheets
-  build on both. `ImageAlpha` tells how alpha affects averaging: `Coverage` for an icon, where transparent pixels lend
-  no colour, or `Data` for a bump map, where each channel averages on its own.
-- `TextureEncodingFormat` and `TextureEncodingQuality` are the five formats and three effort levels the editor's
-  editors offer; `to_candidate` and `to_quality` turn them into [xrf-dds](../xrf-dds/README.md)'s encoder inputs.
+- `ImageFileReader::read_rgba` reads authoring input as BMP, DDS, JPEG, PNG or TGA, chosen by extension. No other
+  `image` codec is built.
+- `ImageFit` scales an image into a rectangle, letterboxed, and `ImageFileWriter` writes DDS or PNG. `ImageAlpha` tells
+  how alpha affects averaging: `Coverage` for an icon, where transparent pixels lend no colour, or `Data` for a bump
+  map, where each channel averages on its own.
+- `TextureEncodingFormat` and `TextureEncodingQuality` are the five formats and three effort levels the editor offers;
+  `to_candidate` and `to_quality` turn them into encoder inputs.
 
 ## Build from a THM recipe
 
@@ -62,12 +61,9 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-The descriptor decides everything: the layout, whether there is a mip chain and who reduces it, and whether the
-source's alpha means anything. Nothing is taken from the file being replaced. The destination's directory must exist.
-
-**Formats.** DXT1, DXT3, DXT5 and RGBA map to BC1, BC2, BC3 and uncompressed RGBA, and DXT1 Alpha to BC1 whose one
-bit of alpha cuts out the texels below half (`DdsEncoding::with_cut_out`). Other formats are refused, not substituted.
-A descriptor without texture parameters is refused too.
+The descriptor decides everything, and nothing is taken from the file being replaced. DXT1, DXT3, DXT5 and RGBA map to
+BC1, BC2, BC3 and uncompressed RGBA. DXT1 Alpha maps to BC1 whose one bit of alpha cuts out the texels below half. Any
+other format is refused, and so is a descriptor without texture parameters, unless it is a bump's.
 
 | Descriptor                    | Built as                                                                          |
 | ----------------------------- | --------------------------------------------------------------------------------- |
@@ -77,104 +73,68 @@ A descriptor without texture parameters is refused too.
 | `Advanced` mip filter         | The SDK's own chain (`BuildTextureAdvancedChain`), fade included                  |
 | Any other filter, mip maps on | A chain the filter reduces from the base, faded as nvDXT fades it (`Filtered`)    |
 
-### Bump descriptors
+**Bump descriptors** take one source with the height in its colour and the gloss in its alpha. The pair is always DXT5
+with a box chain, since `DXTCompressBump` reads neither the descriptor's format nor its mip settings.
+`BuildTextureResult::bump` holds the companion's path and the gloss verdict. A descriptor that names an external normal
+map needs `BuildTextureOptions::normal_map`, which only the caller can find. Like the SDK, the build refuses a map that
+is not a 32-bit RGBA normal map of the source's size, and refuses one the descriptor does not name.
 
-- The pair is built from one source holding height in its colour and gloss in its alpha, at the descriptor's virtual
-  height.
-- It is always DXT5 with a box chain, whatever the descriptor's format and mip settings say, since `DXTCompressBump`
-  reads neither.
-- The companion's path and the gloss verdict are in `BuildTextureResult::bump`.
-- A descriptor naming an external normal map needs `BuildTextureOptions::normal_map` (the map's pixels and its own
-  descriptor), which only the caller can find. Like the SDK, the build refuses a map that is not a 32-bit RGBA normal
-  map of the source's size, and refuses a normal map for a descriptor that names none.
+**The `Advanced` chain** ports `Build32MipLevel`. Each level is the 2×2 average of the one above, fades towards
+`fade_color` by `fade_amount` percent from level `fade_delay` on, and has its alpha raised by an eighth. The chain stops
+when the shorter side reaches one texel. Like the SDK, it pulls blue towards the fade colour's red and red towards its
+blue, and refuses a level with an odd side.
 
-### The `Advanced` chain
+**The fade over any other filter** is done by the closed nvDXT library in the SDK. `BuildTextureFade::fade_chain`
+infers it: each level from `fade_delay` on moves `fade_amount` percent of the way towards `fade_color` from the faded
+level above, rounded, in its own channels, with alpha not raised. It matches the vanilla textures that fade this way
+within DXT noise.
 
-The `Advanced` chain ports `Build32MipLevel`:
-
-- each level is the 2×2 average of the one above;
-- from level `fade_delay` on, it fades toward `fade_color` by `fade_amount` percent;
-- alpha is raised by an eighth;
-- it stops when the shorter side reaches one texel.
-
-Like the SDK, it pulls the blue channel toward the fade colour's red and the red channel toward its blue, and refuses a
-level with an odd side, which the SDK asserts against.
-
-### The fade over any other filter
-
-For every other filter the SDK hands the fade to the closed nvDXT library. `BuildTextureFade::fade_chain` reproduces
-it as shipped textures show it: each level from `fade_delay` on moves `fade_amount` percent of the way towards
-`fade_color` from the faded level above, rounded, in its own channels, with alpha left unraised. It is inferred rather
-than ported, and matches the vanilla textures that fade this way within DXT noise.
-
-### Omissions
-
-`omissions` lists each authored setting the builder does not apply, all of them ones the SDK passes to the closed nvDXT
-library and no shipped texture shows the effect of: the colour border, the alpha border and binary alpha.
-
-- Dithering flags are not omissions: nvDXT dithers only conversions to 16 bits, none of the formats written here, and
-  documents even that as disabled.
-- Omissions describe a successful but partial build, not failures.
+**Omissions** list the settings the descriptor has and the builder does not apply: the colour border, the alpha border
+and binary alpha. The SDK passes them to nvDXT, and no shipped texture shows their effect. Dithering is not an omission,
+because nvDXT dithers only conversions to 16 bits and documents even that as disabled.
 
 ## Bump pairs
 
-`GenerateBumpProcessor` ports the SDK's `DXTCompressBump`. For a bump named `<bump>` it writes:
+`GenerateBumpProcessor` ports the SDK's `DXTCompressBump`. For a bump named `<bump>` it writes `<bump>.dds` with the
+normals and gloss, and `<bump>#.dds` with the height and what the first file lost to compression. Both are encoded
+before either is written, so a cancelled run writes neither. `pair_paths` names both files, and `bump_of` names the
+`<texture>_bump` a texture binds. A bump pair is not a standalone normal-map image.
 
-- `<bump>.dds`: normals and gloss;
-- `<bump>#.dds`: the compression error and the height. It records what the first file lost to DXT5, so both are
-  encoded before either is written, and a cancelled run writes neither.
-
-`pair_paths` names both files; `bump_of` names the `<texture>_bump` a texture binds. A bump pair is not the same as a
-standalone normal-map image.
-
-`GenerateBumpOptions` takes the height map, its gloss, an optional external normal map (which must match the height in
-size), the virtual height, the mip filter and the quality.
-
-Behaviour matching the SDK:
+Like the SDK:
 
 - Normals read the colour average truncated to a byte.
 - The stored height reads the red channel, rescaled and floored with `EPS_S`.
-- Gloss is the height's own alpha as the SDK reads it (`GenerateBumpGloss::HeightAlpha`), or a constant or separate
-  mask for a source without one.
+- Gloss is the height's own alpha (`GenerateBumpGloss::HeightAlpha`), or a constant or separate mask for a source
+  without one.
 - `GenerateBumpResult::is_gloss_too_dark` reports a mean gloss below 0.1; the pair is written anyway.
 
-Differences from the SDK:
+Unlike the SDK:
 
-- The SDK always reduces both halves with a box filter; here the filter is an option (box by default in the CLI and the
-  editor).
-- Where a rescaled height or an error exceeds 255, the SDK keeps its low eight bits; these are clamped.
+- The mip filter is an option (box by default in the CLI and the editor), and so is the format: DXT5, as the SDK always
+  writes, or BC7, which the DX9 renderer cannot load.
+- A rescaled height or an error past 255 is clamped, where the SDK keeps its low eight bits.
 
 ## Albedo
 
-`TextureAlbedo::read` measures how a diffuse texture's colours sit as albedo.
+`TextureAlbedo::read` decodes the largest level within 512 texels a side, each channel through
+`xrf_math::srgb_decoded`, as the renderer decodes colour textures. It measures the texels a surface draws: all of them,
+or those a cut-out's alpha test keeps. `None` means the test keeps nothing.
 
-- It decodes the largest level within 512 texels a side, each channel through `xrf_math::srgb_decoded`, as the renderer
-  decodes colour textures.
-- It measures the texels a surface draws: all of them, or a cut-out's texels its alpha test keeps. `None` means the
-  alpha test keeps nothing.
-
-It reports:
-
-- the mean colour;
-- the luminance's 5th, 50th and 95th percentiles;
-- the share of texels under 0.03 and over 0.9 (`AlbedoVerdict::FLOOR` and `CEILING`: charcoal and fresh snow);
-- the coarse spread: the stops between the brighter and darker tenth of an 8×8 grid of cells. Painted large-scale light
-  and shade widen it, as does an atlas of unlike materials.
-
-`AlbedoVerdict` judges the median against the range unlit materials span, so a few highlights or a black border do not
-decide it.
+It reports the mean colour, the luminance's 5th, 50th and 95th percentiles, and the share of texels under 0.03 and over
+0.9 (`AlbedoVerdict::FLOOR` and `CEILING`: charcoal and fresh snow). The coarse spread is the stops between the brighter
+and darker tenth of an 8×8 grid of cells; painted large-scale light and shade widen it, as does an atlas of unlike
+materials. `AlbedoVerdict` judges the median, so a few highlights or a black border do not decide it.
 
 ## Bump alignment
 
-`BumpAlignment::compare` measures whether a bump belongs to its diffuse.
+`BumpAlignment::compare` measures whether a bump belongs to its diffuse. `BumpAlignmentLevel::read` decodes each at its
+largest level within 512 texels a side, so a survey can release a file before comparing.
 
-- `BumpAlignmentLevel::read` decodes a diffuse or a bump at its largest level within 512 texels a side, so a survey can
-  release each file before comparing.
-- The two levels are sampled over the same texture coordinates at the coarser of the two along each side.
-- Their edges are correlated texel by texel: the diffuse's colour gradient against the gradient of the bump's normal,
-  ignoring gloss. A set authored together has its cracks, seams and atlas outlines at the same texels in both.
-- The same correlation with the bump shifted along the tile (the highest of eight shifts placed by Roberts' R2
-  sequence) is what any two textures share by chance. The verdict judges the lift over it:
+- Both levels are sampled over the same texture coordinates, at the coarser of the two along each side.
+- The diffuse's colour gradient is correlated with the gradient of the bump's normal, ignoring gloss. Slopes would
+  misread aligned atlases, whose bump lies flat along the outlines where the diffuse changes most.
+- Chance is the highest correlation of eight shifts of the bump along the tile, placed by Roberts' R2 sequence. The
+  verdict judges the lift over it:
 
 | Verdict       | Lift                                  |
 | ------------- | ------------------------------------- |
@@ -183,21 +143,15 @@ decide it.
 | `Mismatched`  | Under 0.03                            |
 | `Featureless` | Either texture has nothing to compare |
 
-Edges are compared rather than slopes: an atlas's bump lies flat along the outlines where its diffuse changes most, so
-slopes misread the stock extended tree's aligned atlases.
-
 ## Cropping
 
-- Cropping reads mip level zero from a DDS.
-- `CropTextureOptions` gives the region and optional fit dimensions; both fit dimensions are needed to fit.
-- An output ending in `.png` (any case) is written as PNG; anything else as DDS, with the supplied compression and
-  mipmap choices.
-- A region outside the source is refused before anything is written.
+- Cropping reads mip level zero from a DDS, and refuses a region outside it before writing anything.
+- `CropTextureOptions` fits the region only when both fit dimensions are given.
+- An output ending in `.png` (any case) is written as PNG; anything else as DDS, with the given compression and mipmaps.
 
 ## Errors
 
 These are errors: unsupported recipes, missing texture parameters, invalid crop bounds, and read or write failures.
-
 Check results too: omissions and cancelled outcomes describe runs that returned `Ok`.
 
 The optional `typescript-bindings` feature derives frontend type metadata.
@@ -205,6 +159,3 @@ The optional `typescript-bindings` feature derives frontend type metadata.
 ## Checks
 
 Run `cargo test --locked -p xrf-texture` from the repository root.
-
-Sources: the [public operations](src/lib.rs) and their options in [build](src/build), [bump](src/bump) and
-[crop](src/crop).

@@ -4,9 +4,9 @@ pub(crate) mod checksum;
 pub(crate) mod content;
 pub(crate) mod digest_hex;
 
-/// The CRC-32 of content streamed in pieces, as [`Crc32::of`] gives it whole.
+/// CRC-32 over content streamed in pieces, with the same result as [`Crc32::of`].
 pub use crc32fast::Hasher as Crc32Hasher;
-/// The hasher a map's keys and in-memory values are hashed by: `rustc-hash`'s Fx, its builder and its state.
+/// Hasher for map keys and other in-memory values: `rustc-hash`'s Fx, with its builder.
 pub use rustc_hash::{FxBuildHasher, FxHasher};
 
 pub use crate::checksum::crc32::Crc32;

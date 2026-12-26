@@ -2,12 +2,10 @@ use xrf_error::XrfResult;
 
 use crate::binding::{LtxRead, LtxWrite};
 
-/// Field an exported record declares its own kind in, so a reader knows which type to import it back as.
+/// Field an exported record declares its kind in, so a reader knows which type to import.
 pub const META_TYPE_FIELD: &str = "$type";
 
-/// A record that is read from and written to one section of a config or a record file.
-///
-/// `import` takes a named reader type so it can name the section type it reads (`&L::Section`).
+/// Record that is read from and written to one section of a config or a record file.
 pub trait LtxImportExport: Sized {
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self>;
 

@@ -1,4 +1,4 @@
-//! Changing fields of the configs a tree resolves to, in the files that declare them.
+//! Editing of a resolved tree's fields, in the files that declare them.
 
 pub(crate) mod ltx_tree_editor;
 

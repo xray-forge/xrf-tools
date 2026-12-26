@@ -1,5 +1,4 @@
-//! Equipment extraction writes one icon per section name, cut from the source at its grid slot, so the name must not
-//! be able to leave the destination and the slot must lie inside the source.
+//! Equipment extraction: section names must stay below the destination, and slots inside the source.
 
 use std::path::{Path, PathBuf};
 
@@ -22,7 +21,6 @@ fn create_root(name: &str) -> PathBuf {
   root
 }
 
-/// One icon per section, laid out left to right in grid order.
 fn options_for(root: &Path, sections: &[&str]) -> EquipmentSpriteUnpackOptions {
   let mut ltx: Ltx = Ltx::new();
 

@@ -4,25 +4,21 @@ use xrf_error::{XrfError, XrfResult};
 use crate::mip::dds_mip_resampler::DdsMipResampler;
 use crate::mip::dds_mipmaps::DdsMipmaps;
 
-/// A base image and the reduced levels below it, ready to be encoded as they are.
+/// Base image and the reduced levels below it, ready to be encoded.
 ///
-/// Every level is reduced from the base rather than from the level above it, so a wide kernel is applied once instead
-/// of compounding its own output, and no level inherits the one above's rounding to bytes.
-///
-/// Channels are resampled independently and alpha is never premultiplied. That is wrong for a picture whose
-/// transparent texels carry no colour, and right for this format: X-Ray packs a bump pair's normal, gloss, error and
-/// height into the four channels of two textures, and premultiplying would fold one plane into another.
+/// Every level is reduced from the base, so a kernel is applied once and rounding to bytes does not accumulate.
+/// Channels are resampled independently and alpha is never premultiplied, because X-Ray packs a bump pair's normal,
+/// gloss, error and height into the four channels of two textures.
 pub struct DdsMipChain {
   levels: Vec<RgbaImage>,
 }
 
 impl DdsMipChain {
-  /// The levels a texture is written with, from the base down to the level `mipmaps` stops at. The chain keeps the base
-  /// it is given as its first level, so a caller done with the image hands it over rather than copying it.
+  /// Creates the chain `mipmaps` asks for, with `base` moved in as its first level.
   ///
   /// # Errors
   ///
-  /// Returns an error when the base has no pixels, which nothing downstream can encode.
+  /// Returns an error when the base has no pixels.
   pub fn build(base: RgbaImage, mipmaps: DdsMipmaps) -> XrfResult<Self> {
     let (width, height): (u32, u32) = base.dimensions();
 
@@ -52,14 +48,14 @@ impl DdsMipChain {
     Ok(Self { levels })
   }
 
-  /// A chain a caller reduced itself, base first, for a converter whose levels are its own rather than a kernel's.
+  /// Creates a chain from levels the caller reduced itself, base first.
   ///
-  /// The chain may stop early, as a DDS may, but each level must be the size [`Self::build`] would give it, since a
-  /// level of any other size is not one the format can hold at that place.
+  /// The chain may stop early, but each level must have the size [`Self::build`] would give it.
   ///
   /// # Errors
   ///
-  /// Returns an error when there is no base, the base has no pixels, or a level is not half the size of the one above.
+  /// Returns an error when there is no base, the base has no pixels, there are more levels than its size allows, or a
+  /// level has another size.
   pub fn from_levels(levels: Vec<RgbaImage>) -> XrfResult<Self> {
     let Some(base) = levels.first() else {
       return Err(XrfError::invalid("Cannot build a mip chain holding no levels"));
@@ -97,28 +93,26 @@ impl DdsMipChain {
     Ok(Self { levels })
   }
 
-  /// The levels, base first.
+  /// Returns the levels, base first.
   pub fn levels(&self) -> &[RgbaImage] {
     &self.levels
   }
 
-  /// The base level alone, the levels below it let go; `None` only for a chain holding no level, which neither
-  /// constructor makes.
+  /// Returns the base level and frees the rest, or `None` for a chain without levels, which no constructor makes.
   pub fn into_base(self) -> Option<RgbaImage> {
     self.levels.into_iter().next()
   }
 
-  /// The size of one mip level of a base this size, which halves on each axis and never falls below one pixel.
+  /// Returns the size of one mip level of a base this size, halved on each axis and never below one pixel.
   ///
-  /// The one rule for it, shared by building a chain and by reading one back out of a payload. Any level a header can
-  /// name has a size: past the side's last bit it is one texel.
+  /// It accepts any `level`; past a side's last bit that side is one texel.
   pub(crate) fn level_size(width: u32, height: u32, level: u32) -> (u32, u32) {
     let halve = |side: u32| side.checked_shr(level).unwrap_or(0).max(1);
 
     (halve(width), halve(height))
   }
 
-  /// Levels a texture of this size carries, counting the base; one side at least holds a texel.
+  /// Returns the levels of a full chain for this size, base included; at least one side must hold a texel.
   pub(crate) fn level_count(width: u32, height: u32) -> u32 {
     width.max(height).ilog2() + 1
   }
@@ -133,7 +127,6 @@ mod tests {
   use crate::mip::dds_mip_filter::DdsMipFilter;
   use crate::mip::dds_mipmaps::DdsMipmaps;
 
-  /// A row of grey steps, opaque, so every figure below is one channel of arithmetic.
   fn steps(values: &[u8]) -> RgbaImage {
     RgbaImage::from_fn(values.len() as u32, 1, |x, _| {
       let value: u8 = values[x as usize];
@@ -142,14 +135,13 @@ mod tests {
     })
   }
 
-  /// The red channel of one level, which for [`steps`] is the whole picture.
   fn reds(chain: &DdsMipChain, level: usize) -> Vec<u8> {
     chain.levels()[level].pixels().map(|pixel| pixel.0[0]).collect()
   }
 
   #[test]
   fn sizes_a_level_past_every_halving_as_one_texel() {
-    // A header may claim more levels than a `u32` side has bits, and asking for one must answer, not overflow a shift.
+    // A header may claim more levels than a `u32` has bits, which must not overflow a shift.
     assert_eq!(DdsMipChain::level_size(4096, 2048, 12), (1, 1));
     assert_eq!(DdsMipChain::level_size(u32::MAX, 1, 32), (1, 1));
     assert_eq!(DdsMipChain::level_size(u32::MAX, u32::MAX, 40), (1, 1));
@@ -169,7 +161,7 @@ mod tests {
       "Expect the shorter axis to stop at one pixel while the longer one keeps halving"
     );
 
-    // A square reduces on both axes at once, and an oblong keeps going until its longer side runs out.
+    // An oblong keeps reducing until its longer side reaches one.
     assert_eq!(
       DdsMipChain::build(RgbaImage::new(4, 4), DdsMipmaps::Filtered(DdsMipFilter::Box))?
         .levels()
@@ -194,8 +186,7 @@ mod tests {
 
   #[test]
   fn every_level_is_reduced_from_the_base() -> XrfResult {
-    // The distinguishing case: reducing the base straight to one pixel puts the centre at source pixel 2, while
-    // reducing twice in a row would land on 3. A wide kernel applied once, rather than to its own output.
+    // Reducing the base straight to one pixel puts the centre at source pixel 2; reducing twice in a row would give 3.
     let chain: DdsMipChain = DdsMipChain::build(steps(&[0, 10, 20, 30]), DdsMipmaps::Filtered(DdsMipFilter::Point))?;
 
     assert_eq!(reds(&chain, 2), vec![20]);
@@ -214,7 +205,7 @@ mod tests {
 
   #[test]
   fn takes_a_callers_own_levels_when_each_halves_the_one_above() -> XrfResult {
-    // A chain stopping early, as the SDK's own reduction does once the shorter side reaches one.
+    // The chain stops early, as the SDK's own reduction does once the shorter side reaches one.
     let chain: DdsMipChain = DdsMipChain::from_levels(vec![RgbaImage::new(8, 2), RgbaImage::new(4, 1)])?;
 
     assert_eq!(chain.levels().len(), 2);

@@ -13,7 +13,6 @@ use crate::simulation::particle_update_context::ParticleUpdateContext;
 use crate::simulation::pool::particle_contact::ParticleContact;
 use crate::simulation::tests::fixtures::{context, effect, moving, source_at};
 
-/// A floor at height zero, met from above.
 struct Floor;
 
 impl ParticleCollider for Floor {
@@ -31,7 +30,6 @@ impl ParticleCollider for Floor {
   }
 }
 
-/// One particle falling through the floor in its first step, colliding with flags.
 fn falling(flags: u32) -> ParticleEffectInstance {
   let mut definition: ParticleEffect = effect(
     "sparks",
@@ -67,7 +65,7 @@ fn reflects_a_particle_off_the_surface_it_crossed() {
     },
   );
 
-  // Tangent (1, 0, 0) halved by friction, normal (0, -1, 0) reversed at half; moved from where it started.
+  // Tangent (1, 0, 0) halved by friction, normal (0, -1, 0) reversed at half, moved from the start position.
   let particle = instance.get_pool().get_particles()[0];
 
   assert_eq!(particle.velocity, Vec3::new(0.5, 0.5, 0.0));

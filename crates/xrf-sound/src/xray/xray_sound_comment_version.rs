@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// The layout of the X-Ray parameter block a sound's first Vorbis comment holds, by the `u32` it starts with.
+/// Layout of the X-Ray parameter block in a sound's first Vorbis comment, given by its leading `u32`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum XraySoundCommentVersion {
   /// Minimum and maximum distance and game type.
@@ -12,13 +12,13 @@ pub enum XraySoundCommentVersion {
 }
 
 impl XraySoundCommentVersion {
-  /// The version `CSoundManager::MakeGameSound` writes, `OGG_COMMENT_VERSION`.
+  /// Version `CSoundManager::MakeGameSound` writes, `OGG_COMMENT_VERSION`.
   pub const CURRENT: Self = Self::V3;
 
-  /// Bytes the `u32` a comment starts with takes, before its version's fields.
+  /// Bytes of the leading `u32`.
   pub(crate) const SIZE: usize = size_of::<u32>();
 
-  /// The version a comment starting with `code` is, or none for one `CSoundRender_Source::LoadWave` does not read.
+  /// Returns the version for a leading `u32`, or `None` for one `CSoundRender_Source::LoadWave` does not read.
   pub const fn from_code(code: u32) -> Option<Self> {
     match code {
       0x0001 => Some(Self::V1),
@@ -28,16 +28,15 @@ impl XraySoundCommentVersion {
     }
   }
 
-  /// The version of the parameter block a comment holds, or none for a comment that is not one the engine reads.
+  /// Returns the version of the parameter block in a comment, or `None` when the engine would not read one.
   ///
-  /// A comment shorter than its `u32` holds none: a release `LoadWave` reads past its end unchecked, finds no version
-  /// it knows, and plays the sound with its defaults. A modpack's re-encoded blowout and soundscape sounds carry two
-  /// bytes.
+  /// That includes a comment shorter than its `u32`, which some re-encoded sounds carry: a release `LoadWave` reads
+  /// past its end, finds no known version and plays the sound with its defaults.
   pub(crate) fn read(comment: &[u8]) -> Option<Self> {
     Self::from_code(u32::from_le_bytes(comment.get(..Self::SIZE)?.try_into().ok()?))
   }
 
-  /// The `u32` a comment of this version starts with.
+  /// Returns the leading `u32` of a comment of this version.
   pub const fn get_code(self) -> u32 {
     match self {
       Self::V1 => 0x0001,

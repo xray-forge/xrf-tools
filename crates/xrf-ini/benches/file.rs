@@ -1,18 +1,18 @@
-//! What an INI file costs to build, read and write in the engine's `save_as` layout, once per level part an editor or
-//! the CLI loads or saves: a decompiled outdoor level's text part holds tens of thousands of `[object_N]` sections.
+//! Cost of building, reading and writing an INI file in the engine's `save_as` layout, at the size of a decompiled
+//! outdoor level's text part.
 
 use std::hint::black_box;
 
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_ini::{IniFile, IniFormat, IniSection};
 
-/// Objects in the part, each one `[object_N]` section.
+/// Object count of the part, each one an `[object_N]` section.
 const OBJECTS: usize = 20_000;
 
-/// Fields an object's section holds, about a spawn point's.
+/// Fields of an object's section, about as many as a spawn point has.
 const FIELDS: usize = 12;
 
-/// The section of object `index`, its fields named and valued as a spawn point's are.
+/// Writes the section of object `index`, with fields like a spawn point's.
 fn write_object(file: &mut IniFile, index: usize) {
   let section: &mut IniSection = file.section_mut(&format!("object_{index}"));
 
@@ -24,7 +24,7 @@ fn write_object(file: &mut IniFile, index: usize) {
   }
 }
 
-/// A part of [`OBJECTS`] objects behind its `[guid]` and `[main]`, built as editable-level writes one.
+/// Returns a part of [`OBJECTS`] objects after its `[guid]` and `[main]`, as an editable level writes one.
 fn part() -> IniFile {
   let mut file: IniFile = IniFile::default();
 
@@ -41,7 +41,7 @@ fn part() -> IniFile {
 fn bench_part(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("part");
 
-  // A part of this size codes in tens of milliseconds, so fewer samples keep the run short.
+  // One sample takes tens of milliseconds, so fewer samples keep the run short.
   let format: IniFormat = IniFormat::XRAY_SAVE_AS;
   let file: IniFile = part();
   let bytes: Vec<u8> = file.write_to_bytes_as(&format).expect("writes");

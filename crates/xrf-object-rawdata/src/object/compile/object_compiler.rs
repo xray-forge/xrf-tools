@@ -20,13 +20,16 @@ use crate::object::compile::skeleton::skeleton_ogf_writer::SkeletonOgfWriter;
 use crate::object::detail_parameters::DetailParameters;
 use crate::provenance::object_provenance::ObjectProvenance;
 
-/// Turns an editable object into what the Actor Editor's `Export OGF` writes, for the engine to load: see the crate's
-/// documentation for what matches the editor's output and what only matches what the engine draws.
+/// Compiles editable objects into the files of the Actor Editor's `Export OGF`.
+///
+/// The crate documentation lists what matches the editor's output and what only matches the picture in game.
 pub struct ObjectCompiler;
 
 impl ObjectCompiler {
-  /// Compiles the `.object` `request` names into its destination: a detail model where it ends in `.dm`, with the
-  /// sidecar's flags and scale range or the editor's defaults, else an OGF described by
+  /// Compiles the `.object` of `request` into its destination, a detail model where it ends in `.dm` and an OGF
+  /// otherwise.
+  ///
+  /// A detail model takes the flags and scale range of the sidecar, or the editor's defaults. An OGF is described by
   /// [`ObjectCompileSource::of_file`], so the same object always compiles to the same bytes. An existing destination is
   /// refused before the object is read unless the request is forced.
   ///
@@ -72,23 +75,24 @@ impl ObjectCompiler {
     })
   }
 
-  /// The OGF of an object: a skeleton's where it has bones, a static visual's otherwise, as
-  /// `CEditableObject::PrepareOGF` chooses.
+  /// Compiles an object into an OGF, a skeleton where it has bones and a static visual otherwise
+  /// (`CEditableObject::PrepareOGF`).
   ///
   /// # Errors
   ///
-  /// Returns an error where the export fails (see [`Self::build_skeleton_geometry`] for a skeleton), and where a chunk
-  /// does not write.
+  /// Returns an error where the export fails (see [`Self::build_skeleton_geometry`] for a skeleton), or a chunk does
+  /// not write.
   pub fn compile(object: &EditableObjectFile, source: &ObjectCompileSource) -> XrfResult<ObjectCompile> {
     Self::compile_with(object, source, &ObjectCompileOptions::default())
   }
 
-  /// [`Self::compile`] with `options` for the choices the editor's export leaves open; a static visual stores no
-  /// tangents, so takes no tangent method.
+  /// Compiles an object as [`Self::compile`] does, with `options` for the choices left open by the editor's export.
+  ///
+  /// A static visual stores no tangents, so it ignores the tangent method.
   ///
   /// # Errors
   ///
-  /// As [`Self::compile`].
+  /// Returns an error as [`Self::compile`] does.
   pub fn compile_with(
     object: &EditableObjectFile,
     source: &ObjectCompileSource,
@@ -127,8 +131,9 @@ impl ObjectCompiler {
     }
   }
 
-  /// The detail model (`.dm`) of an object of one surface, as the Level Editor's `EDetail` exports it, with
-  /// `parameters` for the flags and scale range the object does not hold.
+  /// Compiles an object of one surface into a detail model (`.dm`), as the Level Editor's `EDetail` exports it.
+  ///
+  /// The flags and scale range come from `parameters`, since the object does not hold them.
   ///
   /// # Errors
   ///
@@ -138,24 +143,24 @@ impl ObjectCompiler {
     DetailModelBuilder::build(object, parameters)
   }
 
-  /// The model [`Self::compile_detail`] writes, for a caller that keeps detail models in a file of its own, as a level
-  /// keeps them in `level.details`.
+  /// Builds the model written by [`Self::compile_detail`], for a file such as `level.details` that holds several.
   ///
   /// # Errors
   ///
-  /// As [`Self::compile_detail`].
+  /// Returns an error as [`Self::compile_detail`] does.
   pub fn build_detail_model(object: &EditableObjectFile, parameters: &DetailParameters) -> XrfResult<DetailModel> {
     DetailModelBuilder::build_model(object, parameters).map(|build| build.model)
   }
 
-  /// The OGF the editor exports a skeleton object of `geometry` into, as bytes: the object's own
-  /// ([`Self::build_skeleton_geometry`]), or one built from faces following its bones
+  /// Writes the OGF of a skeleton object with `geometry`.
+  ///
+  /// The geometry comes from the object ([`Self::build_skeleton_geometry`]) or from faces following its bones
   /// ([`Self::build_skeleton_geometry_from_faces`]).
   ///
   /// # Errors
   ///
-  /// Returns an error where the object's own motions do not export, and where a chunk does not write, such as a
-  /// description time past the 32-bit times it was authored with.
+  /// Returns an error where the object's own motions do not export, or a chunk does not write, such as a description
+  /// time past the 32-bit times it was authored with.
   pub fn write_skeleton(
     object: &EditableObjectFile,
     geometry: &SkeletonGeometry,
@@ -164,21 +169,21 @@ impl ObjectCompiler {
     SkeletonOgfWriter::write(object, geometry, source, PackingMethod::ActorEditor)
   }
 
-  /// The children a skeleton object's OGF holds, before the triangle order the engine draws in.
+  /// Builds the children of a skeleton object's OGF.
   ///
   /// # Errors
   ///
-  /// Returns an error where the Actor Editor's export fails (see [`SkeletonGeometry`]'s builder), an object without
-  /// bones among them.
+  /// Returns an error where the Actor Editor's export fails, an object without bones among them.
   pub fn build_skeleton_geometry(object: &EditableObjectFile) -> XrfResult<SkeletonGeometry> {
     Self::build_skeleton_geometry_with(object, &ObjectCompileOptions::default())
   }
 
-  /// [`Self::build_skeleton_geometry`] with `options` for the choices the editor's export leaves open.
+  /// Builds the children as [`Self::build_skeleton_geometry`] does, with `options` for the choices left open by the
+  /// editor's export.
   ///
   /// # Errors
   ///
-  /// As [`Self::build_skeleton_geometry`].
+  /// Returns an error as [`Self::build_skeleton_geometry`] does.
   pub fn build_skeleton_geometry_with(
     object: &EditableObjectFile,
     options: &ObjectCompileOptions,
@@ -186,12 +191,13 @@ impl ObjectCompiler {
     SkeletonGeometryBuilder::build(object, options)
   }
 
-  /// The children of a skeleton given by its `faces`, each following one bone, rather than by an object's meshes, as
-  /// the Level Editor's Build exports a breakable part.
+  /// Builds the children of a skeleton from `faces`, each following one bone.
+  ///
+  /// The Level Editor's Build exports a breakable part this way, without the meshes of an object.
   ///
   /// # Errors
   ///
-  /// Returns an error for no face, and where the tangent pass cannot read a child's faces.
+  /// Returns an error for no face, or where the tangent pass cannot read a child's faces.
   pub fn build_skeleton_geometry_from_faces(
     faces: &[SkeletonFace<'_>],
     options: &ObjectCompileOptions,
@@ -199,8 +205,8 @@ impl ObjectCompiler {
     SkeletonGeometryBuilder::build_from_faces(faces, options)
   }
 
-  /// Whether the object exports as a skeleton, `CEditableObject::IsSkeleton`: whether it has bones, whatever its
-  /// dynamic flag says.
+  /// Whether the object has bones and so exports as a skeleton, whatever its dynamic flag says
+  /// (`CEditableObject::IsSkeleton`).
   fn is_skeleton(object: &EditableObjectFile) -> bool {
     object.bones.as_ref().is_some_and(|bones| !bones.is_empty())
   }

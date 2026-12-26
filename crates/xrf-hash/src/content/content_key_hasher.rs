@@ -1,25 +1,23 @@
 use xxhash_rust::xxh3::Xxh3;
 
-/// The [`super::ContentKey`] of content streamed in pieces, as [`crate::Crc32Hasher`] streams a CRC-32: the pieces
-/// taken together key as their bytes laid end to end do whole, so content built piece by piece needs no buffer of its
-/// own.
+/// Computes a [`crate::ContentKey`] over content streamed in pieces.
 #[derive(Clone)]
 pub struct ContentKeyHasher {
   hasher: Xxh3,
 }
 
 impl ContentKeyHasher {
-  /// A hasher of no content yet.
+  /// Creates a hasher with no content.
   pub fn new() -> Self {
     Self { hasher: Xxh3::new() }
   }
 
-  /// Takes the next piece of the content.
+  /// Adds the next piece of the content.
   pub fn update(&mut self, bytes: &[u8]) {
     self.hasher.update(bytes);
   }
 
-  /// The key of every piece taken, as [`super::ContentKey::of`] gives it.
+  /// Returns the same key [`crate::ContentKey::of`] gives for all pieces joined.
   pub fn finalize(self) -> [u8; 16] {
     self.hasher.digest128().to_le_bytes()
   }

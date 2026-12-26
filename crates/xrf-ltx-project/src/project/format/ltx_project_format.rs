@@ -10,12 +10,12 @@ use xrf_vfs::{XrayTransaction, require_writable_path};
 use crate::project::{LtxFormatOptions, LtxProject, LtxProjectFormatResult};
 
 impl LtxProject {
-  /// Formats every project LTX file with explicit options, rewriting the ones not formatted yet in one commit of the
-  /// project's own snapshot, so the files hold all of the run or none of it.
+  /// Formats every project LTX file, rewriting the unformatted ones in one commit, so either all of them change or
+  /// none.
   ///
   /// # Errors
   ///
-  /// As [`Self::format_all_files_with`], or when the rewrite cannot be committed.
+  /// Returns an error for what [`Self::format_all_files_with`] refuses, or when the rewrite cannot be committed.
   pub fn format_all_files_opt(&self, options: LtxFormatOptions) -> XrfResult<LtxProjectFormatResult> {
     self.format_all_files_with(options, |rewrites| {
       let transaction: XrayTransaction = rewrites
@@ -28,14 +28,15 @@ impl LtxProject {
     })
   }
 
-  /// Formats every project LTX file with explicit options, handing the rewrites to `write` at once, each as the file it
-  /// replaces and its formatted bytes, where there are any, for a caller committing the run as one change of its own.
-  /// A cancelled run hands over what it formatted before it stopped.
+  /// Formats every project LTX file, passing the rewrites to `write` at once when there are any.
+  ///
+  /// Each rewrite is a file with its formatted bytes, for a caller that commits the run as its own change. A cancelled
+  /// run passes what it formatted before it stopped.
   ///
   /// # Errors
   ///
-  /// Returns an error, with nothing handed over, when any config is archived (a project spanning an installation would
-  /// otherwise format the loose handful and report success), cannot be read or will not parse; or what `write` answers.
+  /// Returns an error, without calling `write`, when any config is archived, cannot be read or does not parse; or the
+  /// error `write` returns.
   pub fn format_all_files_with(
     &self,
     options: LtxFormatOptions,
@@ -52,7 +53,7 @@ impl LtxProject {
       .enter(LtxFormatOptions::PHASE_FORMAT, Some(files.len() as u64));
 
     for (logical_path, file) in self.ltx_files.iter().zip(files) {
-      // Between files, never inside one.
+      // Cancelled between files, never inside one.
       if options.job.is_cancelled() {
         result.outcome = JobOutcome::Cancelled;
 
@@ -69,7 +70,7 @@ impl LtxProject {
       } else {
         result.invalid_files += 1;
         result.to_format.push(file.clone());
-        // The read decodes Windows-1251, so the rewrite goes back in that encoding.
+        // Encoded back to the Windows-1251 it was read in.
         rewrites.push((file, XrayEncoding::WINDOWS_1251.encode(&formatted)?));
       }
 
@@ -88,11 +89,9 @@ impl LtxProject {
     Ok(result)
   }
 
-  /// Checks every project LTX file with explicit options, reading each one through the project.
+  /// Checks every project LTX file, archived ones included, without rewriting any.
   ///
-  /// Unlike [`Self::format_all_files_opt`] this accepts archived configs: a formatting verdict needs content, and only
-  /// rewriting needs a file. Findings name the loose path where there is one and the engine identity otherwise, so an
-  /// installation reports every config it holds rather than refusing the whole check on the first archived one.
+  /// The result names the loose path where there is one and the logical path otherwise.
   ///
   /// # Errors
   ///
@@ -100,8 +99,7 @@ impl LtxProject {
   pub fn check_format_all_files_opt(&self, options: LtxFormatOptions) -> XrfResult<LtxProjectFormatResult> {
     let mut result: LtxProjectFormatResult = LtxProjectFormatResult::new();
 
-    // Its own loop rather than `LtxFilesFormatter::check_format_opt`, because it reads through the project's virtual
-    // filesystem where that one reads host files. The two therefore have to be instrumented separately.
+    // Not `LtxFilesFormatter::check_format_opt`, which reads host files rather than the project's VFS.
     result.startup_duration = options.job.elapsed();
 
     let checking: JobScope = options
@@ -109,16 +107,15 @@ impl LtxProject {
       .enter(LtxFormatOptions::PHASE_CHECK, Some(self.ltx_files.len() as u64));
 
     for logical_path in &self.ltx_files {
-      // A stopped check reports what it had judged so far, and says so: findings read as a complete verdict otherwise.
+      // The outcome tells a partial result from a complete one.
       if options.job.is_cancelled() {
         result.outcome = JobOutcome::Cancelled;
 
         break;
       }
 
-      // Two reads of one config, and the second is not redundant: judging formatting means comparing the bytes as
-      // authored against the canonical rendering, and only the bytes can answer the first half. The rendering comes
-      // from the document the project already holds, so this pass parses nothing.
+      // Formatting is checked on the authored bytes, while the rendering comes from the document the project already
+      // holds.
       let contents: Vec<u8> = self.read_counted_bytes(logical_path)?;
       let formatted: bool =
         XrayEncoding::WINDOWS_1251.decode(&contents)? == self.read_document(logical_path)?.to_formatted()?;
@@ -132,8 +129,7 @@ impl LtxProject {
     Ok(result)
   }
 
-  /// Returns physical paths for every project file, in `ltx_files` order, refusing when one is not loose: formatting
-  /// rewrites a file in place, which an archived config cannot do.
+  /// Returns the physical paths of all project files, in `ltx_files` order, refusing when one is archived.
   fn writable_files(&self) -> XrfResult<Vec<PathBuf>> {
     let mut writable: Vec<PathBuf> = Vec::with_capacity(self.ltx_files.len());
 

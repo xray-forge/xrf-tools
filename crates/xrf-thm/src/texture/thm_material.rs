@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Shading pair a texture asks the renderer for, `STextureParams::ETMaterial` (`ETextureParams.h`).
+/// Lighting model of a texture, a pair of shading models, `STextureParams::ETMaterial` (`ETextureParams.h`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "u32", into = "u32")]
 pub enum ThmMaterial {
@@ -8,7 +8,7 @@ pub enum ThmMaterial {
   BlinPhong,
   PhongMetal,
   MetalOrenNayar,
-  /// A value the SDK has no name for, kept as it was read so a descriptor written back says what it said.
+  /// Value the SDK has no name for, kept to write it back unchanged.
   Unknown(u32),
 }
 
@@ -21,8 +21,7 @@ impl ThmMaterial {
     Self::MetalOrenNayar,
   ];
 
-  /// Editor token for the material, `tmtl_token` (`ETextureParams.cpp`), or the number for one the SDK has no name
-  /// for.
+  /// Returns the editor's token for the material, `tmtl_token` (`ETextureParams.cpp`), or the number of an unnamed one.
   pub fn label(self) -> String {
     match self {
       Self::OrenNayarBlin => String::from("OrenNayar <-> Blin"),
@@ -35,7 +34,7 @@ impl ThmMaterial {
 }
 
 impl Default for ThmMaterial {
-  /// `STextureParams::STextureParams` sets `tmBlin_Phong` (`ETextureParams.h:120`).
+  /// Returns `tmBlin_Phong`, as `STextureParams::STextureParams` sets (`ETextureParams.h:120`).
   fn default() -> Self {
     Self::BlinPhong
   }

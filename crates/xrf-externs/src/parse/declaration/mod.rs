@@ -1,5 +1,5 @@
-//! Reading one source's `extern(...)` calls: the call itself, the value it publishes, a callable's signature, the
-//! JSDoc above it, and the located errors any of them raises.
+//! Parsers for the `extern(...)` calls of one source: the call, its value, a callable's signature and the JSDoc above
+//! it.
 
 pub(crate) mod declaration_source;
 pub(crate) mod extern_declaration_parser;

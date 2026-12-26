@@ -2,28 +2,26 @@ use xrf_math::Vector3d;
 use xrf_math::simd::prelude::*;
 use xrf_math::simd::{Level, dispatch, f32x8, mask32x8, u32x8};
 
-/// Unit vectors as the three bytes a bump texture stores them in, `vpack` (`xray/trunk/xrDXT/NormalMapGen.cpp`).
+/// Packing of unit vectors into the three bytes a bump texture stores, `vpack` (`xray/trunk/xrDXT/NormalMapGen.cpp`).
 ///
-/// A byte triple decodes to a vector that is rarely unit length, so rounding each component on its own leaves the
-/// decoded direction drifted, the three roundings not cancelling. The SDK searches a small cube around that first
-/// guess and keeps the candidate whose decoded direction points most nearly the same way, refusing any whose decoded
-/// length has strayed too far from one, which is what keeps a renormalizing shader from having to correct it.
+/// Rounding each component alone changes the decoded direction. So the SDK searches a small cube around that first
+/// guess for the bytes whose decoded direction is closest, skipping any whose decoded length is too far from one.
 pub(crate) struct BumpVector;
 
 impl BumpVector {
-  /// How far either side of the naive packing the search looks, in byte steps.
+  /// Byte steps the search looks on either side of the rounded guess.
   const SEARCH_RADIUS: u32 = 2;
 
   /// Bytes the search tries for each component.
   const SEARCH_STEPS: usize = Self::SEARCH_RADIUS as usize * 2 + 1;
 
-  /// Candidates judged at once, the steps of one component rounded up to a whole vector.
+  /// Candidates judged at once, one component's steps rounded up to a whole vector.
   const LANES: usize = 8;
 
-  /// How far a candidate's decoded length may sit from one before it is refused outright.
+  /// Largest accepted distance of a candidate's decoded length from one.
   const LENGTH_TOLERANCE: f32 = 0.03;
 
-  /// Each byte's decoded component, `(byte / 255 - 0.5) * 2`, worked out once: the same arithmetic, so the same bits.
+  /// Decoded component of each byte, `(byte / 255 - 0.5) * 2`.
   const UNPACKED: [f32; 256] = {
     let mut components: [f32; 256] = [0.0; 256];
     let mut byte: usize = 0;
@@ -36,12 +34,12 @@ impl BumpVector {
     components
   };
 
-  /// A direction in the range a byte covers, `[-1, 1]` mapped onto `0..=255`, `fpack`.
+  /// Packs a component by mapping `[-1, 1]` onto `0..=255`, `fpack`.
   pub(crate) fn pack_component(value: f32) -> u8 {
     (((value * 0.5 + 0.5) * 255.0 + 0.5).floor() as i32).clamp(0, 255) as u8
   }
 
-  /// The direction a byte triple decodes to, before any normalization, `vunpack`; `pack` reads the components alone.
+  /// Decodes a byte triple without normalizing it, `vunpack`.
   #[cfg(test)]
   pub(crate) fn unpack(bytes: [u8; 3]) -> Vector3d {
     let [x, y, z] = bytes.map(|byte| Self::UNPACKED[usize::from(byte)]);
@@ -49,12 +47,12 @@ impl BumpVector {
     Vector3d::new(x, y, z)
   }
 
-  /// The byte triple that decodes closest to `vector`, which is not the one that rounds closest to it.
+  /// Returns the byte triple whose decoded direction is closest to `vector`, which may differ from its rounded
+  /// components.
   ///
-  /// Every candidate is judged by the same float operations in the same order as decoding it whole would take, its
-  /// squared length `x² + y² + z²` and its cosine `dx·x/l + dy·y/l + dz·z/l`, so the answer is the one a plain search
-  /// gives. The bytes tried for `z` are judged side by side, a lane each, and each lane keeps its best; a lane past the
-  /// search, or a byte past either end of the range, decodes to a NaN no comparison takes.
+  /// The squared length `x² + y² + z²` and the cosine `dx·x/l + dy·y/l + dz·z/l` use the same float operations in the
+  /// same order as a plain search, so the result is the same. A lane past the search, or a byte out of range, decodes
+  /// to a NaN that no comparison takes.
   pub(crate) fn pack(vector: &Vector3d) -> [u8; 3] {
     let direction: Vector3d = vector.normalize_safe();
     let guess: [u8; 3] = [direction.x, direction.y, direction.z].map(Self::pack_component);
@@ -63,14 +61,14 @@ impl BumpVector {
     dispatch!(Level::new(), simd => Self::search(simd, &direction, guess, &around))
   }
 
-  /// The best byte triple around `guess`, whose candidates decode to `around`, a component each.
+  /// Searches for the best byte triple around `guess`; `around` holds the decoded candidates of each component.
   ///
-  /// - What: for each `x` and `y`, all the bytes tried for `z` are judged at once, a lane of one vector each. That is
-  ///   25 steps in place of 125 candidates. A lane cannot branch, so a comparison makes a mask and `select` takes the
-  ///   new best only where the mask is set.
-  /// - Why: every slope a texture has not shown yet comes here, which is most of the work of making a bump. Judging one
-  ///   candidate takes a square root and three divisions, which cost a vector about what they cost a single number.
-  /// - Gain: 2.1 times as fast as one candidate at a time (155 ns against 330 on an M3 Pro), with the same bytes.
+  /// - What: each lane is one candidate byte of `z`, judged at once for each `x` and `y`, so there are 25 steps in
+  ///   place of 125 candidates. A lane cannot branch, so a comparison makes a mask and `select` takes the new best
+  ///   where it is set.
+  /// - Why: every slope new to a texture comes here, which is most of the work of making a bump. A candidate takes a
+  ///   square root and three divisions, which cost a vector about as much as a single number.
+  /// - Gain: 2.1 times as fast as one candidate at a time on an M3 Pro, with the same bytes.
   #[inline(always)]
   fn search<S: Simd>(simd: S, direction: &Vector3d, guess: [u8; 3], [xs, ys, zs]: &[[f32; Self::LANES]; 3]) -> [u8; 3] {
     let splat = |value: f32| f32x8::splat(simd, value);
@@ -79,18 +77,18 @@ impl BumpVector {
     let zs: f32x8<S> = f32x8::from_slice(simd, zs);
     let squares_z: f32x8<S> = zs * zs;
     let mut best_errors: f32x8<S> = splat(f32::MAX);
-    // The steps of `x` and `y` each lane's best was met at, as one number in the order they are walked.
+    // Steps of `x` and `y` at each lane's best, as one number in search order.
     let mut best_steps: u32x8<S> = u32x8::splat(simd, 0);
     let mut step: u32 = 0;
 
     for x in &xs[..Self::SEARCH_STEPS] {
       for y in &ys[..Self::SEARCH_STEPS] {
         let lengths: f32x8<S> = (splat(x * x + y * y) + squares_z).sqrt();
-        // One minus the cosine between the two, so nought is a candidate pointing exactly where it was asked to.
+        // The error is one minus the cosine, so zero is an exact match in direction.
         let cosines: f32x8<S> =
           direction_x * (splat(*x) / lengths) + direction_y * (splat(*y) / lengths) + direction_z * (zs / lengths);
         let errors: f32x8<S> = (cosines - one).abs();
-        // Set where a lane's length is close enough to one and its error the least yet: an `if` for all lanes at once.
+        // Set where a lane's length is close enough to one and its error is the lowest so far.
         let is_better: mask32x8<S> = (lengths - one).abs().simd_le(tolerance) & errors.simd_lt(best_errors);
 
         best_errors = is_better.select(errors, best_errors);
@@ -108,8 +106,9 @@ impl BumpVector {
     Self::choose(guess, &errors, &steps)
   }
 
-  /// The best of every lane's best: the first a walk over `x`, then `y`, then `z` would meet among equal ones, or
-  /// `guess` itself where no lane took any.
+  /// Returns the best of the lanes' results, or `guess` where no lane took any.
+  ///
+  /// Among equal ones it takes the first in the order `x`, `y`, `z`.
   fn choose(guess: [u8; 3], errors: &[f32; Self::LANES], steps: &[u32; Self::LANES]) -> [u8; 3] {
     let mut best: Option<(f32, u32, u32)> = None;
 
@@ -133,7 +132,7 @@ impl BumpVector {
     std::array::from_fn(|axis| (u32::from(guess[axis]) + offsets[axis]).wrapping_sub(Self::SEARCH_RADIUS) as u8)
   }
 
-  /// What each byte the search walks around `center` decodes to, lowest first, and a NaN where there is none.
+  /// Decodes each byte the search tries around `center`, lowest first, with a NaN where there is none.
   fn unpack_around(center: u8) -> [f32; Self::LANES] {
     std::array::from_fn(|step| {
       let byte: Option<usize> = (usize::from(center) + step).checked_sub(Self::SEARCH_RADIUS as usize);
@@ -154,13 +153,11 @@ mod tests {
 
   #[test]
   fn a_component_covers_the_byte_range_it_is_given() {
-    // The two ends and the middle of `[-1, 1]`, which is where a flat surface's normal sits.
     assert_eq!(BumpVector::pack_component(-1.0), 0);
     assert_eq!(BumpVector::pack_component(0.0), 128);
     assert_eq!(BumpVector::pack_component(1.0), 255);
 
-    // Past either end is clamped rather than wrapped, since a normal arriving unnormalized is not a reason to write
-    // a byte that decodes to the opposite direction.
+    // Clamped rather than wrapped, which would decode to the opposite direction.
     assert_eq!(BumpVector::pack_component(-4.0), 0);
     assert_eq!(BumpVector::pack_component(4.0), 255);
   }
@@ -180,18 +177,14 @@ mod tests {
 
   #[test]
   fn a_flat_normal_packs_to_the_value_the_shipped_textures_use() {
-    // The surface that bends nowhere. Rounding alone would answer 128, but 127 and 128 decode to directions equally
-    // far from straight up - one leaning a thousandth each way - and the search keeps the first it meets.
-    //
-    // 127 is what the SDK wrote: it is the most common `normal.x` in every shipped bump texture sampled from
-    // `gamedata` and the extended tree's, with 126 and 128 either side of it.
+    // Rounding alone gives 128, but 127 and 128 decode equally far from straight up, and the search keeps the first.
+    // The SDK wrote 127 too: it is the most common `normal.x` in the shipped bumps.
     assert_eq!(BumpVector::pack(&Vector3d::Z), [127, 127, 255]);
   }
 
   #[test]
   fn the_search_keeps_the_direction_rather_than_the_rounding() {
-    // A direction whose components do not land on byte boundaries. The search is allowed to move each byte by two, so
-    // its answer stays near the naive rounding while decoding closer to where it was pointed.
+    // The components do not land on byte boundaries, and the search may move each byte by two.
     let direction: Vector3d = Vector3d::new(0.267_261, 0.534_522, 0.801_784);
     let packed: [u8; 3] = BumpVector::pack(&direction);
     let guess: [u8; 3] = [direction.x, direction.y, direction.z].map(BumpVector::pack_component);
@@ -203,7 +196,7 @@ mod tests {
       );
     }
 
-    // What the search is for: the decoded direction is closer to the one asked for than the naive rounding is.
+    // The result decodes closer to the direction than plain rounding does.
     let cosine = |bytes: [u8; 3]| {
       let decoded: Vector3d = BumpVector::unpack(bytes);
 
@@ -215,7 +208,7 @@ mod tests {
       "the search answered a worse direction than rounding did"
     );
   }
-  /// The cube walked one candidate at a time, as the SDK walks it.
+  /// Searches the cube one candidate at a time, as the SDK does.
   fn pack_plainly(vector: &Vector3d) -> [u8; 3] {
     let direction: Vector3d = vector.normalize_safe();
     let guess: [u8; 3] = [direction.x, direction.y, direction.z].map(BumpVector::pack_component);
@@ -246,7 +239,7 @@ mod tests {
 
   #[test]
   fn candidates_judged_side_by_side_answer_as_one_at_a_time() {
-    // Every side of the sphere, its poles and the axes among them, where a component's bytes end.
+    // Every side of the sphere, with its poles and axes, where a component's bytes end.
     for across in -8..=8 {
       for down in -8..=8 {
         for up in [-3, 0, 1, 5] {

@@ -3,30 +3,31 @@ use xrf_dds::DdsEncoding;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Rect;
 
-/// The canvas sprites are packed into.
+/// Canvas that sprites are packed into.
 pub(crate) struct SpriteSheet;
 
 impl SpriteSheet {
-  /// The most pixels a sheet may have along one side.
+  /// Longest allowed side of a sheet, in pixels.
   const MAX_SIDE: u32 = 32 * 1024;
 
-  /// A transparent canvas holding every one of `rects`.
+  /// Creates a transparent canvas that holds every one of `rects`.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::measure`] does.
+  /// Returns the errors of [`Self::measure`].
   pub(crate) fn create(rects: impl IntoIterator<Item = Rect<u32>>) -> XrfResult<RgbaImage> {
     let (width, height) = Self::measure(rects)?;
 
     Ok(RgbaImage::new(width, height))
   }
 
-  /// The width and height of the smallest sheet of whole [`DdsEncoding::BLOCK_SIZE`] blocks that holds every one of
-  /// `rects`: rounding adds at most three pixels a side, and none to a side already whole.
+  /// Returns the width and height of the smallest sheet that holds every one of `rects`.
+  ///
+  /// Each side is rounded up to whole [`DdsEncoding::BLOCK_SIZE`] blocks, adding at most three pixels.
   ///
   /// # Errors
   ///
-  /// Returns an error when there is nothing to hold, or when a side passes 32K pixels.
+  /// Returns an error when there is nothing to hold, or a side passes 32K pixels.
   pub(crate) fn measure(rects: impl IntoIterator<Item = Rect<u32>>) -> XrfResult<(u32, u32)> {
     let (width, height): (u32, u32) = rects.into_iter().fold((0, 0), |(width, height), rect| {
       (width.max(rect.get_right()), height.max(rect.get_bottom()))
@@ -60,7 +61,6 @@ mod tests {
 
   use super::SpriteSheet;
 
-  /// The size of the sheet holding sprites of `(x, y, w, h)` pixels.
   fn measure(rects: &[(u32, u32, u32, u32)]) -> XrfResult<(u32, u32)> {
     SpriteSheet::measure(rects.iter().map(|&(x, y, w, h)| Rect::new(x, y, w, h)))
   }
@@ -95,7 +95,7 @@ mod tests {
     for rect in [
       (32_768, 0, 1, 1),
       (0, 32_768, 1, 1),
-      // Past `u32`, where wrapping would bring it back inside.
+      // Past `u32`, where wrapping would bring it back inside the sheet.
       (u32::MAX - 2, 0, 10, 10),
       (0, u32::MAX, 1, 1),
     ] {

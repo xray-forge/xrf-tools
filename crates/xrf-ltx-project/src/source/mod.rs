@@ -1,4 +1,5 @@
-//! Configs read through a search: the VFS answer to `xrf_ltx::LtxDocumentSource`, and the listings it shares.
+//! Config reading through a search: the VFS implementation of `xrf_ltx::LtxDocumentSource`, and shared directory
+//! listings.
 
 pub(crate) mod ltx_listing_cache;
 pub(crate) mod ltx_vfs_source;

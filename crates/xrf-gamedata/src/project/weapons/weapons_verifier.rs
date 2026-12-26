@@ -22,10 +22,8 @@ use crate::project::weapons::weapon_sound_layer_issue::WeaponSoundLayerIssue;
 use crate::project::weapons::weapon_sound_source::WeaponSoundSource;
 use crate::project::weapons::weapon_sound_value::WeaponSoundValue;
 
-/// The weapons check: every weapon section's visuals, HUD, motion banks and sounds resolve as the engine loads them.
-///
-/// Each problem is a finding of its own, saying what is wrong with which section, and a section is invalid when it has
-/// any.
+/// Weapons check: the visuals, HUD, motion banks and sounds of every weapon section resolve as the engine loads them.
+/// Each problem is a finding, and a section with any is invalid.
 pub(crate) struct WeaponsVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -51,8 +49,7 @@ impl<'a> GamedataCheck<'a> for WeaponsVerifier<'a> {
       .filter(|(_, section)| GamedataItemSection::is_weapon(section))
       .collect();
 
-    // Sections are independent once `system.ltx` is assembled: each reads its own visuals, sounds and animations and
-    // writes nothing back.
+    // Sections are independent once `system.ltx` is resolved.
     let outcome: GamedataAssetSweepOutcome =
       GamedataAssetSweep::new(self.options).run(&weapons, |(section_name, section)| {
         self
@@ -78,13 +75,13 @@ impl<'a> GamedataCheck<'a> for WeaponsVerifier<'a> {
 }
 
 impl WeaponsVerifier<'_> {
-  /// Sounds the engine plays for every weapon, so a section without one is incomplete.
+  /// Sounds the engine plays for every weapon, so each section needs them.
   const REQUIRED_SOUNDS: [&'static str; 5] = ["snd_draw", "snd_empty", "snd_holster", "snd_reload", "snd_shoot"];
 
-  /// Grenade launcher bores a launcher-capable weapon defining `anm_bore` needs, which the engine has no fallback for.
+  /// Bore motions, without an engine fallback, that a launcher-capable weapon needs beside its `anm_bore`.
   const LAUNCHER_BORES: [&'static str; 2] = ["anm_bore_g", "anm_bore_w_gl"];
 
-  /// Every problem with one weapon section, a message each naming the section.
+  /// Verifies one weapon section and returns a message per problem, each naming the section.
   fn verify_weapon(&self, ltx: &Ltx, name: &str, section: &Section) -> Vec<String> {
     let mut findings: Vec<String> = Vec::new();
 
@@ -106,7 +103,7 @@ impl WeaponsVerifier<'_> {
     findings
   }
 
-  /// The world visual resolves and reads, through the VFS so an archived visual is checked too.
+  /// Verifies that the world visual resolves and reads, loose or archived.
   fn verify_visual(&self, name: &str, section: &Section, findings: &mut Vec<String>) {
     let visual: &str = section.get("visual").unwrap_or_default();
 
@@ -122,7 +119,7 @@ impl WeaponsVerifier<'_> {
     }
   }
 
-  /// The HUD item visual resolves, and every motion bank it links resolves and reads.
+  /// Verifies that the HUD item visual resolves, and that every motion bank it links resolves and reads.
   fn verify_hud(&self, name: &str, hud_name: &str, hud: &Section, findings: &mut Vec<String>) {
     let visual: &str = hud.get("item_visual").unwrap_or_default();
 
@@ -171,10 +168,9 @@ impl WeaponsVerifier<'_> {
     }
   }
 
-  /// A launcher-capable weapon that defines `anm_bore` keeps the launcher bores the engine branches into.
+  /// Verifies that a launcher-capable weapon with `anm_bore` has the launcher bores too.
   fn verify_bores(name: &str, section: &Section, hud: &Section, findings: &mut Vec<String>) {
-    // Only weapons that can carry a launcher ever reach the grenade launcher bore branch, and one without any bore never
-    // enters the state at all.
+    // Only launcher-capable weapons reach the launcher bore branch, and one without any bore never enters the state.
     if section.get("grenade_launcher_status").is_none_or(|it| it.trim() == "0") || hud.get("anm_bore").is_none() {
       return;
     }
@@ -188,8 +184,7 @@ impl WeaponsVerifier<'_> {
     }
   }
 
-  /// Every sound the section names resolves, a layered sound section keeping its numbering and naming sounds that
-  /// resolve too.
+  /// Verifies every sound the section names, and the numbering and sounds of a layered sound section.
   fn verify_sounds(&self, ltx: &Ltx, name: &str, section: &Section, findings: &mut Vec<String>) {
     for required in Self::REQUIRED_SOUNDS {
       if !section.contains_key(required) {
@@ -200,7 +195,7 @@ impl WeaponsVerifier<'_> {
     }
 
     for (field, value) in section {
-      // Extended tree scripts use snd_on_take as a pickup-sound category, not an asset reference.
+      // Scripts of the extended tree read `snd_on_take` as a category of pickup sound, not as a sound path.
       if !field.starts_with("snd_") || field == "snd_on_take" {
         continue;
       }
@@ -236,7 +231,7 @@ impl WeaponsVerifier<'_> {
           }
 
           for (layer_field, layer_value) in layers {
-            // Metadata fields such as `$scheme` describe the section, they are not sound references.
+            // Metadata fields such as `$scheme` are not sound references.
             if layer_field.starts_with(LTX_SYMBOL_SCHEME) {
               continue;
             }
@@ -254,8 +249,7 @@ impl WeaponsVerifier<'_> {
     }
   }
 
-  /// The logical path of the asset of one kind a reference names, or `None` where nothing resolves it. Resolving through
-  /// the VFS is the existence check, loose or archived.
+  /// Finds the logical path of the asset a reference names, loose or archived; `None` when it does not resolve.
   fn find(&self, kind: XrayAssetType, reference: &str) -> Option<String> {
     self
       .project

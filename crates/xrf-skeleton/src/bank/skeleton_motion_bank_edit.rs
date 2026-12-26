@@ -3,13 +3,12 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::bank::{SkeletonMotion, SkeletonMotionBank};
 
-/// Edits of a bank's motions, each definition and payload together, so an edited bank pairs as it read.
+/// Edits of a bank's motions, each definition together with its payload.
 ///
-/// A payload label follows its motion's new name only where it matched the old one; `motion` fields are renumbered
-/// only where every one already equals its ordinal; and an edit that would introduce a name the engine cannot reach is
-/// refused before anything changes.
+/// A payload label follows a new name only if it matched the old one, and `motion` fields are renumbered only if all of
+/// them equalled their ordinals. A refused edit changes nothing.
 impl SkeletonMotionBank {
-  /// Keeps the motions whose name `predicate` accepts, and answers how many it removed.
+  /// Keeps the motions whose name `predicate` accepts, and returns how many it removed.
   ///
   /// # Errors
   ///
@@ -29,7 +28,7 @@ impl SkeletonMotionBank {
     Ok(count - self.motions.len())
   }
 
-  /// Renames the motions `renames` maps from their name, and answers how many it renamed.
+  /// Renames motions by an old-to-new map, and returns how many it renamed.
   ///
   /// # Errors
   ///
@@ -62,13 +61,13 @@ impl SkeletonMotionBank {
     Ok(renamed_count)
   }
 
-  /// Appends a copy of the motion named `from` under the name `to`, and answers the copy for its caller to adjust, such
-  /// as setting [`crate::SkeletonMotionFlag::StopAtEnd`] so it plays once.
+  /// Appends a copy of the motion `from` under the name `to`, and returns the copy. Setting
+  /// [`crate::SkeletonMotionFlag::StopAtEnd`] on it makes it play once.
   ///
   /// # Errors
   ///
-  /// Returns an error, copying nothing, when no motion is named `from`, `to` equals another motion's name ignoring case,
-  /// or the copy's renumbered `motion` field outgrows a `u16`.
+  /// Returns an error, copying nothing, when no motion is named `from`, `to` equals another motion's name ignoring
+  /// case, or the copy's renumbered `motion` field outgrows a `u16`.
   pub fn duplicate_motion(&mut self, from: &str, to: &str) -> XrfResult<&mut SkeletonMotion> {
     let mut motion: SkeletonMotion = self
       .find_motion(from)
@@ -77,7 +76,7 @@ impl SkeletonMotionBank {
 
     Self::ensure_introduced_names_are_unique(self.list_motion_names().chain([to]), [to].into_iter())?;
 
-    // The label follows the new name only where it still described the motion it was copied from.
+    // The label follows the new name only if it matched the old one.
     if !motion.has_diverging_label() {
       motion.payload.label = String::from(to);
     }
@@ -93,7 +92,7 @@ impl SkeletonMotionBank {
     Ok(self.motions.last_mut().expect("the copy was just appended"))
   }
 
-  /// Whether every definition's `motion` field already equals its own ordinal.
+  /// Whether every definition's `motion` field equals its ordinal.
   fn has_ordinal_motion_ids(&self) -> bool {
     self
       .motions
@@ -106,16 +105,15 @@ impl SkeletonMotionBank {
     u16::try_from(ordinal).map_err(|_| XrfError::invalid(format!("Motion ordinal {ordinal} outgrows a motion id")))
   }
 
-  /// Guard, ahead of any change, that every name an edit introduces is unique among the names it would leave, as the
-  /// engine keys them.
+  /// Checks that each introduced name is unique, ignoring case, among the names the edit would leave.
   ///
-  /// `motions_value::load` maps each definition by its lowercased name (`xr_strlwr`) and keeps the first it maps, so two
-  /// names differing only in case leave the later one unreachable. A collision the bank already holds is left alone.
+  /// `motions_value::load` maps definitions by lowercased name (`xr_strlwr`) and keeps the first, so a later duplicate
+  /// is unreachable. A collision already in the bank is ignored.
   fn ensure_introduced_names_are_unique<'a>(
     names: impl Iterator<Item = &'a str>,
     introduced: impl Iterator<Item = &'a str>,
   ) -> XrfResult {
-    // Only introduced names are counted, so every name is lowercased into one buffer rather than allocated as a key.
+    // Counting only introduced names lets every name be lowercased into one buffer.
     let introduced: Vec<&str> = introduced.collect();
     let mut counts: HashMap<String, usize> = introduced.iter().map(|name| (name.to_ascii_lowercase(), 0)).collect();
     let mut lowercased: String = String::new();
@@ -152,7 +150,6 @@ mod tests {
   use crate::motions::SkeletonMotionPayload;
   use crate::parameters::{SkeletonMotionDefinition, SkeletonPart, SkeletonPartBone};
 
-  /// A bank whose motions are named after `names`, each labelled with its name and numbered by its ordinal.
   fn new_named_mock(names: &[&str]) -> SkeletonMotionBank {
     SkeletonMotionBank {
       version: 4,
@@ -182,11 +179,10 @@ mod tests {
     }
   }
 
-  /// Windows-1251 decoding of the bytes `92 3C D7`, the start of one real scrambled payload label.
+  /// Windows-1251 decoding of the bytes `92 3C D7`, the start of a real scrambled payload label.
   const SCRAMBLED_LABEL: &str = "\u{2019}<\u{0427}";
 
-  /// A bank reproducing a third-party one: payload labels that are not the motion names,
-  /// and `motion` ids that are not ordinals. Both are preserved rather than normalised.
+  /// Labels that are not the motion names and `motion` ids that are not ordinals, as a real third-party bank has.
   fn new_divergent_mock(names: &[&str]) -> SkeletonMotionBank {
     let mut bank: SkeletonMotionBank = new_named_mock(names);
 
@@ -307,7 +303,6 @@ mod tests {
     assert_eq!(bank.motions.len(), 3);
     assert_eq!(bank.motions[2].definition.name, "pm_idle_bore");
     assert_eq!(bank.motions[2].payload.label, "pm_idle_bore");
-    // The copy must address its own new slot, not the ordinal it was cloned from.
     assert_eq!(bank.motions[2].definition.motion, 2);
 
     Ok(())
@@ -317,19 +312,18 @@ mod tests {
   fn test_duplicate_motion_can_clear_looping() -> XrfResult {
     let mut bank: SkeletonMotionBank = new_named_mock(&["pm_idle"]);
 
-    // Start from a looping motion, which is what a real idle is.
+    // A looping motion, as an idle is.
     bank.motions[0].definition.flags = 0;
 
     let copy: &mut SkeletonMotion = bank.duplicate_motion("pm_idle", "pm_idle_bore")?;
 
     copy.definition.flags |= SkeletonMotionFlag::StopAtEnd.mask();
 
-    // Without this the engine never leaves the bore state, since it exits only on animation end.
+    // The engine leaves the bore state only when the animation ends.
     assert_ne!(
       bank.motions[1].definition.flags & SkeletonMotionFlag::StopAtEnd.mask(),
       0
     );
-    // The source keeps looping.
     assert_eq!(
       bank.motions[0].definition.flags & SkeletonMotionFlag::StopAtEnd.mask(),
       0
@@ -354,7 +348,7 @@ mod tests {
 
   #[test]
   fn refuses_a_rename_the_engine_would_key_onto_another_motion_and_changes_nothing() {
-    // The engine lowercases names before mapping them, so `PM_Shoot` would hide behind `pm_shoot`.
+    // The engine lowercases names, so `PM_Shoot` would hide behind `pm_shoot`.
     let mut bank: SkeletonMotionBank = new_named_mock(&["pm_idle", "pm_shoot"]);
     let renames: HashMap<String, String> = HashMap::from([(String::from("pm_idle"), String::from("PM_Shoot"))]);
 
@@ -388,7 +382,7 @@ mod tests {
 
   #[test]
   fn edits_a_bank_already_holding_a_case_collision() -> XrfResult {
-    // Refusing every edit of a third-party bank over a collision it shipped with would leave it uneditable.
+    // A collision the bank shipped with must not block other edits.
     let mut bank: SkeletonMotionBank = new_named_mock(&["pm_idle", "PM_Idle", "pm_shoot"]);
     let renames: HashMap<String, String> = HashMap::from([(String::from("pm_shoot"), String::from("pm_fire"))]);
 
@@ -443,7 +437,7 @@ mod tests {
   fn test_rename_motions_leaves_labels_of_motions_it_did_not_rename() -> XrfResult {
     let mut bank: SkeletonMotionBank = new_named_mock(&["first", "second"]);
 
-    // A stale label on a motion nobody asked to rename: an unrelated rename must not touch it.
+    // An unrelated rename must not touch a stale label.
     bank.motions[1].payload.label = String::from("second_old");
 
     let renames: HashMap<String, String> = HashMap::from([(String::from("first"), String::from("primary"))]);

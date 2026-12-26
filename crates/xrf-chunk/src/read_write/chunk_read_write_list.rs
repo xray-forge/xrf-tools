@@ -6,8 +6,7 @@ use crate::writer::chunk_writer::ChunkWriter;
 
 /// A typed payload a format stores as a repeated sequence, read and written as one list.
 ///
-/// The format decides how the list is framed (a count, one child chunk per entry, records up to the end), which is why
-/// this is its own trait rather than a blanket implementation over [`crate::ChunkReadWrite`].
+/// The format decides the framing: a count, one child chunk per entry, or records up to the end.
 pub trait ChunkReadWriteList: Sized {
   fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>>;
 

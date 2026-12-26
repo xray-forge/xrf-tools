@@ -30,7 +30,6 @@ fn cuts_an_ogf_string_at_the_terminator_it_kept() {
 #[test]
 fn writes_an_object_that_reads_back_and_rewrites_alike() -> XrfResult {
   let [a, b, c, d] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 1.0]];
-  // A UV seam, a plain face and a two-sided one: every vertex map and both surface kinds.
   let triangles: Vec<[OgfCorner; 3]> = vec![
     [corner(a, UP), corner(b, UP), corner(c, UP)],
     [with_uv(corner(a, UP), [0.5, 0.5]), corner(c, UP), corner(d, UP)],
@@ -62,7 +61,7 @@ fn writes_an_object_that_reads_back_and_rewrites_alike() -> XrfResult {
   Ok(())
 }
 
-// The third face lies behind the first sliding window, as a progressive mesh keeps its coarser levels.
+// The third face lies behind the first sliding window, as the coarser levels of a progressive mesh do.
 fn static_visual(model_type: OgfModelType, windows: Option<Vec<OgfSlideWindow>>) -> XrfResult<OgfFile> {
   let mut file: ChunkWriter = ChunkWriter::new();
   let mut chunk = |id: u32, write: &dyn Fn(&mut ChunkWriter) -> XrfResult| -> XrfResult {
@@ -136,7 +135,6 @@ fn static_visual(model_type: OgfModelType, windows: Option<Vec<OgfSlideWindow>>)
 
 #[test]
 fn decompiles_a_progressive_visual_from_its_full_detail_window() -> XrfResult {
-  // The first window draws the quad's two faces from the start of the indices; the third face is a coarser level's.
   let file: OgfFile = static_visual(
     OgfModelType::Progressive,
     Some(vec![OgfSlideWindow {
@@ -150,7 +148,6 @@ fn decompiles_a_progressive_visual_from_its_full_detail_window() -> XrfResult {
   assert_eq!(object.flags, EditableObjectFile::PROGRESSIVE_FLAG);
   assert_eq!(object.meshes.as_ref().map(|it| it[0].faces.len()), Some(2));
 
-  // A visual of no sliding windows draws every face it stores.
   let file: OgfFile = static_visual(OgfModelType::Normal, None)?;
   let object: EditableObjectFile = ObjectDecompiler::decompile(&file)?.object;
 

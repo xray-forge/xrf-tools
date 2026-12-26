@@ -1,5 +1,4 @@
-//! What an object motion costs to read and write, once per `.anm` a level or a camera effect loads, and to play, once a
-//! frame per animated object.
+//! Cost of reading, writing and playing an object motion.
 
 use std::hint::black_box;
 use std::time::Duration;
@@ -8,8 +7,8 @@ use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationPlayback}
 use xrf_anm::AnmFile;
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 
-/// A motion whose six channels each carry `keys` keys, one a frame at 30 frames a second, values wandering as a
-/// recorded camera's do. 8 keys a channel is about the corpus median file (1.3 KB), 128 about its 90th percentile.
+/// Returns a motion with `keys` keys on each of its six channels, one a frame at 30 frames a second, with wandering
+/// values like a recorded camera's. 8 keys is about the median shipped file (1.3 KB), 128 about the 90th percentile.
 fn motion(keys: usize) -> AnmFile {
   let channel = |offset: f32| AnimationEnvelope {
     keys: (0..keys)
@@ -31,7 +30,7 @@ fn motion(keys: usize) -> AnmFile {
     channels: [0.0, 1.0, 2.0, 3.0, 4.0, 5.0].map(channel),
   };
 
-  // The format quantises each key's curve parameters, so the motion a file holds is the one read back.
+  // The format quantises curve parameters, so use the motion as it reads back.
   AnmFile::read_from_bytes(written.write_to_bytes().expect("writes")).expect("reads")
 }
 
@@ -67,7 +66,7 @@ fn bench_playing(criterion: &mut Criterion) {
 
   for keys in [8, 128] {
     let file: AnmFile = motion(keys);
-    // Between two keys past the middle, where a key search does the most work it does in a frame.
+    // Between two keys past the middle, where the key search does the most work.
     let time: f32 = (keys as f32 * 0.6 + 0.5) / AnmFile::DEFAULT_FPS;
 
     assert_ne!(file.evaluate(time), file.evaluate(0.0));

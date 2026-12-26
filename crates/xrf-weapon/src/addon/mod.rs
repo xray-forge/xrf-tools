@@ -1,4 +1,4 @@
-//! The addons a weapon takes, and how its model shows them.
+//! Weapon addons and the model bones that show them.
 
 mod weapon_addon;
 mod weapon_addon_bone;

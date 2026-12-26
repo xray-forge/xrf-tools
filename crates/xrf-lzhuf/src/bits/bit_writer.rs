@@ -1,7 +1,7 @@
 /// Writes big-endian bit runs into a growing byte buffer.
 pub(crate) struct BitWriter {
   target: Vec<u8>,
-  /// Bits awaiting four full bytes, right-aligned, with the lowest `count` of them valid.
+  /// Bits waiting for four full bytes, right-aligned, with the lowest `count` of them valid.
   buffer: u64,
   count: u32,
 }
@@ -15,7 +15,7 @@ impl BitWriter {
     }
   }
 
-  /// Append the low `count` bits of `value`, at most 32 and the only ones set, most significant first.
+  /// Appends the low `count` bits of `value`, at most 32, most significant first. Higher bits of `value` must be zero.
   #[inline]
   pub(crate) fn write_bits(&mut self, value: u32, count: u32) {
     debug_assert!(
@@ -35,10 +35,10 @@ impl BitWriter {
     }
   }
 
-  /// Flush any partial byte and return the stream.
+  /// Flushes any partial byte and returns the stream.
   ///
-  /// The trailing byte is padded with zero bits, which `PutFlush` in `LzHuf.cpp` also does. A decoder
-  /// stops on its own output size and never interprets the padding.
+  /// The last byte is padded with zero bits, as `PutFlush` in `LzHuf.cpp` pads it. A decoder stops at its output size
+  /// and never reads the padding.
   pub(crate) fn finish(mut self) -> Vec<u8> {
     let pending: [u8; 4] = (((self.buffer << u32::BITS) >> self.count) as u32).to_be_bytes();
 
@@ -88,7 +88,7 @@ mod tests {
     let mut reader: BitReader<'_> = BitReader::new(&written);
 
     for (value, count) in runs {
-      // The reader tops out at sixteen bits, so a wide run reads back in halves.
+      // The reader takes at most sixteen bits, so a wide run is read in halves.
       let read: u32 = if count > 16 {
         let high: u32 = u32::from(reader.read_bits(count - 16).expect("high bits"));
 

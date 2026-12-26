@@ -3,11 +3,11 @@
 Repeatable random numbers for simulations: the same seed gives the same numbers on every machine and run, on any
 number of threads, in any draw order.
 
-`RandomStream::new(seed, address)` creates the stream at a `RandomAddress`: what the numbers decide (`domain`), for
-which entity, at which step, and which of the entity's streams for that decision at the step (`ordinal`, keying
-Philox's second key word, so ordinal 0 is the stream an address without one had). Draws (`next_u64`, `next_f32` and
-`next_f64` in `[0, 1)`, unbiased `below`, and `chance`) use exact integer arithmetic. Streams keep no shared state, so a
-save stores only the seed and a stream is created where it is needed:
+`RandomStream::new(seed, address)` creates the stream at a `RandomAddress`: the decision the numbers are for (`domain`),
+the `entity`, the `step`, and an `ordinal` that separates several streams for the same decision at one step (Philox's
+second key word). Draws (`next_u64`, `next_f32` and `next_f64` in `[0, 1)`, unbiased `below`, and `chance`) use exact
+integer arithmetic. Streams keep no shared state, so a save stores only the seed and a stream is created where it is
+needed:
 
 ```rust
 use xrf_random::{RandomAddress, RandomStream};

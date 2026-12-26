@@ -9,29 +9,22 @@ use xrf_fs::format_path;
 use crate::text::translation_entry::TranslationEntry;
 use crate::text::translation_json::TranslationJson;
 
-/// Reads multi-language translation sources.
+/// Reader of multi-language translation sources.
 ///
-/// Strict about duplicates, unlike the XML reader: this is a file the project authors and the build consumes, so a
-/// repeated id or language is a mistake to report rather than shipped data to tolerate.
+/// Refuses a repeated id or language, unlike the XML reader, because in an authored file a repeat is a mistake.
 pub(crate) struct TranslationJsonReader;
 
 impl TranslationJsonReader {
-  /// Read a source off disk.
-  ///
-  /// For a caller holding one file and no mounted roots; everything reading a tree goes through the VFS and calls
-  /// [`Self::parse`] with the bytes it already has.
+  /// Reads one source from a host path; bytes read through the VFS go to [`Self::parse`].
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the file cannot be read, and an invalid error when it is not valid JSON or repeats an id
-  /// or a language.
+  /// Returns an error when the file cannot be read, is not valid JSON, or repeats an id or a language.
   pub(crate) fn read(path: &Path) -> XrfResult<TranslationJson> {
     Self::parse(&format_path(path).to_string(), &xrf_fs::read(path)?)
   }
 
-  /// Parse a source already in hand.
-  ///
-  /// `subject` names the file only so a refusal can say which one it was; it is never resolved.
+  /// Parses the bytes of a source; `subject` only names the file in errors.
   ///
   /// # Errors
   ///

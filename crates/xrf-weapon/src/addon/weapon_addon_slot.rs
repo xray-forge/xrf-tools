@@ -2,27 +2,27 @@ use serde::Serialize;
 
 use crate::addon::{WeaponAddon, WeaponAddonBone, WeaponAddonKind, WeaponAddonKindEntry, WeaponAddonStatus};
 
-/// A weapon's place for one kind of addon.
+/// Addons of one kind that a weapon takes.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WeaponAddonSlot {
   pub kind: WeaponAddonKind,
   pub status: WeaponAddonStatus,
-  /// The items that fit, in the config's order; none but for [`WeaponAddonStatus::Attachable`].
+  /// Fitting items in config order; empty unless the status is [`WeaponAddonStatus::Attachable`].
   pub addons: Vec<WeaponAddon>,
-  /// The bones of the weapon's model it shows or hides, whether or not the model has them.
+  /// Bones the addon shows or hides; the model may lack them.
   pub bones: Vec<WeaponAddonBone>,
 }
 
 impl WeaponAddonSlot {
-  /// The bones a weapon whose scope is its own model shows without one, such as its iron sights, and with one, such as
-  /// its mount.
+  /// Bone shown without a scope that draws as its own model, such as iron sights. Its pair, `wpn_scoped_unhide`, is
+  /// shown with the scope, such as its mount.
   const SCOPED_HIDE_BONE: &'static str = "wpn_scoped_hide";
   const SCOPED_UNHIDE_BONE: &'static str = "wpn_scoped_unhide";
 
-  /// The place of the kind `entry` tells of, taking `addons` where `status` lets any be attached. `is_scope_own_model`
-  /// says whether the weapon's scope draws as a model of its own (`modular_attachments`).
+  /// Creates the slot of the kind in `entry`. `is_scope_own_model` tells whether the weapon's scope draws as its own
+  /// model (`modular_attachments`).
   pub fn new(
     entry: &WeaponAddonKindEntry,
     status: WeaponAddonStatus,
@@ -41,8 +41,8 @@ impl WeaponAddonSlot {
     }
   }
 
-  /// The bones it shows or hides. An addon that `is_own_model` draws over its bone, and an attachable one swaps the
-  /// scoped pair.
+  /// Returns the bones the addon shows or hides. With `is_own_model` its own bone stays hidden, and an attachable one
+  /// swaps the scoped pair.
   fn list_bones(entry: &WeaponAddonKindEntry, status: WeaponAddonStatus, is_own_model: bool) -> Vec<WeaponAddonBone> {
     let mut bones: Vec<WeaponAddonBone> = entry
       .bones

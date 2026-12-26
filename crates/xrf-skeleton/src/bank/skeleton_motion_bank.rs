@@ -7,39 +7,38 @@ use crate::bank::SkeletonMotion;
 use crate::motions::{SkeletonMotionPayload, SkeletonMotionsChunk};
 use crate::parameters::{SkeletonMotionParametersChunk, SkeletonPart};
 
-/// A motion bank, `motions_value`: the bone partitions and every motion, each definition paired with its payload.
+/// Motion bank, `motions_value`: the bone partitions and every motion in ordinal order.
 ///
-/// An `.omf` is nothing but one; a skinned OGF may embed one among its other chunks. Both store it as two chunks, the
-/// parameters (`OGF_S_SMPARAMS`) and the payloads (`OGF_S_MOTIONS`), which `motions_value::load` pairs by ordinal. Read,
-/// they are paired here, so no motion can lose its other half.
+/// An `.omf` holds only a bank, and a skinned OGF may embed one. Both store the parameters (`OGF_S_SMPARAMS`) and the
+/// payloads (`OGF_S_MOTIONS`) as separate chunks, which are paired here by ordinal as `motions_value::load` does.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SkeletonMotionBank {
-  /// The parameters chunk's own version, `xrOGF_SMParamsVersion` at most.
+  /// Version of the parameters chunk, at most [`Self::MAXIMUM_VERSION`].
   pub version: u16,
   pub parts: Vec<SkeletonPart>,
   pub motions: Vec<SkeletonMotion>,
 }
 
 impl SkeletonMotionBank {
-  /// The payloads chunk, `OGF_S_MOTIONS`.
+  /// Id of the payloads chunk, `OGF_S_MOTIONS`.
   pub const MOTIONS_CHUNK_ID: u32 = 14;
 
-  /// The parameters chunk, `OGF_S_SMPARAMS`.
+  /// Id of the parameters chunk, `OGF_S_SMPARAMS`.
   pub const PARAMETERS_CHUNK_ID: u32 = 15;
 
-  /// The newest parameters version, `xrOGF_SMParamsVersion`. `motions_value::load` reads every version up to it with
-  /// one layout, which only marks extend ([`crate::SkeletonMotionDefinition::MARKS_VERSION`]).
+  /// Newest parameters version, `xrOGF_SMParamsVersion`. Every version up to it shares one layout, which only marks
+  /// extend ([`crate::SkeletonMotionDefinition::MARKS_VERSION`]).
   pub const MAXIMUM_VERSION: u16 = 4;
 
-  /// Partitions a bank may declare, `MAX_PARTS` (`SkeletonMotionDefs.hpp:6`): `CPartition` holds a fixed array of four,
-  /// which `motions_value::load` would write past for a fifth.
+  /// Maximum number of partitions, `MAX_PARTS` (`SkeletonMotionDefs.hpp:6`). `CPartition` holds a fixed array of four,
+  /// and `motions_value::load` would write past it for a fifth.
   pub const MAXIMUM_PARTS: usize = 4;
 
-  /// Motions a bank may hold: a motion id carries its index in 14 bits beside a 2-bit slot, which `motions_value::load`
-  /// verifies the count against (`xrCore/Animation/SkeletonMotions.cpp`).
+  /// Exclusive limit on the number of motions. A motion id holds the index in 14 bits beside a 2-bit slot, and
+  /// `motions_value::load` verifies the count against it (`xrCore/Animation/SkeletonMotions.cpp`).
   pub const MAXIMUM_MOTIONS: usize = 0x3FFF;
 
-  /// Reads the bank both chunks among `chunks` hold, as an `.omf` stores it.
+  /// Reads a bank from `chunks`, which must hold both of its chunks, as an `.omf` does.
   ///
   /// # Errors
   ///
@@ -51,7 +50,7 @@ impl SkeletonMotionBank {
     )
   }
 
-  /// Reads the bank `chunks` embed, as a skinned OGF may: both chunks or neither.
+  /// Reads the bank embedded in a skinned OGF's `chunks`, or `None` when they hold neither of its chunks.
   ///
   /// # Errors
   ///
@@ -98,12 +97,12 @@ impl SkeletonMotionBank {
     })
   }
 
-  /// Writes both chunks, the payloads then the parameters, the order the SDK exports them in.
+  /// Writes the payloads chunk, then the parameters chunk, in the SDK's export order.
   ///
   /// # Errors
   ///
   /// Returns an error when the bank holds more motions or partitions than the engine addresses, partitions that do not
-  /// key each run once, a version past [`Self::MAXIMUM_VERSION`], or marks a version before them cannot carry.
+  /// key each run once, a version past [`Self::MAXIMUM_VERSION`], or marks its version cannot carry.
   pub fn write_to(&self, writer: &mut dyn Write) -> XrfResult {
     let mut chunk: ChunkWriter = ChunkWriter::new();
 
@@ -118,27 +117,27 @@ impl SkeletonMotionBank {
     Ok(())
   }
 
-  /// Bones the partitions name in total, which is how many key runs each payload holds.
+  /// Returns the total number of bones in the partitions, which is the number of key runs in each payload.
   pub fn get_bones_count(&self) -> usize {
     SkeletonPart::count_bones(&self.parts)
   }
 
-  /// Every bone the partitions name, partition by partition.
+  /// Lists the bone names, partition by partition.
   pub fn list_bone_names(&self) -> impl Iterator<Item = &str> {
     self.parts.iter().flat_map(SkeletonPart::list_bone_names)
   }
 
-  /// Every motion's name, in ordinal order.
+  /// Lists the motion names in ordinal order.
   pub fn list_motion_names(&self) -> impl Iterator<Item = &str> {
     self.motions.iter().map(SkeletonMotion::get_name)
   }
 
-  /// The first motion named `name`, compared as stored.
+  /// Finds the first motion named `name`, compared as stored.
   pub fn find_motion(&self, name: &str) -> Option<&SkeletonMotion> {
     self.motions.iter().find(|motion| motion.get_name() == name)
   }
 
-  /// Motions whose payload label no longer matches their name.
+  /// Counts the motions whose payload label differs from their name.
   pub fn count_diverging_labels(&self) -> usize {
     self
       .motions
@@ -216,7 +215,7 @@ mod tests {
     let mut first: SkeletonMotion = motion("idle", "idle");
     let mut second: SkeletonMotion = motion("draw", "draw");
 
-    // Shipped banks carry ids that are no payload's index, which `motions_value::load` never reads.
+    // Shipped banks carry ids that match no payload index; `motions_value::load` never reads them.
     first.definition.motion = 50_992;
     second.definition.motion = 0;
 
@@ -270,7 +269,6 @@ mod tests {
 
   #[test]
   fn refuses_definitions_and_payloads_that_do_not_pair() -> XrfResult {
-    // Written by halves, as a tool editing one chunk alone would leave them.
     let mut payloads: ChunkWriter = ChunkWriter::new();
     let mut parameters: ChunkWriter = ChunkWriter::new();
     let mut bytes: Vec<u8> = Vec::new();

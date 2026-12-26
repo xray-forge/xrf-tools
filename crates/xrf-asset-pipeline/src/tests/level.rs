@@ -11,7 +11,6 @@ use crate::{
   GamedataDecompileResult, GamedataDecompiler, GamedataProfile,
 };
 
-/// The trees of the test `name`, the gamedata holding a level whose main file does not read.
 fn unreadable(name: &str) -> XrfResult<Trees> {
   let trees: Trees = Trees::new(file!(), name)?;
 
@@ -119,7 +118,7 @@ fn keeps_a_level_no_scene_gives_back_whole_and_says_why() -> XrfResult {
     "to do"
   );
 
-  // With the libraries there, the level itself is what does not read; a library that does not stops no run.
+  // With the libraries present, the level itself is what does not read.
   for library in ["gamemtl.xr", "shaders.xr", "shaders_xrlc.xr"] {
     Trees::write(&trees.gamedata, library, "library")?;
   }
@@ -189,10 +188,10 @@ fn refuses_a_level_held_both_ways_or_without_its_scene() -> XrfResult {
       (&Trees::path("levels\\l02"), false)
     ]
   );
-  // A refusal of the level settles what stands in its directory.
+  // The files of a refused level are not orphans.
   assert!(result.orphans.is_empty());
 
-  // The level as it is would stand under its own scene.
+  // The level kept as it is would lie under its own scene.
   Trees::write(&trees.gamedata, "levels/l01/level.ltx", "[changed]")?;
   xrf_fs::remove_file(trees.rawdata.join("levels/l01/level"))?;
 

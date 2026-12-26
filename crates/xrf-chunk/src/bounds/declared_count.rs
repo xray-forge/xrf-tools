@@ -1,11 +1,10 @@
 use xrf_error::{XrfError, XrfResult};
 
-/// A record count a file declared, untrusted until it is proved against the bytes that would hold the records.
+/// A record count read from a file, untrusted until checked against the bytes that would hold the records.
 ///
-/// Reserving memory for a hostile count aborts the process instead of failing the parse, so a reader proves the count
-/// first: `count` records of at least `min_record_size` bytes each must fit the `budget` bytes left to read them from.
-/// The budget and the minimum share a unit; understate the minimum, as overstating it rejects valid input. A chunk
-/// reader's own remaining bytes are the budget of `ChunkReader::reserve_declared`.
+/// Reserving memory for a hostile count aborts the process instead of failing the parse. The check requires `count`
+/// records of at least `min_record_size` to fit in `budget`, both in the same unit. Understate the minimum:
+/// overstating it rejects valid input. `ChunkReader::reserve_declared` uses the reader's remaining bytes as the budget.
 ///
 /// ```
 /// use xrf_chunk::DeclaredCount;
@@ -19,7 +18,7 @@ use xrf_error::{XrfError, XrfResult};
 #[derive(Clone, Copy, Debug)]
 pub struct DeclaredCount<'a> {
   count: u64,
-  /// What the records are, as the refusal names them.
+  /// Name of the records, used in the error.
   what: &'a str,
 }
 
@@ -42,7 +41,7 @@ impl<'a> DeclaredCount<'a> {
     Ok(())
   }
 
-  /// An empty vector with room for exactly the count, reserved fallibly once [`Self::ensure_fits`] has proved it.
+  /// Returns an empty vector with room for exactly the count, reserved fallibly after [`Self::ensure_fits`] accepts it.
   pub fn reserve<T>(self, budget: u64, min_record_size: u64) -> XrfResult<Vec<T>> {
     self.ensure_fits(budget, min_record_size)?;
 

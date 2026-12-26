@@ -4,18 +4,19 @@ use std::time::Duration;
 
 use criterion::Criterion;
 
-/// What every bench of the workspace runs with: one timing, and a directory of its own for what it saves.
+/// Shared Criterion settings: one timing, and a separate output directory per bench file.
 pub struct BenchRunner;
 
 impl BenchRunner {
-  /// How long a bench runs before it is measured, and for how long it is.
+  /// Duration of the warm-up before a measurement.
   const WARM_UP: Duration = Duration::from_secs(1);
+  /// Duration of a measurement.
   const MEASUREMENT: Duration = Duration::from_secs(3);
 
-  /// The runner of the bench `bench` of `package`, taking Criterion's own flags from the command line.
+  /// Creates the runner of the bench `bench` of `package`, taking Criterion's flags from the command line.
   ///
-  /// Criterion files a saved baseline under the group and the function alone, so two crates benching a group of one name
-  /// would compare against each other's; here each bench file has its own directory.
+  /// Criterion files a baseline under its group and function alone, so the separate directory keeps equal group names
+  /// of two crates apart.
   pub fn create(package: &str, bench: &str) -> Criterion {
     Criterion::default()
       .warm_up_time(Self::WARM_UP)
@@ -24,7 +25,7 @@ impl BenchRunner {
       .configure_from_args()
   }
 
-  /// Where Criterion would save by itself: `$CRITERION_HOME`, or `criterion` in the target directory.
+  /// Returns Criterion's default output directory: `$CRITERION_HOME`, or `criterion` in the target directory.
   fn get_output_root() -> PathBuf {
     if let Some(home) = env::var_os("CRITERION_HOME") {
       return PathBuf::from(home);

@@ -16,18 +16,17 @@ use crate::typescript::{TypeScriptFormat, TypeScriptSyntax};
 /// Renders `types/`, one module per crate that declares an exported type or constant.
 pub(crate) struct TypeModuleRenderer<'a> {
   exporter: Exporter,
-  /// The collected types as [`TypeScriptFormat`] maps them.
+  /// Collected types after [`TypeScriptFormat`] mapped them.
   types: &'a Types,
   ownership: &'a TypeOwnership<'a>,
   enumerations: &'a Enumerations,
 }
 
 impl<'a> TypeModuleRenderer<'a> {
-  /// The largest integer a JavaScript number holds exactly, `Number.MAX_SAFE_INTEGER`.
+  /// Largest integer a JavaScript number holds exactly, `Number.MAX_SAFE_INTEGER`.
   const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
 
-  /// A renderer of the mapped `types`, each into the module `ownership` gives it, with the enum `enumerations`
-  /// declares.
+  /// Creates a renderer of mapped types, with the module and the enum of each.
   pub(crate) fn new(types: &'a Types, ownership: &'a TypeOwnership<'a>, enumerations: &'a Enumerations) -> Self {
     Self {
       exporter: Typescript::default().into(),
@@ -37,12 +36,12 @@ impl<'a> TypeModuleRenderer<'a> {
     }
   }
 
-  /// Renders every module declaring a type or one of `constants` into `mirror`.
+  /// Renders every module that declares a type or a constant into `mirror`.
   ///
   /// # Errors
   ///
-  /// When a type or constant cannot be rendered, a module refers to a type declared outside the workspace, or the
-  /// modules would import each other.
+  /// Returns an error when a type or constant cannot be rendered, a module refers to a type declared outside the
+  /// workspace, or modules would import each other.
   pub(crate) fn render_all(&self, constants: &CollectedConstants, mirror: &mut GeneratedMirror) -> XrfResult {
     let modules: BTreeSet<&String> = self.ownership.list_modules().chain(constants.modules()).collect();
     let mut graph: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
@@ -72,8 +71,7 @@ impl<'a> TypeModuleRenderer<'a> {
     TypeOwnership::ensure_no_import_cycles(&graph)
   }
 
-  /// One type as the frontend declares it, which is Specta's rendering, its doc indentation normalized, plus whatever
-  /// enum the type declares.
+  /// Renders a type's declaration as Specta writes it, with doc indentation normalized and the type's enum added.
   fn render_declaration(&self, declared: &NamedDataType, module: &str) -> XrfResult<String> {
     let union: String = primitives::export(&self.exporter, self.types, iter::once(declared), "")
       .map_err(|error| XrfError::serialization(format!("Failed to export {module} type {}: {error}", declared.name)))?;
@@ -83,9 +81,9 @@ impl<'a> TypeModuleRenderer<'a> {
     ))
   }
 
-  /// One constant as the frontend declares it: its doc comment, then `export const NAME: type = value;`.
+  /// Renders a constant as its doc comment and `export const NAME: type = value;`.
   fn render_constant(&self, constant: &IpcConstant, data_type: &DataType, module: &str) -> XrfResult<String> {
-    // Another module's type of the name would be imported into this one, where it collides with the constant.
+    // A type of the same name in another module would collide with the constant once imported.
     if let Some(owner) = self.ownership.find_owner(constant.name) {
       return Err(XrfError::invalid(format!(
         "Constant `{}` of {module} takes the name of a type {owner} declares",
@@ -105,7 +103,7 @@ impl<'a> TypeModuleRenderer<'a> {
     let doc: String = TypeScriptSyntax::render_docs(constant.doc, None, "");
     let literal: String = TypeScriptSyntax::render_value(&value);
     let kind: String = match &value {
-      // Its own literal, by assertion rather than annotation, as the frontend's lint asks of a literal type.
+      // Uses `as const` instead of an annotation, as the frontend's lint requires for literal types.
       serde_json::Value::String(_) => {
         return Ok(format!("{doc}export const {} = {literal} as const;\n", constant.name));
       }
@@ -123,7 +121,7 @@ impl<'a> TypeModuleRenderer<'a> {
     Ok(format!("{doc}export const {}: {kind} = {literal};\n", constant.name))
   }
 
-  /// Fails on an integer, at any depth of `value`, that a JavaScript number does not hold exactly.
+  /// Refuses an integer, at any depth of `value`, that a JavaScript number cannot hold exactly.
   fn ensure_exact_numbers(constant: &IpcConstant, value: &serde_json::Value) -> XrfResult {
     match value {
       serde_json::Value::Object(fields) => fields
@@ -148,9 +146,9 @@ impl<'a> TypeModuleRenderer<'a> {
     }
   }
 
-  /// The TypeScript type of an object or array constant: a reference to a named type, or the inline shape of any other.
+  /// Renders the type of an object or array constant: a reference to a named type, or an inline shape.
   fn render_type(&self, constant: &IpcConstant, data_type: &DataType) -> XrfResult<String> {
-    // `primitives` renders a type as given, so the rules the collected types went through are applied to this one here.
+    // `primitives` applies no format, so this type gets the mapping the collected types already had.
     let format: TypeScriptFormat = TypeScriptFormat::default();
     let data_type: Cow<'_, DataType> = format.map_type(self.types, data_type).map_err(|error| {
       XrfError::serialization(format!(
@@ -188,7 +186,6 @@ mod tests {
 
   const IMPORTS: MirrorImports = MirrorImports::new("@/fixture");
 
-  /// One constant rendered alone, into a module declaring nothing but the types its own type references.
   fn render(constant: &IpcConstant) -> XrfResult<String> {
     let mut collected: Types = Types::default();
     let data_type: DataType = (constant.data_type)(&mut collected);

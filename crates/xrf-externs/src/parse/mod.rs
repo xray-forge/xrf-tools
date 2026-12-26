@@ -1,5 +1,5 @@
-//! Reading the manifest out of a declarations tree: which sources take part, each top-level `extern(...)` call they
-//! make, and the names those calls write together.
+//! Reading a manifest from a declarations tree: choosing the sources, parsing their top-level `extern(...)` calls, and
+//! checking the names for conflicts.
 
 pub(crate) mod declaration;
 pub(crate) mod declaration_file;

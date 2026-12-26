@@ -30,7 +30,7 @@ impl<'a> GamedataCheck<'a> for MeshesVerifier<'a> {
     let started_at: Instant = Instant::now();
 
     let shader_library = ShaderLibraryVerifier::new(self.project).verify();
-    // Bones are checked against the material library only where it reads; the materials check reports it otherwise.
+    // Without a readable library, bone materials are not checked; the materials check reports it.
     let game_materials: Option<Arc<GameMtlFile>> = self.project.game_materials().ok();
     let mesh_assets: GamedataMeshAssetsVerificationResult = match shader_library.library() {
       Some(shader_library) => {

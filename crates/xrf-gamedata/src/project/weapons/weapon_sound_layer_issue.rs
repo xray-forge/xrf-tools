@@ -3,7 +3,7 @@ use xrf_ltx::{LTX_SYMBOL_SCHEME, Section};
 
 use crate::project::weapons::weapon_sound_layer_field::WeaponSoundLayerField;
 
-/// One way a layered sound section breaks the numbering the engine walks its layers and variants by.
+/// Fault in the numbering by which the engine finds the layers and variants of a layered sound section.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum WeaponSoundLayerIssue {
   InvalidFieldName { field_name: String },
@@ -13,13 +13,14 @@ pub(crate) enum WeaponSoundLayerIssue {
 }
 
 impl WeaponSoundLayerIssue {
-  /// Every issue of a layered sound section: a field that is not a layer, and each gap in the layers or their variants.
+  /// Finds every issue of a layered sound section: fields that are not layers, and gaps in the layers or their
+  /// variants.
   pub(crate) fn find_all(section: &Section) -> Vec<Self> {
     let mut issues: Vec<Self> = Vec::new();
     let mut layers: BTreeMap<u32, BTreeSet<Option<u32>>> = BTreeMap::new();
 
     for (field_name, _) in section {
-      // Metadata fields such as `$scheme` describe the section itself and are not sound layers.
+      // Metadata fields such as `$scheme` are not sound layers.
       if field_name.starts_with(LTX_SYMBOL_SCHEME) {
         continue;
       }
@@ -73,7 +74,7 @@ impl WeaponSoundLayerIssue {
     issues
   }
 
-  /// What the issue is, said of the layered sound section it is in.
+  /// Describes the issue in the section `section_name`.
   pub(crate) fn get_message(&self, section_name: &str) -> String {
     match self {
       Self::InvalidFieldName { field_name } => {

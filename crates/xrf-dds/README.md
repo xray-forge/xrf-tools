@@ -138,7 +138,3 @@ A header can be readable even when the payload cannot be decoded.
 ## Checks
 
 Run `cargo test --locked -p xrf-dds` from the repository root.
-
-Sources: the [file API](src/file/dds_file.rs), [metadata](src/file/dds_metadata.rs),
-[encoder](src/encode/dds_encoding.rs), [mip chain](src/mip/dds_mip_chain.rs), and
-[renderer support](src/renderer/dds_renderer.rs).

@@ -1,15 +1,14 @@
-/// The value one of the settings holds, as its kind takes it: what an editor of the settings reads and writes in place
-/// of the value's text. None, an optional setting unset, is no value: it is `Option::None` beside one.
+/// Typed value of a setting. An unset optional setting is `Option::None` around it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SettingValue {
   /// On or off.
   Flag(bool),
-  /// A whole number, as a setting held in a whole type takes it.
+  /// A whole number, from a setting of an integer type.
   Whole(i64),
-  /// A fraction, as a setting held in a fractional type takes it.
+  /// A fraction, from a setting of a floating-point type.
   Fraction(f32),
-  /// One of a choice's values, as it serializes (`pbrNeutral`).
+  /// A choice as it serializes, such as `pbrNeutral`.
   Choice(String),
-  /// A list of numbers, a colour's channels or the sun's cascades' widths.
+  /// A list of numbers, such as a colour's channels.
   List(Vec<f32>),
 }

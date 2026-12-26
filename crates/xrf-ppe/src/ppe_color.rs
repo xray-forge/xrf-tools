@@ -5,13 +5,11 @@ use xrf_error::XrfResult;
 
 use crate::ppe_color_channel::PpeColorChannel;
 
-/// One colour parameter of a post-process effect, `CPostProcessColor`. By default a zero base and no keys, as
-/// `CPostProcessColor` starts one.
+/// Colour parameter of a post-process effect, `CPostProcessColor`; by default a zero base and no keys.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PpeColor {
-  /// `m_fBase`, stored ahead of the envelopes and never read at runtime - `update` assembles the colour from the
-  /// three envelopes alone.
+  /// `m_fBase`, stored before the envelopes and never read at runtime.
   pub base: f32,
   pub red: AnimationEnvelope,
   pub green: AnimationEnvelope,
@@ -64,23 +62,24 @@ impl PpeColor {
     Ok(())
   }
 
-  /// The three channels' envelopes, in the order the format stores and the engine assembles them.
+  /// Returns the three channels' envelopes, in stored order.
   pub fn get_envelopes(&self) -> [&AnimationEnvelope; 3] {
     PpeColorChannel::ALL.map(|channel| self.get_channel(channel))
   }
 
-  /// The three channels under their own names, in the order the file stores them.
+  /// Returns the three channels with their names, in stored order.
   pub fn get_channels(&self) -> [AnimationChannel<'_>; 3] {
     PpeColorChannel::ALL.map(|channel| AnimationChannel::new(channel.get_name(), self.get_channel(channel)))
   }
 
-  /// The three channels' values at a time in seconds, `CPostProcessColor::update`: what the effect adds to the
-  /// identity's colour, with `base` playing no part.
+  /// Returns the three channels' values at `time` seconds, as `CPostProcessColor::update`.
+  ///
+  /// The effect adds them to the identity's colour; `base` plays no part.
   pub fn evaluate(&self, time: f32) -> [f32; 3] {
     self.get_envelopes().map(|channel| channel.evaluate(time))
   }
 
-  /// Seconds the longest of the three channels spans, `CPostProcessColor::get_length`.
+  /// Returns the span of the longest channel in seconds, as `CPostProcessColor::get_length`.
   pub fn get_length_seconds(&self) -> f32 {
     self
       .get_envelopes()
@@ -89,7 +88,7 @@ impl PpeColor {
       .fold(0.0, f32::max)
   }
 
-  /// Keys across all three channels.
+  /// Returns the number of keys across all three channels.
   pub fn get_keys_count(&self) -> usize {
     self.get_envelopes().into_iter().map(|channel| channel.keys.len()).sum()
   }

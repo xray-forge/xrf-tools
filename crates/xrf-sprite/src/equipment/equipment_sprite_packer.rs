@@ -18,20 +18,21 @@ use crate::sheet::SpriteSheet;
 
 pub struct EquipmentSpritePacker {}
 
-/// An icon drawn into a slot and the section it belongs to.
+/// Icon drawn into a slot, with its section.
 struct DrawnIcon<'a> {
   section: &'a str,
   icon: RgbaImage,
 }
 
 impl EquipmentSpritePacker {
-  /// Draws every declared icon into one sheet and writes it, unless cancelled first, handing each notice to
-  /// the options' listener as it is met.
+  /// Draws every declared icon into one sheet and writes it, unless cancelled first.
+  ///
+  /// Each notice goes to the options' listener as it occurs.
   ///
   /// # Errors
   ///
-  /// Returns an error when the config declares no usable cell size, when no icon is declared or none can be read, when
-  /// one cannot in strict mode, when the sheet would be too large, or when it cannot be written.
+  /// Returns an error when the config has no usable cell size, no icon is declared or readable, one is unreadable in
+  /// strict mode, the sheet would be too large, or it cannot be written.
   pub fn pack_sprites(options: EquipmentSpritePackOptions) -> XrfResult<EquipmentSpritePackResult> {
     let started_at: Instant = Instant::now();
     let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_declared_list_from_ltx(&options.ltx);
@@ -39,8 +40,8 @@ impl EquipmentSpritePacker {
     let mut image: RgbaImage = SpriteSheet::create(sprites.iter().map(|sprite| sheet.get_pixels(&sprite.cells)))?;
     let mut packed_count: u32 = 0;
     let mut skipped: Vec<&str> = Vec::new();
-    // Variants such as `_nimble`, `_snag` and the `pri_a15_` quest copies inherit their base weapon's
-    // grid position, so several sections legitimately share one slot with inheritance.
+    // `_nimble`, `_snag` and `pri_a15_` variants inherit their base weapon's grid position, so sections may share a
+    // slot.
     let mut drawn: HashMap<(u32, u32), DrawnIcon<'_>> = HashMap::new();
 
     let packing: JobScope = options
@@ -48,8 +49,7 @@ impl EquipmentSpritePacker {
       .enter(SPRITE_PHASE_PACK_EQUIPMENT, Some(sprites.len() as u64));
 
     for sprite in &sprites {
-      // Between sections: the sheet is one image written once at the end, so stopping here leaves nothing on disk
-      // rather than a half-drawn sprite atlas.
+      // The sheet is written once at the end, so stopping here leaves nothing half drawn on disk.
       if options.job.is_cancelled() {
         break;
       }
@@ -82,8 +82,7 @@ impl EquipmentSpritePacker {
     })
   }
 
-  /// Writes the sheet drawn, unless the run was cancelled, and answers which. The write is the boundary: once started,
-  /// it finishes even if cancellation arrives.
+  /// Writes the sheet unless the run was cancelled, and returns the outcome. A write that has started always finishes.
   fn publish(
     options: &EquipmentSpritePackOptions,
     image: &RgbaImage,
@@ -112,7 +111,7 @@ impl EquipmentSpritePacker {
       .hand_to(options.listener.as_ref());
     }
 
-    // The notice is a listener's chance to stop before the sheet it describes is replaced.
+    // A listener may cancel on the notice, before the existing sheet is replaced.
     if options.job.is_cancelled() {
       return Ok(JobOutcome::Cancelled);
     }
@@ -127,12 +126,9 @@ impl EquipmentSpritePacker {
     Ok(JobOutcome::Completed)
   }
 
-  /// Claims a sprite's slot, noticing when it already holds different art, which means one section's icon is being
-  /// discarded.
+  /// Claims a sprite's slot, with a notice when it already holds different art.
   ///
-  /// Sharing a slot is normal and harmless while the art matches, so only a genuine difference is
-  /// reported. Without this, updating a weapon's icon and forgetting its variants looks like it worked:
-  /// the pack succeeds, the count is unchanged, and the variant packed later quietly wins.
+  /// The icon packed last wins, so a variant left with the old art would otherwise silently replace its updated base.
   fn claim_slot<'a>(
     options: &EquipmentSpritePackOptions,
     drawn: &mut HashMap<(u32, u32), DrawnIcon<'a>>,
@@ -159,8 +155,8 @@ impl EquipmentSpritePacker {
     drawn.insert((sprite.cells.x, sprite.cells.y), claimed);
   }
 
-  /// Refuses a strict run any of whose sections has no icon, naming each one, and any run that read none: writing
-  /// that sheet would blank the one already there.
+  /// Fails a strict run with unreadable icons, naming each section, and any run that read none, which would blank the
+  /// existing sheet.
   fn ensure_icons_were_read(options: &EquipmentSpritePackOptions, packed_count: u32, skipped: &[&str]) -> XrfResult {
     if skipped.is_empty() || (!options.is_strict && packed_count > 0) {
       return Ok(());
@@ -173,8 +169,7 @@ impl EquipmentSpritePacker {
     )))
   }
 
-  /// Reads one section's icon, fitted into `rect`, or notices why it could not and answers none; only resolving its
-  /// path can fail.
+  /// Reads one section's icon, fitted into `rect`, or returns `None` with a notice; only resolving its path can fail.
   fn read_icon(
     options: &EquipmentSpritePackOptions,
     sprite: &EquipmentSprite,
@@ -218,9 +213,6 @@ mod tests {
 
   use super::EquipmentSpritePacker;
 
-  /// The reader picked its decoder with a byte-exact `Path::extension` comparison, so an icon the author saved as
-  /// `.PNG` went to the DDS reader, which fails on the first four bytes - and a failed icon is only a warning, so the
-  /// sprite sheet came out silently missing it.
   #[test]
   fn decodes_a_png_icon_named_in_upper_case() {
     let path: PathBuf =

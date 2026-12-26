@@ -2,7 +2,7 @@ use crate::data::actions::targeting::particle_action_target_rotate::ParticleActi
 use crate::simulation::actions::particle_action_step::ParticleActionStep;
 use crate::simulation::pool::particle_pool::ParticlePool;
 
-/// `PATargetRotate`: shifts each particle's turn towards a magnitude, keeping its sign.
+/// `PATargetRotate`: shifts each particle's rotation towards a magnitude, keeping its sign.
 pub(crate) struct TargetRotateAction {
   rotation: f32,
   scale: f32,

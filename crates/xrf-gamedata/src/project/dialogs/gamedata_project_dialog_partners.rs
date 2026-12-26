@@ -6,13 +6,12 @@ use xrf_ltx::LtxResolution;
 
 use crate::project::gamedata_project::GamedataProject;
 
-/// The dialog partners every check reading characters, profiles or info portions shares.
+/// Dialog partners shared by the checks that read characters, profiles or info portions.
 impl GamedataProject {
-  /// The characters, profiles and info portions the engine loads: from the files `system.ltx` lists, or from every
-  /// file named as a partner file where it lists none or does not resolve.
+  /// Returns the characters, profiles and info portions the engine loads: from the files `system.ltx` lists, or from
+  /// every file named as a partner file when it lists none or does not resolve.
   ///
-  /// Read on first use and held for the project's life, so the checks asking for them meet one read however many ask
-  /// and however they overlap; a check asking while another reads waits for that read.
+  /// They are read once, on first use; a check asking during that read waits for it.
   ///
   /// # Errors
   ///
@@ -25,8 +24,7 @@ impl GamedataProject {
       .map_err(Clone::clone)
   }
 
-  /// Reads the partners as [`Self::get_dialog_partners`] describes them, as a dialog project opened over the same lists
-  /// reads them (`DialogPartners::from_project`).
+  /// Reads the partners for [`Self::get_dialog_partners`], as `DialogPartners::from_project` does over the same lists.
   fn read_dialog_partners(&self) -> XrfResult<DialogPartners> {
     let system: Option<Arc<LtxResolution>> = self.ltx_project.system_ltx().ok();
     let listed: Option<DialogListedFiles> = system

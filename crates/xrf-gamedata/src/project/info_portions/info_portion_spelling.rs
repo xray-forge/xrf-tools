@@ -1,19 +1,18 @@
-/// Which known info portion a name nothing gives may have been meant as.
+/// Suggests the known info portion that a name nothing gives may be a misspelling of.
 ///
-/// A typo between the side giving a portion and the side reading it leaves one name read and never given beside one
-/// given, a character or two apart, such as `pri_a28_evacuation_start` read against `pri_a28_evacutaion_start`. A
-/// sibling of a numbered family is as close, so the closest name is a suggestion, not a verdict.
+/// A typo leaves one name read but never given beside a similar one that is given, such as `pri_a28_evacuation_start`
+/// against `pri_a28_evacutaion_start`. Members of a numbered family are just as close, so this is only a suggestion.
 pub(crate) struct InfoPortionSpelling;
 
 impl InfoPortionSpelling {
-  /// The most edits between a name and the one it may have been meant as.
+  /// Maximum edits between a name and its suggestion.
   const MAX_EDITS: usize = 2;
-  /// The leading characters a misspelling shares with its intended name: a level's prefix is rarely what is mistyped,
-  /// and it keeps the search to names of the same quest line.
+  /// Leading characters a suggestion must share with the name, which keeps it in the same quest line. A level's prefix
+  /// is rarely mistyped.
   const SHARED_PREFIX: usize = 4;
 
-  /// The closest of `candidates` to `name`, at most two edits away, sharing its first four characters; the first in
-  /// candidate order on a tie, which a caller makes deterministic by sorting them, and `None` where none is that close.
+  /// Finds the closest of `candidates` to `name` within two edits and with the same first four characters. The first
+  /// candidate wins a tie, so sorted candidates give a stable result.
   pub(crate) fn find_closest<'a>(name: &str, candidates: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
     let prefix: &str = name.get(..Self::SHARED_PREFIX)?;
     let mut closest: Option<&str> = None;
@@ -35,11 +34,11 @@ impl InfoPortionSpelling {
     closest
   }
 
-  /// The optimal string alignment distance between two names: characters inserted, removed or replaced, and two
-  /// neighbours swapped, as in `evacutaion`, each one edit; `None` once every way through exceeds the bound.
+  /// Counts the edits between two names (optimal string alignment distance): a character inserted, removed or replaced,
+  /// or two neighbours swapped. Returns `None` past the bound.
   ///
-  /// A row whose least distance passes the bound ends the count: the next row grows from it by an edit, and a swap
-  /// reaches back to the row before, whose least is at most one below it.
+  /// Counting stops at a row whose minimum passes the bound. The next row can only grow from it, and a swap reaches
+  /// back one more row, whose minimum is at most one lower.
   fn count_edits(left: &str, right: &str) -> Option<usize> {
     let left: &[u8] = left.as_bytes();
     let right: &[u8] = right.as_bytes();
@@ -97,7 +96,6 @@ mod tests {
     assert_eq!(InfoPortionSpelling::find_closest("pri_a28_start", given), None);
   }
 
-  /// Two swapped neighbours are one edit, so a swap plus another typo is still within reach.
   #[test]
   fn counts_two_swapped_neighbours_as_one_edit() {
     assert_eq!(

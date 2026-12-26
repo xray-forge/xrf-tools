@@ -1,6 +1,6 @@
 use ddsfile::{D3DFormat, DxgiFormat};
 
-/// Format identity reported by a DDS header.
+/// Format a DDS header reports.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum DdsFormat {

@@ -1,13 +1,13 @@
 use xrf_editable_object::EditableSurface;
 
-/// How the SDK lays out a mesh of the kind of object an OGF was exported from.
+/// Mesh layout of the SDK for the kind of object an OGF was exported from.
 ///
-/// A skeleton's single mesh is `skin`, its UV maps `texture` beside a weight map per bone. A static object's mesh is
-/// named after the object, its UV maps `Texture`, the name a surface's vertex map field gives them, and it holds no
-/// weight map.
+/// A skeleton's single mesh is `skin`, with UV maps named `texture` and a weight map per bone. A static object's mesh
+/// is named after the object and has no weight map. Its UV maps are named `Texture`, as in a surface's vertex map
+/// field.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum MeshKind<'a> {
-  /// A skeleton's mesh, its points weighed to these bones, by index.
+  /// Mesh of a skeleton, its points weighed to these bones by index.
   Skinned {
     bone_names: &'a [String],
   },
@@ -15,13 +15,13 @@ pub(crate) enum MeshKind<'a> {
 }
 
 impl<'a> MeshKind<'a> {
-  /// The name the SDK gives a skinned object's mesh.
+  /// Name of a skinned object's mesh in the SDK.
   const SKINNED_MESH_NAME: &'static str = "skin";
 
-  /// The name of a static object's mesh, which the SDK takes from the object and the OGF does not keep.
+  /// Name of a static object's mesh, taken by the SDK from the object and not kept in the OGF.
   const STATIC_MESH_NAME: &'static str = "mesh";
 
-  /// The name of a skinned mesh's UV maps.
+  /// Name of a skinned mesh's UV maps.
   const SKINNED_UV_MAP_NAME: &'static str = "texture";
 
   pub(crate) fn get_mesh_name(self) -> &'static str {
@@ -38,7 +38,7 @@ impl<'a> MeshKind<'a> {
     }
   }
 
-  /// The bones a point can be weighed to: none for a static mesh.
+  /// Returns the bones a point can be weighed to, none for a static mesh.
   pub(crate) fn get_bone_names(self) -> &'a [String] {
     match self {
       Self::Skinned { bone_names } => bone_names,

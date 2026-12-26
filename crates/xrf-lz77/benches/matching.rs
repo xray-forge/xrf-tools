@@ -1,22 +1,22 @@
-//! What the codecs' shared match work costs: walking the chains of a config's text as an encoder does, comparing a
-//! candidate, and copying a match as a decoder does, at the distances runs, records and repeated text lie at.
+//! Cost of the match work codecs share: walking the chains of a config's text, comparing a candidate, and copying a
+//! match at the distances of runs, records and repeated text.
 
 use std::hint::black_box;
 
 use xrf_bench::{BenchCalls, Criterion, SyntheticConfig, Throughput, bench_main};
 use xrf_lz77::{MatchBytes, MatchChains};
 
-/// Sections of the config, which bring it to about 250 KB, the size of an archive block.
+/// Sections of the config, about 250 KB, the size of an archive block.
 const SECTION_COUNT: usize = 512;
 
 /// Candidates an encoder tries at each position, as LZO and LZ4 do.
 const CANDIDATES_MAX: usize = 32;
 
-/// Copies made over one buffer, back to back as a decoder makes them.
+/// Copies made back to back over one buffer.
 const COPY_COUNT: usize = 2_048;
 
-/// Walks up to [`CANDIDATES_MAX`] candidates of every position of `source`, inserting each after, and returns how many
-/// were walked.
+/// Walks up to [`CANDIDATES_MAX`] candidates of every position of `source`, inserting each after, and returns the
+/// number walked.
 fn walk_chains(chains: &mut MatchChains<{ 1 << 16 }>, source: &[u8]) -> usize {
   let mut walked: usize = 0;
 

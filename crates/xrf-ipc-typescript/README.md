@@ -1,16 +1,10 @@
 # xrf-ipc-typescript
 
-Generates the frontend's TypeScript mirror of a Tauri command surface and the Rust types it carries, and checks a
-committed mirror against the Rust sources.
+Generates the TypeScript mirror of a Tauri command surface and the Rust types it carries, and checks a committed mirror
+against the Rust sources.
 
-The crate knows no particular application. The caller supplies:
-
-- each plugin's Specta builder;
-- the output directory;
-- how generated modules import one another and the runtime beside them (`MirrorImports`).
-
-The editor drives it from `bin/xrf-editor/src/ipc/bindings/generator.rs` and writes `packages/xrf-ipc/src/`.
-`cargo make generate-typescript` regenerates that tree and formats it.
+The crate knows no particular application. The editor drives it from `bin/xrf-editor/src/ipc/bindings/generator.rs` and
+writes `packages/xrf-ipc/src/`; `cargo make generate-typescript` regenerates and formats that tree.
 
 ## Generate and verify
 
@@ -37,19 +31,11 @@ fn verify<R: tauri::Runtime>(committed: &Path, surfaces: &[IpcCommandSurface<R>]
 
 The editor runs generation as an ignored `#[test]`, because the test harness is what links the Specta builders in.
 
-### Inputs
+An `IpcCommandSurface` is one plugin: its name, its `tauri_specta::Builder`, and the raw commands and bulk routes the
+builder cannot hold. Those are `IpcDeclaration`s written by hand, with the TypeScript type of each argument.
 
-An `IpcCommandSurface` is one plugin:
-
-- its name, which is the wire namespace and the command module's file stem;
-- its `tauri_specta::Builder`;
-- the raw commands and bulk routes the builder cannot hold, each an `IpcDeclaration` written by hand: a name, and
-  an `IpcArgument` per argument giving its name and TypeScript type.
-
-`MirrorImports::new(root)` names the output directory as its modules import it: an application alias, or `#` inside a
-package that maps `"#/*"` to its own sources, as the editor's `@xrf/ipc` package does.
-
-The runtime beside the mirror must provide:
+`MirrorImports::new(root)` names the output directory as its modules import it: an application alias, or `#` in a
+package that maps `"#/*"` to its own sources. The runtime beside the mirror must provide:
 
 | Module           | Provides                                                         |
 | ---------------- | ---------------------------------------------------------------- |
@@ -58,25 +44,19 @@ The runtime beside the mirror must provide:
 | `bulk/bulk-call` | `IBulkCall` (a file, because `#/*` resolves no directory barrel) |
 | `signature`      | `IIpcCommandSignature`, `IIpcBulkRouteSignature`                 |
 
-### What `generate` does
+`generate` renders every module in memory, then replaces every `.ts` file in `types/` and `commands/` under `output`. A
+broken invariant fails before anything is written:
 
-It renders the whole mirror in memory, in a fixed order, then deletes every `.ts` file in `types/` and `commands/` under
-`output` and writes it there:
-
-1. Collect every plugin's commands, the marked constants, and the types both reference.
-2. Settle which module declares which type, and which types gain an enum.
-3. Render the type modules.
-4. Render each command module, importing from the type modules, then the signatures they all merge into.
-
-It fails when the output cannot be written or an invariant breaks:
-
-- two types of one name, in one module or in two, or type modules importing each other;
+- two types of one name, or type modules importing each other;
 - a referenced type declared outside the workspace;
 - two surfaces, or two commands or routes of a plugin, with one name;
-- a module that does not parse as TypeScript, such as one whose hand-written argument type is malformed;
-- a builder configured differently from what its wrappers are rendered for.
+- a module that does not parse as TypeScript, such as one with a malformed hand-written argument type;
+- a builder that does not throw on error, disable serde phases and cast big integers to numbers, or that declares events,
+  semantic types or constants.
 
-An invariant that breaks leaves the output as it was: nothing is written before every module is rendered.
+`verify` writes nothing. It compares the exported declarations of both trees in a canonical form, so neither the
+formatter's layout nor the order of a union's members matters. `SurfaceDrift::is_breaking` is true when a declaration
+was removed or changed shape; additions are only listed in `describe`.
 
 ## What it writes
 
@@ -88,60 +68,29 @@ An invariant that breaks leaves the output as it was: nothing is written before 
 | `commands/<plugin>-bulk.ts` | `E<Plugin>BulkRoute`, `<plugin>BulkRoutes` and their signatures, where it has any |
 | `commands/signatures.ts`    | `IIpcCommandSignatures` and `IIpcBulkRouteSignatures`, every plugin's merged      |
 
-### Type modules
-
-- A type is written once, into the module of the crate that declares it, taken from the first segment of its
-  `module_path!()`: `xrf_renderer_contract` becomes `xrf-renderer-contract.ts`. There is no hand-written list.
-- Only `xrf_*` crates get modules. A command referencing a type declared elsewhere fails generation.
-- Modules import one another as `<root>/types/<module>`. What a module has to import is read off its own text, parsed
-  with SWC, so a type's name in a doc comment or a string imports nothing.
+A type goes into the module of the crate that declares it, taken from its `module_path!()`: `xrf_renderer_contract`
+becomes `xrf-renderer-contract.ts`. Only `xrf_*` crates get modules.
 
 ### Command modules
 
-Each wrapper is rendered from the builder's function data through Specta's exporter, never from text Specta wrote:
+Each wrapper calls its command by an enum member and carries the types Specta collected:
 
 ```ts
 (arguments) => __TAURI_INVOKE<Return>(member, { arguments });
 ```
 
-- This matches Tauri Specta for a builder that throws on error, keeps no serde phases, casts big integers to numbers,
-  and declares no events, semantic types or constants. The generator asserts every builder is configured that way.
-- The object is `<plugin>Commands`; its `invoke` is the counting wrapper from `<root>/invoke`. `Channel` is imported
-  from Tauri where a wrapper carries one.
-- Raw command wrappers call `invokeRaw` from `<root>/raw` and return `Promise<ArrayBuffer>`; a raw command is a Tauri
-  command answering `tauri::ipc::Response`.
-- Bulk route wrappers are served outside IPC, so they return the call as data: an `IBulkCall` with its route and
-  arguments.
-
-A Specta upgrade therefore shows up as a compile error on its datatype API, not as output the generator silently
-misreads.
-
-### Command enums and signatures
-
-Each module names what it wraps in a string enum, so code names a command by a checked member instead of its wire name:
-
-- `EJobsCommand.ATTACH = "plugin:jobs|attach"`;
-- `EArchivesBulkRoute.READ_ENTRY = "archives/read_entry"`;
-- members are named after the Rust command: `open_level` is `OPEN_LEVEL`.
-
-`I<Plugin>CommandSignatures` maps each member to
-`IIpcCommandSignature<typeof <plugin>Commands.<wrapper>, [<argument names>]>`. The signature is read off the wrapper in
-TypeScript, so it carries the wrapper's own types, retyped enum parameters included. Argument names come from Specta's
-function data, camel-cased as Tauri Specta writes them.
-
-`signatures.ts` merges every plugin's command and raw signatures into `IIpcCommandSignatures`, and every bulk route's
-into `IIpcBulkRouteSignatures`; a typed mock keys by member.
+- Members are named after the Rust command and hold the wire name: `EJobsCommand.ATTACH = "plugin:jobs|attach"`,
+  `EArchivesBulkRoute.READ_ENTRY = "archives/read_entry"`.
+- Raw command wrappers call `invokeRaw` and return `Promise<ArrayBuffer>`; a raw command returns `tauri::ipc::Response`.
+- Bulk routes are served outside IPC, so their wrappers return an `IBulkCall` with the route and arguments.
+- `I<Plugin>CommandSignatures` maps each member to its wrapper's type and argument names, so a typed mock can key by
+  member. `signatures.ts` merges these interfaces for every plugin.
 
 ### Constants
 
-A constant marked `#[xrf_ipc::constant]` (see [xrf-ipc](../xrf-ipc/README.md)) lands in its crate's module by the same
-rule. The generator reads every `xrf_ipc::IpcConstant` linked into the binary.
-
-- Constants are written after the imports and before the types, sorted by name, each under its doc comment as JSDoc.
-- A crate with constants and no types still gets a module.
-- Each constant's type joins the collected types, so a type only a constant carries is declared in its crate's module.
-
-The TypeScript type follows the serialized value:
+A constant marked `#[xrf_ipc::constant]` (see [xrf-ipc](../xrf-ipc/README.md)) goes into its crate's module, with its doc
+comment as JSDoc. Constants are sorted by name and written before the types, and a type only a constant uses is declared
+too.
 
 | Value           | Written as                                                                                                     |
 | --------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -150,25 +99,21 @@ The TypeScript type follows the serialized value:
 | Boolean         | `boolean`                                                                                                      |
 | Object or array | Its Specta type, as a literal with bare keys: `export const ARCHIVE_READ_POLICY: ArchiveReadPolicy = { ... };` |
 
-String constants keep their literal type, so a kind of value is the union of its constants.
-
 Generation fails, naming the constant, on:
 
 - a value that does not serialize, or a bare `null`;
 - an integer beyond ±(2^53−1) at any depth;
 - a type Specta cannot name;
-- two constants with one name in a module, or a constant named like a type in its module.
+- two constants with one name in a module, or a constant named like an exported type.
 
 ## Enumerations
 
-Every exported Rust enum also gets a TypeScript enum, `E<Type>`, so frontend comparisons use checked members instead of
-quoted spellings. There are two shapes:
+An exported Rust enum also gets a TypeScript enum `E<Type>`, so the frontend compares checked members instead of strings:
 
-- **Variants without data** get an enum that replaces the union, plus a union derived from it. A command parameter is
-  rewritten to the enum. A return keeps the union: what arrives is a raw string off IPC, and typing it as the enum
-  would assert rather than check.
-- **Internally tagged unions** keep their object shapes and gain an enum of their tags, declared before them. The enum
-  types the tag, never the value.
+- **Variants without data** get an enum, and a union derived from it. Command parameters take the enum; returns keep the
+  union, because a value received over IPC is an unchecked string.
+- **Internally tagged unions** keep their object shapes and gain an enum of their tag values, declared before them. The
+  other tagging styles have no tag to name and get nothing.
 
 For `enum Shading { Flat, PerPixel }` serialized in camelCase:
 
@@ -182,41 +127,11 @@ export enum EShading {
 export type Shading = `${EShading}`;
 ```
 
-- Tagging is detected from the shape: an internally tagged variant renders as named fields with a one-member literal
-  tag. Externally tagged, adjacently tagged and untagged unions have no tag to name and get nothing.
-- Member names come from the Rust identifier, not the wire spelling: `AiCrow` gives `AI_CROW`, not `AICROW`. Two
-  variants that fold to one name fail generation, naming both; rename one.
-- A variant's doc comment carries over to its member.
+Member names come from the Rust identifier, not the wire spelling: `AiCrow` gives `AI_CROW`. Two variants with one member
+name fail generation. A variant's doc comment carries over to its member.
 
-A `switch` over enum members narrows the union but does not prove it exhaustive: end it with a default calling
-`assertExhaustive` from `@xrf/types`, or a variant added in Rust compiles silently.
-
-## Verify a committed mirror
-
-`IpcBindingsGenerator::verify` renders the mirror without writing it, parses every exported declaration of it and of
-the committed tree into a canonical form (so neither the frontend formatter's layout nor the order of a union's members
-matters), and compares them.
-
-- `SurfaceDrift::is_breaking` is true when a declaration was removed or changed shape. Additions alone are listed in
-  `describe` as context.
-- `verify` fails on anything `generate` fails on, and when the committed tree cannot be read or does not parse as
-  TypeScript.
-
-This lets a consumer keep its mirror in version control and fail a test when the Rust sources move past it.
-
-## Layout
-
-One type per file, named for it. [`IpcBindingsGenerator`](src/ipc_bindings_generator.rs) runs the steps above; each
-lives in its own directory:
-
-| Directory                            | Holds                                                                |
-| ------------------------------------ | -------------------------------------------------------------------- |
-| [`input/`](src/input/)               | What the caller passes: its surfaces and `MirrorImports`             |
-| [`collected/`](src/collected/)       | What a run gathers: `SpectaCommand`s and `CollectedConstants`        |
-| [`enumerations/`](src/enumerations/) | The `E*` enums: `Enumeration` and `EnumerationSubject`               |
-| [`render/`](src/render/)             | The two module renderers, filling a `GeneratedMirror`                |
-| [`verify/`](src/verify/)             | `Surface` reads a mirror's declarations; `SurfaceDrift` compares two |
-| [`typescript/`](src/typescript/)     | TypeScript as emitted text, as a parsed tree, and as a Specta format |
+A `switch` over members does not prove itself exhaustive: end it with a default calling `assertExhaustive` from
+`@xrf/types`, or a variant added in Rust compiles silently.
 
 ## Checks
 

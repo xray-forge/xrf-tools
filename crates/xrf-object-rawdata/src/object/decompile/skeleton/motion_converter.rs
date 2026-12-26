@@ -9,24 +9,22 @@ use xrf_skeleton::{
 
 use crate::object::decompile::skeleton::converted_motions::ConvertedMotions;
 
-/// Rebuilds the motions an OGF keeps itself into the object's own, which `CExportSkeleton::ExportMotions` sampled
-/// them from: each bone keyed at every frame, linearly between them, and the bone parts they play on.
+/// Rebuilds the motions kept in an OGF into the object's own, with the bone parts they play on.
 ///
-/// What the keys cannot give back is inferred: the authored curves between frames, and which bones kept their world
-/// orientation, since a key holds the pose the bone took under its parent.
+/// `CExportSkeleton::ExportMotions` sampled them, so each bone is keyed linearly at every frame. The authored curves
+/// and the bones that kept their world orientation are lost, since a key holds the pose under the parent.
 pub(crate) struct MotionConverter;
 
 impl MotionConverter {
-  /// `SAMPLE_FPS`, the rate every OGF motion is sampled at.
+  /// `SAMPLE_FPS`, the sampling rate of every OGF motion.
   const FPS: f32 = SkeletonMotionPayload::SAMPLE_FPS;
 
-  /// The OGF's own motions, none where it stores none.
+  /// Converts the OGF's own motions, or returns `None` where it stores none.
   ///
   /// # Errors
   ///
-  /// Returns an error when the motions come without the parameters that say how they play, a part names a bone the
-  /// skeleton lacks or two parts name one bone, or a motion's keys do not decode for the skeleton's bones at its
-  /// declared length or one key more.
+  /// Returns an error when a part names a bone the skeleton lacks, two parts name one bone, a motion declares no frame,
+  /// or its keys do not decode for the skeleton's bones at its declared length or one key more.
   pub(crate) fn convert(file: &OgfFile, bone_names: &[String]) -> XrfResult<Option<ConvertedMotions>> {
     let Some(bank) = file.motions.as_ref().filter(|bank| !bank.motions.is_empty()) else {
       return Ok(None);
@@ -35,8 +33,8 @@ impl MotionConverter {
     let mut is_lengthened: bool = false;
     let mut converted: Vec<EditableMotion> = Vec::with_capacity(bank.motions.len());
 
-    // `motions_value::load` pairs each payload with the definition at its place, as the bank holds them, whatever the
-    // definition's `motion` field says.
+    // `motions_value::load` pairs each payload with the definition at its place, whatever the definition's `motion`
+    // field says.
     for motion in &bank.motions {
       let (runs, frames): (Vec<SkeletonBoneMotion>, u32) = Self::decode_runs(&motion.payload, bone_names.len())?;
 
@@ -65,12 +63,13 @@ impl MotionConverter {
     }))
   }
 
-  /// The bone each key run animates: `motions_value::load` hands run `i` to the bone a part stores with index `i`.
+  /// Returns the bone animated by each key run, since `motions_value::load` hands run `i` to the bone stored with index
+  /// `i`.
   ///
   /// # Errors
   ///
   /// Returns an error when a part names a bone the skeleton lacks, or the parts name one bone twice, whose second run
-  /// would overwrite the first and leave a bone unanimated, as `MotionExport::parts` refuses on export.
+  /// would overwrite the first and leave a bone unanimated.
   pub(crate) fn bone_of_run(parts: &[SkeletonPart], bone_names: &[String]) -> XrfResult<Vec<usize>> {
     let mut bone_of_run: Vec<usize> = (0..bone_names.len()).collect();
     let mut is_named: Vec<bool> = vec![false; bone_names.len()];
@@ -95,11 +94,11 @@ impl MotionConverter {
     Ok(bone_of_run)
   }
 
-  /// A motion's key runs, one per bone, and the frames they span: those it declares, or one more where only then do the
-  /// runs fill the payload exactly.
+  /// Decodes the key runs of a motion, one per bone, and returns them with the frames they span.
   ///
-  /// `blender-xray` declares `int(end - start + 1)` frames but samples `int(start)` to `int(end)`, one more for an
-  /// action starting between frames, which `motions_value::load` misreads; the motion is read at its keys' length.
+  /// The frames are those declared, or one more where only then the runs fill the payload exactly. `blender-xray`
+  /// declares `int(end - start + 1)` frames but samples `int(start)` to `int(end)`, one more for an action starting
+  /// between frames, which `motions_value::load` misreads.
   ///
   /// # Errors
   ///
@@ -168,9 +167,10 @@ impl MotionConverter {
     })
   }
 
-  /// A bone's channels through its keys: the rotation as the bone angles `setXYZi` takes, each angle carried on by
-  /// whole turns so it never jumps between frames, and the position. A bone the motion holds still, one key of each,
-  /// is read once, whatever frame count the motion declares.
+  /// Converts the keys of a bone into channels.
+  ///
+  /// The rotation becomes the bone angles of `setXYZi`, each carried on by whole turns so it never jumps between
+  /// frames. A bone held still by one key of each is read once, whatever frame count the motion declares.
   fn convert_bone(name: &str, keys: &SkeletonBoneMotion, frames: usize) -> EditableBoneMotion {
     let is_held: bool = keys.rotations.len() <= 1 && keys.translations.len() <= 1;
     let mut values: [Vec<f32>; 6] = Default::default();
@@ -197,11 +197,11 @@ impl MotionConverter {
     }
   }
 
-  /// The bone angles a key's rotation stands for, `Fmatrix::getXYZi` of its matrix (`Fmatrix::rotation`), worked in
-  /// double precision on the normalised quaternion; the identity's for a quaternion of no length.
+  /// Returns the bone angles of a key's rotation, `Fmatrix::getXYZi` of its matrix (`Fmatrix::rotation`).
   ///
-  /// Near a straight up or down pitch, heading and bank come from matrix elements as small as 1e-5, which `f32` leaves
-  /// mostly noise: keys within a degree of the pole came back up to 73 quantisation steps off.
+  /// A quaternion of no length gives the angles of the identity. The work is in double precision on the normalised
+  /// quaternion. Near a straight up or down pitch, heading and bank come from matrix elements as small as 1e-5, and in
+  /// `f32` keys within a degree of the pole came back up to 73 quantisation steps off.
   pub(crate) fn get_xyz_inverse(rotation: &Quaternion) -> Vector3d {
     let [x, y, z, w] = [rotation.x, rotation.y, rotation.z, rotation.w].map(f64::from);
     let length: f64 = (x * x + y * y + z * z + w * w).sqrt();
@@ -211,7 +211,7 @@ impl MotionConverter {
     }
 
     let [x, y, z, w] = [x, y, z, w].map(|component| component / length);
-    // `Affine3d::from_rotation`'s terms, those `getHPB` reads.
+    // Terms of `Affine3d::from_rotation` read by `getHPB`.
     let (x_axis_x, x_axis_y, x_axis_z) = (
       1.0 - 2.0 * (y * y + z * z),
       2.0 * (x * y - w * z),
@@ -235,8 +235,7 @@ impl MotionConverter {
     Vector3d::new(-pitch as f32, -heading as f32, -bank as f32)
   }
 
-  /// Angles moved by whole turns to lie within half a turn of the one before, so the curve between frames takes the
-  /// short way.
+  /// Moves angles by whole turns to within half a turn of the one before, so curves between frames take the short way.
   fn unwrap(angles: &mut [f32]) {
     use std::f32::consts::{PI, TAU};
 
@@ -247,8 +246,8 @@ impl MotionConverter {
     }
   }
 
-  /// One key where every frame holds the same value, else a linear key at each frame's time, `frame / SAMPLE_FPS` as
-  /// the export samples it.
+  /// Creates a channel with one key where every value is the same, else a linear key at each frame,
+  /// `frame / SAMPLE_FPS`.
   fn envelope(values: &[f32]) -> AnimationEnvelope {
     let mut envelope: AnimationEnvelope = AnimationEnvelope::default();
 

@@ -1,6 +1,6 @@
 use crate::output_verbosity::OutputVerbosity;
 
-/// The kind of a workflow message, and the only thing that decides how it is rendered.
+/// Kind of a workflow message, which alone decides how it is rendered.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum OutputKind {
   Heading,
@@ -13,7 +13,7 @@ pub enum OutputKind {
 }
 
 impl OutputKind {
-  /// Whether a message of this kind reaches the sink at `verbosity`.
+  /// Returns whether a message of this kind reaches the sink at `verbosity`.
   pub const fn is_visible_at(self, verbosity: OutputVerbosity) -> bool {
     match self {
       Self::Error | Self::Failure => true,

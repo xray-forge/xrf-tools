@@ -6,7 +6,6 @@ use xrf_testing::{GeneratedResources, RefusedPublication};
 
 use crate::thm_file::ThmFile;
 
-/// A write that fails part way leaves the descriptor a caller had, and nothing staged beside it.
 #[test]
 fn keeps_the_previous_file_when_publication_fails() -> XrfResult {
   let path: PathBuf = GeneratedResources::create_dir("thm_file/publication")?.join("texture.thm");

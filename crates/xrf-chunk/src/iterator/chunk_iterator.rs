@@ -10,14 +10,14 @@ use crate::reader::chunk_reader::ChunkReader;
 use crate::reader::chunk_trailing::ChunkTrailing;
 use crate::source::chunk_data_source::ChunkDataSource;
 
-/// Walks the child chunks laid out back to back in a reader's payload, each cut as a window of the same source.
+/// Walks the child chunks stored back to back in a reader's payload, returning each as a window of the same source.
 ///
-/// Advances the parent reader's cursor past every child it hands over, and stops at the first malformed header,
-/// handing over its error once.
+/// Moves the parent reader's cursor past every child returned. Stops at the first malformed header, returning its error
+/// once.
 pub struct ChunkIterator<'a, T: ChunkDataSource = FileSlice> {
   pub reader: &'a mut ChunkReader<T>,
   failed: bool,
-  /// Whether a chunk whose id carries `CFS_CompressMark` is handed over rather than refused.
+  /// Whether a chunk whose id carries `CFS_CompressMark` is returned rather than refused.
   is_compression_accepted: bool,
 }
 
@@ -29,7 +29,7 @@ impl<'a, T: ChunkDataSource> ChunkIterator<'a, T> {
     Ok(Self::from_current(reader))
   }
 
-  /// Iterates from the start, handing over a compressed chunk as the bytes it is stored as.
+  /// Iterates from the start of the reader's payload, returning a compressed chunk as its stored bytes.
   pub fn from_start_including_compressed(reader: &'a mut ChunkReader<T>) -> XrfResult<Self> {
     Ok(Self {
       is_compression_accepted: true,
@@ -37,7 +37,7 @@ impl<'a, T: ChunkDataSource> ChunkIterator<'a, T> {
     })
   }
 
-  /// Iterates from wherever the reader's cursor already is.
+  /// Iterates from the reader's current cursor.
   pub fn from_current(reader: &'a mut ChunkReader<T>) -> Self {
     Self {
       reader,
@@ -46,8 +46,8 @@ impl<'a, T: ChunkDataSource> ChunkIterator<'a, T> {
     }
   }
 
-  /// Walks every child, and on the first malformed header hands back the bytes from the last good boundary instead of
-  /// the error, leaving the parent's cursor at that boundary.
+  /// Walks every child. On the first malformed header, returns the bytes from the last good boundary instead of the
+  /// error and leaves the parent's cursor there.
   pub fn collect_with_trailing(mut self) -> XrfResult<ChunkChildren<T>> {
     let total: u64 = self.reader.data.end_pos().saturating_sub(self.reader.data.start_pos());
     let mut chunks: Vec<ChunkReader<T>> = Vec::new();
@@ -104,7 +104,7 @@ impl<T: ChunkDataSource> Iterator for ChunkIterator<'_, T> {
       )));
     }
 
-    // One read for the whole header: over a file each read is a call into the kernel.
+    // One read for the whole header: over a file each read is a system call.
     let mut header: [u8; CHUNK_HEADER_SIZE as usize] = [0; CHUNK_HEADER_SIZE as usize];
 
     if let Err(error) = self.reader.read_exact(&mut header) {
@@ -186,7 +186,6 @@ mod tests {
       .expect_err("Expected oversized chunk to fail")
       .to_string();
 
-    // States what remains, so a reader need not subtract.
     assert!(
       error.contains("declares 10 bytes, 2 remain before source end 10"),
       "Unexpected error: {error}"

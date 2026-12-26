@@ -2,13 +2,12 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::XrfResult;
 use xrf_skeleton::{SkeletonJointKind, SkeletonJointLimit};
 
-/// How a bone's joint moves, `BONE_CHUNK_IK_JOINT`: the part of `SJointIKData` the editor stores in that chunk, with
-/// its break limits and friction in chunks of their own.
+/// Joint of a bone, `BONE_CHUNK_IK_JOINT`. The break limits and friction of `SJointIKData` have chunks of their own.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableBoneJoint {
   pub kind: SkeletonJointKind,
-  /// One per axis, XYZ for a joint and Z-wheel, X-steer for a wheel, as the editor holds them: an OGF stores each
-  /// limit negated and swapped for the physics engine.
+  /// Limits per axis as authored: XYZ for a joint, Z-wheel and X-steer for a wheel. An OGF stores each limit negated
+  /// and swapped.
   pub limits: [SkeletonJointLimit; 3],
   pub spring_factor: f32,
   pub damping_factor: f32,

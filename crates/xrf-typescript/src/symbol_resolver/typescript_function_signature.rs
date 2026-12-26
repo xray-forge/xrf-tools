@@ -3,7 +3,7 @@ use crate::swc_common::SourceMap;
 use crate::swc_ecma_ast::{ArrowExpr, Function, Pat, TsTypeAnn};
 use crate::typescript_type_renderer::TypeScriptTypeRenderer;
 
-/// The TypeScript signature of a resolved callable symbol.
+/// TypeScript signature of a resolved callable symbol.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TypeScriptFunctionSignature {
   pub params: Vec<TypeScriptFunctionParameter>,
@@ -11,7 +11,7 @@ pub struct TypeScriptFunctionSignature {
 }
 
 impl TypeScriptFunctionSignature {
-  /// The signature a function declaration or expression states.
+  /// Reads the signature of a function declaration or expression.
   pub fn from_function(function: &Function, source_map: &SourceMap) -> Self {
     Self::new(
       function.params.iter().map(|parameter| &parameter.pat),
@@ -20,19 +20,19 @@ impl TypeScriptFunctionSignature {
     )
   }
 
-  /// The signature an arrow function states.
+  /// Reads the signature of an arrow function.
   pub fn from_arrow(arrow: &ArrowExpr, source_map: &SourceMap) -> Self {
     Self::new(arrow.params.iter(), arrow.return_type.as_deref(), source_map)
   }
 
-  /// The signature as a TypeScript function type: `(name?: Type) => Returns`.
+  /// Returns the signature as a TypeScript function type: `(name?: Type) => Returns`.
   pub fn type_name(&self) -> String {
     let params: Vec<String> = self.params.iter().map(TypeScriptFunctionParameter::contract).collect();
 
     format!("({}) => {}", params.join(", "), self.returns)
   }
 
-  /// A signature that names every parameter it can read and keeps the place of one it cannot.
+  /// Creates a signature, keeping a placeholder for each parameter it cannot read.
   fn new<'a>(patterns: impl Iterator<Item = &'a Pat>, return_type: Option<&TsTypeAnn>, source_map: &SourceMap) -> Self {
     Self {
       params: patterns

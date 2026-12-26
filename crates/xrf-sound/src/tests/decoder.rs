@@ -81,7 +81,7 @@ fn seeks_forward_and_back_to_the_frames_a_straight_decode_gives() -> XrfResult {
       .expect("a frame inside the sound decodes");
     let mut decoded: Vec<f32> = packet.clone();
 
-    // A fixture page ends at most six packets of 1024 frames after the one before it.
+    // A fixture page ends at most six packets of 1024 frames after the previous one.
     assert!(
       first_frame <= frame,
       "a seek to {frame} lands at {first_frame}, past it"
@@ -138,7 +138,7 @@ fn a_seek_to_the_end_leaves_nothing_to_decode() -> XrfResult {
 
 const OTHER_SERIAL: u32 = 0x4F54_4852;
 
-// Pages end where the original's did; `between` becomes another stream's page after each page from the setup on.
+// Pages end where the original's did. `between` is written as another stream's page after each page from the setup on.
 fn rewrite(bytes: &[u8], mut change: impl FnMut(usize, Vec<u8>) -> Vec<u8>, between: Option<&[u8]>) -> Vec<u8> {
   let mut reader: PacketReader<Cursor<&[u8]>> = PacketReader::new(Cursor::new(bytes));
   let mut writer: PacketWriter<'_, Vec<u8>> = PacketWriter::new(Vec::new());
@@ -222,7 +222,7 @@ fn skips_a_packet_the_codec_refuses_and_places_the_next_page_by_its_granule() ->
 #[test]
 fn decodes_and_seeks_one_stream_among_others_as_alone() -> XrfResult {
   let clean: Vec<u8> = VorbisNoiseFixture::sound(2, 300);
-  // Another stream's pages between the sound's, each holding what reads as a page header claiming the bytes after it.
+  // Pages of another stream between the sound's, each holding a false page header that claims the bytes after it.
   let other: Vec<u8> = [&claiming_header(OTHER_SERIAL)[..], &[7; 64]].concat();
   let muxed: Vec<u8> = rewrite(&clean, |_, data| data, Some(&other));
   let mut alone: VorbisDecoder<&[u8]> = VorbisDecoder::open(clean.as_slice())?;

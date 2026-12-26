@@ -5,7 +5,7 @@ use xrf_math::Vector3d;
 use crate::data::geometry::ogf_fvf::OgfFvf;
 use crate::data::geometry::ogf_texture_coordinates::OgfTextureCoordinates;
 
-/// One vertex of a static visual, laid out as its flexible vertex format declares.
+/// One vertex of a static visual, with the fields its flexible vertex format declares.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OgfStaticVertex {
   pub position: Vector3d,
@@ -14,12 +14,12 @@ pub struct OgfStaticVertex {
   /// Packed `D3DCOLOR`, as stored.
   pub diffuse: Option<u32>,
   pub specular: Option<u32>,
-  /// Each texture coordinate set, as many floats as the format declares for it.
+  /// Texture coordinate sets, each with the number of floats the format declares.
   pub texture_coordinates: OgfTextureCoordinates,
 }
 
 impl OgfStaticVertex {
-  /// Read one vertex out of a slice exactly [`OgfFvf::get_stride`] long.
+  /// Reads one vertex from a slice exactly [`OgfFvf::get_stride`] long.
   pub(crate) fn read_from_slice(vertex: &[u8], format: &OgfFvf) -> Self {
     let mut cursor: &[u8] = vertex;
 
@@ -37,13 +37,11 @@ impl OgfStaticVertex {
     }
   }
 
-  /// Writes the vertex into a slot [`OgfFvf::get_stride`] long, laid out as `format` declares, the inverse of
-  /// [`Self::read_from_slice`].
+  /// Writes the vertex into a slot [`OgfFvf::get_stride`] long, the inverse of [`Self::read_from_slice`].
   ///
   /// # Errors
   ///
-  /// Returns an error when the vertex does not hold what `format` declares: a field it lacks or carries beyond it, or a
-  /// texture coordinate set of another size.
+  /// Returns an error when the vertex's fields or texture coordinate set sizes differ from what `format` declares.
   pub(crate) fn write_to_slice(&self, vertex: &mut [u8], format: &OgfFvf) -> XrfResult {
     let is_laid_out: bool = format.has_normal == self.normal.is_some()
       && format.has_point_size == self.point_size.is_some()
@@ -90,7 +88,7 @@ impl OgfStaticVertex {
     XrayBytes::write_f32(Self::take_mut(cursor), vector.z);
   }
 
-  /// The next four bytes to fill, advancing past them.
+  /// Returns the next four bytes to fill, advancing past them.
   fn take_mut<'a>(cursor: &mut &'a mut [u8]) -> &'a mut [u8] {
     let (word, rest): (&'a mut [u8], &'a mut [u8]) = std::mem::take(cursor).split_at_mut(4);
 
@@ -119,7 +117,7 @@ impl OgfStaticVertex {
     )
   }
 
-  /// The next four bytes, advancing past them.
+  /// Returns the next four bytes, advancing past them.
   fn take<'a>(cursor: &mut &'a [u8]) -> &'a [u8] {
     let (word, rest): (&[u8], &[u8]) = cursor.split_at(4);
 

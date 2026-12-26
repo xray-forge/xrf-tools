@@ -5,7 +5,6 @@ use crate::light_anim_file::LightAnimFile;
 use crate::light_anim_item::LightAnimItem;
 use crate::light_anim_key::LightAnimKey;
 
-/// Frames a payload as one X-Ray chunk.
 fn chunk(id: u32, payload: &[u8]) -> XrfResult<Vec<u8>> {
   let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -14,7 +13,6 @@ fn chunk(id: u32, payload: &[u8]) -> XrfResult<Vec<u8>> {
   writer.flush_chunk_into_buffer(id)
 }
 
-/// One animation, as the library stores it.
 fn item(name: &str, fps: f32, frames: u32, keys: &[(i32, u32)]) -> XrfResult<Vec<u8>> {
   let mut common: Vec<u8> = name.as_bytes().to_vec();
 
@@ -35,7 +33,6 @@ fn item(name: &str, fps: f32, frames: u32, keys: &[(i32, u32)]) -> XrfResult<Vec
   Ok(bytes)
 }
 
-/// A whole library holding the animations it is given.
 fn library(version: u16, items: &[Vec<u8>]) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = chunk(LightAnimFile::VERSION_CHUNK_ID, &version.to_le_bytes())?;
   let mut payload: Vec<u8> = Vec::new();
@@ -49,7 +46,6 @@ fn library(version: u16, items: &[Vec<u8>]) -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// A library holding one animation of two keys.
 fn sample() -> XrfResult<Vec<u8>> {
   library(
     1,
@@ -81,7 +77,6 @@ fn takes_a_duration_from_the_frames_over_the_rate() -> XrfResult {
 
 #[test]
 fn an_animation_that_never_advances_has_no_duration_rather_than_an_infinite_one() -> XrfResult {
-  // Dividing by a rate of zero would answer infinity, which reads as a measurement rather than as its absence.
   let file: LightAnimFile = LightAnimFile::read_from_bytes(library(1, &[item("still", 0.0, 1, &[(0, 0)])?])?)?;
 
   assert_eq!(file.items[0].get_duration_seconds(), None);
@@ -104,8 +99,7 @@ fn splits_a_key_into_the_channels_the_engine_reads() -> XrfResult {
 
 #[test]
 fn reports_a_version_zero_library_as_channel_swapped() -> XrfResult {
-  // `ELightAnimLibrary::Load` swaps every key of a version 0 file on load, so the stored colours are not the ones
-  // the engine ends up using and a reader that said nothing would mislead.
+  // `ELightAnimLibrary::Load` swaps every key of a version 0 file, so the stored colours are not the ones it uses.
   let file: LightAnimFile = LightAnimFile::read_from_bytes(library(0, &[item("old", 15.0, 1, &[(0, 0)])?])?)?;
 
   assert!(file.is_bgr());
@@ -115,7 +109,7 @@ fn reports_a_version_zero_library_as_channel_swapped() -> XrfResult {
 
 #[test]
 fn a_library_without_a_version_chunk_reads_as_the_oldest_one() -> XrfResult {
-  // `find_chunk` leaves the version at its initial zero when the chunk is absent, which is the swapped reading.
+  // An absent version chunk leaves the engine's version at its initial zero.
   let mut bytes: Vec<u8> = Vec::new();
 
   bytes.extend(chunk(
@@ -146,7 +140,7 @@ fn a_library_without_an_animation_list_reads_as_holding_none() -> XrfResult {
 
 #[test]
 fn reads_a_key_before_frame_zero_as_the_engine_does() -> XrfResult {
-  // `svet_01` in every shipped library keys frame -1, which an unsigned reading turns into the last frame there is.
+  // `svet_01` in every shipped library keys frame -1, so frames must be read as signed.
   let original: Vec<u8> = library(
     1,
     &[item(
@@ -178,7 +172,7 @@ fn reads_a_key_before_frame_zero_as_the_engine_does() -> XrfResult {
 
 #[test]
 fn loads_keys_by_frame_keeping_the_last_colour_of_a_repeated_one() -> XrfResult {
-  // `CLAItem::Keys` is a map, so a frame listed twice holds what was read last and the keys come out by frame.
+  // `CLAItem::Keys` is a map, so keys come out by frame and a frame listed twice holds the last colour.
   let file: LightAnimFile = LightAnimFile::read_from_bytes(library(
     1,
     &[item(
@@ -228,7 +222,7 @@ fn finds_an_animation_by_its_exact_name_only() -> XrfResult {
 
 #[test]
 fn stops_reading_animations_at_the_first_number_the_list_lacks() -> XrfResult {
-  // `ELightAnimLibrary::Load` opens chunk 0, 1, 2 and on, so one numbered past a gap never reaches the game.
+  // `ELightAnimLibrary::Load` stops at the first missing chunk id.
   let mut payload: Vec<u8> = chunk(0, &item("first", 15.0, 1, &[(0, 0)])?)?;
 
   payload.extend(chunk(2, &item("past_the_gap", 15.0, 1, &[(0, 0)])?)?);

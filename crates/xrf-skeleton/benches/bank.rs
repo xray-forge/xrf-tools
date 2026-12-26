@@ -1,4 +1,4 @@
-//! What a motion bank costs to read and write, once per `.omf` or skinned OGF loaded or saved.
+//! Cost of reading and writing a motion bank, once per `.omf` or skinned OGF loaded or saved.
 
 use std::hint::black_box;
 
@@ -7,11 +7,11 @@ use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_skeleton::fixtures::SkeletonMotionFixture;
 use xrf_skeleton::{SkeletonMotionBank, SkeletonMotionMark, SkeletonPart, SkeletonPartBone};
 
-/// What the bank holds [`MOTIONS`] of, between a weapon's few and `stalker_animation.omf`'s 979.
+/// Shape of the bank's [`MOTIONS`], between a weapon's few and `stalker_animation.omf`'s 979.
 const MOTION: SkeletonMotionFixture = SkeletonMotionFixture::STALKER;
 const MOTIONS: usize = 200;
 
-/// The four partitions a human bank declares, each bone keyed by a run interleaved across them.
+/// Returns the four partitions of a human bank, their key runs interleaved.
 fn parts() -> Vec<SkeletonPart> {
   ["default", "legs", "torso", "head"]
     .iter()
@@ -29,7 +29,7 @@ fn parts() -> Vec<SkeletonPart> {
     .collect()
 }
 
-/// The bank, every fourth motion carrying two foot contacts as a walk's do.
+/// Creates the bank; every fourth motion carries two foot contacts, as a walk does.
 fn bank() -> SkeletonMotionBank {
   let mark = |name: &str| SkeletonMotionMark {
     name: String::from(name),

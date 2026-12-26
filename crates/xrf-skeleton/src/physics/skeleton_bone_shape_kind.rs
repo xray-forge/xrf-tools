@@ -1,4 +1,4 @@
-/// Which of its three shapes a bone collides as, `SBoneShape::EShapeType`.
+/// Kind of shape a bone collides as, `SBoneShape::EShapeType`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SkeletonBoneShapeKind {
   /// The bone does not collide.
@@ -7,7 +7,7 @@ pub enum SkeletonBoneShapeKind {
   Box,
   Sphere,
   Cylinder,
-  /// A value the engine does not name, kept so it writes back as stored.
+  /// Value the engine does not name, written back as stored.
   Unknown(u16),
 }
 

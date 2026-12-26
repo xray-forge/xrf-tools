@@ -2,33 +2,33 @@ use serde::{Deserialize, Serialize};
 
 use crate::texture::thm_texture_flag::ThmTextureFlag;
 
-/// The texture param flag word, `Flags32 flags` of `STextureParams` (`ETextureParams.h`).
+/// Texture param flag word, `Flags32 flags` of `STextureParams` (`ETextureParams.h`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "u32", into = "u32")]
 pub struct ThmTextureFlags(u32);
 
 impl ThmTextureFlags {
-  /// The word `STextureParams::STextureParams` starts a new descriptor with (`ETextureParams.h:115`).
+  /// Flag word `STextureParams::STextureParams` gives a new descriptor (`ETextureParams.h:115`).
   pub const DEFAULT: Self = Self::none()
     .with(ThmTextureFlag::GenerateMipMaps, true)
     .with(ThmTextureFlag::DitherColor, true);
 
-  /// A word with no bit set.
+  /// Creates a word with no bit set.
   pub const fn none() -> Self {
     Self(0)
   }
 
-  /// The word as the file stores it.
+  /// Returns the word as the file stores it.
   pub const fn raw(self) -> u32 {
     self.0
   }
 
-  /// Whether the flag is set.
+  /// Returns whether the flag is set.
   pub const fn has(self, flag: ThmTextureFlag) -> bool {
     self.0 & flag.bit() != 0
   }
 
-  /// The same word with one flag set or cleared.
+  /// Returns the word with one flag set or cleared.
   pub const fn with(self, flag: ThmTextureFlag, is_set: bool) -> Self {
     if is_set {
       Self(self.0 | flag.bit())
@@ -37,12 +37,12 @@ impl ThmTextureFlags {
     }
   }
 
-  /// The same word with every bit `flags` carries set, named or not.
+  /// Returns the word with every bit of `flags` set, named or not.
   pub const fn with_all(self, flags: Self) -> Self {
     Self(self.0 | flags.0)
   }
 
-  /// The same word with every bit `flags` carries cleared, named or not.
+  /// Returns the word with every bit of `flags` cleared, named or not.
   pub const fn without_all(self, flags: Self) -> Self {
     Self(self.0 & !flags.0)
   }
@@ -52,12 +52,12 @@ impl ThmTextureFlags {
     *self = self.with(flag, is_set);
   }
 
-  /// The named flags the word carries, in bit order.
+  /// Returns the named flags that are set, in bit order.
   pub fn named(self) -> impl Iterator<Item = ThmTextureFlag> {
     ThmTextureFlag::NAMED.into_iter().filter(move |flag| self.has(*flag))
   }
 
-  /// The bits the word carries that the SDK has no name for.
+  /// Returns the set bits the SDK has no name for.
   pub fn unnamed(self) -> u32 {
     ThmTextureFlag::NAMED
       .into_iter()

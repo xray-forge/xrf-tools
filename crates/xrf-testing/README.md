@@ -1,13 +1,7 @@
 # xrf-testing
 
-Shared support for XRF Rust tests. Add it as a dev-dependency.
-
-- Where generated test files live, and writing and reading them.
-- A generated tree of files, and noise that repeats on every run, for tests and benches.
-- Checking what a refused publication left behind.
-- Holding what a test produced to a committed snapshot or generated file.
-- Filesystem links and non-UTF-8 names, for path tests.
-- Skipping a test the host cannot run, such as a GPU test on a host without a device.
+Shared support for XRF Rust tests: generated files and trees, repeatable noise, snapshot files, filesystem links and
+non-UTF-8 names, and skipping a test the host cannot run. Add it as a dev-dependency.
 
 ## Write a generated fixture
 
@@ -51,21 +45,18 @@ fn main() -> std::io::Result<()> {
 ## Location and lifetime
 
 Generated files live under the workspace's `target/test-resources/<target>-<pid>-<nanos>/`, chosen once per test
-process. `<target>` is the test binary's name without Cargo's hash; `<nanos>` is the start time.
+process. `<target>` is the test binary's name without Cargo's hash, and `<nanos>` is the start time. The root is derived
+from this crate's manifest location, so it assumes the XRF workspace layout.
 
-- The first call in a process deletes run directories of that shape started more than an hour earlier. Nothing else
-  under `target/test-resources` is touched.
-- Cleanup is best effort and never immediate, so keep nothing there a later run needs.
+- The first call in a process deletes run directories of that shape started more than an hour earlier, and nothing else.
+  Cleanup is best effort, so keep nothing there a later run needs.
 - Never use `std::env::temp_dir()` for test output: nothing collects it, and process ids are recycled.
-- Committed fixtures stay in their crates; this storage is for output a test generates.
-- A fixture that describes a whole tree should clear its root first, so a rerun does not see the last run's files.
-- The root is derived from this crate's manifest location, so it assumes the XRF workspace layout.
+- Committed fixtures stay in their crates.
 
 ## Types
 
-Every type is exported at the crate root, and all but `GeneratedTree`, which holds its directory, and `SnapshotFile`,
-which holds its path and contents, are unit structs. A `GeneratedResources` resource is a name relative to the run's
-directory; operations ending in `path` or `root` answer absolute paths.
+A `GeneratedResources` resource is a name relative to the run's directory. Operations ending in `path` or `root` return
+absolute paths.
 
 | Operation                                       | Use                                                              |
 | ----------------------------------------------- | ---------------------------------------------------------------- |
@@ -94,62 +85,49 @@ directory; operations ending in `path` or `root` answer absolute paths.
 
 ### Files
 
-- `FileSlice` from the `fileslice` crate is re-exported for binary-format tests.
-- The operations write the bytes they are given and validate no format.
+- The operations write the bytes they are given and validate no format. `FileSlice` from the `fileslice` crate is
+  re-exported for binary-format tests.
 - `GeneratedTree` takes relative paths separated by `\` or `/`, so an X-Ray logical path serves as it is.
-- File operations return `std::io::Result`, keeping the error kind and naming the path. Read an open file to the end
-  with `std::io::read_to_string`.
+- File operations return `std::io::Result`, keeping the error kind and naming the path.
 - `sample_name(file!(), "x.chunk")` gives `<stem>/x.chunk` (with the host's separator), so one source file's tests share
   a directory.
 
 ### Snapshot files
 
-A snapshot file is a committed file that a test compares its output against. There are two kinds, handled the same way:
-
-- a snapshot beside its test, under the crate's `src/tests/snapshots/`, such as a printed help text;
-- a generated file at its own path, such as the repository's `ENVIRONMENT.md` or a generated shader.
+A snapshot file is a committed file that a test compares its output against: a snapshot beside its test under the
+crate's `src/tests/snapshots/`, or a generated file at its own path, such as the repository's `ENVIRONMENT.md`.
 
 `SnapshotFile::new(path, contents).keep()` compares `contents` with the committed file, reading its line endings as
 `\n`. `SnapshotFile::keep_all(files)` checks many files and fails once, naming every stale one.
 
-- A missing or different file fails the test and is left unchanged. The failure shows the first differing lines and
-  how to update.
-- Updating is opt-in. With `SnapshotFile::VARIABLE` (`XRF_TEST_UPDATE_SNAPSHOTS`) set to anything but `0`, a stale file
-  is written, with its directories, and the test passes with a note on stderr. Review the diff before committing it.
+- A missing or different file fails the test and is left unchanged. The failure shows the first differing lines and how
+  to update.
+- With `SnapshotFile::VARIABLE` (`XRF_TEST_UPDATE_SNAPSHOTS`) set to anything but `0`, a stale file is written, with its
+  directories, and the test passes with a note on stderr. Review the diff before committing it.
 - The caller passes the full path, such as `concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/snapshots/game_help.txt")`.
-  Unlike generated resources, the file is committed.
-- A generator that also runs outside tests, such as a command that writes the files, keeps its own writer. Its test
-  checks the files with `SnapshotFile`.
+- A generator that also runs outside tests keeps its own writer, and its test checks the files with `SnapshotFile`.
 
 ### Paths and links
 
 - `HostFilesystem::host_path("C:\\rawdata\\levels")` is that literal on Windows and `/rawdata/levels` elsewhere, for a
   test of code that splits the host's paths with `Path`. X-Ray logical paths stay `\`-separated and never go through it.
-- `HostFilesystem::non_unicode_file_name` is invalid UTF-8 on Unix and an unpaired surrogate on Windows. NTFS refuses to
-  create the Windows form, so a test that writes the file gates itself on `cfg(unix)`; a test about paths alone runs
-  everywhere.
-- `link_directory` and `link_file` return `false`, after reporting the skip, when the host cannot create the link; the
-  test then skips. On Windows, `link_directory` falls back to a junction when symlinks need a privilege the account
-  lacks; `link_file` has no fallback.
-- `deny_listing` likewise returns `false` and skips where the account still lists the directory, as `root` does.
-  Call `allow_listing` before removing the tree.
+- `non_unicode_file_name` is invalid UTF-8 on Unix and an unpaired surrogate on Windows. NTFS refuses to create the
+  Windows form, so a test that writes the file gates itself on `cfg(unix)`.
+- `link_directory` and `link_file` return `false`, after reporting the skip, when the host cannot create the link. On
+  Windows, `link_directory` falls back to a junction when symlinks need a privilege the account lacks, and `link_file`
+  has no fallback.
+- `deny_listing` likewise returns `false` where the account still lists the directory, as `root` does. Call
+  `allow_listing` before removing the tree.
 
 ### Skipping
 
 - `TestSkip::report(reason)` prints `Skipped: <reason>` to stderr, shown by `cargo test -- --nocapture` or when the test
-  fails. It and a written snapshot's note are the only places a test prints, since the workspace lints printing
-  everywhere else. Use it where the host lacks something the test needs (timestamps, ray queries, an audio device)
-  and the test returns early.
-- `GpuRequirement::skip_without_device(reason)` reports the skip through `TestSkip` and returns, so the test can return
-  early. When `GpuRequirement::VARIABLE` (`XRF_TEST_REQUIRE_GPU`) is set to anything but `0`, as Windows CI does with
-  WARP, it panics instead, so a missing device fails the run.
+  fails. Use it where the host lacks something the test needs (timestamps, ray queries, an audio device) and the test
+  returns early. The workspace lints printing everywhere else in tests, a written snapshot's note aside.
+- `GpuRequirement::skip_without_device(reason)` reports the skip through `TestSkip` and returns. When
+  `GpuRequirement::VARIABLE` (`XRF_TEST_REQUIRE_GPU`) is set to anything but `0`, as Windows CI does with WARP, it
+  panics instead, so a missing device fails the run.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-testing` from the repository root.
-
-Sources: the [generated resources](src/generated_resources.rs), [generated tree](src/generated_tree.rs),
-[snapshot file](src/snapshot_file.rs), [synthetic noise](src/synthetic_noise.rs),
-[host filesystem](src/host_filesystem.rs),
-[refused publication](src/refused_publication.rs), [GPU requirement](src/gpu_requirement.rs) and
-[test skip](src/test_skip.rs).

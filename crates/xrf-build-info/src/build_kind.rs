@@ -1,20 +1,20 @@
 use serde::Serialize;
 
-/// Why a binary exists, which is the difference a downloaded artifact cannot show on its own.
+/// Kind of a build.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum BuildKind {
   /// Built on a developer machine.
   Local,
-  /// Continuous integration artifact, built for turnaround rather than size.
+  /// CI build made for fast turnaround rather than size.
   Development,
-  /// Release build, carrying the full optimisation the release profile describes.
+  /// Release build with the full optimization of the release profile.
   Optimized,
 }
 
 impl BuildKind {
-  /// The spelling `XRF_BUILD_KIND` records and serialization writes.
+  /// Returns the spelling used by `XRF_BUILD_KIND` and serialization.
   pub const fn as_str(self) -> &'static str {
     match self {
       Self::Local => "local",
@@ -23,13 +23,13 @@ impl BuildKind {
     }
   }
 
-  /// Read a kind from the value a build recorded, treating anything unrecognised as local.
+  /// Parses the recorded `XRF_BUILD_KIND`; an unknown or missing value is [`Self::Local`].
   pub const fn from_recorded(value: Option<&str>) -> Self {
     let Some(recorded) = value else {
       return Self::Local;
     };
 
-    // Bytes, because a `const fn` cannot compare strings.
+    // A `const fn` cannot compare strings, so this compares bytes.
     match recorded.as_bytes() {
       b"development" => Self::Development,
       b"optimized" => Self::Optimized,

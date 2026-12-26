@@ -1,21 +1,18 @@
 use ddsfile::DxgiFormat;
 
-/// Which family a layout belongs to, which is what every renderer's answer is phrased in.
-///
-/// Kept apart from the renderers because it is a fact about the format rather than about any loader: the same three
-/// families answer for the D3D9 path, the DX11 path, and whatever reads them next.
+/// Family of a layout, by which each renderer's support is decided.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum DdsFormatFamily {
-  /// The three block families D3DX9 knows, which are DXT1 through DXT5 under their modern names.
+  /// Block formats D3DX9 knows: BC1 to BC3, which are DXT1 to DXT5.
   LegacyBlockCompressed,
-  /// The block families D3DX9 never saw: BC4 through BC7.
+  /// Block formats newer than D3DX9: BC4 to BC7.
   ModernBlockCompressed,
-  /// The uncompressed layouts a texture of this era is authored in.
+  /// Uncompressed layouts that textures of this era use.
   Uncompressed,
 }
 
 impl DdsFormatFamily {
-  /// The family `format` belongs to, or `None` for a layout outside all three.
+  /// Returns the family of `format`, or `None` for a layout outside all three.
   pub(crate) const fn of(format: DxgiFormat) -> Option<Self> {
     match format {
       DxgiFormat::BC1_UNorm

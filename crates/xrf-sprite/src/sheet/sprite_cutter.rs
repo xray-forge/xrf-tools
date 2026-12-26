@@ -10,24 +10,24 @@ use xrf_texture::ImageFileWriter;
 /// Cuts sprites out of a sheet into files of their own.
 pub(crate) struct SpriteCutter<'a> {
   pub(crate) sheet: &'a RgbaImage,
-  /// Where each sprite waits until the run puts them all in place.
+  /// Staged files, put in place together when the run ends.
   pub(crate) outputs: &'a StagedTree,
   pub(crate) format: ImageFormat,
 }
 
 impl SpriteCutter<'_> {
-  /// Whether the sheet holds the whole of `rect`.
+  /// Returns whether the sheet holds the whole of `rect`.
   pub(crate) fn holds(&self, rect: Rect<u32>) -> bool {
     rect.is_within(self.sheet.width(), self.sheet.height())
   }
 
-  /// Stages what `rect` holds, which the sheet must, as the DDS file `relative` names below the destination.
+  /// Stages the pixels of `rect`, which must lie on the sheet, as the DDS file `relative` below the destination.
   ///
   /// # Errors
   ///
-  /// Returns an error when the destination refuses the path, or when the file cannot be encoded or written.
+  /// Returns an error when the destination refuses the path, or the file cannot be encoded or written.
   pub(crate) fn cut(&self, rect: Rect<u32>, relative: &HostRelativePath) -> XrfResult {
-    // Unpacked sprites are packing input read at their base level, so a mip chain would only cost space.
+    // Unpacked sprites are only read back at their base level, so a mip chain would waste space.
     let sprite: DdsFile = ImageFileWriter::encode_dds(
       &self.sheet.view(rect.x, rect.y, rect.width, rect.height).to_image(),
       self.format,

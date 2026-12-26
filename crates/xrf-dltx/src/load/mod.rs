@@ -1,7 +1,6 @@
-//! What a config tree declares, recorded without deciding any of it.
+//! Loading of a config tree: every statement is recorded, and none is resolved until all files are read.
 //!
-//! The engine fills the same set of tables in one walk and resolves from them afterwards, which is what lets a mod file
-//! patch a section declared anywhere. Deciding is [`crate::resolve`]'s half.
+//! [`crate::resolve`] resolves the recorded statements.
 
 pub(crate) mod dltx_item;
 pub(crate) mod dltx_load_result;

@@ -6,14 +6,14 @@ use xrf_ogf::{OgfDescriptionChunk, OgfDescriptionTimeWidth, OgfHeaderChunk, OgfM
 
 use crate::object::compile::object_compile_source::ObjectCompileSource;
 
-/// The chunks the skeleton and the static export write alike: a visual's header and the object's description.
+/// Chunks written alike by the skeleton and the static export.
 pub(crate) struct OgfExportChunks;
 
 impl OgfExportChunks {
   /// `xrOGF_FormatVersion`.
   const FORMAT_VERSION: u8 = 4;
 
-  /// A visual's header: its kind and bounds.
+  /// Creates the header of a visual from its kind and bounds.
   pub(crate) fn header(model_type: OgfModelType, bounds: &Aabb) -> OgfHeaderChunk {
     OgfHeaderChunk {
       version: Self::FORMAT_VERSION,
@@ -24,7 +24,7 @@ impl OgfExportChunks {
     }
   }
 
-  /// The sphere `Fbox::getsphere` draws around `bounds`, from the centre out to the upper corner.
+  /// Returns the sphere of `Fbox::getsphere` around `bounds`, from the centre out to the upper corner.
   pub(crate) fn get_sphere(bounds: &Aabb) -> Sphere {
     let center: Vector3d = bounds.min.midpoint(&bounds.max);
 
@@ -34,8 +34,7 @@ impl OgfExportChunks {
     }
   }
 
-  /// The description `CEditableObject::PrepareOGFDesc` fills: the source, what built it when, and who made and last
-  /// changed the object when.
+  /// Creates the description chunk of `CEditableObject::PrepareOGFDesc`: the source, the tool and the authoring stamps.
   pub(crate) fn description(object: &EditableObjectFile, source: &ObjectCompileSource) -> OgfDescriptionChunk {
     let authored = object.description.as_ref();
 
@@ -54,7 +53,7 @@ impl OgfExportChunks {
     }
   }
 
-  /// The box around `positions`, or the zero box around none.
+  /// Returns the box around `positions`, or the zero box around none.
   pub(crate) fn get_bounds<'a>(positions: impl IntoIterator<Item = &'a Vector3d>) -> Aabb {
     let mut positions = positions.into_iter();
     let Some(first) = positions.next() else {

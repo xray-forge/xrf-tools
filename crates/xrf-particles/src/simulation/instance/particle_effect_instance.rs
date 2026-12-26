@@ -15,13 +15,13 @@ use crate::simulation::pool::particle_bounds::ParticleBounds;
 use crate::simulation::pool::particle_event::ParticleEvent;
 use crate::simulation::pool::particle_pool::ParticlePool;
 
-/// `PS::CParticleEffect`: one playing copy of an effect definition, stepping its actions at the engine's fixed rate.
+/// `PS::CParticleEffect`: one playing copy of an effect, stepped at the engine's fixed rate.
 pub struct ParticleEffectInstance {
   definition: Arc<ParticleEffect>,
   flags: ParticleEffectFlags,
   actions: Vec<ParticleRunningAction>,
   pool: ParticlePool,
-  /// `m_Frame.m_iFrameCount` and `m_fSpeed`, the engine's defaults where the effect has no frame chunk.
+  /// `m_Frame.m_iFrameCount` and `m_fSpeed`, or the engine's defaults when the effect has no frame chunk.
   frame_count: u32,
   frame_speed: f32,
   /// `m_fElapsedLimit`: seconds left before a time-limited effect stops itself.
@@ -30,23 +30,23 @@ pub struct ParticleEffectInstance {
   memory_milliseconds: u32,
   is_playing: bool,
   is_stopping: bool,
-  /// `m_InitialPosition`: where it was last placed.
+  /// `m_InitialPosition`: the last placement.
   initial_position: Vec3,
   bounds: ParticleBounds,
 }
 
 impl ParticleEffectInstance {
-  /// `SFrame::InitDefault`'s frame count and speed.
+  /// Frame count and speed of `SFrame::InitDefault`.
   const DEFAULT_FRAME_COUNT: u32 = 16;
   const DEFAULT_FRAME_SPEED: f32 = 24.0;
 
-  /// The engine's step-count clamp: at most three steps (99 ms) per update, so a long pause does not run away.
+  /// Most steps per update, as in the engine (99 ms), so a long pause is not simulated in full.
   const MAX_STEPS: u32 = 3;
 
-  /// Picks a colliding particle takes in one step at most.
+  /// Most collision picks per particle in one step.
   const MAX_PICKS: u32 = 2;
 
-  /// `Compile`: a stopped copy of the definition, its random sequence started from a seed.
+  /// Creates a stopped copy of the definition, `Compile`, with a random sequence started from `seed`.
   pub fn new(definition: Arc<ParticleEffect>, seed: i32) -> Self {
     let flags: ParticleEffectFlags = ParticleEffectFlags(definition.flags);
     let (frame_count, frame_speed) = definition
@@ -57,7 +57,7 @@ impl ParticleEffectInstance {
       });
     let mut pool: ParticlePool = ParticlePool::new(definition.max_particles as usize, seed);
 
-    // A frame chunk counting no frames starts every particle on the first, where the engine would divide by nought.
+    // A frame chunk with no frames starts every particle on the first, where the engine would divide by zero.
     if flags.is(ParticleEffectFlags::RANDOM_FRAME) {
       pool = pool.with_random_frames(i32::try_from(frame_count.max(1)).unwrap_or(i32::MAX));
     }
@@ -82,7 +82,7 @@ impl ParticleEffectInstance {
     }
   }
 
-  /// Reports births and deaths for an owning group to take, as `SetBirthDeadCB` does.
+  /// Records births and deaths for an owning group, as `SetBirthDeadCB` does.
   pub(crate) fn with_events(mut self) -> Self {
     self.pool = self.pool.with_events();
     self
@@ -108,17 +108,17 @@ impl ParticleEffectInstance {
     self.is_playing
   }
 
-  /// `GetTimeLimit`: the seconds it plays for, none when it loops.
+  /// Returns the seconds the effect plays, or `None` without a time limit: `GetTimeLimit`.
   pub fn get_time_limit(&self) -> Option<f32> {
     Self::read_time_limit(&self.definition, self.flags)
   }
 
-  /// `IsLooped`: a negative time limit, which is any effect without one.
+  /// Returns whether the effect has no time limit or a negative one, `IsLooped`.
   pub fn is_looped(&self) -> bool {
     self.get_time_limit().is_none_or(|limit| limit < 0.0)
   }
 
-  /// `Play`.
+  /// Starts the effect, `Play`.
   pub fn play(&mut self) {
     self.is_stopping = false;
     self.is_playing = true;
@@ -128,7 +128,7 @@ impl ParticleEffectInstance {
     }
   }
 
-  /// `Stop`: silences the sources; deferred, the live particles play out, otherwise they go at once.
+  /// Silences the sources, `Stop`. Live particles play out when deferred, or go at once.
   pub fn stop(&mut self, is_deferred: bool) {
     for action in &mut self.actions {
       action.stop();
@@ -142,7 +142,8 @@ impl ParticleEffectInstance {
     }
   }
 
-  /// `UpdateParent` without `XFORM`: places every action in world space and hands sources the parent's velocity.
+  /// Places every action in world space and passes the parent's velocity to the sources: `UpdateParent` without
+  /// `XFORM`.
   pub fn update_parent(&mut self, matrix: &Mat4, velocity: Vec3) {
     self.initial_position = matrix.w_axis.truncate();
 
@@ -151,12 +152,12 @@ impl ParticleEffectInstance {
     }
   }
 
-  /// The births and deaths since last taken, for an owner that asked for them.
+  /// Takes the births and deaths recorded since the last call, when [`Self::with_events`] was used.
   pub(crate) fn take_events(&mut self) -> Vec<ParticleEvent> {
     self.pool.take_events()
   }
 
-  /// `OnFrame`: accumulates the milliseconds passed and takes whole steps of the engine's length, at most three.
+  /// Accumulates the milliseconds passed and takes whole engine steps, at most three: `OnFrame`.
   pub fn update(&mut self, frame_milliseconds: u32, context: &ParticleUpdateContext<'_>) {
     if !self.is_playing {
       self.bounds = ParticleBounds::around_point(self.initial_position);
@@ -221,7 +222,7 @@ impl ParticleEffectInstance {
     }
   }
 
-  /// `ExecuteAnimate`: advances each particle's frame by the speed, backwards where it plays reversed, wrapping.
+  /// Advances each particle's frame by the speed, wrapping, and backwards for a reversed one: `ExecuteAnimate`.
   fn animate(&mut self, dt: f32) {
     let count: f32 = self.frame_count as f32;
     let advance: f32 = self.frame_speed * dt;
@@ -241,14 +242,14 @@ impl ParticleEffectInstance {
     }
   }
 
-  /// `ExecuteCollision`: picks along each particle's last move, removing it on contact or reflecting it with friction
-  /// and resilience and picking again, twice at most.
+  /// Picks along each particle's last move, `ExecuteCollision`. A contact removes the particle, or reflects it with
+  /// friction and resilience and picks again, twice at most.
   fn collide(&mut self, dt: f32, collider: &dyn ParticleCollider) {
     let collision: ParticleEffectCollision = self.definition.collision.clone().unwrap_or_default();
     let is_deleting: bool = self.flags.is(ParticleEffectFlags::COLLISION_DELETE);
     let is_dynamic: bool = self.flags.is(ParticleEffectFlags::COLLISION_DYNAMIC);
 
-    // Backwards, so the particle moved into a removed one's place has been tested already.
+    // Backwards, so the particle moved into a removed one's place has already been tested.
     for index in (0..self.pool.len()).rev() {
       let mut picks: u32 = 0;
 
@@ -294,7 +295,7 @@ impl ParticleEffectInstance {
     }
   }
 
-  /// The box of the particles' positions grown by the largest size of any.
+  /// Returns the box of the particles' positions, grown by the largest particle size.
   fn measure_bounds(&self) -> ParticleBounds {
     let mut min: Vec3 = Vec3::splat(f32::MAX);
     let mut max: Vec3 = Vec3::splat(f32::MIN);

@@ -1,4 +1,4 @@
-//! Writing an LZ4 block: finding the matches worth taking and laying out their sequences.
+//! Encoding of LZ4 blocks: finding the matches worth taking and writing their sequences.
 
 pub(crate) mod lz4_encoder;
 pub(crate) mod lz4_match;

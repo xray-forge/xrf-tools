@@ -14,20 +14,20 @@ pub struct Lz4Decoder<'a> {
 }
 
 impl<'a> Lz4Decoder<'a> {
-  /// Bytes a short copy writes whatever its length, for what follows to write over the rest.
+  /// Bytes a short copy writes whatever its length; later output overwrites the rest.
   const STEP: usize = 32;
 
-  /// Parts a match's step is copied in, as a part may be no wider than the match's distance: it reads what the one
-  /// before it wrote.
+  /// Parts a match's step is copied in. A part may be no wider than the match's distance, because it reads bytes the
+  /// part before it wrote.
   const HALF: usize = Self::STEP / 2;
   const QUARTER: usize = Self::STEP / 4;
 
-  /// Decompress `source` into the start of `target` and return the bytes produced. Bytes of `target` past them may have
-  /// been written to.
+  /// Decompresses `source` into the start of `target` and returns the number of bytes produced. Bytes of `target` past
+  /// them may be overwritten.
   ///
   /// # Errors
   ///
-  /// Fails when the block ends early, refers to bytes before its first, or holds more than `target` does.
+  /// Fails when the block ends early, refers to bytes before its first, or does not fit in `target`.
   pub fn decompress_into(source: &'a [u8], target: &'a mut [u8]) -> XrfResult<usize> {
     Self {
       source,
@@ -71,8 +71,8 @@ impl<'a> Lz4Decoder<'a> {
     }
   }
 
-  /// Copies literals by one whole step or two, or answers that it cannot: they are more, or either side ends within
-  /// those steps.
+  /// Copies literals in one or two whole steps and returns whether it did. It refuses more literals than that, and
+  /// either side ending within those steps.
   #[inline]
   fn copy_short_literals(&mut self, length: usize) -> bool {
     if length <= 2 * Self::STEP
@@ -99,8 +99,8 @@ impl<'a> Lz4Decoder<'a> {
     false
   }
 
-  /// Copies a match by a whole step, or answers that it cannot: it is longer, less than eight bytes back or before the
-  /// first byte, or the target ends within the step.
+  /// Copies a match in one whole step and returns whether it did. It refuses a longer match, one less than eight bytes
+  /// back or before the first byte, and a target that ends within the step.
   #[inline]
   fn copy_short_match(&mut self, distance: usize, length: usize) -> bool {
     if length <= Self::STEP
@@ -108,7 +108,7 @@ impl<'a> Lz4Decoder<'a> {
       && let Some((before, after)) = self.target.split_at_mut_checked(self.written)
       && let Some(to) = after.first_chunk_mut::<{ Lz4Decoder::STEP }>()
     {
-      // The second half may read what the first wrote.
+      // The second half may read bytes the first wrote.
       if let Some(half) = before[from..].first_chunk::<{ Lz4Decoder::HALF }>() {
         to[..Self::HALF].copy_from_slice(half);
         self
@@ -154,7 +154,8 @@ impl<'a> Lz4Decoder<'a> {
     Ok(u16::from_le_bytes(bytes))
   }
 
-  /// A length whose token holds `short`, going on in the bytes after it where that is all its bits hold.
+  /// Returns the length whose token holds `short`, adding the bytes after it when `short` is the largest value a token
+  /// holds.
   #[inline]
   fn read_length(&mut self, short: usize) -> XrfResult<usize> {
     let mut length: usize = short;
@@ -174,7 +175,7 @@ impl<'a> Lz4Decoder<'a> {
     Ok(length)
   }
 
-  /// Copies literals of any count, where both sides hold them.
+  /// Copies any number of literals, or fails when either side does not hold them.
   #[inline(never)]
   fn copy_literals(from: Option<&[u8]>, to: Option<&mut [u8]>) -> XrfResult<()> {
     let Some(from) = from else {
@@ -227,7 +228,7 @@ mod tests {
     Ok(target)
   }
 
-  /// Blocks put together by hand from the format, so the decoder is not only checked against this crate's own encoder.
+  /// Blocks are written by hand from the format, so the decoder is not checked only against this crate's encoder.
   #[test]
   fn reads_every_part_of_a_sequence() {
     assert!(decompress(&[0], 0).unwrap().is_empty());
@@ -238,16 +239,16 @@ mod tests {
       decompress(b"\x40abcd\x04\x00\x01\x02\x00\x50vwxyz", 18).unwrap(),
       b"abcdabcdcdcdcvwxyz"
     );
-    // A match of 4 + 15 + 255 + 2 at distance one, its length going on in two bytes.
+    // A match of 4 + 15 + 255 + 2 at distance one, with the length continued in two bytes.
     assert_eq!(
       decompress(b"\x1fz\x01\x00\xff\x02\x50zzzzz", 282).unwrap(),
       vec![b'z'; 282]
     );
-    // Fifteen literals, whose count goes on in a byte of nought.
+    // Fifteen literals, whose count continues in a zero byte.
     assert_eq!(decompress(b"\xf0\x00fifteen letters", 15).unwrap(), b"fifteen letters");
   }
 
-  /// Around each width a copy is made by, with and without room for a whole one.
+  /// Lengths and distances around each copy width, with and without room for a whole one.
   #[test]
   fn copies_a_match_as_one_byte_after_another() {
     for distance in [1, 3, 7, 8, 9, 15, 16, 17, 31, 32, 33, 64, 65] {

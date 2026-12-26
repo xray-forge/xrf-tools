@@ -1,4 +1,4 @@
-//! A walk over the chunk tree of a visual that records what is there without interpreting it.
+//! Walks a visual's chunk tree and records its chunks without interpreting them.
 
 pub(crate) mod ogf_chunk_entry;
 pub(crate) mod ogf_chunk_survey;

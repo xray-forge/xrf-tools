@@ -9,11 +9,10 @@ use crate::conversation::dialog_parse_issue::DialogParseIssue;
 use crate::conversation::dialog_parse_issue_kind::DialogParseIssueKind;
 use crate::dialog_source::DialogSource;
 
-/// One dialog XML document, with the text every range in it addresses.
+/// Dialog XML document with its decoded source.
 ///
-/// The source travels with the model on purpose. Every range a dialog or phrase reports is a byte
-/// offset into this exact string, so an edit splices what was actually on disk, keeping the comment
-/// banners and indentation that re-serializing would drop.
+/// Every range in the model is a byte offset into that source, so an edit can splice the text and keep the comments and
+/// indentation around it.
 #[derive(Debug)]
 pub struct DialogFile {
   source: String,
@@ -24,36 +23,35 @@ pub struct DialogFile {
 }
 
 impl DialogFile {
-  /// The root element the engine reads dialogs from.
+  /// Root element the engine reads dialogs from.
   const ROOT_ELEMENT: &'static str = "game_dialogs";
 
-  /// Read and parse a dialog file from disk.
+  /// Reads and parses a dialog file from disk.
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the file cannot be read, an invalid error when its bytes do not
-  /// decode, and an invalid error when the document is malformed beyond what the engine accepts.
+  /// Returns an error when the file cannot be read, its bytes do not decode, or the XML is more malformed than the
+  /// engine accepts.
   pub fn read_from_path(path: &Path) -> XrfResult<Self> {
     Self::from_source(DialogSource::read(path)?)
   }
 
-  /// Parse dialog bytes already in hand, such as an entry read out of an archive.
+  /// Parses the bytes of a dialog file, such as an archive entry.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the bytes do not decode, and when the document is malformed beyond what the engine
-  /// accepts.
+  /// Returns an invalid error when the bytes do not decode, or the XML is more malformed than the engine accepts.
   pub fn read_from_bytes(data: &[u8]) -> XrfResult<Self> {
     Self::from_source(DialogSource::decode(data)?)
   }
 
-  /// Parse decoded text, taking the encoding it was decoded with on trust.
+  /// Parses text decoded from `encoding`, which is not checked.
   ///
-  /// For a caller that already holds the text and does not intend to write it back.
+  /// The document has no byte order mark, so a rewrite of a file that had one would lose it.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the document is malformed beyond what the engine accepts.
+  /// Returns an invalid error when the XML is more malformed than the engine accepts.
   pub fn parse(source: String, encoding: XrayEncoding) -> XrfResult<Self> {
     Self::from_source(DialogSource {
       byte_order_mark: Vec::new(),
@@ -62,39 +60,37 @@ impl DialogFile {
     })
   }
 
-  /// The text every range in this document addresses.
+  /// Returns the decoded text that every range in this document addresses.
   pub fn get_source(&self) -> &str {
     &self.source
   }
 
-  /// Dialogs in document order.
+  /// Returns the dialogs in document order.
   pub fn get_dialogs(&self) -> &[Dialog] {
     &self.dialogs
   }
 
-  /// Everything the parser read but the schema does not describe.
+  /// Returns everything the parser read that the schema does not describe.
   pub fn get_issues(&self) -> &[DialogParseIssue] {
     &self.issues
   }
 
-  /// The encoding the source was decoded with, and the one a rewrite has to use.
+  /// Returns the encoding the source was decoded with, which a rewrite must use.
   pub fn get_encoding(&self) -> XrayEncoding {
     self.encoding
   }
 
-  /// The leading byte order mark, kept verbatim so a rewrite does not drop it.
+  /// Returns the leading byte order mark, which a rewrite must put back.
   pub fn get_byte_order_mark(&self) -> &[u8] {
     &self.byte_order_mark
   }
 
-  /// The first dialog with this id.
-  ///
-  /// Duplicate ids across files occur and are a validation concern, not a parsing one.
+  /// Finds the first dialog with this id; an id may repeat.
   pub fn find_dialog(&self, id: &str) -> Option<&Dialog> {
     self.dialogs.iter().find(|dialog| dialog.get_id() == id)
   }
 
-  /// Total phrases across every dialog.
+  /// Counts the phrases of every dialog.
   pub fn sum_phrases(&self) -> usize {
     self.dialogs.iter().map(|dialog| dialog.get_phrases().len()).sum()
   }
@@ -105,8 +101,7 @@ impl DialogFile {
 
     let root: &XmlElementSpan = document.get_root();
 
-    // The engine reads `game_dialogs`, but a differently named root is worth reporting rather than
-    // refusing: a file assembled by a tool that got it wrong still holds readable dialogs.
+    // The engine reads only `game_dialogs`, but another root may still hold readable dialogs, so it is reported.
     if root.get_name() != Self::ROOT_ELEMENT {
       issues.push(DialogParseIssue::new(
         DialogParseIssueKind::UnknownElement,

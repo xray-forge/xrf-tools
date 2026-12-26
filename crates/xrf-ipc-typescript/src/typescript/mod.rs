@@ -1,7 +1,4 @@
-//! TypeScript as text, as a parsed tree and as a Specta format, knowing nothing of the IPC surface being mirrored.
-//!
-//! Every module here is a leaf: they are depended on from above and depend on nothing else in the crate, which is
-//! what makes them vocabulary rather than a layer.
+//! TypeScript as text, as a parsed tree and as a Specta format; these modules depend on nothing else in the crate.
 
 mod declaration_normalizer;
 mod type_reference;

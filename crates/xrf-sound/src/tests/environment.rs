@@ -5,7 +5,6 @@ use crate::environment::eax_environment::EaxEnvironment;
 use crate::environment::sound_environment::SoundEnvironment;
 use crate::environment::sound_environment_file::SoundEnvironmentFile;
 
-/// Frames a payload as one X-Ray chunk.
 fn chunk(id: u32, payload: &[u8]) -> XrfResult<Vec<u8>> {
   let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -14,7 +13,6 @@ fn chunk(id: u32, payload: &[u8]) -> XrfResult<Vec<u8>> {
   writer.flush_chunk_into_buffer(id)
 }
 
-/// One preset, as the library stores it.
 fn environment(version: u32, name: &str) -> Vec<u8> {
   let mut bytes: Vec<u8> = version.to_le_bytes().to_vec();
 
@@ -32,7 +30,6 @@ fn environment(version: u32, name: &str) -> Vec<u8> {
   bytes
 }
 
-/// A whole library holding the presets it is given.
 fn library(environments: &[Vec<u8>]) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -80,8 +77,7 @@ fn a_version_three_preset_names_no_eax_room_of_its_own() -> XrfResult {
 
 #[test]
 fn finds_a_preset_the_way_the_engine_matches_a_name() -> XrfResult {
-  // `SoundEnvironment_LIB::GetID` compares with `xr_stricmp`, so a level naming a preset in another case still
-  // reaches it.
+  // `SoundEnvironment_LIB::GetID` compares with `xr_stricmp`.
   let file: SoundEnvironmentFile = read(&[environment(4, "room"), environment(4, "cave")])?;
 
   assert!(file.find_environment("CAVE").is_some());
@@ -93,7 +89,7 @@ fn finds_a_preset_the_way_the_engine_matches_a_name() -> XrfResult {
 
 #[test]
 fn reads_presets_by_chunk_id_whatever_order_the_file_holds_them_in() -> XrfResult {
-  // `SoundEnvironment_LIB::Load` opens chunk 0, then 1, by id, and a level addresses a preset by that number.
+  // `SoundEnvironment_LIB::Load` opens chunks by id, and a level refers to a preset by that number.
   let bytes: Vec<u8> = [chunk(1, &environment(4, "cave"))?, chunk(0, &environment(4, "room"))?].concat();
   let file: SoundEnvironmentFile = SoundEnvironmentFile::read_from_bytes(bytes)?;
 
@@ -122,8 +118,7 @@ fn refuses_a_preset_chunk_the_engine_never_reaches() -> XrfResult {
 
 #[test]
 fn refuses_a_preset_older_than_the_engine_reads() {
-  // `CSoundRender_Environment::load` returns false below version 3 and the library drops the record, so a reader
-  // that answered would list a preset the engine does not have.
+  // The engine drops a record below version 3, so listing it would show a preset the game does not have.
   assert!(read(&[environment(2, "old")]).is_err());
 }
 

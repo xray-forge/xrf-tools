@@ -76,16 +76,16 @@ pub enum ParticleAction {
 impl ParticleAction {
   pub const META_TYPE: &'static str = "particle_action";
 
-  /// `ParticleAction::ALLOW_ROTATE` of an action's flags: its domains and vectors turn with the effect's placement
-  /// rather than only moving with it.
+  /// `ParticleAction::ALLOW_ROTATE` in an action's flags: its domains and vectors rotate with the effect's placement as
+  /// well as moving with it.
   pub const ALLOW_ROTATE: u32 = 1 << 1;
 
-  /// The action type selects the payload that follows it, so only the type itself is unconditional.
+  /// Bytes of the action type, the only field every action has.
   pub const MIN_SERIALIZED_SIZE: u64 = 4;
 }
 
 impl ChunkReadWriteList for ParticleAction {
-  /// Read list of particle action data from chunk reader.
+  /// Reads a count and that many actions.
   fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>> {
     let count: u32 = reader.read_u32()?;
 
@@ -106,7 +106,7 @@ impl ChunkReadWriteList for ParticleAction {
     Ok(actions)
   }
 
-  /// Write particle action data into chunk writer.
+  /// Writes the count and the actions.
   fn write_list(writer: &mut ChunkWriter, actions: &[Self]) -> XrfResult {
     writer.write_u32(u32::narrow(actions.len(), "particle actions")?)?;
 
@@ -165,8 +165,8 @@ impl ChunkReadWrite for ParticleAction {
   }
 
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
-    // TargetRotate/TargetVelocity share variants with their D-derivatives, so the
-    // dispatch type must come from the stored action type to survive round-trip.
+    // `TargetRotateD` and `TargetVelocityD` share variants with their base types, so the type written is the stored
+    // one.
     let action_type: ParticleActionType = match self {
       Self::TargetRotate(action) => action.action_type,
       Self::TargetVelocity(action) => action.action_type,
@@ -348,8 +348,7 @@ mod tests {
     let mut writer: ChunkWriter = ChunkWriter::new();
     let filename: String = GeneratedResources::sample_name(file!(), "read_write_derivative.chunk");
 
-    // Derivative types (TargetRotateD / TargetVelocityD) share enum variants with their
-    // base types, so the dispatch u32 must round-trip from the stored action type.
+    // `TargetRotateD` and `TargetVelocityD` share variants with their base types, so the stored type must survive.
     let rotate: ParticleAction = ParticleAction::TargetRotate(Box::new(ParticleActionTargetRotate {
       action_flags: 1,
       action_type: ParticleActionType::TargetRotateD,

@@ -10,35 +10,34 @@ use xrf_vfs::{XrayLogicalPath, XraySearch};
 use crate::icon::{ItemIconRender, ItemIconSheet};
 use crate::item::Item;
 
-/// The items of one tree, and the sheet those without a picture of their own lie on.
+/// Items of one tree, with the layout of its inventory sheet.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ItemList {
-  /// Every item with an icon, in the order the configs declare them.
+  /// Every item with an icon, in declaration order.
   pub items: Vec<Item>,
-  /// The texture of the inventory sheet; whether the tree holds it is not looked up.
+  /// Texture of the inventory sheet; the tree may not hold it.
   pub sheet: XrayLogicalPath,
-  /// Pixels a cell spans on that sheet.
+  /// Pixels per sheet cell.
   pub cell_size: u32,
 }
 
 impl ItemList {
-  /// Reads the items `system.ltx` resolves to within `search` under `dialect`, naming `root` in what fails.
+  /// Reads the items of a tree's `system.ltx`, resolved under `dialect`; `root` names the tree in errors.
   ///
   /// # Errors
   ///
-  /// Returns an error when the tree has no such config, it cannot be resolved, or it declares a sheet no icon can be
-  /// read from.
+  /// Returns an error when `system.ltx` is missing or does not resolve, or as [`Self::of_configs`] does.
   pub fn read(search: &XraySearch, root: impl AsRef<Path>, dialect: Arc<dyn LtxDialect>) -> XrfResult<Self> {
     Self::of_configs(&Self::read_configs(search, root, dialect)?.ltx, search)
   }
 
-  /// Resolves the configs items are declared in, for a caller that reads more of them than the items.
+  /// Resolves the configs that declare a tree's items.
   ///
   /// # Errors
   ///
-  /// Returns an error when the tree has no such config or it cannot be resolved.
+  /// Returns an error when `system.ltx` is missing or does not resolve.
   pub fn read_configs(
     search: &XraySearch,
     root: impl AsRef<Path>,
@@ -47,11 +46,11 @@ impl ItemList {
     Self::open_configs(search, root, dialect)?.read_resolution(&XrayLogicalPath::new(SYSTEM_LTX_LOGICAL_PATH)?)
   }
 
-  /// The same with where each field was written, for a caller that writes into them.
+  /// Resolves the same configs with field origins, which writing into them needs.
   ///
   /// # Errors
   ///
-  /// As [`Self::read_configs`].
+  /// Returns the errors of [`Self::read_configs`].
   pub fn explain_configs(
     search: &XraySearch,
     root: impl AsRef<Path>,
@@ -60,12 +59,11 @@ impl ItemList {
     Self::open_configs(search, root, dialect)?.resolve_explained(&XrayLogicalPath::new(SYSTEM_LTX_LOGICAL_PATH)?)
   }
 
-  /// The items a resolved `ltx` declares, `search` saying which icons its tree holds.
+  /// Reads the items a resolved `ltx` declares, with `search` telling which icon files the tree holds.
   ///
   /// # Errors
   ///
-  /// Returns an error when it declares a sheet no icon can be read from, or names in [`ItemIconRender::DEFAULTS`] what
-  /// is no category.
+  /// Returns an error for an invalid sheet cell size, or a key of [`ItemIconRender::DEFAULTS`] that names no category.
   pub fn of_configs(ltx: &Ltx, search: &XraySearch) -> XrfResult<Self> {
     ItemIconRender::require_defaults(ltx)?;
 
@@ -78,7 +76,7 @@ impl ItemList {
     })
   }
 
-  /// The item the section `name` declares.
+  /// Returns the item of the section `name`.
   ///
   /// # Errors
   ///

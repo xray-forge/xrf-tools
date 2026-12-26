@@ -87,7 +87,7 @@ impl GamedataVerificationCheckReport {
     }
   }
 
-  /// The check as a strict run judges it: one that passed with warnings fails.
+  /// Returns the check as a strict run judges it, where a pass with warnings fails.
   pub(crate) fn into_strict(self) -> Self {
     Self {
       report: self.report.into_strict(),

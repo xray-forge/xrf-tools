@@ -6,7 +6,7 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::form::source_form::SourceForm;
 
-/// A particle library as its effects, its groups and its header.
+/// Source form of a particle library: its effects, its groups and its header.
 pub(crate) struct ParticlesForm;
 
 impl SourceForm for ParticlesForm {

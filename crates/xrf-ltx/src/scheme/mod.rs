@@ -1,4 +1,4 @@
-//! What a section is allowed to hold, declared in a `*.scheme.ltx` file beside the configs it governs.
+//! Section schemes, declared in `*.scheme.ltx` files, that say which fields a section may hold.
 
 pub(crate) mod ltx_field_data_type;
 pub(crate) mod ltx_field_scheme;

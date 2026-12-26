@@ -10,25 +10,25 @@ pub const BYTES_PER_GIGABYTE: u64 = 1024 * BYTES_PER_MEGABYTE;
 /// Unit labels by binary magnitude, matching `BYTE_UNITS` in `@xrf/format` (`packages/xrf-format/src/bytes.ts`).
 const BYTE_UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
 
-/// Convert a megabyte count to bytes, for the sizes that are typed in megabytes but stored in bytes.
+/// Converts megabytes to bytes, saturating at `u64::MAX`.
 #[inline]
 pub fn megabytes_to_bytes(megabytes: u64) -> u64 {
   megabytes.saturating_mul(BYTES_PER_MEGABYTE)
 }
 
-/// Format a byte count with the largest binary unit it fills: `512 B`, `1.5 KB`, `1.17 GB`.
+/// Formats a byte count in the largest binary unit it fills: `512 B`, `1.5 KB`, `1.17 GB`.
 pub fn format_bytes(bytes: u64) -> String {
   format_bytes_as(bytes, byte_unit_index(bytes))
 }
 
-/// Format two byte counts that are meant to be compared, both in the larger value's unit.
+/// Formats two byte counts for comparison, both in the larger one's unit.
 pub fn format_bytes_pair(first: u64, second: u64) -> (String, String) {
   let unit_index: usize = byte_unit_index(first.max(second));
 
   (format_bytes_as(first, unit_index), format_bytes_as(second, unit_index))
 }
 
-/// Index into [`BYTE_UNITS`] of the largest binary unit a byte count fills.
+/// Returns the index in [`BYTE_UNITS`] of the largest binary unit a byte count fills.
 fn byte_unit_index(bytes: u64) -> usize {
   let mut index: usize = 0;
   let mut remaining: u64 = bytes;
@@ -41,8 +41,9 @@ fn byte_unit_index(bytes: u64) -> usize {
   index
 }
 
-/// `bytes` in the unit at `unit_index`, rounded as `@xrf/format`'s `Number(value.toFixed(precision))` rounds it: an
-/// exact half up, where `{:.N}` would round it to even, and no trailing zeros.
+/// Formats `bytes` in the unit at `unit_index`, as `@xrf/format`'s `Number(value.toFixed(precision))` does.
+///
+/// An exact half rounds up, where `{:.N}` would round it to even, and trailing zeros are dropped.
 fn format_bytes_as(bytes: u64, unit_index: usize) -> String {
   let unit: &str = BYTE_UNITS[unit_index];
 
@@ -52,7 +53,7 @@ fn format_bytes_as(bytes: u64, unit_index: usize) -> String {
 
   // Dividing by a power of two is exact, so a half stays a half for the rounding below.
   let value: f64 = bytes as f64 / (1u64 << (10 * unit_index)) as f64;
-  // The precision the UI uses: whole numbers past 100, one decimal past 10, two below that.
+  // The UI's precision: whole numbers from 100, one decimal from 10, two below that.
   let mut decimals: u32 = if value >= 100.0 {
     0
   } else if value >= 10.0 {
@@ -100,7 +101,7 @@ mod tests {
 
   #[test]
   fn test_format_bytes_matches_the_ui_formatter() {
-    // The expectations `@xrf/format`'s own `formatBytes` test pins.
+    // The expectations of `@xrf/format`'s own `formatBytes` test.
     assert_eq!(format_bytes(0), "0 B");
     assert_eq!(format_bytes(1536), "1.5 KB");
     assert_eq!(format_bytes(10 * BYTES_PER_MEGABYTE), "10 MB");
@@ -119,7 +120,6 @@ mod tests {
     assert_eq!(format_bytes(1536 * BYTES_PER_GIGABYTE), "1.5 TB");
   }
 
-  /// `toFixed` rounds an exact half up where `{:.2}` would round it to even; a binary unit makes halves common.
   #[test]
   fn test_format_bytes_rounds_an_exact_half_up_as_the_ui_does() {
     assert_eq!(format_bytes(1152), "1.13 KB");

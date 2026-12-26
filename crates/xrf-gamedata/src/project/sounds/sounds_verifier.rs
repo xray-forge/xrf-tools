@@ -27,8 +27,7 @@ impl<'a> GamedataCheck<'a> for SoundsVerifier<'a> {
 
     let started_at: Instant = Instant::now();
 
-    // Enumerated through the VFS, so an installation's archived sounds count too. The index only ever sees one loose
-    // directory.
+    // Listed through the VFS, so archived sounds count too.
     let sound_paths: Vec<String> = self
       .project
       .entries_of_type(AssetType::Ogg)

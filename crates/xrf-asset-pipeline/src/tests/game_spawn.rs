@@ -18,7 +18,6 @@ use crate::{
 
 const RECIPE: &str = "spawns/all.spawn/game_spawn.ltx";
 
-/// The trees of the test `name`, the gamedata holding a level of two nodes and the spawn built from it.
 fn trees(name: &str) -> XrfResult<Trees> {
   let trees: Trees = Trees::new(file!(), name)?;
 
@@ -45,7 +44,6 @@ fn trees(name: &str) -> XrfResult<Trees> {
   Ok(trees)
 }
 
-/// Writes the level `l01`, its actor standing at `actor` along x.
 fn write_level(trees: &Trees, actor: f32) -> XrfResult {
   let nodes: [LevelAiNode; 2] = [1, 0].map(|neighbour| LevelAiNode {
     links: [neighbour, u32::MAX >> 9, u32::MAX >> 9, u32::MAX >> 9],
@@ -192,7 +190,7 @@ fn keeps_a_spawn_edited_since_its_levels_built_it() -> XrfResult {
   );
   assert!(!trees.rawdata.join(RECIPE).exists());
 
-  // The two spawns differ for a game as they do for the proof.
+  // The comparison also finds the two spawns different.
   GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
 
   let spawn: AnySpawnFile = AnySpawnFile::read_from_path(&trees.compiled.join("spawns/all.spawn"))?;
@@ -230,7 +228,7 @@ fn refuses_a_spawn_of_a_level_not_compiled_or_held_two_ways() -> XrfResult {
     result.refused[0].reason
   );
 
-  // Nor is a spawn now held as its objects written beside the recipe.
+  // A spawn now unpacked into its objects is not written beside the recipe either.
   xrf_fs::remove_file(trees.rawdata.join("spawns/all.spawn/header.ltx"))?;
   write_level(&trees, 0.0)?;
 

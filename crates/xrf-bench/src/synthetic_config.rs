@@ -1,14 +1,13 @@
 use std::fmt::Write;
 
-/// One config file shaped like the real thing: a comment and a parent for each section, and values wide enough to be
-/// worth slicing rather than copying.
+/// Generated LTX config with a comment and a parent for each section, and values as wide as real ones.
 pub struct SyntheticConfig;
 
 impl SyntheticConfig {
-  /// Fields each section holds.
+  /// Number of fields in each section.
   pub const FIELDS: usize = 12;
 
-  /// The text of a config of `sections` sections, `[sect_00000]` on, each with fields `field_00` on.
+  /// Renders a config of `sections` sections, from `[sect_00000]`, each with fields from `field_00`.
   ///
   /// # Panics
   ///

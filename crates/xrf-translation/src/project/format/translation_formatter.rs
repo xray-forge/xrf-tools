@@ -14,66 +14,58 @@ use crate::project::format::translation_format_result::TranslationFormatResult;
 use crate::project::format::translation_source_selection::TranslationSourceSelection;
 use crate::text::translation_json::TranslationJson;
 
-/// Normalizes multi-language JSON translation sources in place.
+/// Formatter of multi-language JSON translation sources.
 pub struct TranslationFormatter;
 
 impl TranslationFormatter {
-  /// Phase a formatting run reports while it normalizes sources in place.
+  /// Job phase of a format run.
   pub const PHASE: &str = "format";
 
-  /// Rewrite every source under `paths` that is not canonical.
-  ///
-  /// The plain door. A caller that wants to watch the run, stop it, or assert its line endings uses
-  /// [`Self::format_opt`].
+  /// Rewrites every source under `paths` that is not canonical, with default options.
   ///
   /// # Errors
   ///
-  /// The same as [`Self::format_opt`].
+  /// Returns an error whenever [`Self::format_opt`] does.
   pub fn format(paths: &[PathBuf]) -> XrfResult<TranslationFormatResult> {
     Self::format_opt(paths, TranslationFormatOptions::default())
   }
 
-  /// Report which sources under `paths` are not canonical, without writing anything.
+  /// Reports the sources under `paths` that are not canonical, with default options.
   ///
   /// # Errors
   ///
-  /// The same as [`Self::check_format_opt`].
+  /// Returns an error whenever [`Self::check_format_opt`] does.
   pub fn check_format(paths: &[PathBuf]) -> XrfResult<TranslationFormatResult> {
     Self::check_format_opt(paths, TranslationFormatOptions::default())
   }
 
-  /// Rewrite every source under `paths` that is not canonical, reporting to and stoppable through `options`.
+  /// Rewrites every source under `paths` that is not canonical.
   ///
-  /// A source already holding the canonical bytes is not written at all, so a run over a clean tree touches no mtimes.
-  /// Each rewrite replaces the file whole through a staged write, so a run that fails or is stopped leaves the sources
-  /// it had already normalized normalized and the rest untouched — never one half-written.
+  /// A canonical source is not written, so its modification time stays. Each rewrite replaces the whole file through a
+  /// staged write, so a failed or cancelled run leaves no file half-written.
   ///
   /// # Errors
   ///
-  /// Returns a not-found error for a path that does not exist, an invalid error when the paths select nothing, a
-  /// parsing error for a source that cannot be read, and an IO error when one cannot be replaced.
+  /// Returns an error when a path does not exist, the paths select nothing, or a source cannot be read or replaced.
   pub fn format_opt(paths: &[PathBuf], options: TranslationFormatOptions) -> XrfResult<TranslationFormatResult> {
     Self::run(paths, &options, false)
   }
 
-  /// Report which sources under `paths` are not canonical, reporting to and stoppable through `options`.
-  ///
-  /// The same walk as [`Self::format_opt`] with the write suppressed, which is what makes the two agree: a check that
-  /// passes and a rewrite that changes something cannot disagree about a file, because one comparison answers both.
+  /// Reports the sources under `paths` that are not canonical, by the comparison [`Self::format_opt`] makes and without
+  /// writing.
   ///
   /// # Errors
   ///
-  /// The same as [`Self::format_opt`], minus the write.
+  /// Returns an error when a path does not exist, the paths select nothing, or a source cannot be read.
   pub fn check_format_opt(paths: &[PathBuf], options: TranslationFormatOptions) -> XrfResult<TranslationFormatResult> {
     Self::run(paths, &options, true)
   }
 
-  /// The walk both modes share, with `is_check` deciding only whether the rewrite is published.
+  /// Formats the sources under `paths`, or only checks them when `is_check`.
   fn run(paths: &[PathBuf], options: &TranslationFormatOptions, is_check: bool) -> XrfResult<TranslationFormatResult> {
     let mut result: TranslationFormatResult = TranslationFormatResult::new();
 
-    // Selected inside the measured span, because walking a large tree before the first file is read is part of the
-    // wait the caller is asking about.
+    // Selected inside the measured time, because walking a large tree is part of the wait.
     let files: Vec<PathBuf> = TranslationSourceSelection::select(paths)?;
 
     result.startup_duration = options.job.elapsed();
@@ -86,16 +78,14 @@ impl TranslationFormatter {
     let formatting: JobScope = options.job.enter(Self::PHASE, Some(files.len() as u64));
 
     for file in &files {
-      // Between files, never inside one. A stopped check reports what it had judged and says so; findings read as a
-      // complete verdict otherwise.
+      // Never inside a file. The outcome tells that a cancelled check covers only part of the files.
       if options.job.is_cancelled() {
         result.outcome = JobOutcome::Cancelled;
 
         break;
       }
 
-      // Sequential, so naming the file being rewritten is meaningful rather than whichever one a worker happens to
-      // hold.
+      // Files run one after another, so the detail names the one being formatted.
       options.job.set_detail(Some(format_path(file).to_string()));
 
       Self::format_source(file, options, is_check, &mut result)?;
@@ -110,7 +100,7 @@ impl TranslationFormatter {
     Ok(result)
   }
 
-  /// Judge one source, and rewrite it unless this is a check.
+  /// Checks one source, and rewrites it unless this is a check.
   fn format_source(
     path: &Path,
     options: &TranslationFormatOptions,
@@ -126,7 +116,7 @@ impl TranslationFormatter {
 
     result.record(path.to_path_buf(), is_changed);
 
-    // A rewrite is said once it is on disk, so a run that fails writing it has not claimed it.
+    // Written before the event, so a failed write is never reported as done.
     if is_changed && !is_check {
       render.write(path)?;
     }

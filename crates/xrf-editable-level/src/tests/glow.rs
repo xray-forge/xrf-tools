@@ -8,7 +8,7 @@ use crate::part::editable_object_part::EditableObjectPart;
 use crate::part::editable_text_part::EditableTextPart;
 use crate::tests::fixtures::GUID;
 
-// As the CoP SDK saves one, at a position `%f` prints exactly.
+// A position `%f` prints exactly.
 fn glow_part_text(fields: &[(&str, &str)]) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
 

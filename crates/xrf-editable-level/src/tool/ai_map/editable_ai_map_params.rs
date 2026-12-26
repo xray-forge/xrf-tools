@@ -1,16 +1,16 @@
-/// The settings the AI map was generated with, `SAIParams` (`ESceneAIMapTools_Export.h`).
+/// Generation settings of the AI map, `SAIParams` (`ESceneAIMapTools_Export.h`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EditableAiMapParams {
-  /// The side of one node's square cell, in metres.
+  /// Side of a node's square cell, in metres.
   pub patch_size: f32,
-  /// The height of the tester the editor walks over the scene, and how far up and down a neighbour may lie.
+  /// Height of the tester the editor walks over the scene, and the maximum rise and drop to a neighbour.
   pub test_height: f32,
   pub can_up: f32,
   pub can_down: f32,
 }
 
 impl Default for EditableAiMapParams {
-  /// `SAIParams`' defaults.
+  /// Returns `SAIParams`' defaults.
   fn default() -> Self {
     Self {
       patch_size: 0.7,

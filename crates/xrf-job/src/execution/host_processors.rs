@@ -1,15 +1,15 @@
 use std::num::NonZeroUsize;
 use std::thread;
 
-/// The processors this process may run on: what work sized to the machine is sized to.
+/// Processors this process may run on.
 ///
-/// On Windows `std::thread::available_parallelism` ignores the process's affinity, so a confined process (`start
-/// /affinity`, a job object) would start a worker per processor it cannot use; there the affinity mask is counted where
-/// it is narrower than the system's. Elsewhere the standard library already follows affinity and cgroup quotas.
+/// On Windows `std::thread::available_parallelism` ignores the process's affinity, set by `start /affinity` or a job
+/// object, so a narrower affinity mask is counted there. Elsewhere the standard library follows affinity and cgroup
+/// quotas.
 pub(crate) struct HostProcessors;
 
 impl HostProcessors {
-  /// How many workers "the whole machine" means for this process, or one where the host will not say.
+  /// Returns the number of processors this process may run on, or one when unknown.
   pub(crate) fn count() -> NonZeroUsize {
     let machine: NonZeroUsize = thread::available_parallelism().unwrap_or(NonZeroUsize::MIN);
 
@@ -21,10 +21,10 @@ impl HostProcessors {
     machine
   }
 
-  /// `machine` narrowed to the processors the `process` mask allows, where it allows fewer than the `system` mask has.
+  /// Limits `machine` to the processors in the `process` mask when it is narrower than the `system` mask.
   ///
-  /// Equal masks leave `machine` as it is: the masks describe a single processor group, and Windows answers both as
-  /// zero for a process spanning several, so only a narrower mask shows confinement.
+  /// Equal masks change nothing: they describe a single processor group, and both are zero for a process spanning
+  /// several.
   #[cfg(any(windows, test))]
   fn confine(machine: NonZeroUsize, process: usize, system: usize) -> NonZeroUsize {
     if process == system {
@@ -34,7 +34,7 @@ impl HostProcessors {
     NonZeroUsize::new(process.count_ones() as usize).map_or(machine, |allowed| allowed.min(machine))
   }
 
-  /// This process's affinity mask and the system's, or nothing where Windows will not answer.
+  /// Reads the affinity masks of this process and of the system, or `None` when Windows fails.
   #[cfg(windows)]
   #[expect(unsafe_code, reason = "reads the process's affinity through the Win32 API")]
   fn read_affinity() -> Option<(usize, usize)> {
@@ -80,7 +80,7 @@ mod tests {
     );
   }
 
-  // Windows answers both masks as zero for a process spanning processor groups.
+  // Both masks are zero for a process spanning processor groups.
   #[test]
   fn reads_masks_that_say_nothing_as_no_confinement() {
     assert_eq!(HostProcessors::confine(count(128), 0, 0), count(128));

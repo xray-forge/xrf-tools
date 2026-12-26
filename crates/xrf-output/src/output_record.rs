@@ -2,7 +2,7 @@ use std::fmt::Display;
 
 use crate::output_kind::OutputKind;
 
-/// One message, rendered and kept.
+/// Rendered message with its kind.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct OutputRecord {
   kind: OutputKind,

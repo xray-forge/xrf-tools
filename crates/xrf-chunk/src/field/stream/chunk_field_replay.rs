@@ -8,7 +8,7 @@ use crate::field::stream::chunk_field_source::ChunkFieldSource;
 /// Reads one field per primitive, as a `NET_Packet` with an ini stream attached does; the reverse of a
 /// [`crate::ChunkFieldRecorder`].
 ///
-/// Its position counts the bytes the values would take. An empty raw read is a no-op, any other is refused.
+/// The position counts the bytes the values would take. An empty raw read does nothing, any other is refused.
 pub struct ChunkFieldReplay<'s, S: ChunkFieldSource + ?Sized> {
   source: &'s mut S,
   position: usize,
@@ -19,7 +19,7 @@ impl<'s, S: ChunkFieldSource + ?Sized> ChunkFieldReplay<'s, S> {
     Self { source, position: 0 }
   }
 
-  /// The next field, which must be of `kind`, unwrapped by `take`.
+  /// Reads the next field, which must be of `kind`, and unwraps it with `take`.
   fn read<V>(&mut self, kind: ChunkFieldKind, take: impl FnOnce(ChunkField) -> Option<V>) -> XrfResult<V> {
     let field: ChunkField = self.source.read_field(kind)?;
     let answered: ChunkFieldKind = field.get_kind();

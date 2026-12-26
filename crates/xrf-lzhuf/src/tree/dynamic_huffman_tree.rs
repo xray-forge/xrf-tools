@@ -4,23 +4,22 @@ use crate::bits::{BitReader, BitWriter};
 use crate::lzhuf_constants::{LEAF_COUNT, NODE_COUNT, REBUILD_FREQUENCY_LIMIT};
 use crate::tree::TreeEntry;
 
-/// The adaptive Huffman tree both sides of the codec keep in lockstep.
+/// Adaptive Huffman tree that the encoder and the decoder keep identical.
 ///
-/// Nodes are held in one order of descending frequency, so a node is promoted by swapping it with the first node as
-/// frequent as it, rather than by relinking pointers. Decoding a value and coding one both end in the same frequency
-/// update, which is what keeps the encoder's tree and the decoder's tree identical without either side transmitting the
-/// tree.
+/// Nodes are held in descending order of frequency, so a node is promoted by swapping it with the first node of the
+/// same frequency. Decoding and coding a value end in the same frequency update, so both sides hold the same tree and
+/// it is never transmitted.
 ///
-/// Every index comes from the tree itself, which no stream can bend. The arrays' lengths are powers of two and an index
-/// wraps at them, so reading one needs no check.
+/// Every index comes from the tree itself, never from the stream. The arrays' lengths are powers of two and every index
+/// wraps at them, so reading one needs no bounds check.
 #[derive(Clone)]
 pub(crate) struct DynamicHuffmanTree {
-  /// What each node holds.
+  /// Entry of each node.
   entries: [TreeEntry; Self::SLOT_COUNT],
   frequencies: [u16; Self::SLOT_COUNT],
-  /// The node holding each entry, by [`TreeEntry::get_number`]: a value's leaf, or a pair of children's parent.
+  /// Node of each entry, by [`TreeEntry::get_number`]: a value's leaf, or the parent of a pair of children.
   links: [u16; TreeEntry::LIMIT],
-  /// The first node of each frequency a node has; what it holds for any other frequency is left over and not read.
+  /// First node of each frequency in use; the value for any other frequency is stale and never read.
   leaders: Box<[u16; Self::LEADER_COUNT]>,
 }
 
@@ -31,9 +30,7 @@ impl DynamicHuffmanTree {
   /// Room for every frequency up to the one that forces a rebuild, a power of two.
   const LEADER_COUNT: usize = (REBUILD_FREQUENCY_LIMIT as usize + 1).next_power_of_two();
 
-  /// Build the balanced starting tree, where every value has frequency 1.
-  ///
-  /// Both sides start from this exact shape; it is never transmitted.
+  /// Builds the balanced starting tree, where every value has frequency 1. Both sides start from this shape.
   pub(crate) fn new() -> Self {
     let mut tree: Self = Self {
       entries: [TreeEntry::leaf(0); Self::SLOT_COUNT],
@@ -47,7 +44,7 @@ impl DynamicHuffmanTree {
       tree.place(NODE_COUNT - 1 - value, TreeEntry::leaf(value as u16), 1);
     }
 
-    // Every node before them is the parent of the next pair up from the tail.
+    // Every node before them is the parent of the next pair, taken from the tail up.
     for index in (0..NODE_COUNT - LEAF_COUNT).rev() {
       let higher: usize = index * 2 + 2;
 
@@ -63,10 +60,9 @@ impl DynamicHuffmanTree {
     tree
   }
 
-  /// Walk from the root to a leaf, one stream bit per branch, and account for the value read.
+  /// Walks from the root to a leaf, one stream bit per branch, and counts the value read.
   ///
-  /// Every bit sequence walks to a leaf, so only a stream that runs out fails: the tree's shape never depends on what
-  /// the stream holds.
+  /// Every bit sequence leads to a leaf, so it fails only when the stream runs out.
   #[inline]
   pub(crate) fn read_code(&mut self, reader: &mut BitReader<'_>) -> XrfResult<u16> {
     let mut bits: u64 = reader.peek();
@@ -82,8 +78,8 @@ impl DynamicHuffmanTree {
       length += 1;
     }
 
-    // Frequencies at least add up from one level to the next like Fibonacci numbers, so no path under a root of at most
-    // `REBUILD_FREQUENCY_LIMIT` is longer than about twenty.
+    // Frequencies grow from one level to the next at least like Fibonacci numbers, so with a root of at most
+    // `REBUILD_FREQUENCY_LIMIT` no path is longer than about twenty.
     debug_assert!(length <= BitReader::PEEK_BITS, "a code fits what was peeked");
 
     reader.consume(length)?;
@@ -95,11 +91,10 @@ impl DynamicHuffmanTree {
     Ok(value)
   }
 
-  /// Write the path from the root down to `value`'s leaf, then account for the value written.
+  /// Writes the path from the root down to `value`'s leaf, then counts the value.
   ///
-  /// The exact mirror of [`Self::read_code`]: the walk collects bits from the leaf upward, so they are
-  /// emitted in reverse to put the root's bit first, and the frequency update happens after coding on
-  /// both sides. That ordering is what keeps the two trees identical step for step.
+  /// It mirrors [`Self::read_code`]. The walk collects bits from the leaf upward, so they are written in reverse, the
+  /// root's bit first. Both sides update the frequency after coding, which keeps the two trees identical at every step.
   #[inline]
   pub(crate) fn write_code(&mut self, value: u16, writer: &mut BitWriter) {
     let mut index: usize = self.get_node_of(TreeEntry::leaf(value));
@@ -107,8 +102,8 @@ impl DynamicHuffmanTree {
     let mut length: u32 = 0;
 
     while index != 0 {
-      // Children pair as an odd lower and an even higher index, so a node's own index is its bit, as `EncodeChar`
-      // takes it.
+      // Children pair as an odd lower and an even higher index, so the lowest bit of a node's index is its code bit, as
+      // in `EncodeChar`.
       code |= ((index & 1) as u32) << length;
       length += 1;
       index = self.get_node_of(TreeEntry::branch_over(index));
@@ -118,7 +113,7 @@ impl DynamicHuffmanTree {
     self.count(value);
   }
 
-  /// Account for one occurrence of `value`, re-ordering the tree so frequencies stay descending.
+  /// Counts one occurrence of `value` and reorders the tree so frequencies stay descending.
   #[inline]
   fn count(&mut self, value: u16) {
     if self.frequencies[0] >= REBUILD_FREQUENCY_LIMIT {
@@ -135,7 +130,8 @@ impl DynamicHuffmanTree {
 
       debug_assert!(leader > 0 && leader <= index, "a frequency leads at its first node");
 
-      // Near the root no two nodes are as frequent, so this is foretold and the next parent read before the leader is.
+      // Near the root no two nodes share a frequency, so this branch predicts well and the next parent is read without
+      // waiting for the leader.
       if leader == index {
         self.advance(index, frequency);
         index = self.get_node_of(TreeEntry::branch_over(index));
@@ -147,7 +143,7 @@ impl DynamicHuffmanTree {
     }
   }
 
-  /// Exchange what two nodes hold, their frequencies being the same.
+  /// Swaps the entries of two nodes that have the same frequency.
   #[inline]
   fn swap(&mut self, first: usize, second: usize) {
     let entry: TreeEntry = self.entries[first % Self::SLOT_COUNT];
@@ -159,15 +155,15 @@ impl DynamicHuffmanTree {
     self.links[entry.get_number() % TreeEntry::LIMIT] = second as u16;
   }
 
-  /// Add one to the frequency of the first node of `frequency`, which keeps the order.
+  /// Adds one to the frequency of `index`, the first node of `frequency`, which keeps the order.
   ///
-  /// Never the root: a child is always rarer than its parent, so there is a node before it.
+  /// `index` is never the root: a child is always less frequent than its parent, so there is a node before it.
   #[inline]
   fn advance(&mut self, index: usize, frequency: u16) {
     let raised: u16 = frequency + 1;
 
     self.frequencies[index % Self::SLOT_COUNT] = raised;
-    // The node after it leads its old frequency, where that one has it at all.
+    // The next node now leads the old frequency, if any node still has it.
     self.leaders[usize::from(frequency) % Self::LEADER_COUNT] = index as u16 + 1;
 
     if self.frequencies[(index - 1) % Self::SLOT_COUNT] != raised {
@@ -180,13 +176,14 @@ impl DynamicHuffmanTree {
     usize::from(self.links[entry.get_number() % TreeEntry::LIMIT])
   }
 
-  /// Halve every frequency and rebuild the tree bottom-up once the root frequency saturates, as `reconst` does.
+  /// Halves every frequency and rebuilds the tree bottom-up once the root frequency reaches the limit, as `reconst`
+  /// does.
   ///
-  /// Both sides rebuild at the same point from the same state, so the rebuilt trees match. Frequencies
-  /// round up while halving, which keeps every leaf non-zero and so keeps every value codable.
+  /// Both sides rebuild at the same point from the same state, so the rebuilt trees match. Halving rounds up, so every
+  /// leaf stays above zero and every value stays codable.
   #[cold]
   fn rebuild(&mut self) {
-    // Every leaf, in its current order and so most frequent first, which the links cannot supply.
+    // Every leaf in its current order, most frequent first, which the links do not give.
     let mut leaves: [(TreeEntry, u16); LEAF_COUNT] = [(TreeEntry::leaf(0), 0); LEAF_COUNT];
 
     for (slot, (entry, frequency)) in leaves.iter_mut().zip(
@@ -198,14 +195,14 @@ impl DynamicHuffmanTree {
       *slot = (*entry, frequency.div_ceil(2));
     }
 
-    // Leaves still to place, taken least frequent first from the end of `leaves`.
+    // Leaves still to place, taken from the end of `leaves`, least frequent first.
     let mut remaining: usize = LEAF_COUNT;
     // Nodes from `filled` on are placed; the next pair of children to join ends at `higher`.
     let mut filled: usize = NODE_COUNT;
     let mut higher: usize = NODE_COUNT - 1;
 
     while higher > 1 {
-      // A branch needs two children, so pull down the least frequent leaves until it has them.
+      // A branch needs two children, so place the least frequent leaves until it has them.
       while filled >= higher {
         remaining -= 1;
         filled -= 1;
@@ -234,14 +231,14 @@ impl DynamicHuffmanTree {
     self.find_leaders();
   }
 
-  /// Put an entry at `index`, where whoever it belongs to will find it.
+  /// Puts an entry at `index` and links it there.
   fn place(&mut self, index: usize, entry: TreeEntry, frequency: u16) {
     self.entries[index] = entry;
     self.frequencies[index] = frequency;
     self.links[entry.get_number()] = index as u16;
   }
 
-  /// Note the first node of every frequency, after every node was placed anew.
+  /// Records the first node of every frequency after a rebuild.
   fn find_leaders(&mut self) {
     for (index, frequency) in self.frequencies[..NODE_COUNT].iter().enumerate().rev() {
       self.leaders[usize::from(*frequency)] = index as u16;
@@ -259,7 +256,6 @@ mod tests {
   use crate::lzhuf_constants::{LEAF_COUNT, NODE_COUNT, REBUILD_FREQUENCY_LIMIT};
   use crate::tree::TreeEntry;
 
-  /// Assert every invariant the decode walk and the update rule rely on.
   fn assert_tree_is_sound(tree: &DynamicHuffmanTree) {
     let mut leaves: HashSet<u16> = HashSet::with_capacity(LEAF_COUNT);
 
@@ -289,7 +285,7 @@ mod tests {
           index == 0 || tree.frequencies[index - 1] > frequency,
           "frequencies descend"
         );
-        // The root is never moved, so nothing asks for its leader.
+        // The root is never moved, so its leader is never read.
         assert!(
           index == 0 || usize::from(tree.leaders[usize::from(frequency)]) == index,
           "a frequency leads at its first node"
@@ -322,7 +318,7 @@ mod tests {
   fn stays_sound_across_a_rebuild() {
     let mut tree: DynamicHuffmanTree = DynamicHuffmanTree::new();
 
-    // Push the root past the rebuild limit, which is the X-Ray specific behaviour worth pinning.
+    // Pushes the root past the rebuild limit.
     for _ in 0..REBUILD_FREQUENCY_LIMIT as usize * 2 {
       tree.count(7);
     }
@@ -331,7 +327,6 @@ mod tests {
     assert_tree_is_sound(&tree);
   }
 
-  /// Deterministic bits, so the digest test below needs no committed fixture.
   fn pseudo_random_source(length: usize) -> Vec<u8> {
     let mut state: u32 = 0x1234_5678;
 
@@ -344,13 +339,8 @@ mod tests {
       .collect()
   }
 
-  /// Pins the decoded symbol sequence across a rebuild, which is where X-Ray leaves standard LHA behind.
-  ///
-  /// Any bit pattern is a valid walk - every path ends at a leaf - so an arbitrary stream exercises the
-  /// coder without needing an encoder. The digest covers more symbols than [`REBUILD_FREQUENCY_LIMIT`],
-  /// so it only holds while the tree rebuilds at X-Ray's halved limit: raising the limit to the standard
-  /// 32768, or disturbing the rebuild, changes it. Real archives proved this exact code path byte for
-  /// byte against the previously vendored decoder before that decoder was removed.
+  /// Any bit pattern decodes, so an arbitrary stream needs no encoder. The digest covers more symbols than
+  /// [`REBUILD_FREQUENCY_LIMIT`], so it changes if the limit or the rebuild does.
   #[test]
   fn decodes_a_known_symbol_sequence_across_a_rebuild() {
     const CODE_COUNT: usize = 20_000;

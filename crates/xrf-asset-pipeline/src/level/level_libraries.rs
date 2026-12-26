@@ -6,24 +6,23 @@ use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::decompile::DecompilePlan;
 
-/// What every level of a gamedata is decompiled with, each where the rawdata is to hold it, as it is compiled with the
-/// same.
+/// Files that every level of a gamedata is decompiled with, at the rawdata paths where the compile reads them again.
 #[derive(Default)]
 pub(crate) struct LevelLibraries {
   pub(crate) game_materials: Option<LevelSourceFile>,
   pub(crate) compiler_shaders: Option<LevelSourceFile>,
-  /// The spawn a new game starts from, whose objects a level is played with.
+  /// Spawn that a new game starts from, whose objects the levels are played with.
   pub(crate) game_spawn: Option<LevelSourceFile>,
-  /// The engine's shaders, which a build takes where they are there.
+  /// Engine shader library, optional for a build.
   pub(crate) shaders: Option<LevelSourceFile>,
 }
 
 impl LevelLibraries {
-  /// Those of `plan`, or none of them where it decompiles no level.
+  /// Reads the libraries of `plan`, or none when it has no level.
   ///
   /// # Errors
   ///
-  /// Returns an error when one cannot be read.
+  /// Returns an error when a library cannot be read.
   pub(crate) fn read(gamedata: &XraySearch, plan: &DecompilePlan<'_>) -> XrfResult<Self> {
     if plan.levels.is_empty() {
       return Ok(Self::default());
@@ -48,11 +47,11 @@ impl LevelLibraries {
     })
   }
 
-  /// The two a level cannot be decompiled or compiled without.
+  /// Returns the two libraries that every level needs.
   ///
   /// # Errors
   ///
-  /// Returns an unsupported error naming the one missing.
+  /// Returns an unsupported error naming a missing one.
   pub(crate) fn get_required(&self) -> XrfResult<(&LevelSourceFile, &LevelSourceFile)> {
     let missing = |name: &str| XrfError::unsupported(format!("the gamedata holds no {name}, which its scene needs"));
 

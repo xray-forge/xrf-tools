@@ -16,38 +16,33 @@ use crate::xml::translation_identity::TranslationIdentity;
 use crate::xml::translation_table_entry::TranslationTableEntry;
 use crate::xml::translation_xml_reader::TranslationXmlReader;
 
-/// Reads a shipped text root, whose subdirectories are languages, the way `CStringTable` loads it.
+/// Reader of a shipped text root, whose subdirectories are languages, as `CStringTable` loads it.
 pub struct TranslationGamedataReader;
 
 impl TranslationGamedataReader {
-  /// Directory the engine excludes from languages by name rather than by content.
-  ///
-  /// `CStringTable::FillLanguageToken` skips it explicitly, so a tool that reads languages by listing directories has
-  /// to skip it too or it invents a language the game does not have.
+  /// Directory `CStringTable::FillLanguageToken` skips by name when it lists languages.
   pub(crate) const MAP_DESC_DIRECTORY: &str = "map_desc";
 
-  /// The marker file the vanilla engine ships in each language directory, which holds no strings: a directory
-  /// holding only this is not a language, by the engine's own rule.
+  /// Marker file without strings in each language directory of the vanilla engine, which does not count a directory
+  /// holding only this as a language.
   pub(crate) const OPENXRAY_XML: &str = "openxray.xml";
 
-  /// Read a text root over roots this mounts.
+  /// Mounts the roots and reads their text root; a file that cannot be read becomes a finding.
   ///
   /// # Errors
   ///
-  /// Returns an error when the roots cannot be mounted or the prefix is not a logical path. Individual files never
-  /// fail the read; they are reported as findings instead.
+  /// Returns an error when the roots cannot be mounted or the prefix is not a logical path.
   pub fn read(roots: &XrayRoots, prefix: &str) -> XrfResult<TranslationProjectDescriptor> {
     Self::read_in(&roots.to_search_plan()?.open()?, roots, prefix)
   }
 
-  /// Read a text root over roots somebody else mounted.
+  /// Reads a text root from roots that are already mounted.
   ///
   /// # Errors
   ///
   /// Returns an error when the prefix is not a logical path.
   pub fn read_in(search: &XraySearch, roots: &XrayRoots, prefix: &str) -> XrfResult<TranslationProjectDescriptor> {
-    // Not narrowed to the prefix, because this walks down from the text root by name rather than filtering a flat
-    // listing: the language directories are the structure being read, not noise to exclude.
+    // The search is not narrowed to the prefix, because the language directories below it are listed by name.
     let root: Option<XrayLogicalPath> = if prefix.is_empty() {
       None
     } else {
@@ -72,8 +67,8 @@ impl TranslationGamedataReader {
 
       Self::report_nested_tables(search, &directory, &mut descriptor.findings)?;
 
-      // A language XRF builds is drawn in a known code page. For any other, its own files' declaration is the only
-      // statement that exists, so it is read off the first of them.
+      // XRF knows the code page of the languages it builds. For another, the declaration of its first file is all there
+      // is.
       let encoding: Option<String> = match TranslationLanguage::from_directory_name(&language) {
         Some(known) => Some(known.get_encoding_label().to_owned()),
         None => tables
@@ -94,7 +89,7 @@ impl TranslationGamedataReader {
     Ok(descriptor)
   }
 
-  /// Whether an asset in a language directory is a string table the engine would load.
+  /// Returns whether an asset in a language directory is a string table the engine loads.
   pub(crate) fn is_string_table(asset: &XrayAsset) -> bool {
     asset.get_logical_path().has_extension(XrayExtension::Xml)
   }
@@ -132,7 +127,7 @@ impl TranslationGamedataReader {
     for TranslationTableEntry { id, text } in entries {
       let entry: &mut TranslationEntry = file.entries.entry(id.clone()).or_default();
 
-      // Last occurrence wins, because that is the one `CStringTable::Load` leaves in the table.
+      // The last occurrence wins, as in `CStringTable::Load`.
       if entry
         .insert(language.to_owned(), Some(TranslationVariant::String(text)))
         .is_some()
@@ -146,12 +141,11 @@ impl TranslationGamedataReader {
     }
   }
 
-  /// Report every table below a language directory rather than in it.
+  /// Reports every table nested below a language directory, and leaves its strings out of the project.
   ///
-  /// `CStringTable::Init` lists `text\<language>\*.xml` with a mask whose `*` crosses directories, then opens each
-  /// table by its bare file name in the language directory: one nested a level down is opened from the wrong place,
-  /// which stops the game with "Can't find specified xml file", or reads the same-named table there a second time. Its
-  /// own strings never load either way, so they are left out of the project.
+  /// The mask of `CStringTable::Init`, `text\<language>\*.xml`, crosses directories, but each table is then opened by
+  /// its bare name in the language directory. A nested table stops the game with "Can't find specified xml file", or
+  /// reads the table of the same name there a second time.
   fn report_nested_tables(
     search: &XraySearch,
     directory: &XrayLogicalPath,
@@ -179,10 +173,9 @@ impl TranslationGamedataReader {
     Ok(())
   }
 
-  /// Every language directory the text root exposes, sorted.
+  /// Lists the language directories of the text root, sorted.
   ///
-  /// A directory rather than a filename rule, because that is where gamedata carries the language. The listing is of
-  /// logical children, so a language split across a loose tree and an archive is one language here rather than two.
+  /// Logical directories are listed, so a language split between a loose tree and an archive is one language.
   fn discover_languages(
     search: &XraySearch,
     root: Option<&XrayLogicalPath>,
@@ -230,9 +223,7 @@ impl TranslationGamedataReader {
     Ok(languages)
   }
 
-  /// One directory below the text root, composed as a logical path rather than by string surgery.
-  ///
-  /// An absent root is what an empty prefix means: the language directories sit at the top level.
+  /// Returns the logical path of a directory below the text root, or at the top level without a `prefix`.
   fn child(prefix: Option<&XrayLogicalPath>, name: &str) -> XrfResult<XrayLogicalPath> {
     match prefix {
       Some(prefix) => prefix.join(name),
@@ -240,7 +231,7 @@ impl TranslationGamedataReader {
     }
   }
 
-  /// The code page one language's files declare, read off the first of them.
+  /// Returns the code page a string table declares.
   fn read_declared_encoding(search: &XraySearch, asset: &XrayAsset, language: &str) -> Option<String> {
     let data: Vec<u8> = search.read_asset(asset).ok()?;
 
@@ -253,7 +244,7 @@ impl TranslationGamedataReader {
     )
   }
 
-  /// How a gamedata string table spells its language: in the directory holding it, never in its name.
+  /// Returns the identity of a gamedata table, whose directory names its language.
   fn identity<'a>(asset: &'a XrayAsset, language: &'a str) -> TranslationIdentity<'a> {
     TranslationIdentity {
       file_name: asset.get_logical_path().file_name(),

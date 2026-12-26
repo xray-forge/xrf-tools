@@ -6,9 +6,9 @@ use xrf_ltx::Ltx;
 use crate::report::SpriteListener;
 
 pub struct EquipmentSpritePackOptions {
-  /// Where progress goes and cancellation comes from.
+  /// Receiver of progress and source of cancellation.
   pub job: xrf_job::JobHandle,
-  /// What hears the run's notices as it meets them, or nothing.
+  /// Receiver of the run's notices as they occur, if any.
   pub listener: Option<SpriteListener>,
   pub ltx: Ltx,
   pub source: PathBuf,

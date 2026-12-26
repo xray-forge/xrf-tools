@@ -3,20 +3,20 @@ use xrf_level::{LevelAiFile, LevelGameFile};
 use xrf_spawn::LevelSpawnFile;
 use xrf_vfs::XrayLogicalPath;
 
-/// Where a gamedata holds the files of one level its spawn is built from.
+/// Gamedata paths of the files of one level that a game spawn is built from.
 pub(crate) struct GameSpawnLevelFiles {
   pub(crate) ai_map: XrayLogicalPath,
   pub(crate) spawn: XrayLogicalPath,
-  /// A level without one has no patrols.
+  /// Patrols of the level; a level without this file has none.
   pub(crate) game: XrayLogicalPath,
 }
 
 impl GameSpawnLevelFiles {
-  /// Those of the level whose directory is `name`.
+  /// Creates the paths for the level with the directory `name`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the name is none a directory could have.
+  /// Returns an error when no directory can have that name.
   pub(crate) fn of(name: &str) -> XrfResult<Self> {
     let level: XrayLogicalPath = XrayLogicalPath::new(&format!("levels\\{name}"))?;
 

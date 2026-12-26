@@ -17,7 +17,7 @@ impl ParticleDescription {
 }
 
 impl ChunkReadWrite for ParticleDescription {
-  /// Read particle effect description data from chunk redder.
+  /// Reads the description from the chunk reader.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let particle_description: Self = Self {
       creator: reader.read_w1251_string()?,
@@ -31,7 +31,7 @@ impl ChunkReadWrite for ParticleDescription {
     Ok(particle_description)
   }
 
-  /// Write particle effect description data into chunk writer.
+  /// Writes the description into the chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_w1251_string(&self.creator)?;
     writer.write_w1251_string(&self.editor)?;
@@ -43,7 +43,7 @@ impl ChunkReadWrite for ParticleDescription {
 }
 
 impl LtxImportExport for ParticleDescription {
-  /// Import particle effect description data from provided path.
+  /// Imports the description from an LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -65,7 +65,7 @@ impl LtxImportExport for ParticleDescription {
     })
   }
 
-  /// Export particle effect description data into provided path.
+  /// Exports the description into an LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

@@ -2,23 +2,23 @@ use xrf_dds::{D3DFormat, DdsFormat, DdsMetadata, DxgiFormat};
 use xrf_error::{XrfError, XrfResult};
 use xrf_thm::{ThmFile, ThmFormat, ThmTextureFlag, ThmTextureParamChunk, ThmTextureType};
 
-/// The descriptor the SDK gives a texture that has none (`CImageManager::CreateTextureThumbnail`,
-/// `xray/trunk/editors/ECore/Editor/ImageManager.cpp`), its format read from the encoded file rather than guessed from
-/// whether it has alpha.
+/// Descriptor the SDK gives a texture that has none (`CImageManager::CreateTextureThumbnail`,
+/// `xray/trunk/editors/ECore/Editor/ImageManager.cpp`).
+///
+/// The format is read from the encoded file, where the SDK guesses it from the alpha.
 pub struct TextureEncodedDescriptor;
 
 impl TextureEncodedDescriptor {
-  /// The descriptor of the texture `metadata` describes, in `format` where the caller names one and otherwise in the
-  /// one its layout is named by.
+  /// Creates the descriptor of the texture `metadata` describes, in `format` or, without one, in the format of its
+  /// layout.
   ///
-  /// A cube map records the strip of six faces the SDK built it from, and like the SDK it generates no mip maps of
-  /// its own.
+  /// A cube map gets the size of the strip of six faces the SDK builds it from, and no mip map generation, as in the
+  /// SDK.
   ///
   /// # Errors
   ///
-  /// Returns an error for a volume, which no descriptor describes, for a cube map whose strip is wider than a `u32`,
-  /// and, where the caller names no format, for a layout `ETFormat` has no member for, which a descriptor could only
-  /// misname.
+  /// Returns an error for a volume, for a cube map whose strip is wider than a `u32`, and, without `format`, for a
+  /// layout that `ETFormat` cannot name.
   pub fn of(metadata: &DdsMetadata, format: Option<ThmFormat>) -> XrfResult<ThmFile> {
     if metadata.is_volume {
       return Err(XrfError::invalid(
@@ -54,9 +54,9 @@ impl TextureEncodedDescriptor {
     Ok(file)
   }
 
-  /// The `ETFormat` a DDS layout is named by, or `None` for one it has no member for.
+  /// Returns the `ETFormat` of a DDS layout, or `None` for one it cannot name.
   ///
-  /// BC1 is always `tfDXT1`, never `tfADXT1`: the header cannot say whether its one bit of alpha is used.
+  /// BC1 is always `tfDXT1`, never `tfADXT1`, because the header does not say whether its one bit of alpha is used.
   pub fn format_of(format: DdsFormat) -> Option<ThmFormat> {
     match format {
       DdsFormat::D3d(format) => match format {
@@ -158,7 +158,7 @@ mod tests {
       .encode_cube(&faces)?
       .write_to_bytes()?;
 
-    // A header stating faces a billion texels wide, whose strip of six no `u32` width holds.
+    // The header states faces so wide that a strip of six does not fit a `u32`.
     bytes[12..20].copy_from_slice(&[0x00, 0x00, 0x00, 0x30, 0x00, 0x00, 0x00, 0x30]);
 
     let metadata: DdsMetadata = DdsFile::read_metadata_from_bytes(&bytes)?;

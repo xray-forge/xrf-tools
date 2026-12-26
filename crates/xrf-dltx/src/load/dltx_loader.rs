@@ -12,20 +12,19 @@ use crate::load::dltx_load_result::DltxLoadResult;
 use crate::load::dltx_source_path::DltxSourcePath;
 use crate::resolve::dltx_diagnostic::DltxDiagnostic;
 
-/// Reads a config tree and records every statement it declares, deciding none of them.
+/// Reads a config tree and records every statement, without resolving any.
 ///
-/// One walk of the root file, its includes, and then its mod files, which is the order the engine loads them in and the
-/// reason a mod file may patch a section declared anywhere: nothing is resolved until every file has been read. The
-/// deciding is [`DltxResolver`](crate::resolve::dltx_resolver::DltxResolver)'s.
+/// It reads the root file with its includes, then the root's mod files, in the engine's order. Nothing is resolved
+/// until every file is read, so a mod file may patch a section declared anywhere.
 pub(crate) struct DltxLoader<'a> {
   source: &'a dyn LtxDocumentSource,
   records: DltxLoadResult,
-  /// One allocation per distinct key, value and file name across the whole tree.
+  /// Interner of keys, values and file names across the whole tree.
   text: LtxTextInterner,
-  /// Fields of the header open now, filed under its section when the next header, include or end of file closes it:
-  /// one lookup per header rather than one per field.
+  /// Fields of the open header, filed under its section when the next header, include or end of file closes it, so the
+  /// section is looked up once per header.
   open_fields: Vec<DltxItem>,
-  /// List operations of the header open now, filed the same way.
+  /// List operations of the open header, filed the same way.
   open_list_operations: Vec<DltxItem>,
 }
 
@@ -44,14 +43,13 @@ impl<'a> DltxLoader<'a> {
   ///
   /// # Errors
   ///
-  /// Returns an error when the source cannot answer, or when a statement is one the engine would refuse to start on.
+  /// Returns an error when the source fails, or when a statement is one the engine would refuse to start on.
   pub(crate) fn load(mut self, root: &str) -> XrfResult<DltxLoadResult> {
     xrf_profiler::scope!("dltx load", root);
 
     self.load_file(root, DltxDiscovery::BASE_DEPTH)?;
 
-    // After the whole base tree, so every section a mod file patches already exists to be patched. Only the root is
-    // scanned for them; an included file is never a root.
+    // After the whole base tree, so every section a mod file patches exists. Only the root has mod files.
     for attachment in self.list_attachments(root)? {
       self.load_file(&DltxSourcePath::sibling_of(root, &attachment.name), attachment.depth)?;
     }
@@ -61,7 +59,7 @@ impl<'a> DltxLoader<'a> {
     Ok(self.records)
   }
 
-  /// The mod files attached to a root, as names in its own directory.
+  /// Returns the mod files attached to a root, as names in its own directory.
   fn list_attachments(&self, root: &str) -> XrfResult<Vec<DltxAttachment>> {
     let siblings: Vec<String> = self.source.list_file_names(DltxSourcePath::directory_of(root))?;
 
@@ -74,7 +72,7 @@ impl<'a> DltxLoader<'a> {
   /// Records one file's statements, recursing into its includes one depth level down.
   fn load_file(&mut self, logical_path: &str, depth: i32) -> XrfResult {
     let document: Option<Arc<LtxDocument>> = self.source.read_document(logical_path).map_err(|error| {
-      // The caller knows only the root, so a syntax error anywhere else names its file.
+      // Names the file of a syntax error, except for the root, which the caller knows.
       if depth == DltxDiscovery::BASE_DEPTH {
         error
       } else {
@@ -85,13 +83,13 @@ impl<'a> DltxLoader<'a> {
       return Ok(());
     };
 
-    // One handle per file, shared by every item it declares: a config commonly writes hundreds of them.
+    // One handle per file, shared by every item it declares.
     let filename: Arc<str> = self
       .text
       .intern(&DltxSourcePath::file_name_of(logical_path).to_lowercase());
     let directory: String = String::from(DltxSourcePath::directory_of(logical_path));
 
-    // Carried across the walk so a field lands in whichever header last opened, exactly as written.
+    // Header the following fields belong to, kept across includes.
     let mut current: Option<DltxTarget> = None;
 
     for item in document.get_items() {
@@ -99,7 +97,7 @@ impl<'a> DltxLoader<'a> {
         LtxItemKind::Comment { .. } => {}
 
         LtxItemKind::Include { path, .. } => {
-          // An included file may write to the same section, so what this one has read is filed first.
+          // An included file may write to the same section, so earlier fields are filed first.
           self.file_open_fields(current.as_ref());
 
           for included in self.source.resolve_include(&directory, path)? {
@@ -122,7 +120,7 @@ impl<'a> DltxLoader<'a> {
         } => match &current {
           Some(DltxTarget::Discarded) => {}
           Some(_) => self.record_field(name, value.as_deref(), *operation, &filename, depth),
-          // Outside any section the engine drops the line without a word.
+          // The engine silently drops a field outside any section.
           None => self.records.diagnostics.push(
             DltxDiagnostic::new("", format!("Field '{name}' sits before any section and is ignored"))
               .with_file(&*filename)
@@ -137,13 +135,13 @@ impl<'a> DltxLoader<'a> {
     Ok(())
   }
 
-  /// Files the open header's fields and list operations under its section, numbering them after what it holds.
+  /// Files the open header's fields and list operations under its section, numbering them after those already there.
   fn file_open_fields(&mut self, target: Option<&DltxTarget>) {
-    // Opening the header created the section's entry, plain or override, so it is there to file into.
+    // Opening the header already created the section's entry.
     let (store, section) = match target {
       Some(DltxTarget::Base(section)) => (&mut self.records.base, section),
       Some(DltxTarget::Override(section)) => (&mut self.records.overrides, section),
-      // A field inside a deleted section: the engine records it against nothing, and the section goes anyway.
+      // The engine keeps no field of a deleted section.
       Some(DltxTarget::Discarded) | None => return,
     };
 
@@ -151,8 +149,7 @@ impl<'a> DltxLoader<'a> {
       Self::file_items(fields, &mut self.open_fields);
     }
 
-    // A list operation is routed out of its section whether the header was plain or an override, and keyed by the
-    // section name alone.
+    // List operations are kept apart, by section name alone, whether the header was plain or an override.
     if !self.open_list_operations.is_empty() {
       let operations: &mut Vec<DltxItem> = self.records.list_operations.entry(section.clone()).or_default();
 
@@ -160,7 +157,7 @@ impl<'a> DltxLoader<'a> {
     }
   }
 
-  /// Moves `open` to the end of `filed`, each item numbered by the position it takes there.
+  /// Moves `open` to the end of `filed`, numbering each item by its new position.
   fn file_items(filed: &mut Vec<DltxItem>, open: &mut Vec<DltxItem>) {
     let offset: u32 = filed.len() as u32;
 
@@ -170,7 +167,7 @@ impl<'a> DltxLoader<'a> {
     }));
   }
 
-  /// Records a section header and answers where the fields under it belong.
+  /// Records a section header and returns the target of its fields.
   ///
   /// # Errors
   ///
@@ -182,14 +179,14 @@ impl<'a> DltxLoader<'a> {
     parents: &[Box<str>],
     path: &str,
   ) -> XrfResult<DltxTarget> {
-    // Section names are lowercased at parse time; parent names are not, which is a real trap and preserved as one.
+    // Only section names are lowercased, not parent names, as in the engine.
     let section: String = fold_section_name(name).into_owned();
 
     match operation {
       LtxSectionOperation::Delete => {
         self.records.deleted_sections.insert(section.clone());
 
-        // Nothing in a `!![section]` body is recorded, so its fields have nowhere to land.
+        // Nothing in a `!![section]` body is recorded.
         Ok(DltxTarget::Discarded)
       }
 
@@ -221,12 +218,12 @@ impl<'a> DltxLoader<'a> {
     }
   }
 
-  /// Applies one header's parent tokens to whichever list they belong to.
+  /// Adds one header's parent tokens to the parents of its section.
   ///
-  /// Accumulated across every file naming the same section, with a later token cancelling the opposite earlier one.
-  /// Removal is the only edit there is: no operator appends a parent, so a bare name is the append.
+  /// Tokens add up across every file naming the section, and a later token cancels an opposite earlier one. A bare name
+  /// appends a parent and `!name` removes one.
   fn record_parents(&mut self, section: &str, parents: &[Box<str>], is_override: bool) {
-    // Most headers name no parents, and a section with no entry reads as one with an empty list.
+    // Most headers name no parents, and a missing entry reads as an empty list.
     if parents.is_empty() {
       return;
     }
@@ -253,10 +250,9 @@ impl<'a> DltxLoader<'a> {
     }
   }
 
-  /// Records one field line against the header open now.
+  /// Records one field line under the open header.
   ///
-  /// The header decides, not the section name: one section may be declared in one file and overridden in another, and
-  /// a field belongs to whichever of the two it was written under.
+  /// The header decides where it goes, since one section may be declared in one file and overridden in another.
   fn record_field(
     &mut self,
     key: &str,
@@ -267,7 +263,7 @@ impl<'a> DltxLoader<'a> {
   ) {
     let key: Arc<str> = self.text.intern(key);
 
-    // A deletion's value is discarded rather than kept, which is what stops it reaching a merged result.
+    // A deletion's value is discarded, so it never reaches a merged result.
     let value: Option<Arc<str>> = match operation {
       LtxKeyOperation::Delete => None,
       _ => value.map(|value| self.text.intern(value)),
@@ -281,7 +277,7 @@ impl<'a> DltxLoader<'a> {
     open.push(DltxItem {
       depth,
       filename: Arc::clone(filename),
-      // Numbered when filed, by the position the item takes in its section.
+      // Set when the item is filed.
       insertion_index: 0,
       key,
       operation,
@@ -290,11 +286,11 @@ impl<'a> DltxLoader<'a> {
   }
 }
 
-/// Where the fields under one header belong.
+/// Destination of the fields under one header.
 #[derive(Debug)]
 enum DltxTarget {
   Base(String),
   Override(String),
-  /// A `!![section]` header, whose body the engine keeps nowhere.
+  /// A `!![section]` header, whose body is discarded.
   Discarded,
 }

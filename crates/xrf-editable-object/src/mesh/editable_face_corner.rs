@@ -1,5 +1,4 @@
-/// One corner of a face, `st_FaceVert`: the point it sits on and the list of vertex map entries it takes its UV and
-/// weights from.
+/// Corner of a face, `st_FaceVert`: a point, and the vertex map entries that give its UV and weights.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct EditableFaceCorner {
   /// Index into the mesh's points.

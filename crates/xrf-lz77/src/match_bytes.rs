@@ -2,15 +2,14 @@
 pub struct MatchBytes;
 
 impl MatchBytes {
-  /// Bytes a copy writes at a time, and the most it may write past its end. A match nearer than this is written as a
-  /// step of its repeating bytes at a time.
+  /// Bytes a copy writes at a time, and the room it needs past its end.
   const COPY_STEP: usize = 16;
 
   /// Bytes compared at a time once the first eight agree.
   const COMPARE_STEP: usize = 32;
 
-  /// For each distance under eight, what a match's first `distance` bytes are multiplied by to repeat them over a step:
-  /// a one at every multiple of `distance` bytes.
+  /// Multipliers that repeat a match's first `distance` bytes over a step, for each distance under eight: a one at
+  /// every multiple of `distance` bytes.
   const REPEATS: [u128; size_of::<u64>()] = {
     let mut repeats: [u128; size_of::<u64>()] = [0; _];
     let mut distance: usize = 1;
@@ -29,7 +28,7 @@ impl MatchBytes {
     repeats
   };
 
-  /// How many bytes two slices share from their start.
+  /// Returns the length of the common prefix of two slices, in bytes.
   #[inline]
   pub fn common_prefix(first: &[u8], second: &[u8]) -> usize {
     let limit: usize = first.len().min(second.len());
@@ -39,7 +38,7 @@ impl MatchBytes {
     while let (Some(left), Some(right)) = (first[length..].first_chunk(), second[length..].first_chunk()) {
       let difference: u64 = u64::from_le_bytes(*left) ^ u64::from_le_bytes(*right);
 
-      // Most comparisons end here, in the first eight bytes.
+      // Most comparisons end in the first eight bytes.
       if difference != 0 {
         return length + (difference.trailing_zeros() / u8::BITS) as usize;
       }
@@ -62,14 +61,14 @@ impl MatchBytes {
     length
   }
 
-  /// Copies `length` bytes from `from` to `to`, further on in the same buffer, as one byte after another would be: a
-  /// match longer than its distance reads what it has just written.
+  /// Copies `length` bytes from `from` forward to `to` in the same buffer, as if byte by byte: a match longer than its
+  /// distance reads bytes it has just written.
   ///
-  /// May overwrite up to 15 bytes past the copy, so whatever follows it must not be written yet.
+  /// May overwrite up to 15 bytes past the copy, so the bytes after it must not be written yet.
   ///
   /// # Panics
   ///
-  /// Panics where `from` is not before `to`, or the copy ends past the buffer.
+  /// Panics when `from` is not before `to`, or the copy ends past the buffer.
   #[inline]
   pub fn copy(buffer: &mut [u8], from: usize, to: usize, length: usize) {
     let distance: usize = to - from;
@@ -94,8 +93,10 @@ impl MatchBytes {
     }
   }
 
-  /// Copies `STEP` bytes at a time, each step read whole before it is written, so `distance` must be at least `STEP`.
-  /// `window` starts at the bytes copied from and holds the copy and a step past it.
+  /// Copies `STEP` bytes at a time. Each step is read whole before it is written, so `distance` must be at least
+  /// `STEP`.
+  ///
+  /// `window` starts at the bytes copied from and holds the copy and one step past it.
   #[inline]
   fn copy_by_steps<const STEP: usize>(window: &mut [u8], distance: usize, length: usize) {
     let mut done: usize = 0;
@@ -110,12 +111,12 @@ impl MatchBytes {
     }
   }
 
-  /// Copies a match nearer than eight bytes, where `window` starts at the bytes copied from and holds the copy and a
-  /// step past it.
+  /// Copies a match nearer than eight bytes. `window` starts at the bytes copied from and holds the copy and one step
+  /// past it.
   ///
-  /// The bytes repeat every `distance`: a step of them is made once, the first `distance` multiplied out over it with
-  /// no carry between copies, and written again at each multiple of `distance` it fills. A run of one byte copies 5.8
-  /// to 8 times as fast as byte by byte or by doubling copies, of four bytes 3 times.
+  /// The bytes repeat every `distance`, so one step of them is made by multiplying out the first `distance` bytes, with
+  /// no carry between the repeats. It is then written at each multiple of `distance` that a step fills. This is 5.8 to
+  /// 8 times as fast as copying byte by byte or doubling for a run of one byte, and 3 times for four bytes.
   #[inline]
   fn copy_repeating(window: &mut [u8], distance: usize, length: usize) {
     let mut done: usize = 0;
@@ -136,7 +137,7 @@ impl MatchBytes {
     }
   }
 
-  /// Copies as [`Self::copy`] does where the buffer has no room for a whole step past the copy.
+  /// Copies as [`Self::copy`] does when the buffer has no room for a whole step past the copy.
   #[cold]
   fn copy_by_bytes(buffer: &mut [u8], from: usize, to: usize, length: usize) {
     let distance: usize = to - from;
@@ -149,7 +150,7 @@ impl MatchBytes {
       return;
     }
 
-    // What is copied doubles the stretch that can be copied next, so a long run takes few steps.
+    // Each step doubles the bytes available to copy, so a long run takes few steps.
     let mut done: usize = 0;
 
     while done < length {

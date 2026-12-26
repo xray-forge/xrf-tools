@@ -5,7 +5,7 @@ use xrf_fs::format_path;
 
 use crate::scene::editable_scene_part_source::EditableScenePartSource;
 
-/// A scene's part directory on the host, the `.level` path without its extension.
+/// Part directory of a scene on the host.
 pub(crate) struct EditableScenePartDirectory {
   pub(crate) directory: PathBuf,
 }

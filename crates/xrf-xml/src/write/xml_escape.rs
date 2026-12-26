@@ -1,15 +1,13 @@
-/// Escaping for values spliced into XML written by hand.
+/// Escapes values spliced into XML text that a caller writes itself.
 ///
-/// Only what XML requires is escaped. Escaping more is valid but not harmless: shipped game data writes apostrophes,
-/// quotes and `>` raw everywhere, so rewriting them as entities changes bytes an edit never meant to touch and diverges
-/// from the file's own convention.
+/// Only what XML requires is escaped: shipped files keep apostrophes, quotes and `>` raw, and escaping them would
+/// change bytes an edit did not mean to touch.
 pub struct XmlEscape;
 
 impl XmlEscape {
-  /// Escape a value for use as XML character data.
+  /// Escapes a raw value for use as character data.
   ///
-  /// Escapes `&` and `<`, and the `>` of a `]]>`, the one sequence character data may not contain. Every other `>`
-  /// stays raw. Pass a raw value: an existing entity is escaped again.
+  /// Escapes `&`, `<`, and the `>` of a `]]>`; any other `>` stays raw. An existing entity is escaped again.
   pub fn text(value: &str) -> String {
     let mut escaped: String = String::with_capacity(value.len());
 
@@ -18,7 +16,7 @@ impl XmlEscape {
     escaped
   }
 
-  /// [`Self::text`] written onto the end of `out`, in one pass and without allocating apart from `out`'s growth.
+  /// Appends [`Self::text`] of `value` to `out` in one pass, allocating only for `out`'s growth.
   pub fn push_text(out: &mut String, value: &str) {
     let mut written: usize = 0;
 
@@ -38,11 +36,10 @@ impl XmlEscape {
     out.push_str(&value[written..]);
   }
 
-  /// Escape a value for use inside a double-quoted attribute.
+  /// Escapes a raw value for use inside a double-quoted attribute.
   ///
-  /// Adds the quote character to what character data needs, and writes tabs and line breaks as character references,
-  /// since a parser reads a literal one in an attribute back as a space. The apostrophe is left raw because these
-  /// writers quote attributes with `"`, so `'` carries no meaning inside one.
+  /// Escapes `"` as well as what character data needs, and writes tabs and line breaks as character references, since a
+  /// parser reads literal ones as spaces. The apostrophe stays raw.
   pub fn attribute(value: &str) -> String {
     let mut escaped: String = String::with_capacity(value.len());
 
@@ -51,7 +48,7 @@ impl XmlEscape {
     escaped
   }
 
-  /// [`Self::attribute`] written onto the end of `out`, in one pass and without allocating apart from `out`'s growth.
+  /// Appends [`Self::attribute`] of `value` to `out` in one pass, allocating only for `out`'s growth.
   pub fn push_attribute(out: &mut String, value: &str) {
     let mut written: usize = 0;
 
@@ -89,7 +86,6 @@ mod tests {
 
   #[test]
   fn text_leaves_alone_what_shipped_data_writes_raw() {
-    // A dialogue line like "we'll jump that jackass" must come back out byte for byte.
     assert_eq!(XmlEscape::text("we'll go > there \"now\""), "we'll go > there \"now\"");
   }
 
@@ -114,7 +110,7 @@ mod tests {
 
   #[test]
   fn attributes_leave_the_apostrophe_raw() {
-    // Valid inside a double-quoted attribute, and one fewer entity in the output.
+    // Valid raw inside a double-quoted attribute.
     assert_eq!(XmlEscape::attribute("it's"), "it's");
   }
 

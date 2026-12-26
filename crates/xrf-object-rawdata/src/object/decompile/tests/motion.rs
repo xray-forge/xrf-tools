@@ -5,7 +5,7 @@ use crate::object::decompile::skeleton::motion_converter::MotionConverter;
 
 const STEP: f32 = 1.0 / 32767.0;
 
-// Through the compile's conversion, in quantisation steps; `q` and `-q` are one rotation.
+// In quantisation steps; `q` and `-q` are one rotation.
 fn steps_back(rotation: Quaternion) -> f32 {
   let length: f32 =
     (rotation.x * rotation.x + rotation.y * rotation.y + rotation.z * rotation.z + rotation.w * rotation.w).sqrt();
@@ -25,8 +25,8 @@ fn steps_back(rotation: Quaternion) -> f32 {
 
 #[test]
 fn keys_a_rotation_by_angles_that_give_it_back_within_a_step() {
-  // A vanilla key of `wpn_artefact_hud`'s idle, its pitch 0.25 degrees short of straight down, as dequantised; worked
-  // in single precision its angles gave it back 73 steps off.
+  // A key of vanilla `wpn_artefact_hud`'s idle, its pitch 0.25 degrees short of straight down. Single precision gave it
+  // back 73 steps off.
   let near_the_pole = Quaternion {
     x: -0.043_610_95,
     y: -0.705_740_5,

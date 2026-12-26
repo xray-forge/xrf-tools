@@ -3,7 +3,7 @@ use std::ops::Deref;
 use crate::env_flag::EnvFlag;
 use crate::env_flag_value::EnvFlagValue;
 
-/// A variable read as one of a set of names.
+/// Variable read as one of a set of names.
 #[derive(Clone, Copy, Debug)]
 pub struct ChoiceFlag {
   flag: EnvFlag,
@@ -11,7 +11,7 @@ pub struct ChoiceFlag {
 }
 
 impl ChoiceFlag {
-  /// Declares a choice: one whose value is not a choice fails to compile where it is declared.
+  /// Declares a choice variable. A flag whose value is not a choice fails to compile.
   pub const fn new(flag: EnvFlag) -> Self {
     let EnvFlagValue::Choice(names) = flag.value else {
       panic!("a choice flag takes a choice's value");
@@ -20,7 +20,7 @@ impl ChoiceFlag {
     Self { flag, names }
   }
 
-  /// The name chosen as the table spells it, or none if it is unset or invalid. An invalid value is logged as a
+  /// Returns the chosen name in the table's spelling, or `None` when unset or invalid; an invalid value is logged as a
   /// warning.
   pub fn read_choice(&self) -> Option<&'static str> {
     self.flag.read_as(|raw| EnvFlagValue::parse_choice(self.names, raw))

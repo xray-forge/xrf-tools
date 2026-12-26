@@ -1,4 +1,4 @@
-//! Rewriting configs in canonical form, or only judging whether they already are.
+//! Formatting of configs, and checks of whether they are formatted.
 
 pub(crate) mod ltx_files_formatter;
 pub(crate) mod ltx_format_options;

@@ -27,26 +27,26 @@ use crate::record::{BuildFile, BuildUnit, FileDigest, RecordPath};
 use crate::rule::{AssetRefusal, AssetUnit};
 use crate::tree::{AssetTree, AssetTreeWriter};
 
-/// One pass over a plan's units, each built, left up to date or named stale as `incremental` decides, every file it
-/// writes staged in `writer`, its levels packed by `packer` under the packer's job.
+/// One pass over the units of a plan. `incremental` decides whether a unit is built, up to date or stale, and `writer`
+/// stages the files. `packer` packs the levels under its own job.
 pub(crate) struct CompileRun<'a> {
   pub(crate) source: &'a AssetTree,
   pub(crate) plan: &'a CompilePlan,
   pub(crate) incremental: IncrementalCompile<'a>,
   pub(crate) writer: AssetTreeWriter<'a>,
   pub(crate) packer: LevelPacker<'a>,
-  /// When the compile started, which the timings of its levels' parts count from.
+  /// Start of the compile, from which the timings of level parts count.
   pub(crate) started: Instant,
 }
 
 impl<'a> CompileRun<'a> {
-  /// The most levels compiling at once where the CPU traces their rays.
+  /// Maximum number of levels compiled at once when the CPU traces their rays.
   const LEVEL_LANES: usize = 2;
 
-  /// What became of each unit of the plan, in the order of [`CompilePlan::list`] but for each level, which settles as
-  /// its parts. The files and the levels compile at once, as no level reads what a file unit writes; the spawns follow,
-  /// as each is built from its levels. What a level's build left out of it is added to `result`'s incomplete, and when
-  /// each level's part settled to its timings.
+  /// Settles every unit of the plan, in the order of [`CompilePlan::list`], with each level settled as its parts.
+  ///
+  /// Files and levels compile at the same time, as no level reads what a file unit writes. The game spawns follow, as
+  /// they are built from the levels. What a level's build left out, and the timing of each part, are added to `result`.
   ///
   /// # Errors
   ///
@@ -102,7 +102,7 @@ impl<'a> CompileRun<'a> {
     Ok(compiled)
   }
 
-  /// What became of each file unit, in the plan's order.
+  /// Settles each file unit, in the plan's order.
   fn settle_files(&self, scope: &JobScope) -> XrfResult<Vec<SettledUnit<'a>>> {
     let none: HashMap<RecordPath, FileDigest> = HashMap::default();
 
@@ -110,7 +110,7 @@ impl<'a> CompileRun<'a> {
       .plan
       .units
       .par_iter()
-      // A model takes a thousand times what a configuration does, so each file is a share of its own.
+      // A model takes about a thousand times as long as a config, so each file is its own task.
       .with_max_len(1)
       .map(|unit| {
         self.packer.job.check_cancelled()?;
@@ -127,8 +127,8 @@ impl<'a> CompileRun<'a> {
       .collect()
   }
 
-  /// What became of each level, in the plan's order, compiled in [`Self::get_lanes`] lanes that each take the next
-  /// level not yet started. A lane's error stops it; the others finish the level they are on.
+  /// Settles each level, in the plan's order, in [`Self::get_lanes`] lanes. An error stops its lane, and the others
+  /// finish the level they are on.
   fn settle_levels(&self, scope: &JobScope) -> XrfResult<Vec<SettledLevel<'a>>> {
     let compile: LevelCompile<'_> = LevelCompile {
       source: self.source,
@@ -151,12 +151,13 @@ impl<'a> CompileRun<'a> {
     })
   }
 
-  /// `settle` of each index below `count`, in order, called from `lanes` lanes at once that each take the next index
-  /// not yet taken. The first error stops every lane from taking another, and is returned once those running end.
+  /// Calls `settle` for each index below `count` and returns the results in order. Each of `lanes` lanes takes the next
+  /// free index. After the first error no lane takes another index, and the error is returned once the running ones
+  /// end.
   ///
-  /// Each lane is the broadcast job of one worker of the pool, the first `lanes` of them, or all where the pool has
-  /// fewer. A worker takes only its own broadcast job, so a lane never runs inside another while that one waits on its
-  /// nested work, as a lane taken from a worker's queue could, leaving the first stalled until the second ran out.
+  /// A lane is a broadcast job on one of the pool's first `lanes` workers, or on all of a smaller pool. A worker runs
+  /// only its own broadcast job, so a lane waiting on nested work never starts another lane, which would stall it until
+  /// that lane ended.
   pub(crate) fn settle_in_lanes<T: Send>(
     count: usize,
     lanes: usize,
@@ -188,7 +189,7 @@ impl<'a> CompileRun<'a> {
       }
     });
 
-    // Indices are taken in order, so one never taken follows an error, and the first error comes before it.
+    // Indices are taken in order, so an untaken one always comes after the first error.
     let mut done: Vec<T> = Vec::with_capacity(count);
 
     for slot in settled {
@@ -204,9 +205,8 @@ impl<'a> CompileRun<'a> {
     }
   }
 
-  /// How many levels compile at once: one level leaves some threads idle, and a second fills them. Each holds its scene
-  /// in memory, so no more than two; and one where a GPU traces the rays, as two lights would share that GPU and its
-  /// memory.
+  /// Returns the number of levels compiled at once. On the CPU it is two: one level leaves some threads idle, and each
+  /// level keeps its scene in memory. On a GPU it is one, since two bakes would share the GPU and its memory.
   fn get_lanes(&self) -> usize {
     match self.plan.levels.len() < 2 || self.packer.tracing.is_on_gpu() {
       true => 1,
@@ -214,8 +214,8 @@ impl<'a> CompileRun<'a> {
     }
   }
 
-  /// The files of the gamedata no unit of the plan speaks for, `compiled` being what became of each. A unit refused or
-  /// stale speaks for what an earlier build of it left too: the refusal settles it, or it is still the unit's own.
+  /// Lists the gamedata files that no unit of the plan gives, from the settled units in `compiled`. Files that an
+  /// earlier build of a refused or stale unit wrote are not orphans.
   pub(crate) fn list_orphans(&self, compiled: &[SettledUnit<'_>]) -> Vec<XrayLogicalPath> {
     let mut spoken: HashSet<XrayLogicalPath> = HashSet::default();
     let mut unsettled: HashSet<&XrayLogicalPath> = self.plan.refused.iter().map(|refusal| &refusal.path).collect();
@@ -246,7 +246,7 @@ impl<'a> CompileRun<'a> {
       .collect()
   }
 
-  /// What `compiled` gave the gamedata, a stale unit what it gave last.
+  /// Lists the files `compiled` gave the gamedata; for a stale unit, the files of its last build.
   fn list_writes(compiled: &CompiledUnit) -> Vec<(RecordPath, FileDigest)> {
     compiled.find_record().map_or_else(Vec::new, |record| {
       record
@@ -257,11 +257,11 @@ impl<'a> CompileRun<'a> {
     })
   }
 
-  /// Reads the files of `planned`, and writes the one they give.
+  /// Compiles the files of `planned` into one file and writes it. A unit its rule cannot compile is refused.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file cannot be read or staged; what its rule does not compile is refused.
+  /// Returns an error when a file cannot be read or staged.
   fn compile_unit(&self, planned: &CompileUnit) -> XrfResult<CompiledUnit> {
     let unit: &AssetUnit = &planned.unit;
     let form: Option<&dyn SourceForm> = unit.rule.get_source_form();

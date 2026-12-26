@@ -7,40 +7,40 @@ use crate::vorbis::vorbis_packet_reader::VorbisPacketReader;
 use crate::xray::xray_sound_comment_version::XraySoundCommentVersion;
 use crate::xray::xray_sound_game_type::XraySoundGameType;
 
-/// How the engine plays a sound as a source in the world, `SoundSourceInfo` (`xrSound/SoundRender_Source.h`), and
-/// what the SDK's sound editor edits as `ESoundThumbnail`. By default the engine's own, which it plays a sound with when
-/// the sound carries none.
+/// Parameters of a sound as a source in the world, `SoundSourceInfo` (`xrSound/SoundRender_Source.h`), which the SDK's
+/// sound editor edits as `ESoundThumbnail`. The default is what the engine uses for a sound that carries none.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct XraySoundParameters {
-  /// Metres within which the sound plays at full volume.
+  /// Distance within which the sound plays at full volume, in metres.
   pub min_distance: f32,
-  /// Metres past which the sound is not heard.
+  /// Distance past which the sound is not heard, in metres.
   pub max_distance: f32,
-  /// The volume the sound plays at before distance, where 1 is as recorded.
+  /// Volume before distance is applied, where 1 is as recorded.
   pub base_volume: f32,
   pub game_type: XraySoundGameType,
-  /// Metres past which the AI does not hear the sound.
+  /// Distance past which the AI does not hear the sound, in metres.
   pub max_ai_distance: f32,
 }
 
 impl XraySoundParameters {
-  /// The shortest maximum distance, and maximum AI distance, `CSoundRender_Source::LoadWave` loads a sound with.
+  /// Smallest maximum distance and maximum AI distance `CSoundRender_Source::LoadWave` accepts, in metres.
   pub const MINIMUM_MAX_DISTANCE: f32 = 0.1;
 
-  /// The minimum distances the SDK's sound editor accepts, `ESoundThumbnail::FillProp`.
+  /// Minimum distances the SDK's sound editor accepts, `ESoundThumbnail::FillProp`.
   pub const MIN_DISTANCE_RANGE: RangeInclusive<f32> = 0.01..=1000.0;
 
-  /// The maximum distances the SDK's sound editor accepts; the maximum AI distance also stays within the maximum one.
+  /// Maximum distances the SDK's sound editor accepts. The maximum AI distance also stays within the maximum distance.
   pub const MAX_DISTANCE_RANGE: RangeInclusive<f32> = Self::MINIMUM_MAX_DISTANCE..=1000.0;
 
-  /// The base volumes the SDK's sound editor accepts.
+  /// Base volumes the SDK's sound editor accepts.
   pub const BASE_VOLUME_RANGE: RangeInclusive<f32> = 0.0..=2.0;
 
-  /// Reads the parameter block of the first comment as `CSoundRender_Source::LoadWave` does: a `u32` version, then that
-  /// version's fields. Version 1 stores no base volume, which reads as 1, and versions 1 and 2 no maximum AI distance,
-  /// which reads as the maximum distance. None for a comment holding no version the engine reads
-  /// ([`XraySoundCommentVersion::read`]).
+  /// Reads the parameter block of the first comment as `CSoundRender_Source::LoadWave` does, or returns `None` when
+  /// [`XraySoundCommentVersion::read`] finds no version.
+  ///
+  /// Version 1 stores no base volume, which reads as 1. Versions 1 and 2 store no maximum AI distance, which reads as
+  /// the maximum distance.
   pub(crate) fn read(comment: &[u8]) -> Result<Option<(XraySoundCommentVersion, Self)>, String> {
     let Some(version) = XraySoundCommentVersion::read(comment) else {
       return Ok(None);
@@ -72,11 +72,11 @@ impl XraySoundParameters {
     }
   }
 
-  /// The comment `CSoundManager::MakeGameSound` writes: a version 3 parameter block.
+  /// Returns the version 3 parameter block, the comment `CSoundManager::MakeGameSound` writes.
   ///
   /// # Errors
   ///
-  /// Returns an error for parameters the engine refuses to load a sound with, see [`Self::validate`].
+  /// Returns an error for parameters [`Self::validate`] refuses.
   pub fn write(&self) -> XrfResult<Vec<u8>> {
     self.validate()?;
 
@@ -92,12 +92,12 @@ impl XraySoundParameters {
     Ok(comment)
   }
 
-  /// Checks the parameters are ones the engine loads a sound with.
+  /// Checks that the engine would load a sound with these parameters.
   ///
   /// # Errors
   ///
-  /// Returns an error for a parameter that is not a finite number, or a maximum or maximum AI distance below
-  /// [`Self::MINIMUM_MAX_DISTANCE`], where `LoadWave` refuses the sound.
+  /// Returns an error for a non-finite parameter, or a maximum or maximum AI distance below
+  /// [`Self::MINIMUM_MAX_DISTANCE`].
   pub fn validate(&self) -> XrfResult {
     match self.get_defect() {
       Some(defect) => Err(XrfError::invalid(defect)),
@@ -105,8 +105,8 @@ impl XraySoundParameters {
     }
   }
 
-  /// Brings every parameter within the range the SDK's sound editor holds it to, the maximum AI distance within the
-  /// maximum distance as `ESoundThumbnail::OnMaxDistChange` clamps it.
+  /// Clamps every parameter to the ranges of the SDK's sound editor, and the maximum AI distance to the maximum
+  /// distance as `ESoundThumbnail::OnMaxDistChange` does.
   pub fn clamp(&mut self) {
     self.min_distance = Self::clamp_value(self.min_distance, &Self::MIN_DISTANCE_RANGE);
     self.max_distance = Self::clamp_value(self.max_distance, &Self::MAX_DISTANCE_RANGE);
@@ -117,7 +117,7 @@ impl XraySoundParameters {
     );
   }
 
-  /// Why the engine refuses the parameters, read and written alike.
+  /// Returns the reason the engine would refuse the parameters, if any.
   fn get_defect(&self) -> Option<&'static str> {
     if ![
       self.min_distance,
@@ -144,7 +144,7 @@ impl XraySoundParameters {
 }
 
 impl Default for XraySoundParameters {
-  /// `SoundSourceInfo`'s defaults, which `ESoundThumbnail` starts a sound with as well.
+  /// Returns the defaults of `SoundSourceInfo`, which `ESoundThumbnail` also starts with.
   fn default() -> Self {
     Self {
       min_distance: 1.0,

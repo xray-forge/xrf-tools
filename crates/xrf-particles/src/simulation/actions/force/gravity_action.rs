@@ -4,7 +4,7 @@ use crate::data::actions::force::particle_action_gravity::ParticleActionGravity;
 use crate::simulation::actions::particle_action_step::ParticleActionStep;
 use crate::simulation::pool::particle_pool::ParticlePool;
 
-/// `PAGravity`: a constant acceleration. Its direction is never placed: `Transform` does nothing.
+/// `PAGravity`: a constant acceleration. Its direction ignores the effect's placement: `Transform` does nothing.
 pub(crate) struct GravityAction {
   direction: Vec3,
 }

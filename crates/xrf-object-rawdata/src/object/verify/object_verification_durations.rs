@@ -1,7 +1,6 @@
 use std::time::Duration;
 
-/// How long [`ObjectVerifier`](crate::ObjectVerifier) took over each area it compared, the compile before them left
-/// out.
+/// Time taken by [`ObjectVerifier`](crate::ObjectVerifier) for each area, the compile left out.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ObjectVerificationDurations {
   pub model: Duration,

@@ -4,8 +4,8 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::tree::asset_reads::AssetReads;
 
-/// The files of an [`AssetReads`]' tree below one directory, such as `textures` for a level's compile, each read kept
-/// on record as the tree's.
+/// Reader of the files of an [`AssetReads`] tree below one directory, such as `textures` for a level's compile. Each
+/// read is recorded in the [`AssetReads`].
 pub(crate) struct AssetReadsBelow<'r, 'a> {
   reads: &'r AssetReads<'a>,
   directory: String,

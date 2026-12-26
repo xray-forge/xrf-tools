@@ -1,4 +1,4 @@
-//! The files of animation envelopes the game plays from `anims\`: object motions and post-process effects.
+//! Animation envelope files under `anims\`: object motions and post-process effects.
 
 pub(crate) mod anm_envelope_animation;
 pub(crate) mod envelope_animation;

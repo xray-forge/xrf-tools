@@ -3,26 +3,26 @@ use xrf_ini::IniSection;
 
 use crate::object::editable_object_transform::EditableObjectTransform;
 
-/// One object of a text part: its `[object_N]` section and the sections named after it, such as a spawn's
-/// `[object_N_spawndata]` or an attached shape's `[object_N_attached_0]`.
+/// Object of a text part: its `[object_N]` section and the sections named after it, such as `[object_N_spawndata]` or
+/// `[object_N_attached_0]`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditablePartObject<'a> {
   pub index: usize,
   pub section: &'a IniSection,
-  /// The sections whose names start with the object's and `_`, in the order the file holds them.
+  /// Sections whose names start with the object's and `_`, in file order.
   pub children: Vec<&'a IniSection>,
 }
 
 impl EditablePartObject<'_> {
-  /// What every object's section name starts with, its index following (`ESceneCustomOTools::SaveLTX`).
+  /// Prefix of an object's section name, before its index (`ESceneCustomOTools::SaveLTX`).
   pub const SECTION_PREFIX: &str = "object_";
 
-  /// The name of the section an object of that index is written under.
+  /// Returns the section name of the object at `index`.
   pub fn get_section_name(index: usize) -> String {
     format!("{}{index}", Self::SECTION_PREFIX)
   }
 
-  /// The editor's `ObjClassID` of the object, `clsid`.
+  /// Reads the object's `ObjClassID`, `clsid`.
   ///
   /// # Errors
   ///
@@ -38,7 +38,7 @@ impl EditablePartObject<'_> {
     self.section.get_required("name")
   }
 
-  /// The object's position, rotation and scale.
+  /// Reads the object's position, rotation and scale.
   ///
   /// # Errors
   ///
@@ -47,7 +47,7 @@ impl EditablePartObject<'_> {
     EditableObjectTransform::read_from_section(self.section)
   }
 
-  /// A section named after the object, such as `spawndata` for `[object_N_spawndata]`.
+  /// Returns a section named after the object, such as `[object_N_spawndata]` for `spawndata`.
   pub fn get_child(&self, suffix: &str) -> Option<&IniSection> {
     let name: String = format!("{}_{suffix}", self.section.get_name());
 

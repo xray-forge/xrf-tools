@@ -11,15 +11,16 @@ use crate::render::ExternFormat;
 use crate::render::extern_html_renderer::ExternHtmlRenderer;
 use crate::render::extern_xml_renderer::ExternXmlRenderer;
 
-/// The public, stable manifest of names exported to X-Ray configuration data.
+/// Manifest of the names exported to X-Ray configuration data.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 pub struct ExternManifest {
   pub exports: BTreeMap<String, ExternExport>,
 }
 
 impl ExternManifest {
-  /// The manifest rendered in a format and terminated with a final newline, at the format's own line endings unless
-  /// `line_endings` names others: CRLF for JSON, LF for XML and HTML.
+  /// Renders the manifest in a format, with a final newline.
+  ///
+  /// Without `line_endings` the format's own are used: CRLF for JSON, LF for XML and HTML.
   ///
   /// # Errors
   ///
@@ -35,11 +36,11 @@ impl ExternManifest {
     Ok(ending.apply(&format!("{content}\n")))
   }
 
-  /// Publishes the rendered manifest at `path`, creating the directories above it.
+  /// Writes the rendered manifest to `path`, creating the directories above it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the manifest cannot be rendered, and an IO error when it cannot be published.
+  /// Returns an error when the manifest cannot be rendered, and an IO error when it cannot be written.
   pub fn write(&self, path: &Path, format: ExternFormat, line_endings: Option<LineEndings>) -> XrfResult {
     let content: String = self.render(format, line_endings)?;
 
@@ -54,13 +55,15 @@ impl ExternManifest {
     })
   }
 
-  /// Checks that the artifact at `path` still describes this manifest: a JSON one read back as the same manifest, an
-  /// XML or HTML one the same text as a fresh render, whatever its line endings.
+  /// Checks that the file at `path` still describes this manifest.
+  ///
+  /// A JSON file must read back as the same manifest; an XML or HTML file must match a fresh render, whatever its line
+  /// endings.
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the artifact cannot be read, an invalid error when a JSON one does not read as a
-  /// manifest, and an invalid error when it describes another.
+  /// Returns an IO error when the file cannot be read, and an invalid error when it is not a manifest or describes
+  /// another.
   pub fn verify_artifact(&self, path: &Path, format: ExternFormat, line_endings: Option<LineEndings>) -> XrfResult {
     let existing: String = xrf_fs::read_to_string(path).map_err(|error| {
       XrfError::io(

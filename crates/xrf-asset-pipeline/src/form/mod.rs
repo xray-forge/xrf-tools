@@ -1,4 +1,4 @@
-//! The forms a file of the gamedata takes in rawdata as files people edit.
+//! Source forms: the editable rawdata files that stand for one gamedata file.
 
 mod model_form;
 mod particles_form;

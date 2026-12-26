@@ -2,7 +2,7 @@ use xrf_error::XrfResult;
 
 use crate::condlist::{CondlistBranch, SourceSpan};
 
-/// A parsed X-Ray condition list.
+/// Parsed X-Ray condition list.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Condlist {
   pub branches: Vec<CondlistBranch>,
@@ -74,7 +74,7 @@ mod tests {
     };
 
     assert_eq!(name, "spawn_corpse");
-    // `parseFunctionParams` reads `[^:]+`, so an empty parameter takes no place: `target` is the second.
+    // `parseFunctionParams` reads `[^:]+`, so an empty parameter takes no place.
     assert_eq!(parameters, &["snork", "target"]);
   }
 

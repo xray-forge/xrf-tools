@@ -8,47 +8,48 @@ use crate::object::shape::editable_shape_object::EditableShapeObject;
 use crate::object::spawn::editable_spawn_point_kind::EditableSpawnPointKind;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A spawn point, `CSpawnPoint`: an object of `spawn.part`, with a shape attached where its entity needs a volume.
+/// Spawn point of a scene, `CSpawnPoint` in `spawn.part`, with a shape attached where its entity needs a volume.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableSpawnPointObject {
   pub object: EditableCustomObject,
   pub kind: EditableSpawnPointKind,
-  /// The one shape `SaveObjectsLTX` writes under `attached`.
+  /// Shape saved under `attached`, at most one.
   pub attached: Option<EditableShapeObject>,
 }
 
 impl EditableSpawnPointObject {
-  /// `SPAWNPOINT_VERSION`, which the editor writes.
+  /// `SPAWNPOINT_VERSION`, the version the editor writes.
   pub const VERSION: u32 = 0x17;
 
-  /// The oldest version `LoadLTX` reads.
+  /// Oldest version `LoadLTX` reads. A respawn point of this version is refused here, since it stores a single game
+  /// mode.
   pub const OLDEST_VERSION: u32 = 0x14;
 
-  /// The version from which a respawn point keeps its profile.
+  /// First version in which a respawn point has a profile.
   pub const PROFILE_VERSION: u32 = 0x17;
 
-  /// The version from which an environment modifier keeps its flags; an older one mixes in every value.
+  /// First version in which an environment modifier has flags; an older one mixes in every value.
   pub const FLAGS_VERSION: u32 = 0x16;
 
-  /// `ptRPoint`, `ptEnvMod` and `ptSpawnPoint`, the `type` field.
+  /// `ptRPoint`, `ptEnvMod` and `ptSpawnPoint`, the values of the `type` field.
   pub const RESPAWN_POINT: u32 = 0;
   pub const ENVIRONMENT_MODIFIER: u32 = 1;
   pub const ENTITY: u32 = 2;
 
-  /// Every value mixed in: a new environment modifier's flags (`CSpawnPoint::Construct`), and an older version's.
+  /// Flags that mix in every value, for a new environment modifier (`CSpawnPoint::Construct`) and an older version's.
   pub const DEFAULT_ENVIRONMENT_FLAGS: u16 = u16::MAX;
 
-  /// `eSDTypeRespawn`, the entity flag (the editor's "MP respawn") that exports it into `level_rs.spawn`.
+  /// `eSDTypeRespawn`, the editor's "MP respawn" flag, which exports the entity into `level_rs.spawn`.
   pub const RESPAWN_ENTITY: u8 = 1;
 
-  /// The keys `SSpawnData::SaveLTX` writes beside the packet's numbered fields: the entity's section and its flags.
+  /// Keys of the entity's section and flags, which `SSpawnData::SaveLTX` writes beside the packet's numbered fields.
   const ENTITY_SECTION: &'static str = "name";
   const ENTITY_FLAGS: &'static str = "fl";
 
-  /// The prefix of the attached objects' section names and count, `SaveObjectsLTX(..., "attached", ...)`.
+  /// Prefix of the attached objects' section names and count (`SaveObjectsLTX`).
   const ATTACHED: &'static str = "attached";
 
-  /// The `type` the kind is saved as.
+  /// Returns the `type` the kind is saved as.
   pub const fn get_type(&self) -> u32 {
     match self.kind {
       EditableSpawnPointKind::RespawnPoint { .. } => Self::RESPAWN_POINT,
@@ -102,7 +103,7 @@ impl EditableSpawnPointObject {
           .cloned()
           .ok_or_else(|| XrfError::invalid(format!("Spawn point [{}] has no spawn data", section.get_name())))?;
         let entity: String = data.get_required(Self::ENTITY_SECTION)?.to_owned();
-        // `LoadLTX` keeps a new entity's flags where an older scene saved none.
+        // Older scenes save no flags, and `LoadLTX` then keeps a new entity's.
         let flags: u8 = if data.get(Self::ENTITY_FLAGS).is_some() {
           data.get_parsed::<u8>(Self::ENTITY_FLAGS)?
         } else {
@@ -166,10 +167,11 @@ impl EditableToolObject for EditableSpawnPointObject {
   const CLASS_ID: i32 = 6;
   const TOOL_NAME: &'static str = "spawn";
 
-  /// The spawn tool keeps flags (`ESceneSpawnToolsIO.cpp`).
+  /// Kept by the spawn tool (`ESceneSpawnToolsIO.cpp`).
   const KEEPS_FLAGS: bool = true;
 
-  /// As `CSpawnPoint::LoadLTX` reads it, from version 0x15; version 0x14's single-mode game type is refused.
+  /// Reads the object as `CSpawnPoint::LoadLTX` does, except for a respawn point of [`Self::OLDEST_VERSION`], which is
+  /// refused.
   fn read_from_object(object: &EditablePartObject<'_>) -> XrfResult<Self> {
     let section: &IniSection = object.section;
     let version: u32 = EditableLevelValue::read_u32(section, "version")?;
@@ -188,7 +190,7 @@ impl EditableToolObject for EditableSpawnPointObject {
     })
   }
 
-  /// As `CSpawnPoint::SaveLTX` writes it, at [`Self::VERSION`]: its attachment under `attached`, then its kind.
+  /// Writes the object as `CSpawnPoint::SaveLTX` does, at [`Self::VERSION`], with its attachment and spawn data.
   fn write_to_ini(&self, ini: &mut IniFile, section: &str) {
     if let Some(attached) = &self.attached {
       let name: String = format!("{section}_{}_0", Self::ATTACHED);

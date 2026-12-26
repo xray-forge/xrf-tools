@@ -1,12 +1,12 @@
 use crate::data::geometry::ogf_texture_coordinates::OgfTextureCoordinates;
 
-/// The Direct3D flexible vertex format a static visual's `OGF_VERTICES` declares, which `Fvisual::Load` sizes with
-/// `GetFVFVertexSize` (`xray-16/sdk/include/DirectXMesh/FlexibleVertexFormat.h`, `ComputeVertexSize`).
+/// Direct3D flexible vertex format of a static visual's `OGF_VERTICES`. `Fvisual::Load` takes its vertex size from
+/// `GetFVFVertexSize` (DirectXMesh's `ComputeVertexSize`).
 ///
-/// Only the `D3DFVF_XYZ` position is decoded: it is what the SDK's object exporter writes
-/// (`D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1`, `ExportObjectOGF.cpp`), and the transformed and blended positions are
-/// not a static visual's. Fields follow the position in declaration order: normal, point size, diffuse, specular, then
-/// each texture coordinate set.
+/// Only the `D3DFVF_XYZ` position is decoded, which the SDK's object exporter writes
+/// (`D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1`, `ExportObjectOGF.cpp`); static visuals never use transformed or blended
+/// positions. Fields follow the position in this order: normal, point size, diffuse, specular, then each texture
+/// coordinate set.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OgfFvf {
   pub raw: u32,
@@ -14,7 +14,7 @@ pub struct OgfFvf {
   pub has_point_size: bool,
   pub has_diffuse: bool,
   pub has_specular: bool,
-  /// Floats each texture coordinate set holds, one to four.
+  /// Floats in each texture coordinate set, one to four.
   pub texture_coordinate_sizes: Vec<usize>,
 }
 
@@ -30,7 +30,7 @@ impl OgfFvf {
   /// `D3DFVF_RESERVED0 | D3DFVF_RESERVED2` outside the position bits, which `ComputeVertexSize` refuses.
   const RESERVED: u32 = 0x6001 & !Self::POSITION_MASK;
 
-  /// The format a raw code names, or `None` for one this does not decode.
+  /// Returns the format of a raw code, or `None` when it is not decoded.
   pub fn from_raw(raw: u32) -> Option<Self> {
     let texture_sets: usize = ((raw & Self::TEXTURE_COUNT_MASK) >> Self::TEXTURE_COUNT_SHIFT) as usize;
 
@@ -58,7 +58,7 @@ impl OgfFvf {
     })
   }
 
-  /// Bytes one vertex occupies, as `ComputeVertexSize` counts them.
+  /// Returns the bytes of one vertex, as `ComputeVertexSize` counts them.
   pub fn get_stride(&self) -> usize {
     3 * 4
       + usize::from(self.has_normal) * 3 * 4

@@ -8,15 +8,14 @@ use crate::description::{
   XML_ATTRIBUTE_HEIGHT, XML_ATTRIBUTE_ID, XML_ATTRIBUTE_WIDTH, XML_ATTRIBUTE_X, XML_ATTRIBUTE_Y,
 };
 
-/// One sprite a texture description declares.
+/// Sprite a texture description declares.
 pub(crate) struct TextureSpriteDescriptor {
   pub(crate) id: String,
   pub(crate) rect: Rect<u32>,
 }
 
 impl TextureSpriteDescriptor {
-  /// The sprite a `<texture>` node declares, or `None` when the node lacks an attribute or spells one a sprite cannot
-  /// have.
+  /// Reads the sprite of a `<texture>` node, or returns `None` when an attribute is missing or unusable.
   pub(crate) fn new_optional_from_node(node: &XmlElement) -> Option<Self> {
     let id: &str = node.find_attribute(XML_ATTRIBUTE_ID)?;
     let rect: Rect<u32> = Rect {
@@ -32,12 +31,12 @@ impl TextureSpriteDescriptor {
     })
   }
 
-  /// A number of pixels, or `None` when the attribute is absent or is not a whole one; shipped files pad some.
+  /// Reads a whole number of pixels, or returns `None`; padding is allowed, as shipped files have it.
   fn read_pixels(node: &XmlElement, name: &str) -> Option<u32> {
     node.find_attribute(name)?.trim().parse::<u32>().ok()
   }
 
-  /// The file this sprite is stored as on its own, named for its id as spelled.
+  /// Returns the name of the sprite's own file, its id as spelled.
   ///
   /// # Errors
   ///

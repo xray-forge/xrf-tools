@@ -7,7 +7,7 @@ use crate::bytes::xray_write::XrayWrite;
 use crate::field::chunk_field_writer::ChunkFieldWriter;
 use crate::writer::chunk_writer::ChunkWriter;
 
-/// The primitives as bytes, as a `NET_Packet` without an ini stream writes them.
+/// Writes the primitives as bytes, as a `NET_Packet` without an ini stream does.
 impl ChunkFieldWriter for ChunkWriter {
   #[inline]
   fn is_field_form(&self) -> bool {
@@ -78,7 +78,7 @@ impl ChunkFieldWriter for ChunkWriter {
     Ok(())
   }
 
-  /// The count, then the values in one pass.
+  /// Writes the count, then the values in one pass.
   #[inline]
   fn write_u16_vector(&mut self, values: &[u16]) -> XrfResult {
     Self::write_u16_vector(self, values)?;

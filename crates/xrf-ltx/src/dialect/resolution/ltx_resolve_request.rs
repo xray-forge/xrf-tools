@@ -1,26 +1,24 @@
-/// What a caller wants out of resolving a root, beyond the resolved config itself.
-///
-/// [`Default`] is the plain resolution, so a caller that says nothing asks for nothing.
+/// Extra results wanted from resolving a root; [`Default`] asks for the resolved config alone.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct LtxResolveRequest {
-  /// Whether to record where each resolved field came from.
+  /// Whether to record the origin of each resolved field.
   is_with_provenance: bool,
 }
 
 impl LtxResolveRequest {
-  /// The resolved config alone, which is what every check and every format wants.
+  /// Requests the resolved config alone.
   pub fn plain() -> Self {
     Self::default()
   }
 
-  /// The resolved config with a per-field origin beside it, for a surface that has to explain a value.
+  /// Requests the resolved config with the origin of each field.
   pub fn with_provenance() -> Self {
     Self {
       is_with_provenance: true,
     }
   }
 
-  /// Whether the caller asked for per-field origins.
+  /// Whether field origins are requested.
   pub fn is_with_provenance(self) -> bool {
     self.is_with_provenance
   }

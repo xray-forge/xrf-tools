@@ -6,15 +6,15 @@ use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, 
 
 use crate::{OgfBone, OgfBoneIkData, OgfJointIkData};
 
-/// The bones [`SkeletonMotionFixture`] moves: a tree in which the children of bone `n` are `2n + 1` and `2n + 2`, each
-/// standing a tenth of a metre above its parent.
+/// Bones that [`SkeletonMotionFixture`] moves: a tree where bone `n` has children `2n + 1` and `2n + 2`, each a tenth
+/// of a metre above its parent.
 #[derive(Clone, Copy)]
 pub struct OgfSkeletonFixture {
   pub bones: usize,
 }
 
 impl OgfSkeletonFixture {
-  /// A box of no size, for a bone whose shape nothing reads.
+  /// A box of no size, for a bone whose shape is never read.
   pub const EMPTY_OBB: Obb = Obb {
     rotation: [Vector3d::ZERO; 3],
     center: Vector3d::ZERO,
@@ -39,7 +39,7 @@ impl OgfSkeletonFixture {
       .collect()
   }
 
-  /// A bind record carrying nothing but the transform a pose is composed from.
+  /// Returns a bind record holding only the transform a pose needs.
   pub fn render_bind(rotation: Vector3d, position: Vector3d) -> OgfBoneIkData {
     OgfBoneIkData {
       version: 1,

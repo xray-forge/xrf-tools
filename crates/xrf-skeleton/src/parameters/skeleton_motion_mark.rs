@@ -6,16 +6,16 @@ use xrf_error::XrfResult;
 #[derive(Clone, Debug, PartialEq)]
 pub struct SkeletonMotionMark {
   pub name: String,
-  /// The line terminator that closed the name in the file, written back as read.
+  /// Line terminator after the name in the file, written back as read.
   pub terminator: String,
   pub intervals: Vec<(f32, f32)>,
 }
 
 impl SkeletonMotionMark {
-  /// The shortest line terminator an empty name can carry, and the interval count.
+  /// Size of a mark with an empty name and no intervals: the shortest line terminator and the count.
   pub const MIN_SERIALIZED_SIZE: u64 = 1 + 4;
 
-  /// One interval is a pair of floats.
+  /// Size of an interval, a pair of floats.
   const MIN_INTERVAL_SIZE: u64 = 4 + 4;
 }
 
@@ -110,8 +110,8 @@ mod tests {
 
   #[test]
   fn reads_and_rewrites_a_name_terminated_by_a_bare_newline() -> XrfResult {
-    // What `hand_handflash_hud_animation.omf` and the two `item_selection` banks carry. The engine's `is_term` takes
-    // one `\n` as readily as `\r\n`, and a repack that swapped it would change bytes no edit targeted.
+    // `hand_handflash_hud_animation.omf` and the two `item_selection` banks end names with a bare `\n`, which the
+    // engine's `is_term` accepts.
     let bytes: Vec<u8> = [
       b"toggle\n".as_slice(),
       &[1, 0, 0, 0],
@@ -143,7 +143,7 @@ mod tests {
 
   #[test]
   fn rejects_interval_count_larger_than_the_chunk_before_reserving_it() -> XrfResult {
-    // An empty name and its terminator, then a count no payload can satisfy.
+    // An empty name, then a count the payload cannot hold.
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&[13, 10, 255, 255, 255, 255])?;
 
     let error: String = SkeletonMotionMark::read(&mut reader)

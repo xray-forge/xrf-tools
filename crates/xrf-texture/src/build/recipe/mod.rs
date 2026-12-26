@@ -1,4 +1,4 @@
-//! What a descriptor asks a build for: the layout, the format, the mip chain and who reduces it, and what is left out.
+//! Build settings read from a descriptor: layout, format, mip chain and omissions.
 
 pub(crate) mod build_texture_advanced_chain;
 pub(crate) mod build_texture_bump_pair;

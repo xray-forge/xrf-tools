@@ -13,7 +13,7 @@ use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayLogicalPath, XrayLookupScope, 
 use crate::project::{LtxProjectOptions, LtxReadCounters, LtxReadCountersSnapshot, LtxResolvedRoot};
 use crate::source::{LtxListingCache, LtxVfsSource};
 
-/// An LTX project over one VFS scope. Files use logical paths for both loose and archived configs.
+/// LTX project over one VFS scope, naming loose and archived configs alike by logical path.
 #[derive(Debug)]
 pub struct LtxProject {
   /// Location shown in project output, on the host filesystem.
@@ -28,26 +28,26 @@ pub struct LtxProject {
   pub ltx_scheme_file_entries: Vec<XrayLogicalPath>,
   /// Section schemes declared by scheme entry points.
   pub ltx_scheme_declarations: LtxSectionSchemes,
-  /// Configs the dialect says patch another rather than standing alone, planned once while assembling.
+  /// Configs that patch another rather than standing alone, as the dialect planned them on opening.
   pub ltx_attachments: Vec<String>,
-  /// The search every project file is read through.
+  /// Search every project file is read through.
   search: XraySearch,
-  /// The logical directory relative config paths are read in, none for the logical root.
+  /// Logical directory that relative config paths start from; `None` for the logical root.
   prefix: Option<XrayLogicalPath>,
-  /// How much reading and parsing this project has done.
+  /// Counts of the project's reads and parses.
   counters: Arc<LtxReadCounters>,
-  /// Which rules resolve this project's configs.
+  /// Dialect that resolves this project's configs.
   dialect: Arc<dyn LtxDialect>,
-  /// Whether a resolved root is kept for the life of the project, which only a caller that reopens roots wants.
+  /// Whether resolved roots are kept for the life of the project.
   is_caching_resolutions: bool,
-  /// Roots resolved so far, one cell per root so two threads asking at once produce one resolution between them.
+  /// Resolved roots, one cell each, so threads asking for one root at once share a single resolution.
   resolved: Mutex<HashMap<XrayLogicalPath, Arc<LtxResolvedRoot>>>,
-  /// Directory listings every source of this project shares, since DLTX asks for one per root.
+  /// Directory listings shared by the project's sources, since DLTX asks for one per root.
   listings: LtxListingCache,
 }
 
 impl LtxProject {
-  /// What a project names the one step it searches when it is opened over a VFS scope rather than a search.
+  /// Name of the single search step of a project opened over a VFS scope.
   const SEARCH_STEP: &'static str = "configs";
 
   /// Opens a project over one directory mounted at the logical root.
@@ -74,7 +74,7 @@ impl LtxProject {
     Self::open_at_path_opt(root, Default::default())
   }
 
-  /// Opens a project over roots.
+  /// Opens a project over the given roots, narrowed to `prefix`.
   ///
   /// # Errors
   ///
@@ -88,8 +88,7 @@ impl LtxProject {
     Self::open_at_search_opt(roots.describe(), &search, prefix, options)
   }
 
-  /// Opens a project over what `search` reaches, narrowed to `prefix`, reading through it so every read records where
-  /// it records.
+  /// Opens a project over the files `search` reaches, narrowed to `prefix`, keeping the search's record of reads.
   ///
   /// # Errors
   ///
@@ -106,9 +105,8 @@ impl LtxProject {
     Self::assemble(root.as_ref().to_path_buf(), search, prefix, options)
   }
 
-  /// Opens a project over what `search` reaches, as [`Self::open_at_search_opt`] does, that reads a config only when
-  /// one is asked for: no listing of the tree, no entry points and no schemes. What a caller resolving a known root,
-  /// such as `system.ltx` for its sections, needs.
+  /// Opens a project as [`Self::open_at_search_opt`] does, but without listing files, entry points or schemes, for
+  /// resolving a known root such as `system.ltx`.
   ///
   /// # Errors
   ///
@@ -130,8 +128,7 @@ impl LtxProject {
     })
   }
 
-  /// A search narrowed to `prefix`, reading through the snapshot's own cache: what a project retains is what the
-  /// snapshot's policy retains, shared with every other reader of its lineage.
+  /// Narrows `search` to `prefix`, keeping the snapshot's cache and its retention policy.
   fn narrow_search(search: &XraySearch, prefix: Option<&str>) -> XrfResult<NarrowedSearch> {
     let prefix: Option<&str> = prefix.filter(|prefix| !prefix.is_empty());
 
@@ -141,7 +138,7 @@ impl LtxProject {
     })
   }
 
-  /// Creates an empty project for callers that need the project shape without mounted files.
+  /// Creates an empty project with no mounted files.
   pub fn empty(root: impl AsRef<Path>) -> Self {
     Self {
       counters: LtxReadCounters::new_shared(),
@@ -176,7 +173,7 @@ impl LtxProject {
 
     let ltx_files: Vec<XrayLogicalPath> = Self::collect_logical_paths(&search);
 
-    // A name test over the listing, which needs no reading at all and therefore no place in the walk below.
+    // Selected by name alone, without reading any file.
     let ltx_scheme_files: Vec<XrayLogicalPath> = if options.is_with_schemes_check {
       ltx_files
         .iter()
@@ -187,10 +184,8 @@ impl LtxProject {
       Vec::new()
     };
 
-    // In parallel, because this reads and parses every config in the tree to learn what it includes, and on the
-    // extended installation that is 3,129 files and over 0.5 of what opening a project costs. Each file is read on its
-    // own and decides nothing about any other; the retained-document cache folds two threads missing one path into a
-    // single load, so a config two others include is still read once.
+    // In parallel, since parsing every config for its includes takes over 0.5 of opening a project. The document cache
+    // loads a config once, even when two threads miss it together.
     let (included, unreadable): (Vec<XrayLogicalPath>, Vec<XrayLogicalPath>) = ltx_files
       .par_iter()
       .map(|path| {
@@ -209,8 +204,7 @@ impl LtxProject {
                 .collect::<XrfResult<Vec<XrayLogicalPath>>>()
             })
             .map_err(|_| path),
-          // Unreadable is not a failure of the walk: such a config becomes an entry point whatever else says, because
-          // its own include list is unknown and the verifier has to reach it to report why.
+          // Its include list is unknown, so it becomes an entry point and the verifier reports the reason.
           Err(_) => Err(path),
         }
       })
@@ -235,9 +229,8 @@ impl LtxProject {
         },
       );
 
-    // Files that patch another config rather than standing alone. Under standard LTX there are none; under DLTX a
-    // `mod_system_a.ltx` belongs to `system.ltx`, and verifying it on its own would report every override in it as
-    // patching a section nothing declares.
+    // Under DLTX a `mod_system_a.ltx` patches `system.ltx`; verified alone, each of its overrides would look like a
+    // patch of an undeclared section.
     let attachments: Vec<String> = options.dialect.plan_attachments(
       &ltx_files
         .iter()
@@ -249,10 +242,9 @@ impl LtxProject {
     let mut ltx_file_entries: Vec<XrayLogicalPath> = Vec::new();
     let mut ltx_file_entries_failures: Vec<(XrayLogicalPath, XrayLogicalPath)> = Vec::new();
 
-    // Filter our entries not included in other files and consider them entry-points.
+    // Configs that no other config includes are entry points.
     for ltx_file_path in &ltx_files {
-      // An unreadable config is an entry point whatever else says, because its own include list is unknown and the
-      // verifier has to reach it to report why.
+      // An unreadable config is always an entry point, so the verifier reaches it and reports the reason.
       if unreadable.contains(ltx_file_path) {
         ltx_file_entries.push(ltx_file_path.clone());
 
@@ -263,9 +255,8 @@ impl LtxProject {
         continue;
       }
 
-      // To make checks more strict and consistent, verify typos with case-insensitive Windows OS.
-      // Linux / sane logics fail when assuming that `ExAmPlE.TxT` is same as `example.txt`.
-      // Part of strict checking because original gamedata has such failures.
+      // Finds includes that match only when case is ignored, which works on Windows and fails on Linux. Strict only,
+      // since original gamedata has such includes. Both paths are lower case here, so nothing matches.
       if options.is_strict_check
         && let Some(matching_path) = included
           .iter()
@@ -278,7 +269,6 @@ impl LtxProject {
       ltx_file_entries.push(ltx_file_path.clone());
     }
 
-    // Prepare big message with list of files referenced in case-insensitive check.
     if !ltx_file_entries_failures.is_empty() {
       return Err(XrfError::invalid(format!(
         "Cannot read LTX project safely, detected case-insensitive #include statements:\n{}",
@@ -290,7 +280,7 @@ impl LtxProject {
       )));
     }
 
-    // Filter our entries not included in other files.
+    // Scheme files that no other config includes are scheme entry points.
     let ltx_scheme_file_entries: Vec<XrayLogicalPath> = if options.is_with_schemes_check {
       ltx_scheme_files
         .iter()
@@ -342,14 +332,14 @@ impl LtxProject {
 }
 
 impl LtxProject {
-  /// Check if provided LTX file is scheme definition file.
+  /// Whether the LTX file is a scheme file.
   pub fn is_ltx_scheme_path(path: &XrayLogicalPath) -> bool {
     let name: &str = path.file_name();
 
     name == LTX_SCHEME_LTX_FILENAME || name.ends_with(LTX_SCHEME_EXTENSION)
   }
 
-  /// The search this project reads its files through, recording where the search it was opened over recorded.
+  /// Returns the search this project reads its files through.
   pub fn search(&self) -> &XraySearch {
     &self.search
   }
@@ -378,7 +368,7 @@ impl LtxProject {
   /// Returns an error if the config is outside the scope or cannot be read or resolved.
   pub fn read_resolution(&self, logical_path: &XrayLogicalPath) -> XrfResult<Arc<LtxResolution>> {
     if !self.is_caching_resolutions {
-      // Produced here rather than through the cell, so nothing is stored and nothing is kept.
+      // Without caching, the result bypasses the cell and nothing is stored.
       self.counters.record_resolution();
 
       return Ok(Arc::new(self.resolve(logical_path)?));
@@ -387,14 +377,14 @@ impl LtxProject {
     self.resolved_cell(logical_path).get_or_try_init(|| {
       let resolved: Arc<LtxResolution> = Arc::new(self.resolve(logical_path)?);
 
-      // Produced once per root now that the cell admits one producer, so counting here counts what actually ran.
+      // The cell admits one producer per root, so this counts resolutions that ran.
       self.counters.record_resolution();
 
       Ok(resolved)
     })
   }
 
-  /// The cell holding one root's resolution, created on first ask.
+  /// Returns the cell of one root's resolution, creating it on first use.
   fn resolved_cell(&self, logical_path: &XrayLogicalPath) -> Arc<LtxResolvedRoot> {
     Arc::clone(
       self
@@ -406,20 +396,20 @@ impl LtxProject {
     )
   }
 
-  /// Reads one config as a parsed document, through whatever the VFS snapshot retains.
+  /// Reads one config as a parsed document, cached as the VFS snapshot's policy says.
   ///
   /// # Errors
   ///
-  /// Returns an error when the config is not in scope, its bytes are not Windows-1251, or it will not parse.
+  /// Returns an error when the config is not in scope, its bytes are not Windows-1251, or it does not parse.
   pub fn read_document(&self, logical_path: &XrayLogicalPath) -> XrfResult<Arc<LtxDocument>> {
     LtxVfsSource::new_counted(self.search.clone(), &self.counters).read_document(logical_path.as_str())
   }
 
-  /// Reads one config's bytes as authored, counted against this project.
+  /// Reads one config's bytes as authored, counting the read.
   ///
   /// # Errors
   ///
-  /// Returns an error when the config is not in scope.
+  /// Returns an error when the config is not in scope or cannot be read.
   pub(crate) fn read_counted_bytes(&self, logical_path: &XrayLogicalPath) -> XrfResult<Vec<u8>> {
     let bytes: Vec<u8> = self.search.read(logical_path.as_str())?;
 
@@ -428,7 +418,7 @@ impl LtxProject {
     Ok(bytes)
   }
 
-  /// Reads one root and applies this project's dialect to it, retaining nothing.
+  /// Resolves one root under this project's dialect, without caching the result.
   fn resolve(&self, logical_path: &XrayLogicalPath) -> XrfResult<LtxResolution> {
     xrf_profiler::scope!("ltx resolve", logical_path.as_str());
 
@@ -439,7 +429,7 @@ impl LtxProject {
       .resolve(logical_path.as_str(), &source, LtxResolveRequest::plain())
   }
 
-  /// Resolves one root and keeps everything the dialect can say about it, for a caller that has to explain a value.
+  /// Resolves one root with the origin of every field, without caching the result.
   ///
   /// # Errors
   ///
@@ -454,7 +444,7 @@ impl LtxProject {
       .resolve(logical_path.as_str(), &source, LtxResolveRequest::with_provenance())
   }
 
-  /// Drops one root's cached resolution, so the next read produces it again.
+  /// Drops one root's cached resolution, returning whether there was one.
   pub fn forget_root(&self, logical_path: &XrayLogicalPath) -> bool {
     self
       .resolved
@@ -464,23 +454,24 @@ impl LtxProject {
       .is_some()
   }
 
-  /// Which rules this project resolves its configs under.
+  /// Returns the dialect that resolves this project's configs.
   pub fn get_dialect(&self) -> &Arc<dyn LtxDialect> {
     &self.dialect
   }
 
-  /// The port this project reads documents through, for a caller that has to read some itself.
+  /// Returns the source this project reads documents through, with its cache and read counters.
   pub fn document_source(&self) -> impl LtxDocumentSource + '_ {
     self.source()
   }
 
-  /// A counted source over this project's own scope, sharing its directory listings.
+  /// Creates a counted source over this project's scope, sharing its directory listings.
   fn source(&self) -> LtxVfsSource<'_> {
     LtxVfsSource::new_counted(self.search.clone(), &self.counters).with_listings(&self.listings)
   }
 
-  /// Resolves a config `search` reaches using this project's dialect, without caching the result: a config outside the
-  /// project's own prefix, such as a level's, read under the same rules as the project's.
+  /// Resolves a config that `search` reaches under this project's dialect, without caching the result.
+  ///
+  /// It reads configs outside the project's prefix, such as a level's.
   ///
   /// # Errors
   ///
@@ -498,7 +489,7 @@ impl LtxProject {
     )
   }
 
-  /// How much reading and parsing this project has done.
+  /// Returns the counts of the project's reads and parses so far.
   pub fn get_read_counters(&self) -> LtxReadCountersSnapshot {
     self.counters.get_snapshot()
   }
@@ -515,11 +506,11 @@ impl LtxProject {
     }
   }
 
-  /// The engine identity of `system.ltx`, within this project's scope.
+  /// Returns the logical path of `system.ltx` in this project's scope.
   ///
   /// # Errors
   ///
-  /// Returns an error only if the resulting name stops being a valid logical path.
+  /// Returns an error if the scoped logical path is invalid.
   pub fn system_ltx_path(&self) -> XrfResult<XrayLogicalPath> {
     self.config_path(SYSTEM_LTX_FILENAME)
   }
@@ -543,7 +534,7 @@ impl LtxProject {
   }
 }
 
-/// A search narrowed to a project's prefix, and the prefix as a logical path; none for the whole search.
+/// Search narrowed to a project's prefix, with the prefix as a logical path; `None` for the whole search.
 struct NarrowedSearch {
   search: XraySearch,
   prefix: Option<XrayLogicalPath>,

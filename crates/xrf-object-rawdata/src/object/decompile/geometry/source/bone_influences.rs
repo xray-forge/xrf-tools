@@ -1,35 +1,37 @@
 use xrf_ogf::OgfVertexLink;
 
-/// The bones one point follows and how strongly, as an exported vertex's links give them back.
+/// Bones followed by a point and their weights, read from the links of an exported vertex.
 ///
-/// `CExportSkeleton` pads every vertex to its child's widest layout by repeating the first bone, its weight whole,
-/// none, or a rounding sliver; summing each bone's weights and dropping empty ones undoes that, so a point reads alike
-/// in every child. The weights are `st_VertexWB::prepare_weights`'s normalised strongest four, not the authored ones.
+/// `CExportSkeleton` pads a vertex to the widest layout of its child by repeating the first bone, with its whole
+/// weight, none, or a rounding sliver. Summing the weights of each bone and dropping empty ones undoes that, so a point
+/// reads alike in every child. The weights are the normalised strongest four of `st_VertexWB::prepare_weights`, not the
+/// authored ones.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct BoneInfluences {
-  /// Each bone and its weight, by ascending bone, then unused slots.
+  /// Bones and weights by ascending bone, then unused slots.
   influences: [(u16, f32); Self::CAPACITY],
   count: u8,
 }
 
 impl BoneInfluences {
-  /// Bones a vertex can follow, as many as the widest skin layout stores.
+  /// Most bones of a vertex, as in the widest skin layout.
   pub(crate) const CAPACITY: usize = 4;
 
-  /// A static vertex's: it follows no bone.
+  /// Influences of a static vertex, which follows no bone.
   pub(crate) const NONE: Self = Self {
     influences: [(0, 0.0); Self::CAPACITY],
     count: 0,
   };
 
-  /// A summed weight at or below which a bone is padding rather than an influence.
+  /// Summed weight at or below which a bone is padding.
   const NEGLIGIBLE_WEIGHT: f32 = 1e-6;
 
-  /// How far one point's weights may differ between children of different layouts, where the export derives the last
-  /// link's weight from the others: rounding, far below any two points' authored weights.
+  /// Weight difference of one point between children of different layouts.
+  ///
+  /// The export derives the last link's weight from the others, so the difference is rounding.
   const WEIGHT_TOLERANCE: f32 = 1e-4;
 
-  /// The influences `links` stand for, padding undone.
+  /// Returns the influences of `links`, padding undone.
   pub(crate) fn of_links(links: &[OgfVertexLink]) -> Self {
     let mut summed: [(u16, f32); Self::CAPACITY] = [(0, 0.0); Self::CAPACITY];
     let mut count: usize = 0;
@@ -55,7 +57,7 @@ impl BoneInfluences {
       influences.count += 1;
     }
 
-    // Rounding cannot leave every weight negligible, but a malformed vertex could: keep its strongest bone.
+    // Only a malformed vertex leaves every weight negligible, so its strongest bone is kept.
     if influences.count == 0
       && let Some(strongest) = summed.iter().max_by(|first, second| first.1.total_cmp(&second.1))
     {
@@ -69,18 +71,18 @@ impl BoneInfluences {
     influences
   }
 
-  /// A point following `bone` alone.
+  /// Returns the influences of a point following `bone` alone.
   #[cfg(test)]
   pub(crate) fn of_bone(bone: u16) -> Self {
     Self::of_links(&[OgfVertexLink { bone, weight: 1.0 }])
   }
 
-  /// Each bone and its weight, by ascending bone.
+  /// Returns each bone and its weight, by ascending bone.
   pub(crate) fn iter(&self) -> impl Iterator<Item = (u16, f32)> + '_ {
     self.influences[..self.len()].iter().copied()
   }
 
-  /// The bones, padded with `u32::MAX`, which with a position decides a welded point.
+  /// Returns the bones padded with `u32::MAX`, part of the key of a welded point.
   pub(crate) fn get_bone_key(&self) -> [u32; Self::CAPACITY] {
     std::array::from_fn(|index| {
       self.influences[..self.len()]
@@ -89,7 +91,7 @@ impl BoneInfluences {
     })
   }
 
-  /// Whether `other` follows the same bones as strongly, but for the rounding two link layouts give one point.
+  /// Whether `other` follows the same bones with the same weights, within the rounding of two link layouts.
   pub(crate) fn is_alike(&self, other: &Self) -> bool {
     self.count == other.count
       && self

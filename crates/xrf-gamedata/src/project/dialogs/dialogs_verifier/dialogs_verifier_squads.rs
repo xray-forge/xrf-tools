@@ -8,15 +8,14 @@ use crate::project::dialogs::squads::dialog_squad_spawns::DialogSquadSpawns;
 use crate::project::dialogs::verify_dialogs_result::GamedataDialogsVerificationResult;
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 
-/// Who the squads the configs spawn place: the profile each of their NPCs is spawned with.
+/// NPCs placed by the squads that configs spawn.
 impl DialogsVerifier<'_> {
-  /// Every squad the configs spawn is declared, every NPC section a squad lists is declared, and every profile a
-  /// spawned squad places an NPC with resolves to a character.
+  /// Verifies that every squad the configs spawn and every NPC section a squad lists is declared, and that the profiles
+  /// of spawned squads resolve to a character. Returns those profiles.
   ///
-  /// `alife():create` asserts on a section no config declares, and `CSE_ALifeTraderAbstract::specific_character`
-  /// resolves the NPC's character as the squad creates it, asserting on a profile no file declares or no character
-  /// resolves, as it does for an NPC the spawn places. An NPC section only squads nothing spawns list is a warning: the
-  /// engine meets it only if a script creates the squad. Answers the profiles, whose findings these are.
+  /// `alife():create` asserts on an undeclared section, and `CSE_ALifeTraderAbstract::specific_character` on a profile
+  /// that is undeclared or resolves to no character. An undeclared NPC section listed only by squads that nothing
+  /// spawns is a warning, since only a script could create such a squad.
   pub(super) fn verify_squads(
     &self,
     partners: &DialogPartners,
@@ -80,7 +79,7 @@ impl DialogsVerifier<'_> {
     squads.profiles.into_keys().collect()
   }
 
-  /// What a squad listing an NPC section no one declares is told.
+  /// Describes an undeclared NPC section listed by a squad.
   fn describe_missing_member(member: &DialogSquadMember) -> String {
     format!(
       "Squad [{}] lists NPC section [{}], which no section declares",

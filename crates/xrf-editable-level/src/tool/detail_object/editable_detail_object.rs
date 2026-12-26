@@ -1,32 +1,30 @@
 use xrf_chunk::{ChunkLayout, ChunkReader, ChunkSequence, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 
-/// One detail object of the detail tool, `EDetail` as `EDetail::Save` writes it: the library object it plants, by
-/// reference, and how it is planted.
+/// Detail object of the detail tool, `EDetail`: a library object and its planting settings.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableDetailObject {
-  /// The library object, by its path under `$objects$` without the extension, such as `detail\trava_green`.
+  /// Path of the library object under `$objects$` without its extension, such as `detail\trava_green`.
   pub reference: String,
-  /// The range each planted copy is scaled within.
+  /// Scale range of the planted copies.
   pub min_scale: f32,
   pub max_scale: f32,
-  /// How densely it is planted, against the tool's density.
+  /// Multiplier of the tool's density.
   pub density_factor: f32,
-  /// `DO_NO_WAVING` and the rest of `EDetail`'s flags.
+  /// Flags of `EDetail`, such as [`Self::NO_WAVING_FLAG`].
   pub flags: u32,
-  /// How the object laid its chunks out, with any chunk the editor does not read, or reads only the first of, as
-  /// stored.
+  /// Stored order of the object's chunks, with unknown and repeated ones.
   pub layout: ChunkLayout,
 }
 
 impl EditableDetailObject {
-  /// `DETOBJ_VERSION`, the only one the editor loads.
+  /// `DETOBJ_VERSION`, the only version the editor loads.
   pub const VERSION: u32 = 1;
 
   /// `DO_NO_WAVING`: the object stands still in the wind.
   pub const NO_WAVING_FLAG: u32 = 1;
 
-  /// The density factor a new object takes, and one read without its chunk.
+  /// Density factor of a new object, and of one stored without its chunk.
   pub const DEFAULT_DENSITY_FACTOR: f32 = 1.0;
 
   const VERSION_CHUNK_ID: u32 = 0x1000;
@@ -35,7 +33,7 @@ impl EditableDetailObject {
   const DENSITY_FACTOR_CHUNK_ID: u32 = 0x0103;
   const FLAGS_CHUNK_ID: u32 = 0x0104;
 
-  /// An object planting `reference` scaled within `min_scale..max_scale`, at the default density, flagged `flags`.
+  /// Creates an object planting `reference` at the default density.
   pub fn new(reference: impl Into<String>, min_scale: f32, max_scale: f32, flags: u32) -> Self {
     Self {
       reference: reference.into(),
@@ -47,11 +45,11 @@ impl EditableDetailObject {
     }
   }
 
-  /// The object as `EDetail::Load` reads its chunk, but keeping as stored a zero minimum scale or a maximum below it,
-  /// which the editor fixes on load.
+  /// Reads the object as `EDetail::Load` does, but keeps a zero minimum scale or a maximum below it, which the editor
+  /// fixes on load.
   ///
-  /// The editor finds each chunk by id from the start of the object (`IReader::find_chunk`), so the first of a
-  /// repeated chunk is the field and a chunk it does not know is passed over; both are kept in [`Self::layout`].
+  /// The editor takes the first chunk of each id (`IReader::find_chunk`), so repeated and unknown chunks are only kept
+  /// in [`Self::layout`].
   ///
   /// # Errors
   ///
@@ -108,7 +106,7 @@ impl EditableDetailObject {
     })
   }
 
-  /// A chunk `EDetail::Load` asserts on, `what` naming it.
+  /// Fails when the chunk `what`, which `EDetail::Load` asserts on, is missing.
   fn require<V>(value: Option<V>, what: &str) -> XrfResult<V> {
     value.ok_or_else(|| {
       XrfError::invalid(format!(
@@ -117,7 +115,7 @@ impl EditableDetailObject {
     })
   }
 
-  /// The object's chunks as `EDetail::Save` writes them, in [`Self::layout`]'s chunk order with its kept chunks.
+  /// Writes the object as `EDetail::Save` does, in the chunk order of [`Self::layout`].
   ///
   /// # Errors
   ///

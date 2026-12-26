@@ -1,6 +1,6 @@
 use crate::syntax::LTX_SYMBOL_INCLUDE_WILDCARD;
 
-/// How a wildcard `#include` such as `w_*.ltx` picks the files it names, the same for every source.
+/// File name matching of a wildcard `#include` such as `w_*.ltx`.
 pub struct LtxIncludeMask;
 
 impl LtxIncludeMask {
@@ -11,9 +11,8 @@ impl LtxIncludeMask {
 
   /// Whether a file name matches a `*` mask, both as encoded bytes.
   ///
-  /// Bytes rather than `str` because a filename is not required to be valid Unicode: a Unix name is bytes, and such a
-  /// file is a config the engine would load. Both encodings are self-synchronizing supersets of UTF-8, so searching a
-  /// mask part cannot match inside a multi-byte sequence.
+  /// Bytes, because a Unix file name need not be valid Unicode and the engine would still load the file. Encoded names
+  /// are self-synchronizing supersets of UTF-8, so a match never starts inside a multi-byte sequence.
   pub fn matches(file_name: &[u8], mask: &[u8]) -> bool {
     let wildcard: u8 = LTX_SYMBOL_INCLUDE_WILDCARD as u8;
     let mut remaining: &[u8] = file_name;
@@ -35,7 +34,7 @@ impl LtxIncludeMask {
     mask.last() == Some(&wildcard) || remaining.is_empty()
   }
 
-  /// Offset of the first occurrence of `needle`, which is never empty here.
+  /// Returns the offset of the first occurrence of `needle`, which must not be empty.
   fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
     haystack.windows(needle.len()).position(|window| window == needle)
   }
@@ -55,11 +54,9 @@ mod tests {
     assert!(!LtxIncludeMask::matches(b"w_ak74.ltx.bak", b"w_*.ltx"));
   }
 
-  /// The mask comparison is over bytes, so a name that does not decode is still weighed against the mask instead of being
-  /// dropped. This runs everywhere; reading such a file needs a Unix filesystem, because Windows cannot hold the name.
   #[test]
   fn matches_a_mask_over_bytes_that_are_not_valid_unicode() {
-    // 0xFF cannot appear in UTF-8, so this name is only reachable as bytes.
+    // 0xFF cannot appear in UTF-8.
     let name: &[u8] = b"section_\xffbroken.ltx";
 
     assert!(LtxIncludeMask::matches(name, b"section_*.ltx"));

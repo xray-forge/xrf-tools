@@ -1,4 +1,4 @@
-//! What an opened translations root holds, and the two layouts it is read in.
+//! Description of an opened translations root in either of its two layouts.
 
 pub(crate) mod translation_file;
 pub(crate) mod translation_finding;

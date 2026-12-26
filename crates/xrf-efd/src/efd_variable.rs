@@ -1,16 +1,16 @@
 use serde::{Deserialize, Serialize};
 
-/// One input of an evaluation function.
+/// Input of an evaluation function.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EfdVariable {
-  /// Discrete values this input is bucketed into, which is what decides how big a pattern over it becomes.
+  /// Number of discrete values the input is bucketed into.
   pub range: u32,
-  /// The base function that supplies the value, by its own function type.
+  /// Function type of the function that supplies the value.
   pub kind: u32,
 }
 
 impl EfdVariable {
-  /// Bytes one variable occupies across the two arrays that hold it.
+  /// Bytes one variable occupies across its two arrays.
   pub const SERIALIZED_SIZE: u64 = 4 + 4;
 }

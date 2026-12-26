@@ -58,7 +58,7 @@ fn a_first_comment_that_is_no_xray_block_leaves_the_engine_defaults() -> XrfResu
 
 #[test]
 fn a_first_comment_too_short_for_a_version_leaves_the_engine_defaults() -> XrfResult {
-  // A modpack's re-encoded `ambient\blowout\blowout_boom_01` carries these two bytes as its first comment.
+  // Some re-encoded `ambient\blowout\blowout_boom_01` files carry these two bytes as their first comment.
   for first in [vec![0x03, 0x3d], Vec::new()] {
     let file: SoundFile = SoundFile::read_from_bytes(&sound(&[first]))?;
 
@@ -70,8 +70,8 @@ fn a_first_comment_too_short_for_a_version_leaves_the_engine_defaults() -> XrfRe
 
 #[test]
 fn refuses_headers_libvorbis_does_not_open() {
-  // `_vorbis_unpack_comment` and `_vorbis_unpack_info` both end on a set framing bit, and the identification packet's
-  // block sizes must be 64 to 8192 samples, the short no longer than the long.
+  // libvorbis requires a set framing bit after both headers, and block sizes of 64 to 8192 samples with the short no
+  // longer than the long.
   let unframed: Vec<u8> = sound_of(identification(0xB8), comment(&[], 0));
   let inverted_blocks: Vec<u8> = sound_of(identification(0x8B), comment(&[], 1));
 

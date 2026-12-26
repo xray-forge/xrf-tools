@@ -1,4 +1,4 @@
-//! The files of a tree, and writing one.
+//! Listing, reading and writing the files of a tree.
 
 mod asset_listing;
 mod asset_reads;

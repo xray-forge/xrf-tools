@@ -1,5 +1,4 @@
-//! The info portions check: where a tree declares, gives, takes and reads each info portion, and the portions those
-//! uses do not hold together on.
+//! Info portions check, over every place that declares, gives, takes or reads one.
 
 pub(crate) mod info_portion_mention;
 pub(crate) mod info_portion_place;

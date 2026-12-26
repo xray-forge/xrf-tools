@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-/// Bytes a chunk holds past the fields the reader folded, which no engine reads, kept so a rewrite is the file it was.
+/// Bytes a chunk holds past its known fields, which no engine reads, kept to write the file back unchanged.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThmTrailingBytes {
-  /// The id of the chunk they follow the fields of.
+  /// Id of the chunk they belong to.
   pub id: u32,
-  /// The bytes exactly as the file stores them.
+  /// Bytes exactly as stored.
   pub data: Vec<u8>,
 }

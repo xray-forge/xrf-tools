@@ -54,8 +54,6 @@ fn takes_a_level_map_laid_out_otherwise_for_the_same() -> XrfResult {
   Ok(())
 }
 
-/// A glass pane of two triangles standing in x and y, its corners carried by `place`, as a build writes a breakable
-/// part in the frame of the box it fits.
 fn pane(place: impl Fn(Vector3d) -> Vector3d) -> XrfResult<Vec<u8>> {
   let vertex = |x: f32, y: f32| DetailVertex {
     position: place(Vector3d::new(x, y, 0.0)),
@@ -76,7 +74,6 @@ fn pane(place: impl Fn(Vector3d) -> Vector3d) -> XrfResult<Vec<u8>> {
   Ok(ObjectCompiler::compile(&ObjectDecompiler::decompile_detail(&model)?.object, &source)?.bytes)
 }
 
-/// A level's spawn of the breakable drawing part `meshes\brkbl#0.ogf` at `position`, turned by `direction`.
 fn breakable_spawn(position: Vector3d, direction: Vector3d) -> XrfResult<Vec<u8>> {
   let entity: AlifeObject = AlifeObject {
     header: SpawnPacketHeader {
@@ -137,7 +134,7 @@ fn takes_a_breakable_placed_from_another_frame_for_the_same_glass() -> XrfResult
     Ok(())
   };
   let (position, direction) = (Vector3d::new(10.0, 2.0, -5.0), Vector3d::new(0.0, FRAC_PI_2, 0.0));
-  // The compiled part stands in a frame turned a right angle about y and moved, its corners carried into it.
+  // The compiled part's frame is turned a right angle about y and moved.
   let into_frame = |point: Vector3d| {
     Affine3d::from_xyz(&Vector3d::new(0.0, -FRAC_PI_2, 0.0)).transform_direction(&(&point - &position))
   };
@@ -164,7 +161,7 @@ fn takes_a_breakable_placed_from_another_frame_for_the_same_glass() -> XrfResult
   )?;
   write(&trees.gamedata, "levels/l01/meshes/brkbl#0.ogf", &pane(|point| point)?)?;
   write(&trees.compiled, "levels/l01/meshes/brkbl#0.ogf", &pane(into_frame)?)?;
-  // A part an earlier Build left behind, which no breakable places.
+  // A part left by an earlier build, which no breakable places.
   write(&trees.gamedata, "levels/l01/meshes/brkbl#1.ogf", &pane(|point| point)?)?;
 
   let placed: GamedataComparison = compare(position)?;
@@ -176,7 +173,7 @@ fn takes_a_breakable_placed_from_another_frame_for_the_same_glass() -> XrfResult
     "the game never reads the part no breakable places"
   );
 
-  // A centimetre off, the glass stands elsewhere, and the breakable's placement is held as any entity's.
+  // One centimetre off, so the glass stands elsewhere and the breakable's placement counts.
   let moved: GamedataComparison = compare(&position + &Vector3d::new(0.0, 0.01, 0.0))?;
   let reasons: Vec<(&str, Option<&str>)> = moved
     .different

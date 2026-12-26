@@ -10,30 +10,30 @@ use crate::dialect::LtxStandardLowering;
 use crate::document::{LtxItem, LtxItemKind, LtxParser};
 use crate::syntax::fold_section_name;
 
-/// Reads a record file one section at a time as it is parsed, without building a config of it.
+/// Reads a record file one section at a time as it is parsed, without building a config, which costs several times the
+/// text in memory.
 ///
-/// Sections arrive in file order once their last field is read, as the [`crate::Ltx`] the file lowers to lists them:
-/// root fields first when there are any, declared sections even when empty. The file is refused as
-/// [`crate::Ltx::read_from_str`] refuses it, and a refusal outranks the visit's errors wherever each sits. A record
-/// file holds up to hundreds of thousands of sections, whose config costs several times the text in memory.
+/// Sections arrive in file order as [`crate::Ltx`] would list them: root fields first when there are any, and declared
+/// sections even when empty. The file is refused as [`crate::Ltx::read_from_str`] refuses it, and a refusal outranks an
+/// error of the visit wherever each occurs.
 pub struct LtxRecordReader;
 
-/// A record imported from the section named by its index.
+/// Record imported from the section named by its index.
 struct LtxIndexedRecord<T> {
   index: usize,
   imported: T,
 }
 
-/// One file's reading under way: the section open, and what the rules and the visit have answered so far.
+/// State of reading one file: the open section, and the first error of the rules and of the visit.
 struct LtxRecordReading<'t, V> {
   record: LtxRecord<'t>,
-  /// Whether a header opened the open section, rather than fields before any header.
+  /// Whether the open section has a header.
   is_declared: bool,
-  /// Every section handed over so far, lowercased, to refuse a repeat in any case.
+  /// Lowercased names of the sections handed over so far, to refuse a repeat in any case.
   read: HashSet<Cow<'t, str>>,
   includes: Vec<&'t str>,
   visit: V,
-  /// The visit's first error, after which it is not asked again.
+  /// First error of the visit, which is not called again after it.
   rejection: Option<XrfError>,
 }
 
@@ -42,8 +42,8 @@ impl LtxRecordReader {
   ///
   /// # Errors
   ///
-  /// Returns an error naming the file when the directory does not hold it or it does not decode, for what
-  /// [`Self::read_str`] refuses, or the first error `visit` returns.
+  /// Returns an error naming the file when it is missing, does not decode or is refused by [`Self::read_str`], or the
+  /// first error `visit` returns.
   pub fn read_unpacked<V>(directory: &UnpackedDirectory, name: &str, visit: V) -> XrfResult
   where
     V: FnMut(&LtxRecord<'_>) -> XrfResult,
@@ -63,7 +63,7 @@ impl LtxRecordReader {
   ///
   /// # Errors
   ///
-  /// Returns an error, in this precedence as [`crate::Ltx::read_from_str`] would, when the text does not parse, names a
+  /// Returns an error, in the precedence of [`crate::Ltx::read_from_str`], when the text does not parse, names a
   /// section or include twice, or holds a DLTX operation; otherwise the first error `visit` returns.
   pub fn read_str<V>(text: &str, visit: V) -> XrfResult
   where
@@ -74,7 +74,7 @@ impl LtxRecordReader {
     let mut refusal: Option<XrfError> = None;
 
     while let Some(item) = parser.parse_next_item()? {
-      // After the first refusal the rest is only parsed, for a parse error that would outrank it.
+      // After the first refusal the rest is still parsed, since a parse error outranks it.
       if refusal.is_none()
         && let Err(error) = reading.push(&item)
       {
@@ -89,8 +89,7 @@ impl LtxRecordReader {
     reading.finish()
   }
 
-  /// Imports a record from every section of the file `name` of `directory`, in file order, as from the config it lowers
-  /// to.
+  /// Imports a record from every section of the file `name` of `directory`, in file order.
   ///
   /// # Errors
   ///
@@ -107,9 +106,9 @@ impl LtxRecordReader {
     Ok(imported)
   }
 
-  /// Imports sections `0` to `count - 1` of the file `name` of `directory`, as by index from the config it lowers to.
+  /// Imports the sections named `0` to `count - 1` of the file `name` of `directory`, in index order.
   ///
-  /// Sections may come in any order; other names are ignored.
+  /// Sections may be in any order in the file, and other names are ignored.
   ///
   /// # Errors
   ///
@@ -120,8 +119,7 @@ impl LtxRecordReader {
     name: &str,
     count: usize,
   ) -> XrfResult<Vec<T>> {
-    // Held as the file has them rather than in `count` slots: the count is the caller's to believe, and a header naming
-    // more records than the file holds must answer with the first one missing, not reserve room for all of them.
+    // `count` comes from the caller and may exceed the file, so no room is reserved for it.
     let mut read: Vec<LtxIndexedRecord<T>> = Vec::new();
     let mut failure: Option<(usize, XrfError)> = None;
 
@@ -130,7 +128,7 @@ impl LtxRecordReader {
         return Ok(());
       };
 
-      // A lower index failing first answers for the file whatever this one holds.
+      // The lowest failing index is the one reported.
       if failure.as_ref().is_none_or(|(failed, _)| index < *failed) {
         match T::import(record.get_name(), record) {
           Ok(imported) => read.push(LtxIndexedRecord { index, imported }),
@@ -141,7 +139,7 @@ impl LtxRecordReader {
       Ok(())
     })?;
 
-    // Already in order when the file was written in order, which a sort sees in one pass.
+    // A sort of records already in order takes one pass.
     read.sort_unstable_by_key(|record| record.index);
 
     let mut read = read.into_iter().peekable();
@@ -166,7 +164,7 @@ impl LtxRecordReader {
     Ok(imported)
   }
 
-  /// The index a section name spells as `index.to_string()` would, and no other spelling of it.
+  /// Returns the index a section name spells exactly as `index.to_string()` does.
   fn index_named(name: &str) -> Option<usize> {
     let digits: &[u8] = name.as_bytes();
     let is_canonical: bool =
@@ -199,8 +197,7 @@ where
   ///
   /// # Errors
   ///
-  /// Returns an error when a section is declared twice, an include is named twice, or the statement is a DLTX
-  /// operation.
+  /// Returns an error when a section or an include is repeated, or the statement is a DLTX operation.
   fn push(&mut self, item: &LtxItem<&'t str>) -> XrfResult {
     if item.is_patch_operation() {
       return Err(LtxStandardLowering::new_patch_operation_error(item));
@@ -218,7 +215,7 @@ where
       }
 
       LtxItemKind::Section { name, .. } => {
-        // Handed over first, so a section declared twice is caught by the second header.
+        // Handed over first, so the second header of a repeated section is refused.
         self.hand_over();
 
         if self.read.contains(&fold_section_name(name)) {
@@ -245,8 +242,7 @@ where
     }
   }
 
-  /// Hands the open section to the visit when a config would hold it: declared even when empty, the root only with
-  /// fields.
+  /// Hands the open section to the visit: a declared one even when empty, the root only with fields.
   fn hand_over(&mut self) {
     if !self.is_declared && self.record.is_empty() {
       return;
@@ -307,8 +303,7 @@ mod test {
     )
   }
 
-  // Every ordered three lines of a pool of each statement the parser reads or refuses and each standard-rule refusal,
-  // under each line break.
+  // Every ordered triple from a pool of lines the parser reads or refuses, under each line break.
   #[test]
   fn hands_over_what_lowering_the_text_holds() {
     const LINES: [&str; 28] = [
@@ -365,7 +360,7 @@ mod test {
     assert_eq!(compared, 28 * 28 * 28 * 3);
   }
 
-  // A config was read whole before any import, so a refusal of the file outranks an import's error.
+  // A refusal of the file outranks an import's error.
   #[test]
   fn a_refusal_below_a_failed_visit_is_the_one_reported() {
     let refused = |text: &str| -> String {
@@ -438,7 +433,7 @@ mod test {
     LtxRecordReader::import_indexed(&new_directory(text), "records.ltx", count)
   }
 
-  // A count comes from another file, so one far past the file must not reserve room for every record it names.
+  // `count` may come from another file, so it must not reserve room.
   #[test]
   fn answers_a_count_past_the_file_with_the_first_record_missing() {
     let error: String = import_read("[0]\nvalue = 1\n[1]\nvalue = 2\n", usize::MAX)
@@ -495,7 +490,7 @@ mod test {
       let read: XrfResult<Vec<Point>> = import_read(text, count);
       let lowered: XrfResult<Vec<Point>> = import_lowered(text, count);
 
-      // The reader reports a missing record itself; any other error is the same, prefixed with the file.
+      // A missing record has the reader's own error; any other error is the same, prefixed with the file.
       match (read, lowered) {
         (Ok(read), Ok(lowered)) => assert_eq!(read, lowered, "{text:?}"),
         (Err(read), Err(lowered)) => assert!(

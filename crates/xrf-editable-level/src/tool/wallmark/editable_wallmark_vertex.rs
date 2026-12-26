@@ -2,7 +2,7 @@ use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 
-/// One vertex of a decal's fan, `FVF::LIT`: a position, the colour baked when it was placed, and a texture coordinate.
+/// Vertex of a decal's fan, `FVF::LIT`: position, the colour baked when it was placed, and texture coordinate.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EditableWallmarkVertex {
   pub position: Vector3d,
@@ -12,7 +12,7 @@ pub struct EditableWallmarkVertex {
 }
 
 impl EditableWallmarkVertex {
-  /// Bytes a vertex occupies.
+  /// Size of a vertex in bytes.
   pub const SERIALIZED_SIZE: u64 = 12 + 4 + 8;
 
   pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {

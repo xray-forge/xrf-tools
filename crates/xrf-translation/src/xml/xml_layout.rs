@@ -4,7 +4,7 @@ use xrf_xml::{XmlElementSpan, XmlEscape};
 
 use crate::xml::translation_xml_reader::TranslationXmlReader;
 
-/// The formatting an existing file already uses, so an inserted entry does not announce itself.
+/// Formatting of an existing file, which an inserted entry copies.
 pub(crate) struct XmlLayout {
   line_ending: &'static str,
   string_indent: String,
@@ -12,7 +12,7 @@ pub(crate) struct XmlLayout {
 }
 
 impl XmlLayout {
-  /// Indentation used when a file holds no entry to copy the style from.
+  /// Indentation of an entry in a file without entries to copy from.
   const DEFAULT_STRING_INDENT: &str = "\t";
   const DEFAULT_TEXT_INDENT: &str = "\t\t";
 
@@ -47,7 +47,7 @@ impl XmlLayout {
     )
   }
 
-  /// Append after the last entry, or just inside the table when there is none.
+  /// Returns the offset for a new entry: after the last one, or just inside the table when it has none.
   pub(crate) fn insertion_offset(&self, root: &XmlElementSpan, strings: &[&XmlElementSpan]) -> usize {
     strings.last().map_or_else(
       || {
@@ -59,7 +59,7 @@ impl XmlLayout {
     )
   }
 
-  /// Take the entry's own line with it, so removing one does not leave an indented blank behind.
+  /// Returns the range to remove for an entry, with its line, so no indented blank is left.
   pub(crate) fn removal_range(source: &str, element: &Range<usize>) -> Range<usize> {
     let bytes: &[u8] = source.as_bytes();
     let mut start: usize = element.start;

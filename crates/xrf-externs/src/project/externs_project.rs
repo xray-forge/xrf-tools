@@ -8,26 +8,26 @@ use crate::parse::{ExternManifestParser, ParsedExternManifest};
 use crate::project::descriptor::{ExternDescriptor, ExternSourceDescriptor};
 use crate::project::extern_source_content::ExternSourceContent;
 
-/// Parsed externs and the project they came from.
+/// Parsed externs with the root they came from.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExternsProject {
   pub root: PathBuf,
   pub declarations: Vec<ExternDescriptor>,
-  /// The canonical manifest these declarations are a projection of, kept so a surface can publish the artifact
-  /// `xrf-cli externs export` writes without parsing the tree a second time and answering for a different read of it.
+  /// Manifest from the same parse, so the file `xrf-cli externs export` writes can be published without reading the
+  /// tree again.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub manifest: ExternManifest,
 }
 
 impl ExternsProject {
-  /// Parse every extern under `root` into its application-facing form, sorted by name.
+  /// Parses every extern under `root`, sorted by name.
   ///
   /// # Errors
   ///
-  /// Returns what [`ExternManifestParser::parse_directory`] does.
+  /// Returns an error for what [`ExternManifestParser::parse_directory`] refuses.
   pub fn open(root: &Path) -> XrfResult<Self> {
     let ParsedExternManifest { manifest, parsed } = ExternManifestParser::parse_directory(root)?;
 
@@ -38,10 +38,9 @@ impl ExternsProject {
     })
   }
 
-  /// Read back the source that declares one extern.
+  /// Reads the source text that declares one extern.
   ///
-  /// Resolved from the name rather than from a path supplied by the caller: this Interface may only read
-  /// what this project already parsed, so the surface cannot be used to read arbitrary files.
+  /// Takes a name rather than a path, so a caller can read only files this project parsed.
   pub fn read_declaration_source(&self, name: &str) -> XrfResult<ExternSourceContent> {
     let declaration: &ExternDescriptor = self
       .declarations
@@ -50,7 +49,7 @@ impl ExternsProject {
       .ok_or_else(|| XrfError::not_found(format!("Export '{name}' is not part of this project.")))?;
 
     let source: &ExternSourceDescriptor = &declaration.source;
-    // Stored with `/` separators regardless of platform, which `join` handles on both.
+    // Stored with `/` separators, which `join` handles on every platform.
     let path: PathBuf = self.root.join(&source.path);
     let content: String = xrf_fs::read_to_string(&path).map_err(|error| {
       XrfError::io(
@@ -68,10 +67,7 @@ impl ExternsProject {
     })
   }
 
-  /// Take an inclusive, one-based line range, tolerating a range the file no longer covers.
-  ///
-  /// The lines were recorded when the project was parsed, and the file may have been edited since.
-  /// Returning what is still there beats failing outright, since the view is informational.
+  /// Returns an inclusive, one-based line range, or what is left of it when the file has shrunk since it was parsed.
   fn take_lines(content: &str, line: usize, end_line: usize) -> String {
     let start: usize = line.saturating_sub(1);
 

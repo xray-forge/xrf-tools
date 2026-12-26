@@ -7,8 +7,6 @@ use xrf_testing::GeneratedResources;
 use crate::equipment::{EquipmentSlotClaim, EquipmentSprite};
 use crate::sheet::SpriteSheet;
 
-/// The reader is given a resolved config, which is what applies inheritance; a raw parse leaves a child holding only
-/// the fields written under its own header.
 fn resolved(source: &str) -> Ltx {
   Ltx::read_from_str(source)
     .expect("test LTX is valid")
@@ -24,7 +22,7 @@ fn sprite_for(source: &str, section: &str) -> Option<EquipmentSprite> {
 
 #[test]
 fn reads_a_section_that_only_positions_itself() {
-  // Every shipped tree looks like this, so requiring the marker here would show an empty grid for all of them.
+  // Shipped configs place sections without the `$inventory_icon` marker.
   let sprite: EquipmentSprite = sprite_for(
     "[wpn_ak74]\ninv_grid_x = 25\ninv_grid_y = 4\ninv_grid_width = 5\ninv_grid_height = 2\n",
     "wpn_ak74",
@@ -57,8 +55,7 @@ fn marks_a_section_the_packing_tools_act_on() {
 
 #[test]
 fn honours_an_explicit_opt_out() {
-  // Opting out of the packing tools is a statement about the icon. Reporting the section anyway, as a weaker claim,
-  // would be the inference this type exists to avoid.
+  // An explicit opt-out must not be reported as a weaker claim.
   assert!(
     sprite_for(
       "[af_base]\n$inventory_icon = false\ninv_grid_x = 0\ninv_grid_y = 0\ninv_grid_width = 1\ninv_grid_height = 1\n",
@@ -103,8 +100,7 @@ fn refuses_a_position_that_is_not_a_whole_number_of_cells() {
 
 #[test]
 fn reads_an_inherited_position_at_the_slot_the_engine_draws() {
-  // Upgrade, `_nimble` and `_snag` variants inherit their base weapon's position and share its slot. Resolved
-  // lookups see inherited fields, which is what makes them report there too.
+  // Upgrade, `_nimble` and `_snag` variants inherit their base weapon's position and share its slot.
   let ltx: Ltx = resolved(
     "[wpn_ak74]\n\
      inv_grid_x = 25\n\
@@ -119,7 +115,7 @@ fn reads_an_inherited_position_at_the_slot_the_engine_draws() {
   let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_list_from_ltx(&ltx);
 
   assert_eq!(sprites.len(), 2);
-  // Declaration order, so a cell can name every section drawn there rather than only the last to claim it.
+  // Declaration order, so a cell can name every section drawn there.
   assert_eq!(sprites[0].section, "wpn_ak74");
   assert_eq!(sprites[1].section, "wpn_ak74_nimble");
   assert_eq!((sprites[1].cells.x, sprites[1].cells.y), (25, 4));
@@ -127,8 +123,7 @@ fn reads_an_inherited_position_at_the_slot_the_engine_draws() {
 
 #[test]
 fn inherits_the_marker_the_packing_tools_read() {
-  // A child of a marked section is packed today, so it has to be reported the same way here or the two answers
-  // disagree about the same section.
+  // The packer takes a child of a marked section, so it must be reported as declared here too.
   let ltx: Ltx = resolved(
     "[wpn_ak74]\n\
      $inventory_icon = true\n\
@@ -167,9 +162,7 @@ fn skips_sections_that_occupy_nothing() {
 
 #[test]
 fn records_the_config_a_section_was_declared_in() -> XrfResult {
-  // Read through a dialect rather than from a string or through `read_from_file_standard`: the origin is stamped as
-  // the dialect resolves each document, and neither of the other two doors goes through one. This is the door the
-  // sprite plugin uses.
+  // Only a dialect records the origin; reading from a string or through `read_from_file_standard` does not use one.
   let path: String = GeneratedResources::sample_name(file!(), "declaring_config.ltx");
 
   GeneratedResources::write(
@@ -186,8 +179,7 @@ inv_grid_height = 1
   let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_list_from_ltx(&ltx);
 
   assert_eq!(sprites.len(), 1);
-  // The dialect stamps whatever it resolved the document by, which for a bare file is its path and for a mounted
-  // root is the logical path inside it. Both name the declaring config; only the spelling differs.
+  // The origin is the path of a bare file, or the logical path inside a mounted root.
   assert!(
     sprites[0]
       .origin
@@ -202,7 +194,7 @@ inv_grid_height = 1
 
 #[test]
 fn packs_only_the_sections_that_opt_in() {
-  // Adding grid fields alone must not pack an asset: the fields are inherited by variants that own no art.
+  // Grid fields alone must not pack an icon: variants that own no art inherit them.
   let grid: &str = "inv_grid_x = 0\ninv_grid_y = 0\ninv_grid_width = 1\ninv_grid_height = 1\n";
   let ltx: Ltx = resolved(&format!(
     "[placed]\n{grid}[refused]\n$inventory_icon = false\n{grid}[unplaced]\n$inventory_icon = true\n\

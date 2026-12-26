@@ -1,4 +1,4 @@
-//! The bump half of the textures check, against descriptor trees built from `xrf-material`'s own fixtures.
+//! Tests the bump rules of the textures check, over trees built from the fixtures of `xrf-material`.
 
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
 use xrf_report::Finding;
@@ -17,7 +17,6 @@ const BASE: &str = "act\\act_stalker";
 const BUMP: &str = "act\\act_stalker_bump";
 const COMPANION: &str = "act\\act_stalker_bump#";
 
-/// A gamedata root over the fixture tree, which needs only a `system.ltx` to be a project.
 fn project(tree: &FixtureTree) -> GamedataProject {
   let configs = tree.root().join("configs");
 
@@ -63,8 +62,7 @@ fn a_pair_that_resolves_counts_as_a_resolved_bump() {
 
 #[test]
 fn a_missing_companion_is_its_own_rule_and_its_own_count() {
-  // The case the previous check never saw: the bump exists, the # does not, and the engine draws a dummy companion.
-  // Counted apart from a missing bump, because only strict fails on it.
+  // The bump exists and its `#` companion does not, which only a strict run fails on.
   let tree: FixtureTree = FixtureTree::new("gamedata_companion")
     .with_engine_dummies()
     .with_texture(BASE)
@@ -99,7 +97,7 @@ fn a_missing_companion_is_its_own_rule_and_its_own_count() {
 
 #[test]
 fn a_missing_bump_is_one_finding_however_much_of_the_pair_is_missing() {
-  // The companion is missing with it, and generating the pair is the one fix, so the companion rule stays quiet.
+  // The companion is missing too, but one finding covers the pair.
   let tree: FixtureTree = FixtureTree::new("gamedata_missing")
     .with_engine_dummies()
     .with_texture(BASE)
@@ -158,7 +156,7 @@ fn a_used_mode_with_an_empty_name_is_an_invalid_declaration() {
 
 #[test]
 fn a_disabled_declaration_and_an_orphan_descriptor_are_checked_and_clean() {
-  // The orphan has no texture beside it and is still walked, because `LoadTHM` walks descriptors rather than textures.
+  // The orphan descriptor has no texture beside it, but `LoadTHM` reads it anyway.
   let tree: FixtureTree = FixtureTree::new("gamedata_disabled")
     .with_texture(BASE)
     .with_descriptor(BASE, &ThmFixture::image().with_bump(ThmBumpMode::None, BUMP))

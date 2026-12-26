@@ -8,27 +8,26 @@ use crate::project::gamedata_finding_factory::GamedataFindingFactory;
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 
-/// Counts, duration and findings reported by the dialogs check.
+/// Result of the dialogs check.
 #[derive(Default)]
 pub(crate) struct GamedataDialogsVerificationResult {
   pub(crate) duration: Duration,
-  /// Whether the tree holds dialog files at all; one without them, such as a mod touching only meshes, is not judged.
+  /// Whether the tree has dialog files; one without them, such as a mesh mod, is not judged.
   pub(crate) has_dialogs: bool,
-  /// Dialog ids, each judged by the first declaration of it, which is the one the engine reads.
+  /// Dialog ids, each judged by its first declaration, the one the engine reads.
   pub(crate) checked_dialogs_count: u32,
   /// Dialogs the engine cannot open or stops in.
   pub(crate) invalid_dialogs_count: u32,
   pub(crate) checked_profiles_count: u32,
   /// Profiles no NPC can be spawned with.
   pub(crate) unresolved_profiles_count: u32,
-  /// Dialog ids characters, info portions and logic sections name, profiles sections name, and the characters or
-  /// profiles of the NPCs spawn files place.
+  /// Dialog ids named by characters, info portions and logic sections, profiles named by sections, and characters or
+  /// profiles of spawned NPCs.
   pub(crate) checked_references_count: u32,
-  /// Named dialogs and profiles nothing declares.
+  /// Named dialogs and profiles that nothing declares.
   pub(crate) missing_references_count: u32,
-  /// A failure for what the engine asserts on, and a warning for what it tolerates or asserts on only once something
-  /// the configs do not tell spawns it: a line shown as its key, a phrase never reached, a heal dialog that never
-  /// matches, a profile no NPC can be spawned with, a file this check could not read.
+  /// Failures for what the engine asserts on, and warnings for what it tolerates or asserts on only when a script
+  /// spawns it.
   pub(crate) findings: Vec<Finding>,
 }
 
@@ -47,7 +46,7 @@ impl GamedataDialogsVerificationResult {
       .push(GamedataFindingFactory::warning_for_asset(rule, path, message));
   }
 
-  /// How many findings so far are failures.
+  /// Returns the number of failures so far.
   pub(crate) fn count_failures(&self) -> usize {
     self.findings.iter().filter(|finding| finding.is_failure()).count()
   }
@@ -83,7 +82,6 @@ impl GamedataCheckResult for GamedataDialogsVerificationResult {
 
     let warnings: usize = self.findings.len() - self.count_failures();
 
-    // Only when there is something to say: a clean tree reads as the counts alone.
     if warnings > 0 {
       message.push_str(&format!(", {warnings} warnings"));
     }

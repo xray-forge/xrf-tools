@@ -9,7 +9,7 @@ use crate::ini_format::IniFormat;
 use crate::ini_override::IniOverride;
 use crate::ini_section::IniSection;
 
-// As `CInifile::save_as` writes: a key past the column, an empty value, Cyrillic, and custom data spanning lines.
+// As `CInifile::save_as` writes: a key longer than the column, an empty value, Cyrillic, and a value spanning lines.
 const SAVED: &str = concat!(
   "[guid]\r\n",
   "        guid_g0                          = 5065284203709945560\r\n",
@@ -71,7 +71,7 @@ fn orders_windows_1251_names_by_their_bytes() {
 
 #[test]
 fn a_key_set_twice_keeps_its_last_value_and_names_the_dropped_one() -> XrfResult {
-  // bardak's converter writes a glow's `flags` twice; `CInifile::Load` keeps the second.
+  // Some converters write a glow's `flags` twice; `CInifile::Load` keeps the second.
   let text: &str = "[object_0]\r\n flags = 1\r\n name = glow\r\n flags = 0\r\n";
   let file: IniFile = IniFile::read_from_str_as(text, &IniFormat::XRAY_SAVE_AS)?;
 
@@ -143,7 +143,7 @@ fn refuses_to_write_what_would_not_read_back_as_itself() {
   let mut sections: IniFile = IniFile::default();
 
   sections.section_mut("a").set("key", "1");
-  // No method adds a name twice, so the write's own guard is reached only past them.
+  // No method adds a name twice, so the test reaches the write's check through the fields.
   sections.sections.push(IniSection::new("a"));
 
   let mut keys: IniFile = IniFile::default();
@@ -179,7 +179,7 @@ fn lays_a_field_out_as_the_padded_columns_save_as_prints() -> XrfResult {
 
       file.section_mut("s").set(key, value);
 
-      // `%8s%-32s = %-32s` pads by characters, as Rust's own width does, and `_TrimRight` takes the trailing blanks.
+      // `%8s%-32s = %-32s` pads by characters, as Rust's width does, and `_TrimRight` drops the trailing blanks.
       let line: String = format!("{:8}{:<32} = {:<32}", "", key, value);
       let expected: String = format!("[s]\r\n{}\r\n \r\n", line.trim_end_matches([' ', '\t']));
 

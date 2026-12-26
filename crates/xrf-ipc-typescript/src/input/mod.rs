@@ -1,5 +1,4 @@
-//! What the caller hands a run: each plugin's surface, and how the generated modules address one another and the
-//! runtime beside them.
+//! Caller's input: the surface of each plugin and the import specifiers of the generated modules.
 
 mod ipc_argument;
 mod ipc_command_surface;

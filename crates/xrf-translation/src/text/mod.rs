@@ -1,4 +1,4 @@
-//! What a translation holds, whichever file format holds it.
+//! Contents of a translation, independent of its file format.
 
 pub(crate) mod translation_edit;
 pub(crate) mod translation_entry;

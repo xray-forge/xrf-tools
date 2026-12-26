@@ -27,33 +27,33 @@ use crate::project::spawns::spawns_verifier::SpawnsVerifier;
 use crate::project::textures::textures_verifier::TexturesVerifier;
 use crate::project::weapons::weapons_verifier::WeaponsVerifier;
 
-/// One check a verification runs, spelled on the wire and the command line as it displays.
+/// Check of a verification, serialized and parsed by its display name.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, EnumDisplay, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum GamedataVerificationType {
-  /// Files one source holds but the engine cannot reach, rather than any kind of asset authored inside them.
+  /// Files of one source that the engine cannot reach.
   #[display("collisions")]
   Collisions,
-  /// Declared sources the run could not open, rather than anything authored inside the ones it did.
+  /// Declared sources the run could not open, and archived files outside the gamedata directory.
   #[display("coverage")]
   Coverage,
   #[display("animations")]
   Animations,
-  /// Every dialog as the engine opens it, and the characters, profiles, info portions and logic sections offering one.
+  /// Dialogs as the engine opens them, and the characters, profiles, info portions and logic sections offering them.
   #[display("dialogs")]
   Dialogs,
-  /// Everything under `configs\environment` the engine reads, and the textures its keyframes name.
+  /// Configs the engine reads under `configs\environment`, and the textures of their keyframes.
   #[display("environment")]
   Environment,
-  /// Every info portion the configs, dialogs, spawned objects and scripts name, and whether what reads one is given it.
+  /// Info portions named by configs, dialogs, spawned objects and scripts, and whether each one read is also given.
   #[display("info-portions")]
   InfoPortions,
   #[display("levels")]
   Levels,
   #[display("ltx")]
   Ltx,
-  /// The game material library, and every name the engine, configs and spawn objects resolve against it.
+  /// Game material library, and the names that the engine, configs and spawn objects look up in it.
   #[display("materials")]
   Materials,
   #[display("meshes")]
@@ -77,7 +77,7 @@ pub enum GamedataVerificationType {
 }
 
 impl GamedataVerificationType {
-  /// Every check a caller can select, which is every kind of authored asset.
+  /// Every check a caller can select.
   pub const ALL: [Self; 16] = [
     Self::Animations,
     Self::Dialogs,
@@ -101,7 +101,7 @@ impl GamedataVerificationType {
     Self::ALL.to_vec()
   }
 
-  /// Runs this check over a project and reports it, a check that could not be performed included.
+  /// Runs this check over a project and reports it, even when it could not be performed.
   pub fn run(
     self,
     project: &GamedataProject,
@@ -142,7 +142,7 @@ impl GamedataVerificationType {
     let report: GamedataVerificationCheckReport =
       GamedataVerificationCheckReport::from_check_result(self, C::new(project, options).verify());
 
-    // Checks judge leniently and mark what the engine tolerates as warnings; strictness is applied here, once.
+    // Checks mark what the engine tolerates as warnings; strictness is applied only here.
     if options.is_strict {
       report.into_strict()
     } else {
@@ -188,7 +188,6 @@ mod tests {
     }
   }
 
-  /// An always-run check is not a selection, so naming it is a usage error rather than a redundant request.
   #[test]
   fn refuses_the_always_run_checks_as_a_selection() {
     for always_run in [GamedataVerificationType::Collisions, GamedataVerificationType::Coverage] {

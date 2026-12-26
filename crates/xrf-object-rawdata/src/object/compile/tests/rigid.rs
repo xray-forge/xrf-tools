@@ -45,7 +45,7 @@ fn writes_one_surface_as_a_normal_visual_with_its_collision_mesh() -> XrfResult 
       max: Vector3d::new(1.0, 0.0, 1.0)
     }
   );
-  // A single part carries neither children nor the object's description (`ExportObjectOGF.cpp`, `SavePart`).
+  // A single part carries neither children nor the description (`ExportObjectOGF.cpp`, `SavePart`).
   assert!(file.children.is_none());
   assert!(file.get_description().is_none());
   assert_eq!(
@@ -102,7 +102,6 @@ fn writes_a_surface_each_as_the_parts_of_a_hierarchy() -> XrfResult {
     ]
   );
 
-  // The collision mesh numbers the second part's vertices past the first's.
   let faces = &file.collision_indices.as_ref().expect("Expect collision faces").faces;
 
   assert_eq!(faces.len(), 4);
@@ -124,8 +123,7 @@ fn writes_a_two_sided_face_once_with_its_mirror() -> XrfResult {
   let file: OgfFile = compile(&object)?;
   let vertices = geometry(&file).get_static_vertices().expect("Expect static vertices");
 
-  // Each face and its mirror once, where the export's second walk of the surface writes both again; the mirror's
-  // corners face down.
+  // Each face and its mirror once, where the export's second walk writes both again.
   assert_eq!(geometry(&file).indices.as_ref().map(Vec::len), Some(12));
   assert_eq!(vertices.len(), 8);
   assert_eq!(

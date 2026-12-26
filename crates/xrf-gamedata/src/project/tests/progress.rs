@@ -1,4 +1,4 @@
-//! What a verification sweep reports about how far it has got.
+//! Tests the progress a verification reports.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -14,7 +14,6 @@ use crate::project::gamedata_project_verify::PHASE_CHECKS;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
 use crate::project::gamedata_verification_type::GamedataVerificationType;
 
-/// Opens a gamedata root holding only `configs/system.ltx`, which every check can run over.
 fn open(name: &str) -> (GamedataProject, PathBuf) {
   let root: PathBuf = GeneratedResources::path(&format!("gamedata_progress/{name}"));
 
@@ -30,7 +29,6 @@ fn open(name: &str) -> (GamedataProject, PathBuf) {
   (project, root)
 }
 
-/// Every snapshot a sweep over `checks` reported, one per unit.
 fn verify(project: &GamedataProject, checks: Vec<GamedataVerificationType>) -> Vec<JobProgress> {
   let sink: Arc<RecordingSink> = Arc::new(RecordingSink::default());
 
@@ -45,7 +43,6 @@ fn verify(project: &GamedataProject, checks: Vec<GamedataVerificationType>) -> V
   sink.take_reported()
 }
 
-/// The checks level's `(completed, total)` in every snapshot that shows it.
 fn checks_counts(reported: &[JobProgress]) -> Vec<(u64, Option<u64>)> {
   reported
     .iter()
@@ -63,8 +60,7 @@ fn a_sweep_counts_each_selected_check_once() {
     .filter(|check| *check != GamedataVerificationType::Ltx)
     .collect();
 
-  // The LTX and environment checks enter levels of their own; their exits used to count against the checks level on
-  // top of the check itself, so a full sweep passed its total (issue 0154).
+  // The LTX and environment checks enter levels of their own, whose exits must not count towards the checks level.
   for (selection, expected) in [
     (
       GamedataVerificationType::get_all(),
@@ -80,7 +76,7 @@ fn a_sweep_counts_each_selected_check_once() {
       "a count passed its total: {counts:?}"
     );
     assert_eq!(counts.last(), Some(&(expected, Some(expected))));
-    // Checks running together report nothing of their own: one stack would show them nested in each other.
+    // Checks running together report no levels of their own.
     assert!(
       reported.iter().all(|progress| progress.scopes.len() == 1),
       "a check running beside others reported a level: {:?}",

@@ -3,8 +3,8 @@ use std::io::Result as IoResult;
 
 use xrf_testing::GeneratedTree;
 
-/// A tree of configs shaped like a modded `configs`: `system.ltx` includes a base file and [`Self::GROUPS`] group
-/// files, each including [`Self::FILES`] configs of [`Self::SECTIONS`] sections inheriting the bases.
+/// Generated tree shaped like a modded `configs`. `system.ltx` includes a base file and [`Self::GROUPS`] group files,
+/// each including [`Self::FILES`] configs of [`Self::SECTIONS`] sections that inherit the bases.
 pub struct SyntheticConfigTree;
 
 impl SyntheticConfigTree {
@@ -12,13 +12,13 @@ impl SyntheticConfigTree {
   pub const FILES: usize = 8;
   pub const SECTIONS: usize = 25;
 
-  /// The sections `system.ltx` resolves to, the two bases among them.
+  /// Number of sections `system.ltx` resolves to, including the two bases.
   pub const RESOLVED_SECTIONS: usize = Self::GROUPS * Self::FILES * Self::SECTIONS + 2;
 
-  /// The configs of the tree, `system.ltx`, `bases.ltx` and the group files among them.
+  /// Number of configs in the tree, including `system.ltx`, `bases.ltx` and the group files.
   pub const CONFIGS: usize = Self::GROUPS * (Self::FILES + 1) + 2;
 
-  /// The two sections every other inherits, `base_weapon` from `base_item`.
+  /// Two sections every other inherits; `base_weapon` inherits `base_item`.
   const BASES: &'static str = "[base_item]
 class = II_ATTCH
 cost = 10
@@ -38,11 +38,11 @@ ammo_mag_size = 30
 rpm = 600
 ";
 
-  /// Writes the tree under the generated resource `resource`, its configs at the root.
+  /// Writes the tree under the generated resource `resource`, with its configs at the root.
   ///
   /// # Errors
   ///
-  /// When the tree cannot be written.
+  /// Returns an IO error when the tree cannot be written.
   ///
   /// # Panics
   ///
@@ -73,12 +73,12 @@ rpm = 600
     Ok(tree)
   }
 
-  /// The name of one section of the tree.
+  /// Returns the name of a section of the tree.
   pub fn section_name(group: usize, file: usize, section: usize) -> String {
     format!("item_{group}_{file}_{section}")
   }
 
-  /// One config of a group: sections inheriting the bases in turn, each overriding some of their fields.
+  /// Renders one config of a group, its sections inheriting the bases in turn and overriding some of their fields.
   fn render_file(group: usize, file: usize) -> String {
     (0..Self::SECTIONS)
       .map(|section| {

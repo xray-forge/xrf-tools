@@ -1,4 +1,4 @@
-//! Normalizing translation sources in place: the formatter and its check mode.
+//! Formatting of translation sources in place, with a check mode.
 
 pub(crate) mod translation_format_options;
 pub(crate) mod translation_format_result;

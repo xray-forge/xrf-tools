@@ -4,30 +4,31 @@ use xrf_ltx::{LtxResolution, LtxSourceEditor, fold_section_name};
 use xrf_text::XrayEncoding;
 use xrf_vfs::{XrayLogicalPath, XraySearch, XrayTransaction};
 
-/// Changes sections of a resolved tree of configs, each in the file declaring it, and hands every changed file over as
-/// one transaction; every line not asked to change stays as it was, and a file that reads as it did is not written. What
-/// it wrote is not in the resolution it was given.
+/// Editor of a resolved config tree that changes each section in the file declaring it.
 ///
-/// It edits standard LTX alone: under DLTX a field may be written in several files, and which of them should take a
-/// change is not told by the configs.
+/// All changed files go into one transaction, untouched lines stay as written, and a file whose text ends up unchanged
+/// is left out. The given resolution does not reflect the changes.
+///
+/// It edits standard LTX only: under DLTX a field may be written in several files, and the configs do not tell which
+/// one should take a change.
 #[derive(Clone, Debug)]
 pub struct LtxTreeEditor<'a> {
   configs: &'a LtxResolution,
   search: &'a XraySearch,
-  /// Each file opened, with its text as read.
+  /// Opened files, each with its text as read.
   files: OrderedMap<XrayLogicalPath, (String, LtxSourceEditor)>,
-  /// The file each section added here was put in, by folded name.
+  /// Files that sections added here were put in, by folded section name.
   added: HashMap<String, XrayLogicalPath>,
 }
 
 impl<'a> LtxTreeEditor<'a> {
   const ENCODING: XrayEncoding = XrayEncoding::WINDOWS_1251;
 
-  /// Edits the files `configs` were resolved from among those of `search`.
+  /// Creates an editor of the files in `search` that `configs` were resolved from.
   ///
   /// # Errors
   ///
-  /// Returns an error when `configs` do not say where each field comes from, or were resolved under DLTX.
+  /// Returns an error when `configs` have no field origins, or were resolved under DLTX.
   pub fn new(configs: &'a LtxResolution, search: &'a XraySearch) -> XrfResult<Self> {
     if configs.provenance.is_empty() {
       return Err(XrfError::invalid(
@@ -49,27 +50,28 @@ impl<'a> LtxTreeEditor<'a> {
     })
   }
 
-  /// The configs as they were resolved, before any change made here.
+  /// Returns the configs as they were resolved, before any change made here.
   pub fn get_configs(&self) -> &'a LtxResolution {
     self.configs
   }
 
-  /// Writes `value` as the field `key` of `section`, in the file declaring it.
+  /// Sets the field `key` of `section` in the file declaring it.
   ///
   /// # Errors
   ///
-  /// Returns an error, and changes nothing, when no file declares `section`, its file is not one that can be edited, or
-  /// the line would not read back as `key` set to `value`.
+  /// Returns an error, and changes nothing, when no file declares `section`, its file cannot be edited, or the line
+  /// would not read back as `key` set to `value`.
   pub fn set(&mut self, section: &str, key: &str, value: &str) -> XrfResult {
     self.open(self.require_declaring(section)?)?.set(section, key, value)
   }
 
-  /// Makes `fields` the only ones of `section`, in the file declaring it, or of a new one at the end of the file that
-  /// declares `beside`.
+  /// Makes `fields` the only fields of `section`, in the file declaring it.
+  ///
+  /// A section that no file declares is added at the end of the file declaring `beside`.
   ///
   /// # Errors
   ///
-  /// As [`Self::set`].
+  /// Returns an error for the same reasons as [`Self::set`], with `beside` required when no file declares `section`.
   pub fn set_section(&mut self, section: &str, beside: &str, fields: &[(String, String)]) -> XrfResult {
     if let Some(path) = self.find_declaring(section)? {
       return self.open(path)?.set_section(section, fields);
@@ -83,17 +85,19 @@ impl<'a> LtxTreeEditor<'a> {
     Ok(())
   }
 
-  /// The files changed, in the order they were.
+  /// Returns the changed files, in the order they were first opened.
   pub fn list_files(&self) -> impl Iterator<Item = &XrayLogicalPath> {
     self.iter_changed().map(|(path, _)| path)
   }
 
-  /// What commits every change at once: refused where a file it writes is archived, or where the search records what is
-  /// read of it and any of that has moved.
+  /// Creates the transaction that commits every change at once.
+  ///
+  /// The commit is refused when a changed file is archived, or when the search records its reads and a file it read has
+  /// changed since.
   ///
   /// # Errors
   ///
-  /// Returns an error when a changed file holds a character its encoding has not.
+  /// Returns an error when a changed file has a character outside Windows-1251.
   pub fn into_transaction(self) -> XrfResult<XrayTransaction> {
     let transaction: XrayTransaction = XrayTransaction::new(self.search).with_write_in_place();
     let transaction: XrayTransaction = match self.search.get_record() {
@@ -106,7 +110,7 @@ impl<'a> LtxTreeEditor<'a> {
     })
   }
 
-  /// Each file whose text is not what was read.
+  /// Iterates over the files whose text differs from what was read.
   fn iter_changed(&self) -> impl Iterator<Item = (&XrayLogicalPath, &LtxSourceEditor)> {
     self
       .files
@@ -115,7 +119,7 @@ impl<'a> LtxTreeEditor<'a> {
       .map(|(path, (_, file))| (path, file))
   }
 
-  /// The file declaring `section`, as the configs were resolved or since it was added here; none where neither has it.
+  /// Returns the file declaring `section`, in the resolved configs or added here, or `None` when neither has it.
   fn find_declaring(&self, section: &str) -> XrfResult<Option<XrayLogicalPath>> {
     match self.configs.ltx.section(section) {
       Some(held) => held
@@ -127,7 +131,7 @@ impl<'a> LtxTreeEditor<'a> {
     }
   }
 
-  /// The file declaring `section`, which one has to.
+  /// Returns the file declaring `section`, or an error when none does.
   fn require_declaring(&self, section: &str) -> XrfResult<XrayLogicalPath> {
     self
       .find_declaring(section)?
@@ -138,7 +142,7 @@ impl<'a> LtxTreeEditor<'a> {
     XrfError::not_found(format!("No file is known to declare [{section}]"))
   }
 
-  /// The file at `path`, read where no change was made to it yet.
+  /// Returns the editor of the file at `path`, reading it on first use.
   fn open(&mut self, path: XrayLogicalPath) -> XrfResult<&mut LtxSourceEditor> {
     if !self.files.contains_key(&path) {
       let text: String = self.read(&path)?;
@@ -150,7 +154,7 @@ impl<'a> LtxTreeEditor<'a> {
     Ok(&mut self.files[&path].1)
   }
 
-  /// The text of the file at `path`, which has to read back as the same bytes.
+  /// Reads the text of the file at `path`, refusing one that would not encode back to the same bytes.
   fn read(&self, path: &XrayLogicalPath) -> XrfResult<String> {
     let bytes: Vec<u8> = self.search.read(path.as_str())?;
     let text: String = Self::ENCODING.decode(&bytes)?;

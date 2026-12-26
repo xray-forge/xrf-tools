@@ -7,8 +7,8 @@ use xrf_fs::{File, open_file};
 
 use crate::environment::sound_environment::SoundEnvironment;
 
-/// The sound environment library, `senvironment.xr`, `SoundEnvironment_LIB`: presets a level's sound environments
-/// reach by name and its compiled geometry by number, their order. By default an empty one.
+/// Sound environment library, `senvironment.xr`, `SoundEnvironment_LIB`. A level's sound environments refer to its
+/// presets by name, and compiled geometry by their number, which is their order.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SoundEnvironmentFile {
@@ -16,14 +16,14 @@ pub struct SoundEnvironmentFile {
 }
 
 impl SoundEnvironmentFile {
-  /// `SNDENV_FILENAME`, the library's path under `$game_data$`, the one the sound renderer loads.
+  /// Path of the library under `$game_data$`, `SNDENV_FILENAME`.
   pub const FILE_NAME: &'static str = "senvironment.xr";
 
   /// Reads a sound environment library from a path.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened, or is not a sound environment library this reads.
+  /// Returns an error when the file cannot be opened or is not a supported library.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(open_file(path, "Sound environment library was not read")?)
   }
@@ -32,34 +32,33 @@ impl SoundEnvironmentFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, or is not a sound environment library this reads.
+  /// Returns an error when the file cannot be read or is not a supported library.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived library arrives.
+  /// Reads a sound environment library from bytes, such as an archive entry's.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not a sound environment library this reads.
+  /// Returns an error when the bytes are not a supported library.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Reads from a chunk reader over any data source.
+  /// Reads a sound environment library from a chunk reader over any data source.
   ///
-  /// `SoundEnvironment_LIB::Load` opens the presets by chunk id, 0 upwards, until one is missing, so a chunk past a
-  /// gap or repeating an id holds a preset the game never has. Such a chunk is refused rather than listed.
+  /// `SoundEnvironment_LIB::Load` opens presets by chunk id from 0 until one is missing, so it never reaches a chunk
+  /// past a gap or one that repeats an id. Such a chunk is refused.
   ///
   /// # Errors
   ///
-  /// Returns an error when a preset cannot be read, one does not fill the chunk holding it, or a chunk is one the
-  /// engine never reaches.
+  /// Returns an error when a preset cannot be read or does not fill its chunk, or the engine would never reach a chunk.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let mut chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let mut environments: Vec<SoundEnvironment> = Vec::with_capacity(chunks.len());
 
-    // Stable, so of two chunks sharing an id the first in the file comes first, as the engine finds it.
+    // A stable sort keeps the first of two chunks that share an id first, as the engine finds it.
     chunks.sort_by_key(|chunk| chunk.id);
 
     for (expected, mut chunk) in (0u32..).zip(chunks) {
@@ -87,11 +86,11 @@ impl SoundEnvironmentFile {
     Ok(Self { environments })
   }
 
-  /// Writes the library back as the flat run of chunks `SoundEnvironment_LIB::Save` writes.
+  /// Writes the library as `SoundEnvironment_LIB::Save` does, one chunk per preset.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes, or the presets outnumber the chunk ids.
+  /// Returns an error when the writer fails, or there are more presets than chunk ids.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     for (index, environment) in self.environments.iter().enumerate() {
       let mut chunk: ChunkWriter = ChunkWriter::new();
@@ -103,27 +102,27 @@ impl SoundEnvironmentFile {
     Ok(())
   }
 
-  /// Turns every preset into what `SoundEnvironment_LIB::Save` writes, version 4: see [`SoundEnvironment::normalize`].
+  /// Makes every preset version 4, as `SoundEnvironment_LIB::Save` writes it; see [`SoundEnvironment::normalize`].
   pub fn normalize(&mut self) {
     for environment in &mut self.environments {
       environment.normalize();
     }
   }
 
-  /// `SoundEnvironment_LIB::Get`: the first preset a name resolves to, ignoring ASCII case as `xr_stricmp` does.
+  /// Finds the first preset with a name, ignoring ASCII case, as `SoundEnvironment_LIB::Get` does.
   pub fn find_environment(&self, name: &str) -> Option<&SoundEnvironment> {
     self.find_environment_index(name).map(|index| &self.environments[index])
   }
 
-  /// [`Self::find_environment`], for changing the preset it finds.
+  /// Finds a preset as [`Self::find_environment`] does, for editing.
   pub fn find_environment_mut(&mut self, name: &str) -> Option<&mut SoundEnvironment> {
     self
       .find_environment_index(name)
       .map(|index| &mut self.environments[index])
   }
 
-  /// `SoundEnvironment_LIB::GetID`: the number of the first preset a name resolves to, which is what a compiled level
-  /// stores in its sound geometry.
+  /// Finds the number of the first preset with a name, as `SoundEnvironment_LIB::GetID` does. A compiled level stores
+  /// this number in its sound geometry.
   pub fn find_environment_index(&self, name: &str) -> Option<usize> {
     self
       .environments
@@ -131,20 +130,20 @@ impl SoundEnvironmentFile {
       .position(|environment| environment.name.eq_ignore_ascii_case(name))
   }
 
-  /// The SDK's "Append" with no preset selected: a new preset of the EAX defaults under `name`, added last.
+  /// Appends a new preset of the EAX defaults named `name`, as the SDK's "Append" does with no preset selected.
   ///
   /// # Errors
   ///
-  /// Returns an error for an empty name, or one the library already holds.
+  /// Returns an error when `name` is empty or already taken.
   pub fn append_environment(&mut self, name: &str) -> XrfResult<&mut SoundEnvironment> {
     self.push_environment(SoundEnvironment::new(name))
   }
 
-  /// `SoundEnvironment_LIB::Append` from a parent: a copy of the preset named `source` under `name`, added last.
+  /// Appends a copy of the preset `source` named `name`, as `SoundEnvironment_LIB::Append` does with a parent.
   ///
   /// # Errors
   ///
-  /// Returns an error when the library holds no `source`, or `name` is empty or already taken.
+  /// Returns an error when the library has no `source`, or `name` is empty or already taken.
   pub fn clone_environment(&mut self, source: &str, name: &str) -> XrfResult<&mut SoundEnvironment> {
     let mut copy: SoundEnvironment = self
       .find_environment(source)
@@ -156,11 +155,11 @@ impl SoundEnvironmentFile {
     self.push_environment(copy)
   }
 
-  /// The SDK's rename: gives the preset named `from` the name `to`.
+  /// Renames the preset `from` to `to`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the library holds no `from`, or `to` is empty or names another preset.
+  /// Returns an error when the library has no `from`, or `to` is empty or names another preset.
   pub fn rename_environment(&mut self, from: &str, to: &str) -> XrfResult {
     let index: usize = self
       .find_environment_index(from)
@@ -177,14 +176,14 @@ impl SoundEnvironmentFile {
     Ok(())
   }
 
-  /// `SoundEnvironment_LIB::Remove`: takes the preset named `name` out, keeping the others in their order.
+  /// Removes and returns the preset named `name`, as `SoundEnvironment_LIB::Remove` does.
   ///
-  /// Every preset after it moves down a number, so a compiled level built against the library before addresses its
-  /// presets after it wrongly until it is built again.
+  /// Every later preset moves down a number, so a level compiled against the old library uses the wrong presets until
+  /// it is built again.
   ///
   /// # Errors
   ///
-  /// Returns an error when the library holds no such preset.
+  /// Returns an error when the library has no such preset.
   pub fn remove_environment(&mut self, name: &str) -> XrfResult<SoundEnvironment> {
     let index: usize = self
       .find_environment_index(name)
@@ -205,7 +204,7 @@ impl SoundEnvironmentFile {
     Ok(self.environments.last_mut().expect("the preset was just added"))
   }
 
-  /// The SDK names a preset before adding it, and a level reaching an unnamed one would match nothing it writes.
+  /// Refuses an empty name, which no level could refer to.
   fn require_name(name: &str) -> XrfResult {
     if name.is_empty() {
       return Err(XrfError::invalid("A sound environment needs a name"));
@@ -214,8 +213,8 @@ impl SoundEnvironmentFile {
     Ok(())
   }
 
-  /// The engine looks a preset up by its name ignoring case and takes the first, so a second of one name is
-  /// unreachable.
+  /// Creates the error for a taken name. The engine takes the first match ignoring case, so a second preset of the name
+  /// would be unreachable.
   fn new_taken_error(name: &str) -> XrfError {
     XrfError::invalid(format!("The sound environment library already holds '{name}'"))
   }

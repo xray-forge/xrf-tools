@@ -3,10 +3,10 @@ use xrf_lz77::{MatchBytes, MatchChains};
 use crate::encode::SourceMatch;
 use crate::lzhuf_constants::{MATCH_LENGTH_MAX, MATCH_LENGTH_THRESHOLD, RING_BUFFER_SIZE};
 
-/// Candidates examined per position before settling for the best match found so far.
+/// Candidates examined per position; the best match among them is taken.
 const MAX_CHAIN_DEPTH: usize = 128;
 
-/// Finds the longest back-reference for a position, over chains of equal three-byte prefixes.
+/// Finds the longest back-reference for a position, over chains of positions that share a three-byte prefix.
 pub(crate) struct MatchFinder<'a> {
   source: &'a [u8],
   chains: MatchChains<RING_BUFFER_SIZE>,
@@ -21,13 +21,13 @@ impl<'a> MatchFinder<'a> {
     Self { source, chains }
   }
 
-  /// Record `position` so later positions can match against it.
+  /// Records `position` so later positions can match against it.
   #[inline]
   pub(crate) fn insert(&mut self, position: usize) {
     self.chains.insert(self.source, position);
   }
 
-  /// Find the longest codable match for `position`, or `None` when literals are the better deal.
+  /// Finds the longest codable match for `position`, or `None` when literals are cheaper.
   #[inline]
   pub(crate) fn find(&self, position: usize) -> Option<SourceMatch> {
     let limit: usize = MATCH_LENGTH_MAX.min(self.source.len() - position);
@@ -40,7 +40,7 @@ impl<'a> MatchFinder<'a> {
       // before it needs them.
       let there: &[u8] = &self.source[start..start + limit];
 
-      // Only a longer match counts, and one is longer only if it agrees a byte further too.
+      // A longer match must also agree at the byte after the best length so far.
       if there[best_length] != here[best_length] {
         continue;
       }
@@ -69,7 +69,6 @@ mod tests {
   use super::MatchFinder;
   use crate::lzhuf_constants::{MATCH_LENGTH_MAX, RING_BUFFER_SIZE};
 
-  /// Record every position up to `position`, the way the encoder does as it advances.
   fn finder_primed_to(source: &[u8], position: usize) -> MatchFinder<'_> {
     let mut finder: MatchFinder<'_> = MatchFinder::new(source);
 
@@ -105,12 +104,11 @@ mod tests {
     let finder: MatchFinder<'_> = finder_primed_to(&source, 1);
     let found = finder.find(1).expect("run of identical bytes");
 
-    // The match reaches into bytes it produces itself, which is how a run costs one command.
+    // The match overlaps the bytes it produces, so a run costs one command.
     assert_eq!(found.distance, 0);
     assert_eq!(found.length, MATCH_LENGTH_MAX);
   }
 
-  /// Lay out a phrase, filler, then the same phrase again, so its repeat sits at exactly `distance`.
   fn source_repeating_at_distance(distance: usize) -> Vec<u8> {
     let phrase: &[u8] = b"marker_bytes";
     let mut source: Vec<u8> = phrase.to_vec();

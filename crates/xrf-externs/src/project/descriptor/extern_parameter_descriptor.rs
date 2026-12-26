@@ -1,6 +1,6 @@
 use crate::manifest::ExternParameter;
 
-/// One callable parameter projected for the application-facing externs project.
+/// Parameter of a callable extern, as the editor shows it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]

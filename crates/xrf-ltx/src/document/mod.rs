@@ -1,5 +1,4 @@
-//! One LTX file as it was written: the scan that reads it, the statements it turned out to be, and the canonical
-//! rendering of those statements back to text.
+//! LTX file as written: its parser, statements and canonical rendering.
 
 pub(crate) mod item;
 pub(crate) mod ltx_check;

@@ -1,5 +1,5 @@
-//! A compiled visual read as the decompile takes it: each surface's triangles, their corners' positions, normals and how
-//! precisely those are stored, texture coordinates and bones.
+//! Compiled visuals as read by the decompile: triangles with positions, normals and their precision, texture
+//! coordinates and bones.
 
 pub(crate) mod bone_influences;
 pub(crate) mod collapsed_mapping;

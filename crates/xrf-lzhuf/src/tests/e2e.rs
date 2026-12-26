@@ -1,13 +1,4 @@
-//! End to end: build sample assets, pack them into files, then unpack those files back.
-//!
-//! Nothing here is committed. The codec takes arbitrary bytes, so its samples carry no format worth
-//! preserving on disk and belong in code, where the exact bytes under test are visible and no checkout,
-//! editor, or line ending rule can reshape them. Every asset is written under the per-process scratch
-//! tree in `target/test-resources/` and read back through the filesystem, which is the leg the in-memory
-//! unit tests do not cover.
-//!
-//! Tests in one binary share that scratch root and run in parallel, so each scopes its files to its own
-//! subdirectory.
+//! Packs generated assets into files and unpacks those files, each test in its own scratch directory.
 
 use std::path::{Path, PathBuf};
 
@@ -19,7 +10,6 @@ use crate::encode::LzhufEncoder;
 const CONFIG_ASSET: &str = "system_fragment.ltx";
 const DESCRIPTOR_ASSET: &str = "file_descriptors.bin";
 
-/// A configuration fragment shaped like a packed system config, with the CRLF endings X-Ray configs use.
 fn config_asset() -> Vec<u8> {
   [
     "; Fragment shaped like a packed system configuration.",
@@ -43,7 +33,6 @@ fn config_asset() -> Vec<u8> {
   .into_bytes()
 }
 
-/// A file descriptor table: binary fields, backslash paths, and bytes no text encoding would survive.
 fn descriptor_asset() -> Vec<u8> {
   const NAMES: [&str; 5] = [
     "gamedata\\configs\\system.ltx",
@@ -66,13 +55,12 @@ fn descriptor_asset() -> Vec<u8> {
     asset.extend_from_slice(&(512 * index).to_le_bytes());
   }
 
-  // "Припять" in windows-1251, then a NUL and a 0xff, none of which are valid UTF-8 together.
+  // "Припять" in windows-1251, then a NUL and a 0xff, which are not valid UTF-8 together.
   asset.extend_from_slice(&[0xcf, 0xf0, 0xe8, 0xef, 0xff, 0xf2, 0xfc, 0x00, 0xff, 0x00]);
 
   asset
 }
 
-/// Write an asset to the scratch tree, pack it into a second file, and hand back both paths.
 fn pack_asset(scope: &str, name: &str, asset: &[u8]) -> (Vec<u8>, PathBuf) {
   let source_path: PathBuf = GeneratedResources::write(&format!("{scope}/{name}"), asset).expect("sample asset writes");
   let source: Vec<u8> = xrf_fs::read(&source_path).expect("sample asset reads back");
@@ -103,7 +91,6 @@ fn packs_and_unpacks_a_configuration_fragment() {
     "configuration fragment survives the trip through a file"
   );
 
-  // Line endings are ordinary bytes to this codec, and stay that way across a file.
   let carriage_returns: usize = source.iter().filter(|byte| **byte == b'\r').count();
 
   assert!(carriage_returns > 0, "the sample exercises CRLF endings");
@@ -140,7 +127,7 @@ fn packs_each_sample_asset_into_its_own_file() {
 
   assert_ne!(config_path, descriptor_path, "assets pack to separate files");
 
-  // Read both back after both were written, so one packing run cannot disturb the other's output.
+  // Both are read after both were written, so one run cannot disturb the other's output.
   assert_eq!(unpack_file(&config_path), config_source);
   assert_eq!(unpack_file(&descriptor_path), descriptor_source);
 }
@@ -169,7 +156,7 @@ fn unpacking_a_truncated_packed_file_fails() {
   )
   .expect("truncated file writes");
 
-  // The header still declares the full size, so the stream runs out before it is produced.
+  // The header still declares the full size, so the stream ends too early.
   assert!(
     LzhufDecoder::decompress(&xrf_fs::read(&truncated_path).expect("truncated file reads back")).is_err(),
     "a half written packed file must not unpack into plausible bytes"

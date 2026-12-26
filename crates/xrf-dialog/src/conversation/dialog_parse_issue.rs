@@ -5,15 +5,15 @@ use xrf_xml::XmlElementSpan;
 
 use crate::conversation::dialog_parse_issue_kind::DialogParseIssueKind;
 
-/// One issue, with where it was found.
+/// Content outside the schema, with its place in the document.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DialogParseIssue {
   kind: DialogParseIssueKind,
-  /// Dialog the issue sits in, or `None` when the dialog itself has no id.
+  /// Dialog holding the issue, or `None` when the dialog itself has no id.
   dialog_id: Option<String>,
-  /// Phrase the issue sits in, when it is below one.
+  /// Phrase holding the issue, if any.
   phrase_id: Option<String>,
-  /// What was found: an element name, an attribute name, or an unparsable value.
+  /// Element name, attribute name or invalid value the issue is about.
   subject: String,
   range: Range<usize>,
 }
@@ -55,7 +55,7 @@ impl DialogParseIssue {
     &self.range
   }
 
-  /// Report every attribute of an element that is not among the ones its schema defines.
+  /// Reports every attribute of an element that its schema does not define.
   pub(crate) fn report_unknown_attributes(
     element: &XmlElementSpan,
     known: &[&str],

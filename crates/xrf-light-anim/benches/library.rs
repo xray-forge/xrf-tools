@@ -1,5 +1,4 @@
-//! What the colour animation library costs to read and write, once per level build or tool run that loads it, and an
-//! animation to look up and play, once per lamp and once per frame a lamp's colour is asked for.
+//! Cost of reading and writing the colour animation library, and of looking up and playing an animation.
 
 use std::hint::black_box;
 
@@ -10,8 +9,9 @@ use xrf_light_anim::{LightAnimFile, LightAnimItem, LightAnimKey};
 /// Animations the shipped library holds.
 const ITEMS: usize = 154;
 
-/// An animation of `frames` frames keyed `keys` times, evenly: the shipped median is 4 keys over 60 frames, the longest
-/// 62 keys over 500.
+/// Creates an animation of `frames` frames with `keys` evenly spaced keys.
+///
+/// The shipped median is 4 keys over 60 frames, and the longest 62 keys over 500.
 fn item(index: usize, keys: i32, frames: u32) -> LightAnimItem {
   let step: i32 = i32::try_from(frames).expect("frames fit") / keys.max(1);
 
@@ -28,7 +28,7 @@ fn item(index: usize, keys: i32, frames: u32) -> LightAnimItem {
   }
 }
 
-/// A library shaped as the shipped one: 154 animations of 4 keys over 60 frames.
+/// Creates a library shaped as the shipped one: 154 animations of 4 keys over 60 frames.
 fn library() -> LightAnimFile {
   LightAnimFile {
     version: LightAnimFile::VERSION,

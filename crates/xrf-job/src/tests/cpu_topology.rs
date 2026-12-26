@@ -1,10 +1,8 @@
 use crate::{CpuSets, CpuTopology, LogicalProcessor};
 
 const MIB: u64 = 1024 * 1024;
-/// The least a domain short of half the machine must hold, as the renderer asks for its frame threads.
 const ENOUGH: usize = 16;
 
-/// `count` processors from `first_set` on, of one class under one cache.
 fn get_domain(first_set: u32, count: u32, efficiency_class: u8, cache: u32, size: u64) -> Vec<LogicalProcessor> {
   (first_set..first_set + count)
     .map(|cpu_set| LogicalProcessor {

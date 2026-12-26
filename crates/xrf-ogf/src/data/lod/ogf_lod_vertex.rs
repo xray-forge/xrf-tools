@@ -2,8 +2,8 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::XrfResult;
 use xrf_math::{Vector2d, Vector3d};
 
-/// One corner of an impostor facet, `FLOD::_vertex`: where it stands in the level, where it samples the level's
-/// impostor atlas, and its baked light.
+/// One corner of an impostor facet, `FLOD::_vertex`: its level position, its place in the level's impostor atlas, and
+/// its baked light.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OgfLodVertex {
   pub position: Vector3d,
@@ -11,13 +11,12 @@ pub struct OgfLodVertex {
   /// `D3DCOLOR`: the baked colour, and the hemisphere term in the alpha byte.
   pub rgb_hemi: u32,
   pub sun: u8,
-  /// The struct's padding after the sun byte, which aligns it to four. xrLC leaves whatever its memory held there; it
-  /// is kept so a rewrite gives back what was read.
+  /// Struct padding after the sun byte, which xrLC leaves uninitialized. Kept so the vertex writes back as read.
   pub padding: [u8; Self::PADDING],
 }
 
 impl OgfLodVertex {
-  /// Bytes the struct takes on disk, its compiler's padding included: `FLOD::Load` reads the facets whole.
+  /// Bytes of the struct on disk, padding included, since `FLOD::Load` reads the facets as a block.
   pub const SIZE: usize = 28;
 
   /// Padding bytes after the sun byte.

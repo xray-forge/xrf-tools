@@ -3,180 +3,174 @@
 import { JobSpan } from "#/types/xrf-job";
 import { LevelCompileStep, RayTraceDevice } from "#/types/xrf-level-compiler";
 
-/** One file a run, or the rule with a form for it, did not take, with why. */
+/** File that a run or its rule's source form did not take, with the reason. */
 export type AssetRefusal = {
   path: string;
   reason: string;
 };
 
-/** How a file of gamedata, or a level's directory of them, and its rawdata become each other. */
+/** Rule that converts a gamedata file, or a level's directory, into rawdata and back. */
 export enum EAssetRule {
   /**
-   * The same file on both sides: every kind no other rule has a source form for, and a file its form does not support
-   * or would not give back.
+   * The same file on both sides: any kind without a source form, and a file that its form does not support or would
+   * not give back.
    */
   KEPT = "kept",
-  /** A game's spawn, as the levels it is built from. */
+  /** Game spawn, as a recipe naming the levels it is built from. */
   GAME_SPAWN = "gameSpawn",
-  /** A level's directory, as the scene it is built from. */
+  /** Level's directory, as the scene it is built from. */
   LEVEL = "level",
-  /** A model, as the object it is exported from. */
+  /** Model, as the object it is exported from. */
   MODEL = "model",
-  /** The particle library, as a directory of its effects and groups. */
+  /** Particle library, as a directory of its effects and groups. */
   PARTICLES = "particles",
-  /** A game's or a level's spawn, as a directory of its objects. */
+  /** Spawn of a game or a level, as a directory of its objects. */
   SPAWN = "spawn",
 }
 
 /** Every `EAssetRule` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type AssetRule = `${EAssetRule}`;
 
-/** How long a compile took over the units of one rule. */
+/** Time a compile spent on the units of one rule. */
 export type AssetRuleTiming = {
-  /** How many units settled. */
+  /** Number of units settled. */
   units: number;
-  /** Their times summed: work, which runs on many threads at once, not the wall time it took. */
+  /** Sum of the units' times. Units run on many threads at once, so this is not wall time. */
   duration: number;
-  /** The unit that took longest, none where no unit settled. */
+  /** Unit that took longest; `None` when no unit settled. */
   slowest: string | null;
-  /** How long it took. */
+  /** Time of the slowest unit. */
   slowestDuration: number;
 };
 
-/** How many files one rule made of a run's inputs. */
+/** Counts of the files that one rule gave in a run. */
 export type AssetTally = {
   written: number;
-  /** The files that already held what the rule gives. */
+  /** Files that already had the right contents. */
   unchanged: number;
-  /** The files of units an earlier compile left up to date, which were not built again. */
+  /** Files of units left up to date, which were not built again. */
   current: number;
 };
 
-/** What a compile of a whole gamedata came to. */
+/** Result of a compile of a whole gamedata. */
 export type GamedataCompileResult = {
-  /** How many files of gamedata each rule gave. */
+  /** Number of gamedata files each rule gave. */
   rules: Partial<{ [key in AssetRule]: AssetTally }>;
-  /** The files of the rawdata that were not compiled, and the files of the gamedata their directory did not give. */
+  /** Rawdata files that were not compiled, and gamedata files that their directory did not give. */
   refused: Array<AssetRefusal>;
-  /** What of a converted file's sources the file was compiled without, each by the file it would be in. */
+  /** Parts of the sources that a file was compiled without, each by the file it would be in. */
   incomplete: Array<AssetRefusal>;
-  /** The files of the gamedata no file of the rawdata gives, left where they are. */
+  /** Gamedata files that no rawdata file gives, left in place. */
   orphans: Array<string>;
-  /** The files of the gamedata no file of the rawdata gives, deleted by a compile asked to clean. */
+  /** Gamedata files that no rawdata file gives, deleted because the options asked to clean. */
   removed: Array<string>;
   /**
-   * The units the compile was not asked to build though what they were built from or gave changed, each with what.
-   * The next compile of everything builds them.
+   * Units out of date but not selected to be built, each with what changed. The next compile of everything builds
+   * them.
    */
   stale: Array<AssetRefusal>;
-  /** The game spawns written over another, with which no game saved on the one before loads. */
+  /** Game spawns that replaced another one. Games saved with the old spawn no longer load. */
   replacedSpawns: Array<string>;
-  /** Where the compile's time went. */
+  /** Time spent per rule and per level part. */
   timings: GamedataCompileTimings;
 };
 
-/** Where a compile's time went: the units of each rule, and each part of each level. */
+/** Time a compile spent on the units of each rule and on each part of each level. */
 export type GamedataCompileTimings = {
-  /** The units of each rule but the levels', which settle as their parts. */
+  /** Units of each rule except the levels, which are timed by part. */
   rules: Partial<{ [key in AssetRule]: AssetRuleTiming }>;
-  /** Each part of each level settled, in the order they started. */
+  /** Settled parts of the levels, in the order they started. */
   levelParts: Array<LevelPartTiming>;
 };
 
-/** What a decompile of a whole gamedata came to. */
+/** Result of a decompile of a whole gamedata. */
 export type GamedataDecompileResult = {
-  /** How many files of rawdata each rule gave. */
+  /** Number of rawdata files each rule gave. */
   rules: Partial<{ [key in AssetRule]: AssetTally }>;
-  /** How many files of the gamedata were left out on purpose. */
+  /** Number of gamedata files left out by the options. */
   excluded: number;
-  /** The files of the gamedata kept as they are though a rule has a form for them, as it would not give them back. */
+  /** Gamedata files kept as they are because their source form would not give them back. */
   unconverted: Array<AssetRefusal>;
-  /** What the sources of a converted file would not give back of it, each by the file it is of. */
+  /** Parts of converted files that their sources would not give back, each by the file it belongs to. */
   incomplete: Array<AssetRefusal>;
   /**
-   * The files edited or deleted since an earlier decompile wrote them and left so, the gamedata still giving what it
-   * gave then.
+   * Files edited or deleted since an earlier decompile and left so, because the gamedata still gives what it gave
+   * then.
    */
   edited: Array<string>;
   refused: Array<AssetRefusal>;
-  /** The files an earlier decompile wrote that the gamedata no longer gives, left in the tree. */
+  /** Files that an earlier decompile wrote and the gamedata no longer gives, left in the tree. */
   orphans: Array<string>;
 };
 
-/** How finely a gamedata is compiled. Only levels tell the two apart. */
+/** Quality of a compile. Only levels differ between the two. */
 export enum EGamedataProfile {
-  /** A level lit as its scene asks, for the game people play. */
+  /** Levels are lit as their scenes ask, for the game people play. */
   RELEASE = "release",
-  /** A level lit by a quick estimate, for looking at a change. */
+  /** Levels are lit by a quick estimate, for checking a change. */
   DEV = "dev",
 }
 
 /** Every `EGamedataProfile` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type GamedataProfile = `${EGamedataProfile}`;
 
-/**
- * How a rawdata tree stands against a gamedata compiled from it, by kind and by level, with nothing built or written:
- * what a compile would build, and what it may be asked to.
- */
+/** Counts of a rawdata tree's units by their state in a compiled gamedata, per rule and per level. */
 export type GamedataSurvey = {
-  /** The profile the gamedata was compiled with; none where nothing was compiled into it. */
+  /** Profile the gamedata was compiled with; `None` when nothing was compiled into it. */
   profile: GamedataProfile | null;
-  /** Every unit, by its rule. */
+  /** Every unit, by rule. */
   kinds: Partial<{ [key in AssetRule]: GamedataSurveyRow }>;
-  /** The units of each level's directory, the level's own among them, by the level's name. */
+  /** Units in each level's directory, including the level itself, by level name. */
   levels: { [key in string]: GamedataSurveyRow };
-  /** The files of the rawdata no compile takes, with why. */
+  /** Rawdata files that no compile takes, each with the reason. */
   refused: Array<AssetRefusal>;
-  /** The files of the gamedata no file of the rawdata gives. */
+  /** Gamedata files that no rawdata file gives. */
   orphans: Array<string>;
 };
 
-/** How the units of one kind, or of one level, stand against the last compile into a gamedata. */
+/** Counts of the units of one rule or level by their state since the last compile. */
 export type GamedataSurveyRow = {
-  /** The units up to date. */
+  /** Units up to date. */
   current: number;
-  /** The units the last compile built that something changed since. */
+  /** Units with a change since their last build. */
   stale: number;
-  /** The units no compile built. */
+  /** Units never built. */
   unbuilt: number;
-  /** What changed for the first stale unit the survey met. */
+  /** Change in the first stale unit found. */
   firstStale: AssetRefusal | null;
 };
 
 /**
- * What a compile builds: every unit where nothing is named, else the units of the rules and the levels named, with
- * what they are built from where it is stale. A unit it leaves out stays as the last compile built it, or is named
- * stale.
+ * Selection of units to build: those of the named rules and levels, or every unit when none is named.
+ *
+ * A game spawn also selects the levels it is built from. A unit left out stays as it is, and is reported when stale.
  */
 export type GamedataTargets = {
   rules: Array<AssetRule>;
-  /** The levels by the names of their directories, each with every unit in its directory. */
+  /** Levels by directory name, each with every unit in its directory. */
   levels: Array<string>;
 };
 
-/** When one part of a level settled in a compile and how long it took, with the steps it ran. */
+/** Timing of one level part in a compile, with the steps it ran. */
 export type LevelPartTiming = {
   level: string;
-  /** The part's name, as a record's unit carries it. */
+  /** Name of the part, as in the record. */
   part: string;
-  /** When it started, from the compile's start. */
+  /** Start time, counted from the start of the compile. */
   start: number;
-  /** How long it took, a part built again for it included. */
+  /** Time it took, including any part built again for it. */
   duration: number;
-  /** The steps it ran, none where it was left up to date or is the build. */
+  /** Steps it ran; empty for the build and for a part left up to date. */
   steps: Array<LevelStepTiming>;
 };
 
-/**
- * How long one step of a level's part ran, where its rays were traced, and the spans of its work: its report without
- * what the step made.
- */
+/** Timing of one step of a level part, with the device that traced its rays and the spans of its work. */
 export type LevelStepTiming = {
   step: LevelCompileStep;
-  /** How long it ran. */
+  /** Time it took. */
   duration: number;
-  /** What traced its rays, none where it traced none. */
+  /** Device that traced its rays; `None` when it traced none. */
   tracedOn: RayTraceDevice | null;
-  /** The spans of its work, in the order they started. */
+  /** Spans of its work, in the order they started. */
   phases: Array<JobSpan>;
 };

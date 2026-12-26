@@ -1,4 +1,4 @@
-//! What resolving a root and the mod files that patch it costs under DLTX, with and without field provenance.
+//! Cost of resolving a root with its patch files under DLTX, with and without field provenance.
 
 use std::hint::black_box;
 use std::sync::Arc;
@@ -9,19 +9,19 @@ use xrf_dltx::DltxDialect;
 use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, LtxDialect, LtxDocument, LtxDocumentSource, LtxResolution, LtxResolveRequest};
 
-/// Sections the base root declares, about a weapon and item tree.
+/// Sections the base root declares, about as many as a weapon and item tree has.
 const SECTION_COUNT: usize = 2048;
 
-/// Fields per base section, near what weapon sections carry.
+/// Fields per base section, about as many as weapon sections have.
 const FIELDS_PER_SECTION: usize = 12;
 
-/// Mod files patching the root, each its own share of the sections.
+/// Mod files patching the root, each an equal share of the sections.
 const MOD_COUNT: usize = 8;
 
-/// Shared parents in the inherited tree, each the base of its share of the sections, as weapon classes are.
+/// Shared parents of the inherited tree, each the base of an equal share of the sections.
 const PARENT_COUNT: usize = 64;
 
-/// Configs held in memory, every one in the root directory, as a mod's loose files beside `system.ltx`.
+/// Configs held in memory, all in the root directory.
 struct MemorySource {
   documents: HashMap<String, Arc<LtxDocument>>,
 }
@@ -55,7 +55,7 @@ impl LtxDocumentSource for MemorySource {
   }
 
   fn list_file_names(&self, directory: &str) -> XrfResult<Vec<String>> {
-    // Sorted, as the engine's file table is, so the patch order is the names' order.
+    // Sorted like the engine's file table, so patches apply in name order.
     let mut names: Vec<String> = if directory.is_empty() {
       self.documents.keys().cloned().collect()
     } else {
@@ -68,14 +68,14 @@ impl LtxDocumentSource for MemorySource {
   }
 }
 
-/// A file's name and text.
+/// File name and text.
 struct NamedText {
   name: String,
   text: String,
 }
 
-/// The base root and its mod files: each mod overrides a field of its share of the sections, appends to a list, and
-/// deletes a field.
+/// Returns a base root and its mod files; each mod overrides a field of its sections, appends to a list and deletes a
+/// field.
 fn patched_tree() -> Vec<NamedText> {
   let mut base: String = String::new();
 
@@ -110,8 +110,8 @@ fn patched_tree() -> Vec<NamedText> {
   files
 }
 
-/// A root whose sections inherit through two levels, the shape of a weapon tree: one common base, a parent per class
-/// over it, and each section over one class, writing a few fields of its own and replacing one it inherits.
+/// Returns a root whose sections inherit through two levels, as weapons do: a common base, a parent per class, and
+/// sections that write a few fields and replace an inherited one.
 fn inherited_tree() -> Vec<NamedText> {
   let mut text: String = String::from("[weapon_base]\n");
 
@@ -162,13 +162,13 @@ fn bench_resolve(criterion: &mut Criterion) {
   group.bench_function(BenchmarkId::new("plain", SECTION_COUNT), |bencher| {
     bencher.iter(|| black_box(DltxDialect.resolve(black_box("system.ltx"), &source, LtxResolveRequest::plain())));
   });
-  // What a caller asking where each field came from adds: the walk records origins and folds them into a map.
+  // Adds the recording of each field's origin.
   group.bench_function(BenchmarkId::new("with_provenance", SECTION_COUNT), |bencher| {
     bencher
       .iter(|| black_box(DltxDialect.resolve(black_box("system.ltx"), &source, LtxResolveRequest::with_provenance())));
   });
 
-  // What inheritance costs: every section folds in its parents' fields, which the patched tree never asks for.
+  // Adds inheritance, which the patched tree does not use.
   let inherited: MemorySource = MemorySource::new(&inherited_tree());
   let resolved: LtxResolution = DltxDialect
     .resolve("system.ltx", &inherited, LtxResolveRequest::plain())

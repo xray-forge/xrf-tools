@@ -15,7 +15,6 @@ use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 
 static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 
-/// A game tree written file by file under a root of its own, since tests run in parallel.
 struct InfoPortionTree {
   root: PathBuf,
 }
@@ -56,8 +55,7 @@ impl Drop for InfoPortionTree {
   }
 }
 
-/// The logic reading every portion the tests follow, one of them behind a zone, as `on_actor_in_zone` writes it, one
-/// misspelt and one a dialog file the lists leave out gives.
+/// One portion is read behind a zone, one is misspelled, and one is given only by an unlisted dialog file.
 const READER: &str = "[sr_idle@wait]\non_info = {+given_info +dialog_info +built_info_2 +data_info} sr_idle@next\n\
                       on_info2 = {-scripted_info -bone_info -passed_info} sr_idle@next\n\
                       on_actor_in_zone = zone | {+gone_info} sr_idle@next\n\
@@ -65,31 +63,24 @@ const READER: &str = "[sr_idle@wait]\non_info = {+given_info +dialog_info +built
                       on_info4 = {+layer_info +given_inf0 +unlisted_info} sr_idle@next\n\
                       on_info5 = {+searched_info +default_searched_info +scene_info} sr_idle@next\n";
 
-/// An NPC's logic naming its known info section, and another's relying on the default one: the actor takes both on
-/// searching the body.
+/// One NPC names its known info section and another uses the default one.
 const KNOWN_INFO: &str = "[logic]\nknown_info = known_info@body\n\n[known_info@body]\nsearched_info\n";
 const DEFAULT_KNOWN_INFO: &str = "[logic]\nactive = walker@idle\n\n[known_info]\ndefault_searched_info\n";
 
-/// The debug scenes a developer menu jumps into, the first starting with the portion its quest reads.
 const SCENES: &str = "[zaton]\nscene_one = scene_info | walk_path | look_path | wpn_ak74\n";
 
-/// Logic giving portions: in a plain effect, in the second condlist of a field holding two, and by passing one to a
-/// condlist function.
+/// Portions given by a plain effect, by the second condlist of a field, and by a condlist function.
 const GIVER: &str = "[sr_idle@give]\non_info = sr_idle@nil %+given_info -taken_info%\n\
                      hit_on_bone = 4 | ph_door@open %+other_info% | 2 | ph_door@open %+bone_info%\n\
                      on_info2 = {=surge_started} | %=create_random_infop(passed_info:other_info)%\n";
 
-/// The `system.ltx` listing the dialog file that gives `dialog_info`, and not the one giving `unlisted_info`.
 const LISTED_SYSTEM: &str = "[dialogs]\nfiles = dialogs\n";
 
-/// A dialog whose entry phrase gives a portion.
 const GIVING_DIALOGS: &str = r#"<game_dialogs><dialog id="d"><phrase_list><phrase id="0"><give_info>dialog_info</give_info></phrase></phrase_list></dialog></game_dialogs>"#;
 
-/// A dialog in a file the lists leave out, giving a portion the engine never hands over.
 const UNLISTED_DIALOGS: &str = r#"<game_dialogs><dialog id="u"><phrase_list><phrase id="0"><give_info>unlisted_info</give_info></phrase></phrase_list></dialog></game_dialogs>"#;
 
-/// A script mirroring one name as a constant, keeping one as data, passing one to a call and building names onto a
-/// family's prefix and onto a word.
+/// Names mirrored as a constant, kept as data, passed to a call, and built onto a family prefix and onto a word.
 const QUEST_SCRIPT: &str = "local names = { table_info = \"table_info\" }\nlocal orders = { ordered = \"data_info\" }\n\
                             function give(index)\n  db.actor:give_info_portion(\"scripted_info\")\n  \
                             db.actor:give_info_portion(\"built_info_\" .. index)\n  print(\"layer_\" .. index)\nend\n";
@@ -98,10 +89,6 @@ fn messages(result: &GamedataInfoPortionsVerificationResult) -> Vec<&str> {
   result.get_findings().iter().map(Finding::message).collect()
 }
 
-/// A portion is given by a condlist effect in any condlist of a field, a condlist function receiving it, a dialog's
-/// `give_info` in a listed file, an NPC's known info section, a debug scene starting with it, or a script passing its
-/// name to a call, keeping it in a table as data or building it onto a prefix; one only a table of constants mirrors,
-/// one only taken away, or one only an unlisted dialog file gives, is still never given.
 #[test]
 fn reports_a_portion_read_that_nothing_gives() {
   let result: GamedataInfoPortionsVerificationResult = InfoPortionTree::new()
@@ -124,7 +111,7 @@ fn reports_a_portion_read_that_nothing_gives() {
        gives it and no script names it; did you mean 'given_info'?",
       "Info portion 'gone_info' is read by [sr_idle@wait] on_actor_in_zone, but no condlist, dialog or spawned \
        document gives it and no script names it",
-      // `layer_` is a word, not a family of names, so building onto it gives nothing.
+      // `layer_` is a word rather than a family prefix, so building onto it gives nothing.
       "Info portion 'layer_info' is read by [sr_idle@wait] on_info4, but no condlist, dialog or spawned document \
        gives it and no script names it",
       "Info portion 'table_info' is read by [sr_idle@wait] on_info3, but no condlist, dialog or spawned document \
@@ -136,14 +123,11 @@ fn reports_a_portion_read_that_nothing_gives() {
        system.ltx does not list its file",
     ]
   );
-  // The engine never stops on a spelling, so every finding is a warning and a lenient run passes.
+  // Every finding is a warning, so a lenient run passes.
   assert_eq!(result.get_status(), GamedataVerificationStatus::Passed);
 }
 
-/// A portion given and never read is reported where it is first given, unless a script reads it through a reader call
-/// or names it where what it does is unknown, such as a table keyed by it, or its declaration opens a dialog or takes
-/// another portion away. A script reading a portion does not give it, so one only a reader call names is still read and
-/// never given.
+/// A script that reads a portion does not give it, so one only a reading call names is still never given.
 #[test]
 fn reports_a_portion_given_that_nothing_reads() {
   let result: GamedataInfoPortionsVerificationResult = InfoPortionTree::new()
@@ -185,9 +169,6 @@ fn reports_a_portion_given_that_nothing_reads() {
   );
 }
 
-/// A declaration that opens a dialog or takes portions away does nothing if nothing gives the portion; one a condlist
-/// gives, a debug scene starts with, a script names or the engine gives (`ui_pda`) acts, and a plain declaration nothing
-/// uses is not judged.
 #[test]
 fn reports_a_declaration_that_acts_for_a_portion_nothing_gives() {
   let result: GamedataInfoPortionsVerificationResult = InfoPortionTree::new()
@@ -234,7 +215,6 @@ fn reports_a_declaration_that_acts_for_a_portion_nothing_gives() {
   );
 }
 
-/// A tree naming no info portion, such as a mod touching only meshes, is not judged.
 #[test]
 fn skips_a_tree_naming_no_info_portion() {
   let result: GamedataInfoPortionsVerificationResult = InfoPortionTree::new().verify();
@@ -242,7 +222,6 @@ fn skips_a_tree_naming_no_info_portion() {
   assert_eq!(result.get_status(), GamedataVerificationStatus::Skipped);
 }
 
-/// Scripts give portions too, so a tree holding none, such as a mod relying on the game's scripts, is not judged.
 #[test]
 fn skips_a_tree_holding_no_scripts() {
   let result: GamedataInfoPortionsVerificationResult = InfoPortionTree::new()

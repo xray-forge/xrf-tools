@@ -4,20 +4,21 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::collected::SpectaCommand;
 
-/// What exporting every plugin collected: the types their commands referenced, and each plugin's commands.
+/// Commands of every plugin, with the types they reference.
 #[derive(Default)]
 pub(crate) struct CollectedCommands {
   pub types: Types,
-  /// Plugin name to its commands, in the order its builder registered them.
+  /// Commands by plugin name, in the order the builder registered them.
   pub plugins: BTreeMap<String, Vec<SpectaCommand>>,
 }
 
 impl CollectedCommands {
-  /// The commands `plugin` exported.
+  /// Returns the commands of `plugin`.
   ///
   /// # Errors
   ///
-  /// When the plugin exported nothing, which means its builder carries another plugin name than its surface.
+  /// Returns an error when the plugin exported nothing, which means its builder has another plugin name than its
+  /// surface.
   pub(crate) fn find_commands(&self, plugin: &str) -> XrfResult<&[SpectaCommand]> {
     self
       .plugins

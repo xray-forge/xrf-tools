@@ -3,16 +3,16 @@ use xrf_vfs::XrayLogicalPath;
 use crate::decompile::seeded_file::SeededFile;
 use crate::rule::{AssetRefusal, AssetRule};
 
-/// What a decompile made of one unit in the tree.
+/// Result of writing one decompiled unit into the tree.
 #[derive(Default)]
 pub(crate) struct SeededUnit {
-  /// The rule the files are told by, where there are any.
+  /// Rule of the files; `None` when there are none.
   pub(crate) rule: Option<AssetRule>,
   pub(crate) files: Vec<SeededFile>,
-  /// The files edited or deleted since they were seeded, and left so.
+  /// Files edited or deleted since the last decompile and left so.
   pub(crate) edited: Vec<XrayLogicalPath>,
   pub(crate) unconverted: Option<AssetRefusal>,
-  /// Why nothing of the unit was written, where nothing was.
+  /// Reasons nothing of the unit was written; empty when it was.
   pub(crate) refused: Vec<AssetRefusal>,
 }
 

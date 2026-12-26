@@ -8,16 +8,16 @@ use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, format_path};
 
-/// How a record is kept at its tree's root: JSON, its entries sorted one to a line, so a commit shows each file that
-/// changed and two branches merge by file.
+/// Storage of a record at its tree's root: JSON with sorted entries, one to a line, so a commit shows each changed file
+/// and two branches merge by file.
 pub(crate) struct TreeRecord;
 
 impl TreeRecord {
-  /// The record `name` at `root`, or none where there is none.
+  /// Reads the record `name` at `root`; `None` when there is none.
   ///
   /// # Errors
   ///
-  /// Returns an error when it cannot be read, is of another `schema`, or is no such record.
+  /// Returns an error when it cannot be read, has another `schema`, or is not such a record.
   pub(crate) fn read<T: DeserializeOwned>(root: &Path, name: &str, schema: u32) -> XrfResult<Option<T>> {
     let path: PathBuf = root.join(name);
     let text: String = match xrf_fs::read_to_string(&path) {
@@ -43,7 +43,7 @@ impl TreeRecord {
     serde_json::from_value(value).map(Some).map_err(invalid)
   }
 
-  /// Writes the record `name` at `root`, unless it already says the same.
+  /// Writes the record `name` at `root`, unless it already has the same text.
   ///
   /// # Errors
   ///
@@ -59,11 +59,11 @@ impl TreeRecord {
       .map_err(|error| XrfError::io(format!("{} was not written: {error}", format_path(&path)), error.kind()))
   }
 
-  /// A record's text: the members of `head`, then `entries` under `name`, one to a line.
+  /// Formats a record: the members of `head`, then `entries` under `name`, one to a line.
   ///
   /// # Errors
   ///
-  /// Returns an error when a value does not serialise, which a record always does.
+  /// Returns an error when a value does not serialize, which cannot happen for a record.
   pub(crate) fn format<K: Serialize, V: Serialize>(
     head: &impl Serialize,
     name: &str,
@@ -71,7 +71,7 @@ impl TreeRecord {
   ) -> XrfResult<String> {
     let invalid = |error: serde_json::Error| XrfError::serialization(format!("A record did not serialise: {error}"));
     let head: String = serde_json::to_string_pretty(head).map_err(invalid)?;
-    // The entries go before the brace closing the head.
+    // Entries go before the closing brace of the head.
     let mut text: String = head.trim_end_matches("\n}").to_owned();
 
     text.push_str(&format!(",\n  \"{name}\": {{"));

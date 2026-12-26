@@ -1,4 +1,4 @@
-//! Visuals carrying the malformed shapes issue 0014 is about, and the well-formed one they are judged against.
+//! Well-formed and malformed visuals, the malformed ones shaped like shipped files.
 
 use xrf_chunk::ChunkWriter;
 use xrf_error::XrfResult;
@@ -7,7 +7,7 @@ use xrf_math::{Aabb, Sphere, Vector3d};
 use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
 use crate::chunks::visual::ogf_header_chunk::OgfHeaderChunk;
 
-/// The four references the extended tree's shipped zombied faces declare.
+/// References declared by shipped zombied faces.
 pub(crate) const DECLARED_REFS: [&str; 4] = [
   "actors\\stalker_animation",
   "actors\\stalker_scripts_animation",
@@ -15,13 +15,12 @@ pub(crate) const DECLARED_REFS: [&str; 4] = [
   "actors\\stalker_smart_cover_animation",
 ];
 
-/// The fifth reference those faces carry without counting it, which the engine therefore never loads.
+/// Fifth reference those faces carry past their count, which the engine never loads.
 pub(crate) const SPLIT_REF: &str = "actors\\stalker_scenario_animation";
 
-/// Where the declared chunk size cuts that fifth reference, leaving `actors\st` inside the chunk.
+/// Bytes of that fifth reference inside the declared chunk size, `actors\st`.
 pub(crate) const SPLIT_AT: usize = 9;
 
-/// Lay out one chunk the way the format does: id, payload length, then the payload.
 fn raw_chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::with_capacity(8 + payload.len());
 
@@ -32,7 +31,6 @@ fn raw_chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   bytes
 }
 
-/// A chunk header declaring a payload the file does not contain.
 fn raw_oversized_chunk(id: u32, declared: u32, payload: &[u8]) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::with_capacity(8 + payload.len());
 
@@ -43,7 +41,6 @@ fn raw_oversized_chunk(id: u32, declared: u32, payload: &[u8]) -> Vec<u8> {
   bytes
 }
 
-/// The header chunk every visual needs before anything else can be read out of it.
 pub(crate) fn header_bytes() -> XrfResult<Vec<u8>> {
   let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -64,7 +61,6 @@ pub(crate) fn header_bytes() -> XrfResult<Vec<u8>> {
   writer.flush_chunk_into_buffer(OgfHeaderChunk::CHUNK_ID)
 }
 
-/// Count, then that many NUL-terminated paths.
 pub(crate) fn kinematics_payload(refs: &[&str]) -> Vec<u8> {
   let mut payload: Vec<u8> = (refs.len() as u32).to_le_bytes().to_vec();
 
@@ -76,7 +72,6 @@ pub(crate) fn kinematics_payload(refs: &[&str]) -> Vec<u8> {
   payload
 }
 
-/// A well-formed visual: header, then a motion refs chunk whose declared size matches its payload.
 pub(crate) fn well_formed() -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = header_bytes()?;
 
@@ -88,7 +83,7 @@ pub(crate) fn well_formed() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// The extended tree's zombied face shape: a fifth reference split across the declared bounds of chunk 24.
+/// The zombied face shape: a fifth reference split across the declared end of chunk 24.
 pub(crate) fn split_motion_ref() -> XrfResult<Vec<u8>> {
   let mut full: Vec<u8> = SPLIT_REF.as_bytes().to_vec();
 
@@ -115,7 +110,7 @@ pub(crate) fn trailing_fragment() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// The `wpn_gp100` shape: a chunk declaring far more than the file holds.
+/// A chunk declaring far more than the file holds.
 pub(crate) fn truncated_chunk() -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = header_bytes()?;
 
@@ -124,7 +119,7 @@ pub(crate) fn truncated_chunk() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// Trailing bytes headed as a user data chunk, which the engine opens, cut short: nothing may accept them.
+/// Trailing bytes headed as a user data chunk, which the engine opens, cut short.
 pub(crate) fn unexplained_residue() -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = well_formed()?;
 
@@ -133,8 +128,8 @@ pub(crate) fn unexplained_residue() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// Text appended after the last chunk, as `clear_sky_skat_ua.ogf` carries it: its first bytes read as an id no loader
-/// asks for and a size past the file's end.
+/// Text appended after the last chunk, as in `clear_sky_skat_ua.ogf`: its first bytes read as an unknown id and a size
+/// past the end of the file.
 pub(crate) const APPENDED_TEXT: &[u8] = b"[disable]\r\n\r\nlinear_factor = 0.3\r\nangular_factor = 0.3\r\n\r\n";
 
 pub(crate) fn appended_text() -> XrfResult<Vec<u8>> {
@@ -145,7 +140,7 @@ pub(crate) fn appended_text() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// The `wpn_gp100` shape: a last LODs chunk declaring 4,343 bytes, of which the file holds its line and line end.
+/// The `wpn_gp100` shape: a last LODs chunk declaring 4,343 bytes, of which the file holds one line and its line end.
 pub(crate) fn overstated_lods() -> XrfResult<(Vec<u8>, Vec<u8>)> {
   let line: &[u8] = b"dynamics\\weapons\\wpn_gp100\\wpn_gp100_lod\r\n";
   let mut overstated: Vec<u8> = header_bytes()?;
@@ -157,16 +152,15 @@ pub(crate) fn overstated_lods() -> XrfResult<(Vec<u8>, Vec<u8>)> {
   Ok((overstated, exact))
 }
 
-/// The reference the `conserva_hud` shape cuts.
 pub(crate) const COUNTED_REF: &str = "gwr\\food\\conserva\\conserva_hud_animation";
 
-/// The `conserva_hud` shape: the declared size cuts a reference the count *does* govern.
+/// The `conserva_hud` shape: the declared size cuts a reference inside the count.
 pub(crate) fn split_counted_ref() -> XrfResult<Vec<u8>> {
   spilled_refs(&[COUNTED_REF], kinematics_payload(&[COUNTED_REF]).len() - 14)
 }
 
-/// The SGM `wpn_hand` shape: counted references running on past the declared size, `declared` bytes of the payload
-/// inside the chunk and the rest after it, to the end of the file.
+/// The `wpn_hand` shape: counted references run past the declared size, with `declared` bytes of the payload inside the
+/// chunk.
 pub(crate) fn spilled_refs(refs: &[&str], declared: usize) -> XrfResult<Vec<u8>> {
   let payload: Vec<u8> = kinematics_payload(refs);
   let mut bytes: Vec<u8> = header_bytes()?;
@@ -177,7 +171,6 @@ pub(crate) fn spilled_refs(refs: &[&str], declared: usize) -> XrfResult<Vec<u8>>
   Ok(bytes)
 }
 
-/// A well-formed visual whose motion refs chunk holds exactly `refs`.
 pub(crate) fn with_refs(refs: &[&str]) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = header_bytes()?;
 
@@ -186,8 +179,7 @@ pub(crate) fn with_refs(refs: &[&str]) -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// The legacy motion refs chunk, one comma-joined string, ending the file with a size four bytes larger than it is:
-/// the shape a modpack's weapon HUDs ship in.
+/// A last legacy motion refs chunk whose size is four bytes larger than the file holds, as some mod weapon HUDs ship.
 pub(crate) fn overstated_last_chunk() -> XrfResult<(Vec<u8>, Vec<u8>)> {
   let payload: &[u8] = b"anomaly_weapons\\hud_animation\\wpn_axe_hud_animation\0";
   let mut overstated: Vec<u8> = header_bytes()?;
@@ -203,8 +195,8 @@ pub(crate) fn overstated_last_chunk() -> XrfResult<(Vec<u8>, Vec<u8>)> {
   Ok((overstated, exact))
 }
 
-/// A well-formed visual whose header chunk id carries the compression mark, the protection some mods apply: the
-/// engine reads the header with `r_chunk_safe`, which masks the mark off and reads the bytes as stored.
+/// A header chunk id with the compression mark, which some mods add as protection. The engine reads the header with
+/// `r_chunk_safe`, which ignores the mark.
 pub(crate) fn marked_header() -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = well_formed()?;
 
@@ -213,7 +205,7 @@ pub(crate) fn marked_header() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// A visual whose user data chunk carries the compression mark, which the engine would decompress as it opens it.
+/// A user data chunk with the compression mark, which the engine would decompress.
 pub(crate) fn marked_opened_chunk() -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = well_formed()?;
 
@@ -222,8 +214,7 @@ pub(crate) fn marked_opened_chunk() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// A visual carrying both motion refs chunks, the current one (24) holding `refs` first, then the legacy one (19)
-/// holding `legacy`, its references joined as the SDK's legacy export stores them.
+/// Both motion refs chunks: the current one (24) first, then the legacy one (19).
 pub(crate) fn with_both_refs(refs: &[&str], legacy: &str) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = with_refs(refs)?;
   let mut payload: Vec<u8> = legacy.as_bytes().to_vec();

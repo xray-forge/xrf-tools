@@ -37,7 +37,7 @@ impl LogBacktraceFrame {
   /// Prefix of a location line.
   const LOCATION_START: &'static str = "at ";
 
-  /// Where the toolchain's own sources lie in a location: std's frames, and only theirs.
+  /// Path of the toolchain's own sources, found only in the locations of std frames.
   const TOOLCHAIN_SOURCES: &'static str = "/rustc/";
 
   /// Name std writes for an unnamed function.
@@ -78,15 +78,16 @@ impl LogBacktraceFrame {
     &self.text
   }
 
-  /// Returns whether the frame is the program's own rather than std's: named by a path, or placed in a source outside
-  /// the toolchain's. Without symbols own frames read `<unknown>` or a system export name and have no place, so none
-  /// counts.
+  /// Returns whether the frame is the program's own: named by a path outside std, or located outside the toolchain's
+  /// sources.
+  ///
+  /// Without symbols own frames read `<unknown>` or a system export name and have no location, so none counts.
   pub(crate) fn is_own(&self) -> bool {
     !self.is_std() && (self.symbols.iter().any(|symbol| symbol.contains("::")) || self.has_own_location())
   }
 
-  /// Returns whether every function in the frame is std's: under a std path, a method's qualifying type or a trait
-  /// impl read off the path its `<` opens (`<alloc::boxed::Box<..> as ..>::call`).
+  /// Returns whether every function in the frame is std's, including a method written as
+  /// `<alloc::boxed::Box<..> as ..>::call`.
   pub(crate) fn is_std(&self) -> bool {
     self.symbols.iter().all(|symbol| {
       let path: &str = symbol.strip_prefix('<').unwrap_or(symbol);
@@ -105,7 +106,7 @@ impl LogBacktraceFrame {
     self.has_mark(&[Self::START_MARK])
   }
 
-  /// Returns whether the frame is a system frame: std's, or a pathless name with no source of the program's, such as
+  /// Returns whether the frame is std's or the system's: a name without a path or a source of the program, such as
   /// `main` or `RtlUserThreadStart`. Unnamed frames never count.
   pub(crate) fn is_system(&self) -> bool {
     self.is_std()

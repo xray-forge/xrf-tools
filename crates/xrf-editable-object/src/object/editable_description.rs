@@ -5,8 +5,8 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::object::editable_time_width::EditableTimeWidth;
 
-/// Who made an editable object and when, `EOBJ_CHUNK_DESC`. The times are Unix seconds, stored at the width of the
-/// `time_t` the saving editor was built with, 32 or 64 bits; the SDK's own objects hold both.
+/// Authors and times of an editable object, `EOBJ_CHUNK_DESC`. The times are Unix seconds of 32 or 64 bits, the width
+/// of the saving editor's `time_t`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditableDescription {
   pub creator: String,
@@ -17,7 +17,7 @@ pub struct EditableDescription {
 }
 
 impl EditableDescription {
-  /// Reads one time stamp at `width`.
+  /// Reads one time stamp of the given width.
   fn read_time<D: ChunkDataSource>(reader: &mut ChunkReader<D>, width: EditableTimeWidth) -> XrfResult<u64> {
     Ok(match width {
       EditableTimeWidth::Seconds32 => u64::from(reader.read_u32()?),
@@ -25,7 +25,7 @@ impl EditableDescription {
     })
   }
 
-  /// Writes one time stamp at this description's width, refusing one too large for it.
+  /// Writes one time stamp at this description's width, failing when it does not fit.
   fn write_time(&self, writer: &mut ChunkWriter, value: u64) -> XrfResult {
     match self.time_width {
       EditableTimeWidth::Seconds32 => writer.write_u32(u32::try_from(value).map_err(|_| {
@@ -41,7 +41,7 @@ impl EditableDescription {
 }
 
 impl ChunkReadWrite for EditableDescription {
-  /// Reads the creator, then takes the width from what is left, which only one width accounts for.
+  /// Reads the creator, then detects the width from the bytes left.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let creator: String = reader.read_w1251_string()?;
     let tail: Vec<u8> = reader.read_remaining()?;

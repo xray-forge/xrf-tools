@@ -13,7 +13,7 @@ impl CropTextureProcessor {
   pub fn crop(options: &CropTextureOptions) -> XrfResult<CropTextureResult> {
     let image: RgbaImage = DdsFile::read_from_path(&options.source)?.decode_rgba(0)?;
 
-    // Saturating: a region named past `u32` must be refused, never wrap back inside the image.
+    // Saturating, so a region past `u32` is refused and never wraps back inside the image.
     if options.x.saturating_add(options.width) > image.width()
       || options.y.saturating_add(options.height) > image.height()
     {
@@ -105,8 +105,6 @@ mod tests {
     assert_eq!((output.metadata().width, output.metadata().height), (4, 3));
   }
 
-  /// The writer was chosen by a byte-exact `Path::extension` comparison, so an output named in the case a person
-  /// actually types took the DDS branch and wrote a DDS carrying a `.PNG` name.
   #[test]
   fn writes_a_png_for_an_output_named_in_upper_case() {
     let mut options: CropTextureOptions = options_for("upper-case-png");
@@ -124,12 +122,8 @@ mod tests {
     );
   }
 
-  /// The other half of the same rule. A mod tree named in CP1251 is bytes rather than text on Linux, so converting
-  /// the whole output path with `to_str` answered `None` for every file inside it and the writer fell to the DDS
-  /// branch - writing DDS bytes into a file named `.png`, silently, because the test was `is_some_and`.
-  ///
-  /// Unix only because the file has to exist: NTFS refuses the Windows form of an unreadable name. The rule itself is
-  /// pinned on both platforms in `xrf-extension`.
+  /// A directory named in CP1251 is not valid text on Linux, and only the extension may decide the format. NTFS cannot
+  /// create such a name, so `xrf-extension` tests the rule itself on both platforms.
   #[test]
   #[cfg(target_os = "linux")]
   fn writes_a_png_under_a_parent_directory_that_is_not_valid_text() {

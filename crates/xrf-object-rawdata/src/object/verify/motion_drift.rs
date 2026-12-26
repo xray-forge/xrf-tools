@@ -2,22 +2,21 @@ use xrf_error::XrfResult;
 use xrf_math::Quaternion;
 use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionPayload};
 
-/// How far one motion's keys stand from another's, at the bone and frame where they are furthest.
+/// Largest difference between the keys of two motions, over every bone and frame.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct MotionDrift {
-  /// In degrees.
+  /// Rotation in degrees.
   pub(crate) rotation: f64,
-  /// In metres.
+  /// Translation in metres.
   pub(crate) translation: f32,
 }
 
 impl MotionDrift {
-  /// Keys within these of each other pose a bone alike: a few steps of a rotation's 16 bits, and a tenth of a
-  /// millimetre.
+  /// Drift within which keys pose a bone alike: a few steps of a 16-bit rotation, and a tenth of a millimetre.
   const ROTATION_TOLERANCE: f64 = 0.01;
   const TRANSLATION_TOLERANCE: f32 = 1e-4;
 
-  /// How far `motion` strays from `other` over their frames, each posing the same `bones` in one order.
+  /// Measures the drift of `motion` from `other` over their frames, each posing the same `bones` in one order.
   ///
   /// # Errors
   ///
@@ -51,15 +50,16 @@ impl MotionDrift {
     self.rotation <= Self::ROTATION_TOLERANCE && self.translation <= Self::TRANSLATION_TOLERANCE
   }
 
-  /// The angle between two rotations, in degrees. A quantised one is not of unit length, and one and its negation turn
-  /// alike.
+  /// Returns the angle between two rotations, in degrees.
+  ///
+  /// A quantised rotation is not of unit length, and a quaternion and its negation turn alike.
   fn get_angle(first: &Quaternion, second: &Quaternion) -> f64 {
     let components = |it: &Quaternion| [it.x, it.y, it.z, it.w].map(f64::from);
     let dot = |a: [f64; 4], b: [f64; 4]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f64>();
     let (first, second): ([f64; 4], [f64; 4]) = (components(first), components(second));
     let cosine: f64 = dot(first, second).abs() / (dot(first, first) * dot(second, second)).sqrt();
 
-    // Two keys of no rotation at all pose nothing.
+    // Two keys of no rotation pose nothing.
     if cosine.is_nan() {
       return 0.0;
     }

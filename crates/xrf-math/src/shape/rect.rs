@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-/// A rectangle by its top left corner and size, the engine's `_rect<T>`, which keeps two corners instead: `Frect` in
-/// `f32` (the default), or whole units as pixels of an image and cells of a grid.
+/// Rectangle by its top left corner and size, where the engine's `_rect<T>` keeps two corners.
+///
+/// It is `f32` by default, as `Frect`, or whole units such as pixels or grid cells.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,30 +19,29 @@ impl<T> Rect<T> {
   }
 }
 
-/// Its edges saturate, because the numbers are whatever a config or a description declares: a rectangle past `u32` is
-/// then caught as outside what should hold it rather than wrapping back inside.
+/// Edges saturate, so a declared rectangle past `u32` is caught as out of bounds rather than wrapping back inside.
 impl Rect<u32> {
-  /// The column after its last one.
+  /// Returns the column after the last one.
   pub const fn get_right(&self) -> u32 {
     self.x.saturating_add(self.width)
   }
 
-  /// The row after its last one.
+  /// Returns the row after the last one.
   pub const fn get_bottom(&self) -> u32 {
     self.y.saturating_add(self.height)
   }
 
-  /// How many units it covers.
+  /// Returns the number of units covered.
   pub const fn get_area(&self) -> u32 {
     self.width.saturating_mul(self.height)
   }
 
-  /// Whether `width` by `height` units from the origin hold the whole of it.
+  /// Returns whether the rectangle fits in `width` by `height` units from the origin.
   pub const fn is_within(&self, width: u32, height: u32) -> bool {
     self.get_right() <= width && self.get_bottom() <= height
   }
 
-  /// What both cover, or `None` where they share nothing.
+  /// Returns the overlap of both rectangles, or `None` where they share nothing.
   pub fn intersect(&self, other: &Self) -> Option<Self> {
     let x: u32 = self.x.max(other.x);
     let y: u32 = self.y.max(other.y);
@@ -51,7 +51,7 @@ impl Rect<u32> {
     (x < right && y < bottom).then(|| Self::new(x, y, right - x, bottom - y))
   }
 
-  /// The same rectangle in units `factor` times smaller, so as many times more of them.
+  /// Returns the same rectangle in units `factor` times smaller, multiplying the corner and size.
   #[must_use]
   pub const fn scaled(&self, factor: u32) -> Self {
     Self::new(

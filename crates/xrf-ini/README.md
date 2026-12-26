@@ -2,12 +2,8 @@
 
 Reads and writes INI files: `[section]` headers and `key = value` fields, kept in the order they were read or added.
 
-Every other convention (the encoding, padded columns, values spanning lines) is a field of an `IniFormat` the caller
-names; methods without an `_as` suffix use `IniFormat::PLAIN`.
-
-`xrf-ini` handles one file as it stands, so a file a program saved comes back byte for byte, as the SDK's own text
-files need. For the game's LTX configs, with includes, section parents, the DLTX dialect and whole config trees, use
-[xrf-ltx](../xrf-ltx/README.md).
+It handles one file as it stands, so a file the SDK saved comes back byte for byte. For the game's LTX configs, with
+includes, section parents, the DLTX dialect and whole config trees, use [xrf-ltx](../xrf-ltx/README.md).
 
 ## Read and write a plain file
 
@@ -32,6 +28,9 @@ fn main() -> xrf_error::XrfResult {
 
 ## Formats
 
+Conventions beyond sections and fields are settings of an `IniFormat`. Methods without an `_as` suffix use
+`IniFormat::PLAIN`; a caller with other conventions can build its own.
+
 | Setting                  | `IniFormat::PLAIN` | `IniFormat::XRAY_SAVE_AS`         |
 | ------------------------ | ------------------ | --------------------------------- |
 | Encoding                 | UTF-8              | Windows-1251                      |
@@ -40,30 +39,10 @@ fn main() -> xrf_error::XrfResult {
 | Section end              | none               | a line holding `" "`              |
 | Multi-line quoted values | no                 | yes                               |
 | Repeated key             | refused            | last value wins                   |
-| Section order            | as given           | `strcmp` by name                  |
-
-A format is a plain struct, so a caller with other conventions can build its own.
+| Section and field order  | as given           | `strcmp` by name                  |
 
 `IniFormat::XRAY_SAVE_AS` matches the engine's and SDK's `CInifile::save_as` (`xrCore/xr_ini.cpp`); the Level Editor
-saves its scenes and text parts this way. A file `save_as` wrote reads as the engine reads it:
-
-- A value may be a double-quoted string spanning lines, as a spawn object's custom data is. Its lines are kept as
-  written, where `Load` reads them through `IReader::r_string`, which skips every line end in a row: the engine drops
-  blank lines straight after the key's line, keeps one of several blank lines in a row, and cuts the key's line at a
-  `;`, its closing quote being on a later line.
-- A key set twice in a section keeps its last value, which other tools' scenes need (bardak's converter writes a glow's
-  `flags` twice). Each dropped value is listed in `IniFile::get_overridden()` and left out of a write.
-
-A file edited by hand can hold things `save_as` never writes. There `xrf-ini` keeps the file as it is rather than
-reading it the engine's way:
-
-- In `key = 1 ; note` the value is `1 ; note`; only lines starting with `;` are comments. Use
-  [xrf-ltx](../xrf-ltx/README.md) for the engine's comment rules.
-- Section names keep their case: `[A]` and `[a]` are two sections, where the engine sees one.
-- A line `= value` with no key is an error.
-
-Values are written exactly as set. The engine reformats some values as it saves them, writing a list as `1, 2, 3`;
-format a value that way before setting it when the output must match the editor's byte for byte.
+saves its scenes and text parts this way.
 
 ```rust
 use xrf_ini::{IniFile, IniFormat};
@@ -79,14 +58,30 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
+- A value may be a double-quoted string spanning lines, as a spawn object's custom data is. Its lines are kept as
+  written. The engine's `Load` reads them through `IReader::r_string`, which skips every line end in a row: it drops
+  blank lines straight after the key's line, keeps one of several blank lines in a row, and cuts the key's line at a
+  `;`, its closing quote being on a later line.
+- A key set twice keeps its last value, which other tools' scenes need (bardak's converter writes a glow's `flags`
+  twice). `IniFile::get_overridden()` lists each dropped value, and a write leaves them out.
+
+A file edited by hand can hold things `save_as` never writes, and `xrf-ini` keeps them where the engine reads them
+differently:
+
+- In `key = 1 ; note` the value is `1 ; note`; only lines starting with `;` are comments.
+- Section names keep their case: `[A]` and `[a]` are two sections, where the engine sees one.
+- A line `= value` with no key is an error.
+
+Values are written exactly as set. The engine reformats some as it saves them, writing a list as `1, 2, 3`; format a
+value that way before setting it when the output must match the editor's byte for byte.
+
 ## How lines are read
 
 - `[name]` opens a section. Section parents (`[name]:parent`) are an LTX feature and are refused.
-- A line with `=` is a field; key and value are trimmed at both ends.
+- A line with `=` is a field; key and value are trimmed at both ends, and quotes are kept.
 - A line without `=` is a key with an empty value.
 - Blank lines and lines starting with `;` are skipped.
-- Values are kept as written, quotes included. A multi-line value's line breaks are joined with the format's line end.
-- Both `\n` and `\r\n` are accepted.
+- Both `\n` and `\r\n` are accepted; a multi-line value's line breaks become the format's line end.
 - A byte order mark at the start of a file or bytes is skipped; `read_from_str` takes text without one.
 
 ## Errors
@@ -110,5 +105,3 @@ Writes refuse what would not read back as itself:
 ## Checks
 
 Run `cargo test --locked -p xrf-ini` from the repository root.
-
-Sources: the [file](src/ini_file.rs), the [formats](src/ini_format.rs) and the [tests](src/tests/).

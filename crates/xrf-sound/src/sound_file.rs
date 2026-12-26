@@ -12,26 +12,26 @@ use crate::vorbis::vorbis_stream::VorbisStream;
 use crate::xray::xray_sound_comment_version::XraySoundCommentVersion;
 use crate::xray::xray_sound_parameters::XraySoundParameters;
 
-/// What the engine reads of an Ogg/Vorbis sound when it loads it, `CSoundRender_Source::LoadWave`.
+/// Properties the engine reads from an Ogg/Vorbis sound when it loads it, `CSoundRender_Source::LoadWave`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SoundFile {
   pub channels: u16,
   pub sample_rate: u32,
-  /// Samples each channel plays, `ov_pcm_total`.
+  /// Samples per channel, `ov_pcm_total`: the granule position of the stream's last page.
   pub samples_count: u64,
   pub metadata: SoundMetadata,
 }
 
 impl SoundFile {
-  /// Bytes from a sound's start [`Self::read_parameters_from_head`] needs: its first two Ogg pages, the second ending
-  /// within 4.3 KB in every sound of the game.
+  /// Bytes [`Self::read_parameters_from_head`] needs from a sound's start. They cover the first two Ogg pages, which
+  /// end within 4.3 KB in every shipped sound.
   pub const PARAMETERS_HEAD_SIZE: usize = 8 * 1024;
 
-  /// Read the Ogg/Vorbis headers and X-Ray metadata of a sound file.
+  /// Reads the Ogg/Vorbis headers and X-Ray metadata of a sound file, without checking the audio payload.
   ///
-  /// Successful reads guarantee Ogg/Vorbis headers libvorbis opens. Sounds without a recognized X-Ray comment use the
-  /// engine's default source parameters. Use [`Self::read_strictly_from_path`] to fully decode the audio payload.
+  /// A successful read means libvorbis opens the headers. Use [`Self::read_strictly_from_path`] to decode the audio
+  /// too.
   pub fn read_from_path<P>(path: P) -> XrfResult<Self>
   where
     P: AsRef<Path>,
@@ -39,17 +39,17 @@ impl SoundFile {
     Self::read_from_path_with_strictness(path, false)
   }
 
-  /// Read the headers and X-Ray metadata of a sound held in memory.
+  /// Reads a sound held in memory, as [`Self::read_from_path`] does.
   pub fn read_from_bytes(bytes: &[u8]) -> XrfResult<Self> {
     Self::read_from(Cursor::new(bytes), false).map_err(Self::new_memory_error)
   }
 
-  /// Read the parameters the engine plays a sound with from the sound's first [`Self::PARAMETERS_HEAD_SIZE`] bytes, or
-  /// the whole of a shorter one, as [`SoundMetadata::get_parameters`] gives them.
+  /// Reads the parameters the engine plays a sound with from its first [`Self::PARAMETERS_HEAD_SIZE`] bytes, or from
+  /// all of a shorter sound.
   ///
   /// # Errors
   ///
-  /// Returns an error when `head` ends before the page holding the comment header does, or the headers do not read.
+  /// Returns an error when `head` ends before the page that holds the comment header does, or a header is invalid.
   pub fn read_parameters_from_head(head: &[u8]) -> XrfResult<XraySoundParameters> {
     VorbisStream::read_comment(&mut PacketReader::new(Cursor::new(head)))
       .and_then(|comment| SoundMetadata::read(&comment))
@@ -57,7 +57,7 @@ impl SoundFile {
       .map_err(|error| XrfError::invalid(format!("Failed to read sound parameters: {error}")))
   }
 
-  /// Read and fully decode an X-Ray Ogg/Vorbis sound file.
+  /// Reads a sound file and decodes its whole audio stream to check it.
   pub fn read_strictly_from_path<P>(path: P) -> XrfResult<Self>
   where
     P: AsRef<Path>,
@@ -65,21 +65,21 @@ impl SoundFile {
     Self::read_from_path_with_strictness(path, true)
   }
 
-  /// Read and fully decode a sound held in memory.
-  ///
-  /// The strict counterpart of [`Self::read_from_bytes`], for an archived sound: a volume entry has no file to open.
+  /// Reads a sound held in memory and decodes its whole audio stream to check it.
   pub fn read_strictly_from_bytes(bytes: &[u8]) -> XrfResult<Self> {
     Self::read_from(Cursor::new(bytes), true).map_err(Self::new_memory_error)
   }
 
-  /// The sound held in `bytes` with `parameters` as its X-Ray comment, the version 3 block
-  /// `CSoundManager::MakeGameSound` encodes a sound with. Its audio packets and every other comment are kept as they
-  /// were; a first comment that is not an X-Ray block the engine reads stays behind the new one.
+  /// Returns the sound's bytes with `parameters` as its X-Ray comment, the version 3 block
+  /// `CSoundManager::MakeGameSound` writes.
+  ///
+  /// A first comment that is an X-Ray block is replaced. Any other first comment, every later comment and the audio
+  /// packets are kept.
   ///
   /// # Errors
   ///
-  /// Returns an error for parameters the engine refuses ([`XraySoundParameters::validate`]), or bytes that are not a
-  /// sound [`Self::read_from_bytes`] reads, or that carry a second Ogg stream.
+  /// Returns an error for parameters [`XraySoundParameters::validate`] refuses, and for bytes that
+  /// [`Self::read_from_bytes`] does not read or that carry a second Ogg stream.
   pub fn write_parameters(bytes: &[u8], parameters: &XraySoundParameters) -> XrfResult<Vec<u8>> {
     let xray_comment: Vec<u8> = parameters.write()?;
 
@@ -87,7 +87,7 @@ impl SoundFile {
       .map_err(|error| XrfError::invalid(format!("Failed to write sound parameters: {error}")))
   }
 
-  /// Seconds the sound plays for, `CSoundRender_Source::length_sec`.
+  /// Returns the sound's length, `CSoundRender_Source::length_sec`.
   pub fn get_duration(&self) -> Duration {
     let sample_rate: u64 = u64::from(self.sample_rate);
     let nanoseconds: u64 = (self.samples_count % sample_rate) * 1_000_000_000 / sample_rate;
@@ -110,7 +110,7 @@ impl SoundFile {
       .map_err(|error| XrfError::invalid(format!("Failed to read sound {}: {error}", format_path(path))))
   }
 
-  /// Shared by the path and in-memory readers so the two cannot disagree about what a sound file is.
+  /// Reads a sound for both the path and the in-memory readers.
   fn read_from<R: Read + Seek>(source: R, is_strict: bool) -> Result<Self, String> {
     let mut reader: PacketReader<R> = PacketReader::new(source);
     let stream: VorbisStream = VorbisStream::read(&mut reader)?;

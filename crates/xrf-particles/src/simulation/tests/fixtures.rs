@@ -20,7 +20,6 @@ use crate::simulation::particle_engine_profile::ParticleEngineProfile;
 use crate::simulation::particle_library::ParticleLibrary;
 use crate::simulation::particle_update_context::ParticleUpdateContext;
 
-/// A point domain at a position.
 pub(super) fn point(x: f32, y: f32, z: f32) -> ParticleDomain {
   ParticleDomain {
     domain_type: 0,
@@ -39,12 +38,12 @@ pub(super) fn point(x: f32, y: f32, z: f32) -> ParticleDomain {
   }
 }
 
-/// A source at the origin emitting at a rate, rising at a metre a second, unit sized and white.
+/// Returns a source at the origin emitting at a rate, rising at a metre a second, unit sized and white.
 pub(super) fn source(rate: f32) -> ParticleAction {
   source_at(rate, [0.0, 0.0, 0.0], [0.0, 1.0, 0.0])
 }
 
-/// A source emitting at a rate from a point, at a velocity, unit sized and white.
+/// Returns a source emitting at a rate from a point, at a velocity, unit sized and white.
 pub(super) fn source_at(rate: f32, position: [f32; 3], velocity: [f32; 3]) -> ParticleAction {
   ParticleAction::Source(Box::new(ParticleActionSource {
     action_flags: 0,
@@ -79,7 +78,6 @@ pub(super) fn kill_old(age_limit: f32) -> ParticleAction {
   }))
 }
 
-/// A sprite effect of actions, with flags and a time limit.
 pub(super) fn effect(name: &str, max_particles: u32, actions: Vec<ParticleAction>) -> ParticleEffect {
   ParticleEffect {
     version: 1,
@@ -101,7 +99,6 @@ pub(super) fn effect(name: &str, max_particles: u32, actions: Vec<ParticleAction
   }
 }
 
-/// A group effect played from `time_0` to `time_1` with flags.
 pub(super) fn group_effect(name: &str, time_0: f32, time_1: f32, flags: u32) -> ParticleGroupEffect {
   ParticleGroupEffect {
     name: String::from(name),
@@ -134,7 +131,6 @@ pub(super) fn library(effects: Vec<ParticleEffect>, groups: Vec<ParticleGroup>) 
   })
 }
 
-/// An update reading a library and the engine's profile, colliding with nothing.
 pub(super) fn context<'a>(
   library: &'a ParticleLibrary,
   profile: &'a ParticleEngineProfile,

@@ -5,27 +5,27 @@ use xrf_math::{Aabb, Affine3d, Matrix4x4, Vector3d};
 use crate::level::editable_level_value::EditableLevelValue;
 use crate::object::shape::editable_shape_element::EditableShapeElement;
 
-/// The volume a shape object encloses, `CEditShape`: spheres and boxes, saved after the object's own fields
-/// (`CEditShape::SaveLTX`). Sound environments, restrictors and level bounds are shapes.
+/// Spheres and boxes of a shape object, `CEditShape`, saved after the object's own fields. Sound environments,
+/// restrictors and level bounds are shapes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableShape {
-  /// `shape_type`, what the shape is used for (`eShapeUsage`): 0 for common, 1 for the level's bound.
+  /// `shape_type`, the purpose of the shape (`eShapeUsage`): 0 for common, 1 for the level's bound.
   pub usage: u8,
   pub elements: Vec<EditableShapeElement>,
 }
 
 impl EditableShape {
-  /// `SHAPE_CURRENT_VERSION`, which a shape object writes as its `version` unless its own class writes another over it.
+  /// `SHAPE_CURRENT_VERSION`, written as the object's `version` unless its class writes another over it.
   pub const VERSION: u32 = 2;
 
-  /// `eShapeLevelBound`, the usage of the shape whose box the build takes for the level's map.
+  /// `eShapeLevelBound`, the usage of the shape whose box becomes the level's map.
   pub const LEVEL_BOUND_USAGE: u8 = 1;
 
-  /// `cfSphere` and `cfBox`, an element's `shape_type_N`.
+  /// `cfSphere` and `cfBox`, the values of an element's `shape_type_N`.
   pub const SPHERE: u8 = 0;
   pub const BOX: u8 = 1;
 
-  /// `du_box_vertices`, the corners of the unit box a box element's matrix places, in the editor's order.
+  /// Corners of the unit box a box element's matrix places, `du_box_vertices` in the editor's order.
   pub const UNIT_BOX_CORNERS: [[f32; 3]; 8] = [
     [-0.5, -0.5, -0.5],
     [-0.5, 0.5, -0.5],
@@ -37,14 +37,13 @@ impl EditableShape {
     [0.5, -0.5, 0.5],
   ];
 
-  /// The unit box's corners placed by `matrix`, each by `Fmatrix::transform_tiny`, in [`Self::UNIT_BOX_CORNERS`]'
-  /// order.
+  /// Transforms [`Self::UNIT_BOX_CORNERS`] by `matrix`, each with `Fmatrix::transform_tiny`.
   pub fn place_unit_box(matrix: &Matrix4x4) -> [Vector3d; 8] {
     Self::UNIT_BOX_CORNERS.map(|corner| matrix.transform_point(&Vector3d::from(corner)))
   }
 
-  /// The box holding every element in the object's own space, `CEditShape::ComputeBounds`. None for a shape of no
-  /// elements, whose bounds the editor leaves invalid.
+  /// Returns the box around every element in the object's own space (`CEditShape::ComputeBounds`), or `None` for a
+  /// shape without elements, whose bounds the editor leaves invalid.
   pub fn get_bounds(&self) -> Option<Aabb> {
     Aabb::from_points(self.elements.iter().flat_map(|element| match element {
       EditableShapeElement::Sphere { center, radius } => vec![
@@ -55,7 +54,7 @@ impl EditableShape {
     }))
   }
 
-  /// The shape a new sound environment or shape takes: one unit box (`add_box(Fidentity)`).
+  /// Creates the shape of a new object: one unit box (`add_box(Fidentity)`).
   pub fn new_unit_box() -> Self {
     Self {
       usage: 0,
@@ -63,7 +62,8 @@ impl EditableShape {
     }
   }
 
-  /// As `CEditShape::LoadLTX` reads it: `shape_type` only from version 2, whichever class wrote the `version` it sees.
+  /// Reads a shape as `CEditShape::LoadLTX` does: `shape_type` only from version 2, whichever class wrote the
+  /// `version`.
   ///
   /// # Errors
   ///
@@ -102,7 +102,7 @@ impl EditableShape {
     })
   }
 
-  /// As `CEditShape::SaveLTX` writes it, at [`Self::VERSION`].
+  /// Writes the shape as `CEditShape::SaveLTX` does, at [`Self::VERSION`].
   pub fn write_to_section(&self, section: &mut IniSection) {
     section.set("version", Self::VERSION.to_string());
     section.set("shapes_count", self.elements.len().to_string());

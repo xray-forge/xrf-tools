@@ -1,16 +1,10 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/**
- * One of the settings as an editor of them offers it: the kind of value it takes, what none means where it may be
- * unset, and whether it is a tunable rather than the player's.
- */
+/** Description of one setting. */
 export type SettingField = {
-  /** What none, the setting unset, means (`no limit`, `the first that starts`); none where it is always set. */
+  /** Meaning of an unset value, such as `no limit`; `None` when the setting is always set. */
   none: string | null;
-  /**
-   * Whether it is a tunable that the level's look, the weather or development chooses: drawn and set like any other,
-   * but left out of a player's menu.
-   */
+  /** Whether it is a tunable, chosen by the level's look, the weather or development and left out of a player's menu. */
   isTuning: boolean;
 } & SettingKind;
 
@@ -20,21 +14,18 @@ export enum ESettingKind {
   FLAG = "flag",
   /** A number between bounds. */
   NUMBER = "number",
-  /** One of a set of values, as each serializes. */
+  /** One of `values`, each as it serializes. */
   CHOICE = "choice",
-  /**
-   * One of the values a host lists at run time under `list`, as each serializes: the machine's GPUs, the key names,
-   * which no description can know ahead.
-   */
+  /** One of the values a host lists at run time under the name `list`, such as the machine's GPUs or the key names. */
   SUPPLIED = "supplied",
   /**
-   * A list of numbers, each between bounds, from the fewest to the most it holds: the sun's cascades' widths, a rate
-   * for each cascade, or the three channels of a colour, which hold their count.
+   * A list of `least` to `most` numbers, each between bounds; the two are equal for a fixed count, such as a colour's
+   * channels.
    */
   LIST = "list",
 }
 
-/** What kind of value one of the settings takes, which an editor of them offers and holds a stored value to. */
+/** Kind of value a setting takes. */
 export type SettingKind =
   /** On or off. */
   | ({ kind: "flag" } & { least?: never; list?: never; max?: never; min?: never; most?: never; values?: never })
@@ -42,7 +33,7 @@ export type SettingKind =
   | ({
       kind: "number";
     } & SettingNumber)
-  /** One of a set of values, as each serializes. */
+  /** One of `values`, each as it serializes. */
   | ({ kind: "choice"; values: Array<string> } & {
       least?: never;
       list?: never;
@@ -50,44 +41,41 @@ export type SettingKind =
       min?: never;
       most?: never;
     })
-  /**
-   * One of the values a host lists at run time under `list`, as each serializes: the machine's GPUs, the key names,
-   * which no description can know ahead.
-   */
+  /** One of the values a host lists at run time under the name `list`, such as the machine's GPUs or the key names. */
   | ({ kind: "supplied"; list: string } & { least?: never; max?: never; min?: never; most?: never; values?: never })
   /**
-   * A list of numbers, each between bounds, from the fewest to the most it holds: the sun's cascades' widths, a rate
-   * for each cascade, or the three channels of a colour, which hold their count.
+   * A list of `least` to `most` numbers, each between bounds; the two are equal for a fixed count, such as a colour's
+   * channels.
    */
   | ({
       kind: "list";
-      /** The least each number may be. */
+      /** Lower bound of each number. */
       min: number | null;
-      /** The most each number may be. */
+      /** Upper bound of each number. */
       max: number | null;
-      /** The fewest numbers the list holds. */
+      /** Fewest numbers in the list. */
       least: number;
-      /** The most numbers the list holds. */
+      /** Most numbers in the list. */
       most: number;
     } & { list?: never; values?: never });
 
-/** One node of the settings' description: a setting's field, or a group of nodes by each one's serialized name. */
+/** Node of a settings description: one setting, or a group of nodes by serialized name. */
 export type SettingNode = SettingField | { [key in string]: SettingNode };
 
 /**
- * A number the settings take between bounds, held to them: for the renderer, the engine console's own where the engine
- * has the setting (`xrRender_console.cpp`), the renderer's where it does not.
+ * Number between bounds. Renderer settings take the bounds of the engine's console (`xrRender_console.cpp`) where the
+ * engine has the setting.
  */
 export type SettingNumber = {
   min: number | null;
   max: number | null;
-  /** Whether it is whole, as an engine's `CCC_Integer` is. */
+  /** Whether it takes whole numbers only, as the engine's `CCC_Integer` does. */
   isInteger: boolean;
   /**
-   * The range xrf recommends within the bounds, Base's and Enhanced's values within it: below it the effect shows
-   * misses or artefacts, past it it costs more for little visible gain; none where it is not rated.
+   * Recommended range within the bounds, which holds the Base and Enhanced values: below it the effect shows
+   * artefacts, above it it costs more for little visible gain. `None` when not rated.
    */
   recommended: [number | null, number | null] | null;
-  /** The value past which a higher one was measured to look the same and only cost more; none where it was not. */
+  /** Value above which results were measured to look the same and only cost more; `None` when not measured. */
   wastedAbove: number | null;
 };

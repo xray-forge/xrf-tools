@@ -70,7 +70,7 @@ fn writes_no_profile_for_an_occlusion_volume() -> XrfResult {
 
 #[test]
 fn takes_an_older_fog_volume_as_the_editor_does() -> XrfResult {
-  // Version 1 keeps no profile and version 0 no type or group: an ungrouped emitter of the default profile.
+  // Version 1 has no profile and version 0 no type or group, so defaults apply.
   let older = read_fog_volumes(&fog_volume_part_text(
     &GUID,
     &[("version", "1"), ("profile", "environment\\fog\\swamp.ltx")],
@@ -95,7 +95,7 @@ fn finds_the_saved_transform_a_step_off_a_decomposed_one() -> XrfResult {
     scale: Vector3d::new(8.0, 4.0, 16.0),
   };
   let bits: [u32; 16] = saved.to_matrix().values.map(f32::to_bits);
-  // As a box's corners measure them: the long axis a `%f` step over, an angle two under.
+  // Off by a `%f` step in the long axis and two in an angle, as when measured from a box's corners.
   let measured: EditableObjectTransform = EditableObjectTransform {
     rotation: Vector3d::new(0.0, 0.812_343, -0.25),
     scale: Vector3d::new(8.0, 4.0, 16.000_002),
@@ -176,7 +176,7 @@ fn a_sound_environment_starting_with_a_sphere_has_no_box() -> XrfResult {
 
 #[test]
 fn refuses_a_sound_environment_the_editor_does_not_load() -> XrfResult {
-  // The shape's own version left unwritten over, and an element neither a sphere nor a box.
+  // The shape's own version, and an element neither a sphere nor a box.
   for field in [("version", "2"), ("shape_type_0", "3")] {
     assert!(
       read_sound_environments(&sound_environment_part_text(&GUID, &[field])?).is_err(),
@@ -205,7 +205,7 @@ fn reads_a_particle_part_typed_and_writes_it_back_as_the_editor_saved_it() -> Xr
   assert_eq!(effect.reference, "industrial_particles\\exhaust_isparenie_blue_down");
   assert_eq!(effect.game_types, EditableParticleObject::ALL_GAME_TYPES);
   assert_eq!(effect.object.transform.rotation, Vector3d::new(1.221731, 0.0, 0.0));
-  // The editor's `%f` rounds two of the position's last digits otherwise than an exact print does.
+  // The editor's inexact `%f` prints other last digits for the same floats.
   assert_eq!(read_particles(&written)?, part);
   assert_eq!(written, text.replace("-25.461156, 70.090608", "-25.461157, 70.090607"));
 
@@ -214,7 +214,7 @@ fn reads_a_particle_part_typed_and_writes_it_back_as_the_editor_saved_it() -> Xr
 
 #[test]
 fn takes_an_older_particle_as_playing_in_every_game_mode() -> XrfResult {
-  // Version 0x11 predates the game modes, so a stale `game_type` the file still holds is not read.
+  // Version 0x11 has no game modes, so a stale `game_type` is not read.
   let part = read_particles(&particle_part_text(&GUID, &[("version", "17"), ("game_type", "2")])?)?;
 
   assert_eq!(part.objects[0].game_types, EditableParticleObject::ALL_GAME_TYPES);
@@ -255,12 +255,12 @@ fn reads_a_sound_source_part_typed_and_writes_it_back_as_the_editor_saved_it() -
     "the sound stands at its own position"
   );
   assert_eq!(sound.sound, "ambient\\lamp_squeaks_1");
-  // Printed through `%d`, uninitialised bits above `flLooped` read as the same unsigned word.
+  // Uninitialised bits above `flLooped`, printed through `%d`.
   assert_eq!(sound.flags, 0x9B2D_AAAB);
   assert_eq!(sound.position, Vector3d::new(-79.4942, -8.32556, 57.494_964));
   assert_eq!(sound.min_distance, 1.2);
   assert_eq!(sound.active_time, Vector2d::new(3600.0, 7200.5));
-  // The editor's inexact `%f` again: the same floats, printed with other last digits.
+  // The editor's inexact `%f` again.
   assert_eq!(read_sound_sources(&written)?, part);
   assert_eq!(
     written,
@@ -284,7 +284,7 @@ fn refuses_a_sound_source_the_editor_does_not_load() -> XrfResult {
 
 #[test]
 fn composes_a_transform_scaled_then_turned_then_moved() {
-  // A quarter turn about `y` takes the object's `x` axis onto the world's `z`, scaled first.
+  // A quarter turn about `y` takes the object's `x` axis onto the world's `z`, after scaling.
   let transform: EditableObjectTransform = EditableObjectTransform {
     position: Vector3d::new(10.0, 20.0, 30.0),
     rotation: Vector3d::new(0.0, FRAC_PI_2, 0.0),
@@ -306,7 +306,7 @@ fn decomposes_a_matrix_into_the_transform_it_was_composed_from() -> XrfResult {
       rotation: Vector3d::new(0.4, -1.2, 2.5),
       scale: Vector3d::new(1.5, 0.5, 2.0),
     },
-    // Mirrored on every axis: the scale comes back negative rather than the turn changing.
+    // Mirrored on every axis, so the scale comes back negative.
     EditableObjectTransform {
       position: Vector3d::ZERO,
       rotation: Vector3d::new(0.1, 0.2, 0.3),
@@ -376,7 +376,7 @@ fn finds_the_saved_transform_a_matrix_composes_from_as_the_whole_search_does() -
     }
   }
 
-  // The comparison means something only where the search finds a transform rather than falling back to rounding.
+  // The comparison is meaningful only where the search finds a transform instead of rounding.
   assert!(composing >= 250, "only {composing} of 300 found composing");
 
   Ok(())
@@ -390,7 +390,7 @@ fn refuses_a_matrix_scaled_along_axes_other_than_its_own() {
     scale: Vector3d::ONE,
   }
   .to_matrix();
-  // Turned first, then scaled along the world's axes: the axes no longer meet square.
+  // Scaling along the world's axes after a turn shears.
   let sheared: Matrix4x4 = Matrix4x4::from_scale(&Vector3d::new(2.0, 1.0, 1.0)).multiply(&turned);
   let error: String = EditableObjectTransform::from_matrix(&sheared)
     .expect_err("a sheared matrix is refused")

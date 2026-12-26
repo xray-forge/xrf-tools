@@ -1,8 +1,4 @@
-//! Where a document comes from.
-//!
-//! [`ltx_document_source::LtxDocumentSource`] is the port a dialect resolves through, so the rules are written once and
-//! answered by whichever surface holds the configs - a directory on disk here, or an installation's mounted volumes in
-//! `xrf-ltx-project`.
+//! Sources of LTX documents: the trait a dialect resolves through, and its host filesystem implementation.
 
 pub(crate) mod ltx_document_source;
 pub(crate) mod ltx_filesystem_source;

@@ -8,18 +8,18 @@ use crate::session_part_state::SessionPartState;
 /// Part value, empty until built.
 pub(crate) struct SessionPartCell<V> {
   lock: PartLock<V>,
-  /// What the part is while the lock is empty.
+  /// State reported while the lock is empty.
   empty_state: SessionPartState,
 }
 
-/// Where a part's value is built.
+/// Lock a part's value is built in.
 enum PartLock<V> {
   Plain(OnceLock<V>),
   Pooled(PoolOnceLock<V>),
 }
 
 impl<V> SessionPartCell<V> {
-  /// Creates an empty cell part `K` builds in.
+  /// Creates an empty cell for part `K`.
   pub(crate) fn new<K: SessionPart<Value = V>>() -> Self {
     Self {
       lock: PartLock::new::<K>(),
@@ -27,7 +27,7 @@ impl<V> SessionPartCell<V> {
     }
   }
 
-  /// Creates the empty cell of part `K` whose value was dropped, which it builds in when asked for again.
+  /// Creates an empty cell for part `K` whose value was dropped and can be built again.
   pub(crate) fn released<K: SessionPart<Value = V>>() -> Self {
     Self {
       lock: PartLock::new::<K>(),
@@ -35,8 +35,7 @@ impl<V> SessionPartCell<V> {
     }
   }
 
-  /// Creates a cell holding `value`. It is never built, so even a pooled part's takes a plain lock rather than a thread
-  /// to fill it on.
+  /// Creates a cell holding `value`, always in a plain lock because nothing is left to build.
   pub(crate) fn of(value: V) -> Self {
     Self {
       lock: PartLock::Plain(OnceLock::from(value)),
@@ -69,7 +68,7 @@ impl<V: Clone + Send> SessionPartCell<V> {
 }
 
 impl<V> PartLock<V> {
-  /// Creates the empty lock part `K` builds in.
+  /// Creates the empty lock of part `K`.
   fn new<K: SessionPart<Value = V>>() -> Self {
     if K::IS_POOLED {
       Self::Pooled(PoolOnceLock::new())

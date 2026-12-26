@@ -11,11 +11,8 @@ use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 
-/// Judges the project's own inputs, which no asset check can see.
-///
-/// Two files of one source normalizing to a single engine identity leave one of them unreachable: the game never loads
-/// it, whatever the author intended. The mounted world records that while indexing, and this is where the record becomes
-/// a verdict — folding it into a content check would let `--checks ltx` hide an unreachable texture.
+/// Collisions check: reports files that share one engine identity within a source, all but one of which the engine
+/// cannot load. It always runs, so no selection of checks can hide an unreachable file.
 pub(crate) struct CollisionsVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -53,11 +50,8 @@ impl<'a> GamedataCheck<'a> for CollisionsVerifier<'a> {
 }
 
 impl CollisionsVerifier<'_> {
-  /// Names the claimed identity as the subject and both sites in the message.
-  ///
-  /// Both, because either one alone leaves the reader unable to act: removing or renaming the right file means knowing
-  /// which of the two spellings the source already answers with. Sites are rendered portably, so the same project
-  /// reports the same finding on every platform.
+  /// Creates a finding about the claimed identity, with both files in the message, since fixing it takes knowing which
+  /// one the source uses. Paths are formatted the same on every platform.
   fn path_collision_finding(collision: &XrayPathCollision) -> Finding {
     GamedataFindingFactory::for_asset(
       GamedataVerificationRule::CollisionsUnreachable,

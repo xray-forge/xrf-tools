@@ -9,27 +9,26 @@ use crate::document::{LtxItem, LtxItemKind, LtxParser, LtxSectionOperation};
 use crate::editing::{LtxSourceLine, LtxSourceSection};
 use crate::syntax::{LTX_LINE_SEPARATOR, find_value_change, fold_section_name, new_value_change_error};
 
-/// Changes the text of one LTX file a field at a time, leaving every line it is not asked to change as it was written:
-/// comments, order, alignment and line breaks with it.
+/// Editor of one LTX file's text, a field at a time, that leaves every other line as written.
 ///
-/// It edits the sections the file declares itself, and knows nothing of what they inherit or of the files around it.
-/// The file is parsed once, when opened; a change costs what its section holds, however long the file is.
+/// It edits only the sections the file declares, not what they inherit. The file is parsed once when opened, and a
+/// change costs in proportion to its section.
 #[derive(Clone, Debug)]
 pub struct LtxSourceEditor {
-  /// The whole file in order, the lines before the first header first, there or not.
+  /// The whole file in order; the first entry holds the lines before the first header, possibly none.
   sections: Vec<LtxSourceSection>,
-  /// Where each section the file declares lies, by folded name: the first of a name declared twice.
+  /// Section positions by folded name; the first one for a name declared twice.
   positions: HashMap<String, usize>,
-  /// The break a line added to the file ends with.
+  /// Line break of a line added to the file.
   line_break: &'static str,
 }
 
 impl LtxSourceEditor {
-  /// Starts from `text`, the whole of a file.
+  /// Opens the whole text of a file.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file does not parse, so nothing is written into one that is broken already.
+  /// Returns an error when the text does not parse, so a broken file is never edited.
   pub fn new(text: &str) -> XrfResult<Self> {
     let mut parser: LtxParser<'_> = LtxParser::new(text.chars());
     let mut editor: Self = Self {
@@ -43,7 +42,7 @@ impl LtxSourceEditor {
     };
 
     for line in LtxSourceLine::split(text) {
-      // A line is one statement, or blank and none, so the two are read in step.
+      // Each line is one statement, or blank and none, so lines and statements are read in step.
       let item: Option<LtxItem<&str>> = if line.trim().is_empty() {
         None
       } else {
@@ -65,7 +64,7 @@ impl LtxSourceEditor {
             editor.sections.push(section);
           }
         }
-        // A comment opened by `//` parses to a field with no name.
+        // A `//` comment parses to a field with no name.
         Some(LtxItemKind::Key { name, .. }) if !name.is_empty() => {
           editor.push_line(LtxSourceLine::new(line, Some(name)));
         }
@@ -76,7 +75,7 @@ impl LtxSourceEditor {
     Ok(editor)
   }
 
-  /// Starts from the file at `path`, read in the Windows-1251 encoding every config is.
+  /// Opens the file at `path`, read as Windows-1251.
   ///
   /// # Errors
   ///
@@ -85,12 +84,11 @@ impl LtxSourceEditor {
     Self::new(&XrayEncoding::WINDOWS_1251.read_to_string(&mut File::open(path.as_ref())?)?)
   }
 
-  /// Writes the file as it stands to `path`, through a staged file and creating its directories, as
-  /// [`crate::Ltx::write_to_path`] does.
+  /// Writes the text to `path` through a staged file, creating its directories.
   ///
   /// # Errors
   ///
-  /// Returns an error when the text holds a character Windows-1251 has not, or the file cannot be written.
+  /// Returns an error when the text has a character outside Windows-1251, or the file cannot be written.
   pub fn write_to_path<P: AsRef<Path>>(&self, path: P) -> XrfResult {
     Ok(StagedFile::write_creating_directories(
       path.as_ref(),
@@ -98,7 +96,7 @@ impl LtxSourceEditor {
     )?)
   }
 
-  /// The file as it stands.
+  /// Returns the edited text.
   pub fn get_text(&self) -> String {
     let lines = || self.sections.iter().flat_map(LtxSourceSection::get_lines);
     let mut text: String = String::with_capacity(lines().map(|line| line.get_text().len()).sum());
@@ -108,7 +106,7 @@ impl LtxSourceEditor {
     text
   }
 
-  /// Whether the file stands as `text`, told without building it.
+  /// Whether the edited text equals `text`, compared without building it.
   pub fn is_text(&self, text: &str) -> bool {
     self
       .sections
@@ -123,7 +121,7 @@ impl LtxSourceEditor {
     self.positions.contains_key(&*fold_section_name(section))
   }
 
-  /// Whether the file declares `section` with parents, which may answer for a field taken out of it.
+  /// Whether the file declares `section` with parents, from which a removed field may still inherit a value.
   pub fn is_inheriting(&self, section: &str) -> bool {
     self
       .positions
@@ -131,8 +129,8 @@ impl LtxSourceEditor {
       .is_some_and(|at| self.sections[*at].is_inheriting())
   }
 
-  /// Writes `value` as the field `key` of `section`: in its line where the section has one, else in a line of its own
-  /// after the section's last field.
+  /// Sets the field `key` of `section`, in its line where there is one, else in a new line after the section's last
+  /// field.
   ///
   /// # Errors
   ///
@@ -144,8 +142,7 @@ impl LtxSourceEditor {
     Self::set_field(self.require_section_mut(section)?, section, key, value, line_break)
   }
 
-  /// Takes out the field `key` of `section`, every line of it where it is written twice; a section without one stays as
-  /// it is, and one left without fields keeps its header and comments.
+  /// Removes every line of the field `key` from `section`, keeping the section's header and comments.
   ///
   /// # Errors
   ///
@@ -156,13 +153,13 @@ impl LtxSourceEditor {
     Ok(())
   }
 
-  /// Declares `section` holding `fields` at the end of the file, or makes those its only fields where the file declares
-  /// it already: what they say is written into the lines there, and the lines of any other field go.
+  /// Makes `fields` the only fields of `section`, declaring it at the end of the file when missing.
+  ///
+  /// In a declared section, existing lines take the new values and the lines of other fields are removed.
   ///
   /// # Errors
   ///
-  /// Returns an error, and changes nothing, when a new header would not read back as `section`, or the line of any
-  /// field as that field.
+  /// Returns an error, and changes nothing, when a new header or the line of any field would not read back as given.
   pub fn set_section(&mut self, section: &str, fields: &[(String, String)]) -> XrfResult {
     let line_break: &str = self.line_break;
     let write = |mut target: LtxSourceSection| -> XrfResult<LtxSourceSection> {
@@ -173,7 +170,7 @@ impl LtxSourceEditor {
       Ok(target)
     };
 
-    // Written aside and put in place whole, so a field refused leaves the file as it was.
+    // Edited in a copy, so a refused field leaves the file unchanged.
     if let Some(held) = self.find_section_mut(section) {
       let mut kept: LtxSourceSection = held.clone();
 
@@ -191,7 +188,7 @@ impl LtxSourceEditor {
     Ok(())
   }
 
-  /// Writes a field into `held`, the lines of `section`, saying what is wrong with one that would not read back.
+  /// Sets a field in `held`, the lines of `section`, or returns an error when it would not read back.
   fn set_field(held: &mut LtxSourceSection, section: &str, key: &str, value: &str, line_break: &str) -> XrfResult {
     held
       .set(key, value, line_break)
@@ -203,7 +200,7 @@ impl LtxSourceEditor {
       })
   }
 
-  /// Ends the file with a blank line, for a section to follow.
+  /// Ends the file with a blank line, before a new section.
   fn end_with_blank_line(&mut self) {
     let line_break: &str = self.line_break;
 
@@ -218,7 +215,7 @@ impl LtxSourceEditor {
     }
   }
 
-  /// Puts `section`, declared as `name`, after the others.
+  /// Appends `section`, declared as `name`.
   fn declare_section(&mut self, name: &str, section: LtxSourceSection) {
     self
       .positions

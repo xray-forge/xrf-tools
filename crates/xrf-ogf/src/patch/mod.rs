@@ -1,4 +1,4 @@
-//! Edits a visual in place: every chunk but the changed one is copied as it was.
+//! In-place edits of a visual, copying every chunk but the changed one.
 
 pub(crate) mod ogf_motion_refs_processor;
 pub(crate) mod ogf_raw_patch;

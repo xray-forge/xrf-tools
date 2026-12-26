@@ -6,7 +6,8 @@ use crate::simulation::domain::particle_volume::ParticleVolume;
 use crate::simulation::pool::particle::Particle;
 use crate::simulation::pool::particle_pool::ParticlePool;
 
-/// `PASource`: emits particles at a rate, each drawing its position, size, turn, velocity and colour from volumes.
+/// `PASource`: emits particles at a rate, drawing each one's position, size, rotation, velocity and colour from
+/// volumes.
 pub(crate) struct SourceAction {
   flags: u32,
   position_local: ParticleVolume,
@@ -25,7 +26,7 @@ pub(crate) struct SourceAction {
 }
 
 impl SourceAction {
-  /// `flSilent`: emits nothing, which stopping an effect sets.
+  /// `flSilent`: emits nothing, set when the effect stops.
   const SILENT: u32 = 1 << 30;
 
   pub(crate) fn transform(&mut self, matrix: &Mat4, velocity: Vec3) {
@@ -34,7 +35,7 @@ impl SourceAction {
     self.parent_velocity = velocity * self.parent_motion;
   }
 
-  /// `PlayEffect` and `StopEffect` clear and set `flSilent`.
+  /// Sets or clears `flSilent`, as `StopEffect` and `PlayEffect` do.
   pub(crate) fn set_silent(&mut self, is_silent: bool) {
     if is_silent {
       self.flags |= Self::SILENT;
@@ -51,7 +52,7 @@ impl SourceAction {
     let wanted: f32 = self.particle_rate * step.dt;
     let mut rate: usize = wanted.floor() as usize;
 
-    // The fraction of a particle this step is emitted by chance.
+    // The fractional particle of this step is emitted by chance.
     if pool.get_random().next_fraction() < wanted - rate as f32 {
       rate += 1;
     }
@@ -73,7 +74,7 @@ impl SourceAction {
       let age: f32 = self.age + random.next_normal(self.age_sigma);
 
       // Without `flVertexB_tracks` the engine passes an uninitialised previous position, which the first move
-      // overwrites; it starts where the particle does here.
+      // overwrites; here it is the particle's position.
       pool.add(Particle {
         size,
         rotation: rotation.x,

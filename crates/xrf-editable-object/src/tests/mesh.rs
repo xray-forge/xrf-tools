@@ -7,7 +7,6 @@ use crate::mesh::vmap::editable_vmap::EditableVMap;
 use crate::mesh::vmap::editable_vmap_kind::EditableVMapKind;
 use crate::tests::fixtures;
 
-// The object's mesh list hands each mesh over inside a chunk of its own.
 fn read(children: &[u8]) -> XrfResult<EditableMesh> {
   let mut reader: ChunkReader<InMemoryChunkDataSource> =
     ChunkReader::from_vec(fixtures::chunk(0, children))?.read_child_by_index(0)?;
@@ -116,7 +115,7 @@ fn a_polygon_map_ties_each_entry_to_a_face() -> XrfResult {
 fn a_polygon_map_mark_past_one_is_refused() {
   let mut vmaps: Vec<u8> = fixtures::vmaps_payload(false);
 
-  // The count, the name and its terminator, then the dimension: the mark is the byte after.
+  // The polygon map mark follows the count, the terminated name and the dimension.
   vmaps[4 + 8 + 1] = 2;
 
   let error: String = read(&fixtures::mesh_children(&vmaps, &[]))

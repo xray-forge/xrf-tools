@@ -6,25 +6,24 @@ use crate::output_kind::OutputKind;
 use crate::output_record::OutputRecord;
 use crate::sink::Output;
 
-/// Retains every workflow message instead of rendering it.
+/// Sink that keeps every message.
 #[derive(Default)]
 pub struct RecordingOutput {
   records: Mutex<Vec<OutputRecord>>,
 }
 
 impl RecordingOutput {
-  /// Everything recorded so far, in the order it arrived.
+  /// Returns the messages recorded so far, in arrival order.
   pub fn list_records(&self) -> Vec<OutputRecord> {
     self.lock().clone()
   }
 
-  /// Everything recorded so far, leaving the sink empty.
+  /// Returns the messages recorded so far and empties the sink.
   pub fn take_records(&self) -> Vec<OutputRecord> {
     mem::take(&mut *self.lock())
   }
 
-  /// A panicking writer leaves the recorded messages intact rather than poisoning every later read:
-  /// what was said before the panic is exactly what a caller is trying to find out.
+  /// Locks the records, ignoring poisoning, so the messages sent before a panic stay readable.
   fn lock(&self) -> MutexGuard<'_, Vec<OutputRecord>> {
     self.records.lock().unwrap_or_else(PoisonError::into_inner)
   }

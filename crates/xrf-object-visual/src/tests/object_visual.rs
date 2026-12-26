@@ -1,5 +1,3 @@
-// The compile itself is `xrf-object-rawdata`'s to pin, the packing `xrf-visual`'s.
-
 use xrf_editable_object::EditableObjectFile;
 use xrf_math::{Aabb, Vector3d};
 use xrf_object_rawdata::ObjectCompileOptions;
@@ -54,7 +52,7 @@ fn packs_a_static_objects_parts_in_renderer_space_with_a_submesh_a_surface() {
       })
       .collect::<Vec<_>>()
   );
-  // The extent the compiled file declares, in renderer space, whose `z` runs the other way.
+  // Renderer space mirrors `z`.
   assert_eq!(
     bounds.bounding_box,
     Aabb {

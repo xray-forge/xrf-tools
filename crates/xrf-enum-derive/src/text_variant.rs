@@ -2,14 +2,14 @@ use proc_macro2::Ident;
 use syn::ext::IdentExt;
 use syn::{Error, Fields, LitStr, Variant};
 
-/// One fieldless variant and the text it reads and writes as.
+/// Fieldless variant and the text it is written and read as.
 pub(crate) struct TextVariant {
   pub name: Ident,
   pub text: String,
 }
 
 impl TextVariant {
-  /// Reads `variant`, its text from its `#[display("text")]`, or its name without one.
+  /// Reads a variant, with the text of its `#[display("text")]`, or its name without one.
   pub(crate) fn read(variant: &Variant) -> syn::Result<Self> {
     if !matches!(variant.fields, Fields::Unit) {
       return Err(Error::new_spanned(

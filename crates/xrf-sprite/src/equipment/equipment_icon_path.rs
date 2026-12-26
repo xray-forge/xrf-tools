@@ -6,11 +6,9 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::equipment::{EquipmentSprite, EquipmentSpritePackOptions};
 
-/// Where a section's icon is read from: a file named for the section beside the others, or wherever its
-/// `$inventory_icon_path` says.
+/// Path of the file a section's icon is read from: one named for the section, or its `$inventory_icon_path`.
 ///
-/// A path of its own is below one of three roots, two of them named by a leading marker, so an icon can be authored
-/// against the game data or against an extension without either knowing where the other was installed.
+/// A custom path is a texture path, or starts with a marker that puts it below the game data or the extensions.
 pub(crate) struct EquipmentIconPath;
 
 impl EquipmentIconPath {
@@ -26,11 +24,11 @@ impl EquipmentIconPath {
 
   const EXTENSIONS_DIRECTORY: &'static str = "extensions";
 
-  /// The file a section's icon is read from; only a custom path is not looked for first.
+  /// Returns the file a section's icon is read from: its custom path, else its PNG where that exists, else its DDS.
   ///
   /// # Errors
   ///
-  /// Returns an error when the section name is no file name, or when its custom path cannot be resolved.
+  /// Returns an error when the section name is not a file name, or its custom path cannot be resolved.
   pub(crate) fn resolve(options: &EquipmentSpritePackOptions, sprite: &EquipmentSprite) -> XrfResult<PathBuf> {
     if let Some(custom) = sprite.custom_icon.as_deref() {
       return Self::resolve_custom(options, custom);
@@ -45,7 +43,7 @@ impl EquipmentIconPath {
     }
   }
 
-  /// The file an `$inventory_icon_path` names: a texture unless a marker names another root.
+  /// Resolves an `$inventory_icon_path`: a texture unless a marker names another root.
   fn resolve_custom(options: &EquipmentSpritePackOptions, custom: &str) -> XrfResult<PathBuf> {
     let (root, path): (PathBuf, &str) = if custom.starts_with(Self::GAMEDATA_MARKER) {
       (
@@ -66,11 +64,11 @@ impl EquipmentIconPath {
       )
     };
 
-    // Through a logical path, so the engine's separators never leak into host I/O.
+    // Goes through a logical path, so the engine's separators never reach host I/O.
     Ok(root.join(XrayLogicalPath::new(path)?.to_host_relative_path()))
   }
 
-  /// The game data the run was given, or the resources beside the engine the config belongs to.
+  /// Returns the run's game data root, or the resources beside the engine the config belongs to.
   fn find_gamedata(options: &EquipmentSpritePackOptions, custom: &str) -> XrfResult<PathBuf> {
     match &options.gamedata {
       Some(gamedata) => Ok(gamedata.clone()),
@@ -83,7 +81,7 @@ impl EquipmentIconPath {
     }
   }
 
-  /// The path a marker leads, which must follow the marker's separator.
+  /// Returns the path after a marker and its required separator.
   fn strip_marker<'a>(custom: &'a str, marker: &str) -> XrfResult<&'a str> {
     custom
       .strip_prefix(marker)
@@ -95,7 +93,7 @@ impl EquipmentIconPath {
       })
   }
 
-  /// The directory the config was read from, which an icon path without a gamedata root resolves against.
+  /// Returns the directory the config was read from, against which a path resolves when no gamedata root is given.
   fn get_config_directory<'a>(options: &'a EquipmentSpritePackOptions, custom: &str) -> XrfResult<&'a Path> {
     options.ltx.directory.as_deref().ok_or_else(|| {
       XrfError::invalid(format!(

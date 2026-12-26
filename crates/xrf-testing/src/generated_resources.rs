@@ -7,22 +7,22 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use fileslice::FileSlice;
 use xrf_fs::{File, OpenOptions};
 
-/// The files a test generates, kept in one directory per test process under the workspace's `target/test-resources`.
+/// Files a test generates, in one directory per test process under the workspace's `target/test-resources`.
 ///
-/// A resource is named relative to that directory; `sample_*` names group a test source's resources under its file
+/// A resource is named relative to that directory. The `sample_*` functions group names under the test source's file
 /// stem, so `file!()` and `x.chunk` give `<stem>/x.chunk`.
 pub struct GeneratedResources;
 
 impl GeneratedResources {
-  /// How long a run's directory survives before a later run collects it.
+  /// Age at which a later run deletes a run's directory.
   const RETENTION: Duration = Duration::from_secs(60 * 60);
 
-  /// The absolute path of a generated resource in this run's directory; creates nothing.
+  /// Returns the absolute path of a generated resource; creates nothing.
   pub fn path(resource: &str) -> PathBuf {
     Self::root().join(resource)
   }
 
-  /// A resource name grouped under the test source's file stem, joined with the host's separator.
+  /// Returns a resource name grouped under the test source's file stem, joined with the host's separator.
   pub fn sample_name(file: &str, resource: &str) -> String {
     Path::new(&Self::sample_directory(file))
       .join(resource)
@@ -30,22 +30,21 @@ impl GeneratedResources {
       .into_owned()
   }
 
-  /// The absolute path of a resource grouped under the test source's file stem.
+  /// Returns the absolute path of a resource grouped under the test source's file stem.
   pub fn sample_path(file: &str, resource: &str) -> PathBuf {
     Self::path(&Self::sample_name(file, resource))
   }
 
-  /// The absolute path of the directory a test source's resources are grouped in; creates nothing.
+  /// Returns the absolute directory that groups a test source's resources; creates nothing.
   pub fn sample_root(file: &str) -> PathBuf {
     Self::path(&Self::sample_directory(file))
   }
 
-  /// Make an empty directory for a generated resource, clearing whatever an earlier run of the same test left there,
-  /// and answer its absolute path.
+  /// Creates an empty directory for a generated resource, clearing an earlier one, and returns its absolute path.
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the old directory cannot be removed or the new one made.
+  /// Returns an IO error when the old directory cannot be removed or the new one created.
   pub fn create_dir(resource: &str) -> IoResult<PathBuf> {
     let directory: PathBuf = Self::path(resource);
 
@@ -60,7 +59,7 @@ impl GeneratedResources {
     Ok(directory)
   }
 
-  /// Write a generated resource and return where it landed.
+  /// Writes a generated resource and returns its path.
   pub fn write<C: AsRef<[u8]>>(resource: &str, contents: C) -> IoResult<PathBuf> {
     let mut file: File = Self::overwrite(resource)?;
 
@@ -70,17 +69,16 @@ impl GeneratedResources {
     Ok(Self::path(resource))
   }
 
-  /// Creates or truncates a generated resource, with the directories above it, and opens it to read and write.
+  /// Creates or truncates a generated resource and its parent directories, and opens it to read and write.
   pub fn overwrite(resource: &str) -> IoResult<File> {
     Self::overwrite_path(Self::path(resource))
   }
 
-  /// Creates or truncates the file at an already resolved `path`, with the directories above it, and opens it to read
-  /// and write.
+  /// Creates or truncates the file at a resolved `path` and its parent directories, and opens it to read and write.
   ///
   /// # Panics
   ///
-  /// Panics when `path` has no parent, which no file below a test root lacks.
+  /// Panics when `path` has no parent.
   pub fn overwrite_path<P: AsRef<Path>>(path: P) -> IoResult<File> {
     let path: &Path = path.as_ref();
 
@@ -107,11 +105,11 @@ impl GeneratedResources {
     Self::open(resource).map(FileSlice::new)
   }
 
-  /// The relative directory a test source's resources are grouped in: its file stem.
+  /// Returns the file stem of a test source, the relative directory of its resources.
   ///
   /// # Panics
   ///
-  /// Panics when `file` names no file, which `file!()` always does.
+  /// Panics when `file` names no file.
   fn sample_directory(file: &str) -> String {
     Path::new(file)
       .file_stem()
@@ -120,7 +118,7 @@ impl GeneratedResources {
       .into_owned()
   }
 
-  /// This run's directory, chosen on first use, which also collects the directories of runs long finished.
+  /// Returns this run's directory; the first call chooses it and deletes the stale ones.
   fn root() -> &'static Path {
     static ROOT: OnceLock<PathBuf> = OnceLock::new();
 
@@ -135,8 +133,8 @@ impl GeneratedResources {
         .and_then(|path| path.file_stem().map(|stem| stem.to_string_lossy().into_owned()))
         .unwrap_or_else(|| String::from("test"));
 
-      // Cargo names a test binary `<target>-<16 hex>`, and that hash moves whenever the toolchain or a dependency
-      // does. Dropping it keeps a directory readable and groups every run of one target under the same prefix.
+      // Cargo names a test binary `<target>-<16 hex>`, and the hash changes with the toolchain and dependencies.
+      // Without it, runs of one target share a prefix.
       let target: &str = executable
         .rsplit_once('-')
         .filter(|(_, hash)| hash.len() == 16 && hash.chars().all(|char| char.is_ascii_hexdigit()))
@@ -155,11 +153,9 @@ impl GeneratedResources {
     })
   }
 
-  /// Remove the run directories under `root` that were started before `collect_before`.
+  /// Removes the run directories under `root` started before `collect_before`.
   ///
-  /// Only entries shaped `<target>-<pid>-<nanos>` are considered, so anything else left in the tree by hand is not this
-  /// function's to delete. Best effort throughout - a directory another user owns, or one held open on Windows, is left
-  /// where it is rather than failing a test run over housekeeping.
+  /// Only entries named `<target>-<pid>-<nanos>` are considered. One that cannot be removed is left in place.
   fn collect_stale(root: &Path, collect_before: u128) {
     let Ok(entries) = xrf_fs::read_dir(root) else {
       return;
@@ -181,7 +177,7 @@ impl GeneratedResources {
     }
   }
 
-  /// Names `path` in an open that failed, keeping the kind and the system's reason.
+  /// Adds `path` to a failed open's error, keeping its kind and reason.
   fn name_open_error(path: &Path, error: IoError) -> IoError {
     IoError::new(
       error.kind(),
@@ -224,7 +220,6 @@ mod tests {
 
     let path: PathBuf = GeneratedResources::write("generated_resources/replaced.txt", "second")?;
 
-    // Truncating rather than appending, so a rerun does not read the previous run's tail.
     assert_eq!(xrf_fs::read(path)?, b"second");
 
     Ok(())
@@ -309,7 +304,6 @@ mod tests {
     assert!(error.to_string().contains("missing.bin"), "Unexpected error: {error}");
   }
 
-  /// A scratch tree inside this run's own directory, so a concurrent run never sees it.
   fn collector_root(case: &str) -> PathBuf {
     let root: PathBuf = GeneratedResources::path(&format!("generated_resources/collector/{case}"));
 
@@ -337,7 +331,6 @@ mod tests {
     GeneratedResources::collect_stale(&root, 2000);
 
     assert!(!finished.exists(), "a run old enough to be finished is collected");
-    // The whole point of the cutoff: a directory a live run may still be writing into must survive.
     assert!(running.exists(), "a run that may still be writing is left alone");
   }
 
@@ -347,7 +340,7 @@ mod tests {
 
     xrf_fs::create_dir_all(root.join("notes")).expect("directory");
     xrf_fs::create_dir_all(root.join("xrf_db-nope")).expect("directory");
-    // Ends in a number old enough to collect, but names no process - a trailing timestamp alone is not a run.
+    // Old enough to collect, but without a process id, so not a run directory.
     xrf_fs::create_dir_all(root.join("notes-1000")).expect("directory");
     xrf_fs::write(root.join("xrf_db-1234-1000"), b"a file, not a run").expect("file");
 

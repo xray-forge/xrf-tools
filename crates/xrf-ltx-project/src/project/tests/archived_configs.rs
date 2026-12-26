@@ -1,8 +1,4 @@
-//! Covers what a project may and may not do with a config that has no file on disk.
-//!
-//! The distinction these pin down is the one an installation forces: a formatting *verdict* needs only content, so it
-//! must answer for an archived config, while *rewriting* one has nothing to write to and must refuse. Before this, both
-//! went through the same physical-path check and a single archived config aborted the whole check.
+//! Archived configs: checked for formatting, but refused for rewriting.
 
 use std::path::{Path, PathBuf};
 
@@ -12,10 +8,7 @@ use xrf_vfs::{XrayAssetContainer, XrayAssetSource, XrayLookupScope, XraySearch, 
 
 use crate::project::{LtxProject, LtxProjectFormatResult};
 
-/// A read-only source whose entries have no filesystem path, as archive volume entries do not.
-///
-/// In memory rather than a packed `.db` fixture: what matters here is only that `physical_path()` answers `None`, and
-/// `xrf-ltx` cannot depend on the packer without a crate cycle.
+/// Read-only source whose entries have no filesystem path, like archive volume entries.
 #[derive(Debug)]
 struct ArchivedConfigs {
   entries: HashMap<String, Vec<u8>>,
@@ -78,7 +71,6 @@ impl XrayAssetSource for ArchivedConfigs {
   }
 }
 
-/// Opens a project over archived configs alone, so nothing in it has a file on disk.
 fn archived_project(entries: &[(&str, &str)]) -> LtxProject {
   let mut vfs: XrayVfs = XrayVfs::new();
 
@@ -109,7 +101,7 @@ fn checks_formatting_of_configs_that_have_no_file() {
   assert_eq!(result.total_files, 2);
   assert_eq!(result.valid_files, 1);
   assert_eq!(result.invalid_files, 1);
-  // Named by engine identity, the only honest answer for a config with no file to point at.
+  // Named by its logical path, since there is no file on disk.
   assert_eq!(result.to_format, vec![PathBuf::from("creatures\\actor.ltx")]);
 }
 

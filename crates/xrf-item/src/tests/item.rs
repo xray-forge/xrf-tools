@@ -4,7 +4,6 @@ use crate::item::{Item, ItemCategory};
 
 const CELLS: &str = "inv_grid_x = 0\ninv_grid_y = 0\ninv_grid_width = 1\ninv_grid_height = 1\n";
 
-/// An item of one cell declaring `fields` beside it.
 fn item_with(fields: &str) -> Item {
   let ltx: Ltx = Ltx::read_from_str(&format!("[item]\n{CELLS}{fields}")).expect("the test config reads");
 

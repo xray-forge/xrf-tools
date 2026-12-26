@@ -3,16 +3,16 @@ use serde::{Deserialize, Serialize};
 use crate::conversation::dialog_element::DialogElement;
 use crate::conversation::dialog_element_kind::DialogElementKind;
 
-/// One child element of a dialog or a phrase, as written.
+/// Child element of a dialog or a phrase, as written.
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct DialogElementDescriptor {
-  /// The element name as written, such as `give_info`.
+  /// Element name as written, such as `give_info`.
   pub name: String,
-  /// What that name means to the engine.
+  /// Meaning of the element to the engine.
   pub kind: DialogElementKind,
-  /// Text content, with entity references already resolved.
+  /// Text content with entity references resolved.
   pub value: String,
 }
 

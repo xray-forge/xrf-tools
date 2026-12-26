@@ -9,7 +9,7 @@ use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 pub(crate) struct GamedataMaterialsVerificationResult {
   pub(crate) duration: Duration,
   pub(crate) findings: Vec<Finding>,
-  /// Whether the library read at all; nothing else is checked without it.
+  /// Whether the library was read; nothing else is checked without it.
   pub(crate) is_library_read: bool,
   pub(crate) materials_count: u32,
   pub(crate) pairs_count: u32,
@@ -67,7 +67,7 @@ mod tests {
 
   #[test]
   fn fails_on_a_library_defect_that_is_no_reference() {
-    // A list over the engine's limit is a finding without being a reference, and still stops the game.
+    // A list over the engine's limit is a finding but not a reference.
     let result: GamedataMaterialsVerificationResult = GamedataMaterialsVerificationResult {
       is_library_read: true,
       materials_count: 2,

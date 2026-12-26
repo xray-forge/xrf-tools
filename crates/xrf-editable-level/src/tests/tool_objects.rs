@@ -93,7 +93,6 @@ fn reads_the_groups_members_apart_from_the_tools_own_objects_and_merges_them_fir
 
 #[test]
 fn keeps_the_groups_members_where_the_tools_own_part_does_not_read() -> XrfResult {
-  // A part holding no `main` section, which no tool's part reads without.
   let unreadable: EditableSceneTool = EditableSceneTool {
     name: String::from(EditableSceneObject::TOOL_NAME),
     parts: vec![EditableLevelPart::Text(EditableTextPart {

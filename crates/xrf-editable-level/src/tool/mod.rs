@@ -1,5 +1,4 @@
-//! Typed tool streams of the parts saved as chunks, each reading and writing its data chunk as the editor's
-//! `LoadStream` and `SaveStream` do.
+//! Typed streams of the tools saved as chunks.
 
 pub(crate) mod ai_map;
 pub(crate) mod detail_object;

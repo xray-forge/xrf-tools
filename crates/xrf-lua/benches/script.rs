@@ -1,8 +1,8 @@
-//! What parsing a Lua script costs, over scripts made here.
+//! Cost of parsing a generated Lua script.
 //!
-//! - **Gameplay.** 300 blocks of a scheme's usual shape, about 9,000 lines: a table of data, functions calling methods
-//!   on objects, giving and checking info portions, and building names by concatenation, as a large `.script` does.
-//! - **Shader.** A renderer `.s` script of four passes, as `shaders\r3` ships them.
+//! - **Gameplay.** 300 blocks shaped like a scheme, about 9,000 lines: a data table, method calls, info portions given
+//!   and checked, and names built by concatenation.
+//! - **Shader.** A renderer `.s` script of four passes, as in `shaders\r3`.
 
 use std::hint::black_box;
 
@@ -12,7 +12,7 @@ use xrf_lua::XrayLuaScript;
 /// Blocks of the gameplay script.
 const BLOCKS: usize = 300;
 
-/// One block of the gameplay script, its names numbered by `index`.
+/// Returns one block of the gameplay script, its names numbered by `index`.
 fn gameplay_block(index: usize) -> String {
   format!(
     r#"
@@ -53,7 +53,7 @@ fn gameplay() -> String {
   (0..BLOCKS).map(gameplay_block).collect()
 }
 
-/// A renderer script of four passes.
+/// Renderer script of four passes.
 const SHADER: &str = r#"
 local tex_base = "water\\water_water"
 local tex_nmap = "water\\water_normal"

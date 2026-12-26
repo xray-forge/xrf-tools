@@ -13,7 +13,6 @@ use crate::ppe_parameter::PpeParameter;
 use crate::ppe_refused_noise_granularity::PpeRefusedNoiseGranularity;
 use crate::ppe_screen::PpeScreen;
 
-/// One interpolating key, as `st_Key::Load_2` lays it out: value, time, shape, then seven quantised parameters.
 fn new_key_bytes(value: f32, time: f32) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -25,7 +24,6 @@ fn new_key_bytes(value: f32, time: f32) -> Vec<u8> {
   bytes
 }
 
-/// An envelope: the two behaviours, the key count, then the keys.
 fn new_envelope_bytes(keys: &[Vec<u8>]) -> Vec<u8> {
   let mut bytes: Vec<u8> = vec![1, 1];
 
@@ -38,7 +36,6 @@ fn new_envelope_bytes(keys: &[Vec<u8>]) -> Vec<u8> {
   bytes
 }
 
-/// A colour parameter: the unread base, then one envelope per channel.
 fn new_color_bytes(keys: &[Vec<u8>]) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -50,18 +47,17 @@ fn new_color_bytes(keys: &[Vec<u8>]) -> Vec<u8> {
   bytes
 }
 
-/// A whole effect, flat, exactly as `BasicPostProcessAnimator::Load` reads one.
 fn new_effect_bytes(version: u32) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
   bytes.extend_from_slice(&version.to_le_bytes());
 
-  // Base colour carries the only keyed channel; the other two colours are empty throughout.
+  // Only the base colour has a keyed channel.
   bytes.extend(new_color_bytes(&[new_key_bytes(0.0, 0.0), new_key_bytes(1.0, 3.0)]));
   bytes.extend(new_color_bytes(&[]));
   bytes.extend(new_color_bytes(&[]));
 
-  // Gray value is keyed and runs longer than the colour; the six remaining scalars are empty.
+  // The gray value is keyed and runs longer than the colour; the six remaining scalars are empty.
   bytes.extend(new_envelope_bytes(&[new_key_bytes(0.0, 0.5), new_key_bytes(0.8, 5.5)]));
 
   for _ in 1..7 {
@@ -76,7 +72,6 @@ fn new_effect_bytes(version: u32) -> Vec<u8> {
   bytes
 }
 
-/// An envelope rising in a straight line through `(time, value)` keys.
 fn line(keys: &[(f32, f32)]) -> AnimationEnvelope {
   AnimationEnvelope {
     keys: keys
@@ -107,7 +102,7 @@ fn an_effect_reads_as_the_version_and_the_parameters_it_is() -> XrfResult {
 
 #[test]
 fn a_version_one_effect_carries_no_color_map_at_all() -> XrfResult {
-  // Absent, rather than present and empty: the engine never reads the parameter for such a file.
+  // Absent, not present and empty: the engine never reads the parameter from such a file.
   let effect: PpeFile = PpeFile::read_from_bytes(new_effect_bytes(1))?;
 
   assert_eq!(effect.get_version(), 1);
@@ -146,7 +141,7 @@ fn an_effect_is_written_back_byte_for_byte() -> XrfResult {
 
 #[test]
 fn an_effect_is_written_in_the_version_its_color_map_decides() -> XrfResult {
-  // The engine's own save always writes 2, which would append a grading a version 1 author never stored.
+  // The engine's own save always writes version 2.
   let mut effect: PpeFile = PpeFile::read_from_bytes(new_effect_bytes(2))?;
 
   effect.color_map = None;
@@ -281,7 +276,7 @@ fn each_envelope_is_named_as_an_author_knows_its_channel() -> XrfResult {
   let channels: Vec<AnimationChannel<'_>> = effect.get_channels();
   let names: Vec<&str> = channels.iter().map(|channel| channel.name.as_ref()).collect();
 
-  // Nine colour channels, seven scalars and the grading's influence, in the order `get_envelopes` walks them.
+  // Nine colour channels, seven scalars and the grading's influence.
   assert_eq!(names.len(), effect.get_envelopes().count());
   assert_eq!(
     &names[..4],
@@ -305,7 +300,7 @@ fn each_envelope_is_named_as_an_author_knows_its_channel() -> XrfResult {
 fn an_effect_runs_as_long_as_its_longest_parameter() -> XrfResult {
   let effect: PpeFile = PpeFile::read_from_bytes(new_effect_bytes(2))?;
 
-  // The base colour spans 3 s and the gray value 5, so the effect is 5 - not 5.5, which is where its last key sits.
+  // The base colour spans 3 s and the gray value 5 s, though the gray value's last key sits at 5.5 s.
   assert_eq!(effect.get_length_seconds(), 5.0);
   assert_eq!(effect.get_keys_count(), 5);
   assert!(effect.is_keyed());
@@ -324,7 +319,7 @@ fn an_effect_keyed_on_nothing_runs_for_no_time() {
 
 #[test]
 fn a_colour_counts_the_keys_of_all_three_channels_rather_than_the_reds() -> XrfResult {
-  // `CPostProcessColor::get_keys_count` answers with the red channel alone, which is an editor convenience.
+  // `CPostProcessColor::get_keys_count` counts the red channel alone.
   let effect: PpeFile = PpeFile::read_from_bytes(new_effect_bytes(2))?;
 
   assert_eq!(effect.base_color.get_keys_count(), 2);
@@ -383,7 +378,7 @@ fn an_effect_adds_its_colours_to_the_identity_and_plays_its_values_as_keyed() {
 
 #[test]
 fn a_noise_granularity_reaching_zero_is_found_where_the_engine_refuses_it() {
-  // Falling from 1 to -1 over two seconds, the grain is zero at the middle of its span.
+  // The grain falls from 1 to -1 over two seconds, so it is zero at the middle of its span.
   let falling: PpeFile = PpeFile {
     noise_granularity: line(&[(0.0, 1.0), (2.0, -1.0)]),
     ..PpeFile::default()
@@ -406,13 +401,13 @@ fn a_positive_or_unkeyed_noise_granularity_is_never_refused() {
   };
 
   assert_eq!(positive.find_refused_noise_granularity(), None);
-  // Unkeyed, it keeps the identity's 1, though the envelope itself evaluates to 0.
+  // Without keys it keeps the identity's 1, though the envelope itself evaluates to 0.
   assert_eq!(PpeFile::default().find_refused_noise_granularity(), None);
 }
 
 #[test]
 fn a_noise_granularity_below_zero_only_before_the_effect_starts_is_never_played() {
-  // The effect plays from zero for the blur's three seconds, and the grain has risen to 1 a second before it starts.
+  // The grain is below zero only before time zero, where the effect starts.
   let early: PpeFile = PpeFile {
     blur: line(&[(0.0, 0.0), (3.0, 1.0)]),
     noise_granularity: line(&[(-2.0, -1.0), (-1.0, 1.0)]),
@@ -424,8 +419,7 @@ fn a_noise_granularity_below_zero_only_before_the_effect_starts_is_never_played(
 
 #[test]
 fn an_effect_plays_from_zero_and_a_cyclic_one_starts_again_every_length() -> XrfResult {
-  // `m_start_time` is the moment the effect began, not its first key, and a cyclic effect moves it on by
-  // `GetLength`, the longest key span: 5 s here, though the last key sits at 5.5 s.
+  // A cyclic effect restarts by its longest key span, 5 s here, though the last key sits at 5.5 s.
   let effect: PpeFile = PpeFile::read_from_bytes(new_effect_bytes(2))?;
   let played =
     |seconds: f32, playback: AnimationPlayback| effect.get_played_time(Duration::from_secs_f32(seconds), playback);
@@ -435,7 +429,6 @@ fn an_effect_plays_from_zero_and_a_cyclic_one_starts_again_every_length() -> Xrf
   assert!((played(6.5, AnimationPlayback::Looped) - 1.5).abs() < 1e-5);
   assert_eq!(played(6.5, AnimationPlayback::Once), 6.5);
 
-  // An effect of no length has nothing to start again.
   assert_eq!(
     PpeFile::default().get_played_time(Duration::from_secs(9), AnimationPlayback::Looped),
     9.0

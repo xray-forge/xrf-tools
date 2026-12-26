@@ -2,7 +2,7 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 
-/// A bone's mass and where it centres, `BONE_CHUNK_MASS`.
+/// Mass of a bone and its centre, `BONE_CHUNK_MASS`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableBoneMass {
   pub mass: f32,

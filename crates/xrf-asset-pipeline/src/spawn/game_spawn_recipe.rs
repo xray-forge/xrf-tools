@@ -6,13 +6,13 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::rule::AssetRule;
 
-/// What rawdata holds a game's spawn as where its levels build it: which ones, and where the actor starts. It stands in
-/// the directory a spawn's objects would, `spawns/all.spawn/game_spawn.ltx`.
+/// Rawdata source of a game spawn that its levels build: the levels, and the one the actor starts on. It is the file
+/// `game_spawn.ltx` in the directory named as the spawn, such as `spawns/all.spawn/game_spawn.ltx`.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct GameSpawnRecipe {
-  /// The levels the spawn covers, by the names of their directories.
+  /// Levels the spawn covers, by directory name.
   pub(crate) levels: Vec<String>,
-  /// The level the actor starts on, where it is not the actor's own.
+  /// Level the actor starts on, when it is not the actor's own level.
   pub(crate) start: Option<String>,
 }
 
@@ -22,18 +22,18 @@ impl GameSpawnRecipe {
   const LEVELS: &'static str = "levels";
   const START: &'static str = "start";
 
-  /// The spawn the rawdata file at `path` is the recipe of.
+  /// Finds the spawn whose recipe is the rawdata file at `path`.
   pub(crate) fn find_asset(path: &XrayLogicalPath) -> Option<XrayLogicalPath> {
     path
       .parent()
       .filter(|asset| path.file_name() == Self::FILE_NAME && AssetRule::of_asset(asset) == AssetRule::Spawn)
   }
 
-  /// Where rawdata holds the recipe of the spawn at `asset`.
+  /// Returns the rawdata path of the recipe of the spawn at `asset`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the path is no logical one, which a spawn's always gives.
+  /// Returns an error when the path is not a logical path, which cannot happen for a spawn.
   pub(crate) fn get_path(asset: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
     asset.join(Self::FILE_NAME)
   }
@@ -42,7 +42,7 @@ impl GameSpawnRecipe {
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are no LTX, or name no level.
+  /// Returns an error when the bytes are not LTX, or name no level.
   pub(crate) fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     let mut directory: UnpackedDirectory = UnpackedDirectory::default();
 
@@ -77,7 +77,7 @@ impl GameSpawnRecipe {
     })
   }
 
-  /// The recipe as rawdata holds it.
+  /// Returns the recipe as the bytes of its LTX file.
   ///
   /// # Errors
   ///

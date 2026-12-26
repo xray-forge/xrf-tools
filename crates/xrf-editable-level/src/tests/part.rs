@@ -33,7 +33,7 @@ fn reads_a_text_parts_objects_with_their_own_sections() -> XrfResult {
 fn takes_only_sections_named_after_a_counted_object() -> XrfResult {
   let mut part: EditableTextPart = EditableTextPart::read_from_bytes(spawn_part_text(&GUID, 2)?.as_bytes())?;
 
-  // Neither is an object's: a padded index, and an index past the count.
+  // A padded index and an index past the count belong to no object.
   part.ini.section_mut("object_01").set("name", "padded");
   part.ini.section_mut("object_2_spawndata").set("000001", "1");
 
@@ -67,7 +67,7 @@ fn refuses_a_count_past_the_parts_sections_before_sizing_by_it() -> XrfResult {
 
 #[test]
 fn a_binary_part_comes_back_in_the_order_its_file_stored_it() -> XrfResult {
-  // Tool data before the GUID, with a chunk the editor never writes between them.
+  // Tool data before the GUID, with an unknown chunk between them.
   let bytes: Vec<u8> = binary_part_bytes(&[
     chunk(0x8000 + 13, b"nodes"),
     chunk(0x0042, b"x"),

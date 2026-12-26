@@ -1,4 +1,4 @@
-//! What laying a manifest out costs in each published format, over as many externs as the engine declares.
+//! Cost of rendering a manifest in each format, over as many externs as the engine declares.
 
 use std::hint::black_box;
 
@@ -10,10 +10,10 @@ use xrf_externs::{
 /// Externs in the manifest, about what `xrf-engine` publishes.
 const EXTERNS: usize = 1_000;
 
-/// Namespaces the names are spread over.
+/// Number of namespaces the names are spread over.
 const NAMESPACES: usize = 12;
 
-/// Every tenth extern a value and the others callables, each documented as the engine documents its own.
+/// Returns extern `index`: every tenth a value and the others callables, documented as the engine documents its own.
 fn export(index: usize) -> ExternExport {
   let doc: Option<ExternDocumentation> = Some(ExternDocumentation {
     description: Some(format!(

@@ -24,8 +24,9 @@ pub struct ThmTextureParamChunk {
 impl ThmTextureParamChunk {
   pub const CHUNK_ID: u32 = 0x0812;
 
-  /// What the SDK's editor changes when the descriptor is given `texture_type`, `STextureParams::OnTypeChange`: the
-  /// flags it clears, then the ones it sets, then the format and mip filter where the type has its own.
+  /// Applies the changes the SDK's editor makes for `texture_type`, `STextureParams::OnTypeChange`.
+  ///
+  /// It clears the type's flags, then sets others, then sets the format and mip filter where the type has its own.
   pub fn apply_texture_type(&mut self, texture_type: ThmTextureType) {
     self.flags = self
       .flags
@@ -43,7 +44,7 @@ impl ThmTextureParamChunk {
 }
 
 impl Default for ThmTextureParamChunk {
-  /// The values `STextureParams::STextureParams` starts a new descriptor at (`ETextureParams.h`).
+  /// Uses the values `STextureParams::STextureParams` gives a new descriptor (`ETextureParams.h`).
   fn default() -> Self {
     Self {
       format: ThmFormat::default(),

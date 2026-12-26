@@ -3,15 +3,16 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::mip::dds_mip_chain::DdsMipChain;
 
-/// The levels of one surface as the encoder writes them, borrowed from their chains: each layer's levels in turn, base
-/// first, every layer alike in level sizes.
+/// Levels of one surface in the order the encoder writes them, borrowed from their chains.
+///
+/// Each layer's levels follow in turn, base first, and every layer has the same level sizes.
 pub(crate) struct DdsSurfaceLevels<'a> {
   layers: usize,
   levels: Vec<&'a RgbaImage>,
 }
 
 impl<'a> DdsSurfaceLevels<'a> {
-  /// One chain as a surface of one layer.
+  /// Creates a surface of one layer from a chain.
   ///
   /// # Errors
   ///
@@ -20,11 +21,11 @@ impl<'a> DdsSurfaceLevels<'a> {
     Self::of_layers(std::slice::from_ref(chain))
   }
 
-  /// Six chains as a cube, each face's levels in turn, `+x -x +y -y +z -z`.
+  /// Creates a cube from six chains, in the order `+x -x +y -y +z -z`.
   ///
   /// # Errors
   ///
-  /// Returns an error unless there are six square faces alike in level sizes.
+  /// Returns an error unless there are six square faces with the same level sizes.
   pub(crate) fn of_cube(faces: &'a [DdsMipChain]) -> XrfResult<Self> {
     let surface: Self = Self::of_layers(faces)?;
     let (width, height): (u32, u32) = surface.base().dimensions();
@@ -39,7 +40,7 @@ impl<'a> DdsSurfaceLevels<'a> {
     Ok(surface)
   }
 
-  /// Chains alike in level sizes as one surface, a layer each.
+  /// Creates a surface with one layer per chain.
   ///
   /// # Errors
   ///
@@ -73,22 +74,22 @@ impl<'a> DdsSurfaceLevels<'a> {
     })
   }
 
-  /// The first layer's base level, whose size is the surface's.
+  /// Returns the first layer's base level, which has the surface's size.
   pub(crate) fn base(&self) -> &'a RgbaImage {
     self.levels[0]
   }
 
-  /// Layers the surface holds.
+  /// Returns the number of layers.
   pub(crate) fn layers(&self) -> usize {
     self.layers
   }
 
-  /// Levels each layer holds, its base included.
+  /// Returns the number of levels in each layer, base included.
   pub(crate) fn mipmaps(&self) -> usize {
     self.levels.len() / self.layers
   }
 
-  /// Every layer's levels in turn, base first.
+  /// Returns every layer's levels in turn, base first.
   pub(crate) fn levels(&self) -> &[&'a RgbaImage] {
     &self.levels
   }

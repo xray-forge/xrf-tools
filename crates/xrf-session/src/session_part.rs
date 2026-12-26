@@ -1,34 +1,34 @@
 use crate::session_part_id::SessionPartId;
 
-/// Lazily built part kept with a session snapshot and dropped with it, so a value carries derived data without a field
-/// for each.
+/// Lazily built data kept with a session snapshot and dropped with it.
 pub trait SessionPart: 'static {
-  /// Kept value, cloned out to each caller; usually shared, or the build error.
+  /// Value cloned out to each caller, usually an `Arc` or a build error.
   type Value: Clone + Send + Sync + 'static;
 
-  /// Name change events use when the part goes stale.
+  /// Name reported in change events when the part goes stale.
   const NAME: &'static str;
 
-  /// Whether the part builds on a pool of its own as [`xrf_job::PoolOnceLock`] does, so pool workers can wait on a Rayon
-  /// build without deadlock.
+  /// Whether the part builds on its own pool, as [`xrf_job::PoolOnceLock`] does, so pool workers can wait on a Rayon
+  /// build without a deadlock.
   const IS_POOLED: bool = true;
 
-  /// The parts its build reads, each named by [`SessionPartId::of`], and for a part that records later reads
-  /// ([`crate::SessionParts::record`]), the parts those read. A host can build them ahead of a reader of this part; a
-  /// test panics where the build reads a part it does not name.
+  /// Parts the build reads, or later reads of a part that records them ([`crate::SessionParts::record`]).
+  ///
+  /// A host can build them ahead of a reader. A test panics when the build reads a part not listed here.
   const DEPENDENCIES: &'static [SessionPartId] = &[];
 
-  /// Whether the value is kept only while a reader naming the part among its dependencies runs: another part's build or
-  /// [`crate::SessionParts::record`], or a declared read ([`crate::SessionParts::read_declared`]). The last to end
-  /// releases it, its inputs kept, and the next reader builds it again; a value built while none runs stays until one
-  /// ends. For a large value other parts are derived from, as a transient resource lives from its first use to its last
-  /// reader.
+  /// Whether the value is kept only while a reader that lists this part as a dependency runs, for a large value other
+  /// parts derive from.
+  ///
+  /// A reader is another part's build or [`crate::SessionParts::record`], or a declared read
+  /// ([`crate::SessionParts::read_declared`]). The last one to end drops the value and keeps its inputs, and the next
+  /// reader builds it again. A value built while no reader runs stays until one ends.
   const IS_TRANSIENT: bool = false;
 
-  /// Returns the value the next snapshot keeps in place of `value`, sharing nothing a reader of the old one still fills.
+  /// Returns the value the next snapshot keeps, by default a clone of `value`.
   ///
-  /// Shared as it is unless overridden. A value filled after its build, one key at a time, must be copied here: a reader
-  /// left on the old snapshot would otherwise file what that snapshot holds where the new one looks it up.
+  /// Override it with a real copy when the value is filled key by key after its build: a reader of the old snapshot
+  /// would otherwise add old data to the new one.
   fn to_detached(value: &Self::Value) -> Self::Value {
     value.clone()
   }

@@ -6,19 +6,19 @@ export enum EExternContractDescriptor {
   VALUE = "value",
 }
 
-/** The mutually exclusive contracts an extern can expose. */
+/** Contract of an extern: callable or value. */
 export type ExternContractDescriptor =
   | { kind: "callable"; parameters: Array<ExternParameterDescriptor>; returns: ExternReturnDescriptor }
   | { kind: "value"; typing: string };
 
-/** One extern declaration projected for the application-facing externs project. */
+/** Extern declaration as the editor shows it. */
 export type ExternDescriptor = {
   name: string;
   description: string | null;
   source: ExternSourceDescriptor;
 } & ExternContractDescriptor;
 
-/** One callable parameter projected for the application-facing externs project. */
+/** Parameter of a callable extern, as the editor shows it. */
 export type ExternParameterDescriptor = {
   name: string;
   typing: string;
@@ -26,13 +26,13 @@ export type ExternParameterDescriptor = {
   isOptional: boolean;
 };
 
-/** The return contract of a callable extern. */
+/** Return contract of a callable extern. */
 export type ExternReturnDescriptor = {
   typing: string;
   description: string | null;
 };
 
-/** The source text that declares one extern. */
+/** Source text that declares an extern. */
 export type ExternSourceContent = {
   name: string;
   path: string;
@@ -41,16 +41,16 @@ export type ExternSourceContent = {
   content: string;
 };
 
-/** Project-relative source location of an extern declaration. */
+/** Source location of an extern declaration, relative to the declarations root. */
 export type ExternSourceDescriptor = {
   path: string;
   line: number;
   column: number;
-  /** Last line of the declaration, inclusive, so its body can be fetched without parsing again. */
+  /** Last line of the declaration, inclusive. */
   endLine: number;
 };
 
-/** Parsed externs and the project they came from. */
+/** Parsed externs with the root they came from. */
 export type ExternsProject = {
   root: string;
   declarations: Array<ExternDescriptor>;

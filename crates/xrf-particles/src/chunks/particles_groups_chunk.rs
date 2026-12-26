@@ -15,7 +15,7 @@ pub struct ParticlesGroupsChunk {
 impl ParticlesGroupsChunk {
   pub const CHUNK_ID: u32 = 4;
 
-  /// The group by its exact name, as `CPSLibrary::FindPGD` looks one up.
+  /// Returns the group with exactly this name, as `CPSLibrary::FindPGD` does.
   pub fn get(&self, name: &str) -> Option<&ParticleGroup> {
     self.groups.iter().find(|group| group.name == name)
   }
@@ -24,7 +24,7 @@ impl ParticlesGroupsChunk {
     self.groups.iter_mut().find(|group| group.name == name)
   }
 
-  /// Adds a group where its name sorts, the order the engine looks groups up in and a library is read in.
+  /// Adds a group in name order, the order the engine searches and a library is read in.
   ///
   /// # Errors
   ///
@@ -43,7 +43,7 @@ impl ParticlesGroupsChunk {
     }
   }
 
-  /// Takes the group by its exact name out, as `CPSLibrary::Remove` does.
+  /// Removes and returns the group with exactly this name, as `CPSLibrary::Remove` does.
   pub fn remove(&mut self, name: &str) -> Option<ParticleGroup> {
     let position: usize = self.groups.iter().position(|group| group.name == name)?;
 
@@ -52,8 +52,7 @@ impl ParticlesGroupsChunk {
 }
 
 impl ChunkReadWrite for ParticlesGroupsChunk {
-  /// Read effects chunk by position descriptor.
-  /// Parses binary data into version chunk representation object.
+  /// Reads the groups, sorted by name.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let mut groups: Vec<ParticleGroup> = Vec::new();
@@ -75,7 +74,7 @@ impl ChunkReadWrite for ParticlesGroupsChunk {
     Ok(Self { groups })
   }
 
-  /// Write particle groups data into chunk writer.
+  /// Writes the groups into the chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     for (index, group) in self.groups.iter().enumerate() {
       let mut group_writer: ChunkWriter = ChunkWriter::new();
@@ -91,7 +90,7 @@ impl ChunkReadWrite for ParticlesGroupsChunk {
 }
 
 impl DirectoryImportExport for ParticlesGroupsChunk {
-  /// Import particles groups data from the unpacked directory.
+  /// Imports the groups from the unpacked directory.
   fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
     let ltx: Ltx = Ltx::read_from_unpacked(directory, "groups.ltx")?;
     let mut groups: Vec<ParticleGroup> = Vec::new();
@@ -109,7 +108,7 @@ impl DirectoryImportExport for ParticlesGroupsChunk {
     Ok(Self { groups })
   }
 
-  /// Export particles groups data into the unpacked directory.
+  /// Exports the groups into the unpacked directory.
   fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut particles_groups_ltx: LtxRecordWriter = LtxRecordWriter::new();
 

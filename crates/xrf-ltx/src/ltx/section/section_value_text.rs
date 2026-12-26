@@ -1,10 +1,9 @@
 use std::fmt::{self, Display, Write};
 use std::str;
 
-/// A value's text as [`Display`] writes it, held on the stack while it fits.
+/// Text of a value as [`Display`] writes it, held on the stack while it fits and on the heap when longer.
 ///
-/// The field copies the text again, so a `to_string` allocation per field cost about 0.17 of building a spawn's 2.3
-/// million graph points. Longer text, such as a script's custom data, moves to the heap.
+/// A `to_string` allocation per field took about 0.17 of building a config of 2.3 million graph points.
 pub(crate) struct SectionValueText {
   stack: [u8; Self::STACK_BYTES],
   length: usize,
@@ -12,7 +11,7 @@ pub(crate) struct SectionValueText {
 }
 
 impl SectionValueText {
-  /// Room for any number or vector a record writes.
+  /// Stack size, enough for any number or vector a record writes.
   const STACK_BYTES: usize = 64;
 
   pub(crate) fn of<V: Display>(value: V) -> Self {
@@ -22,7 +21,7 @@ impl SectionValueText {
       heap: None,
     };
 
-    // Writing to memory fails only when the value's own `Display` reports an error, which `to_string` panics on.
+    // Fails only when the value's own `Display` returns an error, on which `to_string` panics too.
     write!(text, "{value}").expect("a Display implementation returned an error unexpectedly");
 
     text
@@ -31,7 +30,7 @@ impl SectionValueText {
   pub(crate) fn as_str(&self) -> &str {
     match &self.heap {
       Some(heap) => heap,
-      // Only whole `&str` pieces are ever copied in, so the bytes are valid UTF-8 up to `length`.
+      // Only whole `&str` pieces are copied in, so the bytes are valid UTF-8 up to `length`.
       None => str::from_utf8(&self.stack[..self.length]).expect("whole pieces of text to stay valid UTF-8"),
     }
   }
@@ -86,7 +85,7 @@ mod test {
     }
   }
 
-  // The largest values' text passes the stack.
+  // The largest values' text does not fit the stack.
   #[test]
   fn writes_every_edge_of_a_number_as_to_string_does() {
     let floats: [f32; 12] = [

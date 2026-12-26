@@ -4,24 +4,22 @@ use xrf_ini::IniFile;
 use crate::part::editable_part_header::EditablePartHeader;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A typed object of one of the Level Editor's object tools: read from its `[object_N]` section and the sections named
-/// after it, written back as its `SaveLTX` does, with what the tool writes into its part's `[main]`.
+/// Object of one of the Level Editor's object tools, stored in its `[object_N]` section and the sections named after
+/// it. The constants describe the tool's part.
 pub trait EditableToolObject: Sized {
-  /// The editor's `ObjClassID` of the tool's objects, written as each object's `clsid`.
+  /// `ObjClassID` of the tool's objects, written as their `clsid`.
   const CLASS_ID: i32;
 
-  /// The tool's `ClassName`, which names its part: `<name>.part` in the scene's directory (`EScene::LevelPartName`).
+  /// `ClassName` of the tool, which names its part file `<name>.part` (`EScene::LevelPartName`).
   const TOOL_NAME: &'static str;
 
-  /// The tool's `*_TOOLS_VERSION`, its part's `[main]` version; its `LoadLTX` refuses any other. Every object tool of
-  /// the CoP SDK writes 0.
+  /// `*_TOOLS_VERSION`, the only `[main]` version the tool's `LoadLTX` reads; 0 for every object tool of the CoP SDK.
   const TOOL_VERSION: u32 = 0;
 
-  /// The `[main]` key the tool writes its version under: `version` for every tool but the glow tool
-  /// (`glow_tool_version`, `ESceneGlowToolsIO.cpp`).
+  /// Key of the version in `[main]`: `version`, or `glow_tool_version` for the glow tool (`ESceneGlowToolsIO.cpp`).
   const TOOL_VERSION_KEY: &'static str = EditablePartHeader::VERSION_KEY;
 
-  /// Whether the tool keeps `flags` in its part's `[main]`, which its `LoadLTX` then requires.
+  /// Whether the tool keeps `flags` in `[main]`, which its `LoadLTX` then requires.
   const KEEPS_FLAGS: bool = false;
 
   /// # Errors
@@ -29,10 +27,9 @@ pub trait EditableToolObject: Sized {
   /// Returns an error when a field the object needs is missing or malformed.
   fn read_from_object(object: &EditablePartObject<'_>) -> XrfResult<Self>;
 
-  /// Writes the object's fields under `section`, and any section named after it, `clsid` aside.
+  /// Writes the object's fields except `clsid` under `section`, and any section named after it.
   fn write_to_ini(&self, ini: &mut IniFile, section: &str);
 
-  /// Writes the data a new scene's tool saves beyond its header, which its `LoadLTX` requires; nothing for most tools.
-  /// [`crate::EditableObjectPart::new`] starts from it, so the editor opens a new part.
+  /// Writes the data a new tool saves beyond its header, which its `LoadLTX` requires; nothing for most tools.
   fn write_new_tool_data(_tool_data: &mut IniFile) {}
 }

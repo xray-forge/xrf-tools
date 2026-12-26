@@ -28,9 +28,8 @@ fn main() -> xrf_error::XrfResult {
 ```
 
 Parsing reads TypeScript and resolves imported symbols through `tsconfig.json` path aliases
-([xrf-typescript](../xrf-typescript/README.md)). It runs nothing and needs no game.
-
-A successful extraction does not prove an export is callable in the game.
+([xrf-typescript](../xrf-typescript/README.md)). It runs nothing, so a successful extraction does not prove an export is
+callable in the game.
 
 ## Which files are read
 
@@ -80,15 +79,15 @@ Typing rules:
 
 For the editor:
 
-- `ExternsProject::open` reads a declarations root into an `ExternsProject`: the same parse as serializable
-  `ExternDescriptor`s, plus the manifest, so the editor can write the file without parsing again.
+- `ExternsProject::open` returns the same parse as serializable `ExternDescriptor`s, plus the manifest, so the editor
+  can write the file without parsing again.
 - `ExternsProject::read_declaration_source(name)` returns a declaration's source lines. It reads only files the project
   already parsed, and returns whatever lines remain if a file has since shrunk.
 
 ## Output formats
 
-`ExternManifest::render` returns the text with a final newline; it writes no file. A `Some` line-ending argument
-overrides the format's default.
+`ExternManifest::render` returns the text with a final newline. A `Some` line-ending argument overrides the format's
+default.
 
 | Format | Content                                          | Default endings |
 | ------ | ------------------------------------------------ | --------------- |
@@ -117,13 +116,3 @@ Errors split by cause, so `externs export --check` can tell a finding from a run
 ## Checks
 
 Run `cargo test --locked -p xrf-externs` from the repository root.
-
-| Module     | Holds                                                                 |
-| ---------- | --------------------------------------------------------------------- |
-| `manifest` | The model                                                             |
-| `parse`    | Source selection, and the per-call parsers under `parse::declaration` |
-| `render`   | The formats and their renderers                                       |
-| `project`  | The editor's view                                                     |
-
-Sources: the [parser](src/parse/extern_manifest_parser.rs), [manifest](src/manifest/extern_manifest.rs) and
-[formats](src/render/extern_format.rs).

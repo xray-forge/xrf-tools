@@ -20,9 +20,10 @@ use crate::level::unpacked_level::UnpackedLevel;
 use crate::rule::{AssetRefusal, AssetRule, AssetUnit};
 use crate::tree::AssetListing;
 
-/// Unpacks a level's directory into the scene it is built from, and proves on the spot that the scene builds: one that
-/// would not is kept as the files it is, and so is one with a file to be held as it is that its scene would give too,
-/// as rawdata holds a level one way. A file the scene does not give stays a file beside it.
+/// Unpacks a level's directory into the scene it is built from, then builds the scene to check it.
+///
+/// The level is kept as its files when the scene does not build, or when the scene would also give a file that must be
+/// kept, since rawdata stores a level in one form only. A file that the scene does not give is kept beside it.
 pub(crate) struct LevelUnpacker<'a> {
   pub(crate) gamedata: &'a XraySearch,
   pub(crate) listing: &'a AssetListing,
@@ -32,11 +33,11 @@ pub(crate) struct LevelUnpacker<'a> {
 }
 
 impl LevelUnpacker<'_> {
-  /// What `level` gives.
+  /// Unpacks `level` into rawdata units.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file of it cannot be read, or the job is cancelled.
+  /// Returns an error when a file of the level cannot be read, or the job is cancelled.
   pub(crate) fn unpack(&self, level: &PlannedLevel<'_>) -> XrfResult<UnpackedLevel> {
     let refused: Vec<AssetRefusal> = level
       .files
@@ -52,7 +53,7 @@ impl LevelUnpacker<'_> {
 
     match self.unpack_scene(level) {
       Err(error) => {
-        // A decompile stopped is no level that does not come back.
+        // A cancelled decompile says nothing about the level.
         self.job.check_cancelled()?;
         self.keep(level, refused, error.to_string())
       }
@@ -60,7 +61,7 @@ impl LevelUnpacker<'_> {
     }
   }
 
-  /// Why the file at `path` is taken by no rule, if it is not.
+  /// Returns a refusal when no rule takes the file at `path`.
   fn refuse(&self, path: &XrayLogicalPath) -> Option<AssetRefusal> {
     match self.listing.find_ambiguity(path) {
       Some(refusal) => Some(refusal.clone()),
@@ -68,7 +69,7 @@ impl LevelUnpacker<'_> {
     }
   }
 
-  /// The level as the files it is, each by its own rule, but for those `refused`, and why.
+  /// Keeps the level as its files, each by its own rule, except those in `refused`. `reason` says why.
   fn keep(&self, level: &PlannedLevel<'_>, mut refused: Vec<AssetRefusal>, reason: String) -> XrfResult<UnpackedLevel> {
     let level_file: XrayLogicalPath = LevelPaths::get_level_file(&level.asset)?;
     let mut units: Vec<DecompiledUnit> = Vec::with_capacity(level.files.len());
@@ -105,11 +106,11 @@ impl LevelUnpacker<'_> {
     })
   }
 
-  /// The level as its scene, beside the files the scene does not give.
+  /// Unpacks the level into its scene and the files the scene does not give.
   ///
   /// # Errors
   ///
-  /// Returns an error when the level does not decompile, its scene does not build, or the rawdata would lack what the
+  /// Returns an error when the level does not decompile, its scene does not build, or the rawdata would lack a file the
   /// build needs.
   fn unpack_scene(&self, level: &PlannedLevel<'_>) -> XrfResult<UnpackedLevel> {
     let asset: &XrayLogicalPath = &level.asset;
@@ -124,7 +125,7 @@ impl LevelUnpacker<'_> {
       .chain(build.get_part_paths())
       .chain(LevelSceneExporter::export(&decompiled.scene, &build.entities)?.into_keys())
       .collect();
-    // The files the scene's objects came back from, such as a part no breakable places, which the game never loads.
+    // Files that the scene's objects came from, including parts that no breakable places, which the game never loads.
     let objects: HashSet<&str> = decompiled
       .provenance
       .geometry
@@ -150,12 +151,12 @@ impl LevelUnpacker<'_> {
       }
 
       if is_part && !is_built {
-        // A part no breakable places is held as the object its glass came back as, and built only once placed.
+        // The glass of a part that no breakable places is saved as an object, and built only once placed.
         if objects.contains(name.as_str()) {
           continue;
         }
 
-        // Parts are numbered by their order in the scene, so one it lacks would give its number to the next.
+        // Parts are numbered in scene order, so a missing one would give its number to the next.
         return Err(XrfError::unsupported(format!(
           "its scene would not give its breakable part {name} back"
         )));
@@ -186,7 +187,7 @@ impl LevelUnpacker<'_> {
       .findings
       .iter()
       .chain(&build.findings)
-      // What a kept file holds is not lost.
+      // The contents of a kept file are not lost.
       .filter(|finding| !kept.contains(&finding.file))
       .map(|finding| Self::to_refusal(asset, finding))
       .collect();
@@ -234,7 +235,8 @@ impl LevelUnpacker<'_> {
     Ok(decompiled)
   }
 
-  /// The scene built as a compile of the rawdata builds it, with every texture's description where the compile looks.
+  /// Builds the scene as a compile of the rawdata would, with every texture's description where the compile looks for
+  /// it.
   fn build(&self, decompiled: &LevelSceneDecompile) -> XrfResult<LevelBuildExport> {
     let (game_materials, _) = self.libraries.get_required()?;
     let shaders: Option<ShaderLibraryFile> = self
@@ -271,12 +273,12 @@ impl LevelUnpacker<'_> {
     }
   }
 
-  /// The textures of `build` the level lights by maps of their own, of which its directory may hold some.
+  /// Finds the textures of `build` that the level lights by their own maps, some of which may be in its directory.
   fn find_implicit_textures(&self, level: &XrayLogicalPath, build: &LevelBuildExport) -> XrfResult<Vec<String>> {
     let mut implicit: Vec<String> = Vec::new();
 
     for name in CompilerTexture::list_names(&build.project) {
-      // Only a level holding the texture's map can hold it as a file.
+      // Only a level that has the texture's map can have it as a file.
       if self.plan.find(&format!("{level}\\{name}.dds"))?.is_none() {
         continue;
       }
@@ -296,14 +298,14 @@ impl LevelUnpacker<'_> {
     Ok(implicit)
   }
 
-  /// The own textures of `level` its compile needs: each image xrLC loads that the gamedata holds only as the map
-  /// `level` lights it by, as a shipped game holds its terrain's. The map's colour is the image's, its alpha the light
-  /// the compile bakes again.
+  /// Returns the own textures that the compile of `level` needs: images that xrLC loads and the gamedata has only as
+  /// the level's light map of the texture, as for a shipped game's terrain. The map's colour is the image's, and its
+  /// alpha is the light that the compile bakes again.
   ///
   /// # Errors
   ///
-  /// Returns an error when the gamedata holds no image xrLC loads of a texture of `build`, a `.thm` does not read, or a
-  /// map cannot be read.
+  /// Returns an error when the gamedata has no image for a texture of `build` that xrLC loads, a `.thm` does not read,
+  /// or a map cannot be read.
   fn get_own_textures(
     &self,
     level: &XrayLogicalPath,
@@ -353,12 +355,12 @@ impl LevelUnpacker<'_> {
     }
   }
 
-  /// The `.thm` of the texture `name`.
+  /// Finds the `.thm` of the texture `name`.
   fn find_description(&self, name: &str) -> XrfResult<Option<&XrayAsset>> {
     self.plan.find(&format!("textures\\{name}.thm"))
   }
 
-  /// The unit of the scene itself, with the own textures its compile needs.
+  /// Returns the unit of the scene, with the own textures that its compile needs.
   fn get_scene(
     asset: &XrayLogicalPath,
     decompiled: LevelSceneDecompile,
@@ -388,7 +390,7 @@ impl LevelUnpacker<'_> {
     })
   }
 
-  /// `finding` as what `level` does not come back with.
+  /// Converts `finding` into a refusal about `level`.
   pub(crate) fn to_refusal(level: &XrayLogicalPath, finding: &LevelSceneFinding) -> AssetRefusal {
     AssetRefusal::new(
       &level.join(&finding.file).unwrap_or_else(|_| level.clone()),

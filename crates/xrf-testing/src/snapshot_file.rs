@@ -1,25 +1,25 @@
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
-/// A committed file holding what a test produced: a snapshot beside its test (`src/tests/snapshots/`) or a generated
-/// file at its own path (`ENVIRONMENT.md`, generated shaders). A change to what the test produces fails it, writing
-/// nothing, until someone decides the change is meant: a run with [`Self::VARIABLE`] set rewrites the file, whose diff
-/// is then reviewed and committed.
+/// Committed file that a test compares its output with: a snapshot under `src/tests/snapshots/`, or a generated file at
+/// its own path.
+///
+/// A difference fails the test and writes nothing. A run with [`Self::VARIABLE`] set rewrites the file instead.
 pub struct SnapshotFile {
-  /// Where the file is committed.
+  /// Path of the committed file.
   path: PathBuf,
-  /// What the test produced, which the file is to hold.
+  /// Contents the test produced.
   contents: String,
 }
 
 impl SnapshotFile {
-  /// The variable a run sets, to anything but `0`, to write the snapshot files its tests compare with.
+  /// Environment variable that, set to anything but `0`, makes tests write their snapshot files.
   pub const VARIABLE: &str = "XRF_TEST_UPDATE_SNAPSHOTS";
 
-  /// Number of differing lines a failure shows from the first.
+  /// Maximum number of differing lines a failure shows.
   const SHOWN: usize = 3;
 
-  /// The file at `path`, which is to hold `contents`.
+  /// Creates a snapshot file that expects `contents` at `path`.
   pub fn new(path: impl Into<PathBuf>, contents: impl Into<String>) -> Self {
     Self {
       path: path.into(),
@@ -27,8 +27,8 @@ impl SnapshotFile {
     }
   }
 
-  /// Holds the file to its contents, read with its line endings as `\n`; with [`Self::VARIABLE`] set, writes the
-  /// contents there instead when they differ, and says so.
+  /// Compares the committed file with the contents, reading its line endings as `\n`. With [`Self::VARIABLE`] set,
+  /// writes a file that differs and reports it on stderr.
   ///
   /// # Panics
   ///
@@ -37,7 +37,7 @@ impl SnapshotFile {
     Self::keep_all([self]);
   }
 
-  /// Holds every file of `files` as [`Self::keep`] does, failing once for all that differ.
+  /// Compares every file as [`Self::keep`] does, failing once for all that differ.
   ///
   /// # Panics
   ///
@@ -49,8 +49,8 @@ impl SnapshotFile {
     Self::settle(&files, is_updating);
   }
 
-  /// Compares each of `files` with what is committed, writing those that differ when `is_updating` asks and failing
-  /// with every difference otherwise.
+  /// Compares `files` with the committed ones; writes those that differ when `is_updating`, and otherwise panics with
+  /// every difference.
   #[expect(
     clippy::print_stderr,
     reason = "a written snapshot is test output, which the test harness captures from stderr"
@@ -82,7 +82,7 @@ impl SnapshotFile {
     );
   }
 
-  /// Says how the committed file differs from the contents, `None` when it holds them.
+  /// Describes how the committed file differs from the contents, or returns `None` when they match.
   fn read_drift(&self) -> Option<String> {
     let kept: String = match xrf_fs::read_to_string(&self.path) {
       Ok(kept) => kept.replace("\r\n", "\n"),
@@ -101,7 +101,7 @@ impl SnapshotFile {
     })
   }
 
-  /// Writes the contents to the file, with its parent directories.
+  /// Writes the contents to the file, creating its parent directories.
   fn write(&self) {
     if let Some(parent) = self.path.parent() {
       xrf_fs::create_dir_all(parent).expect("the snapshot's directory is made");
@@ -110,7 +110,7 @@ impl SnapshotFile {
     xrf_fs::write(&self.path, &self.contents).expect("the snapshot is writable");
   }
 
-  /// Returns the first differing lines of `kept` and `actual`, each pair as `-` kept and `+` produced, with its line.
+  /// Returns the first differing lines with their numbers, each pair as `-` for `kept` and `+` for `actual`.
   fn describe_difference(kept: &str, actual: &str) -> String {
     let kept: Vec<&str> = kept.lines().collect();
     let actual: Vec<&str> = actual.lines().collect();
@@ -151,7 +151,6 @@ mod tests {
   use crate::generated_resources::GeneratedResources;
   use crate::snapshot_file::SnapshotFile;
 
-  /// Settles `files` as a run without the variable does, answering its failure's message.
   fn fail(files: &[SnapshotFile]) -> String {
     let payload: Box<dyn Any + Send> =
       panic::catch_unwind(|| SnapshotFile::settle(files, false)).expect_err("a stale snapshot fails");

@@ -1,5 +1,5 @@
-//! What reading a weapon's addons costs, over a modded game's weapons with a list of scopes each, and telling the
-//! sections of a config that declare none.
+//! Benchmarks reading the addons of a large mod's weapons, each with a list of scopes, and skipping sections that
+//! declare none.
 
 use std::hint::black_box;
 
@@ -7,14 +7,14 @@ use xrf_bench::{BenchCalls, Criterion, Throughput, bench_main};
 use xrf_ltx::{Ltx, LtxSectionWrite};
 use xrf_weapon::{WeaponAddonKind, WeaponAddons};
 
-/// Weapons of a large mod, variants among them.
+/// Weapons of a large mod, variants included.
 const WEAPONS: usize = 512;
 
-/// Scopes each lists.
+/// Scopes listed by each weapon.
 const SCOPES: usize = 6;
 
-/// Weapons taking `SCOPES` scopes, a silencer and a built-in launcher, a section for each scope, and as many sections
-/// declaring no addons as there are weapons.
+/// Creates weapons with `SCOPES` scopes, a silencer and a built-in launcher, a section for each scope, and as many
+/// sections without addons.
 fn create_config() -> Ltx {
   let mut ltx: Ltx = Ltx::new();
 

@@ -15,7 +15,7 @@ impl<'a> ShaderLibraryVerifier<'a> {
   }
 
   pub(crate) fn verify(&self) -> GamedataShaderLibraryVerificationResult {
-    // The logical path is the identity to report, since an archived library has no file to name.
+    // Reported by logical path, since an archived library has no file to name.
     let path: &str = xrf_vfs::XrayAssetType::SHADER_LIBRARY_PATH;
 
     match self.project.read_parsed(path, ShaderLibraryFile::read_from_chunk) {

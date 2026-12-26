@@ -1,8 +1,8 @@
-/// A line of an encoded table longer than the game's XML reader takes
-/// ([`crate::xml::translation_line_limit::TranslationLineLimit::find_overlong`]).
+/// Line of an encoded table longer than the game's XML reader takes, found by
+/// [`crate::xml::translation_line_limit::TranslationLineLimit::find_overlong`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct TranslationOverlongLine<'a> {
-  /// One-based, counted by line feeds as an editor shows them.
+  /// One-based number, counted by line feeds.
   pub number: usize,
   pub bytes: &'a [u8],
 }

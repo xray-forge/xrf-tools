@@ -1,6 +1,6 @@
 use crate::xray_lua_value::XrayLuaValue;
 
-/// One call chained onto another's result: the `:blend(...)` of `shader:begin(...):blend(...)`.
+/// Call chained onto another's result, such as `:blend(...)` in `shader:begin(...):blend(...)`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct XrayLuaChainedCall {
   arguments: Vec<XrayLuaValue>,
@@ -20,7 +20,7 @@ impl XrayLuaChainedCall {
     &self.arguments
   }
 
-  /// One argument by position, for a caller reading a call whose shape it knows.
+  /// Returns the argument at a zero-based position.
   pub fn argument(&self, at: usize) -> Option<&XrayLuaValue> {
     self.arguments.get(at)
   }

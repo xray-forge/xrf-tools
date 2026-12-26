@@ -6,7 +6,7 @@ use crate::part::editable_object_part::EditableObjectPart;
 use crate::part::editable_text_part::EditableTextPart;
 use crate::tests::fixtures::GUID;
 
-// As the CoP SDK saves `labx8`'s, at a transform `%f` prints exactly.
+// A transform `%f` prints exactly.
 fn scene_object_part_text(fields: &[(&str, &str)]) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
 

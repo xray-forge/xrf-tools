@@ -1,11 +1,11 @@
-/// How a variable's value is parsed.
+/// Kind of value a variable takes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum EnvFlagValue {
   /// On or off.
   Switch,
-  /// One of the names given, in any case.
+  /// One of the given names, in any case.
   Choice(&'static [&'static str]),
-  /// A path to a file or a directory.
+  /// Path to a file or a directory.
   Path,
   /// Text its reader parses itself, such as a log filter.
   Text,
@@ -17,8 +17,8 @@ impl EnvFlagValue {
   /// Values a switch accepts for off, in any case.
   const SWITCH_OFF: [&'static str; 4] = ["0", "false", "off", "no"];
 
-  /// Parses `raw`: `on` or `off` for a switch, the table's spelling for a choice, the trimmed text for a path or text.
-  /// None if the value is invalid.
+  /// Parses `raw` into `on` or `off` for a switch, the table's spelling for a choice, or trimmed text; `None` when
+  /// invalid.
   pub fn interpret(self, raw: &str) -> Option<String> {
     match self {
       Self::Switch => Self::parse_switch(raw).map(|is_on| String::from(if is_on { "on" } else { "off" })),
@@ -27,7 +27,7 @@ impl EnvFlagValue {
     }
   }
 
-  /// The accepted values, phrased to follow "Takes:", for example "`d3d12` or `vulkan`".
+  /// Returns the accepted values as text that follows "Takes:", such as "`d3d12` or `vulkan`".
   pub fn describe(self) -> String {
     match self {
       Self::Switch => format!(
@@ -41,7 +41,7 @@ impl EnvFlagValue {
     }
   }
 
-  /// A switch's state, whatever its padding or case.
+  /// Parses a switch, ignoring surrounding whitespace and case.
   pub(crate) fn parse_switch(raw: &str) -> Option<bool> {
     let lower: String = raw.trim().to_ascii_lowercase();
 
@@ -54,21 +54,21 @@ impl EnvFlagValue {
     }
   }
 
-  /// The name `raw` chooses, as `names` spells it, whatever its padding or case.
+  /// Returns the entry of `names` that `raw` spells, ignoring surrounding whitespace and case.
   pub(crate) fn parse_choice(names: &'static [&'static str], raw: &str) -> Option<&'static str> {
     let trimmed: &str = raw.trim();
 
     names.iter().copied().find(|name| name.eq_ignore_ascii_case(trimmed))
   }
 
-  /// The trimmed text, or none if nothing is left.
+  /// Returns the trimmed text, or `None` when it is empty.
   pub(crate) fn parse_text(raw: &str) -> Option<String> {
     let trimmed: &str = raw.trim();
 
     (!trimmed.is_empty()).then(|| String::from(trimmed))
   }
 
-  /// Names as alternatives: "`a`", "`a` or `b`", "`a`, `b` or `c`".
+  /// Joins names as alternatives: "`a`", "`a` or `b`", "`a`, `b` or `c`".
   fn describe_names(names: &[&str]) -> String {
     let quoted: Vec<String> = names.iter().map(|name| format!("`{name}`")).collect();
 

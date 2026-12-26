@@ -19,11 +19,10 @@ use crate::object::decompile::mesh::assembled_mesh::AssembledMesh;
 use crate::object::decompile::mesh::mesh_assembler::MeshAssembler;
 use crate::object::decompile::mesh::mesh_kind::MeshKind;
 
-/// The bones of the skeleton the fixtures' corners follow, by index.
+/// Bones of the fixture skeleton, by index.
 pub(crate) const BONES: [&str; 3] = ["link", "lid", "hinge"];
 
-/// A bone under `parent`, its weight map named after it, breakable where `is_breakable`; its physics are what no
-/// fixture reads.
+/// Creates a bone under `parent` with a weight map of its own name and physics no fixture reads.
 pub(crate) fn bone(name: &str, parent: &str, is_breakable: bool) -> EditableBone {
   let limit: SkeletonJointLimit = SkeletonJointLimit {
     min: 0.0,
@@ -79,7 +78,7 @@ pub(crate) fn bone(name: &str, parent: &str, is_breakable: bool) -> EditableBone
   }
 }
 
-/// [`BONES`] in a chain from `link`, none breakable.
+/// Creates [`BONES`] in a chain from `link`, none breakable.
 pub(crate) fn chain() -> Vec<EditableBone> {
   vec![
     bone(BONES[0], "", false),
@@ -88,7 +87,7 @@ pub(crate) fn chain() -> Vec<EditableBone> {
   ]
 }
 
-/// A dynamic object of `assembled`'s mesh and surfaces on a skeleton of `bones`.
+/// Creates a dynamic object from the mesh and surfaces of `assembled` on a skeleton of `bones`.
 pub(crate) fn object(assembled: AssembledMesh, bones: Vec<EditableBone>) -> EditableObjectFile {
   EditableObjectFile {
     flags: EditableObjectFile::DYNAMIC_FLAG,
@@ -107,7 +106,7 @@ pub(crate) fn object(assembled: AssembledMesh, bones: Vec<EditableBone>) -> Edit
   }
 }
 
-/// The editable mesh and surfaces the decompiler builds from `surfaces`, on a skeleton of [`BONES`].
+/// Builds the editable mesh and surfaces of `surfaces`, on a skeleton of [`BONES`].
 pub(crate) fn assemble(surfaces: &[OgfSurface]) -> XrfResult<AssembledMesh> {
   assemble_as(
     surfaces,
@@ -117,7 +116,7 @@ pub(crate) fn assemble(surfaces: &[OgfSurface]) -> XrfResult<AssembledMesh> {
   )
 }
 
-/// The editable mesh and surfaces the decompiler builds from `surfaces` of [`unweighted`] corners, for a static object.
+/// Builds the editable mesh and surfaces of a static object from `surfaces` of [`unweighted`] corners.
 pub(crate) fn assemble_static(surfaces: &[OgfSurface]) -> XrfResult<AssembledMesh> {
   assemble_as(surfaces, MeshKind::Static)
 }
@@ -132,7 +131,7 @@ fn assemble_as(surfaces: &[OgfSurface], kind: MeshKind<'_>) -> XrfResult<Assembl
   MeshAssembler::assemble(surfaces, &welded, smoothing, kind)
 }
 
-/// A static object of `assembled`'s mesh and surfaces: no bones, neither dynamic nor progressive.
+/// Creates a static object from the mesh and surfaces of `assembled`, neither dynamic nor progressive.
 pub(crate) fn static_object(assembled: AssembledMesh) -> EditableObjectFile {
   EditableObjectFile {
     flags: 0,
@@ -141,7 +140,7 @@ pub(crate) fn static_object(assembled: AssembledMesh) -> EditableObjectFile {
   }
 }
 
-/// The same corner following no bone, as a static vertex's does.
+/// Returns the corner following no bone, as in a static vertex.
 pub(crate) fn unweighted(corner: OgfCorner) -> OgfCorner {
   OgfCorner {
     influences: BoneInfluences::NONE,
@@ -149,7 +148,7 @@ pub(crate) fn unweighted(corner: OgfCorner) -> OgfCorner {
   }
 }
 
-/// A corner at `position` facing `normal`, following bone 0 alone, mapped at the origin of its texture.
+/// Creates a corner at `position` facing `normal`, following bone 0 alone, mapped at the texture origin.
 pub(crate) fn corner(position: [f32; 3], normal: [f32; 3]) -> OgfCorner {
   OgfCorner {
     position: Vector3d::from(position),
@@ -160,7 +159,7 @@ pub(crate) fn corner(position: [f32; 3], normal: [f32; 3]) -> OgfCorner {
   }
 }
 
-/// The same corner following the bones `links` stand for.
+/// Returns the corner following the bones of `links`.
 pub(crate) fn with_links(corner: OgfCorner, links: &[(u16, f32)]) -> OgfCorner {
   OgfCorner {
     influences: BoneInfluences::of_links(
@@ -177,7 +176,7 @@ pub(crate) fn link(bone: u16, weight: f32) -> OgfVertexLink {
   OgfVertexLink { bone, weight }
 }
 
-/// The same corner mapped at `uv`.
+/// Returns the corner mapped at `uv`.
 pub(crate) fn with_uv(corner: OgfCorner, uv: [f32; 2]) -> OgfCorner {
   OgfCorner {
     texture_coordinate: Vector2d::from(uv),
@@ -185,7 +184,7 @@ pub(crate) fn with_uv(corner: OgfCorner, uv: [f32; 2]) -> OgfCorner {
   }
 }
 
-/// A surface of `triangles` drawn with one texture.
+/// Creates a surface of `triangles` with one texture.
 pub(crate) fn surface(triangles: Vec<[OgfCorner; 3]>) -> OgfSurface {
   OgfSurface {
     texture: String::from("wood\\wood_plank6"),

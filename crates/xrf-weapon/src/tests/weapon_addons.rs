@@ -5,7 +5,6 @@ use crate::addon::{
   WeaponAddon, WeaponAddonKind, WeaponAddonSlot, WeaponAddonStatus, WeaponAddons, WeaponBoneVisibility,
 };
 
-/// A rifle taking either of two scopes and a silencer, with a launcher built in.
 const RIFLE: &str = "\
 [wpn_rifle]
 scope_status = 2
@@ -31,7 +30,6 @@ fn parse(text: &str) -> Ltx {
   Ltx::read_from_str(text).expect("test LTX is valid")
 }
 
-/// The addons of a section, and what it was told could not be read.
 fn read(text: &str, section: &str) -> (WeaponAddons, Vec<String>) {
   let mut problems: Vec<String> = Vec::new();
   let addons: WeaponAddons = WeaponAddons::read(&parse(text), section, &mut |key, problem| {
@@ -41,7 +39,6 @@ fn read(text: &str, section: &str) -> (WeaponAddons, Vec<String>) {
   (addons, problems)
 }
 
-/// An addon placed at `x`, `y` fiftieths of a cell.
 fn addon(section: &str, x: i16, y: i16) -> WeaponAddon {
   WeaponAddon {
     section: String::from(section),

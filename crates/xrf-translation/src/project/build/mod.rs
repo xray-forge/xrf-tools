@@ -1,4 +1,4 @@
-//! Compiling translation sources into the per-language string tables the game loads.
+//! Compilation of translation sources into the per-language string tables the game loads.
 
 pub(crate) mod compiled;
 pub(crate) mod translation_build_collision;

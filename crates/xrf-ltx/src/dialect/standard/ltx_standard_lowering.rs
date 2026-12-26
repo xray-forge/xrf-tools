@@ -9,23 +9,23 @@ use crate::document::{LtxCheck, LtxItem, LtxItemKind};
 use crate::ltx::Ltx;
 use crate::syntax::fold_section_name;
 
-/// Lowers one document's statements into a resolved [`Ltx`] under standard rules, a statement at a time.
+/// Lowers one document's statements into an [`Ltx`] under standard rules, one statement at a time.
 ///
-/// Fed from a held document when a root and its includes resolve, or straight from the parser for one document read on
-/// its own, so a few hundred thousand records are never held both as statements and as a config.
+/// It takes statements from a held document or straight from the parser, so a large record file is never held as both
+/// statements and a config.
 pub(crate) struct LtxStandardLowering<'a> {
   ltx: Ltx,
   open: LtxOpenSection,
   interner: &'a mut LtxTextInterner,
-  /// Whether values go through the interner as keys do.
+  /// Whether values are interned as keys are.
   ///
-  /// A vanilla tree holds ten copies of each value, so sharing pays. A document read on its own is mostly records of
-  /// unique numbers, where interning shares nothing and took over 0.33 of lowering a spawn's graph points.
+  /// A vanilla tree holds ten copies of each value, so sharing pays. In a document of unique numbers it shares nothing
+  /// and took over 0.33 of the lowering time.
   is_sharing_values: bool,
 }
 
 impl<'a> LtxStandardLowering<'a> {
-  /// Shares keys and values through `interner`, for a document of a resolved tree.
+  /// Creates a lowering that shares keys and values, for a document of a resolved tree.
   pub(crate) fn sharing_keys_and_values(interner: &'a mut LtxTextInterner) -> Self {
     Self {
       ltx: Ltx::new(),
@@ -35,7 +35,7 @@ impl<'a> LtxStandardLowering<'a> {
     }
   }
 
-  /// Shares keys through `interner` but not values, for one document read on its own.
+  /// Creates a lowering that shares keys but not values, for one document read on its own.
   pub(crate) fn sharing_keys(interner: &'a mut LtxTextInterner) -> Self {
     Self {
       is_sharing_values: false,
@@ -47,15 +47,14 @@ impl<'a> LtxStandardLowering<'a> {
   ///
   /// # Errors
   ///
-  /// Returns an error when a section is declared twice, an include is named twice, or the statement is a DLTX
-  /// operation.
+  /// Returns an error when a section or an include is repeated, or the statement is a DLTX operation.
   pub(crate) fn push<S: AsRef<str>>(&mut self, item: &LtxItem<S>) -> XrfResult {
     if item.is_patch_operation() {
       return Err(Self::new_patch_operation_error(item));
     }
 
     match &item.kind {
-      // Carried for formatting and for an editor, and spent by nothing here.
+      // Kept in the document only for formatting and editing.
       LtxItemKind::Comment { .. } => {}
 
       LtxItemKind::Include { path, .. } => {
@@ -69,12 +68,11 @@ impl<'a> LtxStandardLowering<'a> {
       }
 
       LtxItemKind::Section { name, parents, .. } => {
-        // `[A]` and `[a]` are one section to the engine, so the second is a repeat. Parents keep their case and are
-        // found in any case when inherited.
+        // `[A]` and `[a]` are one section to the engine. Parents keep their case and are found in any case when
+        // inherited.
         let name: Cow<'_, str> = fold_section_name(name.as_ref());
 
-        // Closed first, so a section declared twice is caught by the second header rather than missed because the
-        // first one had not landed yet.
+        // Closed first, so the second header of a repeated section is refused.
         mem::take(&mut self.open).close_into(&mut self.ltx);
 
         if self.ltx.has_section(&name) {
@@ -99,7 +97,7 @@ impl<'a> LtxStandardLowering<'a> {
     Ok(())
   }
 
-  /// The resolved config, carrying the checks its document opted out of.
+  /// Returns the lowered config, with the checks its document opted out of.
   pub(crate) fn finish(self, skipped_checks: Vec<LtxCheck>) -> Ltx {
     let Self { mut ltx, open, .. } = self;
 
@@ -109,7 +107,7 @@ impl<'a> LtxStandardLowering<'a> {
     ltx
   }
 
-  /// The diagnostic for an include named twice.
+  /// Returns the error for an include named twice.
   pub(crate) fn new_repeated_include_error<S: AsRef<str>>(item: &LtxItem<S>, path: &str) -> XrfError {
     XrfError::syntax(
       item.span.get_line(),
@@ -118,7 +116,7 @@ impl<'a> LtxStandardLowering<'a> {
     )
   }
 
-  /// The diagnostic for a section declared twice, at the second header.
+  /// Returns the error for a section declared twice, at the second header.
   pub(crate) fn new_repeated_section_error<S: AsRef<str>>(item: &LtxItem<S>, name: &str) -> XrfError {
     XrfError::syntax(
       item.span.get_line(),
@@ -127,7 +125,7 @@ impl<'a> LtxStandardLowering<'a> {
     )
   }
 
-  /// The diagnostic for a DLTX statement in standard mode, naming the flag: such a read is a mode mistake.
+  /// Returns the error for a DLTX statement in standard mode, which names the flag that enables DLTX.
   pub(crate) fn new_patch_operation_error<S: AsRef<str>>(item: &LtxItem<S>) -> XrfError {
     let statement: String = match &item.kind {
       LtxItemKind::Section { name, operation, .. } => {

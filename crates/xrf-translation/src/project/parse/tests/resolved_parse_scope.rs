@@ -7,7 +7,6 @@ use crate::project::tests::fixtures::{roots, table};
 
 #[test]
 fn an_installation_root_resolves_down_to_the_language_directory() -> XrfResult {
-  // The common invocation: name the mod directory, name a language, and let the tool find the tables.
   let root: &str = "parse_scope/from_root";
 
   GeneratedResources::write(&format!("{root}/configs/text/eng/st_a.xml"), table("st_a", "A"))?;
@@ -42,7 +41,6 @@ fn a_text_root_resolves_down_to_the_language_directory() -> XrfResult {
 
 #[test]
 fn a_language_directory_named_directly_is_taken_as_it_is() -> XrfResult {
-  // Nothing to descend into, so the root itself is the scope.
   let root: &str = "parse_scope/leaf";
 
   GeneratedResources::write(&format!("{root}/st_a.xml"), table("st_a", "A"))?;
@@ -78,8 +76,7 @@ fn an_explicit_prefix_is_obeyed_without_searching() -> XrfResult {
 
 #[test]
 fn a_text_root_holding_several_languages_still_resolves_to_the_one_named() -> XrfResult {
-  // Descending happens before the guard, so naming the text root of a two-language tree is not
-  // ambiguous: the language directory says which files belong to the run.
+  // The language directory is entered before the check for other languages.
   let root: &str = "parse_scope/several";
 
   GeneratedResources::write(&format!("{root}/eng/st_a.xml"), table("st_a", "A"))?;
@@ -98,9 +95,7 @@ fn a_text_root_holding_several_languages_still_resolves_to_the_one_named() -> Xr
 
 #[test]
 fn a_scope_still_holding_another_language_is_refused() -> XrfResult {
-  // The dangerous shape: tables sit directly in the scope, so the run would read them as English, and
-  // a Russian directory beside them would be swept up by the same recursive listing and filed as
-  // English too. On a tree the extended engine's size that is thousands of entries mislabelled with no complaint.
+  // Tables sit directly in the scope, so a recursive listing would also import the Russian directory as English.
   let root: &str = "parse_scope/mixed";
 
   GeneratedResources::write(&format!("{root}/st_a.xml"), table("st_a", "A"))?;
@@ -121,8 +116,7 @@ fn a_scope_still_holding_another_language_is_refused() -> XrfResult {
 
 #[test]
 fn map_desc_is_not_mistaken_for_another_language() -> XrfResult {
-  // The engine excludes it by name rather than by content, so a tree carrying map descriptions is not
-  // a tree carrying a second language.
+  // The engine does not count `map_desc` as a language.
   let root: &str = "parse_scope/map_desc";
 
   GeneratedResources::write(&format!("{root}/st_a.xml"), table("st_a", "A"))?;

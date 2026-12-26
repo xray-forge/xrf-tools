@@ -5,10 +5,10 @@ use specta::{Format, Type, Types};
 use specta_util::Remapper;
 use xrf_error::{XrfError, XrfResult};
 
-/// Serde shape plus the numeric remapping the frontend expects.
+/// Specta format with Serde's shapes and wide integers as `number`.
 ///
-/// The builders set `dangerously_cast_bigints_to_number`, so the wide integer rules here are what keep types
-/// rendered outside a command module identical to the ones rendered inside one.
+/// The integer rules match the builders' `dangerously_cast_bigints_to_number`, so types render the same inside and
+/// outside a command module.
 #[derive(Debug, Clone)]
 pub(crate) struct TypeScriptFormat {
   remapper: Remapper,
@@ -34,11 +34,11 @@ impl Default for TypeScriptFormat {
 }
 
 impl TypeScriptFormat {
-  /// The collected `types` as the frontend is declared them.
+  /// Maps the collected `types` to the shapes the frontend receives.
   ///
   /// # Errors
   ///
-  /// When a type's Serde attributes describe a shape the format cannot map.
+  /// Returns an error when a type's Serde attributes describe a shape the format cannot map.
   pub(crate) fn map(types: &Types) -> XrfResult<Types> {
     Self::default().map_types(types).map(Cow::into_owned).map_err(|error| {
       XrfError::serialization(format!(

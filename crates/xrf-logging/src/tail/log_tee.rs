@@ -10,7 +10,7 @@ use crate::log_sink::LogSink;
 use crate::tail::log_tail::LogTail;
 use crate::tail::log_watches::LogWatches;
 
-/// Process logger: levels decide, `sink` writes, and the tail and watches see each passing record.
+/// Process logger: `levels` decides which records pass, then the sink, the tail and the watches get each one.
 pub(crate) struct LogTee {
   pub(crate) levels: Arc<LogLevels>,
   pub(crate) sink: LogSink,
@@ -28,7 +28,7 @@ impl Log for LogTee {
       return;
     }
 
-    // Laid out before the sink is locked, as a message that logs comes back here.
+    // Formatted before the sink is locked, because formatting a message can log and come back here.
     self.sink.write(&LogLayout::format_line(
       record,
       &LogTimestamp::of_system_time(SystemTime::now()),
@@ -43,6 +43,6 @@ impl Log for LogTee {
     }
   }
 
-  /// Nothing waits: the sink writes each line as it comes.
+  /// Does nothing, as the sink never buffers.
   fn flush(&self) {}
 }

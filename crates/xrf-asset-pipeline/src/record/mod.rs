@@ -1,4 +1,4 @@
-//! The two records a repository commits: what its rawdata was seeded as, and what its gamedata was built from.
+//! The two records a repository commits: what its rawdata was decompiled as, and what its gamedata was built from.
 
 mod build;
 mod file_digest;

@@ -15,7 +15,7 @@ pub struct ParticlesEffectsChunk {
 impl ParticlesEffectsChunk {
   pub const CHUNK_ID: u32 = 3;
 
-  /// The effect by its exact name, as `CPSLibrary::FindPED` looks one up.
+  /// Returns the effect with exactly this name, as `CPSLibrary::FindPED` does.
   pub fn get(&self, name: &str) -> Option<&ParticleEffect> {
     self.effects.iter().find(|effect| effect.name == name)
   }
@@ -24,7 +24,7 @@ impl ParticlesEffectsChunk {
     self.effects.iter_mut().find(|effect| effect.name == name)
   }
 
-  /// Adds an effect where its name sorts, the order the engine looks effects up in and a library is read in.
+  /// Adds an effect in name order, the order the engine searches and a library is read in.
   ///
   /// # Errors
   ///
@@ -43,7 +43,7 @@ impl ParticlesEffectsChunk {
     }
   }
 
-  /// Takes the effect by its exact name out, as `CPSLibrary::Remove` does.
+  /// Removes and returns the effect with exactly this name, as `CPSLibrary::Remove` does.
   pub fn remove(&mut self, name: &str) -> Option<ParticleEffect> {
     let position: usize = self.effects.iter().position(|effect| effect.name == name)?;
 
@@ -52,8 +52,7 @@ impl ParticlesEffectsChunk {
 }
 
 impl ChunkReadWrite for ParticlesEffectsChunk {
-  /// Read effects chunk by position descriptor.
-  /// Parses binary data into version chunk representation object.
+  /// Reads the effects, sorted by name.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let mut effects: Vec<ParticleEffect> = Vec::new();
@@ -75,7 +74,7 @@ impl ChunkReadWrite for ParticlesEffectsChunk {
     Ok(Self { effects })
   }
 
-  /// Write particle effects data into chunk writer.
+  /// Writes the effects into the chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     for (index, effect) in self.effects.iter().enumerate() {
       let mut effect_writer: ChunkWriter = ChunkWriter::new();
@@ -95,7 +94,7 @@ impl ChunkReadWrite for ParticlesEffectsChunk {
 }
 
 impl DirectoryImportExport for ParticlesEffectsChunk {
-  /// Import particles effects data from the unpacked directory.
+  /// Imports the effects from the unpacked directory.
   fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
     let ltx: Ltx = Ltx::read_from_unpacked(directory, "effects.ltx")?;
     let mut effects: Vec<ParticleEffect> = Vec::new();
@@ -113,7 +112,7 @@ impl DirectoryImportExport for ParticlesEffectsChunk {
     Ok(Self { effects })
   }
 
-  /// Export particles effects data into the unpacked directory.
+  /// Exports the effects into the unpacked directory.
   fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut particles_effects_ltx: LtxRecordWriter = LtxRecordWriter::new();
 

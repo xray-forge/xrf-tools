@@ -3,17 +3,19 @@ use std::fmt;
 
 use crate::panic::log_backtrace_frame::LogBacktraceFrame;
 
-/// Panic backtrace trimmed to the panicking code's frames, with std's handling and thread-start frames cut and counted,
-/// and runs of std frames between the code's own counted in place. Without symbols every frame is kept with its address.
+/// Panic backtrace trimmed to the program's own frames.
+///
+/// The frames of std's panic handling and thread start are cut and counted, and runs of std frames in between are
+/// counted in place. Without symbols every frame is kept with its address.
 #[derive(Clone, Debug)]
 pub struct LogBacktrace {
-  /// Every frame std wrote, top first.
+  /// Every frame in the backtrace, top first.
   frames: Vec<LogBacktraceFrame>,
   /// Number of panic-handling frames above the shown ones.
   handling: usize,
   /// Number of thread-start frames below the shown ones.
   start: usize,
-  /// Whether no frame is the program's own, so none is cut.
+  /// Whether no frame is known to be the program's own, so none is cut.
   is_unresolved: bool,
   /// Text std wrote when it captured no frame, such as `unsupported backtrace`.
   unread: Option<String>,
@@ -85,8 +87,8 @@ impl LogBacktrace {
     }
   }
 
-  /// Counts the top frames to cut: everything above std's panic handling, which is the capture and the hook that asked
-  /// for it whatever their names, then the handling and the std frames it ran from, down to the panicking code.
+  /// Counts the top frames to cut: the capture, the hook, std's panic handling and the std frames below it, down to the
+  /// code that panicked.
   fn count_handling(frames: &[LogBacktraceFrame]) -> usize {
     let above: usize = frames.iter().position(LogBacktraceFrame::is_handling).unwrap_or(0);
 
@@ -146,8 +148,8 @@ impl fmt::Display for LogBacktrace {
 
     let shown: &[LogBacktraceFrame] = &self.frames[self.handling..self.frames.len() - self.start];
 
-    // Std's frames between the program's own, such as `catch_unwind` or a closure's `call_once`, say nothing of the
-    // panic, so a run of them is counted instead.
+    // A run of std frames between the program's own, such as `catch_unwind`, says nothing of the panic, so it is
+    // counted.
     for run in shown.chunk_by(|first, second| first.is_std() == second.is_std()) {
       if run.len() >= Self::STD_RUN_CUT && run[0].is_std() {
         write!(

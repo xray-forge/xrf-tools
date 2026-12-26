@@ -1,8 +1,5 @@
-//! What a map costs a key, with the workspace's hasher and with the standard library's.
-//!
-//! The README chose Fx over SipHash for being several times faster on the keys game files are keyed by; this measures
-//! the claim rather than restating it, on the three kinds of key the workspace hashes: names, indices and positions
-//! welded by their bits.
+//! Cost of map inserts and lookups with the workspace's hasher and the standard library's, over the kinds of key the
+//! workspace uses: names, indices, and positions as float bits.
 
 use std::hash::Hash;
 use std::hint::black_box;
@@ -10,7 +7,7 @@ use std::hint::black_box;
 use xrf_bench::{BenchmarkGroup, Criterion, Throughput, WallTime, bench_main};
 use xrf_collections::{HashMap, OrderedMap};
 
-/// The standard library's map, hashed with SipHash: what the workspace's map is measured against.
+/// Standard library map with SipHash, the baseline.
 #[expect(
   clippy::disallowed_types,
   reason = "the baseline the workspace's hasher is measured against"
@@ -20,21 +17,21 @@ type SipHashMap<K, V> = std::collections::HashMap<K, V>;
 /// Keys per group, each one inserted and then looked up.
 const COUNT: usize = 4_096;
 
-/// Section-shaped names, as LTX sections, shader names and bone names are keyed.
+/// Returns names shaped like sections, shaders and bones.
 fn names() -> Vec<String> {
   (0..COUNT)
     .map(|index| format!("wpn_{}_{index}", ["ak74", "pm", "val_m1", "groza_upgraded"][index % 4]))
     .collect()
 }
 
-/// Vertex and face indices.
+/// Returns vertex and face indices.
 fn indices() -> Vec<u32> {
   (0..COUNT as u32)
     .map(|index| index.wrapping_mul(2_654_435_761))
     .collect()
 }
 
-/// Positions keyed by their float bits, as a welder keys a point.
+/// Returns positions as their float bits, as a welder keys them.
 fn positions() -> Vec<[u32; 3]> {
   (0..COUNT)
     .map(|index| {
@@ -96,7 +93,7 @@ fn bench_names(criterion: &mut Criterion) {
 
   group.throughput(Throughput::Elements(COUNT as u64));
   bench_kind(&mut group, &names);
-  // The map a parsed file keeps its sections and fields in.
+  // Parsed files keep their sections and fields in this map.
   group.bench_function("ordered/get", |bencher| {
     bencher.iter(|| {
       for name in black_box(&names) {

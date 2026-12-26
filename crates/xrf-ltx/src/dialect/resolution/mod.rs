@@ -1,4 +1,4 @@
-//! What resolving one root answers: the config, where its fields came from, and what the dialect noticed.
+//! Result of resolving one root: the config, the origins of its fields, and the dialect's diagnostics.
 
 pub(crate) mod ltx_field_origin;
 pub(crate) mod ltx_provenance;

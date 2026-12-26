@@ -1,4 +1,4 @@
-//! What reading the extensions of a name table costs, which runs once for each entry of an opened installation.
+//! Benchmarks reading the extensions of a name table, as opening an installation does for each entry.
 
 use std::hint::black_box;
 use std::path::PathBuf;
@@ -9,8 +9,7 @@ use xrf_extension::{XrayExtension, XrayExtensionOf};
 /// Names per iteration.
 const ITEMS: usize = 4096;
 
-/// Names as a game tree holds them, textures and their descriptors the most, with one spelling nothing models and one
-/// name without an extension.
+/// Names as in a game tree, mostly textures and their descriptors, with one unknown extension and one name without any.
 const NAMES: [&str; 12] = [
   "textures\\wpn\\wpn_ak74\\wpn_ak74.dds",
   "textures\\wpn\\wpn_ak74\\wpn_ak74.thm",

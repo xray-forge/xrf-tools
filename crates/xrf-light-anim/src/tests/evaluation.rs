@@ -2,7 +2,6 @@ use crate::light_anim_item::LightAnimItem;
 use crate::light_anim_key::LightAnimKey;
 use crate::light_anim_sample::LightAnimSample;
 
-/// An animation of the given rate and length keyed at the given frames.
 fn animation(fps: f32, frame_count: u32, keys: &[(i32, u32)]) -> LightAnimItem {
   LightAnimItem {
     name: String::from("test"),
@@ -44,7 +43,7 @@ fn holds_the_last_key_past_it() {
 
 #[test]
 fn blends_from_a_key_before_frame_zero() {
-  // `svet_01`'s shape: a key at -1 is what frame 0 blends from where frame 0 itself is not keyed.
+  // As in `svet_01`, frame 0 blends from a key at -1 when it is not keyed itself.
   let item: LightAnimItem = animation(30.0, 30, &[(-1, 0x0000_0000), (1, 0x00FF_FFFF)]);
 
   assert_eq!(item.interpolate_rgb(0), Some(0x007F_7F7F));
@@ -61,7 +60,7 @@ fn answers_nothing_where_the_engine_would_assert_or_read_past_its_keys() {
 
 #[test]
 fn interpolates_over_the_keys_as_the_engine_loads_them() {
-  // Listed out of order and with frame 10 twice, the second colour winning as the engine's map keeps it.
+  // Listed out of order and with frame 10 twice; the second colour wins.
   let item: LightAnimItem = animation(15.0, 10, &[(10, 0x0000_0001), (0, 0), (10, 0xFFFF_FFFF)]);
 
   assert_eq!(item.interpolate_rgb(10), Some(0xFFFF_FFFF));

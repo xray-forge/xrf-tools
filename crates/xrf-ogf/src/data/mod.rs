@@ -1,4 +1,4 @@
-//! Records the chunks are made of.
+//! Records stored in the chunks.
 
 pub(crate) mod geometry;
 pub(crate) mod lod;

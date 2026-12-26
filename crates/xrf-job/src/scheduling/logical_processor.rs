@@ -1,13 +1,13 @@
-/// One logical processor as the operating system schedules it: a hardware thread of a core.
+/// Logical processor: one hardware thread of a core.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct LogicalProcessor {
-  /// The operating system's id for it, which a thread's CPU sets name (Windows' CPU set id).
+  /// Windows' CPU set id, as [`crate::CpuSets`] takes it.
   pub cpu_set: u32,
-  /// How fast its core runs against the machine's others, higher faster: a hybrid CPU's performance cores over its
-  /// efficiency cores, nought on a CPU whose cores are all alike.
+  /// Relative speed of the core, higher is faster: performance cores rank above efficiency cores, and equal cores are
+  /// 0.
   pub efficiency_class: u8,
-  /// Which last-level cache it shares with others, the same number for every processor under that cache.
+  /// Id of the last-level cache, equal for every processor that shares it.
   pub last_level_cache: u32,
-  /// Bytes the last-level cache holds.
+  /// Size of the last-level cache, in bytes.
   pub last_level_cache_size: u64,
 }

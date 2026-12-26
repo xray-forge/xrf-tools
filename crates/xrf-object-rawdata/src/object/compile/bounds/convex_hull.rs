@@ -2,22 +2,21 @@ use xrf_collections::HashMap;
 use xrf_collections::hash_map::Entry;
 use xrf_math::glam::DVec3;
 
-/// The convex hull of a point set, by quickhull, in double precision: its faces as triangles over the points' indices,
-/// counter-clockwise seen from outside.
+/// Convex hull of a point set, by quickhull in double precision.
 ///
-/// Points within a billionth of the points' extent of a face count as inside, and ties go to the lower index, so one
-/// input gives one hull.
+/// Faces are triangles over the point indices, counter-clockwise seen from outside. Points within a billionth of the
+/// extent of a face count as inside, and ties go to the lower index, so one input gives one hull.
 pub(crate) struct ConvexHull {
   pub(crate) faces: Vec<[usize; 3]>,
 }
 
-/// One face while the hull is built.
+/// Face of a hull under construction.
 struct HullFace {
   corners: [usize; 3],
-  /// Its unit outward normal, and its plane's offset along it.
+  /// Unit outward normal, followed by the plane offset along it.
   normal: DVec3,
   offset: f64,
-  /// Points outside it, not yet on the hull.
+  /// Points outside the face, not yet on the hull.
   outside: Vec<usize>,
   is_alive: bool,
 }
@@ -48,10 +47,10 @@ impl HullFace {
 }
 
 impl ConvexHull {
-  /// The tolerance against the points' extent.
+  /// Tolerance as a share of the extent of the points.
   const RELATIVE_TOLERANCE: f64 = 1e-9;
 
-  /// The hull of `points`, or nothing when they span no volume beyond the tolerance or rounding leaves the hull open.
+  /// Returns the hull of `points`, or `None` when they span no volume or rounding leaves the hull open.
   pub(crate) fn of(points: &[DVec3]) -> Option<Self> {
     if points.len() < 4 {
       return None;
@@ -77,7 +76,7 @@ impl ConvexHull {
       }
     }
 
-    // Each directed edge to the face it bounds: a face's neighbour across an edge owns the reverse edge.
+    // Each directed edge maps to its face; the neighbour across an edge owns the reverse edge.
     let mut owners: HashMap<(usize, usize), usize> = HashMap::new();
 
     for (index, face) in faces.iter().enumerate() {
@@ -99,7 +98,7 @@ impl ConvexHull {
     })
   }
 
-  /// The indices of the points on the hull, ascending.
+  /// Returns the indices of the points on the hull, ascending.
   pub(crate) fn vertices(&self) -> Vec<usize> {
     let mut vertices: Vec<usize> = self.faces.iter().flatten().copied().collect();
 
@@ -108,8 +107,9 @@ impl ConvexHull {
     vertices
   }
 
-  /// Puts the point farthest outside face `start` on the hull; nothing where rounding has left an edge with no face
-  /// across it, so the hull is no longer closed and is given up rather than walked on.
+  /// Puts the point farthest outside face `start` on the hull.
+  ///
+  /// Returns `None` where rounding left an edge with no face across it, since the hull is no longer closed.
   fn add_point(
     points: &[DVec3],
     tolerance: f64,
@@ -130,7 +130,7 @@ impl ConvexHull {
       })
       .expect("the face has points outside");
 
-    // The faces the eye sees, connected to the one it lies outside of, and what the walk learnt of their neighbours.
+    // Faces the eye sees, connected to `start`, and the visibility of each neighbour met on the walk.
     let mut visible: Vec<usize> = vec![start];
     let mut sees: HashMap<usize, bool> = HashMap::from([(start, true)]);
     let mut next: usize = 0;
@@ -153,8 +153,8 @@ impl ConvexHull {
       }
     }
 
-    // The horizon: the visible region's edges whose other side is not visible, in the visible faces' order.
-    // Every edge of a visible face was crossed by the walk above, so each neighbour is already answered in `sees`.
+    // The horizon holds the edges of the visible region whose other side is not visible, in face order. The walk
+    // crossed every edge of a visible face, so `sees` already holds each neighbour.
     let horizon: Vec<(usize, usize)> = visible
       .iter()
       .flat_map(|face| faces[*face].edges())
@@ -195,8 +195,10 @@ impl ConvexHull {
     Some(())
   }
 
-  /// The widest tetrahedron the points give, as four outward faces: the two points farthest apart of the six extremes
-  /// along the axes, the point farthest from their line, and the point farthest from that plane.
+  /// Returns the widest tetrahedron of the points as four outward faces.
+  ///
+  /// It takes the two points farthest apart of the six extremes along the axes, then the point farthest from their line
+  /// and the point farthest from that plane.
   fn initial_tetrahedron(points: &[DVec3], tolerance: f64) -> Option<[[usize; 3]; 4]> {
     let mut extremes: Vec<usize> = Vec::with_capacity(6);
 
@@ -241,7 +243,7 @@ impl ConvexHull {
       return None;
     }
 
-    // The base faces away from the apex, and each side runs one of its edges the other way.
+    // The base faces away from the apex, and each side runs one base edge the other way.
     let (a, b) = if base.distance(points[d]) > 0.0 { (b, a) } else { (a, b) };
 
     Some([[a, b, c], [b, a, d], [c, b, d], [a, c, d]])

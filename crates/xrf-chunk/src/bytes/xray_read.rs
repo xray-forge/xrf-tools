@@ -1,9 +1,9 @@
 use std::io::{Read, Result};
 
-/// Reads a number of each width the X-Ray formats store, little-endian as every one of them is written.
+/// Reads a little-endian number of each width the X-Ray formats store, from any reader.
 ///
-/// Implemented for every reader. A [`crate::ChunkReader`] is one, and is also a [`crate::ChunkFieldReader`], whose
-/// methods share these names, so a file using both traits calls one through its trait name.
+/// [`crate::ChunkReader`] also implements [`crate::ChunkFieldReader`], whose methods share these names, so a file using
+/// both traits calls one through its trait name.
 pub trait XrayRead: Read {
   #[inline]
   fn read_u8(&mut self) -> Result<u8> {
@@ -25,7 +25,7 @@ pub trait XrayRead: Read {
     Ok(i16::from_le_bytes(read_array(self)?))
   }
 
-  /// Three bytes as the low part of a `u32`, as the AI map packs a node's links.
+  /// Reads three bytes as the low part of a `u32`, as the AI map packs a node's links.
   #[inline]
   fn read_u24(&mut self) -> Result<u32> {
     let [low, middle, high]: [u8; 3] = read_array(self)?;

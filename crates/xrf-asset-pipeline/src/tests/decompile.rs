@@ -9,7 +9,7 @@ use crate::tests::fixtures::Trees;
 fn seeds_every_file_once_and_writes_nothing_the_second_time() -> XrfResult {
   let trees: Trees = Trees::new(file!(), "seed")?;
 
-  // What a repository or the host keeps beside a tree is no part of it, on either side.
+  // Files that a repository or host keeps beside a tree are ignored on both sides.
   Trees::write(&trees.gamedata, "README.md", "about")?;
   Trees::write(&trees.gamedata, ".git/config", "git")?;
   Trees::write(&trees.gamedata, "configs/.DS_Store", "finder")?;
@@ -53,7 +53,7 @@ fn never_writes_over_an_edit_but_where_forced() -> XrfResult {
   Trees::write(&trees.rawdata, "configs/system.ltx", "[mine]")?;
   xrf_fs::remove_file(trees.rawdata.join("textures/wpn/ak74.dds"))?;
 
-  // The gamedata gives what it gave, so there is nothing to lose by leaving both alone.
+  // The gamedata still gives the same, so leaving both alone loses nothing.
   let left: GamedataDecompileResult = decompile(&GamedataDecompileOptions::default())?;
 
   assert_eq!(

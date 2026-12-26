@@ -3,35 +3,34 @@ use xrf_collections::{BTreeMap, BTreeSet};
 use crate::load::dltx_item::DltxItem;
 use crate::resolve::dltx_diagnostic::DltxDiagnostic;
 
-/// Everything one load pass recorded, before any of it is resolved.
+/// Statements recorded by one load pass, before any of them is resolved.
 #[derive(Debug, Default)]
 pub(crate) struct DltxLoadResult {
   /// Plain sections, by lowercased name.
   pub(crate) base: BTreeMap<String, Vec<DltxItem>>,
-  /// `![section]` and `@[section]` contents, by lowercased name.
+  /// Contents of `![section]` and `@[section]`, by lowercased name.
   pub(crate) overrides: BTreeMap<String, Vec<DltxItem>>,
   /// `>key` and `<key` operations, by lowercased section name, in the order read.
   pub(crate) list_operations: BTreeMap<String, Vec<DltxItem>>,
-  /// `!![section]` targets, applied after everything else resolves.
+  /// Targets of `!![section]`, deleted after everything else resolves.
   pub(crate) deleted_sections: BTreeSet<String>,
-  /// Parent tokens declared by plain headers. A token may carry a leading `!`, meaning removal.
+  /// Parent tokens of plain headers; a leading `!` removes the parent.
   pub(crate) base_parents: BTreeMap<String, Vec<String>>,
-  /// Parent tokens declared by override headers.
+  /// Parent tokens of override headers.
   pub(crate) override_parents: BTreeMap<String, Vec<String>>,
-  /// `@[section]` names, which get an empty base section when nothing else declares one.
+  /// Names of `@[section]` headers, which get an empty base section when nothing else declares one.
   pub(crate) safe_created: BTreeSet<String>,
-  /// Which config declared each plain section, as its whole path: what the duplicate refusal names, and the origin a
-  /// resolved section reports.
+  /// Path of the config that declared each plain section, for the duplicate error and the origin of the resolved
+  /// section.
   pub(crate) section_files: BTreeMap<String, String>,
-  /// What the load pass found worth reporting.
+  /// Diagnostics of the load pass.
   pub(crate) diagnostics: Vec<DltxDiagnostic>,
 }
 
 impl DltxLoadResult {
-  /// Gives every `@[section]` an empty base section when nothing declared one.
+  /// Creates an empty base section for every `@[section]` that nothing declared.
   ///
-  /// What separates a safe override from a plain one: the section is created rather than the override being dropped,
-  /// and it bypasses the duplicate refusal.
+  /// A plain `![section]` is dropped instead.
   pub(crate) fn create_safe_sections(&mut self) {
     for section in &self.safe_created {
       self.base.entry(section.clone()).or_default();

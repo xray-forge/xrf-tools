@@ -2,20 +2,20 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, NamedFlag, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// What happens when two materials meet, `SGameMtlPair` (`xrMaterialSystem/GameMtlLib_Engine.cpp`).
+/// Effects of two materials meeting, `SGameMtlPair` (`xrMaterialSystem/GameMtlLib_Engine.cpp`).
 ///
-/// The lists are stored resolved: the editor copies what a pair inherits into its own strings on save, so the engine
-/// plays them as they stand and never walks `parent_id`, which only the editor reads.
+/// The lists are stored resolved: on save the editor copies what a pair inherits into its own strings. The engine plays
+/// them as they are and never reads `parent_id`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameMtlPair {
-  /// The two materials, by their library numbers rather than their names.
+  /// Library numbers of the two materials.
   pub material_a: u32,
   pub material_b: u32,
   pub id: u32,
-  /// The pair the editor takes unset properties from; `NO_PARENT_ID` is no parent.
+  /// Pair the editor takes unset properties from, or `NO_PARENT_ID`.
   pub parent_id: u32,
-  /// The `PROPERTY_*` bits the pair sets itself rather than inherits.
+  /// `PROPERTY_*` bits the pair sets itself rather than inherits.
   pub own_properties: u32,
   pub breaking_sounds: String,
   pub step_sounds: String,
@@ -30,7 +30,7 @@ impl GameMtlPair {
   pub const STEP_CHUNK_ID: u32 = 0x1003;
   pub const COLLIDE_CHUNK_ID: u32 = 0x1005;
 
-  /// `GAMEMTL_NONE_ID`, which a pair inheriting from nothing carries.
+  /// Parent number of a pair that inherits from nothing, `GAMEMTL_NONE_ID`.
   pub const NO_PARENT_ID: u32 = u32::MAX;
 
   pub const PROPERTY_BREAKING_SOUNDS: u32 = 1 << 1;
@@ -39,7 +39,7 @@ impl GameMtlPair {
   pub const PROPERTY_COLLIDE_PARTICLES: u32 = 1 << 5;
   pub const PROPERTY_COLLIDE_MARKS: u32 = 1 << 6;
 
-  /// Every property a pair can set itself, in bit order. Bits 0 and 3 are retired flotation and collide-sound bits.
+  /// Every property a pair can set itself, in bit order; bits 0 and 3 are the retired flotation and collide-sound bits.
   pub const PROPERTY_NAMES: [NamedFlag; 5] = [
     NamedFlag::new(Self::PROPERTY_BREAKING_SOUNDS, "breaking sounds"),
     NamedFlag::new(Self::PROPERTY_STEP_SOUNDS, "step sounds"),
@@ -48,13 +48,13 @@ impl GameMtlPair {
     NamedFlag::new(Self::PROPERTY_COLLIDE_MARKS, "collide marks"),
   ];
 
-  /// Entries a sound list may hold before the engine's load asserts, `GAMEMTL_SUBITEM_COUNT + 2`.
+  /// Most entries a sound list may hold before the engine asserts on load, `GAMEMTL_SUBITEM_COUNT + 2`.
   pub const MAX_SOUNDS: usize = 6;
-  /// Entries a particle or mark list may hold before the engine's load asserts, `GAMEMTL_SUBITEM_COUNT`.
+  /// Most entries a particle or mark list may hold before the engine asserts on load, `GAMEMTL_SUBITEM_COUNT`.
   pub const MAX_EFFECTS: usize = 4;
 
-  /// A pair of two materials inheriting from nothing, as `CGameMtlLibrary::CreateMaterialPair` makes one: it sets every
-  /// property itself and lists nothing yet.
+  /// Creates a pair without a parent, as `CGameMtlLibrary::CreateMaterialPair`: it sets every property itself, and its
+  /// lists are empty.
   pub fn new(id: u32, material_a: u32, material_b: u32) -> Self {
     Self {
       material_a,
@@ -70,11 +70,11 @@ impl GameMtlPair {
     }
   }
 
-  /// Reads one pair from the chunk holding it.
+  /// Reads one pair from its chunk.
   ///
   /// # Errors
   ///
-  /// Returns an error when a chunk the engine asserts on is absent, or a chunk holds more or less than it should.
+  /// Returns an error when a chunk the engine asserts on is absent, or a chunk has the wrong size.
   pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
@@ -101,11 +101,11 @@ impl GameMtlPair {
     Ok(pair)
   }
 
-  /// Writes the pair back in the chunk order the editor wrote it in.
+  /// Writes the pair in the editor's chunk order.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut pair: ChunkWriter = ChunkWriter::new();
 
@@ -136,25 +136,25 @@ impl GameMtlPair {
     Ok(())
   }
 
-  /// Whether the pair is the meeting of the two materials, in either order, as `SGameMtlPair::IsPair` asks.
+  /// Returns whether the pair joins the two materials, in either order, as `SGameMtlPair::IsPair`.
   pub const fn is_pair(&self, material_a: u32, material_b: u32) -> bool {
     (self.material_a == material_a && self.material_b == material_b)
       || (self.material_a == material_b && self.material_b == material_a)
   }
 
-  /// Whether the editor takes the pair's unset properties from another pair, rather than from nothing.
+  /// Returns whether the editor takes the pair's unset properties from another pair.
   pub const fn has_parent(&self) -> bool {
     self.parent_id != Self::NO_PARENT_ID
   }
 
-  /// What the pair sets itself, named.
+  /// Returns the names of the properties the pair sets itself.
   pub fn get_own_properties(&self) -> Vec<&'static str> {
     NamedFlag::list_set_names(&Self::PROPERTY_NAMES, self.own_properties)
   }
 
-  /// The entries the engine loads from one of a pair's lists, trimmed as `_GetItem` trims them.
+  /// Returns the entries the engine loads from one of a pair's lists, trimmed as `_GetItem` does.
   ///
-  /// Counted as `_GetItemCount` counts, which stops at the first empty entry between two commas: `a,,b` is `a` and an
+  /// The count stops at the first empty entry between two commas, as `_GetItemCount` does: `a,,b` gives `a` and an
   /// empty entry, and `b` is never loaded.
   pub fn split_list(list: &str) -> Vec<&str> {
     list
@@ -164,7 +164,7 @@ impl GameMtlPair {
       .collect()
   }
 
-  /// `_GetItemCount` over a comma-separated list.
+  /// Counts the entries of a comma-separated list as `_GetItemCount` does.
   fn count_list(list: &str) -> usize {
     if list.is_empty() {
       return 0;

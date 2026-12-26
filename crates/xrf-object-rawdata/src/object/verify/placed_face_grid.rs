@@ -4,9 +4,10 @@ use xrf_math::Vector3d;
 use crate::object::verify::material_vertex::MaterialVertex;
 use crate::object::verify::ogf_material_geometry::OgfMaterialGeometry;
 
-/// Faces placed in the world, each to be taken once by a face lying on it: within [`Self::TOLERANCE`], which two frames
-/// placing one face round to, where no position is found by its bits. A face is filed under the cell of a grid its
-/// middle falls in, and looked for there and in the cells around.
+/// Faces placed in the world, each taken once by a face lying on it within [`Self::TOLERANCE`].
+///
+/// Two frames round one face differently, so positions cannot be matched by their bits. A face is filed under the grid
+/// cell of its middle, and looked for there and in the cells around.
 pub(crate) struct PlacedFaceGrid {
   faces: Vec<[MaterialVertex; 3]>,
   cells: HashMap<[i64; 3], Vec<usize>>,
@@ -14,15 +15,16 @@ pub(crate) struct PlacedFaceGrid {
 }
 
 impl PlacedFaceGrid {
-  /// How far apart, along each axis, two placed corners stand as one, in metres.
+  /// Distance along each axis within which two placed corners are one, in metres.
   const TOLERANCE: f32 = 0.001;
 
-  /// How far apart, along each axis, two placed normals are one: half a degree. Each build smooths its normals in a
-  /// frame of its own, and the editor's out of corners rounded at the level's scale, which turns a small face's normal
-  /// by a few thousandths.
+  /// Difference along each axis within which two placed normals are one, half a degree.
+  ///
+  /// Each build smooths normals in its own frame, and the editor from corners rounded at the level's scale. This turns
+  /// the normal of a small face by a few thousandths.
   const NORMAL_TOLERANCE: f32 = 0.01;
 
-  /// A cell's side, past the tolerance, so a face lying on another has its middle in that one's cell or one beside it.
+  /// Side of a cell, past the tolerance so that two faces lying on each other are filed at most one cell apart.
   const CELL_SIZE: f32 = 0.01;
 
   pub(crate) fn new(faces: Vec<[MaterialVertex; 3]>) -> Self {
@@ -39,9 +41,10 @@ impl PlacedFaceGrid {
     }
   }
 
-  /// Takes a face not yet taken that `face` lies on, and tells whether there was one: its corners in winding order,
-  /// from whichever it starts at, each standing within [`Self::TOLERANCE`] of `face`'s, their normals within
-  /// [`Self::NORMAL_TOLERANCE`], and their texture coordinates alike.
+  /// Takes a free face that `face` lies on, and returns whether there was one.
+  ///
+  /// The corners are compared in winding order from any start, by position within [`Self::TOLERANCE`], normal within
+  /// [`Self::NORMAL_TOLERANCE`] and texture coordinate.
   pub(crate) fn take(&mut self, face: &[MaterialVertex; 3]) -> bool {
     let [x, y, z] = Self::get_cell(face);
     let found: Option<usize> = (-1..=1)
@@ -58,7 +61,7 @@ impl PlacedFaceGrid {
     found.is_some()
   }
 
-  /// How many of its faces no face was found lying on.
+  /// Counts the faces not yet taken.
   pub(crate) fn count_left(&self) -> usize {
     self.is_taken.iter().filter(|is_taken| !**is_taken).count()
   }
@@ -81,7 +84,7 @@ impl PlacedFaceGrid {
       && OgfMaterialGeometry::is_same_texture_coordinate(corner, other)
   }
 
-  /// The cell the middle of `face` falls in.
+  /// Returns the cell of the middle of `face`.
   fn get_cell(face: &[MaterialVertex; 3]) -> [i64; 3] {
     std::array::from_fn(|axis| {
       let middle: f32 = face.iter().map(|corner| corner.position.to_array()[axis]).sum::<f32>() / 3.0;

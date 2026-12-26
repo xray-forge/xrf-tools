@@ -18,7 +18,7 @@ pub struct ParticleActionBounce {
 }
 
 impl ChunkReadWrite for ParticleActionBounce {
-  /// Read particle_action bounce.
+  /// Reads the action after its type.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       action_flags: reader.read_u32()?,

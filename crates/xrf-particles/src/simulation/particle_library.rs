@@ -9,7 +9,7 @@ use crate::simulation::instance::particle_effect_instance::ParticleEffectInstanc
 use crate::simulation::instance::particle_group_instance::ParticleGroupInstance;
 use crate::simulation::instance::particle_instance::ParticleInstance;
 
-/// `CPSLibrary`: a `particles.xr`'s effects and groups by their exact, case-sensitive names.
+/// `CPSLibrary`: the effects and groups of a `particles.xr` by exact, case-sensitive name.
 #[derive(Default)]
 pub struct ParticleLibrary {
   effects: HashMap<String, Arc<ParticleEffect>>,
@@ -25,7 +25,7 @@ impl ParticleLibrary {
     self.groups.get(name)
   }
 
-  /// Every effect with its name, in no order.
+  /// Returns every effect with its name, in no particular order.
   pub fn list_effects(&self) -> impl Iterator<Item = (&str, &Arc<ParticleEffect>)> {
     self.effects.iter().map(|(name, effect)| (name.as_str(), effect))
   }
@@ -38,7 +38,7 @@ impl ParticleLibrary {
     self.groups.len()
   }
 
-  /// `model_CreatePE`: a stopped copy of a named effect.
+  /// Creates a stopped copy of a named effect, `model_CreatePE`.
   pub fn create_effect(&self, name: &str, seed: i32) -> Option<ParticleEffectInstance> {
     self
       .effects
@@ -46,7 +46,7 @@ impl ParticleLibrary {
       .map(|effect| ParticleEffectInstance::new(Arc::clone(effect), seed))
   }
 
-  /// `model_CreateParticles`: a stopped copy of the effect by that name, or else of the group.
+  /// Creates a stopped copy of the effect with that name, or else of the group: `model_CreateParticles`.
   pub fn create(&self, name: &str, seed: i32) -> Option<ParticleInstance> {
     if let Some(effect) = self.create_effect(name, seed) {
       return Some(ParticleInstance::Effect(effect));

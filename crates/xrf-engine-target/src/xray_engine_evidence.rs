@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// What decided a tree's engine.
+/// Evidence that decided a tree's engine.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,7 +18,7 @@ pub enum XrayEngineEvidence {
 }
 
 impl XrayEngineEvidence {
-  /// What the evidence is, as a person reads it.
+  /// Returns a readable description of the evidence.
   pub const fn describe(self) -> &'static str {
     match self {
       Self::Named => "named",

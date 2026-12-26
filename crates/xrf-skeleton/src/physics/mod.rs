@@ -1,5 +1,4 @@
-//! A bone's physics as the formats carrying a skeleton store it: OGF visuals in `OGF_S_IKDATA`, editable objects in
-//! their bone chunks.
+//! Physics of a bone, stored by OGF visuals in `OGF_S_IKDATA` and by editable objects in their bone chunks.
 
 mod skeleton_bone_shape;
 mod skeleton_bone_shape_kind;

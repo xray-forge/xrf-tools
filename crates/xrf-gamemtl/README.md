@@ -142,6 +142,3 @@ The crate does not resolve sound, particle or mark names to assets, or check the
 ## Checks
 
 Run `cargo test --locked -p xrf-gamemtl` from the repository root.
-
-Sources: the [library](src/gamemtl_file.rs), [material](src/gamemtl_material.rs), [pair](src/gamemtl_pair.rs),
-[acoustics](src/gamemtl_acoustics.rs), [game version](src/gamemtl_version.rs), and [format tests](src/tests.rs).

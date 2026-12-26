@@ -1,5 +1,5 @@
-//! The vectors as `glam`'s and back, components unchanged and in the same space: `f32` ones as `Vec3` and `Vec2`, `f64`
-//! ones as `DVec3` and `DVec2`.
+//! Component-wise conversions between the vectors and `glam`'s, in the same space: `f32` as `Vec3` and `Vec2`, `f64` as
+//! `DVec3` and `DVec2`.
 
 use glam::{DVec2, DVec3, Vec2, Vec3};
 

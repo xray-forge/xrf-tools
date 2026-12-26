@@ -3,30 +3,29 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::compare::gamedata_difference::GamedataDifference;
 
-/// How one gamedata stands to the one it is held to.
+/// Result of comparing a gamedata with a reference.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GamedataComparison {
-  /// How many files are the same in both, byte for byte.
+  /// Number of files that are byte for byte the same in both.
   pub identical: usize,
-  /// How many files have other bytes and yet do the same in the game.
+  /// Number of files whose bytes differ but which do the same in the game.
   pub equivalent: usize,
-  /// How many of them are models the reference draws with fewer faces at a distance, where this gamedata's are
-  /// drawn whole.
+  /// Number of equivalent models that the reference draws with fewer faces at a distance and this gamedata draws whole.
   pub drawn_whole: usize,
-  /// How many files of either were left out on purpose.
+  /// Number of files of either tree left out by the options.
   pub excluded: usize,
   pub different: Vec<GamedataDifference>,
-  /// The files only the reference holds.
+  /// Files that only the reference has.
   pub missing: Vec<XrayLogicalPath>,
-  /// The files only the reference holds that the game never reads of it: breakable parts no breakable places.
+  /// Files that only the reference has and its game never reads: breakable parts that no breakable places.
   pub unread: Vec<XrayLogicalPath>,
-  /// The files the reference does not hold.
+  /// Files that the reference does not have.
   pub extra: Vec<XrayLogicalPath>,
 }
 
 impl GamedataComparison {
-  /// How many files keep the two from being the same; a file the game never reads is none.
+  /// Returns the number of missing, extra and different files. Unread files do not count.
   pub fn count_findings(&self) -> usize {
     self.different.len() + self.missing.len() + self.extra.len()
   }

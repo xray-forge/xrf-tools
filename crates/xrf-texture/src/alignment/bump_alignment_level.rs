@@ -3,17 +3,17 @@ use xrf_error::XrfResult;
 
 use crate::alignment::BumpAlignment;
 
-/// One texture of a pair as [`BumpAlignment::compare`] reads it: the largest level within
-/// [`BumpAlignment::MEASURED_SIDE`], decoded, with the size of the base level it was reduced from.
+/// Decoded texture of a pair for [`BumpAlignment::compare`], at its largest level within
+/// [`BumpAlignment::MEASURED_SIDE`].
 pub struct BumpAlignmentLevel {
-  /// Texels a side of the texture's base level.
+  /// Size in texels of the texture's base level.
   pub base_size: [u32; 2],
-  /// The level compared.
+  /// Decoded level to compare.
   pub image: RgbaImage,
 }
 
 impl BumpAlignmentLevel {
-  /// Decodes the level of `file` a comparison reads.
+  /// Decodes the level of `file` that a comparison reads.
   ///
   /// # Errors
   ///

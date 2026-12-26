@@ -3,16 +3,13 @@
 Reads, edits, verifies and builds S.T.A.L.K.E.R. translations, as multilingual JSON sources and per-language XML string
 tables.
 
-The game shows text through string tables: XML files under `configs\text\<language>`, each mapping a string ID to one
+The game shows text through string tables: XML files under `configs\text\<language>`, each mapping a string id to one
 language's text. XRF authors the same text as JSON sources, one file per table holding every language, and builds the
-string tables from them.
-
-This crate owns both formats, the import from game tables into sources, and the read model the editor's
-translation editor and [xrf-dialog](../xrf-dialog/README.md) resolve text through.
+string tables from them. The editor and [xrf-dialog](../xrf-dialog/README.md) resolve text through this crate.
 
 ## Source format
 
-A JSON source maps each string ID to language variants. A variant is a string, an array of lines, or `null`:
+A JSON source maps each string id to language variants. A variant is a string, an array of lines, or `null`:
 
 ```json
 {
@@ -26,31 +23,20 @@ A JSON source maps each string ID to language variants. A variant is a string, a
 }
 ```
 
-- An array becomes the engine's literal `\n` line-break sequence on build.
-- A missing or `null` translation is not an empty string: the game shows the ID itself.
-- Language keys are `TranslationLanguage` codes: `eng`, `fra`, `ger`, `ita`, `pol`, `rus`, `spa`, `ukr`.
-- A source file is any `*.json` (any case). Reading one refuses a repeated ID or language.
+- An array becomes one line on build, joined by the literal `\n` the engine reads as a line break.
+- A missing or `null` translation is not an empty string: the game shows the id itself.
+- A source file is any `*.json` (any case). Reading one refuses a repeated id or language.
 
-```rust
-use xrf_translation::TranslationVariant;
+## Languages and code pages
 
-let lines = TranslationVariant::MultiString(vec![String::from("Find the guide."), String::from("Return before dark.")]);
-
-assert_eq!(lines.to_single_line(), "Find the guide.\\nReturn before dark.");
-```
-
-## Code pages
-
-Each language's string table is written in the code page the game draws it with. The engine never decodes a table: the
-font maps each byte to a glyph, and the font is chosen by prefix.
+The engine never decodes a string table: the font maps each byte to a glyph, and the language picks the font by a prefix.
+A table is therefore written in its font's code page, and not every character can be saved in every language:
 
 | Languages                  | Font prefix | Code page    |
 | -------------------------- | ----------- | ------------ |
 | `fra`, `ger`, `ita`, `spa` | `_west`     | Windows-1252 |
 | `pol`                      | `_cent`     | Windows-1250 |
 | `eng`, `rus`, `ukr`        | none        | Windows-1251 |
-
-`TranslationLanguage::get_encoding` returns it. Not every Unicode character can be saved in every language.
 
 ## Choose an operation
 
@@ -63,16 +49,14 @@ font maps each byte to a glyph, and the font is chosen by prefix.
 | `TranslationFormatter::check_format`                   | JSON sources on host paths  | Reports noncanonical files; `format` fixes  |
 | `TranslationSourceReader`, `TranslationGamedataReader` | Either layout through roots | Describe a project, with findings           |
 | `TranslationEditor`                                    | One file of either kind     | Saves edits in place or as a transaction    |
-| `TranslationTable::read_in`                            | One language's XML tables   | Looks up a game text by its ID              |
+| `TranslationTable::read_in`                            | One language's XML tables   | Looks up a game text by its id              |
 
 - Each roots-based operation has an `_in` twin (`build_roots_in`, `verify_roots_in`, `parse_in`, the readers' `read_in`)
-  taking an `XraySearch` you already opened, so archived tables read like loose ones.
-- `build_file` and `verify_file` take one host file.
-- Options carry a `JobHandle` for progress and cancellation. A cancelled run reports `JobOutcome::Cancelled`; check the
-  outcome before reporting a run as complete.
-- The runs print nothing. Each hands what it does to its options' `listener` as a `TranslationEvent`;
-  `TranslationRunPrinter::new_listener` prints them as the CLI does, and `print_format_result` prints a format run's
-  totals.
+  taking an `XraySearch` you already opened. `build_file` and `verify_file` take one host file.
+- Options carry a `JobHandle` for progress and cancellation. A cancelled run returns `Ok` with `JobOutcome::Cancelled`,
+  so check the outcome before reporting a run as complete.
+- The runs print nothing. Each sends `TranslationEvent`s to its options' `listener`;
+  `TranslationRunPrinter::new_listener` prints them, and `print_format_result` prints a format run's totals.
 
 ## Build game string tables
 
@@ -104,121 +88,73 @@ fn main() -> xrf_error::XrfResult {
 
 This reads sources below `sources/translations` and writes `output/text/eng/<source name>.xml` for each.
 
-- Tables are written flat, whatever directory a source sits in. `CStringTable::Init` lists `text\<language>\*.xml` and
-  opens each by bare name, so a nested table would stop the game with "Can't find specified xml file".
+- Tables are written flat, whatever directory a source sits in: `CStringTable::Init` opens each table by bare name, so a
+  nested one would stop the game with "Can't find specified xml file".
 - `TranslationLanguage::All` builds every supported language.
-- `is_sorted` orders entries naturally by ID, as a formatted source does; otherwise they keep the source's order.
-- Missing translations build to the ID itself. A successful build does not prove every string is translated; run the
-  verifier for that.
+- `is_sorted` orders entries naturally by id, as a formatted source does; otherwise they keep the source's order.
+- Missing translations build to the id itself, so run the verifier to learn whether every string is translated.
 
-Before writing anything, a build refuses:
+A build refuses output inside its source roots, and two sources that would write one table, such as two of one name in
+different directories. It fails, naming the entry, on a value the language's code page cannot hold and on a line over
+4094 bytes, which the game's XML reader cannot load.
 
-- output inside its source roots;
-- two sources that would write the same table, including two with one name in different directories.
-
-These entries fail the build, naming the entry:
-
-- a value the language's code page cannot hold;
-- a line longer than the game's XML reader accepts: 4094 bytes, the stricter of xray-16's 4095 and the extended engine's 4094. A longer one is fatal in game.
-
-Tables are put in place together once every one is built, so a build that fails changes none. A cancelled build puts in
-place those it had finished and leaves the rest as they were.
+Tables are put in place together at the end, so a failed build changes none. A cancelled build puts in place those it
+finished.
 
 ## Verify
 
-`TranslationVerifier` reports two checks:
+`TranslationVerifyResult::to_report` holds two checks:
 
-- **`translations`** (completeness): every ID a requested language has no text for, counted always and listed when
-  `is_detailed`.
-- **`translations.engine`**: what the game would refuse or show wrong, listed in full in `problems`:
+- **`translations`** (completeness): every id a requested language has no text for, always counted and listed when
+  `is_detailed`. These are warnings, which only a strict run fails on.
+- **`translations.engine`**: what the game would refuse or show wrong, listed in `engine_findings`. Any of them fails the
+  run:
 
-| Rule                                  | Meaning                                                             |
-| ------------------------------------- | ------------------------------------------------------------------- |
-| `translations.unencodable`            | A character the language's code page lacks                          |
-| `translations.overlong`               | A line past the XML reader's limit                                  |
-| `translations.duplicate-across-files` | An ID two sources define, which xray-16 resolves by a parallel load |
-| `translations.collision`              | Two sources that build to one table                                 |
-
-`to_report` holds both checks; `to_engine_report` only the engine check. The CLI decides on the engine check (both
-under `--strict`), because the game shows a missing translation as its ID but does not load an overlong line.
+| Rule                                  | Meaning                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| `translations.unencodable`            | A character the language's code page lacks                              |
+| `translations.overlong`               | A line past the XML reader's limit                                      |
+| `translations.duplicate-across-files` | An id two sources define; the winner depends on the engine's load order |
+| `translations.collision`              | Two sources that build to one table                                     |
 
 ## Import
 
-`TranslationParser::parse` imports one explicitly chosen language from raw XML.
+`TranslationParser::parse` imports one language, never `All`, from game string tables.
 
-- `TranslationParseOptions` carries the roots, optional prefix and file name, output directory, overwrite policy, and
-  dry-run flag.
-- `All` is not a valid import language.
-- Existing different text is kept unless `is_overwrite` is on.
-- `is_dry_run` shows the merge result without writing.
-- A run that finds no tables is an error, not an empty success.
-- Individual unreadable tables become findings; failing to mount the roots or write a target is still an error. Check
-  `get_status` and `get_findings` even when the call returns `Ok`.
+- Without a prefix it looks in `configs\text` when the roots have it, and enters the language's directory there.
+- Existing text that differs is kept unless `is_overwrite`. `is_dry_run` reports the changes without writing.
+- A scope without tables, or with directories of other languages, is an error.
+- An unreadable table becomes a finding, so check `get_status` and `get_findings` even when the call returns `Ok`.
 
-## Scaffold and format
+## Initialize, format and edit
 
-- `TranslationInitializer` adds `null` entries for missing languages. It does not translate, and rewrites only a source
-  that gained something.
-- `TranslationFormatter` writes the canonical form every writer here shares: IDs and languages in natural order,
-  two-space indentation, a trailing newline, and the file's own line endings unless the options name others. Check mode
-  reports whether a rewrite is needed without changing files.
+- `TranslationInitializer` adds `null` entries for missing languages and rewrites only a source that gained one.
+- `TranslationFormatter` writes the canonical form: ids and languages in natural order, two-space indentation, a trailing
+  newline, and the file's own line endings unless the options name others.
+- `TranslationEditor` applies `TranslationEdit::Set` or `Remove` to one language. `apply_edits` rewrites a host file,
+  `render_edits` returns the edited bytes, and `build_save_transaction` gathers the edits of several files into one
+  `XrayTransaction`, whose commit refuses an archived copy.
+- An XML edit that adds a line the game refuses is refused; a long line already in the file is not.
+  `TranslationProjectDescriptor::find_unwritable` says why a value cannot be written in a language.
 
-## Edit
-
-Edits are `TranslationEdit::Set` or `Remove`, applied to one language.
-
-- `TranslationEditor::apply_edits` rewrites a host file in place.
-- `render_edits` returns the edited bytes for a file addressed by logical path.
-- `build_save_transaction` gathers a file's edits for every language into one `XrayTransaction` over a search, refusing
-  an archived copy.
-- An XML edit that would leave a line the game refuses is refused; a long line already in the file is not.
-- `TranslationProjectDescriptor::find_unwritable` says why a value cannot be written in a language: a character its
-  code page lacks, or a line too long.
-
-## Project layouts
+## Read a project
 
 | Reader                      | Mode       | Reads                               |
 | --------------------------- | ---------- | ----------------------------------- |
 | `TranslationSourceReader`   | `Source`   | JSON under `translations`           |
 | `TranslationGamedataReader` | `Gamedata` | XML under `configs\text\<language>` |
 
-- Both report unreadable files and duplicate IDs as findings and keep reading.
-- The gamedata reader also reports an unknown language directory, and a table nested below a language directory
-  (`translations.nested`), whose strings never load.
-- A descriptor records each language's copy of each file by logical path and, when loose, by physical path. The
-  physical path is for display; its absence means the copy is archived and cannot be edited.
+- Both report unreadable files and duplicate ids as findings and keep reading. The gamedata reader also reports an unknown
+  language directory, and a table nested below a language directory, whose strings the game never loads.
+- Each language's copy of a file has a logical path and, when loose, a physical path. The physical path is for display;
+  without one the copy is archived and cannot be edited.
 - `TranslationProjectMode::detect` suggests a layout; the caller still chooses.
 
-### Reading game tables
-
-Game tables are read as tolerantly as the engine reads them. The encoding is chosen by:
-
-1. a byte order mark;
-2. otherwise, a language directory XRF knows, whatever the file declares. No engine reads the declaration, and shipped
-   tables contradict theirs: Clear Sky's Polish, Czech, Hungarian and German tables all declare Windows-1251;
-3. otherwise, the file's declaration;
-4. otherwise, Windows-1251, the unprefixed fonts' code page.
-
-UTF-16 is refused. Writes keep the encoding and byte order mark a file was read with.
-
-## Errors
-
-- Source parse, encoding and publication failures return `Err`.
-- Per-file problems in a whole-tree read or import are findings beside the result.
-
-## Module map
-
-| Module     | Holds                                                                                                     |
-| ---------- | --------------------------------------------------------------------------------------------------------- |
-| `text`     | What a translation is, whichever file holds it                                                            |
-| `language` | The languages and the code pages they are drawn in                                                        |
-| `xml`      | The XML format end to end, including the line limit                                                       |
-| `json`     | The JSON format end to end                                                                                |
-| `project`  | Whole trees: `describe`, the `build`, `verify`, `parse`, `initialize` and `format` passes, and the editor |
+A game table's encoding is that of a byte order mark, else of its language directory when XRF knows the language, else of
+the file's declaration, else Windows-1251. The declaration comes late because no engine reads it and shipped tables
+contradict it. UTF-16 is refused. An edit keeps the file's encoding and byte order mark.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-translation` from the repository root. The optional `typescript-bindings` feature
-derives `specta` types for the frontend's generated bindings.
-
-Sources: the [public API](src/lib.rs), [operations](src/project), and [language definitions](src/language).
+Run `cargo test --locked -p xrf-translation` from the repository root. The optional `typescript-bindings` feature derives
+`specta` types for the frontend's generated bindings.

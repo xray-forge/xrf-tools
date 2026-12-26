@@ -5,9 +5,9 @@ use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::XrayLogicalPath;
 
-/// Files of a gamedata named at once: a file, or a directory with everything below it. One `*` in the last name stands
-/// for any text, separators included, so `levels/mp_*` names every file of those levels and `shaders/r3/*.ps` each
-/// program below `r3`.
+/// Pattern naming gamedata files: a file, or a directory with everything below it. One `*` in the last name matches any
+/// text, separators included, so `levels/mp_*` names every file of those levels and `shaders/r3/*.ps` every `.ps` file
+/// below `r3`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct AssetPattern {
@@ -17,7 +17,7 @@ pub struct AssetPattern {
 impl AssetPattern {
   const WILDCARD: char = '*';
 
-  /// Whether the file or directory at `path` is one of those named.
+  /// Returns whether the pattern names the file or directory at `path`.
   pub fn matches(&self, path: &XrayLogicalPath) -> bool {
     match self.path.as_str().split_once(Self::WILDCARD) {
       Some((start, end)) => path
@@ -32,7 +32,7 @@ impl AssetPattern {
 impl FromStr for AssetPattern {
   type Err = XrfError;
 
-  /// Reads a pattern, its path in either separator and any case.
+  /// Reads a pattern, with either separator and in any case.
   fn from_str(text: &str) -> XrfResult<Self> {
     let is_wildcard_misplaced: bool = text
       .split_once(Self::WILDCARD)
@@ -65,7 +65,7 @@ impl From<AssetPattern> for String {
 }
 
 impl Display for AssetPattern {
-  /// The spelling a record keeps: lower case and separated by `/`, as git names files.
+  /// Writes the spelling that records use: lowercase with `/` separators, as git names files.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
     formatter.write_str(&self.path.as_str().replace('\\', "/"))
   }

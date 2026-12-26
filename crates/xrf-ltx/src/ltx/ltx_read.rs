@@ -24,26 +24,26 @@ impl LtxRead for Ltx {
 }
 
 impl Ltx {
-  /// Read one document from a string under standard rules, without reading anything it includes.
+  /// Reads one document from a string under standard rules, without reading what it includes.
   pub fn read_from_str(buf: &str) -> XrfResult<Self> {
     LtxStandardDialect::parse_and_lower(buf)
   }
 
-  /// Read one LTX file as the document it was written as, applying no dialect rule.
+  /// Reads one LTX file as a document, applying no dialect rule.
   pub fn read_document_from_str(buf: &str) -> XrfResult<LtxDocument> {
     LtxParser::new(buf.chars()).parse_document()
   }
 
-  /// Read one LTX file as a document that also carries every line as authored.
+  /// Reads one LTX file as a document that also keeps every line as authored.
   ///
   /// # Errors
   ///
-  /// Returns an error when the contents will not parse.
+  /// Returns an error when the contents do not parse.
   pub fn read_document_from_str_preserving_source(buf: &str) -> XrfResult<LtxDocument> {
     LtxParser::new_preserving_source(buf.chars()).parse_document()
   }
 
-  /// Read a config from the filesystem under standard rules, merging its includes and flattening inheritance.
+  /// Reads a config from the filesystem under standard rules, merging its includes and flattening inheritance.
   ///
   /// # Errors
   ///
@@ -52,7 +52,7 @@ impl Ltx {
     Self::read_from_file_with_dialect(path, &LtxStandardDialect)
   }
 
-  /// Read one config file under standard rules, recording where it was read from, without reading what it includes.
+  /// Reads one config file under standard rules, recording its path, without reading what it includes.
   pub fn read_from_path<P: AsRef<Path>>(filename: P) -> XrfResult<Self> {
     let mut ltx: Self = Self::read_from(&mut File::open(filename.as_ref())?)?;
 
@@ -62,11 +62,11 @@ impl Ltx {
     Ok(ltx)
   }
 
-  /// Read the file `name` of an unpacked directory under standard rules, without reading what it includes.
+  /// Reads the file `name` of an unpacked directory under standard rules, without reading what it includes.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the file when the directory does not hold it, or it does not decode or parse.
+  /// Returns an error naming the file when it is missing, or does not decode or parse.
   pub fn read_from_unpacked(directory: &UnpackedDirectory, name: &str) -> XrfResult<Self> {
     Self::read_from(&mut directory.read(name)?).map_err(|error| {
       XrfError::invalid(format!(
@@ -76,25 +76,23 @@ impl Ltx {
     })
   }
 
-  /// Read a document from a reader, decoding strict Windows-1251.
+  /// Reads a document from a reader, decoding strict Windows-1251.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not Windows-1251 or will not parse.
+  /// Returns an error when the bytes are not Windows-1251 or do not parse.
   pub(crate) fn read_document_from<R: Read>(reader: &mut R) -> XrfResult<LtxDocument> {
     Self::read_document_from_str(&XrayEncoding::WINDOWS_1251.read_to_string(reader)?)
   }
 
-  /// Read a config from the filesystem, resolving it under `dialect`.
+  /// Reads a config from the filesystem, resolving it under `dialect`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the config's name is not valid Unicode, when it cannot be read, or when the dialect refuses
-  /// it.
+  /// Returns an error when the path is not valid Unicode, the config cannot be read, or the dialect refuses it.
   pub fn read_from_file_with_dialect<P: AsRef<Path>>(path: P, dialect: &dyn LtxDialect) -> XrfResult<Self> {
     let path: &Path = path.as_ref();
-    // A source addresses configs by text, as `LtxFilesystemSource` refuses an include whose name is not valid Unicode:
-    // a lossy name would read a different file or none, silently.
+    // Sources address configs by text, and a lossy name would silently read a different file or none.
     let Some(root) = path.to_str() else {
       return Err(XrfError::invalid(format!(
         "Failed to read ltx file '{}', its name is not valid Unicode",
@@ -109,24 +107,24 @@ impl Ltx {
     )
   }
 
-  /// Read one document from a reader under standard rules, decoding strict Windows-1251.
+  /// Reads one document from a reader under standard rules, decoding strict Windows-1251.
   pub(crate) fn read_from<R: Read>(reader: &mut R) -> XrfResult<Self> {
     Self::read_from_str(&XrayEncoding::WINDOWS_1251.read_to_string(reader)?)
   }
 }
 
 impl Ltx {
-  /// Load formatted LTX as string from string.
+  /// Returns the canonical text of an LTX file's text.
   pub fn format_from_str(buf: &str) -> XrfResult<String> {
     Self::read_document_from_str(buf)?.to_formatted()
   }
 
-  /// Load formatted LTX as string from file.
+  /// Returns the canonical text of an LTX file on disk.
   pub(crate) fn format_from_file<P: AsRef<Path>>(filename: P) -> XrfResult<String> {
     Self::format_from_str(&XrayEncoding::WINDOWS_1251.read_to_string(&mut File::open(filename.as_ref())?)?)
   }
 
-  /// Whether the given LTX bytes are already formatted canonically.
+  /// Returns whether the given LTX bytes are already formatted canonically.
   ///
   /// # Errors
   ///
@@ -158,8 +156,6 @@ mod test {
     assert_eq!(ltx.get_from("test", "Key"), Some("Value"));
   }
 
-  /// Linux filenames are bytes, not text, and a dialect addresses configs by text, so a root whose name is not valid
-  /// Unicode is refused by name rather than read under its lossy spelling, which names a different file or none.
   #[test]
   #[cfg(target_os = "linux")]
   fn refuses_a_root_whose_file_name_is_not_valid_unicode() -> xrf_error::XrfResult {
@@ -175,7 +171,7 @@ mod test {
       .expect_err("a root whose name is not valid Unicode to be refused")
       .to_string();
 
-    // Not left behind: the CI cache archives `target/` with tar, which cannot read a name that is not valid Unicode.
+    // Removed, since the CI cache archives `target/` with tar, which cannot read a name that is not valid Unicode.
     xrf_fs::remove_dir_all(root)?;
 
     assert!(error.contains("not valid Unicode"), "{error}");
@@ -184,7 +180,6 @@ mod test {
     Ok(())
   }
 
-  /// Format `input` through a file on disk and compare the result to `expected`, line by line.
   fn assert_formats(case: &str, input: &str, expected: &str) {
     let path: PathBuf =
       GeneratedResources::write(&GeneratedResources::sample_name(file!(), &format!("{case}.ltx")), input)
@@ -381,7 +376,6 @@ value3 ; another comment
     );
   }
 
-  /// The include statements a file holds, read through the document a project reads it as.
   fn includes_of(case: &str, contents: &[u8]) -> Vec<String> {
     let file_name: PathBuf = GeneratedResources::write(&GeneratedResources::sample_name(file!(), case), contents)
       .expect("generated LTX input to be written");

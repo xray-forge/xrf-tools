@@ -7,26 +7,25 @@ use crate::level::LevelPaths;
 use crate::rule::{AssetPattern, AssetRule};
 use crate::spawn::GameSpawnConfigs;
 
-/// What a decompile of a gamedata is to do: its files told apart by whether one is converted alone, with its level's,
-/// or from the levels.
+/// Files of a gamedata to decompile, split into those converted alone, those of levels, and game spawns.
 pub(crate) struct DecompilePlan<'a> {
-  /// The files converted one at a time, in the order of their paths.
+  /// Files converted one at a time, ordered by path.
   pub(crate) files: Vec<&'a XrayAsset>,
-  /// The directories holding a level's main file, in the order of their names.
+  /// Directories with a level's main file, ordered by name.
   pub(crate) levels: Vec<PlannedLevel<'a>>,
-  /// The spawns that may be the game's own, built from its levels: those beside the list of them.
+  /// Files under `spawns` that may be game spawns; empty for a gamedata without `configs\game_levels.ltx`.
   pub(crate) spawns: Vec<&'a XrayAsset>,
-  /// What is held as it is, whatever its rule.
+  /// Files kept as they are, whatever their rule.
   kept: &'a [AssetPattern],
-  /// Every file of the three.
+  /// Every file of the three lists.
   assets: HashMap<&'a XrayLogicalPath, &'a XrayAsset>,
 }
 
 impl<'a> DecompilePlan<'a> {
   const SPAWNS_ROOT: &'static str = "spawns\\";
 
-  /// The plan for `assets`, those `kept` names held as they are: a level by its directory, as its files are converted
-  /// together.
+  /// Creates the plan for `assets`. Files that `kept` names stay as they are, and a level is named by its directory,
+  /// since its files are converted together.
   pub(crate) fn of(assets: Vec<&'a XrayAsset>, kept: &'a [AssetPattern]) -> Self {
     let directories: HashSet<XrayLogicalPath> = assets
       .iter()
@@ -72,7 +71,7 @@ impl<'a> DecompilePlan<'a> {
     }
   }
 
-  /// Whether the file at `path` is held as it is, whatever its rule.
+  /// Returns whether the file at `path` is kept as it is, whatever its rule.
   pub(crate) fn keeps(&self, path: &XrayLogicalPath) -> bool {
     Self::is_named(self.kept, path)
   }
@@ -81,21 +80,21 @@ impl<'a> DecompilePlan<'a> {
     patterns.iter().any(|pattern| pattern.matches(path))
   }
 
-  /// How many units the plan converts.
+  /// Returns the number of units to convert.
   pub(crate) fn count(&self) -> usize {
     self.files.len() + self.levels.len() + self.spawns.len()
   }
 
-  /// The file the gamedata gives at `path`, where it is not left out.
+  /// Finds the gamedata file at `path`, unless it is excluded.
   ///
   /// # Errors
   ///
-  /// Returns an error when the path is none the engine could name.
+  /// Returns an error when the path is not a valid engine path.
   pub(crate) fn find(&self, path: &str) -> XrfResult<Option<&'a XrayAsset>> {
     Ok(self.assets.get(&XrayLogicalPath::new(path)?).copied())
   }
 
-  /// Whether the plan converts `asset`, a file or a level's directory.
+  /// Returns whether the plan converts `asset`, a file or a level's directory.
   pub(crate) fn gives(&self, asset: &XrayLogicalPath) -> bool {
     self.assets.contains_key(asset) || self.levels.iter().any(|level| level.asset == *asset)
   }

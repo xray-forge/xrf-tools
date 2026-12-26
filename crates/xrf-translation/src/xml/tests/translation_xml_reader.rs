@@ -29,8 +29,7 @@ fn keeps_duplicates_instead_of_refusing_them() -> XrfResult {
     "<string_table><string id=\"st_dup\"><text>first</text></string><string id=\"st_dup\"><text>second</text></string></string_table>",
   )?;
 
-  // Deciding which one the engine uses is the caller's rule, not the parser's. Real shipped files
-  // contain these, and refusing them would make the editor unable to open what it exists to fix.
+  // Shipped files hold duplicates, and the caller picks the winner.
   assert_eq!(
     TranslationXmlReader::read(&path)?,
     vec![
@@ -49,7 +48,7 @@ fn skips_an_entry_with_no_text_element() -> XrfResult {
     "<string_table><string id=\"st_empty\"></string><string id=\"st_ok\"><text>ok</text></string></string_table>",
   )?;
 
-  // The engine skips these too, with a message rather than a failure.
+  // The engine skips these too, with a message.
   assert_eq!(
     TranslationXmlReader::read(&path)?,
     vec![TranslationTableEntry::new("st_ok", "ok")]
@@ -65,7 +64,7 @@ fn reads_a_comment_banner_that_xml_forbids() -> XrfResult {
     "<string_table>\n<!-- ---- names ---- -->\n<string id=\"st_a\"><text>A</text></string>\n</string_table>",
   )?;
 
-  // Shipped gamedata is full of these, and X-Ray's own reader accepts them.
+  // Common in shipped gamedata, and accepted by the engine's reader.
   assert_eq!(
     TranslationXmlReader::read(&path)?,
     vec![TranslationTableEntry::new("st_a", "A")]

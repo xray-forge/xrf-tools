@@ -9,18 +9,18 @@ use crate::rule::{AssetRule, AssetUnit};
 use crate::spawn::GameSpawnRecipe;
 use crate::tree::AssetTree;
 
-/// The units of a plan a compile builds; it only checks the others against the last compile.
+/// Units of a plan that a compile builds. The others are only checked against the last compile.
 pub(crate) enum CompileSelection {
   Everything,
   Named {
     rules: HashSet<AssetRule>,
-    /// Each by its directory, `levels/jupiter`.
+    /// Levels by directory, such as `levels/jupiter`.
     levels: HashSet<XrayLogicalPath>,
   },
 }
 
 impl CompileSelection {
-  /// No unit, for a compile that only checks.
+  /// Creates an empty selection, for a compile that only checks.
   pub(crate) fn nothing() -> Self {
     Self::Named {
       rules: HashSet::default(),
@@ -28,12 +28,13 @@ impl CompileSelection {
     }
   }
 
-  /// The units of `plan` that `targets` name, with the levels a named game spawn is built from: the edge from a spawn
-  /// to its levels is its recipe's, which `source` holds.
+  /// Creates the selection of the units that `targets` name, with the levels in the recipe of a named game spawn, read
+  /// from `source`.
   ///
   /// # Errors
   ///
-  /// Returns an error naming a level the plan compiles no unit of: none the rawdata holds, or one refused whole.
+  /// Returns an error naming a level that the plan does not compile, because the rawdata lacks it or it was refused
+  /// whole.
   pub(crate) fn of(plan: &CompilePlan, source: &AssetTree, targets: &GamedataTargets) -> XrfResult<Self> {
     if targets.is_everything() {
       return Ok(Self::Everything);
@@ -55,7 +56,7 @@ impl CompileSelection {
 
     if targets.rules.contains(&AssetRule::GameSpawn) {
       for spawn in &plan.spawns {
-        // A recipe that does not read builds nothing: its spawn is refused, and needs no level.
+        // The spawn of a recipe that does not read is refused, so it needs no level.
         let Ok(recipe) = GameSpawnRecipe::get_path(&spawn.unit.asset)
           .and_then(|path| source.read_listed(&path))
           .and_then(GameSpawnRecipe::read_from_bytes)

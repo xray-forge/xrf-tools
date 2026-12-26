@@ -9,13 +9,13 @@ use xrf_job::JobHandle;
 use xrf_shaders::XrayShaderSourceLoader;
 use xrf_vfs::XraySearch;
 
-/// Loads shader sources through mounted sources, so an installation's `db\shaders` volume reads like a loose tree.
+/// Loads shader sources through the mounts, so an installation's `db\shaders` volume reads like a loose tree.
 ///
-/// A header is read once and held for as long as the loader lives, since hundreds of shaders include the same few. Any
-/// other source is read each time it is asked for: most are loaded once, as the shader being checked.
+/// Headers are kept for the life of the loader, since hundreds of shaders include the same few. Any other source is
+/// read on each request, as most are loaded once.
 pub(crate) struct GamedataShaderSourceLoader<'a> {
-  /// Every header asked for so far, `None` for one no mount holds: a shader names a header by the first of several
-  /// paths it may be at, so the same absent path is asked for as often as the header is included.
+  /// Headers requested so far, `None` for one that no mount has. A shader tries several paths for a header, so the same
+  /// absent path is requested often.
   headers: RefCell<HashMap<PathBuf, Option<Vec<u8>>>>,
   job: JobHandle,
   search: &'a XraySearch,
@@ -35,10 +35,9 @@ impl<'a> GamedataShaderSourceLoader<'a> {
     self
   }
 
-  /// The bytes of a source as the mounts hold it, `None` where none does.
+  /// Reads the bytes of a source, or returns `None` when no mount has it.
   fn read_source(&self, logical_path: &str) -> XrfResult<Option<Vec<u8>>> {
-    // Absence is not an error here: a missing include is reported by the caller as a finding against the shader that
-    // names it, which is more useful than a read failure with no context.
+    // Not an error: the caller reports a missing include as a finding against the shader naming it.
     let Some(asset) = self.search.find(logical_path)? else {
       return Ok(None);
     };

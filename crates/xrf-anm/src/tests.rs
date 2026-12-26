@@ -12,7 +12,6 @@ use crate::anm_channel::AnmChannel;
 use crate::anm_file::AnmFile;
 use crate::anm_pose::AnmPose;
 
-/// One interpolating key, as version 5 lays it out: value, time, shape, then seven quantised parameters.
 fn new_curved_key_bytes(value: f32, time: f32, quantised: u16) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -27,7 +26,6 @@ fn new_curved_key_bytes(value: f32, time: f32, quantised: u16) -> Vec<u8> {
   bytes
 }
 
-/// One stepped key, which stores the shape and stops.
 fn new_stepped_key_bytes(value: f32, time: f32) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -38,7 +36,6 @@ fn new_stepped_key_bytes(value: f32, time: f32) -> Vec<u8> {
   bytes
 }
 
-/// An envelope: the two behaviours, the key count, then the keys.
 fn new_envelope_bytes(before: u8, after: u8, keys: &[Vec<u8>]) -> Vec<u8> {
   let mut bytes: Vec<u8> = vec![before, after];
 
@@ -51,8 +48,7 @@ fn new_envelope_bytes(before: u8, after: u8, keys: &[Vec<u8>]) -> Vec<u8> {
   bytes
 }
 
-/// A whole animation, framed into the one chunk the format carries. Its fourth stored envelope, keyed once at -0.25,
-/// is the heading in version 5 and the pitch in version 4.
+/// The fourth stored envelope, keyed once at -0.25, is the heading in version 5 and the pitch in version 4.
 fn new_animation_bytes(version: u16) -> XrfResult<Vec<u8>> {
   let mut payload: Vec<u8> = Vec::new();
 
@@ -106,9 +102,7 @@ fn an_animation_reads_as_the_header_and_six_channels_it_is() -> XrfResult {
 
 #[test]
 fn an_animation_is_written_back_byte_for_byte() -> XrfResult {
-  // The values do not survive a round trip and are not meant to: the quantiser's grid has 65535 steps across the
-  // range, so it does not contain zero and nothing lands exactly where it started. The bytes do, which is the
-  // property a writer has to hold.
+  // Only the bytes survive a round trip: the quantiser's 65535-step grid does not contain zero, so values shift.
   for version in AnmFile::WRITABLE_VERSIONS {
     let original: Vec<u8> = new_animation_bytes(version)?;
     let animation: AnmFile = AnmFile::read_from_bytes(original.clone())?;
@@ -121,8 +115,7 @@ fn an_animation_is_written_back_byte_for_byte() -> XrfResult {
 
 #[test]
 fn a_version_four_motion_stores_its_pitch_before_its_heading() -> XrfResult {
-  // `COMotion::Load` reads version 4's fourth envelope into the pitch, where version 5's is the heading; the
-  // channels hold the engine's order either way, so the rotation a motion plays does not depend on its version.
+  // `COMotion::Load` reads the fourth envelope as the pitch in version 4 and as the heading in version 5.
   let pitch_first: AnmFile = AnmFile::read_from_bytes(new_animation_bytes(4)?)?;
   let current: AnmFile = AnmFile::read_from_bytes(new_animation_bytes(5)?)?;
 
@@ -150,7 +143,6 @@ fn a_stepped_key_carries_no_curve_at_all() -> XrfResult {
     "a stepped key stores no interpolation"
   );
 
-  // Against the interpolating key beside it, which does.
   assert_ne!(
     animation.get_channel(AnmChannel::PositionX).keys[0].interpolation,
     AnimationInterpolation::default()
@@ -164,7 +156,7 @@ fn a_quantised_parameter_reads_as_the_step_it_sits_on() -> XrfResult {
   let animation: AnmFile = AnmFile::read_from_bytes(new_animation_bytes(AnmFile::CURRENT_VERSION)?)?;
   let interpolation: AnimationInterpolation = animation.get_channel(AnmChannel::PositionX).keys[0].interpolation;
 
-  // 32768 of 65535 across -32..32 is just past the middle, which is the closest the grid comes to zero.
+  // 32768 of 65535 across -32..32 is just past the middle, the grid's closest value to zero.
   assert!(
     (interpolation.tension - 0.000_488).abs() < 0.000_01,
     "Unexpected tension: {}",
@@ -198,7 +190,7 @@ fn a_version_nothing_here_reads_is_refused_by_name() -> XrfResult {
 fn a_payload_holding_more_than_six_channels_is_refused() -> XrfResult {
   let mut bytes: Vec<u8> = new_animation_bytes(AnmFile::CURRENT_VERSION)?;
 
-  // A seventh envelope is bytes the chunk carries and six reads do not consume.
+  // A seventh envelope, which the six reads do not consume.
   bytes.extend(new_envelope_bytes(1, 1, &[]));
 
   let size: u32 = (bytes.len() - 8) as u32;
@@ -239,7 +231,6 @@ fn a_version_this_writer_does_not_emit_is_refused_rather_than_written_as_another
     "version 3 stores wider keys and is read only"
   );
 
-  // 4 is written, its envelopes laid out as 5's and its channels in its own order.
   animation.version = 4;
 
   assert!(animation.write(&mut ChunkWriter::new()).is_ok());
@@ -251,7 +242,6 @@ fn a_version_this_writer_does_not_emit_is_refused_rather_than_written_as_another
 fn what_an_animation_is_worth_comes_from_its_frames_and_its_rate() -> XrfResult {
   let animation: AnmFile = AnmFile::read_from_bytes(new_animation_bytes(AnmFile::CURRENT_VERSION)?)?;
 
-  // 0 to 479 inclusive, which is 480 frames and not 479.
   assert_eq!(animation.get_frame_count(), 480);
   assert_eq!(animation.get_duration_seconds(), 16.0);
   assert_eq!(animation.get_keys_count(), 4);
@@ -262,8 +252,7 @@ fn what_an_animation_is_worth_comes_from_its_frames_and_its_rate() -> XrfResult 
 
 #[test]
 fn a_range_starting_before_zero_spans_the_frames_the_engine_plays() -> XrfResult {
-  // `camera_effects\head_shot.anm`, which every one of the workspace trees ships: -1 to 60, which the engine reads
-  // as 62 frames. Read unsigned, the start would be 4294967295 and the animation would last no time at all.
+  // The range of `camera_effects\head_shot.anm`, -1 to 60, which the engine reads as 62 frames.
   let mut animation: AnmFile = AnmFile::read_from_bytes(new_animation_bytes(AnmFile::CURRENT_VERSION)?)?;
 
   animation.frame_start = -1;
@@ -292,7 +281,7 @@ fn a_range_running_backwards_spans_no_frames_rather_than_a_negative_count() -> X
 fn the_widest_range_spans_the_most_frames_a_count_holds_rather_than_none() -> XrfResult {
   let mut animation: AnmFile = AnmFile::read_from_bytes(new_animation_bytes(AnmFile::CURRENT_VERSION)?)?;
 
-  // 2^32 frames, one past what the count holds: it wrapped to 0 and the motion lasted no time at all.
+  // 2^32 frames, one more than a `u32` holds.
   animation.frame_start = i32::MIN;
   animation.frame_end = i32::MAX;
 
@@ -308,7 +297,7 @@ fn a_rate_the_file_cannot_be_played_at_falls_back_to_the_format_default() -> Xrf
 
   animation.fps = 0.0;
 
-  // 480 frames at the 30 the format starts at, rather than a division with no answer.
+  // 480 frames at the default 30 frames per second.
   assert_eq!(animation.get_duration_seconds(), 16.0);
 
   Ok(())
@@ -330,8 +319,7 @@ fn a_channel_reports_the_span_its_own_keys_cover() -> XrfResult {
   Ok(())
 }
 
-/// A motion from frame 0 to 60 at 30 frames a second, two seconds long, its x rising 3 metres a second and its heading
-/// half a radian a second.
+/// Two seconds long, its x rising 3 metres a second and its heading half a radian a second.
 fn new_moving_motion() -> AnmFile {
   let line = |values: [f32; 2]| AnimationEnvelope {
     keys: vec![
@@ -387,7 +375,7 @@ fn a_looped_motion_keeps_its_pace_after_a_day() {
 
 #[test]
 fn a_motion_played_once_holds_its_last_frame() {
-  // `SAnimParams::Update` sets the time to `max_t` once past it, where a looped motion wraps.
+  // `SAnimParams::Update` sets the time to `max_t` once past it, while a looped motion wraps.
   let motion: AnmFile = new_moving_motion();
   let once = |elapsed: Duration| motion.get_played_time(elapsed, AnimationPlayback::Once);
 
@@ -403,8 +391,7 @@ fn a_motion_played_once_holds_its_last_frame() {
 
 #[test]
 fn a_motion_plays_from_its_first_frame_either_way() {
-  // `SAnimParams::Set` starts at the first frame's time, -1 for `camera_effects\head_shot.anm`, and a motion of one
-  // frame has no length to play over.
+  // `SAnimParams::Set` starts at the first frame's time, -1 here, and a motion of one frame has no length.
   let mut motion: AnmFile = new_moving_motion();
 
   motion.frame_start = -15;

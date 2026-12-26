@@ -4,15 +4,16 @@ use serde::Serialize;
 use xrf_error::{XrfError, XrfResult};
 use xrf_hash::{ContentKey, DigestHex};
 
-/// The convention every provenance sidecar follows: JSON beside the file it describes, named after it
-/// with `.xrf.json` added, and sources named by their file name and digest (`ContentKey`), never by a host path.
+/// Convention of every provenance sidecar, JSON beside the file it describes with `.xrf.json` added to the name.
+///
+/// Sources are named by file name and digest (`ContentKey`), never by a host path.
 pub struct ProvenanceSidecar;
 
 impl ProvenanceSidecar {
-  /// What a sidecar's name adds to its file's: `<name>.object.xrf.json`, `<name>.level.xrf.json`.
+  /// Suffix added to the file's name, as in `<name>.object.xrf.json` and `<name>.level.xrf.json`.
   pub const SUFFIX: &'static str = ".xrf.json";
 
-  /// Where the sidecar of the file at `path` stands: `<path>.xrf.json`, beside it.
+  /// Returns the sidecar path of the file at `path`, `<path>.xrf.json`.
   pub fn get_path(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
 
@@ -21,8 +22,9 @@ impl ProvenanceSidecar {
     PathBuf::from(name)
   }
 
-  /// The file the sidecar at `path` describes, its name without the suffix in any case; none where `path` names no
-  /// sidecar.
+  /// Returns the file described by the sidecar at `path`, or `None` where `path` names no sidecar.
+  ///
+  /// The suffix is matched in any case.
   pub(crate) fn get_described(path: &Path) -> Option<PathBuf> {
     let name: &str = path.file_name()?.to_str()?;
     let stem: usize = name.len().checked_sub(Self::SUFFIX.len())?;
@@ -30,7 +32,7 @@ impl ProvenanceSidecar {
     (stem > 0 && name.get(stem..)?.eq_ignore_ascii_case(Self::SUFFIX)).then(|| path.with_file_name(&name[..stem]))
   }
 
-  /// The file name of `path`, as what is compiled or decompiled from a file names it: the same wherever the file stands.
+  /// Returns the file name of `path`, which names a source the same wherever the file stands.
   pub fn format_source_name(path: &Path) -> String {
     path
       .file_name()
@@ -38,17 +40,17 @@ impl ProvenanceSidecar {
       .unwrap_or_default()
   }
 
-  /// The digest of `bytes` (`ContentKey`), lowercase hex, as a sidecar names a source by.
+  /// Returns the digest of `bytes` (`ContentKey`) as lowercase hex, the name of a source in a sidecar.
   pub fn get_digest_hex(bytes: &[u8]) -> String {
     Self::format_hex(&ContentKey::of(bytes))
   }
 
-  /// Bytes as a sidecar keeps them, lowercase hex.
+  /// Formats bytes as lowercase hex.
   pub fn format_hex(bytes: &[u8]) -> String {
     DigestHex(bytes).to_string()
   }
 
-  /// A sidecar's text.
+  /// Formats the text of a sidecar.
   ///
   /// # Errors
   ///

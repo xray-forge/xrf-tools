@@ -1,4 +1,4 @@
-//! A game's spawn as the levels it is built from.
+//! Conversion between a game spawn and the levels it is built from.
 
 mod game_spawn_configs;
 mod game_spawn_level_files;

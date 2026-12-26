@@ -6,25 +6,25 @@ use xrf_object_rawdata::ObjectVerifier;
 use xrf_ogf::OgfFile;
 use xrf_spawn::LevelSpawnFile;
 
-/// Compares two builds of one level's breakables by where their glass stands in the world. A build fits each part's
-/// box anew and cuts the part into fragments at random, so two builds of one glass write their parts in frames of
-/// their own, with other bones, and place them otherwise: the bytes differ, and the glass the game draws does not.
+/// Compares the breakables of two builds of one level by where their glass stands in the world.
+///
+/// A build fits each part's box anew and cuts the part into fragments at random. Two builds of one glass therefore
+/// write different frames, bones and placements, although the game draws the same glass.
 pub(super) struct LevelBreakableComparer;
 
 impl LevelBreakableComparer {
-  /// Whether the file `name` of a level's directory, `/` between directories, places or draws its breakables: its
-  /// spawn, or a part.
+  /// Returns whether the file `name` of a level's directory, with `/` separators, is its spawn or a breakable part.
   pub(super) fn is_breakable_file(name: &str) -> bool {
     name == LevelSpawnFile::FILE_NAME || LevelBreakableConversion::is_part_path(name)
   }
 
-  /// How the breakables of the level whose files `read` gives by name, `/` between directories, stand to those
-  /// `reference` gives: each part its spawn places, placed there, against the reference's part of its path placed where
-  /// the reference's spawn places it ([`ObjectVerifier::compare_placed`]).
+  /// Compares the breakables of two levels, whose files `read` and `reference` return by name with `/` separators. Each
+  /// part that the spawn places is compared, in its place, with the reference's part of the same path in the place that
+  /// the reference's spawn gives it ([`ObjectVerifier::compare_placed`]).
   ///
   /// # Errors
   ///
-  /// Returns an error when a spawn or a part either places does not read.
+  /// Returns an error when a spawn, or a part that either spawn places, does not read.
   pub(super) fn compare(
     read: impl Fn(&str) -> XrfResult<Option<Vec<u8>>>,
     reference: impl Fn(&str) -> XrfResult<Option<Vec<u8>>>,
@@ -66,8 +66,8 @@ impl LevelBreakableComparer {
     Ok(comparison)
   }
 
-  /// Which of the parts `names` of a level's directory, `/` between directories, no breakable of the spawn `read`
-  /// gives places: parts an earlier Build left behind, which the game never loads.
+  /// Finds the parts among `names`, with `/` separators, that no breakable of the level's spawn places. An earlier
+  /// build left them behind, and the game never loads them.
   ///
   /// # Errors
   ///
@@ -89,7 +89,7 @@ impl LevelBreakableComparer {
     )
   }
 
-  /// The level's spawn, empty where it holds none.
+  /// Reads the level's spawn; empty when it has none.
   fn read_spawn(read: &impl Fn(&str) -> XrfResult<Option<Vec<u8>>>) -> XrfResult<LevelSpawnFile> {
     read(LevelSpawnFile::FILE_NAME)?.map_or_else(
       || Ok(LevelSpawnFile { objects: Vec::new() }),
@@ -97,7 +97,7 @@ impl LevelBreakableComparer {
     )
   }
 
-  /// The parts `spawn` places. An object that does not read as its class places none.
+  /// Lists the parts that `spawn` places. An object that does not read as its class places none.
   fn list_parts(spawn: &LevelSpawnFile) -> Vec<PlacedPart> {
     spawn
       .objects
@@ -113,22 +113,22 @@ impl LevelBreakableComparer {
   }
 }
 
-/// A part a level's spawn places.
+/// Part placed by a level's spawn.
 struct PlacedPart {
-  /// Its path in the level's directory.
+  /// Path in the level's directory.
   path: String,
-  /// The name of the breakable placing it.
+  /// Name of the breakable that places it.
   entity: String,
-  /// The frame the engine draws it in, `setXYZ` of the breakable's angles at its position.
+  /// Frame the engine draws it in: `setXYZ` of the breakable's angles, at its position.
   frame: Affine3d,
 }
 
-/// How one build's breakables on a level stand to another's.
+/// Result of comparing the breakables of two builds of a level.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct LevelBreakableComparison {
-  /// Each part the level's spawn places, by its path in the level's directory, with how its glass stands in the world
-  /// from the reference's: none where alike.
+  /// Difference of each part that the level's spawn places, by its path in the level's directory; `None` when its glass
+  /// stands alike.
   pub(super) parts: BTreeMap<String, Option<String>>,
-  /// The names of the breakables placing a part alike.
+  /// Names of the breakables that place a part alike.
   pub(super) entities: BTreeSet<String>,
 }

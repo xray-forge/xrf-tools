@@ -21,7 +21,7 @@ fn object_with_lods(value: &[u8]) -> Vec<u8> {
 
 #[test]
 fn a_cyrillic_name_comes_back_as_its_bytes() -> XrfResult {
-  // «Новая папка», the directory name one mod-shipped object sits under, in Windows-1251.
+  // «Новая папка» in Windows-1251, a directory name of one mod-shipped object.
   let name: [u8; 11] = [0xcd, 0xee, 0xe2, 0xe0, 0xff, 0x20, 0xef, 0xe0, 0xef, 0xea, 0xe0];
   let original: Vec<u8> = object_with_lods(&name);
   let object: EditableObjectFile = EditableObjectFile::read_from_bytes(original.clone())?;
@@ -34,8 +34,7 @@ fn a_cyrillic_name_comes_back_as_its_bytes() -> XrfResult {
 
 #[test]
 fn a_name_opening_on_byte_order_mark_bytes_comes_back_as_its_bytes() -> XrfResult {
-  // «п»ї» is `EF BB BF` and «яю» is `FF FE` in Windows-1251, which a byte order mark check would strip or decode as
-  // UTF-16.
+  // «п»ї» is `EF BB BF` and «яю» is `FF FE` in Windows-1251, which look like byte order marks.
   assert_lods_come_back("п»їa", &[0xef, 0xbb, 0xbf, b'a'])?;
   assert_lods_come_back("яюab", &[0xff, 0xfe, b'a', b'b'])
 }

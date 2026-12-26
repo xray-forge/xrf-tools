@@ -14,33 +14,31 @@ use crate::mesh::vmap::editable_vmap_kind::EditableVMapKind;
 use crate::mesh::vmap::editable_vmap_reference::EditableVMapReference;
 use crate::object::editable_surface::EditableSurface;
 
-/// One mesh of an editable object, `CEditableMesh` as `CEditableMesh::SaveMesh` stores it: points, triangles that
-/// index them, the surfaces the triangles are made of, and the vertex maps their corners take UVs and weights from.
+/// Mesh of an editable object, `CEditableMesh`: points, triangles, the faces of each surface, and vertex maps with UVs
+/// and weights.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableMesh {
   pub name: String,
   pub bounds: Aabb,
-  /// `flVisible`, `flLocked` and `flSGMask`, the last saying how a mesh without smoothing groups is smoothed.
+  /// `flVisible`, `flLocked` and `flSGMask`.
   pub flags: u8,
-  /// `st_MeshOptions`, two reserved numbers the editor zeroes. `None` where the chunk is absent, which the SDK
-  /// accepts.
+  /// `st_MeshOptions`, two reserved numbers the editor zeroes. `None` where the optional chunk is absent.
   pub options: Option<[u32; 2]>,
   pub points: Vec<Vector3d>,
-  /// Whether the points chunk also carries the faces around each point, as older editors saved it. `LoadMesh` ignores
-  /// them; the writer derives them with [`Self::get_point_faces`], so they always match [`Self::faces`].
+  /// Whether the points chunk also stores the faces around each point, as older editors saved it. `LoadMesh` ignores
+  /// them, and the writer derives them with [`Self::get_point_faces`].
   pub has_point_faces: bool,
   pub faces: Vec<EditableFace>,
-  /// One smoothing group mask per face, `None` where the mesh stores none.
+  /// Smoothing word of each face, `None` where the mesh stores none.
   pub smoothing_groups: Option<Vec<u32>>,
-  /// Each face's corner normals, which `blender-xray` writes and the SDK never reads
+  /// Corner normals of each face, which `blender-xray` writes and the SDK never reads
   /// ([`Self::CORNER_NORMALS_CHUNK_ID`]). `None` where the mesh stores none.
   pub corner_normals: Option<Vec<[Vector3d; 3]>>,
   pub vmap_references: Vec<EditableVMapReference>,
   pub surface_faces: Vec<EditableSurfaceFaces>,
   /// `None` where the mesh stores no `EMESH_CHUNK_VMAPS_2`.
-  // todo: Read the older `EMESH_CHUNK_VMAPS_0` and `_1` layouts the SDK still loads, which stay extra chunks here.
   pub vmaps: Option<Vec<EditableVMap>>,
-  /// How the mesh's chunks were laid out in its file.
+  /// Stored order of the mesh's chunks, with the ones no field takes.
   pub layout: ChunkLayout,
 }
 
@@ -59,21 +57,21 @@ impl EditableMesh {
   pub const OPTIONS_CHUNK_ID: u32 = 0x1010;
   pub const VMAPS_CHUNK_ID: u32 = 0x1012;
   pub const SMOOTHING_GROUPS_CHUNK_ID: u32 = 0x1013;
-  /// `blender-xray`'s per-corner normals (`Chunks.Mesh.NORMALS`), three per face with no count, which its importer
-  /// applies as custom split normals. `LoadMesh` ignores the chunk, so the SDK smooths by the groups.
+  /// Corner normals of `blender-xray` (`Chunks.Mesh.NORMALS`), three per face with no count, imported there as custom
+  /// split normals. `LoadMesh` ignores the chunk.
   pub const CORNER_NORMALS_CHUNK_ID: u32 = 0x1014;
 
-  /// `flVisible`: the editor draws the mesh, as every mesh it saves for export is.
+  /// `flVisible`: the editor draws the mesh.
   pub const VISIBLE_FLAG: u8 = 1 << 0;
 
-  /// `flSGMask`: a face with no smoothing group of its own is flat rather than smoothed with all its neighbours.
+  /// `flSGMask`: a mesh storing no smoothing words is smooth across every edge, rather than flat.
   pub const SMOOTHING_GROUP_MASK_FLAG: u8 = 1 << 2;
 
-  /// The smoothing word of a flat face, every edge hard, which `LoadMesh` gives each face of a mesh storing no words.
+  /// Smoothing word of a flat face, every edge hard. `LoadMesh` gives it to a mesh storing no words, unless
+  /// [`Self::SMOOTHING_GROUP_MASK_FLAG`] is set.
   pub const FLAT_FACE_SMOOTHING: u32 = u32::MAX;
 
-  /// The smoothing word's bit for a back face, which numbers its edges the other way round and smooths only with
-  /// other back faces.
+  /// Smoothing word bit of a back face, which numbers its edges in reverse and smooths only with other back faces.
   pub const BACK_FACE_SMOOTHING_FLAG: u32 = 1 << 3;
 
   /// Reads the children of one numbered mesh chunk, as `CEditableMesh::LoadMesh` finds them.
@@ -81,8 +79,8 @@ impl EditableMesh {
   /// # Errors
   ///
   /// Returns an error on a version other than [`Self::VERSION`], a missing required chunk, a chunk holding more or less
-  /// than its fields, per-face lists not one per face, stored point faces the faces do not give, or a count running
-  /// past its chunk.
+  /// than its fields, per-face lists not one per face, stored point faces that differ from the derived ones, or a count
+  /// running past its chunk.
   pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let mut version: Option<u16> = None;
     let mut name: Option<String> = None;
@@ -154,6 +152,7 @@ impl EditableMesh {
             Ok(lists)
           })?);
         }
+        // todo: Read the older `EMESH_CHUNK_VMAPS_0` and `_1` layouts the SDK still loads, extra chunks for now.
         Self::VMAPS_CHUNK_ID if vmaps.is_none() => {
           vmaps = Some(EditableChunks::read_whole(chunk, "vertex maps", |chunk| {
             EditableChunks::read_counted::<D, _>(chunk, EditableVMap::MIN_SERIALIZED_SIZE, "vertex maps", |chunk| {
@@ -200,8 +199,8 @@ impl EditableMesh {
     Ok(mesh)
   }
 
-  /// Writes the mesh's children as [`Self::layout`] lays them out, and any it does not list in the order
-  /// `CEditableMesh::SaveMesh` writes them.
+  /// Writes the mesh's children in the order of [`Self::layout`], and any it does not list in
+  /// `CEditableMesh::SaveMesh`'s order.
   ///
   /// # Errors
   ///
@@ -276,13 +275,13 @@ impl EditableMesh {
     self.layout.write(writer, sequence)
   }
 
-  /// Whether a face with no smoothing group of its own is drawn flat.
+  /// Whether [`Self::SMOOTHING_GROUP_MASK_FLAG`] is set.
   pub const fn is_smoothing_group_masked(&self) -> bool {
     self.flags & Self::SMOOTHING_GROUP_MASK_FLAG != 0
   }
 
-  /// The bit of smoothing word `smoothing` that marks `edge`, corner `edge` to corner `(edge + 1) % 3`, hard. A back
-  /// face stores edge `e` at bit `(4 - e) % 3` (`convert_edge_index`).
+  /// Returns the bit that marks `edge`, from corner `edge` to corner `(edge + 1) % 3`, as hard in the word `smoothing`.
+  /// A back face stores edge `e` at bit `(4 - e) % 3` (`convert_edge_index`).
   pub const fn get_hard_edge_flag(smoothing: u32, edge: usize) -> u32 {
     let bit: usize = if smoothing & Self::BACK_FACE_SMOOTHING_FLAG != 0 {
       (4 - edge) % 3
@@ -293,8 +292,8 @@ impl EditableMesh {
     1 << bit
   }
 
-  /// The faces around each point, by index, in face order: a face whose corners share a point lists it once per
-  /// corner, as the editor's adjacency does.
+  /// Returns the indices of the faces around each point, in face order. A face with several corners on a point is
+  /// listed once per corner, as in the editor's adjacency.
   ///
   /// # Errors
   ///
@@ -323,13 +322,12 @@ impl EditableMesh {
     Ok(point_faces)
   }
 
-  /// Each face's corners' texture coordinates, each from the first UV map its vertex map reference names
-  /// (`CEditableMesh::GetFaceTC`); zero for a corner whose reference names none, or whose entry holds fewer than two
-  /// values.
+  /// Returns the texture coordinates of each face's corners from the first UV map each corner names, as
+  /// `CEditableMesh::GetFaceTC` does. A corner naming no UV map, or an entry of fewer than two values, gets zero.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`EditableMeshCorners::read_faces`] does for a face that does not hold together.
+  /// Fails as [`EditableMeshCorners::read_faces`] does.
   pub fn get_first_texture_coordinates(&self) -> XrfResult<Vec<[Vector2d; 3]>> {
     EditableMeshCorners::without_normals(self).read_faces(|corner| {
       Ok(
@@ -346,14 +344,14 @@ impl EditableMesh {
     })
   }
 
-  /// Its face groups in the order the SDK walks them, each with the index into `surfaces` of the surface it names.
+  /// Returns the face groups in the order the SDK walks them, each with the index of its surface in `surfaces`.
   ///
-  /// The editor keys a mesh's groups by surface pointer (`CEditableMesh::m_SurfFaces`), filling them by name on load,
-  /// so it walks them in the order it allocated the object's surfaces, `surfaces`', whatever order the file stores.
+  /// The editor keys the groups by surface pointer (`CEditableMesh::m_SurfFaces`), so it walks them in the order of the
+  /// object's surfaces, not the stored one.
   ///
   /// # Errors
   ///
-  /// Returns the first group naming a surface `surfaces` does not hold, for the caller to name in its own error.
+  /// Returns the first group naming a surface that `surfaces` does not hold.
   pub fn get_surface_faces_in_surface_order<'a>(
     &'a self,
     surfaces: &[EditableSurface],
@@ -375,7 +373,7 @@ impl EditableMesh {
     Ok(groups)
   }
 
-  /// Refuses smoothing groups or corner normals that are not one entry per face, since their chunks store no count.
+  /// Checks that smoothing groups and corner normals hold one entry per face, since their chunks store no count.
   fn ensure_per_face_lists_match(&self) -> XrfResult {
     let lists = [
       ("smoothing groups", self.smoothing_groups.as_ref().map(Vec::len)),
@@ -397,7 +395,7 @@ impl EditableMesh {
     Ok(())
   }
 
-  /// Reads the corner normals chunk, which stores no count: three normals per face, read until the chunk ends.
+  /// Reads the corner normals chunk, three normals per face until the chunk ends.
   fn read_corner_normals<D: ChunkDataSource>(chunk: &mut ChunkReader<D>) -> XrfResult<Vec<[Vector3d; 3]>> {
     const TRIPLE_SIZE: u64 = 36;
 
@@ -414,7 +412,7 @@ impl EditableMesh {
     Ok(normals.as_chunks::<3>().0.to_vec())
   }
 
-  /// Reads the smoothing group chunk, which stores no count: `LoadMesh` reads a mask per face straight off it.
+  /// Reads the smoothing group chunk, one word per face until the chunk ends.
   fn read_smoothing_groups<D: ChunkDataSource>(chunk: &mut ChunkReader<D>) -> XrfResult<Vec<u32>> {
     let size: u64 = chunk.read_bytes_remain();
 
@@ -428,7 +426,7 @@ impl EditableMesh {
   }
 }
 
-/// What the points chunk holds: the points, then in an older editor's file the faces around each.
+/// Content of the points chunk: the points, and in an older editor's file the faces around each.
 struct MeshPoints {
   points: Vec<Vector3d>,
   point_faces: Option<Vec<Vec<u32>>>,
@@ -446,7 +444,7 @@ impl MeshPoints {
       });
     }
 
-    // One count byte and that many face indices per point.
+    // Each point has a count byte and that many face indices.
     let mut point_faces: Vec<Vec<u32>> = chunk.reserve_declared(points.len() as u64, 1, "point face lists")?;
 
     for _ in 0..points.len() {

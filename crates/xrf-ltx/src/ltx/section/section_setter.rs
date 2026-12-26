@@ -8,14 +8,13 @@ use crate::ltx::{Ltx, Section};
 
 /// Writes fields into one named section of a config, creating the section on the first write.
 ///
-/// Built for hundreds of thousands of records: the section is found once, a key the previous section holds shares its
-/// text, and a value is formatted straight into the field. A caller that only writes the file uses
+/// The section is looked up once, and a key the previous section also has shares its text. To write only a file, use
 /// [`crate::LtxRecordWriter`], which builds no config.
 pub struct SectionSetter<'a> {
   ltx: &'a mut Ltx,
-  /// The section's name until the first write moves it into the config.
+  /// Section name, until the first write moves it into the config.
   section_name: String,
-  /// Where the section sits once found or placed; nothing moves it while this setter holds the config.
+  /// Position of the section once found or placed; nothing moves it while this setter borrows the config.
   index: Option<usize>,
 }
 
@@ -53,7 +52,7 @@ impl<'a> SectionSetter<'a> {
     self.ltx.sections[index].insert_shared(key, Arc::from(value));
   }
 
-  /// Where the section is, if it exists yet.
+  /// Returns the section's position, if it exists yet.
   fn find(&mut self) -> Option<usize> {
     if self.index.is_none() {
       self.index = self.ltx.sections.get_index_of(self.section_name.as_str());
@@ -62,7 +61,7 @@ impl<'a> SectionSetter<'a> {
     self.index
   }
 
-  /// Where the section is, placed at the end of the config when missing.
+  /// Returns the section's position, adding it at the end of the config when missing.
   fn place(&mut self) -> usize {
     match self.find() {
       Some(index) => index,

@@ -1,6 +1,6 @@
 use crate::parse::ExternSourceLocation;
 
-/// Project-relative source location of an extern declaration.
+/// Source location of an extern declaration, relative to the declarations root.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -8,7 +8,7 @@ pub struct ExternSourceDescriptor {
   pub path: String,
   pub line: usize,
   pub column: usize,
-  /// Last line of the declaration, inclusive, so its body can be fetched without parsing again.
+  /// Last line of the declaration, inclusive.
   pub end_line: usize,
 }
 

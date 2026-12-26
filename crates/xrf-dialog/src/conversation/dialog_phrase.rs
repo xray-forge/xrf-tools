@@ -7,7 +7,7 @@ use crate::conversation::dialog_element_kind::DialogElementKind;
 use crate::conversation::dialog_parse_issue::DialogParseIssue;
 use crate::conversation::dialog_parse_issue_kind::DialogParseIssueKind;
 
-/// One line of a conversation.
+/// Line of a conversation, with its links and conditions.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DialogPhrase {
   id: String,
@@ -17,9 +17,9 @@ pub struct DialogPhrase {
 }
 
 impl DialogPhrase {
-  /// The element a dialog declares each phrase with.
+  /// Element name of a phrase.
   pub(crate) const ELEMENT: &'static str = "phrase";
-  /// The element a dialog may wrap its phrases in.
+  /// Element name of the optional wrapper of a dialog's phrases.
   pub(crate) const LIST_ELEMENT: &'static str = "phrase_list";
   const ID_ATTRIBUTE: &'static str = "id";
   /// Attributes a `phrase` may carry.
@@ -34,32 +34,30 @@ impl DialogPhrase {
     }
   }
 
-  /// The phrase id, unique within its dialog and referenced by `next`.
+  /// Returns the phrase id, unique within its dialog and referenced by `next`.
   ///
-  /// The engine cares only that a dialog's entry phrase is `0`; the rest are opaque labels, so hand
-  /// written dialogs use descriptive ones.
+  /// Ids are free labels, except that a dialog's entry phrase is `0`.
   pub fn get_id(&self) -> &str {
     &self.id
   }
 
-  /// Child elements in document order.
+  /// Returns the child elements in document order.
   pub fn get_elements(&self) -> &[DialogElement] {
     &self.elements
   }
 
-  /// Byte range of the whole `phrase` element in the document source.
+  /// Returns the byte range of the whole `phrase` element in the document source.
   pub fn get_range(&self) -> &Range<usize> {
     &self.range
   }
 
-  /// Whether the phrase sits inside a `phrase_list` rather than directly under its dialog.
-  ///
-  /// Both forms occur, and an insertion has to reproduce the one the file already uses.
+  /// Returns whether a `phrase_list` holds the phrase, and not its dialog directly; an insertion must use the same
+  /// form.
   pub fn is_in_phrase_list(&self) -> bool {
     self.is_in_phrase_list
   }
 
-  /// Values of every element of one kind, in document order.
+  /// Lists the values of every element of one kind, in document order.
   pub fn list_values_of(&self, kind: DialogElementKind) -> Vec<&str> {
     self
       .elements
@@ -69,24 +67,16 @@ impl DialogPhrase {
       .collect()
   }
 
-  /// Ids of the phrases that may follow this one, **in the order the player sees them**.
-  ///
-  /// File order is presentation order, so this sequence is game behavior rather than a detail of the
-  /// file. Reordering it changes what the player is offered first.
+  /// Lists the ids of the phrases that may follow this one, in document order, which is the order the player sees them
+  /// in.
   pub fn list_next(&self) -> Vec<&str> {
     self.list_values_of(DialogElementKind::Next)
   }
 
-  /// Translation key of the line, when it has one.
+  /// Returns the translation key of the line, the first when the phrase holds several `text` elements.
   ///
-  /// An empty `<text></text>` answers `None`, because an empty string is not a key: nothing in a
-  /// string table is named by it, and treating it as one reports the phrase as pointing at a missing
-  /// translation. The extended tree writes 2,527 of them — phrases carrying only actions, or a silent option —
-  /// so the difference decides whether validation is usable on a real project or drowns in false
-  /// alarms. The literal element is still reachable through [`Self::get_elements`].
-  ///
-  /// A phrase carries at most one `text` in shipped data, but the parser does not enforce that; a
-  /// second one is reachable through `get_elements` too.
+  /// An empty `<text></text>` gives `None`, since no string table can hold an empty key. Mods write thousands of them,
+  /// for phrases with only actions or a silent option. [`Self::get_elements`] still returns the element.
   pub fn get_text(&self) -> Option<&str> {
     self
       .elements
@@ -96,7 +86,7 @@ impl DialogPhrase {
       .filter(|value| !value.is_empty())
   }
 
-  /// Whether selecting this phrase ends the conversation.
+  /// Returns whether selecting this phrase ends the conversation.
   pub fn is_final(&self) -> bool {
     self
       .elements
@@ -108,9 +98,8 @@ impl DialogPhrase {
     self.elements.iter().any(|element| element.get_kind() == kind)
   }
 
-  /// Read one `phrase` of a dialog, collecting what the schema does not describe.
-  ///
-  /// Answers `None` only for a phrase with no id, which no `next` can reach.
+  /// Reads one `phrase` of a dialog and collects what the schema does not describe, or returns `None` for a phrase
+  /// without an id, which no `next` can reach.
   pub(crate) fn read(
     element: &XmlElementSpan,
     dialog_id: &str,

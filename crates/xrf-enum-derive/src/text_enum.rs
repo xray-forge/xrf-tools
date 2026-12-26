@@ -4,18 +4,19 @@ use syn::{Data, DataEnum, DeriveInput, Error};
 
 use crate::text_variant::TextVariant;
 
-/// A fieldless enum, each variant with the text it reads and writes as, and what the derives generate for it.
+/// Fieldless enum with the text of each variant, from which the derives are expanded.
 pub(crate) struct TextEnum {
   name: Ident,
   variants: Vec<TextVariant>,
 }
 
 impl TextEnum {
-  /// Reads the enum `input` declares for the derive named `derive`.
+  /// Reads the enum declared by `input`; `derive` names the derive in errors.
   ///
   /// # Errors
   ///
-  /// On an input that is not an enum, a generic enum, and every variant [`TextVariant::read`] refuses, all at once.
+  /// Returns an error for an input that is not an enum, for a generic enum, and for all variants [`TextVariant::read`]
+  /// refuses at once.
   pub(crate) fn read(input: TokenStream, derive: &str) -> syn::Result<Self> {
     let input: DeriveInput = syn::parse2(input)?;
     let Data::Enum(DataEnum { variants, .. }) = &input.data else {
@@ -54,7 +55,7 @@ impl TextEnum {
     }
   }
 
-  /// `Display`, writing each variant's text.
+  /// Generates `Display`, writing each variant's text.
   pub(crate) fn expand_display(&self) -> TokenStream {
     let enum_name: &Ident = &self.name;
     let (names, texts) = self.split_variants();
@@ -70,11 +71,11 @@ impl TextEnum {
     }
   }
 
-  /// `FromStr`, reading each variant's text back in any ASCII case.
+  /// Generates `FromStr`, reading each variant's text in any ASCII case.
   ///
   /// # Errors
   ///
-  /// When two variants read one text, since parsing would always answer the first.
+  /// Returns an error when the texts of two variants differ only in case, since the second could never be read.
   pub(crate) fn expand_from_str(&self) -> syn::Result<TokenStream> {
     self.ensure_distinct()?;
 
@@ -97,7 +98,7 @@ impl TextEnum {
     })
   }
 
-  /// `VARIANTS`, every variant in declaration order.
+  /// Generates `VARIANTS`, every variant in declaration order.
   pub(crate) fn expand_variants(&self) -> TokenStream {
     let enum_name: &Ident = &self.name;
     let (names, _) = self.split_variants();
@@ -126,7 +127,7 @@ impl TextEnum {
     Ok(())
   }
 
-  /// The variants' names and their texts, as `quote!` repeats the two together.
+  /// Returns the variants' names and texts as two lists for `quote!` to repeat together.
   fn split_variants(&self) -> (Vec<&Ident>, Vec<&str>) {
     self
       .variants

@@ -4,41 +4,36 @@ use crate::conversation::dialog_phrase::DialogPhrase;
 use crate::project::descriptor::dialog_element_descriptor::DialogElementDescriptor;
 use crate::project::text::dialog_text_language::DialogTextLanguage;
 
-/// One line of a conversation, as a canvas draws it.
+/// Phrase of a dialog, with its line resolved.
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct DialogPhraseDescriptor {
-  /// Unique within its dialog, and what `next` references. The entry phrase is `0`.
+  /// Id within the dialog, referenced by `next`; the entry phrase is `0`.
   pub id: String,
-  /// Translation key of the line, which is what the file holds.
-  ///
-  /// Absent for a phrase whose line comes from `script_text`, which is a state and not a defect:
-  /// The extended tree does it 107 times.
+  /// Translation key of the line, absent when a `script_text` call builds the line.
   pub text_key: Option<String>,
-  /// The line itself, in the language this dialog was described for.
+  /// Line in the language the dialog was described for.
   pub text: Option<String>,
   /// Whether selecting this phrase ends the conversation.
   pub is_final: bool,
-  /// Whether the phrase sits inside a `phrase_list` rather than directly under its dialog.
-  ///
-  /// Both forms occur, and a later insertion has to reproduce the one the file already uses.
+  /// Whether a `phrase_list` holds the phrase, and not its dialog directly; an insertion must use the same form.
   pub is_in_phrase_list: bool,
-  /// Ids that may follow this one, **in the order the player is offered them**.
+  /// Ids of the phrases that may follow, in the order the player sees them.
   pub next: Vec<String>,
-  /// Every child element in document order, including the ones projected above.
+  /// Every child element in document order, including those the other fields hold.
   pub elements: Vec<DialogElementDescriptor>,
 }
 
 impl DialogPhraseDescriptor {
-  /// Describe a phrase, resolving its line when a text tree was read for the requested language.
+  /// Describes a phrase, resolving its line when `text` is given.
   pub fn new(phrase: &DialogPhrase, text: Option<DialogTextLanguage<'_>>) -> Self {
     let text_key: Option<String> = phrase.get_text().map(str::to_owned);
 
     Self {
       id: phrase.get_id().to_owned(),
-      // Resolved only where there is a key to resolve. A `script_text` phrase builds its line at
-      // runtime, so looking one up would report it as untranslated when nothing is missing.
+      // A `script_text` phrase has no key and builds its line at runtime, so a lookup would wrongly report it as
+      // untranslated.
       text: text_key
         .as_deref()
         .and_then(|key| text.and_then(|text| text.resolve(key))),

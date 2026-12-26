@@ -1,4 +1,4 @@
-//! What moving items on the sheet writes into their configs, read back from the files it left.
+//! Tests the lines that moving items on the sheet writes into their configs.
 
 use std::path::PathBuf;
 
@@ -11,14 +11,12 @@ use xrf_vfs::{XrayInputRecord, XrayLogicalPath, XrayMountMode, XrayRoot, XrayRoo
 
 use crate::icon::{ItemIconSheet, ItemPlaceChange, ItemPlaceEdit};
 
-/// A rifle family sharing one slot through the section they inherit it from, and a pistol whose variant keeps its
-/// column and has a row of its own.
+/// A rifle family sharing one slot through its parent, and a pistol whose variant inherits the column but not the row.
 const ITEMS: &str = "[base]\r\ninv_grid_x = 1\r\ninv_grid_y = 2\r\ninv_grid_width = 2\r\ninv_grid_height = 1\r\n\
 [ak]:base\r\n[ak_up]:ak\r\n\
 [pm]\r\ninv_grid_x = 5\r\ninv_grid_y = 2\r\ninv_grid_width = 1\r\ninv_grid_height = 1\r\n\
 [pm_red]:pm\r\ninv_grid_y = 3\r\n";
 
-/// Moves `moves`, each a section and the column and row it goes to, in a tree of its own, and answers the file left.
 fn save(case: &str, moves: &[(&str, u32, u32)]) -> XrfResult<String> {
   let root: PathBuf = GeneratedTree::fill(
     &format!("item/item_place_edit/{case}"),

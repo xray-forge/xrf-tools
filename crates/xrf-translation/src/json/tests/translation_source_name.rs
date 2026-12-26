@@ -21,8 +21,7 @@ fn parses_json_source_file_names() {
 
 #[test]
 fn refuses_everything_that_is_not_a_json_source() {
-  // XML is a built artifact and a gamedata layout, never a source. A name that looks like the retired
-  // language-suffixed form is just as much a non-source as any other extension.
+  // XML is never a source, whatever its stem looks like.
   assert_eq!(TranslationSourceName::parse_stem("dialogs.eng.xml"), None);
   assert_eq!(TranslationSourceName::parse_stem("example.xml"), None);
   assert_eq!(TranslationSourceName::parse_stem("dialogs.ukr.txt"), None);
@@ -31,13 +30,10 @@ fn refuses_everything_that_is_not_a_json_source() {
 
 #[test]
 fn reads_a_host_name_in_any_case_the_author_typed_it() {
-  // The VFS lower-cases logical paths, so a reader sees `st_a.json` where the build, walking the host, sees
-  // `ST_A.JSON`. Matching exactly meant the editor opened a file the build then skipped, with only an info line to
-  // say so.
+  // The VFS lower-cases logical paths, but a build of a host file sees the author's spelling.
   assert_eq!(TranslationSourceName::parse_stem("ST_A.JSON"), Some("ST_A"));
-  // The stem keeps the author's spelling, because that is what the build names its target after.
+  // The stem keeps its case, because the build names its target after it.
   assert_eq!(TranslationSourceName::parse_stem("St_Items.Json"), Some("St_Items"));
-  // Folding stops at the extension: an unrelated extension is still not a source.
   assert_eq!(TranslationSourceName::parse_stem("dialogs.TXT"), None);
 }
 

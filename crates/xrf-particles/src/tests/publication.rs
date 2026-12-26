@@ -9,7 +9,6 @@ use crate::chunks::particles_groups_chunk::ParticlesGroupsChunk;
 use crate::chunks::particles_header_chunk::ParticlesHeaderChunk;
 use crate::particles_file::ParticlesFile;
 
-/// A write that fails part way leaves the library a caller had, and nothing staged beside it.
 #[test]
 fn keeps_the_previous_file_when_publication_fails() -> XrfResult {
   let path: PathBuf = GeneratedResources::create_dir("particles_file/publication")?.join("particles.xr");

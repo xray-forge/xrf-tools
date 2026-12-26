@@ -4,18 +4,15 @@ use image::{DynamicImage, ImageFormat, ImageResult, RgbaImage};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 
-/// Reads an image a caller names into the pixels every recipe here works in.
+/// Reader of authoring images as RGBA pixels.
 pub struct ImageFileReader;
 
 impl ImageFileReader {
   /// Reads a BMP, DDS, JPEG, PNG or TGA image as RGBA, in the format its extension names.
   ///
-  /// Not limited to DDS: a height map or a gloss mask is authoring input, and an author has it as whatever
-  /// their painting tool writes. What the engine loads is the output of these recipes, not their input.
-  ///
   /// # Errors
   ///
-  /// Returns an error naming the path when the file cannot be read or its extension names no format this decodes.
+  /// Returns an error naming the path when the file cannot be read or its extension names no supported format.
   pub fn read_rgba<P: AsRef<Path>>(path: P) -> XrfResult<RgbaImage> {
     Ok(
       Self::decode(path.as_ref())
@@ -26,8 +23,8 @@ impl ImageFileReader {
 
   /// Decodes the image at `path` in the format its extension names, as `image::open` does.
   ///
-  /// The file is read whole and decoded from a borrowed cursor, the reader every decode in the workspace shares: `image`
-  /// compiles each codec once per reader type, so streaming from the file would build all of them a second time.
+  /// The file is read whole and decoded from a borrowed cursor like every other decode in the workspace, because
+  /// `image` compiles each codec once per reader type.
   ///
   /// # Errors
   ///
@@ -49,7 +46,6 @@ mod tests {
 
   use super::ImageFileReader;
 
-  /// A 3x2 picture encoded as `format`, written under `name`.
   fn written(name: &str, format: ImageFormat) -> PathBuf {
     let mut bytes: Vec<u8> = Vec::new();
 

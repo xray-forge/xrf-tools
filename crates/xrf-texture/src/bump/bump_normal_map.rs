@@ -4,27 +4,25 @@ use xrf_job::parallel::prelude::*;
 use crate::bump::bump_normal_cache::BumpNormalCache;
 use crate::bump::grey_plane::GreyPlane;
 
-/// The normals a height plane implies, as the bytes a bump texture stores: `ConvertAlphaToNormalMap_4x` and
-/// `CalculateNormalMap` (`xray/trunk/xrDXT/NormalMapGen.cpp`).
+/// Derivation of a bump's stored normals from a height plane: `ConvertAlphaToNormalMap_4x` and `CalculateNormalMap`
+/// (`xray/trunk/xrDXT/NormalMapGen.cpp`).
 pub(crate) struct BumpNormalMap;
 
 impl BumpNormalMap {
-  /// What the SDK multiplies the virtual height by before differentiating.
+  /// Factor the SDK applies to the virtual height before differentiating.
   ///
-  /// Two other factors are in that source, commented out beside this one, against the 3x3 and a gentler 4x kernel.
-  /// This is the pairing that shipped.
+  /// Its source has two other factors commented out, for the 3x3 kernel and a gentler 4x one.
   const HEIGHT_SCALE: f32 = 200.0;
 
-  /// Rows a worker takes at least, so that its cache is worth filling.
+  /// Fewest rows per worker, so that its cache is worth filling.
   const ROWS_MIN: usize = 8;
 
-  /// The slope along each axis is the difference between the two neighbours either side, halved, which is the
-  /// narrowest kernel that is still centred. Taking neighbours from the opposite edge rather than clamping is what
-  /// makes a tiling texture tile without a seam, and the SDK passes `wrap` for exactly that.
+  /// Derives the packed normal of every texel of `height`.
   ///
-  /// Each kernel is summed in the order its elements are listed, as the convolver sums them.
+  /// The slope along each axis is half the difference between the two neighbours. Neighbours wrap to the opposite edge,
+  /// as the SDK's `wrap` does, so a tiling texture has no seam. Each kernel is summed in the convolver's order.
   ///
-  /// Rows are derived on every worker at once, each with a cache of its own, no texel depending on another.
+  /// Rows run in parallel, each worker with its own cache.
   pub(crate) fn derive(height: &GreyPlane, virtual_height: f32) -> RgbaImage {
     let scale: f32 = virtual_height * Self::HEIGHT_SCALE;
     let mut normals: RgbaImage = RgbaImage::new(height.width, height.height);
@@ -50,19 +48,18 @@ impl BumpNormalMap {
     normals
   }
 
-  /// The normal at column `x` of the middle of `rows`, the rows above, at and below it, as the bytes it is stored in.
+  /// Returns the packed normal at column `x` of the middle row; `rows` are the ones above, at and below it.
   fn normal_at([above, row, below]: [&[u8]; 3], x: usize, scale: f32, cache: &mut BumpNormalCache) -> Rgba<u8> {
-    // The columns either side, wrapped across the tile without a division.
+    // The columns on either side, wrapped without a division.
     let left: usize = if x == 0 { row.len() - 1 } else { x - 1 };
     let right: usize = if x + 1 == row.len() { 0 } else { x + 1 };
     let level = |row: &[u8], column: usize| GreyPlane::to_level(row[column]);
     let du: f32 = (level(row, left) * -0.5 + level(row, right) * 0.5) * scale;
-    // The v kernel reads the row below as positive, which is what puts the normal in the handedness the packed pair is
-    // authored against.
+    // The v kernel reads the row below as positive, which gives the normal the handedness of the packed pair.
     let dv: f32 = (level(below, x) * 0.5 + level(above, x) * -0.5) * scale;
     let [red, green, blue] = cache.get_packed(du, dv);
 
-    // Alpha is left at nought here; the gloss reversal fills it with the normal's own red a step later.
+    // Alpha is filled later, when the gloss reversal moves the normal's red into it.
     Rgba([red, green, blue, 0])
   }
 }
@@ -74,7 +71,6 @@ mod tests {
   use super::BumpNormalMap;
   use crate::bump::grey_plane::GreyPlane;
 
-  /// A plane whose value is chosen per pixel, written into all three colour channels.
   fn plane(width: u32, height: u32, value: impl Fn(u32, u32) -> u8) -> GreyPlane {
     GreyPlane::from_rgb_average(&RgbaImage::from_fn(width, height, |x, y| {
       let level: u8 = value(x, y);
@@ -85,7 +81,7 @@ mod tests {
 
   #[test]
   fn a_flat_height_answers_straight_up() {
-    // Nothing slopes anywhere, so every normal is `(0, 0, 1)`, which packs to the 127 the shipped textures use.
+    // Every normal is `(0, 0, 1)`, which packs to the 127 the shipped textures use.
     let normals: RgbaImage = BumpNormalMap::derive(&plane(4, 4, |_, _| 128), 0.05);
 
     assert!(
@@ -97,7 +93,7 @@ mod tests {
 
   #[test]
   fn a_slope_leans_against_its_own_rise() {
-    // Height climbing with x means `du` is positive, and the normal's x is `-du`, so it leans back below the middle.
+    // Height climbs with x, so `du` is positive and the normal's x, `-du`, is below the middle.
     let normals: RgbaImage = BumpNormalMap::derive(&plane(8, 1, |x, _| (x * 16) as u8), 0.05);
     let leaning = normals.get_pixel(4, 0).0;
 
@@ -107,7 +103,7 @@ mod tests {
 
   #[test]
   fn the_kernel_reads_across_the_edge_so_a_tiling_texture_has_no_seam() {
-    // The two columns either side of the wrap see the same step as any other pair, so the seam is not a ridge.
+    // The columns on either side of the wrap see the same step, so the seam is not a ridge.
     let normals: RgbaImage = BumpNormalMap::derive(&plane(8, 1, |x, _| (x * 16) as u8), 0.05);
 
     assert_eq!(
@@ -119,7 +115,6 @@ mod tests {
 
   #[test]
   fn a_taller_virtual_height_leans_further() {
-    // Virtual height is the only thing scaling the slope, so the same picture bends more at a larger one.
     let gentle: RgbaImage = BumpNormalMap::derive(&plane(8, 1, |x, _| (x * 4) as u8), 0.02);
     let steep: RgbaImage = BumpNormalMap::derive(&plane(8, 1, |x, _| (x * 4) as u8), 0.2);
 

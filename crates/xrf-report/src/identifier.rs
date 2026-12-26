@@ -1,4 +1,4 @@
-/// Declares a stable, non-empty report identifier: a string newtype that serializes as the plain string.
+/// Declares a report identifier: a non-empty string newtype that serializes as the plain string.
 macro_rules! identifier {
   ($name:ident, $kind:literal) => {
     #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -7,7 +7,7 @@ macro_rules! identifier {
     pub struct $name(String);
 
     impl $name {
-      /// Creates a stable identifier.
+      /// Creates an identifier.
       ///
       /// # Errors
       ///
@@ -22,11 +22,11 @@ macro_rules! identifier {
         }
       }
 
-      /// Creates a stable identifier a check or rule names itself by, spelled in its source.
+      /// Creates an identifier from a literal in the source.
       ///
       /// # Panics
       ///
-      /// Panics when `value` is empty, which only a source spelling it so can make it.
+      /// Panics when `value` is empty.
       pub fn of_static(value: &'static str) -> Self {
         Self::new(value).expect("a check or rule names itself by a non-empty literal")
       }

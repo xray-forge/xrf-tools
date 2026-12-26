@@ -1,4 +1,4 @@
-//! How the player HUD check binds a weapon HUD's motions to the hands, as each engine does, and how it reports them.
+//! Tests binding weapon HUD motions to the player hands under each engine, and reporting the missing ones.
 
 use std::path::PathBuf;
 
@@ -29,7 +29,7 @@ fn hands(sets: &[(&str, &[&str])]) -> Vec<(String, PlayerHudMotions)> {
 
 #[test]
 fn a_motion_plays_by_its_own_name_or_a_numbered_variant() {
-  // `player_hud_motion_container::load` binds `name` and `name1` to `name8`, whichever exist, in both engines.
+  // Both engines bind `name` and `name1` to `name8`, whichever exist.
   let hands: PlayerHudMotions = motions(&["idle", "shoot3", "reload9"]);
 
   assert!(hands.plays("idle"));
@@ -49,7 +49,7 @@ fn only_the_extended_engine_falls_back_to_the_idle_motion() {
 
 #[test]
 fn one_missing_motion_is_one_finding_however_many_huds_and_hands_it_reaches() {
-  // The extended tree's `ak74_idle_moving_w_glm`: a typo several HUD sections inherit, missing from every hands set.
+  // A typo from the extended tree that several HUD sections inherit.
   let mut requests: PlayerHudMotionRequests = PlayerHudMotionRequests::default();
 
   for hud in ["wpn_ak74_hud", "wpn_ak74m_hud"] {
@@ -99,7 +99,7 @@ fn the_extended_engine_names_the_idle_motion_it_plays_instead_and_the_hands_that
     XrayEngine::Extended,
   );
 
-  // Still a finding: the motion asked for never plays, which is the author's to fix.
+  // Still a finding, since the requested motion never plays.
   assert!(
     covered.messages[0]
       .ends_with("the extended engine binds 'hand_idle_doun' in its place, so the motion asked for never plays"),
@@ -134,8 +134,8 @@ fn hands_playing_every_motion_or_a_variant_of_it_are_valid() {
 
 #[test]
 fn hands_whose_model_is_missing_are_one_finding_and_judge_no_weapon() {
-  // The extended tree's `[actor_hud_radiation]` names a hands model that is not shipped. That is its own problem, said
-  // once, rather than one more message for every motion a weapon asks of it.
+  // The extended tree's `[actor_hud_radiation]` names a missing hands model, which is reported once rather than per
+  // motion.
   let root: PathBuf = GeneratedResources::create_dir("player_hud/missing_model").unwrap();
 
   xrf_fs::create_dir_all(root.join("configs")).unwrap();

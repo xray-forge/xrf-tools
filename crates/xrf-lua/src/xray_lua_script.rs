@@ -11,8 +11,7 @@ use crate::lua_string_use_collector::LuaStringUseCollector;
 use crate::xray_lua_method_call::XrayLuaMethodCall;
 use crate::xray_lua_string_call::XrayLuaStringCall;
 
-/// A parsed LuaJIT script with normalized method calls, each argument read in the scope it is written in, and the
-/// functions it defines for others to call by name.
+/// Parsed LuaJIT script: its method calls, the functions it defines, and the strings it uses as names.
 #[derive(Clone, Debug, PartialEq)]
 pub struct XrayLuaScript {
   method_calls: Vec<XrayLuaMethodCall>,
@@ -25,7 +24,7 @@ pub struct XrayLuaScript {
 }
 
 impl XrayLuaScript {
-  /// Parse LuaJIT source and read its method calls; `path` only names the script in diagnostics.
+  /// Parses LuaJIT source; `path` only names the script in diagnostics.
   ///
   /// # Errors
   ///
@@ -50,40 +49,42 @@ impl XrayLuaScript {
     })
   }
 
-  /// The non-local functions the script declares or assigns to a plain name, at any depth, which X-Ray reaches as
-  /// `<file>.<function>` once it loads the script into the namespace its file names. A name an earlier `local`
-  /// declares is listed too, so the list may hold more than the namespace does, never less.
+  /// Returns the non-local functions the script declares or assigns to a plain name, at any depth.
+  ///
+  /// X-Ray reaches them as `<file>.<function>`. A name an earlier `local` declares is listed too, so the list may hold
+  /// more than the namespace does, never less.
   pub fn get_global_functions(&self) -> &[String] {
     &self.global_functions
   }
 
-  /// The literal names the script registers through xrf-engine's `extern(name, value)`, each a dotted path under the
-  /// global table such as `dialogs.break_dialog`.
+  /// Returns the literal names registered through xrf-engine's `extern(name, value)`, each a dotted global path such as
+  /// `dialogs.break_dialog`.
   pub fn get_registered_names(&self) -> &[String] {
     &self.registered_names
   }
 
-  /// The calls the script passes literal strings to, in source order, each with the function it names: the names it
-  /// hands to functions that act on them, such as the info portions it gives and checks.
+  /// Returns the calls passing literal strings, in source order, each with the function it names.
   pub fn get_string_calls(&self) -> &[XrayLuaStringCall] {
     &self.string_calls
   }
 
-  /// The literal strings the script keeps in tables as data, keys and values, in source order, repeats kept:
-  /// `{ ordered = "name" }` keeps a name for a later call, and `{ name = {...} }` keys data by one. A field whose key
-  /// spells its value, `name = "name"`, only mirrors a constant and is left out.
+  /// Returns the literal strings kept in tables as keys or values, in source order with repeats.
+  ///
+  /// Both `{ ordered = "name" }` and `{ name = {...} }` count. A field whose key equals its value, `name = "name"`,
+  /// only mirrors a constant and is left out.
   pub fn get_table_strings(&self) -> &[String] {
     &self.table_strings
   }
 
-  /// The literal strings the script builds names from, opening a chain of `..`, in source order, repeats kept:
-  /// `"zat_b51_ordered_item_" .. index` builds every name the prefix opens, while the literal of `a .. "_b_" .. c`
-  /// starts in the middle of one and is left out.
+  /// Returns the literal strings that open a chain of `..`, in source order with repeats.
+  ///
+  /// `"zat_b51_ordered_item_" .. index` gives the prefix of a name, while the literal of `a .. "_b_" .. c` is in the
+  /// middle of one and is left out.
   pub fn get_concatenation_prefixes(&self) -> &[String] {
     &self.concatenation_prefixes
   }
 
-  /// Whether LuaJIT source parses, for a caller that only needs to know the script is valid.
+  /// Checks that LuaJIT source parses.
   ///
   /// # Errors
   ///
@@ -95,7 +96,7 @@ impl XrayLuaScript {
     Self::parse_ast(path.as_ref(), source).map(drop)
   }
 
-  /// Every call of `method` on a receiver named `receiver` directly, in source order.
+  /// Returns every call of `method` on a receiver named `receiver` directly, in source order.
   pub fn method_calls(&self, receiver: &str, method: &str) -> Vec<&XrayLuaMethodCall> {
     self
       .method_calls
@@ -104,7 +105,7 @@ impl XrayLuaScript {
       .collect()
   }
 
-  /// The path the script was parsed as, which names it in diagnostics.
+  /// Returns the path the script was parsed with.
   pub fn path(&self) -> &Path {
     &self.path
   }
@@ -201,7 +202,6 @@ end
     Ok(())
   }
 
-  /// What the first argument of each `:texture` chained onto a `shader:sampler` reads as, in source order.
   fn textures(script: &XrayLuaScript) -> Vec<XrayLuaValue> {
     script
       .method_calls("shader", "sampler")
@@ -250,7 +250,6 @@ end
     Ok(())
   }
 
-  // Lua resolves a name to its innermost declaration: a parameter or a local of the function hides the top-level one.
   #[test]
   fn reads_a_name_through_the_innermost_local_or_parameter_binding_it() -> XrfResult {
     let script: XrayLuaScript = XrayLuaScript::parse(
@@ -304,7 +303,7 @@ end
     Ok(())
   }
 
-  // A local is in scope only after the statement declaring it, and a function declared before it reads the global.
+  // A local is in scope only after its statement, so a function declared before it reads the global.
   #[test]
   fn reads_a_name_declared_after_its_use_as_the_global() -> XrfResult {
     let script: XrayLuaScript = XrayLuaScript::parse(
@@ -334,7 +333,6 @@ shader:sampler("s_self"):texture(tex_self)
     Ok(())
   }
 
-  /// What each `:texture` argument's binding is, `None` for one no local or parameter binds.
   fn bindings(script: &XrayLuaScript) -> Vec<Option<XrayLuaBinding>> {
     textures(script)
       .into_iter()
@@ -345,7 +343,6 @@ shader:sampler("s_self"):texture(tex_self)
       .collect()
   }
 
-  // Lua's `until` is inside the body's scope, and a loop's bounds are outside its variables.
   #[test]
   fn reads_a_repeat_condition_inside_its_body_and_a_loops_bounds_outside_it() -> XrfResult {
     let script: XrayLuaScript = XrayLuaScript::parse(
@@ -384,7 +381,7 @@ end
     Ok(())
   }
 
-  // `function object:method()` declares `self`; a label or a `goto` declares nothing.
+  // A label or a `goto` declares nothing.
   #[test]
   fn binds_self_in_a_method_and_nothing_for_a_label() -> XrfResult {
     let script: XrayLuaScript = XrayLuaScript::parse(
@@ -416,7 +413,7 @@ shader:sampler("s_after_label"):texture(continue)
     Ok(())
   }
 
-  // A parameter is the argument at its position; a method's declared parameters come after its implicit `self`.
+  // A method's declared parameters come after its implicit `self`.
   #[test]
   fn binds_each_parameter_to_its_argument_position() -> XrfResult {
     let script: XrayLuaScript = XrayLuaScript::parse(
@@ -443,8 +440,7 @@ end
     Ok(())
   }
 
-  // A reader walking in source order cannot tell which value an assigned local holds where it is read: the functions
-  // a script declares run after the whole chunk, so a later assignment at the top reaches them too.
+  // Functions run after the whole chunk, so a later assignment at the top reaches them too.
   #[test]
   fn reads_a_local_some_assignment_changes_as_nothing_it_knows() -> XrfResult {
     let script: XrayLuaScript = XrayLuaScript::parse(
@@ -538,7 +534,6 @@ next")"#,
     Ok(())
   }
 
-  // A call outside every function belongs to none, which is what tells a script's own passes from its examples.
   #[test]
   fn leaves_a_call_at_the_top_level_without_a_function() -> XrfResult {
     let script: XrayLuaScript = XrayLuaScript::parse(Path::new("script.s"), "shader:begin(\"v\", \"p\")")?;
@@ -548,7 +543,6 @@ next")"#,
     Ok(())
   }
 
-  // A local function is as much a named function as a global one, and the call after it is back at the top.
   #[test]
   fn names_the_local_function_a_call_is_written_in() -> XrfResult {
     let script: XrayLuaScript = XrayLuaScript::parse(
@@ -587,7 +581,6 @@ shader:begin("top", "level")
     Ok(())
   }
 
-  // A script's top level is what X-Ray runs when it loads the script into its namespace.
   #[test]
   fn lists_the_functions_the_top_level_defines_and_the_names_it_registers() -> XrfResult {
     let script: XrayLuaScript = XrayLuaScript::parse(
@@ -611,7 +604,7 @@ extern("travel_callbacks", { can_travel = function() end, ["get_cost"] = functio
 "#,
     )?;
 
-    // A function a body defines lands in the namespace too, once the body runs.
+    // A function defined in a body lands in the namespace too, once the body runs.
     assert_eq!(
       script.get_global_functions(),
       ["break_dialog", "is_wounded", "register", "late"]
@@ -629,9 +622,6 @@ extern("travel_callbacks", { can_travel = function() end, ["get_cost"] = functio
     Ok(())
   }
 
-  /// Names reach the functions acting on them as call arguments, each call naming its method, its dotted field or its
-  /// bare name, as values a table keeps for later, or built onto a literal prefix, while a field mirroring its own key
-  /// is only a constant.
   #[test]
   fn collects_the_literal_strings_used_as_names() -> XrfResult {
     let code: &str = r#"

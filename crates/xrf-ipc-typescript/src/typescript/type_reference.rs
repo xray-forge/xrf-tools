@@ -7,21 +7,20 @@ use xrf_typescript::swc_common::SourceMap;
 use xrf_typescript::swc_ecma_ast::{ArrowExpr, TsEntityName};
 use xrf_typescript::swc_ecma_visit::{Visit, VisitWith};
 
-/// One place a generated source refers to a type by name, which is how a module's imports are recovered: Specta renders
-/// each declaration in isolation.
+/// Reference to a type by name in a generated source, used to find the imports Specta does not report.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct TypeReference {
   pub name: String,
-  /// The bytes of the source the name takes.
+  /// Byte range of the name in the source.
   pub range: Range<usize>,
 }
 
 impl TypeReference {
-  /// Every reference `source` makes to a type, in source order. `module` names the source in an error.
+  /// Lists every type reference in `source`, in source order; `module` names the source in errors.
   ///
   /// # Errors
   ///
-  /// When `source` does not parse as TypeScript.
+  /// Returns an error when `source` does not parse as TypeScript.
   pub(crate) fn list(module: &str, source: &str) -> XrfResult<Vec<Self>> {
     let parsed: TypeScriptSource = TypeScriptSource::parse_text(Path::new(module), source)?;
     let mut visitor: TypeReferenceVisitor<'_> = TypeReferenceVisitor::new(&parsed.source_map);
@@ -31,12 +30,11 @@ impl TypeReference {
     Ok(visitor.into_references())
   }
 
-  /// The references `source` makes in the parameters of its arrow functions, in source order, leaving out what they
-  /// return and call.
+  /// Lists the type references in the parameters of the arrow functions of `source`, in source order.
   ///
   /// # Errors
   ///
-  /// When `source` does not parse as TypeScript.
+  /// Returns an error when `source` does not parse as TypeScript.
   pub(crate) fn list_in_parameters(module: &str, source: &str) -> XrfResult<Vec<Self>> {
     let parsed: TypeScriptSource = TypeScriptSource::parse_text(Path::new(module), source)?;
     let mut visitor: ParameterVisitor<'_> = ParameterVisitor(TypeReferenceVisitor::new(&parsed.source_map));
@@ -47,7 +45,7 @@ impl TypeReference {
   }
 }
 
-/// Gathers the type references of every node it visits.
+/// Collects the type references of every node it visits.
 struct TypeReferenceVisitor<'a> {
   source_map: &'a SourceMap,
   references: Vec<TypeReference>,
@@ -61,7 +59,7 @@ impl<'a> TypeReferenceVisitor<'a> {
     }
   }
 
-  /// What it gathered, in source order: a visit reaches an arrow's return type after its body.
+  /// Returns the references sorted into source order, since an arrow's return type is visited after its body.
   fn into_references(mut self) -> Vec<TypeReference> {
     self.references.sort_by_key(|reference| reference.range.start);
     self.references
@@ -69,7 +67,7 @@ impl<'a> TypeReferenceVisitor<'a> {
 }
 
 impl Visit for TypeReferenceVisitor<'_> {
-  // The name itself rather than the reference holding it: a member's (`EShape.BOX`) and a type query's hold one too.
+  // Visits the name and not the whole reference, so member names (`EShape.BOX`) and type queries are found too.
   fn visit_ts_entity_name(&mut self, entity: &TsEntityName) {
     if let TsEntityName::Ident(name) = entity {
       let start: usize = self.source_map.lookup_byte_offset(name.span.lo).pos.0 as usize;
@@ -84,7 +82,7 @@ impl Visit for TypeReferenceVisitor<'_> {
   }
 }
 
-/// Hands the parameters of each arrow function, and nothing else, to the visitor it wraps.
+/// Passes only the parameters of each arrow function to the visitor it wraps.
 struct ParameterVisitor<'a>(TypeReferenceVisitor<'a>);
 
 impl Visit for ParameterVisitor<'_> {

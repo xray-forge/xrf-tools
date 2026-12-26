@@ -5,27 +5,28 @@ use xrf_error::XrfResult;
 use crate::quaternion::Quaternion;
 use crate::vector_3d::Vector3d;
 
-/// An `Fmatrix` without its fourth column, as `NET_Packet::w_matrix` writes it: axis rows `i`, `j` and `k`, then the
-/// translation `c`. Reading one back fixes the dropped column at `0, 0, 0, 1`.
+/// Affine transform, an `Fmatrix` without its fourth column as `NET_Packet::w_matrix` writes it.
+///
+/// Row major: the axis rows `i`, `j` and `k`, then the translation `c`. The dropped column is always `0, 0, 0, 1`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Affine3d {
-  /// `i`, where the transform takes the x axis.
+  /// Row `i`, the image of the x axis.
   pub x_axis: Vector3d,
-  /// `j`.
+  /// Row `j`, the image of the y axis.
   pub y_axis: Vector3d,
-  /// `k`.
+  /// Row `k`, the image of the z axis.
   pub z_axis: Vector3d,
-  /// `c`.
+  /// Row `c`.
   pub translation: Vector3d,
 }
 
 impl Affine3d {
-  /// Four vectors, twelve `f32`s: the 64-byte `Matrix4x4` less its fourth column.
+  /// Size of four vectors, twelve `f32`s.
   pub const SERIALIZED_SIZE: u64 = 48;
 
-  /// No rotation and no translation.
+  /// Transform with no rotation and no translation.
   pub const IDENTITY: Self = Self {
     x_axis: Vector3d::X,
     y_axis: Vector3d::Y,
@@ -33,7 +34,7 @@ impl Affine3d {
     translation: Vector3d::ZERO,
   };
 
-  /// A rotation by heading, pitch and bank in radians, `Fmatrix::setHPB`, untranslated.
+  /// Creates a rotation from heading, pitch and bank in radians, as `Fmatrix::setHPB`.
   pub fn from_heading_pitch_bank(heading: f32, pitch: f32, bank: f32) -> Self {
     let (sin_heading, cos_heading): (f32, f32) = heading.sin_cos();
     let (sin_pitch, cos_pitch): (f32, f32) = pitch.sin_cos();
@@ -53,23 +54,24 @@ impl Affine3d {
     }
   }
 
-  /// The rotation `Fmatrix::setXYZ` makes: heading, pitch and bank of `y`, `x` and `z`, as a scene object's rotation
-  /// and an exported part's angles name it.
+  /// Creates a rotation from a scene object's angles in radians, as `Fmatrix::setXYZ`: heading `y`, pitch `x`, bank
+  /// `z`.
   pub fn from_xyz(angles: &Vector3d) -> Self {
     Self::from_heading_pitch_bank(angles.y, angles.x, angles.z)
   }
 
-  /// The rotation a bone's rest angles name, `Fmatrix::setXYZi`: heading, pitch and bank of `-y`, `-x` and `-z`.
+  /// Creates a rotation from a bone's rest angles in radians, as `Fmatrix::setXYZi`: heading `-y`, pitch `-x`, bank
+  /// `-z`.
   pub fn from_xyz_inverse(angles: &Vector3d) -> Self {
     Self::from_heading_pitch_bank(-angles.y, -angles.x, -angles.z)
   }
 
-  /// The same transform moved to `translation`.
+  /// Returns the transform with its translation replaced.
   pub fn with_translation(self, translation: Vector3d) -> Self {
     Self { translation, ..self }
   }
 
-  /// Places a point, `Fmatrix::transform_tiny`.
+  /// Transforms a point, as `Fmatrix::transform_tiny`.
   pub fn transform_point(&self, point: &Vector3d) -> Vector3d {
     let mut placed: Vector3d = self.translation;
 
@@ -78,7 +80,7 @@ impl Affine3d {
     placed
   }
 
-  /// Turns a direction, ignoring the translation, `Fmatrix::transform_dir`.
+  /// Transforms a direction, ignoring the translation, as `Fmatrix::transform_dir`.
   pub fn transform_direction(&self, direction: &Vector3d) -> Vector3d {
     let mut turned: Vector3d = &self.x_axis * direction.x;
 
@@ -88,8 +90,7 @@ impl Affine3d {
     turned
   }
 
-  /// `inner` applied first, then this, `Fmatrix::mul_43(self, inner)`: how a child's local transform becomes its world
-  /// transform under its parent's.
+  /// Returns the transform that applies `inner` first and then this one, as `Fmatrix::mul_43(self, inner)`.
   pub fn compose(&self, inner: &Self) -> Self {
     Self {
       x_axis: self.transform_direction(&inner.x_axis),
@@ -99,7 +100,7 @@ impl Affine3d {
     }
   }
 
-  /// The rotation a unit quaternion names, untranslated, `Fmatrix::rotation(const Fquaternion&)`: the inverse of
+  /// Creates a rotation from a unit quaternion, as `Fmatrix::rotation(const Fquaternion&)`; the inverse of
   /// [`Self::get_rotation`].
   pub fn from_rotation(rotation: &Quaternion) -> Self {
     let Quaternion { x, y, z, w } = *rotation;
@@ -124,8 +125,10 @@ impl Affine3d {
     }
   }
 
-  /// Heading, pitch and bank, `Fmatrix::getHPB`: the inverse of [`Self::from_heading_pitch_bank`], with a pitch
-  /// within a right angle either way, and at a straight up or down pitch no bank.
+  /// Returns heading, pitch and bank in radians, as `Fmatrix::getHPB`; the inverse of
+  /// [`Self::from_heading_pitch_bank`].
+  ///
+  /// The pitch lies within a right angle either way, and the bank is zero when it points straight up or down.
   pub fn get_heading_pitch_bank(&self) -> Vector3d {
     let cos_pitch: f32 = (self.y_axis.y * self.y_axis.y + self.x_axis.y * self.x_axis.y).sqrt();
     let pitch: f32 = -(-self.z_axis.y).atan2(cos_pitch);
@@ -141,7 +144,7 @@ impl Affine3d {
     }
   }
 
-  /// The angles giving this rotation, `Fmatrix::getXYZ`: pitch, heading and bank as `x`, `y` and `z`, the inverse of
+  /// Returns pitch, heading and bank as `x`, `y` and `z` in radians, as `Fmatrix::getXYZ`; the inverse of
   /// [`Self::from_xyz`].
   pub fn get_xyz(&self) -> Vector3d {
     let angles: Vector3d = self.get_heading_pitch_bank();
@@ -149,15 +152,18 @@ impl Affine3d {
     Vector3d::new(angles.y, angles.x, angles.z)
   }
 
-  /// The bone angles giving this rotation, `Fmatrix::getXYZi`: the inverse of [`Self::from_xyz_inverse`].
+  /// Returns the bone angles of this rotation in radians, as `Fmatrix::getXYZi`; the inverse of
+  /// [`Self::from_xyz_inverse`].
   pub fn get_xyz_inverse(&self) -> Vector3d {
     let angles: Vector3d = self.get_heading_pitch_bank();
 
     Vector3d::new(-angles.y, -angles.x, -angles.z)
   }
 
-  /// The rotation as a quaternion, `Fquaternion::set(const Fmatrix&)`, trying the trace and diagonal elements in the
-  /// engine's order. A matrix where no root clears `TRACE_QZERO_TOLERANCE` gives the identity.
+  /// Returns the rotation as a quaternion, as `Fquaternion::set(const Fmatrix&)`.
+  ///
+  /// It tries the trace and diagonal elements in the engine's order, and returns the identity where no root clears
+  /// `TRACE_QZERO_TOLERANCE`.
   pub fn get_rotation(&self) -> Quaternion {
     const TRACE_QZERO_TOLERANCE: f32 = 0.1;
 
@@ -220,7 +226,7 @@ impl Affine3d {
     found.unwrap_or(Quaternion::IDENTITY)
   }
 
-  /// The inverse of a rotation and translation, its axes transposed: valid only while the axes stay orthonormal.
+  /// Returns the inverse by transposing the axes, valid only while they are orthonormal.
   pub fn inverse_rigid(&self) -> Self {
     let Self {
       x_axis: i,
@@ -242,7 +248,7 @@ impl Affine3d {
   }
 }
 
-/// `w_matrix`: the four rows, each a vector.
+/// Stored as `w_matrix` writes it: four rows, each a vector.
 impl ChunkFieldReadWrite for Affine3d {
   #[inline]
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {

@@ -22,32 +22,35 @@ use crate::record::{BuildFile, BuildRecord, BuildUnit, FileDigest, RecordPath};
 use crate::rule::AssetRefusal;
 use crate::tree::{AssetTree, AssetTreeWriter, AssetWrite};
 
-/// Compiles the levels of a tree part by part ([`LevelPart`]), once every file they are compiled with was read for its
-/// own unit. A part is built where `incremental` says, from what the parts before it made: in memory where this compile
-/// built them, else from the gamedata or the store an earlier `dev` compile kept, or built again where neither holds it.
+/// Compiles levels part by part ([`LevelPart`]).
+///
+/// `incremental` decides whether a part is built. Its inputs come from memory when this compile built them, else from
+/// the gamedata or from the store that an earlier `dev` compile kept. An input found in neither has its part built
+/// again.
 pub(crate) struct LevelCompile<'a> {
   pub(crate) source: &'a AssetTree,
   pub(crate) writer: &'a AssetTreeWriter<'a>,
   pub(crate) plan: &'a CompilePlan,
   pub(crate) packer: LevelPacker<'a>,
   pub(crate) incremental: &'a IncrementalCompile<'a>,
-  /// When the compile started, which a part's timing counts from.
+  /// Start of the compile, from which the timings of parts count.
   pub(crate) started: Instant,
 }
 
 impl<'a> LevelCompile<'a> {
-  /// What became of each part of the level `planned`, in order, what its build left out of the scene, and when each
-  /// part settled. A part refused ends the level, as those after it read what it makes; so does a build never compiled
-  /// and not built now. A part left stale is not timed.
+  /// Settles the parts of the level `planned` in order, and collects what its build left out of the scene and the
+  /// timing of each part. A stale part is not timed.
   ///
-  /// The AI map is compiled beside the geometry and the light once the geometry made the ray model it is traced through,
-  /// and settled in its turn. Where the geometry is refused after that, the level ends once the map begun beside it is
-  /// done, and the map is dropped.
+  /// A refused part ends the level, as later parts read what it makes. So does a build that was never compiled and is
+  /// not built now. A level that does not compile is refused.
+  ///
+  /// The AI map compiles beside the geometry and the light, once the geometry has made the ray model it is traced
+  /// through, and is settled in its turn. When the geometry is refused after that, the level waits for the map and
+  /// drops it.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file cannot be read or staged, or the job is cancelled; a level that does not compile is
-  /// refused.
+  /// Returns an error when a file cannot be read or staged, or the job is cancelled.
   pub(crate) fn settle<'p>(&self, planned: &'p CompileUnit) -> XrfResult<SettledLevel<'p>> {
     let mut handoff: LevelHandoff<'p> = LevelHandoff::default();
     let early: Mutex<Option<EarlyLevelPart>> = Mutex::new(None);
@@ -73,8 +76,8 @@ impl<'a> LevelCompile<'a> {
     })
   }
 
-  /// Settles `part` of the level `planned` where the level has it, the AI map started early by `start` where given, and
-  /// answers whether the parts after it may settle: not once it is refused.
+  /// Settles `part` if the level `planned` has it, and may start the AI map early through `start`. Returns whether the
+  /// later parts may settle, which is `false` once a part is refused.
   fn settle_part<'p: 'scope, 'scope>(
     &self,
     planned: &'p CompileUnit,
@@ -96,13 +99,13 @@ impl<'a> LevelCompile<'a> {
     xrf_profiler::scope!("compile level part", &recorded.key);
 
     let settling: Instant = Instant::now();
-    // When it was compiled early, the settling after it adds to that run.
+    // For a part compiled early, the time to settle it is added to that run.
     let (started, compiled): (Instant, Duration) = handoff
       .early
       .as_ref()
       .filter(|early| early.part == part)
       .map_or((settling, Duration::ZERO), |early| (early.started, early.duration));
-    // The parts before it, as they stand before this one is built.
+    // The earlier parts, as they are before this one is built.
     let given: HashMap<RecordPath, FileDigest> = handoff.given.clone();
     let outcome: CompiledUnit = self
       .incremental
@@ -116,7 +119,7 @@ impl<'a> LevelCompile<'a> {
       steps: std::mem::take(&mut handoff.steps),
     };
 
-    // A part left stale did nothing to time.
+    // A stale part did no work.
     let is_stale: bool = matches!(outcome, CompiledUnit::Stale { .. });
 
     handoff.push(SettledUnit {
@@ -133,9 +136,9 @@ impl<'a> LevelCompile<'a> {
     Ok(!is_refused)
   }
 
-  /// Starts the AI map of the level `planned` on `ray_model`, the `build.cform` its geometry just made, where the level
-  /// has one this compile is to build and the rest it reads is at hand. Else, and where a file does not read, it is left
-  /// to its turn, which says why.
+  /// Starts the AI map of the level `planned` on `ray_model`, the `build.cform` that its geometry just made. Does
+  /// nothing when the level has no map to build, or when another input is missing or does not read; the map's own turn
+  /// then reports it.
   fn start_ai<'p: 'scope, 'scope>(
     &self,
     planned: &'p CompileUnit,
@@ -188,8 +191,8 @@ impl<'a> LevelCompile<'a> {
     Ok(())
   }
 
-  /// Builds `part` of the level `planned` and writes its files, or those of its early compile; the geometry starts the AI
-  /// map by `start` where given. A part a level does not compile into is refused.
+  /// Builds `part` of the level `planned`, or takes its early compile, and writes its files. The geometry starts the AI
+  /// map through `start` when given. A part that does not compile is refused.
   fn build<'p: 'scope, 'scope>(
     &self,
     planned: &'p CompileUnit,
@@ -220,7 +223,7 @@ impl<'a> LevelCompile<'a> {
 
               self.packer.compile(level, part, inputs, |ray_model| {
                 if let Some(start) = start {
-                  // A file that does not read fails the map's own turn too, which reports it.
+                  // A file that does not read also fails the map's own turn, which reports it.
                   let _ = self.start_ai(planned, handoff, start, ray_model);
                 }
               })
@@ -233,7 +236,7 @@ impl<'a> LevelCompile<'a> {
     let mut packed: PackedLevel = match packed {
       Ok(packed) => packed,
       Err(error) => {
-        // A compile stopped is no level that does not compile.
+        // A cancelled compile is not a refusal of the level.
         self.packer.job.check_cancelled()?;
 
         return Ok(CompiledUnit::Refused(AssetRefusal::new(level, error.to_string())));
@@ -295,7 +298,7 @@ impl<'a> LevelCompile<'a> {
     for (name, bytes) in packed.handed {
       let path: RecordPath = LevelHandoff::get_path(level, &name)?;
 
-      // Only a compile that leaves what is current keeps the store: a `release` one builds every part.
+      // Only a compile that reuses units needs the store; `release` builds every part.
       if self.incremental.reuse {
         self.writer.write(&BuildRecord::get_stored(&path)?, &bytes)?;
       }
@@ -321,8 +324,8 @@ impl<'a> LevelCompile<'a> {
     })
   }
 
-  /// The files `part` reads, by their names, or the refusal of it where a part before it no longer makes one. A file an
-  /// earlier compile made that neither the gamedata nor the store holds as recorded has its part built again.
+  /// Collects the files `part` reads, by name, or the refusal when an earlier part no longer makes one. A file that
+  /// neither the gamedata nor the store has as recorded has its part built again.
   fn gather<'p>(
     &self,
     planned: &'p CompileUnit,
@@ -339,7 +342,7 @@ impl<'a> LevelCompile<'a> {
           let maker: LevelPart = LevelPart::find_maker(name)
             .ok_or_else(|| XrfError::internal(format!("no part of a level makes {name}")))?;
 
-          // Its time counts in the part it was built again for.
+          // Its time counts towards the part that needs it.
           match self.build(planned, maker, handoff, None)? {
             CompiledUnit::Refused(refusal) => return Ok(Err(refusal)),
             outcome => handoff.push(SettledUnit {
@@ -372,8 +375,8 @@ impl<'a> LevelCompile<'a> {
     Ok(Ok(inputs))
   }
 
-  /// The file `name` of `level` as a part before it gave it: made by this compile, or held where an earlier one left it
-  /// with the digest it was given with. None where it is not at hand.
+  /// Finds the file `name` of `level` that an earlier part gave: made by this compile, or left by an earlier one with
+  /// the recorded digest.
   fn fetch(&self, level: &XrayLogicalPath, name: &str, handoff: &LevelHandoff<'_>) -> XrfResult<Option<Vec<u8>>> {
     let path: RecordPath = LevelHandoff::get_path(level, name)?;
     let Some(digest) = handoff.given.get(&path) else {
@@ -398,32 +401,31 @@ impl<'a> LevelCompile<'a> {
   }
 }
 
-/// What the parts of one level settled so far, and what they gave: the digest of each file, and the bytes of those this
-/// compile made that a later part reads.
+/// Parts of one level settled so far, with the digest of each file they gave and the bytes that later parts read.
 #[derive(Default)]
 struct LevelHandoff<'p> {
   settled: Vec<SettledUnit<'p>>,
   given: HashMap<RecordPath, FileDigest>,
-  /// By their names in the level's directory.
+  /// Bytes of files this compile made, by name in the level's directory.
   held: HashMap<String, Vec<u8>>,
-  /// What the build left out of the scene.
+  /// Parts of the scene that the build left out.
   incomplete: Vec<AssetRefusal>,
-  /// The steps of the parts built since the last part settled, which that part's timing takes.
+  /// Steps run since the last part settled, to be moved into the next part's timing.
   steps: Vec<LevelStepTiming>,
-  /// When each part settled and how long it took.
+  /// Timing of each settled part.
   timings: Vec<LevelPartTiming>,
-  /// The AI map compiled before its turn, which its build takes.
+  /// AI map compiled before its turn.
   early: Option<EarlyLevelPart>,
 }
 
 impl<'p> LevelHandoff<'p> {
-  /// The path on record of the file `name` of `level`.
+  /// Returns the record path of the file `name` of `level`.
   fn get_path(level: &XrayLogicalPath, name: &str) -> XrfResult<RecordPath> {
     Ok(RecordPath::from(&level.join(name)?))
   }
 
-  /// Whether `part` of `level` is to be settled: the build always, and each step where the build settled with a record
-  /// and handed on what the step is of.
+  /// Returns whether `part` of `level` can be settled: always for the build, and for a step when the build has a record
+  /// and handed on the file the step needs.
   fn is_open(&self, level: &XrayLogicalPath, part: LevelPart) -> bool {
     if part == LevelPart::Build {
       return true;
@@ -447,7 +449,7 @@ impl<'p> LevelHandoff<'p> {
     part.is_of(|name| handed.contains(&name))
   }
 
-  /// Takes `settled` in place of what was settled of the same part before, and what it gave.
+  /// Adds `settled` and the files it gave, replacing an earlier result of the same part.
   fn push(&mut self, settled: SettledUnit<'p>) {
     if let Some(record) = settled.outcome.find_record() {
       for file in record.writes.iter().chain(&record.gives) {

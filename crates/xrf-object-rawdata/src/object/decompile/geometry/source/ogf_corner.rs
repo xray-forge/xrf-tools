@@ -6,9 +6,9 @@ use xrf_ogf::{OgfStaticVertex, OgfVertex};
 use crate::object::decompile::geometry::source::bone_influences::BoneInfluences;
 use crate::object::decompile::geometry::source::normal_precision::NormalPrecision;
 
-/// One corner of a compiled triangle as an OGF, a level or a detail model stores it: where it stands, the normal the
-/// export gave it and how precisely that is stored (zero where none is), its texture coordinate and the bones it
-/// follows.
+/// Corner of a compiled triangle as stored in an OGF, a level or a detail model.
+///
+/// The normal is zero where none is stored.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct OgfCorner {
   pub(crate) position: Vector3d,
@@ -19,23 +19,23 @@ pub(crate) struct OgfCorner {
 }
 
 impl OgfCorner {
-  /// How far from whole tiles apart two texture coordinates may lie and still be one: a level stores them in steps of
-  /// 1/1024 of a tile.
+  /// Distance from a whole number of tiles within which two texture coordinates are one, the 1/1024 step of a level.
   const TEXTURE_TOLERANCE: f32 = 1.0 / 1024.0;
 
-  /// Whether the two corners carry one smoothed normal; where either stores none, nothing tells them apart, so they do.
+  /// Whether the two corners carry one smoothed normal, true where either stores none.
   pub(crate) fn has_normal_of(&self, other: &Self) -> bool {
     self.is_near(&self.normal, &other.normal, other).unwrap_or(true)
   }
 
-  /// Whether this corner's normal is the other's turned around, as a two-sided copy's are; where either stores none,
-  /// nothing shows it is.
+  /// Whether this normal is the other's turned around, as in a two-sided copy, false where either stores none.
   pub(crate) fn has_normal_opposite(&self, other: &Self) -> bool {
     self.is_near(&self.normal, &-&other.normal, other).unwrap_or(false)
   }
 
-  /// How many whole tiles the texture lies moved by from this corner to `other`, or `None` where the two show other
-  /// places of it. An export moves each child's coordinates by whole tiles, so one mapping can come back moved.
+  /// Finds the whole tiles the texture is moved by from this corner to `other`, or `None` where they map to other
+  /// places.
+  ///
+  /// An export moves the coordinates of each child by whole tiles, so one mapping can come back moved.
   pub(crate) fn find_tiles_to(&self, other: &Self) -> Option<[f32; 2]> {
     let find = |own: f32, other: f32| -> Option<f32> {
       // Some exporters wrote no number for a face they could not map.
@@ -54,8 +54,9 @@ impl OgfCorner {
     ])
   }
 
-  /// The corner halfway to `other`: the middle of their positions and texture coordinates, this corner's normal where
-  /// both carry one smoothed normal, else the middle of the two made unit, and this corner's bones.
+  /// Returns the corner halfway to `other` in position and texture coordinate, following this corner's bones.
+  ///
+  /// It keeps this normal where both carry one smoothed normal, else takes the unit middle of the two.
   pub(crate) fn interpolate(&self, other: &Self) -> Self {
     let normal: Vector3d = if self.has_normal_of(other) {
       self.normal
@@ -78,15 +79,15 @@ impl OgfCorner {
     }
   }
 
-  /// Whether the corner stores a normal, which a detail model's corners do not.
+  /// Whether the corner stores a normal, which one of a detail model does not.
   pub(crate) fn has_normal(&self) -> bool {
     self.normal_precision != NormalPrecision::Unstored
   }
 
-  /// The position's bits and the bones followed, which narrow a welded point to those standing there: the export copied
-  /// one float into every corner split from a point. The weights stay out of the key, since a point exported into
-  /// children of different link layouts comes back with weights rounded differently; [`BoneInfluences::is_alike`] tells
-  /// the points of one key apart.
+  /// Returns the position bits and the followed bones, the key of a welded point.
+  ///
+  /// The export copied one float into every corner split from a point. The weights stay out, since children of
+  /// different link layouts round them differently, and [`BoneInfluences::is_alike`] tells the points of one key apart.
   pub(crate) fn get_weld_key(&self) -> [u32; 3 + BoneInfluences::CAPACITY] {
     let bones: [u32; BoneInfluences::CAPACITY] = self.influences.get_bone_key();
 
@@ -101,8 +102,9 @@ impl OgfCorner {
     ]
   }
 
-  /// Whether `first` and `second` are one normal within the coarser precision of this corner and `other`, or `None`
-  /// where either stores no normal.
+  /// Whether `first` and `second` are one normal within the coarser precision of this corner and `other`.
+  ///
+  /// Returns `None` where either stores no normal.
   fn is_near(&self, first: &Vector3d, second: &Vector3d, other: &Self) -> Option<bool> {
     let tolerance: f32 = self.normal_precision.get_tolerance_with(other.normal_precision)?;
 
@@ -114,7 +116,7 @@ impl OgfCorner {
   }
 }
 
-/// A skinned vertex's corner, with the bones its links name.
+/// Skinned vertex, with the bones named by its links.
 impl From<&OgfVertex> for OgfCorner {
   fn from(vertex: &OgfVertex) -> Self {
     Self {
@@ -127,8 +129,7 @@ impl From<&OgfVertex> for OgfCorner {
   }
 }
 
-/// A static vertex's corner, from its normal and first texture coordinate set: the export writes position, normal and
-/// one coordinate pair (`D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1`).
+/// Static vertex with its normal and first texture coordinate set (`D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1`).
 impl TryFrom<&OgfStaticVertex> for OgfCorner {
   type Error = XrfError;
 
@@ -159,7 +160,7 @@ impl TryFrom<&OgfStaticVertex> for OgfCorner {
   }
 }
 
-/// A level vertex's corner, its normal stored a byte a component in `level.geom`.
+/// Level vertex, its normal stored a byte a component in `level.geom`.
 impl From<&LevelVertex> for OgfCorner {
   fn from(vertex: &LevelVertex) -> Self {
     Self {
@@ -172,7 +173,7 @@ impl From<&LevelVertex> for OgfCorner {
   }
 }
 
-/// A detail model vertex's corner, which stores a position and a texture coordinate and no normal.
+/// Detail model vertex, which stores a position and a texture coordinate but no normal.
 impl From<&DetailVertex> for OgfCorner {
   fn from(vertex: &DetailVertex) -> Self {
     Self {

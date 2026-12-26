@@ -1,21 +1,21 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/** One check a verification runs, spelled on the wire and the command line as it displays. */
+/** Check of a verification, serialized and parsed by its display name. */
 export enum EGamedataVerificationType {
-  /** Files one source holds but the engine cannot reach, rather than any kind of asset authored inside them. */
+  /** Files of one source that the engine cannot reach. */
   COLLISIONS = "collisions",
-  /** Declared sources the run could not open, rather than anything authored inside the ones it did. */
+  /** Declared sources the run could not open, and archived files outside the gamedata directory. */
   COVERAGE = "coverage",
   ANIMATIONS = "animations",
-  /** Every dialog as the engine opens it, and the characters, profiles, info portions and logic sections offering one. */
+  /** Dialogs as the engine opens them, and the characters, profiles, info portions and logic sections offering them. */
   DIALOGS = "dialogs",
-  /** Everything under `configs\environment` the engine reads, and the textures its keyframes name. */
+  /** Configs the engine reads under `configs\environment`, and the textures of their keyframes. */
   ENVIRONMENT = "environment",
-  /** Every info portion the configs, dialogs, spawned objects and scripts name, and whether what reads one is given it. */
+  /** Info portions named by configs, dialogs, spawned objects and scripts, and whether each one read is also given. */
   INFO_PORTIONS = "info-portions",
   LEVELS = "levels",
   LTX = "ltx",
-  /** The game material library, and every name the engine, configs and spawn objects resolve against it. */
+  /** Game material library, and the names that the engine, configs and spawn objects look up in it. */
   MATERIALS = "materials",
   MESHES = "meshes",
   PARTICLES = "particles",

@@ -4,21 +4,21 @@ use std::sync::OnceLock;
 
 use crate::install_layout::InstallLayout;
 
-/// Application data directories: `appdata` beside the executable when writable, else the local data directory. Each
-/// kind is a list of candidates, best first.
+/// Data directories of an application: `appdata` beside the executable when writable, and the local data directory.
+/// Each kind is a list of candidates, best first.
 pub struct DataDirectories {
   /// Application's local data directory, used when `appdata` is not writable.
   local_data: Option<PathBuf>,
 }
 
 impl DataDirectories {
-  /// Directory beside the executable for the application's logs, settings and caches.
+  /// Directory beside the executable for logs, settings and caches.
   pub const APP_DATA_DIRECTORY: &'static str = "appdata";
 
-  /// Logs directory inside the application data, shared by applications sharing an `appdata`.
+  /// Logs directory in the application data, common to applications sharing an `appdata`.
   pub const LOGS_DIRECTORY: &'static str = "logs";
 
-  /// Creates directories over `local_data`, the local data directory when there is one.
+  /// Creates directories over the local data directory, if there is one.
   pub fn new(local_data: Option<PathBuf>) -> Self {
     Self { local_data }
   }
@@ -49,7 +49,7 @@ impl DataDirectories {
     self.local_data.as_deref()
   }
 
-  /// Returns the executable's directory when writable. Probed once per run, so concurrent callers agree on the result.
+  /// Returns the executable's directory when writable. It is probed once per run, so every caller gets the same answer.
   pub fn get_writable_executable_directory() -> Option<PathBuf> {
     static WRITABLE: OnceLock<Option<PathBuf>> = OnceLock::new();
 
@@ -87,8 +87,8 @@ impl DataDirectories {
     local_data
   }
 
-  /// Returns `path` when it is absolute. The XDG base directory specification has a relative value ignored, and an unset
-  /// variable read as empty is no directory at all.
+  /// Returns `path` when it is absolute. The XDG base directory specification ignores a relative value, and an empty
+  /// one counts as unset.
   pub(crate) fn absolute(path: Option<PathBuf>) -> Option<PathBuf> {
     path.filter(|path| path.is_absolute())
   }

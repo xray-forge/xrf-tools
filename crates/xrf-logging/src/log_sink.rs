@@ -5,7 +5,7 @@ use xrf_fs::File;
 
 /// Log line destination: the console and, when open, the log file, written unbuffered so crashes lose nothing.
 pub(crate) struct LogSink {
-  /// The lock every line is written under, with or without a file, so threads' lines never mix.
+  /// Lock taken for every line, even without a file, so lines of different threads never mix.
   file: Mutex<Option<File>>,
 }
 
@@ -15,8 +15,8 @@ impl LogSink {
     Self { file: Mutex::new(file) }
   }
 
-  /// Writes `line`, one write to each destination. A destination that refuses it is passed over: a release build has no
-  /// console, and a logger has nowhere to report a full disk.
+  /// Writes `line` with one write to each destination. A failed write is ignored: a release build has no console, and a
+  /// logger has nowhere to report a full disk.
   pub(crate) fn write(&self, line: &str) {
     let mut file = self.file.lock().unwrap_or_else(PoisonError::into_inner);
     let _ = io::stderr().write_all(line.as_bytes());

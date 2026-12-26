@@ -1,10 +1,7 @@
 # xrf-chunk
 
 Reads and writes X-Ray binary chunks, the framing most engine formats share: a `u32` ID, a `u32` payload size, then the
-payload bytes. Children nest inside a parent's payload.
-
-Every chunked format crate (OGF, OMF, THM, level, spawn, material and the rest) reads and writes through this one. It
-knows no format itself.
+payload bytes. Children nest inside a parent's payload. The crate knows no format itself.
 
 ## Write and read a chunk
 
@@ -27,12 +24,10 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-The outer reader spans the whole buffer. The child's ID is `7`, while its position in the child sequence is `0`:
-`read_child_by_index` selects an ordinal, not a stored ID.
+The outer reader spans the whole buffer. `read_child_by_index` takes a position among the children, here `0`, not the
+stored ID, here `7`.
 
 ## Sources and readers
-
-Open a reader from:
 
 | Constructor   | Source                                                 |
 | ------------- | ------------------------------------------------------ |
@@ -46,82 +41,70 @@ Open a reader from:
 
 Every constructor rejects an empty source; an empty child chunk is ordinary.
 
-Then:
+Reading:
 
-- Locate children with `read_children` or `ChunkIterator`, then pick one with `ChunkReader::find_required_by_id`,
-  `find_optional_by_id` or their `find_one_of_*` forms, which match the stored ID exactly and take a preference order
-  of IDs. `ChunkSizePackedIterator` walks a payload stored as `[size][content]` records, where each size counts its own
-  four bytes.
-- Read a chunk a file may omit with `read_optional_xr_by_id` (one typed record) or `read_optional_by_id` (any read):
-  absent is `None`, present but malformed an error.
-- `read_u8_payload`, `read_u32_payload`, `read_w1251_string_payload` and their kin read a chunk whose whole payload is
-  one value, and fail when bytes remain after it.
-- To decode a run of bytes without keeping them, use `read_remaining_with`, `read_with`, or a source's `read_at_with`:
-  an in-memory source lends the bytes where they lie, any other reads them into a buffer first. OGF vertices and level
-  render geometry decode this way. A `read_at_with` range ending past `u64` is an `InvalidInput` error.
-- An array of fixed-size records reads with `read_records` (a count) or `read_remaining_records` (the rest of the
-  chunk) and writes with `write_records`, each in one pass over the bytes. The record type implements
-  `ChunkRecord<SIZE>`, whose `decode` and `encode` state its layout once; `u16`, `u32`, `f32` and `xrf-math`'s
-  `Vector3d<f32>` already do. Reading such an array one field at a time is about 9 times slower.
-- Build a payload with `ChunkWriter` and place it in its parent framed with `flush_chunk_into(&mut parent, id)`, or raw
-  with `flush_raw_into`; bytes already held frame with `ChunkWriter::write_framed`, never copied into a writer first.
-  Take a root's bytes with `into_bytes`. `flush_chunk_into_buffer` gives a framed chunk as a value, for a caller that
-  wants one; it is not how a child joins its parent.
-- Implement `ChunkReadWrite` for a format's typed payload; `ChunkReadWriteList` and `ChunkReadWriteOptional` cover
-  repeated or absent chunks, and `read_xr`, `write_xr` and their list and optional forms delegate to them.
+- **Children.** `read_children` and `ChunkIterator` list them; `ChunkReader::find_required_by_id`, `find_optional_by_id`
+  and the `find_one_of_*` forms pick one by stored ID, the latter in an order of preference. `ChunkSizePackedIterator`
+  walks `[size][content]` records, where each size counts its own four bytes.
+- **Optional chunks.** `read_optional_xr_by_id` (a typed record) and `read_optional_by_id` (any read) give `None` for an
+  absent chunk and an error for a malformed one.
+- **Single values.** `read_u8_payload`, `read_u32_payload`, `read_w1251_string_payload` and their kin read a chunk that
+  holds one value, and fail when bytes remain after it.
+- **Runs of bytes.** `read_remaining_with`, `read_with` and a source's `read_at_with` decode bytes without keeping them.
+  An in-memory source lends them in place; any other reads them into a buffer first.
+- **Arrays.** `read_records` (a count), `read_remaining_records` (the rest of the chunk) and `write_records` handle
+  fixed-size records in one pass, about 9 times faster than field by field. The record type implements
+  `ChunkRecord<SIZE>`, as `u16`, `u32`, `f32` and `Vector3d<f32>` already do.
+- **Typed payloads.** A format implements `ChunkReadWrite`, or `ChunkReadWriteList` and `ChunkReadWriteOptional` for
+  repeated or absent values; `read_xr`, `write_xr` and their list and optional forms call it.
 
-Readers track their current position and remaining byte budget. `read_children` consumes the child sequence from the
-start; `list_children` reads through a clone without moving the original cursor. Each child is a window cut from
-its parent's source: in-memory windows share one buffer, so slicing and cloning do not copy, and an in-memory child's
-`position` and cursor count from its parent window's start rather than the file's.
+Writing: build a payload in a `ChunkWriter`, then place it in its parent framed with `flush_chunk_into(&mut parent, id)`
+or raw with `flush_raw_into`. `ChunkWriter::write_framed` frames bytes already held. `into_bytes` takes a root's bytes.
+
+`read_children` consumes the children from the start; `list_children` reads through a clone and leaves the cursor. Each
+child is a window of its parent's source. In-memory windows share one buffer, so slicing and cloning do not copy, and an
+in-memory child's `position` and cursor count from its parent window's start, not the file's.
 
 ## Framing and typed payloads
 
-A chunk header is two `u32` fields, ID then payload size (`CHUNK_HEADER_SIZE`). `ChunkWriter` buffers the payload; its
-flush methods read that buffer without changing it, so clear it or create another writer before constructing an
-unrelated payload. A payload larger than a `u32` can declare is refused.
+`ChunkWriter` buffers the payload, and its flush methods read that buffer without clearing it, so clear it or create
+another writer for the next payload. A payload larger than a `u32` can declare is refused.
 
-Every X-Ray format is little-endian, and so is everything here. `XrayRead` and `XrayWrite` read and write each number
-width on any reader or writer, `ChunkReader` and `ChunkWriter` among them; `XrayBytes` does the same at the front of a
-byte slice already in hand. No other crate names a byte order.
+Every X-Ray format is little-endian. `XrayRead` and `XrayWrite` read and write each number width on any reader or
+writer, `ChunkReader` and `ChunkWriter` among them; `XrayBytes` does the same at the front of a byte slice.
 
-Strings are null-terminated Windows-1251, read up to 10,240 bytes unless a `_limited` form gives another bound, and
-decoded through `XrayEncoding::WINDOWS_1251.decode_field`. No byte order mark is looked for: a string opening on
-`EF BB BF` reads as `п»ї` and writes back as the same bytes.
+Strings are null-terminated Windows-1251, read up to 10,240 bytes unless a `_limited` form gives another bound. No byte
+order mark is looked for: a string opening on `EF BB BF` reads as `п»ї` and writes back as the same bytes.
 
-`read_w1251_line` reads a value ended by any run of `\r` and `\n`, and returns a `ChunkLine` carrying that terminator
-so `write_w1251_line` can put back exactly what the file held. `read_f32_q16` and `write_f32_q16` read and write a float
-quantised into a `u16` over a range the format supplies; a write clamps a value outside the range, and only the bytes,
-not the float, survive a round trip. `reserve_declared` reserves for a declared record count only after checking it
-against the bytes remaining.
+- `read_w1251_line` reads a value ended by any run of `\r` and `\n`. Its `ChunkLine` carries that terminator, so
+  `write_w1251_line` puts back exactly what the file held.
+- `read_f32_q16` and `write_f32_q16` handle a float quantized into a `u16` over a given range. A write clamps to the
+  range, and only the bytes, not the float, survive a round trip.
 
 ## Values as bytes and as fields
 
 The engine's `NET_Packet` writes each value through a primitive (`w_u16`, `w_float`, `w_vec3`, `w_stringZ`). With an
 ini stream attached it also saves one field per primitive, which is how the Level Editor keeps an entity's spawn data.
-`ChunkFieldWriter` and `ChunkFieldReader` are those primitives: `u8`, `u16`, `u32`, `u64`, `f32`, a three-float vector,
-a Windows-1251 string, raw bytes, the position (`w_tell`), a `u16` patch (`w_seek`), the end (`r_eof`), and
-`is_field_form` (`inistream != nullptr`) for a value the engine writes differently to an ini stream. Provided methods
-(`read_xr`, `read_xr_list`, `read_xr_optional`, `read_u16_vector`, `reserve_declared` and their writer twins) carry
-`ChunkReader`'s and `ChunkWriter`'s names, so a value's code reads the same over either form.
+`ChunkFieldWriter` and `ChunkFieldReader` are those primitives. They include the position (`w_tell`), a `u16` patch
+(`w_seek`), the end (`r_eof`), and `is_field_form` (`inistream != nullptr`) for a value the engine writes differently to
+an ini stream.
 
 - `ChunkWriter` and `ChunkReader` implement the traits as bytes.
 - `ChunkFieldRecorder` records each value as a `ChunkField` of its `ChunkFieldKind`; `ChunkFieldReplay` reads them back
   from any `ChunkFieldSource`. Both count the bytes the values would take, so a size or marker taken from their position
-  matches the byte form. A patch leaves recorded fields as written; raw bytes make no field and are refused unless
-  empty; `reserve_declared` checks a count against the bytes left only in the byte form.
+  matches the byte form.
+- In the field form, a patch leaves recorded fields as written, raw bytes make no field and are refused unless empty,
+  and `reserve_declared` does not check its count.
 - A type implementing `ChunkFieldReadWrite` (or its `List` and `Optional` forms) gets `ChunkReadWrite` (or the matching
-  form) from a blanket impl, so its bytes are its fields over a `ChunkWriter` and the two forms cannot drift. Every
-  `xrf-math` chunk type and every `xrf-spawn` ALife class and value is written this way.
+  form) from a blanket impl, so its two forms cannot drift apart.
 
-The traits' methods share their names with `XrayRead`'s and `XrayWrite`'s (`write_u16`), so a file using both on a
-`ChunkWriter` calls one through its trait.
+The traits share method names with `XrayRead` and `XrayWrite` (`write_u16`), so a file using both on a `ChunkWriter`
+calls one through its trait.
 
 ## Layout of a container
 
 `ChunkLayout` lets a format that finds chunks by id rewrite a file byte for byte. It keeps the children's stored order
 and, as `ChunkPayload`s (id and bytes), every child no field takes.
-[xrf-editable-object](../xrf-editable-object/README.md) keeps one per container.
 
 - `ChunkLayout::read` hands each child to a closure that folds it into a field and answers `true`, or answers `false`
   to keep it.
@@ -132,58 +115,31 @@ and, as `ChunkPayload`s (id and bytes), every child no field takes.
 ## Errors, trailing bytes and compressed chunks
 
 Empty sources, missing required children, incomplete headers, sizes reaching past the source, and reads outside the
-remaining budget return errors. `ensure_read` fails when a reader has bytes left; format readers call it to prove they
-consumed a whole payload.
+remaining budget return errors. `ensure_read` fails when a reader has bytes left, which proves a whole payload was
+consumed.
 
 `read_children` fails on the first malformed header. `read_children_with_trailing` returns `ChunkChildren`: the
 well-formed children and, where the walk stopped early, a `ChunkTrailing` with the unaccounted bytes and the error a
-strict walk would raise. The format decides what to do with them.
+strict walk would raise.
 
-A chunk whose ID carries `CHUNK_ID_COMPRESSED_MASK` (bit 31) holds a compressed payload. Ordinary child reads reject
-it. `read_children_including_compressed` returns the marked ID and the stored bytes without decoding them; the caller
-must interpret the compressed payload explicitly. X-Ray's codec for it is [xrf-lzhuf](../xrf-lzhuf/README.md).
+A chunk whose ID carries `CHUNK_ID_COMPRESSED_MASK` (bit 31) holds a compressed payload, which ordinary child reads
+reject. `read_children_including_compressed` returns the marked ID and the stored bytes without decoding them;
+[xrf-lzhuf](../xrf-lzhuf/README.md) is X-Ray's codec for them.
 
 ## Counts and sizes a file declares
 
 A count read from a file is untrusted: reserving memory for a hostile one aborts the process instead of failing the
 parse. A length written to a file must fit its field: a bare `as` would silently truncate it.
 
-- `DeclaredCount::new(count, what)` is a count a file declared. `ensure_fits(budget, min_record_size)` refuses it when
-  that many records of at least `min_record_size` bytes cannot fit `budget`; `reserve(budget, min_record_size)` also
-  reserves room for them, fallibly. The budget and the minimum share a unit (bytes, for a binary reader). Understate the
-  minimum: overstating it rejects valid input.
-- `ChunkReader::reserve_declared(count, min_record_size, what)` is the common case, the reader's remaining bytes being
-  the budget.
-- `u8::narrow`, `u16::narrow` and `u32::narrow(value, what)`, from the `FormatWidth` trait, narrow a length into its
-  field on write.
+- `ChunkReader::reserve_declared(count, min_record_size, what)` reserves for a declared count after checking it against
+  the reader's remaining bytes.
+- `DeclaredCount` does the same against any budget. Understate the minimum record size: overstating it rejects valid
+  input.
+- `u8::narrow`, `u16::narrow` and `u32::narrow(value, what)`, from the `FormatWidth` trait, narrow a length on write.
 
-```rust
-use xrf_chunk::{DeclaredCount, FormatWidth};
-
-fn main() -> xrf_error::XrfResult {
-  // Four records of at least 8 bytes fit in 32 remaining bytes; five do not.
-  let records: Vec<u64> = DeclaredCount::new(4, "test records").reserve(32, 8)?;
-
-  assert!(records.is_empty());
-  assert!(DeclaredCount::new(5, "test records").ensure_fits(32, 8).is_err());
-
-  assert_eq!(u16::narrow(300, "test records")?, 300);
-  assert!(u8::narrow(300, "test records").is_err());
-
-  Ok(())
-}
-```
-
-## Flag names
-
-`NamedFlag` is one bit of a format's flag word with the name shown for it. A format lists its bits in one table of them,
-and `NamedFlag::list_set_names` names those a stored word sets.
+`NamedFlag` names one bit of a format's flag word; `NamedFlag::list_set_names` names those a stored word sets.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-chunk` from the repository root. Typed format tests belong to the crate implementing the
-payload, while this crate checks framing, boundaries, sources, and primitive I/O.
-
-Sources: the [reader](src/reader/chunk_reader.rs), [child iterator](src/iterator/chunk_iterator.rs),
-[writer](src/writer/chunk_writer.rs), [in-memory source](src/source/chunk_memory_source.rs),
-[field read-write](src/read_write/chunk_field_read_write.rs), and [exports](src/lib.rs).
+payload; this crate checks framing, boundaries, sources and primitive I/O.

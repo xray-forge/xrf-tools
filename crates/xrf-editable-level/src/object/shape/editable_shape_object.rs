@@ -8,8 +8,8 @@ use crate::object::shape::editable_shape::EditableShape;
 use crate::object::shape::editable_shape_element::EditableShapeElement;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A shape object, `CEditShape` as the shape tool places it: an object of `shape.part`, and what a spawn point holds
-/// attached to give an entity its volume (a restrictor's, a zone's).
+/// Shape object, `CEditShape` in `shape.part`. A spawn point also holds one to give an entity such as a restrictor or a
+/// zone its volume.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableShapeObject {
   pub object: EditableCustomObject,
@@ -17,7 +17,7 @@ pub struct EditableShapeObject {
 }
 
 impl EditableShapeObject {
-  /// As `CEditShape::LoadLTX` reads it from one section.
+  /// Reads the object as `CEditShape::LoadLTX` does, from one section.
   ///
   /// # Errors
   ///
@@ -29,16 +29,16 @@ impl EditableShapeObject {
     })
   }
 
-  /// As `CEditShape::SaveLTX` writes it into one section.
+  /// Writes the object as `CEditShape::SaveLTX` does, into one section.
   pub fn write_to_section(&self, section: &mut IniSection) {
     self.object.write_to_section(section);
     self.shape.write_to_section(section);
   }
 
-  /// The elements with the object's scale applied, `CEditShape::ApplyScale`, as the build hands them to an entity the
-  /// shape is attached to. A sphere's radius scales by `x` alone; the object's position and turn are not applied.
+  /// Returns the elements with the object's scale applied (`CEditShape::ApplyScale`), as the build hands them to an
+  /// entity. A sphere's radius scales by `x` alone; the object's position and rotation are not applied.
   ///
-  /// A unit scale leaves the elements as stored: `mul_43` would turn a box's negative zero positive, yet GSC's build
+  /// A unit scale leaves the elements as stored. `mul_43` would turn a box's negative zero positive, yet GSC's build
   /// kept it (vanilla `zaton`'s `zat_surge_hide_a2` in `level.spawn`).
   pub fn get_scaled_elements(&self) -> Vec<EditableShapeElement> {
     if self.object.transform.scale == Vector3d::ONE {

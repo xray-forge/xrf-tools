@@ -3,17 +3,17 @@ use xrf_ini::IniSection;
 
 use crate::level::editable_level_value::EditableLevelValue;
 
-/// The scene's `[level_options]`, `st_LevelOptions::SaveLTX`: where the level builds to and how its lights bake.
-/// Its `version` and `version_bp` are the editor's constants and stay in the section as written.
+/// Level options of a scene, `[level_options]` (`st_LevelOptions::SaveLTX`): the build path and the light bake
+/// settings. The section's `version` and `version_bp` are the editor's constants and are not fields.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditableLevelOptions {
-  /// The level's directory under `$game_levels$`, which Build writes into.
+  /// Directory under `$game_levels$` the Build writes into.
   pub level_path: String,
   pub level_prefix: String,
   /// Text of the build options, written quoted.
   pub build_options: String,
   pub map_version: String,
-  /// `st_MapUsage`'s game types the level serves.
+  /// Game types the level serves, `st_MapUsage`.
   pub game_type: u16,
   pub light_hemi_quality: u8,
   pub light_sun_quality: u8,
@@ -25,14 +25,14 @@ impl EditableLevelOptions {
   /// `CURRENT_LEVELOP_VERSION`.
   pub const VERSION: u32 = 0x0C;
 
-  /// `CURRENT_LEVELOP_BP_VERSION`, the build parameters' layout.
+  /// `CURRENT_LEVELOP_BP_VERSION`, the version of the build parameters.
   pub const BUILD_PARAMS_VERSION: u32 = 9;
 
   /// `eGameIDSingle`, the game type of a single-player level.
   pub const SINGLE_PLAYER: u16 = 1;
 
-  /// A new level's options as `st_LevelOptions::Reset` gives them, `name` as path and prefix: no build options, map
-  /// version 1.0, both light qualities 3.
+  /// Creates a new level's options as `st_LevelOptions::Reset` does, with `name` as path and prefix: no build options,
+  /// map version 1.0, both light qualities 3.
   pub fn new(name: &str, game_type: u16) -> Self {
     Self {
       level_path: name.to_owned(),
@@ -60,7 +60,7 @@ impl EditableLevelOptions {
     })
   }
 
-  /// Writes every field the editor writes, its constant versions included.
+  /// Writes every field, with the editor's constant versions.
   pub fn write_to_section(&self, section: &mut IniSection) {
     section.set("version", Self::VERSION.to_string());
     section.set("level_path", self.level_path.as_str());

@@ -67,7 +67,7 @@ fn a_thread_that_decided_by_the_old_filter_takes_the_new_one_once_a_level_is_set
       .spawn(|| {
         let before: bool = passes(&levels, "xrf_audio::mixer", Level::Debug);
 
-        // The thread keeps the filter it decided by; a change on another thread must still reach it.
+        // A change on another thread must reach the filter this thread cached.
         thread::scope(|inner| {
           inner
             .spawn(|| levels.set(Some("xrf_audio"), Some(LevelFilter::Debug)).expect("set"))
@@ -99,7 +99,7 @@ fn threads_logging_while_levels_are_set_each_decide_by_a_filter_standing_and_end
     let loggers: Vec<thread::ScopedJoinHandle<'_, bool>> = (0..LOGGERS)
       .map(|_| {
         scope.spawn(|| {
-          // Each keeps a filter before the changes begin, so each change reaches a thread holding an older one.
+          // Each thread caches a filter before the changes begin.
           passes(&levels, "xrf_world::weather", Level::Debug);
           started.wait();
 
@@ -107,7 +107,6 @@ fn threads_logging_while_levels_are_set_each_decide_by_a_filter_standing_and_end
             passes(&levels, "xrf_world::weather", Level::Debug);
           }
 
-          // Once the last change is made, the thread decides by it.
           passes(&levels, "xrf_world::weather", Level::Debug)
         })
       })

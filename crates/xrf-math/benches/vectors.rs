@@ -1,20 +1,19 @@
-//! What the vector math costs a call: normalising, the AI node's compressed normal and packed height, and the LTX
-//! text form.
+//! Cost per call of the vector math: normalising, the AI node's packed normal and height, and the LTX text form.
 
 use xrf_bench::{BenchCalls, Criterion, Throughput, bench_main};
 use xrf_math::{Aabb, AiNodePosition, Vector3d};
 
-/// Vectors per group, each a call.
+/// Vectors per group, one call each.
 const COUNT: usize = 4_096;
 
-/// The level's AI map box and patch size the node positions pack against.
+/// Level's AI map box that the node positions pack against.
 const NODE_BOUNDS: Aabb = Aabb {
   min: Vector3d::new(-500.0, -20.0, -500.0),
   max: Vector3d::new(500.0, 80.0, 500.0),
 };
 const PATCH_SIZE: f32 = 0.7;
 
-/// Directions of every length the level compiler normalises: unit-ish sums of face normals.
+/// Returns directions of the lengths the level compiler normalises: sums of face normals.
 fn directions() -> Vec<Vector3d> {
   (0..COUNT)
     .map(|index| {
@@ -53,7 +52,7 @@ fn bench_normalize(criterion: &mut Criterion) {
 
 fn bench_compressed_normal(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("vectors/compressed_normal");
-  // Every packed value, as a level's AI nodes may hold any of them.
+  // Every packed value, since a level's AI nodes may hold any of them.
   let packed: Vec<u16> = (0..=u16::MAX).collect();
   let directions: Vec<Vector3d> = directions();
 

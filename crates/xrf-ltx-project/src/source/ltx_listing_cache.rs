@@ -3,14 +3,14 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 
-/// File names per directory, listed once for the life of a project.
+/// File names by directory, listed once for the life of a project.
 #[derive(Debug, Default)]
 pub(crate) struct LtxListingCache {
   listings: Mutex<HashMap<String, Arc<[String]>>>,
 }
 
 impl LtxListingCache {
-  /// The names in `directory`, from `list` on the first request.
+  /// Returns the file names in `directory`, calling `list` on the first request.
   pub(crate) fn get_or_list(
     &self,
     directory: &str,

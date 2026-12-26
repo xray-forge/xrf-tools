@@ -53,8 +53,6 @@ fn routes_an_xml_source_to_the_splice_writer() -> XrfResult {
   Ok(())
 }
 
-/// The dispatch compared `Path::extension` against a lower-case spelling, so a source the author named in upper case
-/// was reported as a file this cannot write - while every reader in the crate opened it without complaint.
 #[test]
 fn routes_a_source_whatever_case_its_name_was_typed_in() -> XrfResult {
   let path: PathBuf = GeneratedResources::write("project_edit/AUTHORED_CASE.JSON", r#"{"st_a":{"eng":"A"}}"#)?;
@@ -81,7 +79,6 @@ fn routes_a_source_whatever_case_its_name_was_typed_in() -> XrfResult {
   Ok(())
 }
 
-/// And a name that merely ends with the letters is still not a translation, which is the splitter's rule.
 #[test]
 fn refuses_a_name_that_merely_ends_with_a_supported_extension() {
   let error = TranslationEditor::apply_edits(Path::new("translations/notesxml"), "eng", &[]).unwrap_err();
@@ -146,11 +143,8 @@ fn renders_a_string_table_edited_leaving_every_untouched_byte() -> XrfResult {
   Ok(())
 }
 
-/// The JSON sources every saved project holds, each in English and Russian.
 const SAVED_FILES: [&str; 2] = ["st_save.json", "st_other.json"];
 
-/// A search over one loose tree holding two two-language JSON sources, and the project describing where each
-/// language of each is read from.
 fn json_project(name: &str) -> XrfResult<(PathBuf, XraySearch, TranslationProjectDescriptor)> {
   let mut root: PathBuf = PathBuf::new();
   let mut files: OrderedMap<String, TranslationFile> = OrderedMap::default();
@@ -214,7 +208,6 @@ fn saves_every_language_of_every_file_in_one_transaction() -> XrfResult {
 
   let transaction = TranslationEditor::build_save_transaction(&search, &project, &edits)?;
 
-  // Nothing is written until the transaction commits.
   assert_eq!(read_saved(&directory, SAVED_FILES[0], "eng")?, text("A"));
 
   search.get_vfs().commit(&transaction)?;

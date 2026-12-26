@@ -18,19 +18,19 @@ use crate::chunks::visual::ogf_header_chunk::OgfHeaderChunk;
 use crate::chunks::visual::ogf_texture_chunk::OgfTextureChunk;
 use crate::data::geometry::ogf_geometry::OgfGeometry;
 
-/// How the engine's visual loaders reach a root chunk, which is what its declared size and its compression mark mean.
+/// Engine call that reaches a root chunk, which decides what its declared size and compression mark mean.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OgfChunkAccess {
-  /// `r_chunk_safe`: found, then asserted to be exactly the record's size. The header.
+  /// `r_chunk_safe`: found, then asserted to be exactly the record's size. Used for the header.
   Sized,
-  /// `find_chunk`: the payload is read off the visual's reader, unbounded by the declared size, and the mark is ignored.
+  /// `find_chunk`: read off the visual's reader, not bounded by the declared size; the mark is ignored.
   Found,
   /// `open_chunk`: bounded to the declared size, and decompressed when marked.
   Opened,
 }
 
 impl OgfChunkAccess {
-  /// The engine's access to a root chunk of `chunk_id`, mark masked off, or `None` for an id no loader reads.
+  /// Returns the engine's access to a root chunk of `chunk_id`, without its mark, or `None` for an id no loader reads.
   pub const fn of(chunk_id: u32) -> Option<Self> {
     match chunk_id {
       OgfHeaderChunk::CHUNK_ID => Some(Self::Sized),

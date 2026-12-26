@@ -1,17 +1,13 @@
-//! Bessel functions the jinc and Kaiser kernels are defined in terms of.
-//!
-//! Their own module because they are mathematics rather than anything about a texture: published series with
-//! published error bounds, pinned against published values, and the only numbers in the filter family that are an
-//! approximation rather than a closed form.
+//! Bessel functions that define the jinc and Kaiser kernels, as published series with published error bounds.
 
-/// The Bessel functions the filter family needs, as named operations.
+/// Bessel functions the filters need.
 pub(crate) struct Bessel;
 
 impl Bessel {
-  /// Bessel function of the first kind, order one.
+  /// Returns the Bessel function of the first kind, order one.
   ///
-  /// The polynomial approximations of Abramowitz and Stegun 9.4.4 and 9.4.6, whose stated error is below `1.3e-8` on
-  /// the near branch and `9e-8` on the far one - far tighter than the eight bits a weight is eventually applied to.
+  /// Uses the polynomial approximations of Abramowitz and Stegun 9.4.4 and 9.4.6, with errors below `1.3e-8` on the
+  /// near branch and `9e-8` on the far one.
   pub(crate) fn j1(x: f64) -> f64 {
     let magnitude: f64 = x.abs();
 
@@ -39,9 +35,9 @@ impl Bessel {
     if x < 0.0 { -value } else { value }
   }
 
-  /// Modified Bessel function of the first kind, order zero.
+  /// Returns the modified Bessel function of the first kind, order zero.
   ///
-  /// The polynomial approximations of Abramowitz and Stegun 9.8.1 and 9.8.2, stated to `1.6e-7` and `1.9e-7`.
+  /// Uses the polynomial approximations of Abramowitz and Stegun 9.8.1 and 9.8.2, stated to `1.6e-7` and `1.9e-7`.
   pub(crate) fn i0(x: f64) -> f64 {
     let magnitude: f64 = x.abs();
 
@@ -78,8 +74,7 @@ mod tests {
 
   #[test]
   fn the_bessel_approximations_match_their_published_values() {
-    // Both branches of each series, against values a table gives to ten digits. These are the only numbers in the
-    // family that come from an approximation rather than from a closed form, so they are pinned directly.
+    // Both branches of each series, against published tables of ten digits.
     assert_close(Bessel::j1(1.0), 0.440_050_585_7, "J1(1), near branch");
     assert_close(Bessel::j1(2.0), 0.576_724_807_8, "J1(2), near branch");
     assert_close(Bessel::j1(4.0), -0.066_043_328_0, "J1(4), far branch");

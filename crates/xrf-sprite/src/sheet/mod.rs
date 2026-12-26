@@ -1,4 +1,4 @@
-//! What a sheet is to both families of operation: a canvas sprites are laid out on.
+//! Canvas that sprites are laid out on, shared by the equipment and description operations.
 
 mod sprite_cutter;
 mod sprite_sheet;

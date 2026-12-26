@@ -2,9 +2,10 @@ use std::fmt::{Display, Formatter, Result};
 
 use xrf_hash::{ContentKey, DigestHex};
 
-/// What names data derived from game files in a [`crate::DerivedDataCache`]: the kind of data, its bucket, and one
-/// digest of every input it was derived from, the revision of the code deriving it among them. A change to any input
-/// names other data, so nothing derived from older inputs or older code is read. Written `<bucket>-<digest>`.
+/// Key of data in a [`crate::DerivedDataCache`], written `<bucket>-<digest>`.
+///
+/// The bucket names the kind of data. The digest covers every input, the revision of the deriving code included, so a
+/// changed input never reads stale data.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct DerivedDataKey {
   bucket: &'static str,
@@ -12,12 +13,12 @@ pub struct DerivedDataKey {
 }
 
 impl DerivedDataKey {
-  /// The key of data of `bucket` whose inputs are already hashed into `digest`.
+  /// Creates a key in `bucket` from a digest of the inputs.
   pub fn new(bucket: &'static str, digest: [u8; 16]) -> Self {
     Self { bucket, digest }
   }
 
-  /// The key of data of `bucket` derived from `inputs`, taken together as [`ContentKey::of_parts`] takes them.
+  /// Creates a key in `bucket` by hashing `inputs` together with [`ContentKey::of_parts`].
   pub fn of(bucket: &'static str, inputs: &[&[u8]]) -> Self {
     Self::new(bucket, ContentKey::of_parts(inputs))
   }
@@ -30,7 +31,7 @@ impl DerivedDataKey {
     &self.digest
   }
 
-  /// The name of the file a directory of derived data keeps it in, `<bucket>-<digest>.bin`.
+  /// Returns the entry's file name, `<bucket>-<digest>.bin`.
   pub(crate) fn format_entry(&self) -> String {
     format!("{self}.bin")
   }

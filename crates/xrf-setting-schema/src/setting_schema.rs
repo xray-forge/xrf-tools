@@ -7,41 +7,39 @@ use crate::setting_field::SettingField;
 use crate::setting_kind::SettingKind;
 use crate::setting_node::SettingNode;
 
-/// A type whose values are settings, described for whatever edits them (the editor's page, the game's panel and
-/// console): a group of settings, a choice, or a flag. Derived (`#[derive(SettingSchema)]`) where each field's bounds
-/// stand beside it; a number is described by the bounds on its field, never by its type.
+/// Type whose values are settings: a group of settings, a choice, or a flag. A number is described by the bounds on its
+/// field, never by its type.
 ///
-/// Each setting it describes is also read and written as a typed value by its keys: from this node down, each a
-/// group's serialized name as [`Self::describe`] names it, so the keys finding a field in the description find its
-/// value here. A setting skipped from the description is no setting here either.
+/// Each setting is also read and written as a typed value by its keys, the serialized names leading to it as
+/// [`Self::describe`] gives them. A skipped field cannot be reached by keys.
 pub trait SettingSchema {
   fn describe() -> SettingNode;
 
-  /// Hold every setting to the bounds [`Self::describe`] gives it, as an editor of them holds what it stores, so a
-  /// value sent from elsewhere is used as that editor would show it. A flag or a choice is held by its type already,
-  /// and what the settings do not set is left as it is.
+  /// Clamps every setting to the bounds [`Self::describe`] gives. Flags and choices need none, and skipped fields stay
+  /// unchanged.
   fn hold_to_bounds(&mut self) {}
 
-  /// Calls `visit` with the keys of each setting under this node, `keys` before them, and the value it holds, none
-  /// while unset, in the order the type declares them. `keys` is as it was once this returns.
+  /// Calls `visit` with the keys and value of each setting under this node in declared order, `None` while unset.
+  ///
+  /// `keys` holds the prefix put before each setting's own keys, and is restored on return.
   fn visit_settings(&self, keys: &mut Vec<&'static str>, visit: &mut dyn FnMut(&[&'static str], Option<SettingValue>));
 
-  /// The value the setting at `keys` holds, none while it is unset.
+  /// Reads the setting at `keys`, `None` while it is unset.
   ///
   /// # Errors
   ///
-  /// Returns why `keys` name no setting: nothing, a group, or a path past a value.
+  /// Returns an error when `keys` name nothing, a group, or a path past a value.
   fn read_setting(&self, keys: &[&str]) -> Result<Option<SettingValue>, SettingRefusal>;
 
-  /// Writes `value` into the setting at `keys` as given, none unsetting one that may be unset; held to no bounds, which
-  /// [`Self::set_setting`] holds it to.
+  /// Writes `value` into the setting at `keys` without clamping it, which [`Self::set_setting`] does; `None` unsets an
+  /// optional setting.
   ///
   /// # Errors
   ///
-  /// Returns why `keys` name no setting or `value` is not one it takes, leaving the settings as they were.
+  /// Returns an error, leaving the settings unchanged, when `keys` name no setting or it does not take `value`.
   fn write_setting(&mut self, keys: &[&str], value: Option<SettingValue>) -> Result<(), SettingRefusal>;
 
-  /// Lists each setting under this node and its value, in the order the type declares them.
+  /// Lists each setting under this node with its value, in declared order.
   fn list_settings(&self) -> Vec<SettingEntry> {
     let mut entries: Vec<SettingEntry> = Vec::new();
 
@@ -55,11 +53,11 @@ pub trait SettingSchema {
     entries
   }
 
-  /// Sets the setting at `keys` to `value`, holds every setting to its bounds, and returns the value it now holds.
+  /// Sets the setting at `keys`, clamps every setting to its bounds, and returns the value it now holds.
   ///
   /// # Errors
   ///
-  /// Returns why `keys` name no setting or `value` is not one it takes, leaving the settings as they were.
+  /// Returns an error, leaving the settings unchanged, when `keys` name no setting or it does not take `value`.
   fn set_setting(
     &mut self,
     keys: &[&str],

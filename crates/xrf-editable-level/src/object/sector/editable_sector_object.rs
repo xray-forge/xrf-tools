@@ -7,28 +7,28 @@ use crate::object::editable_tool_object::EditableToolObject;
 use crate::object::sector::editable_sector_item::EditableSectorItem;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A sector, `CSector`: an object of `sector.part`, the meshes the renderer culls together, joined to other sectors by
+/// Sector of a scene, `CSector` in `sector.part`: meshes the renderer culls together, joined to other sectors by
 /// portals.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableSectorObject {
   pub object: EditableCustomObject,
-  /// The colour the editor draws it in: red, green, blue and alpha bytes.
+  /// Colour in the editor: red, green, blue and alpha bytes.
   pub color: [u8; 4],
-  /// Whether it is the sector everything no other sector holds falls into.
+  /// Whether the sector takes everything no other sector holds.
   pub is_default: bool,
   pub items: Vec<EditableSectorItem>,
-  /// The level map index the sector switches to, 255 for none (`m_map_idx`).
+  /// Index of the level map the sector switches to, 255 for none (`m_map_idx`).
   pub map_index: u8,
 }
 
 impl EditableSectorObject {
-  /// `SECTOR_VERSION`, which the editor writes.
+  /// `SECTOR_VERSION`, the version the editor writes.
   pub const VERSION: u32 = 0x12;
 
-  /// The oldest version `CSector::LoadLTX` reads; it keeps no map index.
+  /// Oldest version `CSector::LoadLTX` reads, which has no map index.
   pub const MIN_VERSION: u32 = 0x11;
 
-  /// The map index of a sector that switches to none.
+  /// Map index of a sector that switches to none.
   pub const NO_MAP: u8 = u8::MAX;
 
   fn read_color(section: &IniSection) -> XrfResult<[u8; 4]> {
@@ -60,8 +60,8 @@ impl EditableToolObject for EditableSectorObject {
   const TOOL_NAME: &'static str = "sector";
   const KEEPS_FLAGS: bool = true;
 
-  /// As `CSector::LoadLTX` reads it, refusing what it does not load: a version before [`Self::MIN_VERSION`], or a
-  /// sector of no item.
+  /// Reads the object as `CSector::LoadLTX` does, refusing a version before [`Self::MIN_VERSION`] or a sector with no
+  /// item.
   fn read_from_object(object: &EditablePartObject<'_>) -> XrfResult<Self> {
     let section: &IniSection = object.section;
     let version: u32 = section.get_parsed::<u32>("version")?;
@@ -98,7 +98,7 @@ impl EditableToolObject for EditableSectorObject {
     })
   }
 
-  /// As `CSector::SaveLTX` writes it, at [`Self::VERSION`].
+  /// Writes the object as `CSector::SaveLTX` does, at [`Self::VERSION`].
   fn write_to_ini(&self, ini: &mut IniFile, section: &str) {
     let section: &mut IniSection = ini.section_mut(section);
     let [red, green, blue, alpha] = self.color;

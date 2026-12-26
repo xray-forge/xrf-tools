@@ -1,4 +1,4 @@
-//! What reading a config's icon slots and checking them for overlaps cost, apart from reading the config or an image.
+//! Cost of reading a config's icon slots and checking them for overlaps, without reading the config or an image.
 
 use std::hint::black_box;
 
@@ -6,19 +6,19 @@ use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_ltx::{Ltx, LtxSectionWrite};
 use xrf_sprite::{EquipmentGridVerifier, EquipmentSprite};
 
-/// Slots laid out on the sheet, as many as a large mod's.
+/// Slots on the sheet, as many as a large mod's.
 const SLOTS: u32 = 512;
 
-/// Sections sharing each slot: an item and the variants inheriting its place.
+/// Sections sharing each slot: an item and its variants.
 const VARIANTS: u32 = 4;
 
 /// Slots in one row of the sheet.
 const COLUMNS: u32 = 8;
 
-/// Sections declaring no icon, which are most of a resolved `system.ltx`.
+/// Sections without an icon, which are most of a resolved `system.ltx`.
 const OTHERS: u32 = 4096;
 
-/// A config of `SLOTS` slots of five cells by two, every eighth reaching one cell into the next.
+/// Creates a config of `SLOTS` slots of five cells by two, every eighth reaching one cell into the next.
 fn create_config() -> Ltx {
   let mut ltx: Ltx = Ltx::new();
 

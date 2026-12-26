@@ -15,7 +15,7 @@ use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOption
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::ltx::verify_ltx_result::GamedataLtxVerificationResult;
 
-/// The LTX check: how every config is formatted, and whether it resolves against its section schemes.
+/// LTX check: the formatting of every config, and whether it resolves and fits its section schemes.
 pub(crate) struct LtxVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -70,8 +70,7 @@ impl LtxVerifier<'_> {
       .collect();
 
     for finding in &verification_result.findings {
-      // The declaring config where one is known and the entry point that resolved it otherwise, so a finding always
-      // carries the asset a person opens.
+      // Reported against the config that declares the section, or the entry point when that is unknown.
       let reported: LtxFinding = ltx_project.with_reported_paths(finding);
 
       findings.push(GamedataFindingFactory::for_asset(

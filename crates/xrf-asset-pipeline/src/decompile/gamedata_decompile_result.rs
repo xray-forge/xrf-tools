@@ -5,36 +5,36 @@ use xrf_vfs::XrayLogicalPath;
 use crate::rule::{AssetRefusal, AssetRule};
 use crate::tree::AssetTally;
 
-/// What a decompile of a whole gamedata came to.
+/// Result of a decompile of a whole gamedata.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GamedataDecompileResult {
-  /// How many files of rawdata each rule gave.
+  /// Number of rawdata files each rule gave.
   pub rules: BTreeMap<AssetRule, AssetTally>,
-  /// How many files of the gamedata were left out on purpose.
+  /// Number of gamedata files left out by the options.
   pub excluded: usize,
-  /// The files of the gamedata kept as they are though a rule has a form for them, as it would not give them back.
+  /// Gamedata files kept as they are because their source form would not give them back.
   pub unconverted: Vec<AssetRefusal>,
-  /// What the sources of a converted file would not give back of it, each by the file it is of.
+  /// Parts of converted files that their sources would not give back, each by the file it belongs to.
   pub incomplete: Vec<AssetRefusal>,
-  /// The files edited or deleted since an earlier decompile wrote them and left so, the gamedata still giving what it
-  /// gave then.
+  /// Files edited or deleted since an earlier decompile and left so, because the gamedata still gives what it gave
+  /// then.
   #[cfg_attr(feature = "typescript-bindings", specta(type = Vec<String>))]
   pub edited: Vec<XrayLogicalPath>,
   pub refused: Vec<AssetRefusal>,
-  /// The files an earlier decompile wrote that the gamedata no longer gives, left in the tree.
+  /// Files that an earlier decompile wrote and the gamedata no longer gives, left in the tree.
   #[cfg_attr(feature = "typescript-bindings", specta(type = Vec<String>))]
   pub orphans: Vec<XrayLogicalPath>,
 }
 
 impl GamedataDecompileResult {
-  /// How many files somebody has to look at before the tree is the gamedata's whole source.
+  /// Returns the number of files that need attention before the tree is the complete source of the gamedata.
   pub fn count_findings(&self) -> usize {
     self.refused.len() + self.incomplete.len() + self.orphans.len()
   }
 
-  /// Puts each list in the order of its paths, whatever order its units were converted in.
+  /// Sorts each list by path.
   pub(crate) fn sort(&mut self) {
     for refusals in [&mut self.unconverted, &mut self.incomplete, &mut self.refused] {
       refusals.sort_by(|first, second| first.path.cmp(&second.path));
@@ -43,12 +43,12 @@ impl GamedataDecompileResult {
     self.edited.sort_unstable();
   }
 
-  /// How many files were written, whatever the rule.
+  /// Returns the number of files written, over all rules.
   pub fn count_written(&self) -> usize {
     self.rules.values().map(|tally| tally.written).sum()
   }
 
-  /// How many files already held what the gamedata gives, whatever the rule.
+  /// Returns the number of files that already had the right contents, over all rules.
   pub fn count_unchanged(&self) -> usize {
     self.rules.values().map(|tally| tally.unchanged).sum()
   }

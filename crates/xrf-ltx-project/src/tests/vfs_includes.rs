@@ -1,4 +1,4 @@
-//! Reads a config's include statements through a search, without parsing its sections.
+//! Include statements of a config read through a search.
 
 use std::path::PathBuf;
 
@@ -61,8 +61,8 @@ fn a_config_outside_the_search_is_an_error() {
 
 #[test]
 fn reads_include_statements_declared_after_sections() {
-  // What the extended tree's `npc_loadouts.ltx` does: sections first, then the includes naming the files whose parents
-  // it defines. Missing them makes every file they name look like nothing includes it.
+  // Sections first, then includes of files that inherit from them, as a modded tree's `npc_loadouts.ltx` has. Missing
+  // these includes would make each named file an entry point.
   let search: XraySearch = mount_search(
     "trailing",
     &[(

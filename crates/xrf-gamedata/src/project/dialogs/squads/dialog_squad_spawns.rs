@@ -10,26 +10,23 @@ use crate::project::dialogs::squads::dialog_squad_member::DialogSquadMember;
 use crate::project::gamedata_config_visit::GamedataConfigVisit;
 use crate::project::gamedata_project::GamedataProject;
 
-/// The squads a tree's configs spawn and the ones it only declares, and what the NPCs they place need to be created.
+/// Squads that a tree's configs spawn, and the NPC sections and profiles they need.
 ///
-/// `sim_board:fill_start_position` creates the squads `misc\simulation.ltx` lists under `[start_position_<level>]` when
-/// a new game starts, a smart terrain the squads its `spawn_squads` name as it respawns, and the `create_squad` effect
-/// the squad its condlist names. A squad section places every NPC section its `npc` lists and one of those its
-/// `npc_random` lists, and an NPC with a trading part is spawned with its section's `character_profile`, `default` where
-/// it names none. `alife():create` asserts on a squad or NPC section no config declares (`F_entity_Create`).
+/// Configs spawn squads through `[start_position_<level>]` of `misc\simulation.ltx` when a new game starts, through the
+/// `spawn_squads` of smart terrains, and through the `create_squad` effect. A squad places every NPC section in its
+/// `npc` and one from its `npc_random`; a trader NPC gets its section's `character_profile`, or `default`.
+/// `alife():create` asserts on an undeclared squad or NPC section (`F_entity_Create`).
 ///
-/// Scripts create squads too, by names they pick from a table as they run (`pri_a28_check_zones` in vanilla and
-/// xrf-engine alike), which a reader cannot follow. Every `ON_OFF_S` section is a squad something may create, so the
-/// NPC sections of the ones the configs do not spawn are read as well, and kept apart.
+/// Scripts also create squads by names picked at run time, which cannot be followed. The NPC sections of every other
+/// `ON_OFF_S` section are therefore read too, and kept apart.
 pub(crate) struct DialogSquadSpawns {
-  /// Each profile a spawned squad places an NPC with, by the first squad and NPC section placing it.
+  /// First spawned squad and NPC section placing each profile.
   pub(crate) profiles: OrderedMap<String, DialogSquadMember>,
-  /// Each squad a config spawns that no section declares, by the reported path of the first config naming it.
+  /// Undeclared squads that configs spawn, with the path of the first config naming each.
   pub(crate) missing_squads: OrderedMap<String, PathBuf>,
-  /// Each NPC section a spawned squad lists that no section declares, with the first squad listing it.
+  /// Undeclared NPC sections of spawned squads, with the first squad listing each.
   pub(crate) missing_members: Vec<DialogSquadMember>,
-  /// Each NPC section that only squads the configs do not spawn list and no section declares, with the first squad
-  /// listing it.
+  /// Undeclared NPC sections listed only by squads that configs do not spawn, with the first squad listing each.
   pub(crate) unspawned_missing_members: Vec<DialogSquadMember>,
 }
 
@@ -41,15 +38,14 @@ impl DialogSquadSpawns {
   const MEMBER_KEYS: [&'static str; 2] = ["npc", "npc_random"];
   const CLASS_KEY: &'static str = "class";
   const PROFILE_KEY: &'static str = "character_profile";
-  /// The profile `CSE_ALifeTraderAbstract` gives an NPC whose section names none.
+  /// Profile that `CSE_ALifeTraderAbstract` gives an NPC whose section names none.
   const DEFAULT_PROFILE: &'static str = "default";
 
-  /// The squads the tree's configs spawn and the ones `system` declares, their sections looked up in `system`, which
-  /// every squad section is part of.
+  /// Reads the squads that the tree's configs spawn and `system` declares, looking up their sections in `system`.
   pub(crate) fn read(project: &GamedataProject, system: &Ltx, job: &JobHandle) -> Self {
     let mut spawned: OrderedMap<String, PathBuf> = Self::list_started(project);
 
-    // A config that does not resolve is reported by the LTX check, not this one.
+    // The LTX check reports a config that does not resolve.
     for GamedataConfigVisit { path, outcome } in project.visit_configs(job, |ltx, _| Self::list_named(ltx)) {
       for squad in outcome.unwrap_or_default() {
         spawned.entry(squad).or_insert_with(|| path.clone());
@@ -84,7 +80,8 @@ impl DialogSquadSpawns {
       }
     }
 
-    // Their profiles are judged with every section's `character_profile`; only a section no one declares is left.
+    // The profiles of unspawned squads are judged with every section's `character_profile`, so only undeclared sections
+    // remain.
     for (squad, squad_section) in system {
       if spawned.contains_key(squad) || !Self::is_squad(squad_section) {
         continue;
@@ -102,12 +99,11 @@ impl DialogSquadSpawns {
     spawns
   }
 
-  /// The squads `misc\simulation.ltx` starts a new game with, by the file's reported path.
+  /// Lists the squads that `misc\simulation.ltx` starts a new game with, with the file's reported path.
   ///
-  /// `sim_board:fill_start_position` walks the levels of the game graph in id order and creates the keys of each one's
-  /// `[start_position_<level>]`, returning at the first level with no such section; sections of levels the graph does
-  /// not hold, which vanilla keeps for its test levels, are never read. A tree whose spawn files carry no game graph
-  /// starts no game, so none of its start positions are read.
+  /// `sim_board:fill_start_position` walks the levels of the game graph in id order and creates the squads of each
+  /// `[start_position_<level>]`, stopping at the first level without one. Sections of other levels, such as vanilla's
+  /// test levels, are never read, and neither is any section in a tree without a game graph.
   fn list_started(project: &GamedataProject) -> OrderedMap<String, PathBuf> {
     let Ok(path) = XrayLogicalPath::new(Self::SIMULATION_PATH) else {
       return OrderedMap::default();
@@ -134,8 +130,8 @@ impl DialogSquadSpawns {
     started
   }
 
-  /// The names of the levels the game graph holds, in id order: the graph of the first spawn file carrying one, which
-  /// is the game spawn in a shipped tree. A spawn file that does not read is reported by the spawns check.
+  /// Lists the levels of the game graph in id order, from the first spawn file with a graph. The spawns check reports a
+  /// spawn file that does not read.
   fn list_graph_levels(project: &GamedataProject) -> Vec<String> {
     for spawn_path in project.spawn_paths() {
       let Ok(spawn) = project.read_parsed(&spawn_path, SpawnFile::read_from_chunk) else {
@@ -155,7 +151,7 @@ impl DialogSquadSpawns {
     Vec::new()
   }
 
-  /// The squads one config names to spawn: in a `spawn_squads` list, or as the first parameter of `create_squad`.
+  /// Lists the squads a config spawns, in `spawn_squads` or as the first parameter of `create_squad`.
   fn list_named(ltx: &Ltx) -> Vec<String> {
     let mut named: Vec<String> = Vec::new();
 
@@ -187,7 +183,7 @@ impl DialogSquadSpawns {
     named
   }
 
-  /// The NPC sections a squad section lists, in its `npc` and then its `npc_random`.
+  /// Lists the NPC sections of a squad section: its `npc`, then its `npc_random`.
   fn list_members(squad_section: &Section) -> impl Iterator<Item = &str> {
     Self::MEMBER_KEYS
       .iter()
@@ -195,24 +191,24 @@ impl DialogSquadSpawns {
       .flat_map(Self::split_names)
   }
 
-  /// The names of a comma-separated list, trimmed, empty ones left out.
+  /// Splits a comma-separated list into trimmed, non-empty names.
   fn split_names(value: &str) -> impl Iterator<Item = &str> {
     value.split(',').map(str::trim).filter(|name| !name.is_empty())
   }
 
-  /// Whether a section is a squad's, which `sim_board:create_squad` can create.
+  /// Returns whether the section is a squad, which `sim_board:create_squad` can create.
   fn is_squad(section: &Section) -> bool {
     Self::find_class(section) == Some(ClsId::OnOffS)
   }
 
-  /// The class a section's `class` names, `None` where it names none the engine knows.
+  /// Finds the engine class of a section; `None` when its `class` is missing or unknown.
   fn find_class(section: &Section) -> Option<ClsId> {
     section
       .get(Self::CLASS_KEY)
       .and_then(|class| ClsId::from_class_name(class.trim()))
   }
 
-  /// The profile an NPC section spawns with, or `None` for a class without a trading part, which reads none.
+  /// Finds the profile an NPC section spawns with; `None` for a class that is not a trader.
   fn find_profile(section: &Section) -> Option<String> {
     matches!(Self::find_class(section)?, ClsId::AiStlS | ClsId::AiTrdS).then(|| {
       section

@@ -1,4 +1,4 @@
-//! What reading and writing values through a chunk costs: numbers, strings, typed records and the field form.
+//! Cost of reading and writing values through a chunk: numbers, strings, typed records and the field form.
 
 use std::hint::black_box;
 
@@ -99,8 +99,8 @@ impl ChunkReadWrite for Vertex {
   }
 }
 
-/// An ALife object's leading fields, written once through the `NET_Packet` primitives as every spawn class is: a body
-/// size patched in ahead of it, numbers, a position, a section name and a `u16` list.
+/// The leading fields of an ALife object, written through the `NET_Packet` primitives: a body size patched in later,
+/// numbers, a position, a section name and a `u16` list.
 #[derive(Clone, Debug, PartialEq)]
 struct SpawnRecord {
   flags: u8,
@@ -163,7 +163,7 @@ impl ChunkFieldReadWrite for SpawnRecord {
   }
 }
 
-/// Fields queued in memory, standing in for an ini section the Level Editor keeps a spawn's data in.
+/// Fields queued in memory, standing in for an ini section.
 struct QueuedFields(VecDeque<ChunkField>);
 
 impl ChunkFieldSource for QueuedFields {
@@ -199,7 +199,7 @@ fn spawn_records() -> Vec<SpawnRecord> {
   (0..SPAWN_RECORD_COUNT).map(SpawnRecord::new).collect()
 }
 
-/// `count` null-terminated strings of `length` bytes each.
+/// Returns `count` null-terminated strings of `length` bytes each.
 fn string_bytes(count: usize, length: usize, fill: u8) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::with_capacity(count * (length + 1));
 
@@ -220,7 +220,7 @@ fn read_vertices_by_field<D: ChunkDataSource>(reader: &mut ChunkReader<D>, count
     .collect()
 }
 
-/// Decodes every vertex from bytes lent where they lie.
+/// Decodes every vertex from bytes the source lends without a copy.
 fn read_vertices_in_place(reader: &mut ChunkReader<InMemoryChunkDataSource>, count: usize) -> Vec<Vertex> {
   reader.reset_pos().expect("a seekable source");
   reader
@@ -228,7 +228,7 @@ fn read_vertices_in_place(reader: &mut ChunkReader<InMemoryChunkDataSource>, cou
     .expect("the whole vertex payload")
 }
 
-/// Numbers: the per-element cost of field-by-field reads against decoding in place, and over a file window.
+/// Measures field-by-field number reads against decoding in place, in memory and over a file window.
 fn bench_numbers(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("chunk_fields/numbers");
   let expected: Vec<Vertex> = vertices(VERTEX_COUNT);
@@ -281,8 +281,7 @@ fn bench_numbers(criterion: &mut Criterion) {
     });
   });
 
-  // The reader's default source. Production readers load a file whole first (`from_file`), so this is the price of
-  // reading field by field without doing that.
+  // Reads field by field straight from the file, without loading it whole first as `from_file` does.
   let file_expected: Vec<Vertex> = vertices(FILE_VERTEX_COUNT);
   let path: String = GeneratedResources::sample_name(file!(), "vertices.bin");
 
@@ -304,7 +303,7 @@ fn bench_numbers(criterion: &mut Criterion) {
   group.finish();
 }
 
-/// The `u32` count and `u16` run that index lists and spawn links store.
+/// Measures the `u32` count and `u16` run that index lists and spawn links store.
 fn bench_u16_vector(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("chunk_fields/u16_vector");
   let values: Vec<u16> = (0..VERTEX_COUNT).map(|index| (index % 65_535) as u16).collect();
@@ -335,7 +334,7 @@ fn bench_u16_vector(criterion: &mut Criterion) {
   group.finish();
 }
 
-/// Null-terminated and line-terminated Windows-1251 strings, read and written.
+/// Measures null-terminated and line-terminated Windows-1251 strings, read and written.
 fn bench_strings(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("chunk_fields/strings");
 
@@ -412,7 +411,7 @@ fn bench_strings(criterion: &mut Criterion) {
   group.finish();
 }
 
-/// One spawn-shaped record type as bytes and as fields, the two forms every ALife class reads and writes in.
+/// Measures one spawn-shaped record type as bytes and as fields.
 fn bench_spawn_records(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("chunk_fields/spawn_records");
   let records: Vec<SpawnRecord> = spawn_records();

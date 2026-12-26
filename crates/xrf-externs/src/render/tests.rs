@@ -104,7 +104,6 @@ fn renders_well_formed_xml_with_escaped_values() {
   );
 }
 
-// The layout an XML artifact is checked against, element by element.
 #[test]
 fn lays_a_callable_out_as_xml() {
   assert_eq!(
@@ -134,7 +133,6 @@ fn groups_html_by_namespace_with_each_contract_and_its_documentation() {
 
 #[test]
 fn infers_every_published_format_from_a_destination() {
-  // A surface that offers three formats names the one it wants in the destination and nowhere else.
   for (name, expected) in [
     ("extern.json", ExternFormat::Json),
     ("extern.XML", ExternFormat::Xml),
@@ -151,17 +149,17 @@ fn infers_every_published_format_from_a_destination() {
   assert!(ExternFormat::from_extension(Path::new("extern.txt")).is_err());
   assert!(ExternFormat::from_extension(Path::new("extern")).is_err());
 
-  // A name merely ending in a format's spelling is not that format: the extension is what follows the final dot.
+  // The extension is what follows the final dot.
   assert!(ExternFormat::from_extension(Path::new("externjson")).is_err());
 
-  // And a directory carrying a dot does not lend its extension to the file inside it.
+  // A dot in a directory's name gives the file no extension.
   assert!(ExternFormat::from_extension(Path::new("out.json/extern")).is_err());
 }
 
 #[test]
 fn publishes_the_rendered_artifact_over_whatever_was_there() {
   let root: PathBuf = create_test_root("write");
-  // A directory the artifact has never been written into, which is what a save dialog can name.
+  // The directory does not exist yet.
   let path: PathBuf = root.join("nested/extern.json");
 
   ExternManifest::default()
@@ -187,7 +185,7 @@ fn publishes_the_rendered_artifact_over_whatever_was_there() {
 fn reports_an_artifact_it_could_not_publish() {
   let root: PathBuf = create_test_root("refused");
 
-  // The directory itself, which no rename can replace.
+  // The path is a directory, which no rename can replace.
   let error = ExternManifest::default()
     .write(&root, ExternFormat::Json, None)
     .expect_err("a directory cannot be replaced by a file");
@@ -198,7 +196,6 @@ fn reports_an_artifact_it_could_not_publish() {
   );
 }
 
-// A JSON artifact is compared as the manifest it reads back as, an XML or HTML one as text whatever its line endings.
 #[test]
 fn verifies_an_artifact_against_the_manifest_it_should_describe() {
   let root: PathBuf = create_test_root("verify");

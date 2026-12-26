@@ -10,14 +10,11 @@ use crate::description::{DescriptionSpriteOptions, DescriptionSpriteResult};
 use crate::equipment::EquipmentSpritePackResult;
 use crate::report::{SpriteListener, SpriteNotice};
 
-/// What a person reads of a sprite run: the notices a run hands out and the counts it answers, kept in one place so
-/// every surface running one says the same thing about the same run.
-///
-/// The runs themselves print nothing; this renders what they hand back.
+/// Prints the notices and counts of sprite runs, which print nothing themselves.
 pub struct SpriteRunPrinter;
 
 impl SpriteRunPrinter {
-  /// A listener printing every notice to `output`, or none when warnings would not show.
+  /// Creates a listener that prints every notice to `output`, or returns `None` when warnings are hidden.
   pub fn new_listener(output: &OutputOptions) -> Option<SpriteListener> {
     if !output.is_visible(OutputKind::Warning) {
       return None;
@@ -30,12 +27,12 @@ impl SpriteRunPrinter {
     }))
   }
 
-  /// Prints a notice as the warning it is.
+  /// Prints a notice as a warning.
   pub fn print_event(notice: &SpriteNotice, output: &OutputOptions) {
     xrf_output::warning!(output, "{}", Self::format_notice(notice));
   }
 
-  /// A notice as one line of text, for a surface that keeps its own log.
+  /// Formats a notice as one line of text.
   pub fn format_notice(notice: &SpriteNotice) -> String {
     match notice {
       SpriteNotice::IconUnreadable { path, section, reason } => {
@@ -124,19 +121,19 @@ impl SpriteRunPrinter {
     }
   }
 
-  /// How many icons a completed equipment pack drew, and in which format; a cancelled one wrote nothing to count.
+  /// Prints how many icons a completed equipment pack drew and in which format, and nothing for a cancelled one.
   pub fn print_equipment_pack(result: &EquipmentSpritePackResult, format: ImageFormat, output: &OutputOptions) {
     if result.outcome == JobOutcome::Completed {
       xrf_output::info!(output, "Packed {} icons in {format} format", result.packed_count);
     }
   }
 
-  /// How many icons an equipment unpack wrote.
+  /// Prints how many icons an equipment unpack wrote.
   pub fn print_equipment_unpack(unpacked: u32, output: &OutputOptions) {
     xrf_output::info!(output, "Unpacked {unpacked} icons");
   }
 
-  /// Which description a pack read and how many of its files it packed.
+  /// Prints which description a pack read and how many of its files it packed.
   pub fn print_description_pack(
     options: &DescriptionSpriteOptions,
     result: &DescriptionSpriteResult,
@@ -148,7 +145,7 @@ impl SpriteRunPrinter {
     xrf_output::info!(output, "Packed {} files", result.files);
   }
 
-  /// Which description an unpack read and how many of its files it unpacked.
+  /// Prints which description an unpack read and how many of its files it unpacked.
   pub fn print_description_unpack(
     options: &DescriptionSpriteOptions,
     result: &DescriptionSpriteResult,
@@ -160,7 +157,7 @@ impl SpriteRunPrinter {
     xrf_output::info!(output, "Unpacked {} files", result.files);
   }
 
-  /// Names the directory a run read its descriptions from; a single description file is already named by the caller.
+  /// Prints the directory a run read its descriptions from, and nothing for a single file, which the caller names.
   fn print_description_source(options: &DescriptionSpriteOptions, output: &OutputOptions) {
     if options.description.is_dir() {
       xrf_output::info!(

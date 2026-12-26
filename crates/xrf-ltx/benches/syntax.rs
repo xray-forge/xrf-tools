@@ -1,4 +1,4 @@
-//! What reading a field's text as the engine reads a value costs, per value.
+//! Cost of reading one field value as the engine reads it.
 
 use std::hint::black_box;
 
@@ -26,7 +26,7 @@ fn bench_syntax(criterion: &mut Criterion) {
   group.bench_function("is_value_kept", |bencher| {
     bencher.iter(|| black_box(is_value_kept(black_box("{+info} walker@2, walker@1"))));
   });
-  // Most names are written in lower case already, which the fold hands back borrowed.
+  // Most names are already lowercase, and the fold returns those borrowed.
   group.bench_function("fold_section_name/lower", |bencher| {
     bencher.iter(|| black_box(fold_section_name(black_box("wpn_ak74"))));
   });

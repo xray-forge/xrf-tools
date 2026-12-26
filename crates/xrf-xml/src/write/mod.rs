@@ -1,4 +1,4 @@
-//! Producing XML: escaping values spliced into a document written by hand.
+//! Escaping of values spliced into XML text.
 
 pub(crate) mod xml_escape;
 

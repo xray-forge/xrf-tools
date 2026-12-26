@@ -1,4 +1,4 @@
-//! A rawdata tree's record: what was decompiled into it.
+//! Record of a rawdata tree: what was decompiled into it.
 
 mod rawdata_file;
 mod rawdata_record;

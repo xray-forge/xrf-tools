@@ -1,4 +1,4 @@
-//! The source-owning tree, whose ranges address the text it was parsed from, and the tolerant parse behind it.
+//! Element tree with the source text its ranges address, and the tolerant parse behind it.
 
 pub(crate) mod xml_element_span;
 pub(crate) mod xml_repair;

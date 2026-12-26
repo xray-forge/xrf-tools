@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-/// A chunk the reader did not fold into a field of the descriptor, written back framed under its id as it was read.
+/// Chunk the reader did not take into a field, written back as it was read.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThmExtraChunk {
-  /// The id the chunk was found under, written back unchanged.
+  /// Chunk id as stored.
   pub id: u32,
-  /// The payload exactly as the file stores it.
+  /// Payload exactly as stored.
   pub data: Vec<u8>,
 }

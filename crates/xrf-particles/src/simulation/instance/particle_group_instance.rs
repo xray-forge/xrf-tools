@@ -11,13 +11,13 @@ use crate::simulation::particle_library::ParticleLibrary;
 use crate::simulation::particle_update_context::ParticleUpdateContext;
 use crate::simulation::pool::particle_bounds::ParticleBounds;
 
-/// `PS::CParticleGroup`: a group's effects, each played from its `time0` to its `time1` on the group's clock.
+/// `PS::CParticleGroup`: a group's effects, each played from its `time_0` to its `time_1` on the group's clock.
 pub struct ParticleGroupInstance {
   definition: Arc<ParticleGroup>,
   items: Vec<ParticleGroupItem>,
-  /// `m_fTimeLimit` as loaded: the file's limit, or the latest `time1` where the file gives none.
+  /// `m_fTimeLimit` as loaded; see [`ParticleGroup::get_time_limit`].
   time_limit: f32,
-  /// `m_CurrentTime`: seconds since the group played.
+  /// `m_CurrentTime`: seconds since the group started.
   current_time: f32,
   is_playing: bool,
   is_stopping: bool,
@@ -26,7 +26,7 @@ pub struct ParticleGroupInstance {
 }
 
 impl ParticleGroupInstance {
-  /// `Compile`: a stopped group with one stopped copy of each of its effects the library holds.
+  /// Creates a stopped group with a stopped copy of each of its effects found in the library, `Compile`.
   pub fn new(definition: Arc<ParticleGroup>, library: &ParticleLibrary, seed: i32) -> Self {
     let mut seeds: ParticleRandom = ParticleRandom::new(seed);
     let items: Vec<ParticleGroupItem> = definition
@@ -66,17 +66,17 @@ impl ParticleGroupInstance {
     self.is_playing
   }
 
-  /// `GetTimeLimit`: zero or less when the group loops.
+  /// Returns the seconds the group plays, zero or less when it loops: `GetTimeLimit`.
   pub fn get_time_limit(&self) -> f32 {
     self.time_limit
   }
 
-  /// Every effect it draws, item by item.
+  /// Returns every effect the group draws, children included.
   pub fn get_effects(&self) -> impl Iterator<Item = &ParticleEffectInstance> {
     self.items.iter().flat_map(ParticleGroupItem::get_effects)
   }
 
-  /// `Play`: starts the clock; each effect starts as the clock passes its `time0`.
+  /// Starts the clock, `Play`. Each effect starts when the clock passes its `time_0`.
   pub fn play(&mut self) {
     self.current_time = 0.0;
     self.is_stopping = false;
@@ -103,7 +103,7 @@ impl ParticleGroupInstance {
     }
   }
 
-  /// `OnFrame`: plays and stops effects whose times this frame crosses, then steps every item.
+  /// Plays and stops the effects whose times this frame crosses, then steps every item: `OnFrame`.
   pub fn update(&mut self, frame_milliseconds: u32, context: &ParticleUpdateContext<'_>) {
     if !self.is_playing {
       self.bounds = ParticleBounds::around_point(self.initial_position);

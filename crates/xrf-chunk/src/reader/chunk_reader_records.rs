@@ -5,11 +5,9 @@ use crate::read_write::chunk_record::ChunkRecord;
 use crate::reader::chunk_reader::ChunkReader;
 use crate::source::chunk_data_source::ChunkDataSource;
 
-/// Arrays of fixed-size records, decoded in one pass over their bytes where the source lends them.
+/// Reads arrays of fixed-size records in one pass over their bytes.
 impl<D: ChunkDataSource> ChunkReader<D> {
-  /// Read `count` records stored back to back from the cursor.
-  ///
-  /// `what` names the array in the errors.
+  /// Reads `count` records stored back to back from the cursor. `what` names the array in the errors.
   ///
   /// # Errors
   ///
@@ -17,7 +15,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
   pub fn read_records<R: ChunkRecord<SIZE>, const SIZE: usize>(&mut self, count: u64, what: &str) -> XrfResult<Vec<R>> {
     DeclaredCount::new(count, what).ensure_fits(self.read_bytes_remain(), SIZE as u64)?;
 
-    // The bound above keeps the product within the chunk, so it fits.
+    // The check above keeps the product within the chunk, so it cannot overflow.
     let size: usize = usize::try_from(count * SIZE as u64)
       .map_err(|_| XrfError::invalid(format!("{what} of {count} records is over the platform limit")))?;
 
@@ -26,8 +24,7 @@ impl<D: ChunkDataSource> ChunkReader<D> {
     })
   }
 
-  /// Read the rest of the chunk as records stored back to back, which is how the engine reads a chunk it casts onto an
-  /// array: no count is stored, the size alone says how many there are.
+  /// Reads the rest of the chunk as records with no stored count, as the engine does for a chunk it casts to an array.
   ///
   /// # Errors
   ///
@@ -54,7 +51,7 @@ mod tests {
   use crate::source::chunk_memory_source::InMemoryChunkDataSource;
   use crate::writer::chunk_writer::ChunkWriter;
 
-  /// A record whose two fields have different widths, so a decoder reading them in the wrong order shows.
+  /// Fields of different widths, so decoding them in the wrong order fails.
   #[derive(Clone, Copy, Debug, PartialEq, Eq)]
   struct Pair {
     id: u16,

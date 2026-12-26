@@ -1,21 +1,18 @@
 use std::path::Path;
 
-/// The extension of an engine or host file name, without its dot.
+/// Returns the extension of an engine or host file name as authored, without its dot.
 ///
-/// X-Ray's own rule rather than `Path::extension`'s, on one point that matters: a name beginning with a dot is an
-/// extension here, not a hidden file. The engine ships `shaders\r1\.s` and `shaders\r2\.s` — Lua scripts it loads
-/// like any other shader — and `Path::extension` answers `None` for both. Nothing in game data is a Unix dotfile.
-///
-/// Returned as authored. A name table records a name as it was written, so folding case is the caller's decision.
+/// Unlike `Path::extension`, a name starting with a dot is an extension rather than a hidden file: the engine loads the
+/// Lua scripts `shaders\r1\.s` and `shaders\r2\.s`.
 pub(crate) fn get_file_extension(name: &str) -> Option<&str> {
-  // Walked back from the end, so a name with an extension is read for its few letters alone. A separator met before any
-  // dot means the last segment holds none. All three are ASCII, so the byte past the dot starts a character.
+  // Searches from the end, so a separator found first means the last segment has no dot. All three characters are
+  // ASCII, so the byte after the dot starts a character.
   let mark: usize = name.bytes().rposition(|byte| matches!(byte, b'.' | b'\\' | b'/'))?;
 
   (name.as_bytes()[mark] == b'.').then(|| &name[mark + 1..])
 }
 
-/// The extension of a host path, read from its file name alone.
+/// Returns the extension of a host path, read from its file name alone.
 pub fn get_path_extension(path: &Path) -> Option<&str> {
   path
     .file_name()
@@ -37,14 +34,12 @@ mod tests {
     assert_eq!(get_file_extension("configs/system.ltx"), Some("ltx"));
     assert_eq!(get_file_extension("system.ltx"), Some("ltx"));
     assert_eq!(get_file_extension("meshes\\actor.anm1"), Some("anm1"));
-    // Folded by whoever compares it, never here: a name table records a name as it was authored.
     assert_eq!(get_file_extension("TEXTURES\\A.DDS"), Some("DDS"));
   }
 
   #[test]
   fn a_leading_dot_names_an_extension_because_the_engine_ships_one() {
-    // `shaders\r1\.s` and `shaders\r2\.s` are Lua scripts the engine loads. `Path::extension` calls both hidden files
-    // and answers `None`, which is a Unix rule game data has no instance of.
+    // Lua scripts the engine loads, which `Path::extension` treats as hidden files.
     assert_eq!(get_file_extension("shaders\\r1\\.s"), Some("s"));
     assert_eq!(get_file_extension(".s"), Some("s"));
   }
@@ -57,7 +52,6 @@ mod tests {
 
   #[test]
   fn an_empty_extension_is_what_a_trailing_dot_leaves() {
-    // Not a name anything ships, but the splitter has to answer something rather than panic on the slice.
     assert_eq!(get_file_extension("readme."), Some(""));
   }
 
@@ -65,17 +59,14 @@ mod tests {
   fn reads_a_path_extension_off_the_file_name_alone() {
     assert_eq!(get_path_extension(Path::new("configs/system.ltx")), Some("ltx"));
     assert_eq!(get_path_extension(Path::new("system.ltx")), Some("ltx"));
-    // The splitter's rule, reached through a path: a leading dot is an extension, not a hidden file.
     assert_eq!(get_path_extension(Path::new("shaders/r1/.s")), Some("s"));
-    // A dot in a directory name belongs to the directory, which is what taking the file name first gets for free.
     assert_eq!(get_path_extension(Path::new("out.json/pack")), None);
     assert_eq!(get_path_extension(Path::new("")), None);
   }
 
   #[test]
   fn reads_a_path_extension_through_a_parent_directory_that_is_not_valid_text() {
-    // Converting the whole path with `to_str` answers `None` here, which reads as no extension; the file name alone
-    // still carries one.
+    // Converting the whole path with `to_str` fails here, though the file name is valid text.
     let directory: PathBuf = PathBuf::from(HostFilesystem::non_unicode_file_name());
     let path: PathBuf = directory.join("ak74.dds");
 
@@ -85,7 +76,7 @@ mod tests {
 
   #[test]
   fn a_file_name_that_is_not_valid_text_carries_no_extension() {
-    // An extension is compared as text, so a name that is not text has none to name. A refusal, not a panic.
+    // A file name that is not text has no extension.
     let mut name: std::ffi::OsString = HostFilesystem::non_unicode_file_name();
 
     name.push(".dds");

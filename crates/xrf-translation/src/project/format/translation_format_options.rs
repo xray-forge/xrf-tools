@@ -2,44 +2,42 @@ use xrf_text::LineEndings;
 
 use crate::project::events::translation_listener::TranslationListener;
 
-/// How one formatting run reports, is stopped, and spells its line endings.
+/// Reporting, cancellation and line endings of one format run.
 ///
-/// What to format is the operation's argument rather than a field here, matching `ArchivePacker` and
-/// `LtxFilesFormatter`: this carries how the run behaves, not what it acts on. Whether it writes is not here either -
-/// that is the difference between [`TranslationFormatter::format_opt`] and [`TranslationFormatter::check_format_opt`],
-/// and a boolean deciding whether a function rewrites a tree belongs in its name.
+/// The caller passes the paths separately, and chooses between writing and checking by calling
+/// [`TranslationFormatter::format_opt`] or [`TranslationFormatter::check_format_opt`].
 ///
 /// [`TranslationFormatter::format_opt`]: crate::TranslationFormatter::format_opt
 /// [`TranslationFormatter::check_format_opt`]: crate::TranslationFormatter::check_format_opt
 #[derive(Default)]
 pub struct TranslationFormatOptions {
-  /// Where progress goes and where cancellation comes from.
+  /// Job that receives progress and can cancel the run.
   pub job: xrf_job::JobHandle,
-  /// What hears the run's events as they happen, or nothing.
+  /// Listener that receives the run's events, if any.
   pub listener: Option<TranslationListener>,
-  /// Write these line endings rather than preserving each file's own.
+  /// Line endings to write, or `None` to keep each file's own.
   ///
-  /// Also arms the check: with a choice made, a file spelling its endings the other way is not formatted, and the
-  /// check says so. Without one, the comparison normalizes both sides and endings are left to `.gitattributes`.
+  /// A check reports a file with other line endings than these. Without a choice it ignores line endings, which are
+  /// then left to `.gitattributes`.
   pub line_endings: Option<LineEndings>,
 }
 
 impl TranslationFormatOptions {
-  /// Report and cancel through `job`.
+  /// Sets the job that receives progress and can cancel the run.
   #[must_use]
   pub fn with_job(mut self, job: xrf_job::JobHandle) -> Self {
     self.job = job;
     self
   }
 
-  /// Write and judge `line_endings` rather than preserving each file's own.
+  /// Sets the line endings to write and check, or `None` to keep each file's own.
   #[must_use]
   pub fn with_line_endings(mut self, line_endings: Option<LineEndings>) -> Self {
     self.line_endings = line_endings;
     self
   }
 
-  /// Hand the run's events to `listener`, or to nothing.
+  /// Sets the listener that receives the run's events, or none.
   #[must_use]
   pub fn with_listener(mut self, listener: Option<TranslationListener>) -> Self {
     self.listener = listener;

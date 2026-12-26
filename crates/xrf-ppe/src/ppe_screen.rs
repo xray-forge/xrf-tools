@@ -1,6 +1,6 @@
-/// What a post-process effect does to the screen at one time, `SPPInfo` as `CPostprocessAnimator::Process` fills it at
-/// full strength. An effector's factor then fades it from [`Self::IDENTITY`] ([`Self::lerp`]), which is how an effect
-/// fades in and out.
+/// Screen parameters of a post-process effect at one time, `SPPInfo` as `CPostprocessAnimator::Process` fills it.
+///
+/// They are at full strength; an effector's factor fades them from [`Self::IDENTITY`] through [`Self::lerp`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PpeScreen {
   /// `color_base`, as red, green and blue.
@@ -21,15 +21,15 @@ pub struct PpeScreen {
   pub noise_intensity: f32,
   /// `noise.grain`, which the engine refuses at zero or below (`R_ASSERT3` in `CPostprocessAnimator::Process`).
   pub noise_granularity: f32,
-  /// `noise.fps`, the frames a second the noise changes at.
+  /// `noise.fps`, the noise's frames per second.
   pub noise_fps: f32,
-  /// `cm_influence`, how much of the colour grading is mixed in.
+  /// `cm_influence`, the share of the colour grading mixed in.
   pub color_map_influence: f32,
 }
 
 impl PpeScreen {
-  /// `pp_identity`, the screen no effect changes, as `CCameraManager` sets it up: its noise fps is 30, where `SPPInfo`
-  /// itself starts at 10.
+  /// Unchanged screen, `pp_identity`, as `CCameraManager` sets it up; its noise fps is 30, where `SPPInfo` starts at
+  /// 10.
   pub const IDENTITY: Self = Self {
     base_color: [0.5, 0.5, 0.5],
     add_color: [0.0, 0.0, 0.0],
@@ -44,9 +44,10 @@ impl PpeScreen {
     color_map_influence: 0.0,
   };
 
-  /// The screen at `factor` of its strength, as `SPPInfo::lerp` fades it from [`Self::IDENTITY`]: the colours, gray,
-  /// blur, duality and colour map influence move that far from the identity's, while the noise keeps this screen's, as
-  /// the engine copies it rather than fading it. The factor is clamped to `0..=1`.
+  /// Returns the screen at `factor` of its strength, clamped to `0..=1`, as `SPPInfo::lerp` fades it from
+  /// [`Self::IDENTITY`].
+  ///
+  /// The noise is copied at full strength, as the engine does; every other value fades.
   pub fn lerp(&self, factor: f32) -> Self {
     let factor: f32 = factor.clamp(0.0, 1.0);
     let identity: Self = Self::IDENTITY;

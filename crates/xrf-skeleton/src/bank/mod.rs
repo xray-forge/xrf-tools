@@ -1,5 +1,4 @@
-//! A motion bank, what `motions_value::load` reads from an `.omf` or a skinned OGF: the two motion chunks, with each
-//! definition paired to the payload at its own ordinal.
+//! Motion bank of an `.omf` or a skinned OGF, pairing each definition with the payload at its ordinal.
 
 mod skeleton_motion;
 mod skeleton_motion_bank;

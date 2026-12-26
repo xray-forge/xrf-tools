@@ -4,23 +4,26 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::{MeshVertex, MeshVertexBone};
 use xrf_math::{Vector2d, Vector3d};
 
-/// One face corner as `CEditableMesh::GenerateSVertices` gives it the skeleton export: its point, its normal (see
-/// [`EditableMeshCorners`]), the last texture coordinate and the bone weights its vertex map reference names.
+/// Face corner as `CEditableMesh::GenerateSVertices` gives it to the skeleton export.
+///
+/// It holds the point, the normal (see [`EditableMeshCorners`]), and the last texture coordinate and the bone weights
+/// named by its vertex map reference.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SkinCorner {
   pub(crate) position: Vector3d,
   pub(crate) normal: Vector3d,
   pub(crate) texture_coordinate: Vector2d,
-  /// Strongest first, at most [`Self::INFLUENCE`], summing to one (`st_VertexWB::prepare_weights`).
+  /// Weights strongest first, at most [`Self::INFLUENCE`], summing to one (`st_VertexWB::prepare_weights`).
   pub(crate) weights: Vec<MeshVertexBone>,
 }
 
 impl SkinCorner {
-  /// Bones a corner keeps, the strongest: the Actor Editor exports with an influence of four.
+  /// Strongest bones kept by a corner, the four of the Actor Editor's export.
   pub(crate) const INFLUENCE: usize = 4;
 
-  /// Each face's corners of `mesh`, weights resolved to bones through `bone_of_map`, a weight map's name to the bone
-  /// whose own weight map it is (`GetBoneIndexByWMap`).
+  /// Reads the corners of each face of `mesh`.
+  ///
+  /// `bone_of_map` maps the name of a weight map to its bone (`GetBoneIndexByWMap`).
   ///
   /// # Errors
   ///
@@ -30,7 +33,7 @@ impl SkinCorner {
     EditableMeshCorners::of(mesh)?.read_faces(|corner| Self::of_corner(corner, bone_of_map))
   }
 
-  /// The corner with the last UV its reference names, as the export keeps it, and its weights prepared.
+  /// Reads the corner with the last UV named by its reference, as the export keeps it, and its weights prepared.
   fn of_corner(corner: EditableMeshCorner<'_>, bone_of_map: &HashMap<&str, u16>) -> XrfResult<Self> {
     let mut texture_coordinate: Vector2d = Vector2d::ZERO;
     let mut weights: Vec<MeshVertexBone> = Vec::with_capacity(corner.entries.len());
@@ -53,13 +56,13 @@ impl SkinCorner {
       }
     }
 
-    // Strongest first, keeping the order of equals as they were named.
+    // The sort is stable, so equal weights keep the order they were named in.
     weights.sort_by(|first, second| second.weight.total_cmp(&first.weight));
     weights.truncate(Self::INFLUENCE);
 
     let sum: f32 = weights.iter().map(|bone| bone.weight).sum();
 
-    // Weights summing to nothing follow no bone, and dividing by them would write weights that are not numbers.
+    // Dividing by a sum of nothing would write weights that are not numbers.
     if !weights.is_empty() && !(sum.is_finite() && sum > 0.0) {
       return Err(XrfError::invalid(format!(
         "A vertex at {:?} weighs {sum} in all across its bones, so it follows none",
@@ -79,8 +82,9 @@ impl SkinCorner {
     })
   }
 
-  /// The corner as the export sets its vertex: its bones sorted by bone, one bone padded with its weightless copy in a
-  /// face whose every corner follows one (`is_one_link`).
+  /// Returns the corner as an export vertex, its bones sorted by index.
+  ///
+  /// With `is_one_link`, set for a face whose every corner follows one bone, the bone is padded with a weightless copy.
   pub(crate) fn into_vertex(self, is_one_link: bool) -> MeshVertex {
     let mut bones: Vec<MeshVertexBone> = if is_one_link {
       vec![
@@ -102,7 +106,7 @@ impl SkinCorner {
     MeshVertex {
       position: self.position,
       normal: self.normal,
-      // What `SSkelVert` starts with, until the tangent pass.
+      // Initial basis of `SSkelVert`, until the tangent pass.
       tangent: Vector3d::X,
       binormal: Vector3d::Z,
       texture_coordinate: self.texture_coordinate,

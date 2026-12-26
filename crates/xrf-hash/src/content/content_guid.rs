@@ -3,13 +3,10 @@ use std::io::{Result, Write};
 use crate::content::content_key::ContentKey;
 use crate::content::content_key_hasher::ContentKeyHasher;
 
-/// The GUID a build gives content it made: the [`ContentKey`] of everything written to it, so the same input
-/// always takes the same identity and a rebuild changes nothing. It names content, never vouches for it: content can be
-/// crafted to share a GUID, which no reader of one relies on.
+/// GUID derived from written content, its [`ContentKey`], so a rebuild of the same input keeps the same GUID.
 ///
-/// One rule for every derived GUID the tools write (a level's AI map, the game graph, the spawn, a decompiled scene):
-/// two copies of it drifting would make builds of the same input disagree. Write the content with its own GUID field
-/// nil, as the engine compares that field and not the bytes behind it.
+/// Every derived GUID the tools write uses it. Write the content with its own GUID field nil: the engine compares that
+/// field, not the bytes behind it. Content can be crafted to share a GUID, so a GUID never proves what it names.
 #[derive(Clone, Default)]
 pub struct ContentGuid {
   hasher: ContentKeyHasher,
@@ -20,7 +17,7 @@ impl ContentGuid {
     Self::default()
   }
 
-  /// The GUID of `bytes` alone.
+  /// Returns the GUID of `bytes`.
   pub fn of(bytes: &[u8]) -> [u8; 16] {
     ContentKey::of(bytes)
   }
@@ -29,13 +26,13 @@ impl ContentGuid {
     self.hasher.update(bytes);
   }
 
-  /// The 16 bytes of the GUID, the key's little-endian bytes.
+  /// Returns the 16 bytes of the GUID, the key in little-endian order.
   pub fn finish(self) -> [u8; 16] {
     self.hasher.finalize()
   }
 }
 
-/// A writer the content writes itself into, as a file would take it.
+/// Hashes content as a writer streams it.
 impl Write for ContentGuid {
   fn write(&mut self, bytes: &[u8]) -> Result<usize> {
     self.update(bytes);

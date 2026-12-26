@@ -1,4 +1,4 @@
-//! Reading records: the trait an import reads through, and a reader that streams a record file's sections.
+//! Record reading, from a config or streamed from a record file.
 
 pub(crate) mod ltx_read;
 pub(crate) mod ltx_record;

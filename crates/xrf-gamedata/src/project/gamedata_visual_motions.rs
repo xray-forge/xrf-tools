@@ -10,12 +10,11 @@ use xrf_vfs::XrayAssetType;
 
 use crate::project::gamedata_project::GamedataProject;
 
-/// The motions a skinned visual plays, through the motion banks its motion refs name: what the weapons and HUD
-/// animation checks match `anm_*` fields against.
+/// Reads the motions of a skinned visual from the motion banks its motion refs name.
 pub(crate) struct GamedataVisualMotions;
 
 impl GamedataVisualMotions {
-  /// The motion refs of a visual, or `None` for a static visual that carries none.
+  /// Reads the motion refs of a visual, or `None` for a static one.
   ///
   /// # Errors
   ///
@@ -32,7 +31,7 @@ impl GamedataVisualMotions {
     }
   }
 
-  /// The motion banks one ref names, which may be a `*` mask, by logical path; empty where none resolves.
+  /// Returns the logical paths of the motion banks one ref names, which may be a `*` mask.
   ///
   /// # Errors
   ///
@@ -48,7 +47,7 @@ impl GamedataVisualMotions {
     )
   }
 
-  /// The names of every motion one bank holds. The whole bank is retained, as the meshes and weapons checks read it too.
+  /// Returns the names of every motion in a bank. The parsed bank is retained, since other checks read it too.
   ///
   /// # Errors
   ///
@@ -59,7 +58,7 @@ impl GamedataVisualMotions {
     Ok(bank.bank.list_motion_names().map(str::to_owned).collect())
   }
 
-  /// Every motion a visual plays, or `None` for a static visual.
+  /// Reads every motion a visual plays, or `None` for a static visual.
   ///
   /// # Errors
   ///

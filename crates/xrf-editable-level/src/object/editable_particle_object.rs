@@ -5,22 +5,21 @@ use crate::object::editable_custom_object::EditableCustomObject;
 use crate::object::editable_tool_object::EditableToolObject;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A particle effect the scene plants, `EParticlesObject`: an object of `ps.part`, which the build exports into
-/// `level.ps_static`.
+/// Particle effect of a scene, `EParticlesObject` in `ps.part`, which the build exports into `level.ps_static`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableParticleObject {
   pub object: EditableCustomObject,
-  /// The effect it plays, a definition in `particles.xr` such as `industrial_particles\exhaust_isparenie_blue_down`.
+  /// Name of the effect in `particles.xr`, such as `industrial_particles\exhaust_isparenie_blue_down`.
   pub reference: String,
-  /// The game modes it plays in, one bit each (`GameTypeChooser`), all set for every mode.
+  /// Game modes the effect plays in, one bit each (`GameTypeChooser`).
   pub game_types: u16,
 }
 
 impl EditableParticleObject {
-  /// `CPSOBJECT_VERSION`, which the editor writes and every SDK 0.7 scene holds.
+  /// `CPSOBJECT_VERSION`, the version the editor writes.
   pub const VERSION: u32 = 0x13;
 
-  /// The first version saving the game modes; an older object plays in all of them.
+  /// First version with game modes; an older object plays in all of them.
   pub const GAME_TYPES_VERSION: u32 = 0x12;
 
   /// Every game mode, `GameTypeChooser::SetDefaults`.
@@ -32,7 +31,7 @@ impl EditableToolObject for EditableParticleObject {
   const CLASS_ID: i32 = 11;
   const TOOL_NAME: &'static str = "ps";
 
-  /// As `EParticlesObject::LoadLTX` reads it.
+  /// Reads the object as `EParticlesObject::LoadLTX` does.
   fn read_from_object(object: &EditablePartObject<'_>) -> XrfResult<Self> {
     let section: &IniSection = object.section;
     let version: u32 = section.get_parsed::<u32>("version")?;
@@ -48,7 +47,7 @@ impl EditableToolObject for EditableParticleObject {
     })
   }
 
-  /// As `EParticlesObject::SaveLTX` writes it, at [`Self::VERSION`].
+  /// Writes the object as `EParticlesObject::SaveLTX` does, at [`Self::VERSION`].
   fn write_to_ini(&self, ini: &mut IniFile, section: &str) {
     let section: &mut IniSection = ini.section_mut(section);
 

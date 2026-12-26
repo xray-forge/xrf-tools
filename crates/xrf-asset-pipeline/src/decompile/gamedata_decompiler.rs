@@ -14,30 +14,30 @@ use crate::record::{RawdataFile, RawdataRecord, RawdataSeed, RecordPath};
 use crate::rule::{AssetPattern, AssetUnit};
 use crate::tree::{AssetListing, AssetTally, AssetTree, AssetTreeWriter};
 
-/// Decompiles a whole gamedata into the rawdata tree it can be compiled back from.
+/// Decompiles a whole gamedata into a rawdata tree that compiles back into it.
 pub struct GamedataDecompiler;
 
 impl GamedataDecompiler {
-  /// [`Self::decompile_opt`] with nothing left out or forced.
+  /// Decompiles by [`Self::decompile_opt`] with the default options, which leave out and force nothing.
   ///
   /// # Errors
   ///
-  /// As [`Self::decompile_opt`].
+  /// Returns the errors of [`Self::decompile_opt`].
   pub fn decompile(gamedata: &XraySearch, rawdata: &Path) -> XrfResult<GamedataDecompileResult> {
     Self::decompile_opt(gamedata, rawdata, &GamedataDecompileOptions::default())
   }
 
-  /// Decompiles every file `gamedata` reaches into the tree at `rawdata`, a new directory or one an earlier decompile
+  /// Decompiles every file of `gamedata` into the tree at `rawdata`, a new directory or one that an earlier decompile
   /// wrote.
   ///
-  /// A file an earlier decompile wrote is written again only where nobody changed it since: one edited is refused where
-  /// the gamedata now gives something else, and left alone where it does not. The files of one directory form are
-  /// written all or none. What is refused keeps no other file from being written.
+  /// A file from an earlier decompile is written again only if nobody changed it since. An edited file is refused when
+  /// the gamedata now gives something else, and left alone otherwise. The files of one directory form are written all
+  /// or none. A refused file does not stop the others.
   ///
   /// # Errors
   ///
-  /// Returns an error, the tree left as it was, when a source of `gamedata` did not open, the directory holds files no
-  /// decompile wrote, a forced path names no file, a file cannot be read or staged, or the job is cancelled.
+  /// Returns an error, leaving the tree as it was, when a source of `gamedata` did not open, the directory has files
+  /// that no decompile wrote, a forced path names no file, a file cannot be read or staged, or the job is cancelled.
   pub fn decompile_opt(
     gamedata: &XraySearch,
     rawdata: &Path,
@@ -116,7 +116,7 @@ impl GamedataDecompiler {
       let logical: XrayLogicalPath = XrayLogicalPath::from(path);
       let is_settled: bool = seeded.refused.contains(&Self::find_asset(&logical)) || result.edited.contains(&logical);
 
-      // What was seeded stays on record, so an edit is still told from it the next time.
+      // The earlier digests stay on record, so the next run still detects the edit.
       if is_settled || tree.find(&logical).is_some() {
         files.insert(path.clone(), *file);
       }
@@ -141,13 +141,13 @@ impl GamedataDecompiler {
     Ok(result)
   }
 
-  /// The gamedata file the rawdata file at `path` is of.
+  /// Finds the gamedata file that the rawdata file at `path` belongs to.
   fn find_asset(path: &XrayLogicalPath) -> XrayLogicalPath {
     AssetUnit::of_rawdata(path).map_or_else(|refusal| refusal.path, |unit| unit.asset)
   }
 
-  /// Refuses a forced path that names neither a file the gamedata gives nor one of rawdata made of it, as a mistyped
-  /// one would silently force nothing.
+  /// Refuses a forced path that names neither a gamedata file nor a rawdata file made from one. A mistyped path would
+  /// otherwise force nothing without a word.
   fn ensure_forced_exist(forced: &[XrayLogicalPath], plan: &DecompilePlan<'_>) -> XrfResult {
     match forced
       .iter()

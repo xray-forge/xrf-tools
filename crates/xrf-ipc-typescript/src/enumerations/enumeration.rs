@@ -6,24 +6,24 @@ use crate::enumerations::enumeration_member::EnumerationMember;
 use crate::enumerations::enumeration_subject::EnumerationSubject;
 use crate::typescript::TypeScriptSyntax;
 
-/// One type's enum: what it stands for, and the members it declares in Rust declaration order.
+/// TypeScript enum of one type, with its members in Rust declaration order.
 pub(crate) struct Enumeration {
   pub subject: EnumerationSubject,
   pub members: Vec<EnumerationMember>,
 }
 
 impl Enumeration {
-  /// The enum a type declares, which is its name under an `E` prefix.
+  /// Returns the enum name of a type: its own name with an `E` prefix.
   pub(super) fn enum_name(type_name: &str) -> String {
     format!("E{type_name}")
   }
 
-  /// Whether this enum may stand in for the type itself rather than only for one field of it.
+  /// Returns whether the enum can replace the type itself, and not only its tag.
   pub(super) fn is_type_itself(&self) -> bool {
     self.subject == EnumerationSubject::Identities
   }
 
-  /// This type as the frontend declares it: the enum, and the union it is declared with.
+  /// Renders the type's declaration: the enum, followed by the union.
   pub(super) fn render(&self, named: &NamedDataType, union: &str) -> String {
     let name: String = Self::enum_name(&named.name);
 
@@ -43,7 +43,7 @@ impl Enumeration {
 
         declaration
       }
-      // The union below carries the type's own documentation, so the enum says what it names instead of repeating it.
+      // The union below carries the type's own docs, so the enum describes only the tag.
       EnumerationSubject::Discriminant { tag } => {
         let docs: String = format!(
           "/** Every `{tag}` the `{}` union is told apart by, so a switch or a comparison names one. */\n",
@@ -55,7 +55,7 @@ impl Enumeration {
     }
   }
 
-  /// One `export enum` declaration under `docs`, so both subjects render their members the same way.
+  /// Renders the `export enum` declaration with `docs` above it.
   fn render_enum(&self, name: &str, docs: String) -> String {
     let mut declaration: String = docs;
 

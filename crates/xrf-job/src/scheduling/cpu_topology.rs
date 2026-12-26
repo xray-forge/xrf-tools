@@ -3,8 +3,7 @@ use xrf_collections::BTreeMap;
 use crate::scheduling::cpu_sets::CpuSets;
 use crate::scheduling::logical_processor::LogicalProcessor;
 
-/// The machine's logical processors with what decides where threads that share memory run best: how fast each one's
-/// core is and which last-level cache it shares.
+/// Logical processors of the machine, with their core speed and last-level cache.
 #[derive(Clone, Debug)]
 pub struct CpuTopology {
   processors: Vec<LogicalProcessor>,
@@ -15,8 +14,7 @@ impl CpuTopology {
     Self { processors }
   }
 
-  /// The machine's topology as the operating system reports it: Windows' CPU sets with their caches, none elsewhere
-  /// yet.
+  /// Reads the topology from the operating system; empty outside Windows.
   pub fn read() -> Self {
     #[cfg(windows)]
     let processors: Vec<LogicalProcessor> = crate::scheduling::windows_cpu_sets::WindowsCpuSets::read();
@@ -30,10 +28,11 @@ impl CpuTopology {
     self.processors.len()
   }
 
-  /// The CPU sets of the fastest class's processors under one last-level cache, for threads sharing memory: where they
-  /// share the most processors, then the largest cache, then the lowest numbered. None where those are every processor
-  /// (one cache and one class: nothing to keep apart), or fewer than half of them and than `enough` (a hybrid's small
-  /// performance cluster), too few for the threads beside what else runs.
+  /// Returns the fastest processors under one last-level cache, for threads that share memory.
+  ///
+  /// Among the processors of the highest efficiency class it picks the cache serving the most of them, then the largest
+  /// cache, then the lowest number. Returns `None` when that is every processor, or when it is both less than half of
+  /// them and fewer than `enough`, as on a hybrid CPU with few performance cores.
   pub fn get_fastest_cache_domain(&self, enough: usize) -> Option<CpuSets> {
     let fastest: u8 = self
       .processors

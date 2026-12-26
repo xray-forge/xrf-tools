@@ -6,7 +6,7 @@ use crate::json::translation_source_name::TranslationSourceName;
 use crate::language::translation_language::TranslationLanguage;
 use crate::project::describe::translation_gamedata_reader::TranslationGamedataReader;
 
-/// Which layout a translations root is read with.
+/// Layout of a translations root.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
@@ -19,11 +19,9 @@ pub enum TranslationProjectMode {
 }
 
 impl TranslationProjectMode {
-  /// Logical prefix this layout keeps its string tables under.
+  /// Returns the logical prefix of this layout's string tables.
   ///
-  /// The same two prefixes `DialogProjectMode` resolves dialog text with, and intentionally so: a
-  /// dialog's `<text>` key is looked up in exactly these files, so the two crates disagreeing about
-  /// where they live would make a phrase resolve in one tool and not the other.
+  /// `DialogProjectMode` resolves dialog text with the same two prefixes, and must stay equal to these.
   pub const fn get_prefix(&self) -> &'static str {
     match self {
       Self::Source => "translations",
@@ -31,7 +29,7 @@ impl TranslationProjectMode {
     }
   }
 
-  /// The layout roots look like, for the open form to preselect; the caller still chooses it.
+  /// Suggests the layout of roots, `Source` when nothing tells; the caller still chooses it.
   ///
   /// # Errors
   ///
@@ -40,7 +38,7 @@ impl TranslationProjectMode {
     Ok(Self::detect_in(&roots.to_search_plan()?.open()?))
   }
 
-  /// The layout of roots somebody else mounted.
+  /// Suggests the layout of roots that are already mounted.
   pub fn detect_in(search: &XraySearch) -> Self {
     if Self::has_source_files(search) {
       return Self::Source;
@@ -53,7 +51,7 @@ impl TranslationProjectMode {
     Self::Source
   }
 
-  /// A source tree is recognised by what only it has: multi-language JSON maps.
+  /// Returns whether the roots hold multi-language JSON files, which only a source tree has.
   fn has_source_files(search: &XraySearch) -> bool {
     let Ok(sources) = search.clone().with_prefix(Self::Source.get_prefix()) else {
       return false;
@@ -65,7 +63,7 @@ impl TranslationProjectMode {
       .any(|asset| TranslationSourceName::is_name(asset.get_logical_path().file_name()))
   }
 
-  /// Gamedata is recognised by a directory named for a language the engine would load.
+  /// Returns whether the roots hold a text directory named after a known language.
   fn has_language_directory(search: &XraySearch) -> bool {
     search.list_children(Self::Gamedata.get_prefix()).is_ok_and(|listing| {
       listing.directories.iter().any(|name| {

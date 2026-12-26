@@ -13,12 +13,10 @@ use crate::project::info_portions::info_portion_table::InfoPortionTable;
 use crate::project::info_portions::info_portion_uses::InfoPortionUses;
 use crate::project::info_portions::verify_info_portions_result::GamedataInfoPortionsVerificationResult;
 
-/// The info portions check: every info portion something reads is given somewhere, every one something gives is read or
-/// does something by being held, and every one declared to do something is given.
+/// Info portions check: every portion read is given somewhere, every portion given is read or has an effect, and every
+/// portion with an effect is given.
 ///
-/// The engine accepts any spelling and never says a portion it reads is one nothing gives, so a misspelling between
-/// the side giving a portion and the side reading it stalls a quest silently. What this check reports is therefore
-/// always a warning.
+/// The engine accepts any spelling, so a misspelled name stalls a quest without an error. Every finding is a warning.
 pub(crate) struct InfoPortionsVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -46,8 +44,7 @@ impl<'a> GamedataCheck<'a> for InfoPortionsVerifier<'a> {
 
     self.options.job.check_cancelled()?;
 
-    // Scripts give portions too, so in a tree holding none, such as a mod relying on the game's scripts, nothing tells
-    // which portions are never given.
+    // Scripts give portions too, so a tree without scripts does not show which portions are never given.
     if result.has_scripts {
       let known: Vec<&str> = table.list_known_names();
 
@@ -69,7 +66,7 @@ impl<'a> GamedataCheck<'a> for InfoPortionsVerifier<'a> {
         ));
       }
 
-      // State nothing acts on: a portion given and never read, whose declaration opens no dialog and takes nothing.
+      // Portions given but never read, whose declaration does nothing.
       for (name, uses) in table.get_uses() {
         let Some(given) = uses.find_unread() else {
           continue;
@@ -87,7 +84,7 @@ impl<'a> GamedataCheck<'a> for InfoPortionsVerifier<'a> {
         ));
       }
 
-      // Behaviour that never runs: a declaration that opens dialogs or takes portions away, for a portion nobody gives.
+      // Portions never given, whose declaration opens dialogs or takes portions away.
       for (name, uses) in table.get_uses() {
         let Some(declared) = uses.find_unreachable() else {
           continue;
@@ -115,8 +112,8 @@ impl<'a> GamedataCheck<'a> for InfoPortionsVerifier<'a> {
 }
 
 impl InfoPortionsVerifier<'_> {
-  /// What a portion read and never given is told: where it is first read, and the dialog file the engine never loads
-  /// that would give it.
+  /// Describes a portion read but never given: the first place reading it, and the unlisted dialog file that would give
+  /// it.
   fn describe_read_only(name: &str, read: &InfoPortionPlace, uses: &InfoPortionUses) -> String {
     let mut message: String = format!(
       "Info portion '{name}' is read by {}, but no condlist, dialog or spawned document gives it and no script names it",

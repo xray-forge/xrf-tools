@@ -15,7 +15,6 @@ fn text_of(document: &XmlSourceDocument) -> &XmlElementSpan {
     .expect("Expected a text element")
 }
 
-/// The source the root element's content range addresses.
 fn root_content(source: &str) -> Option<String> {
   let document: XmlSourceDocument = parse(source);
 
@@ -37,7 +36,7 @@ fn locates_content_without_disturbing_the_rest_of_the_document() {
   let mut edited: String = document.get_source().to_owned();
   edited.replace_range(range, "second");
 
-  // The comment and every tab survive, which is the whole reason ranges are carried around.
+  // The comment and every tab survive.
   assert_eq!(
     edited,
     "<string_table>\n\t<!-- note -->\n\t<string id=\"a\">\n\t\t<text>second</text>\n\t</string>\n</string_table>"
@@ -49,8 +48,6 @@ fn the_source_travels_with_the_ranges_that_address_it() {
   let document: XmlSourceDocument = parse("<string_table><string id=\"a\"><text>x</text></string></string_table>");
   let range: Range<usize> = text_of(&document).get_content_range().unwrap().clone();
 
-  // Ranges are only meaningful against this exact string, so the document hands it back rather than
-  // leaving the caller to keep the right one alive by hand.
   assert_eq!(&document.get_source()[range], "x");
 }
 
@@ -133,7 +130,7 @@ fn parses_a_comment_banner_xml_forbids_and_the_engine_accepts() {
     "<string_table>\n\t<!-- ---- names ---- -->\n\t<string id=\"a\">\n\t\t<text>x</text>\n\t</string>\n</string_table>";
   let document: XmlSourceDocument = parse(source);
 
-  // The range still addresses the original, banner and all.
+  // The range still addresses the original, banner included.
   assert_eq!(
     &document.get_source()[text_of(&document).get_content_range().unwrap().clone()],
     "x"
@@ -150,7 +147,7 @@ fn parses_a_bare_ampersand_in_text() {
     &document.get_source()[element.get_content_range().unwrap().clone()],
     "Smith & Wesson &amp; sons"
   );
-  // The text reads what the engine shows: the bare ampersand as written, never the repair's stand-in for it.
+  // The bare ampersand reads as written, not as the repair's `~`.
   assert_eq!(element.get_text(), "Smith & Wesson & sons");
 }
 
@@ -162,7 +159,7 @@ fn reads_a_bare_ampersand_in_an_attribute_and_leaves_untouched_values_to_the_par
 
   assert_eq!(string.find_attribute("id"), Some("a&b"));
   assert_eq!(string.find_attribute("note"), Some("x & y"));
-  // A real tilde in a node the repair did not touch is the parser's value, unchanged.
+  // A real tilde in a node the repair did not touch is kept.
   assert_eq!(text_of(&document).get_text(), "~ kept");
 }
 
@@ -178,7 +175,7 @@ fn leaves_a_well_formed_document_to_the_strict_parse() {
   let document: XmlSourceDocument =
     parse("<string_table><string id=\"a\"><text>a &amp; b</text></string></string_table>");
 
-  // Repairing would have blanked the entity, so this proves the strict pass is what ran.
+  // A repair would have blanked the entity, so the strict parse is what ran.
   assert_eq!(text_of(&document).get_text(), "a & b");
 }
 
@@ -198,8 +195,8 @@ fn refuses_nesting_past_the_depth_bound_rather_than_overflowing() {
 
   let deepest: String = nested(XmlParseOptions::MAX_DEPTH);
 
-  // The deepest document accepted is parsed, cloned, compared, formatted and dropped on a main thread's stack, since
-  // each of those recurses once per level.
+  // Parsing, cloning, comparing, formatting and dropping each recurse once per level, and must fit a main thread's
+  // stack at the deepest nesting accepted.
   std::thread::Builder::new()
     .stack_size(1 << 20)
     .spawn(move || {
@@ -212,7 +209,7 @@ fn refuses_nesting_past_the_depth_bound_rather_than_overflowing() {
     .join()
     .unwrap();
 
-  // Refused by the strict parse and its repaired retry alike, neither of which may recurse that deep.
+  // Refused by the strict parse and the repaired retry alike, neither of which may recurse that deep.
   let error: String = XmlSourceDocument::parse(nested(100_000)).unwrap_err().to_string();
 
   assert!(

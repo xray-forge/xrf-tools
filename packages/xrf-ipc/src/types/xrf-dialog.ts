@@ -3,47 +3,43 @@
 import { XrayRoots } from "#/types/xrf-vfs";
 
 /**
- * One whole dialog: its own elements and every phrase it declares.
+ * Whole dialog: its own elements and every phrase.
  *
- * What a selection fetches, against the summary the project index already gave. Both names it was
- * addressed by are echoed back, so a response arriving late cannot be read as another dialog's — the
- * same rule the asset commands follow.
+ * Repeats the logical path and id it was requested by, so a late response cannot be taken for another dialog.
  */
 export type DialogDescriptor = {
-  /** Logical path of the file holding it, as the project keys that file. */
+  /** Logical path of the declaring file, as the project keys it. */
   logicalPath: string;
   id: string;
   /** Selection priority, negative for a dialog meant to sort last. */
   priority: number | null;
-  /** Dialog-level elements — preconditions, info gates, `init_func` — excluding the phrases. */
+  /** The dialog's own elements, such as preconditions, info conditions and `init_func`, without the phrases. */
   elements: Array<DialogElementDescriptor>;
-  /** The language the phrase text was resolved in, echoed back. */
+  /** Language the phrase text was resolved in. */
   language: string | null;
   /**
    * Phrases in document order.
    *
-   * Empty is legitimate: `dm_traveler_dialog` carries only a precondition and an init function and
-   * builds its phrases from script at runtime.
+   * Empty for a dialog that builds its phrases from script at runtime, such as `dm_traveler_dialog`.
    */
   phrases: Array<DialogPhraseDescriptor>;
 };
 
-/** One child element of a dialog or a phrase, as written. */
+/** Child element of a dialog or a phrase, as written. */
 export type DialogElementDescriptor = {
-  /** The element name as written, such as `give_info`. */
+  /** Element name as written, such as `give_info`. */
   name: string;
-  /** What that name means to the engine. */
+  /** Meaning of the element to the engine. */
   kind: DialogElementKind;
-  /** Text content, with entity references already resolved. */
+  /** Text content with entity references resolved. */
   value: string;
 };
 
 /**
- * What a dialog or phrase child element means to the engine.
+ * Meaning of a dialog or phrase child element to the engine.
  *
- * Classification only. The element keeps the name it was written with, so an element this does not
- * recognise still survives a round trip; mods add their own, and one shipped project uses a
- * `go_back` phrase element the engine never defined.
+ * An element keeps its written name beside its kind, so an unrecognised one survives a rewrite. Mods add their own,
+ * such as a `go_back` phrase element the engine does not define.
  */
 export enum EDialogElementKind {
   /** Translation key of the line, not the line itself. */
@@ -64,40 +60,34 @@ export enum EDialogElementKind {
   HAS_INFO = "hasInfo",
   /** Info portion that must be absent. */
   DONT_HAS_INFO = "dontHasInfo",
-  /** Whether selecting the phrase ends the conversation. */
+  /** Flag of a phrase that ends the conversation when selected. */
   IS_FINAL = "isFinal",
   /** Script call run when the dialog is initialised. */
   INIT_FUNC = "initFunc",
-  /** Recognised container rather than a value: `phrase_list` or `phrase`. */
+  /** Container without a value: `phrase_list` or `phrase`. */
   CONTAINER = "container",
-  /** Not part of the schema. Preserved and reported. */
+  /** Element outside the schema, kept and reported. */
   UNKNOWN = "unknown",
 }
 
 /** Every `EDialogElementKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type DialogElementKind = `${EDialogElementKind}`;
 
-/**
- * One dialog file the project holds.
- *
- * Keyed by its logical path, so the key is the engine identity and the value says where that identity
- * was actually found.
- */
+/** Dialog file of a project, keyed by its logical path. */
 export type DialogFileDescriptor = {
-  /** Host path when the winner is a loose file; absent when it comes out of an archive. */
+  /** Host path of a loose file; absent for an archived one. */
   physicalPath: string | null;
-  /** Whether an edit could write this file back. False for an archived winner. */
+  /** Whether an edit can be written back, false for an archived file. */
   isEditable: boolean;
-  /** The code page the file was decoded with, and the one a rewrite has to use. */
+  /** Encoding the file was decoded with, which a rewrite must use. */
   encoding: string;
   dialogs: Array<DialogSummaryDescriptor>;
 };
 
 /**
- * Something worth reporting about a project that was opened anyway.
+ * Problem found while opening a project, such as an element outside the schema or an unreadable file.
  *
- * The reader refuses nothing on content, so this is how an off-schema element or an unreadable file
- * reaches a caller: the narrow thing opening a project can say about itself, not a validation of it.
+ * Opening continues past it, and does not validate the project otherwise.
  */
 export type DialogFinding = {
   rule: string;
@@ -105,84 +95,66 @@ export type DialogFinding = {
   message: string;
 };
 
-/** One line of a conversation, as a canvas draws it. */
+/** Phrase of a dialog, with its line resolved. */
 export type DialogPhraseDescriptor = {
-  /** Unique within its dialog, and what `next` references. The entry phrase is `0`. */
+  /** Id within the dialog, referenced by `next`; the entry phrase is `0`. */
   id: string;
-  /**
-   * Translation key of the line, which is what the file holds.
-   *
-   * Absent for a phrase whose line comes from `script_text`, which is a state and not a defect:
-   * The extended tree does it 107 times.
-   */
+  /** Translation key of the line, absent when a `script_text` call builds the line. */
   textKey: string | null;
-  /** The line itself, in the language this dialog was described for. */
+  /** Line in the language the dialog was described for. */
   text: string | null;
   /** Whether selecting this phrase ends the conversation. */
   isFinal: boolean;
-  /**
-   * Whether the phrase sits inside a `phrase_list` rather than directly under its dialog.
-   *
-   * Both forms occur, and a later insertion has to reproduce the one the file already uses.
-   */
+  /** Whether a `phrase_list` holds the phrase, and not its dialog directly; an insertion must use the same form. */
   isInPhraseList: boolean;
-  /** Ids that may follow this one, **in the order the player is offered them**. */
+  /** Ids of the phrases that may follow, in the order the player sees them. */
   next: Array<string>;
-  /** Every child element in document order, including the ones projected above. */
+  /** Every child element in document order, including those the other fields hold. */
   elements: Array<DialogElementDescriptor>;
 };
 
 /**
- * An opened dialog project.
+ * Index of an opened dialog project.
  *
- * Both prefixes are echoed back rather than left for the caller to re-derive: the mode and any
- * overrides decided them, and a follow-up read that guessed differently would address another tree.
+ * Holds the prefixes it was read from, because the mode and any overrides decide them and a later read must use the
+ * same ones.
  */
 export type DialogProjectDescriptor = {
   mode: DialogProjectMode;
-  /** The roots this project was opened over, echoed back so a follow-up read addresses the same trees. */
+  /** Roots the project was opened over. */
   roots: XrayRoots;
   /** Logical prefix the dialogs were read from. */
   dialogsPrefix: string;
   /** Logical prefix dialog text is read from. */
   translationsPrefix: string;
-  /** Whether every file the project holds is loose, so an editing session could save all of it. */
+  /** Whether every file is loose, so an edit of any can be saved. */
   isEditable: boolean;
-  /** Languages the text tree offers, which is what a language switcher is built from. */
+  /** Languages the text tree offers. */
   languages: Array<string>;
-  /** Distinct translation keys the text tree defines. */
+  /** Number of distinct translation keys in the text tree. */
   textKeys: number;
-  /** Files keyed by their logical path, in logical-path order. */
+  /** Files by logical path, in logical-path order. */
   files: { [key in string]: DialogFileDescriptor };
   findings: Array<DialogFinding>;
 };
 
 /**
- * Which layout a dialog project is read with.
+ * Layout a dialog project is read with, which decides only where the text sits.
  *
- * `Gamedata` is the default, unlike `TranslationProjectMode`: dialog tooling is aimed at shipped
- * game data first, and the XRF sources are the opt-in. The two are otherwise the same distinction.
- *
- * The mode decides only where dialog *text* sits. Both layouts keep the dialogs themselves at the
- * same place, and both are logical prefixes rather than host paths, so an installation reads the
- * same way a loose tree does.
+ * Both layouts keep the dialogs under one logical prefix. The default is `Gamedata`, unlike `TranslationProjectMode`,
+ * because dialog tools mostly read shipped game data.
  */
 export enum EDialogProjectMode {
-  /** Shipped gamedata: dialog text sits in `configs\text\<language>`, one file per language. */
+  /** Shipped gamedata, with text in `configs\text\<language>`. */
   GAMEDATA = "gamedata",
-  /** XRF sources: dialog text sits in `translations`, one JSON file carrying every language. */
+  /** XRF sources, with text in `translations`, as JSON files carrying every language. */
   SOURCE = "source",
 }
 
 /** Every `EDialogProjectMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type DialogProjectMode = `${EDialogProjectMode}`;
 
-/**
- * One dialog, as the project index lists it.
- *
- * Named for the reduction it is. A descriptor carrying a domain type's own name mirrors that type —
- * [`DialogDescriptor`](crate::DialogDescriptor) mirrors `Dialog` — so a summary of one has to say so.
- */
+/** Entry of the project index for one dialog; [`DialogDescriptor`](crate::DialogDescriptor) holds the whole dialog. */
 export type DialogSummaryDescriptor = {
   id: string;
   phrases: number;

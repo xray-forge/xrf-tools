@@ -1,9 +1,7 @@
-//! What converting between level geometry, editable objects and OGFs costs, over geometry made here.
+//! Conversion between level geometry, editable objects and OGFs, over geometry made here.
 //!
-//! Eight surfaces of 64² hilly quads, 65,536 triangles, as a level's visuals arrive at the decompiler: each a run of
-//! bare triangles. The object they decompile into is compiled to a static OGF as the Actor Editor exports it, whole and
-//! with the levels a progressive one is drawn from, and that OGF decompiled again and compared with itself, the round
-//! trip a level's library objects take.
+//! Eight surfaces of 64² hilly quads, 65,536 triangles, reach the decompiler as runs of bare triangles. The object is
+//! compiled to a static OGF, whole and with detail levels, and that OGF is decompiled again and compared with itself.
 
 use std::hint::black_box;
 
@@ -16,7 +14,7 @@ use xrf_object_rawdata::{
 };
 use xrf_ogf::OgfFile;
 
-/// The surfaces the object is decompiled from.
+/// Surfaces the object is decompiled from.
 const HILLS: LevelHillFixture = LevelHillFixture { surfaces: 8, side: 64 };
 
 fn bench_object(criterion: &mut Criterion) {

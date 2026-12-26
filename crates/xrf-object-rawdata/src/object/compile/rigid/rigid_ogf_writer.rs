@@ -13,19 +13,20 @@ use crate::object::compile::ogf_export_chunks::OgfExportChunks;
 use crate::object::compile::rigid::rigid_geometry::RigidGeometry;
 use crate::object::compile::rigid::rigid_split::RigidSplit;
 
-/// Writes a static object's OGF as `CExportObjectOGF::Export` does: one split alone as the visual itself
-/// (`MT_NORMAL`, or `MT_PROGRESSIVE` where it has levels), several as a hierarchy (`MT_HIERRARHY`) carrying the
-/// description and a child per split; then the collision mesh of every split's vertices and faces, which no engine
-/// loader reads.
+/// Writes a static object's OGF as `CExportObjectOGF::Export` does.
+///
+/// One split alone is the visual itself (`MT_NORMAL`, or `MT_PROGRESSIVE` with detail levels). Several form a hierarchy
+/// (`MT_HIERRARHY`) with the description and a child per split. The collision mesh of every split follows, which no
+/// engine loader reads.
 pub(crate) struct RigidOgfWriter;
 
 impl RigidOgfWriter {
-  /// The OGF's bytes.
+  /// Writes the OGF.
   ///
   /// # Errors
   ///
-  /// Returns an error for geometry without a face, which no visual draws, and where a chunk does not write, such as a
-  /// description time past the 32-bit times it was authored with.
+  /// Returns an error for geometry without a face, or where a chunk does not write, such as a description time past the
+  /// 32-bit times it was authored with.
   pub(crate) fn write(
     object: &EditableObjectFile,
     geometry: &RigidGeometry,
@@ -71,7 +72,7 @@ impl RigidOgfWriter {
     Ok(file.into_bytes())
   }
 
-  /// A split's visual, `SSplit::SavePart`: its header, texture, vertices, indices and its levels' windows.
+  /// Writes the visual of a split: header, texture, vertices, indices and level windows (`SSplit::SavePart`).
   fn write_part(writer: &mut ChunkWriter, split: &RigidSplit) -> XrfResult {
     let format: OgfFvf = OgfFvf::from_raw(EditableSurface::POSITION_NORMAL_UV_FVF)
       .expect("the export's vertex format is a flexible vertex format");
@@ -122,7 +123,8 @@ impl RigidOgfWriter {
     }
   }
 
-  /// The collision mesh: every split's vertex positions in turn, and their faces, numbered past the splits before.
+  /// Writes the collision mesh: the vertex positions of every split in turn, then their faces, numbered past the splits
+  /// before.
   fn write_collision(writer: &mut ChunkWriter, splits: &[RigidSplit]) -> XrfResult {
     let mut vertices: Vec<Vector3d> = Vec::new();
     let mut faces: Vec<OgfCollisionFace> = Vec::new();

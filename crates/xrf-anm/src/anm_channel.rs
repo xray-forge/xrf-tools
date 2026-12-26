@@ -1,5 +1,5 @@
-/// One channel an object motion animates, `EChannelType` (`xrCore/Animation/Motion.hpp`), declared in the engine's
-/// order: the heading before the pitch.
+/// Channel of an object motion, `EChannelType` (`xrCore/Animation/Motion.hpp`), in the engine's order: heading before
+/// pitch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnmChannel {
   PositionX,
@@ -11,7 +11,7 @@ pub enum AnmChannel {
 }
 
 impl AnmChannel {
-  /// Every channel, in the engine's order, which is also the order `AnmFile::channels` holds them in.
+  /// Every channel in the engine's order, which is also the order of `AnmFile::channels`.
   pub const ALL: [Self; 6] = [
     Self::PositionX,
     Self::PositionY,
@@ -21,7 +21,7 @@ impl AnmChannel {
     Self::RotationBank,
   ];
 
-  /// What the channel is called in the terms an author would recognise.
+  /// Returns the channel's display name.
   pub const fn get_name(self) -> &'static str {
     match self {
       Self::PositionX => "position x",
@@ -33,7 +33,7 @@ impl AnmChannel {
     }
   }
 
-  /// Where the channel sits in `AnmFile::channels`.
+  /// Returns the channel's index in `AnmFile::channels`.
   pub const fn get_index(self) -> usize {
     self as usize
   }

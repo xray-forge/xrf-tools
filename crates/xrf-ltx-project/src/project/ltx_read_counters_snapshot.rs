@@ -1,17 +1,17 @@
 use serde::{Deserialize, Serialize};
 
-/// The counts at one moment, detached from the project that produced them.
+/// Read and parse counts of a project at one moment.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LtxReadCountersSnapshot {
-  /// Configs read out of the mounted sources, counting a file once per read rather than once per distinct path.
+  /// Config reads from the mounted sources, counting every read of the same file.
   pub reads: u64,
-  /// Source bytes those reads returned.
+  /// Bytes returned by those reads.
   pub bytes_read: u64,
-  /// Full parses of a config into sections.
+  /// Parses of a config into a document.
   pub parses: u64,
-  /// Include-only parses, which project assembly performs over every config before any content is parsed.
+  /// Requests for a config's include list, one per config when a project opens; each uses the cached document.
   pub include_scans: u64,
-  /// Roots resolved with includes merged and inheritance flattened.
+  /// Roots resolved, with includes merged and inheritance flattened.
   pub resolutions: u64,
 }

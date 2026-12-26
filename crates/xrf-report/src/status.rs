@@ -4,8 +4,7 @@ use serde::Serialize;
 
 use crate::finding::Finding;
 
-/// The outcome of a completed check.
-// Declared strongest first, the order `aggregate` picks by.
+/// Outcome of a completed check, declared strongest first, the order [`Self::aggregate`] picks by.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -19,7 +18,7 @@ pub enum Status {
 }
 
 impl Status {
-  /// The strongest of several outcomes, `Skipped` where there are none.
+  /// Returns the strongest of several outcomes, or `Skipped` when there are none.
   pub fn aggregate(statuses: impl IntoIterator<Item = Self>) -> Self {
     statuses.into_iter().min().unwrap_or_default()
   }
@@ -28,7 +27,7 @@ impl Status {
     if is_valid { Self::Passed } else { Self::Failed }
   }
 
-  /// The verdict of a check that judges by its findings alone: failed on any failure, passed with warnings only.
+  /// Returns the verdict decided by findings alone: failed on any failure, passed with warnings only.
   pub fn from_findings(findings: &[Finding]) -> Self {
     Self::from_is_valid(!findings.iter().any(Finding::is_failure))
   }

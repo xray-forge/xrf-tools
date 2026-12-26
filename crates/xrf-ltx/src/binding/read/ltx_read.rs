@@ -1,14 +1,13 @@
 use crate::binding::LtxSectionRead;
 
-/// Where an imported record reads its fields: a section looked up by name.
+/// Source an imported record reads its sections from, by name.
 ///
-/// Implemented by [`crate::Ltx`], a whole config, and [`crate::LtxRecord`], one section of a record file as
-/// [`crate::LtxRecordReader`] parses it.
+/// Implemented by [`crate::Ltx`], a whole config, and [`crate::LtxRecord`], one section of a record file.
 pub trait LtxRead {
-  /// What a section is read through.
+  /// Section type fields are read from.
   type Section: LtxSectionRead;
 
-  /// The section named `name`, if there is one; an empty name is the root section.
+  /// Returns the section named `name`, if there is one; an empty name is the root section.
   fn section(&self, name: &str) -> Option<&Self::Section>;
 
   fn has_section(&self, name: &str) -> bool {

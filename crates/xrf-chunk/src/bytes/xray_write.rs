@@ -1,9 +1,9 @@
 use std::io::{Result, Write};
 
-/// Writes a number of each width the X-Ray formats store, little-endian as every one of them is written.
+/// Writes a little-endian number of each width the X-Ray formats store, to any writer.
 ///
-/// Implemented for every writer. A [`crate::ChunkWriter`] is one, and is also a [`crate::ChunkFieldWriter`], whose
-/// methods share these names, so a file using both traits calls one through its trait name.
+/// [`crate::ChunkWriter`] also implements [`crate::ChunkFieldWriter`], whose methods share these names, so a file using
+/// both traits calls one through its trait name.
 pub trait XrayWrite: Write {
   #[inline]
   fn write_u8(&mut self, value: u8) -> Result<()> {
@@ -25,7 +25,7 @@ pub trait XrayWrite: Write {
     self.write_all(&value.to_le_bytes())
   }
 
-  /// The low three bytes of `value`, as the AI map packs a node's links.
+  /// Writes the low three bytes of `value`, as the AI map packs a node's links.
   ///
   /// # Panics
   ///

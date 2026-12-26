@@ -27,10 +27,10 @@ mod dialogs_verifier_functors;
 mod dialogs_verifier_spawns;
 mod dialogs_verifier_squads;
 
-/// The dialogs check: every dialog opens and walks as the engine loads it, and every character, profile, info portion
-/// and logic section offering one names what the tree declares.
+/// Dialogs check: every dialog loads and walks as in the engine, and every character, profile, info portion and logic
+/// section offering one names a declared dialog.
 ///
-/// What the engine asserts on fails the check; what it tolerates is reported, and fails only under strict.
+/// A defect the engine asserts on fails the check; one it tolerates is a warning.
 pub(crate) struct DialogsVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -56,7 +56,7 @@ impl<'a> GamedataCheck<'a> for DialogsVerifier<'a> {
       return Ok(result);
     }
 
-    // The roots only describe the project; reading goes through the search every check shares.
+    // The roots only describe the project; reads go through the project's search.
     let roots: XrayRoots = XrayRoots::one(self.project.root().to_path_buf(), XrayMountMode::Auto);
     let layout: DialogProjectLayout = DialogProjectLayout::new(DialogProjectMode::Gamedata);
     let system_ltx: Arc<LtxResolution> = self.project.ltx_project.system_ltx()?;
@@ -101,7 +101,7 @@ impl<'a> GamedataCheck<'a> for DialogsVerifier<'a> {
 }
 
 impl DialogsVerifier<'_> {
-  /// Every dialog id by its first declaration in file order, which is the one the engine's id index keeps.
+  /// Indexes dialogs by id, keeping the first declaration in file order as the engine does.
   fn index_declared(project: &DialogProject) -> HashMap<&str, &Dialog> {
     let mut declared: HashMap<&str, &Dialog> = HashMap::new();
 
@@ -114,14 +114,14 @@ impl DialogsVerifier<'_> {
     declared
   }
 
-  /// Whether a dialog is the first declaration of its id, the one the engine reads.
+  /// Returns whether the dialog is the first declaration of its id, the one the engine reads.
   fn is_declaration_read(declared: &HashMap<&str, &Dialog>, dialog: &Dialog) -> bool {
     declared
       .get(dialog.get_id())
       .is_some_and(|first| std::ptr::eq(*first, dialog))
   }
 
-  /// Each dialog's phrase graph as the engine builds it, and the lines of the phrases it reaches.
+  /// Verifies each dialog's phrase graph and the text of the phrases it reaches.
   fn verify_dialogs(
     &self,
     project: &DialogProject,
@@ -130,7 +130,7 @@ impl DialogsVerifier<'_> {
   ) {
     for file in project.get_files() {
       for dialog in file.get_file().get_dialogs() {
-        // A later declaration of an id is one the engine never reads.
+        // The engine never reads a later declaration of an id.
         if !Self::is_declaration_read(declared, dialog) {
           continue;
         }
@@ -216,7 +216,7 @@ impl DialogsVerifier<'_> {
     }
   }
 
-  /// A phrase line has text in every language the game ships; the engine shows the key where it has none.
+  /// Verifies that a phrase has text in every language the game ships; the engine shows the key of a missing one.
   fn verify_text(
     id: &str,
     phrase: &DialogPhrase,
@@ -265,7 +265,7 @@ impl DialogsVerifier<'_> {
     }
   }
 
-  /// Every start and actor dialog of a character, and every dialog of an info portion, is declared.
+  /// Verifies that the dialogs of every character and info portion are declared.
   fn verify_offers(
     &self,
     partners: &DialogPartners,
@@ -303,7 +303,7 @@ impl DialogsVerifier<'_> {
     }
   }
 
-  /// One offered dialog is declared, or a finding the offer describes.
+  /// Verifies that one offered dialog is declared.
   fn verify_offer(
     declared: &HashMap<&str, &Dialog>,
     path: &Path,
@@ -319,12 +319,11 @@ impl DialogsVerifier<'_> {
     }
   }
 
-  /// Every profile resolves to a character an NPC can be spawned as, and every profile a section names is declared.
+  /// Verifies that every profile resolves to a character, and that every profile a section names is declared.
   ///
-  /// A profile a spawn file or a spawned squad places an NPC with is judged by that NPC's finding. Any other stops the
-  /// engine only when a script spawns an NPC with it by a name the configs do not hold: vanilla ships fifty `test_npc_*`
-  /// profiles and `stalker_promo_*` sections nothing spawns, and monster sections whose `character_profile` the engine
-  /// never reads. So those are reported, failing only under strict.
+  /// A profile used by a spawn file or a spawned squad is judged by that NPC's finding. Any other is a warning, since
+  /// the engine stops on it only when a script spawns such an NPC. Vanilla ships unused `test_npc_*` profiles and
+  /// `stalker_promo_*` sections, and monster sections whose `character_profile` is never read.
   fn verify_profiles(
     &self,
     partners: &DialogPartners,
@@ -378,7 +377,7 @@ impl DialogsVerifier<'_> {
     }
   }
 
-  /// Why a profile resolves to no character, for its own finding and for an NPC spawned with it.
+  /// Describes why a profile resolves to no character.
   fn describe_unresolved(profile: &CharacterProfile) -> String {
     let id: &str = profile.get_id();
 
@@ -391,7 +390,7 @@ impl DialogsVerifier<'_> {
     }
   }
 
-  /// No character carries both flags `CSpecificCharacter::load_shared` refuses together.
+  /// Verifies that no character has both flags that `CSpecificCharacter::load_shared` refuses together.
   fn verify_characters(&self, partners: &DialogPartners, result: &mut GamedataDialogsVerificationResult) {
     for character in partners.get_characters().values() {
       if !character.is_random() && character.is_team_default() {
@@ -407,15 +406,15 @@ impl DialogsVerifier<'_> {
     }
   }
 
-  /// Every dialog a `meet` or `wounded` logic section names is declared, each named once however many configs include
-  /// its section.
+  /// Verifies that every dialog a `meet` or `wounded` logic section names is declared. A section included by several
+  /// configs is reported once.
   fn verify_logic(&self, declared: &HashMap<&str, &Dialog>, result: &mut GamedataDialogsVerificationResult) {
     let visits: Vec<GamedataConfigVisit<Vec<DialogLogicReference>>> = self
       .project
       .visit_configs(&self.options.job, |ltx, _| DialogLogicReference::list_in(ltx));
     let mut seen: HashSet<DialogLogicReference> = HashSet::new();
 
-    // A config that does not resolve is reported by the LTX check, not this one.
+    // The LTX check reports a config that does not resolve.
     for GamedataConfigVisit { path, outcome } in visits {
       let Ok(references) = outcome else {
         continue;
@@ -429,8 +428,8 @@ impl DialogsVerifier<'_> {
     }
   }
 
-  /// One dialog a logic section names is declared; `owner` opens the finding with whose logic it is, where the path
-  /// alone does not say.
+  /// Verifies that a dialog named by a logic section is declared. `owner` starts the message with the logic's owner,
+  /// when the path alone does not tell.
   fn verify_logic_reference(
     &self,
     declared: &HashMap<&str, &Dialog>,
@@ -456,7 +455,7 @@ impl DialogsVerifier<'_> {
       reference.field, reference.dialog
     );
 
-    // Each rule keeps one severity, so a report reader can tell a failing finding by its rule alone.
+    // Each rule has one severity, so a reader can tell a failing finding by its rule.
     if reference.is_start_dialog {
       result.fail(GamedataVerificationRule::DialogLogicMissing, path, message);
     } else {
@@ -464,7 +463,7 @@ impl DialogsVerifier<'_> {
     }
   }
 
-  /// The path a finding names for a file of the tree: the physical one where it is loose, so a reader can open it.
+  /// Returns the path a finding reports for a file: the physical one when it is loose, so a reader can open it.
   fn report_path(&self, logical_path: &str) -> PathBuf {
     XrayLogicalPath::new(logical_path)
       .map(|path| self.project.ltx_project.path_of(&path))

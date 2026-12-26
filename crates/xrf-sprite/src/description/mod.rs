@@ -1,4 +1,4 @@
-//! Texture description files: the sprites an XML description declares, and the two directions over them.
+//! Texture description files, and packing and unpacking the sheets they declare.
 
 mod description_sprite_options;
 mod description_sprite_packer;

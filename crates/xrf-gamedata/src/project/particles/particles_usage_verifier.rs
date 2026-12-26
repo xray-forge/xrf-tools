@@ -17,8 +17,8 @@ use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOption
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::particles::verify_particles_usage_result::GamedataParticlesUsageVerificationResult;
 
-/// The particle usage check: every effect or group configs, spawn custom data and material pairs name is in a particle
-/// library. A reference to a missing particle is fatal at runtime, the engine asserting on spawn, so it fails the check.
+/// Particle usage check: every effect or group that configs, spawn custom data and material pairs name is in a particle
+/// library. The engine asserts when it spawns a missing particle, so a missing one fails the check.
 pub(crate) struct ParticlesUsageVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -55,10 +55,10 @@ impl<'a> GamedataCheck<'a> for ParticlesUsageVerifier<'a> {
 }
 
 impl ParticlesUsageVerifier<'_> {
-  /// Values that appear in particle-typed keys but are not particle names.
+  /// Values of particle keys that are not particle names.
   const SKIPPED_REFERENCE_VALUES: [&'static str; 7] = ["true", "false", "on", "off", "0", "1", "nil"];
 
-  /// Every effect and group name the particle libraries in the project define.
+  /// Reads the name of every effect and group in the project's particle libraries.
   fn read_particle_names(&self) -> XrfResult<HashSet<String>> {
     self.options.job.check_cancelled()?;
 
@@ -67,7 +67,6 @@ impl ParticlesUsageVerifier<'_> {
     for library in self.project.entries_with_suffix(ParticlesFile::FILE_NAME)? {
       self.options.job.check_cancelled()?;
 
-      // Read from the source that answered the enumeration, rather than searching the mounts again by path.
       let mut chunks = self.project.read_resolved_chunks(&library)?;
       let particles_file: ParticlesFile = ParticlesFile::read_from_chunk(&mut chunks)?;
 
@@ -90,8 +89,7 @@ impl ParticlesUsageVerifier<'_> {
     Ok(names)
   }
 
-  /// Every config's particle names, taken in the project's order, each unknown one narrated as its config's findings
-  /// are taken in.
+  /// Verifies the particles that configs name, in project order.
   fn verify_configs(&self, particle_names: &HashSet<String>, result: &mut GamedataParticlesUsageVerificationResult) {
     let visits: Vec<GamedataConfigVisit<GamedataParticlesUsageVerificationResult>> =
       self.project.visit_configs(&self.options.job, |ltx, reported| {
@@ -102,7 +100,7 @@ impl ParticlesUsageVerifier<'_> {
         found
       });
 
-    // Malformed ltx files are reported by the generic ltx check, not this one.
+    // The LTX check reports a config that does not resolve.
     for visit in visits {
       if let Ok(found) = visit.outcome {
         result.checked_references_count += found.checked_references_count;
@@ -161,8 +159,8 @@ impl ParticlesUsageVerifier<'_> {
     }
   }
 
-  /// The effects material pairs play where they collide, each once however many pairs name it. Checked only where the
-  /// library reads; the materials check reports it otherwise.
+  /// Verifies each collision effect that material pairs name, once. Skipped without a readable library, which the
+  /// materials check reports.
   fn verify_game_materials(
     &self,
     particle_names: &HashSet<String>,
@@ -229,7 +227,7 @@ impl ParticlesUsageVerifier<'_> {
     }
   }
 
-  /// Whether an ltx key is expected to hold a particle effect or group name.
+  /// Returns whether an LTX key should name a particle effect or group.
   fn is_particle_reference_key(section_name: &str, key: &str) -> bool {
     if key.starts_with('$') {
       return false;

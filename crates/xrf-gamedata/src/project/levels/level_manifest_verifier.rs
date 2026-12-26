@@ -10,8 +10,7 @@ use crate::project::levels::level_engine_constants::{
 };
 use crate::project::levels::roster_level::RosterLevel;
 
-/// Verifies that a bundle contains the files a built level is made of, and that its own
-/// configuration is readable and resolvable.
+/// Verifies that a bundle has every file of a built level, and that its `level.ltx` reads and resolves.
 pub(crate) struct LevelManifestVerifier<'a> {
   bundle: &'a LevelBundle<'a>,
 }
@@ -42,8 +41,7 @@ impl<'a> LevelManifestVerifier<'a> {
     let mut findings: Vec<Finding> = Vec::new();
     let mut required: Vec<&str> = REQUIRED_LEVEL_FILES.to_vec();
 
-    // AI-map requirement is derived from the game graph, never from the bundle name: a level the
-    // graph can send the player to must be navigable.
+    // A level in the game graph needs an AI-map, because the player can be sent there.
     if level.is_some() {
       required.push(LEVEL_AI_FILE);
     }
@@ -77,7 +75,7 @@ impl<'a> LevelManifestVerifier<'a> {
     findings
   }
 
-  /// Detail model description and its compiled texture atlas always ship together.
+  /// Verifies that the detail model description and its compiled texture atlas are both present or both absent.
   fn verify_details_pair(&self) -> Vec<Finding> {
     if self.bundle.job().is_cancelled() {
       return Default::default();
@@ -112,13 +110,12 @@ impl<'a> LevelManifestVerifier<'a> {
     }
 
     let Some(path): Option<String> = self.bundle.resolved_file(LEVEL_LTX_FILE) else {
-      // Absence is already reported by the required files rule.
+      // The required files rule reports a missing file.
       return Vec::new();
     };
 
-    // Read through the project, so an archived level config is parsed rather than skipped and the same dialect
-    // resolves it as resolves everything under `configs`. A level config is outside that prefix, which is why this
-    // names the whole project's search instead of a config path.
+    // Read through the whole project's search, since a level config lies outside `configs`. An archived one is then
+    // parsed too, in the project's dialect.
     let ltx: Ltx = match self
       .bundle
       .project()

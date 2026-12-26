@@ -24,31 +24,34 @@ use crate::tree::{AssetTally, AssetTreeWriter, AssetWrite};
 pub struct GamedataCompiler;
 
 impl GamedataCompiler {
-  /// [`Self::compile_opt`] naming no tool.
+  /// Compiles by [`Self::compile_opt`] with the default options, which name no tool.
   ///
   /// # Errors
   ///
-  /// As [`Self::compile_opt`].
+  /// Returns the errors of [`Self::compile_opt`].
   pub fn compile(rawdata: &Path, gamedata: &Path) -> XrfResult<GamedataCompileResult> {
     Self::compile_opt(rawdata, gamedata, &GamedataCompileOptions::default())
   }
 
-  /// Compiles the tree at `rawdata` into `gamedata`, a new directory or one an earlier compile wrote, and writes only
-  /// the files whose bytes changed. What is refused keeps no other file from being compiled.
+  /// Compiles the tree at `rawdata` into `gamedata`, a new directory or one that an earlier compile wrote. Only files
+  /// whose bytes changed are written, and a refused file does not stop the others.
   ///
-  /// `options.targets` choose the units built, every one where they name none: one left out stays as the last compile
-  /// built it, or is named stale where anything it was built from or gave changed since. A `release` compile builds
-  /// every unit chosen; a `dev` one leaves a unit chosen as the last compile built it where nothing changed. A compile
-  /// that only checks builds none and writes nothing.
+  /// `options.targets` select the units to build, all of them when none is named. A `release` compile builds every
+  /// selected unit, and a `dev` compile leaves one that is up to date. A unit not selected stays as it is, and is
+  /// reported as stale when anything it was built from or gave has changed. A compile that only checks builds and
+  /// writes nothing.
   ///
-  /// A file of the gamedata no file of the rawdata gives is an orphan, named, or deleted where `options.clean` asks.
+  /// A gamedata file that no rawdata file gives is an orphan: reported, or deleted with `options.clean`.
   ///
   /// # Errors
   ///
-  /// Returns an error, the gamedata left as it was, when `rawdata` is no tree a decompile wrote or one of a later
-  /// version, the directory holds files no compile wrote or was compiled with another profile, a target names no level
-  /// of the tree, a compile that only checks finds nothing compiled, a file cannot be read or staged, or the job is
-  /// cancelled.
+  /// Returns an error, leaving the gamedata as it was, in any of these cases:
+  ///
+  /// - No decompile of this or an earlier version wrote `rawdata`.
+  /// - `gamedata` has files that no compile wrote, or was compiled with another profile.
+  /// - A target names a level that the tree does not have.
+  /// - A compile that only checks finds nothing compiled.
+  /// - A file cannot be read or staged, or the job is cancelled.
   pub fn compile_opt(
     rawdata: &Path,
     gamedata: &Path,
@@ -69,7 +72,7 @@ impl GamedataCompiler {
 
     let plan: CompilePlan = CompilePlan::of(&trees.source);
     let tracing: RayTracing = match options.check {
-      // A check traces nothing, so it starts no GPU.
+      // A check traces nothing, so it must not start a GPU.
       true => RayTracing::on_cpu(),
       false => RayTracing::new(RayBackend::Auto, options.dxc.clone(), None),
     };
@@ -112,7 +115,7 @@ impl GamedataCompiler {
       duration,
     } in compiled
     {
-      // A level's parts are timed as its parts, and a unit left stale did nothing to time.
+      // Levels are timed by part, and a stale unit did no work.
       if planned.rule != AssetRule::Level && !matches!(outcome, CompiledUnit::Stale { .. }) {
         result
           .timings
@@ -184,8 +187,8 @@ impl GamedataCompiler {
     Ok(result)
   }
 
-  /// Refuses a gamedata whose `earlier` record says it was compiled with another profile than `profile`, as levels lit
-  /// two ways would stand in one tree.
+  /// Refuses a gamedata whose `earlier` record names another profile, since one tree would then mix two kinds of level
+  /// light.
   fn ensure_profile(gamedata: &Path, earlier: Option<&BuildRecord>, profile: GamedataProfile) -> XrfResult {
     match earlier {
       Some(record) if record.profile != profile => Err(XrfError::invalid(format!(

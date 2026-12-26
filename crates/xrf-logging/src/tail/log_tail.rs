@@ -7,9 +7,10 @@ use xrf_collections::VecDeque;
 use crate::tail::log_entry::LogEntry;
 use crate::tail::log_taken::LogTaken;
 
-/// Last records at or above a level, kept for an in-app viewer such as the game console. It holds at most `capacity`
-/// between takes, dropping and counting the oldest. The level can change at runtime; records below it cost one atomic
-/// read.
+/// Last records at or above a level, kept for an in-app viewer such as the game console.
+///
+/// It holds at most `capacity` records between takes, dropping and counting the oldest. A record below the level costs
+/// one atomic read.
 #[derive(Debug)]
 pub struct LogTail {
   /// Lowest level kept, as `Level as usize`: 1 for error to 5 for trace.
@@ -66,7 +67,7 @@ impl LogTail {
       return;
     }
 
-    // Written before the lock, so the logging thread holds it only to queue the entry.
+    // Formatted before taking the lock, so the lock covers only the queue.
     let entry: LogEntry = LogEntry {
       level: record.level(),
       target: record.target().to_owned(),

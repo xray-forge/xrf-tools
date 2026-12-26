@@ -10,9 +10,10 @@ use crate::app_cache_policy::AppCachePolicy;
 use crate::app_cache_store::AppCacheStore;
 use crate::derived_data_cache::DerivedDataCache;
 
-/// Application caches, one directory per client, pruned together. A prune removes entries unused past the policy's age,
-/// then the least recently used until all caches fit the size limit. It runs only while no other instance holds the
-/// caches.
+/// Application caches, one directory per client, pruned together.
+///
+/// A prune removes entries unused past the policy's age, then the least recently used until all caches fit the size
+/// limit. It runs only while no other instance holds the caches.
 #[derive(Clone, Debug)]
 pub struct AppCache {
   root: PathBuf,
@@ -23,18 +24,18 @@ struct AppCacheEntry {
   path: PathBuf,
   bytes: u64,
   last_used: SystemTime,
-  /// Whether it is a staged write whose process ended before publishing it, which nothing will read.
+  /// Whether this is a staged write whose process ended before publishing it.
   is_leftover: bool,
 }
 
 impl AppCache {
   /// Lock file held by the running prune.
   const LOCK_FILE: &'static str = ".lock";
-  /// File whose modification time marks the last prune, named `.tidied` as existing cache directories hold it.
+  /// File whose modification time marks the last prune.
   const LAST_PRUNE_FILE: &'static str = ".tidied";
   /// Interval between prunes.
   const PRUNE_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
-  /// Age past which a staged write is a leftover of a process that ended while writing, not a write under way.
+  /// Age past which a staged write counts as left over rather than under way.
   const STAGED_WRITE_AGE: Duration = Duration::from_secs(60 * 60);
 
   /// Returns whether `name` is a bookkeeping file at the caches' root rather than client data.
@@ -48,7 +49,7 @@ impl AppCache {
     Self { root }
   }
 
-  /// The derived data of client `name`, its cache, which a host hands each system that derives data.
+  /// Returns the cache of client `name` as a store of derived data.
   pub fn open_derived_data(&self, name: &str) -> Arc<dyn DerivedDataCache> {
     Arc::new(self.get_store(name))
   }
@@ -144,8 +145,7 @@ impl AppCache {
       ..AppCacheEviction::default()
     };
 
-    // Leftovers first, so none is held against the size limit while an entry goes in its place; then the oldest use
-    // first, so the limit takes the least recently used.
+    // Leftovers come first, so none counts against the size limit, then the least recently used.
     entries.sort_by_key(|entry| (!entry.is_leftover, entry.last_used));
 
     let mut held: u64 = entries.iter().map(|entry| entry.bytes).sum();

@@ -93,6 +93,3 @@ assert_eq!(messages, ["first", "second"]);
 ## Checks
 
 Run `cargo test --locked -p xrf-output` from the repository root.
-
-Sources: the [options](src/output_options.rs), [sinks](src/sink/output.rs) and
-[ordered output](src/sequence/output_sequence.rs).

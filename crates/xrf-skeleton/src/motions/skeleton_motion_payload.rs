@@ -6,43 +6,43 @@ use xrf_math::{Quaternion, Vector3d};
 
 use crate::motions::{SkeletonBoneMotion, SkeletonMotionCursor};
 
-/// One motion's payload in the motions chunk, as `motions_value::load` reads chunk `n + 1`.
+/// Payload of one motion, chunk `n + 1` of the motions chunk.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SkeletonMotionPayload {
-  /// Prefix the payload stores ahead of its keys, preserved verbatim and never an identity.
+  /// Label stored before the keys, kept as is; it is not the motion's name.
   pub label: String,
-  /// Frames the motion declares, which every keyed stream stores one key for.
+  /// Declared number of frames; every keyed stream stores one key per frame.
   pub count: u32,
-  /// One key run per bone, each led by its own flags byte, in the order of the indices the partitions give their bones.
+  /// One key run per bone, each starting with its flags byte, in the order of [`crate::SkeletonPartBone::run`].
   pub keys: Vec<u8>,
 }
 
 impl SkeletonMotionPayload {
-  /// Frames a second a motion samples at, `SAMPLE_FPS` (`SkeletonMotionDefs.hpp:8`).
+  /// Frames per second of every motion, `SAMPLE_FPS` (`SkeletonMotionDefs.hpp:8`).
   pub const SAMPLE_FPS: f32 = 30.0;
 
-  /// A run's flag: a translation stream follows, `flTKeyPresent` (`SkeletonMotions.hpp:21`).
+  /// Run flag for a following translation stream, `flTKeyPresent` (`SkeletonMotions.hpp:21`).
   const TRANSLATION_KEYS_PRESENT: u8 = 1 << 0;
-  /// A run's flag: the rotation is one key rather than a stream, `flRKeyAbsent`.
+  /// Run flag for a single rotation key instead of a stream, `flRKeyAbsent`.
   const ROTATION_KEYS_ABSENT: u8 = 1 << 1;
-  /// A run's flag: translation keys are 16 bit rather than 8, `flTKey16IsBit`.
+  /// Run flag for 16-bit translation keys instead of 8-bit ones, `flTKey16IsBit`.
   const TRANSLATION_KEYS_16_BIT: u8 = 1 << 2;
 
-  /// How many seconds the motion's frames span at the format's fixed sample rate.
+  /// Returns the motion's duration in seconds at [`Self::SAMPLE_FPS`].
   pub fn get_duration_seconds(&self) -> f32 {
     self.count as f32 / Self::SAMPLE_FPS
   }
 
-  /// Decodes the motion's key runs, one entry per bone of the skeleton it animates, in payload order.
+  /// Decodes the key runs of `bone_count` bones, in payload order.
   ///
   /// # Errors
   ///
-  /// Returns an error when the payload ends early, when it does not end exactly where the last bone's keys do, or when
-  /// a motion declaring no frames carries keyed streams.
+  /// Returns an error when the payload ends early or holds bytes past the last bone's keys, or when a motion declaring
+  /// no frames carries a keyed stream.
   pub fn decode_bone_motions(&self, bone_count: usize) -> XrfResult<Vec<SkeletonBoneMotion>> {
     let mut cursor: SkeletonMotionCursor<'_> = SkeletonMotionCursor::new(&self.keys);
 
-    // The bone count comes from the skeleton rather than the payload, so it is bounded by the keys that remain.
+    // The bone count is the caller's, so it is bounded by the remaining keys.
     let mut bones: Vec<SkeletonBoneMotion> =
       DeclaredCount::new(bone_count as u64, "skeleton motion bones").reserve(cursor.remaining() as u64, 1)?;
 
@@ -53,7 +53,7 @@ impl SkeletonMotionPayload {
     }
 
     if !cursor.is_exhausted() {
-      // Named by the caller, which holds the definition: the payload label is not the motion's name.
+      // The caller adds the motion's name, which the payload does not hold.
       return Err(XrfError::invalid(format!(
         "Motion payload has {} bytes left after {} bones, so the bone count does not match the payload",
         cursor.remaining(),
@@ -67,14 +67,14 @@ impl SkeletonMotionPayload {
   fn decode_bone(&self, cursor: &mut SkeletonMotionCursor<'_>, flags: u8) -> XrfResult<SkeletonBoneMotion> {
     let count: usize = self.count as usize;
     let rotations: Vec<Quaternion> = if flags & Self::ROTATION_KEYS_ABSENT != 0 {
-      // A held bone stores one key and no checksum: there is nothing to interpolate between.
+      // A held bone stores one key and no checksum.
       vec![cursor.read_rotation()?]
     } else {
       self.ensure_keyed_frames("rotation keys")?;
 
       cursor.skip(SkeletonMotionCursor::CHECKSUM_SIZE)?;
 
-      // Collecting a range reserves its whole length up front, so the frame count is proven against the keys first.
+      // Collecting a range reserves its whole length, so the frame count is checked against the keys first.
       DeclaredCount::new(count as u64, "skeleton motion rotation keys").ensure_fits(
         cursor.remaining() as u64,
         SkeletonMotionCursor::ROTATION_KEY_SIZE as u64,
@@ -84,7 +84,7 @@ impl SkeletonMotionPayload {
     };
 
     if flags & Self::TRANSLATION_KEYS_PRESENT == 0 {
-      // No stream at all: the bone sits at its initial offset for the whole motion.
+      // Without a stream the bone stays at its offset for the whole motion.
       return Ok(SkeletonBoneMotion {
         rotations,
         translations: vec![cursor.read_vector()?],
@@ -114,7 +114,7 @@ impl SkeletonMotionPayload {
         .collect::<XrfResult<_>>()?,
     };
 
-    // Scale and offset trail the stream rather than leading it, which is why the keys are held quantised until here.
+    // Scale and offset follow the stream, so the keys stay quantised until here.
     let size: Vector3d = cursor.read_vector()?;
     let initial: Vector3d = cursor.read_vector()?;
 
@@ -131,7 +131,7 @@ impl SkeletonMotionPayload {
     })
   }
 
-  /// Refuses a keyed stream on a motion that declares no frames.
+  /// Fails when a motion declaring no frames has a keyed stream.
   fn ensure_keyed_frames(&self, what: &str) -> XrfResult {
     if self.count == 0 {
       return Err(XrfError::invalid(format!(
@@ -171,18 +171,16 @@ mod tests {
 
   use crate::motions::{SkeletonBoneMotion, SkeletonMotionCursor, SkeletonMotionPayload};
 
-  /// Builds one bone's key run the way the format lays it out, so a test states bytes rather than trusting the reader.
   struct BoneRun {
     bytes: Vec<u8>,
   }
 
   impl BoneRun {
-    /// A bone animated over `count` frames, with 16 bit translation keys.
     fn animated(count: usize) -> Self {
       let mut bytes: Vec<u8> =
         vec![SkeletonMotionPayload::TRANSLATION_KEYS_PRESENT | SkeletonMotionPayload::TRANSLATION_KEYS_16_BIT];
 
-      // Rotation: a checksum the engine caches by, then one key per frame.
+      // A checksum, then one rotation key per frame.
       bytes.write_u32(0xDEAD_BEEF).unwrap();
 
       let frames: i16 = i16::try_from(count).unwrap();
@@ -201,7 +199,7 @@ mod tests {
         }
       }
 
-      // Scale then offset, in that order, after the stream rather than before it.
+      // Scale, then offset, after the stream.
       for value in [2.0_f32, 4.0, 8.0, 100.0, 200.0, 300.0] {
         bytes.write_f32(value).unwrap();
       }
@@ -209,7 +207,6 @@ mod tests {
       Self { bytes }
     }
 
-    /// A bone the motion holds still: one rotation key, no checksum, and only an offset.
     fn held() -> Self {
       let mut bytes: Vec<u8> = vec![SkeletonMotionPayload::ROTATION_KEYS_ABSENT];
 
@@ -273,7 +270,7 @@ mod tests {
 
   #[test]
   fn scales_and_offsets_every_translation_key() {
-    // `T = key * size + init`, with scale and offset read after the stream they apply to.
+    // `T = key * size + init`.
     let motion: SkeletonMotionPayload = mock_motion(2, vec![BoneRun::animated(2)]);
     let bones: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(1).expect("one bone decodes");
 
@@ -298,8 +295,7 @@ mod tests {
 
   #[test]
   fn a_held_bone_carries_one_key_and_its_offset() {
-    // No checksum precedes a held rotation, and no stream precedes the offset. Reading either would misalign the
-    // bones that follow, which is what the exhaustion check catches.
+    // A held bone has no checksum before its rotation and no stream before its offset.
     let motion: SkeletonMotionPayload = mock_motion(4, vec![BoneRun::held()]);
     let bones: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(1).expect("one bone decodes");
 
@@ -317,7 +313,7 @@ mod tests {
 
   #[test]
   fn reads_each_bones_flags_ahead_of_its_run() {
-    // Every run, the first included, leads with its own flags. Getting this wrong shifts every stream after it.
+    // Every run starts with its own flags, the first included.
     let motion: SkeletonMotionPayload =
       mock_motion(2, vec![BoneRun::animated(2), BoneRun::held(), BoneRun::animated(2)]);
     let bones: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(3).expect("three bones decode");
@@ -329,7 +325,6 @@ mod tests {
 
   #[test]
   fn decodes_no_bones_from_an_empty_payload() {
-    // `motions_value::load` reads one run per bone and nothing else, so a skeleton of none stores no keys.
     let motion: SkeletonMotionPayload = mock_motion(1, vec![]);
 
     assert_eq!(motion.decode_bone_motions(0).expect("no bones decode"), vec![]);
@@ -337,8 +332,7 @@ mod tests {
 
   #[test]
   fn refuses_a_bone_count_the_payload_does_not_match() {
-    // The payload carries no bone count of its own, so a wrong one is only detectable as bytes left over. Accepting
-    // it would hand back keys assigned to the wrong bones.
+    // The payload stores no bone count, so a wrong one shows only as leftover bytes.
     let motion: SkeletonMotionPayload = mock_motion(2, vec![BoneRun::animated(2), BoneRun::held()]);
 
     let error: String = motion
@@ -384,8 +378,7 @@ mod tests {
 
   #[test]
   fn rejects_a_keyed_rotation_stream_on_a_motion_declaring_no_frames() {
-    // Zero frames consume the whole run, leaving empty streams that the clamping accessors would index anyway. The
-    // payload is structurally complete, so nothing later in the decode notices.
+    // Zero frames consume the whole run and leave empty streams, which the clamping accessors would index.
     let motion: SkeletonMotionPayload = mock_motion(0, vec![BoneRun::animated(0)]);
 
     let error: String = motion
@@ -401,7 +394,7 @@ mod tests {
 
   #[test]
   fn rejects_a_keyed_translation_stream_on_a_motion_declaring_no_frames() {
-    // A held rotation passes the first guard, so the translation stream carries its own.
+    // A held rotation passes the first guard, so the translation stream needs its own.
     let mut keys: Vec<u8> =
       vec![SkeletonMotionPayload::ROTATION_KEYS_ABSENT | SkeletonMotionPayload::TRANSLATION_KEYS_PRESENT];
 
@@ -426,7 +419,7 @@ mod tests {
 
   #[test]
   fn accepts_a_held_bone_on_a_motion_declaring_no_frames() {
-    // A held stream stores one key however many frames the motion declares, so the zero frame guard must not reach it.
+    // A held stream stores one key for any frame count, so zero frames are valid.
     let motion: SkeletonMotionPayload = mock_motion(0, vec![BoneRun::held()]);
     let bones: Vec<SkeletonBoneMotion> = motion.decode_bone_motions(1).expect("one bone decodes");
 
@@ -439,7 +432,6 @@ mod tests {
 
   #[test]
   fn rejects_a_rotation_frame_count_larger_than_the_payload_before_reserving_it() {
-    // Collecting the frame range reserves its whole length up front, so a held payload must not declare one.
     let motion: SkeletonMotionPayload = SkeletonMotionPayload {
       label: String::from("test_motion"),
       count: u32::MAX,

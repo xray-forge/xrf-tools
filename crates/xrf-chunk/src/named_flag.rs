@@ -1,4 +1,4 @@
-/// One bit of a format's flag word, with the name shown for it.
+/// One bit of a format's flag word and the name shown for it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct NamedFlag {
   pub mask: u32,
@@ -10,12 +10,13 @@ impl NamedFlag {
     Self { mask, name }
   }
 
-  /// Whether a word sets the bit.
+  /// Returns whether `flags` sets the bit.
   pub const fn is_set_in(self, flags: u32) -> bool {
     flags & self.mask != 0
   }
 
-  /// The names of the bits of `table` a word sets, in the table's order; a set bit the table does not name is left out.
+  /// Returns the names of the bits of `table` that `flags` sets, in table order; a set bit missing from the table is
+  /// left out.
   pub fn list_set_names(table: &[Self], flags: u32) -> Vec<&'static str> {
     table
       .iter()

@@ -1,27 +1,27 @@
 use std::iter;
 
-/// The earlier positions a match may start at, linked where their next `LENGTH_MIN` bytes hash alike.
+/// Chains of earlier positions a match may start at, linked by the hash of their next `LENGTH_MIN` bytes.
 ///
-/// `WINDOW` is how far back a candidate may lie, a power of two of at most 65,536. `LENGTH_MIN` is the shortest match
-/// the codec takes, 3 to 8 bytes: a candidate for less would only be turned down.
+/// `WINDOW` is the farthest distance back, a power of two up to 65,536. `LENGTH_MIN` is the codec's shortest match, 3
+/// to 8 bytes.
 pub struct MatchChains<const WINDOW: usize, const LENGTH_MIN: usize = 3> {
-  /// Latest position of each hash, counted from [`Self::base`]; anything below it is an earlier source's.
+  /// Latest position of each hash, counted from [`Self::base`]; a lower value belongs to an earlier source.
   heads: Box<[u32]>,
-  /// How far before each position of the window the one before it in its chain lies; nought where none is in reach.
+  /// Distance from each position of the window to the previous one in its chain; 0 when none is in reach.
   steps: Box<[u16]>,
-  /// What the current source's first position is recorded as.
+  /// Recorded value of the current source's first position.
   base: u32,
   /// Length of the current source.
   length: u32,
 }
 
 impl<const WINDOW: usize, const LENGTH_MIN: usize> MatchChains<WINDOW, LENGTH_MIN> {
-  /// Bytes hashed together, so the shortest match the chains find.
+  /// Bytes hashed together, which is the shortest match the chains find.
   pub const MATCH_LENGTH_MIN: usize = LENGTH_MIN;
 
   const HASH_BITS: u32 = 15;
 
-  /// Chains over no source yet; [`Self::start`] gives them one.
+  /// Creates chains over no source; call [`Self::start`] before recording positions.
   pub fn new() -> Self {
     const {
       assert!(
@@ -42,15 +42,15 @@ impl<const WINDOW: usize, const LENGTH_MIN: usize> MatchChains<WINDOW, LENGTH_MI
     }
   }
 
-  /// Forgets every position recorded and takes positions of `source` from here on.
+  /// Forgets every recorded position and switches to `source`.
   ///
   /// # Panics
   ///
-  /// Panics on a source of 4 GiB or more, as positions are kept in 32 bits.
+  /// Panics on a source of 4 GiB or more, because positions are kept in 32 bits.
   pub fn start(&mut self, source: &[u8]) {
     let length: u32 = u32::try_from(source.len()).expect("a source's size fits 32 bits");
 
-    // Positions go on counting from the last source's end, so its entries are told apart without clearing the table.
+    // Positions continue from the end of the last source, so its entries are told apart without clearing the table.
     self.base = self
       .base
       .checked_add(self.length)
@@ -63,7 +63,7 @@ impl<const WINDOW: usize, const LENGTH_MIN: usize> MatchChains<WINDOW, LENGTH_MI
     self.length = length;
   }
 
-  /// Records `position`, so later ones may match it. One too near the end to start a match is left out.
+  /// Records `position` for later matches. Skips one too near the end to start a match.
   #[inline]
   pub fn insert(&mut self, source: &[u8], position: usize) {
     let Some(hash) = Self::hash(source, position) else {
@@ -79,8 +79,8 @@ impl<const WINDOW: usize, const LENGTH_MIN: usize> MatchChains<WINDOW, LENGTH_MI
     self.heads[hash] = recorded;
   }
 
-  /// The recorded positions at most `WINDOW` before `position` whose next bytes hash as its own, newest first. Some may
-  /// only share the hash, so each is still to be compared.
+  /// Returns the recorded positions at most `WINDOW` before `position` with the same hash, newest first. Compare each
+  /// one, since the hash can match where the bytes do not.
   #[inline]
   pub fn candidates(&self, source: &[u8], position: usize) -> impl Iterator<Item = usize> {
     let newest: Option<usize> = Self::hash(source, position)
@@ -102,7 +102,7 @@ impl<const WINDOW: usize, const LENGTH_MIN: usize> MatchChains<WINDOW, LENGTH_MI
     key[size_of::<u64>() - LENGTH_MIN..].copy_from_slice(bytes);
 
     let key: u64 = u64::from_be_bytes(key);
-    // Up to four bytes are their own key; what is above them is mixed in.
+    // Up to four bytes are their own key; bytes above them are mixed in.
     let key: u32 = key as u32 ^ ((key >> u32::BITS) as u32).wrapping_mul(0x85EB_CA77);
 
     Some((key.wrapping_mul(0x9E37_79B1) >> (u32::BITS - Self::HASH_BITS)) as usize)

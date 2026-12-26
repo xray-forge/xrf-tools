@@ -11,8 +11,8 @@ use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 
-/// Checks whether the run saw everything the project declared. Reports sources that failed to open and archived files
-/// registered outside the gamedata directory, which mount but answer no lookup.
+/// Coverage check: reports declared sources that failed to open, and archived files registered outside the gamedata
+/// directory, which no lookup finds.
 pub(crate) struct CoverageVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -32,8 +32,7 @@ impl<'a> GamedataCheck<'a> for CoverageVerifier<'a> {
     let skipped: &[XraySkippedMount] = self.project.skipped_mounts();
     let outside: Vec<XrayOutsideEntries> = self.project.outside_entries();
 
-    // Findings rather than a count, and reported before any other check, because an unopened source changes how every
-    // other check's counts must be read.
+    // Reported before any other check, because an unopened source changes the meaning of every other check's counts.
     let findings: Vec<Finding> = skipped
       .iter()
       .map(Self::skipped_mount_finding)
@@ -55,10 +54,7 @@ impl<'a> GamedataCheck<'a> for CoverageVerifier<'a> {
 }
 
 impl CoverageVerifier<'_> {
-  /// Names the source path as the subject and both how it was declared and why it failed in the message.
-  ///
-  /// All three, because a reader acting on this needs the alias to find the declaration, the path to find the source, and
-  /// the reason to know whether to repair it or drop it.
+  /// Creates a finding about the source's path, with its declaration and the failure in the message.
   fn skipped_mount_finding(skipped: &XraySkippedMount) -> Finding {
     GamedataFindingFactory::for_asset(
       GamedataVerificationRule::CoverageSkippedMount,
@@ -70,7 +66,7 @@ impl CoverageVerifier<'_> {
     )
   }
 
-  /// Builds the finding for a volume with files registered outside gamedata.
+  /// Creates the finding for a volume with files registered outside gamedata.
   fn outside_entries_finding(outside: &XrayOutsideEntries) -> Finding {
     GamedataFindingFactory::for_asset(
       GamedataVerificationRule::CoverageOutsideGamedata,

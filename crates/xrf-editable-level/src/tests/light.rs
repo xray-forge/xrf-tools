@@ -8,7 +8,7 @@ use crate::part::editable_object_part::EditableObjectPart;
 use crate::part::editable_text_part::EditableTextPart;
 use crate::tests::fixtures::GUID;
 
-// As the CoP SDK saves `labx8`'s, at values `%f` prints exactly.
+// Values `%f` prints exactly.
 fn light_part_text(fields: &[(&str, &str)]) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
 
@@ -130,7 +130,7 @@ fn reads_the_tools_controls_and_sun_direction_and_none_from_a_tool_without_them(
 
   EditableLightObject::write_new_tool_data(&mut fresh);
 
-  // Written as `%f` prints it, so within its six decimals.
+  // `%f` keeps six decimals.
   let (read, default) = (
     EditableLightObject::read_sun_direction(&fresh)?.expect("a new tool's sun direction"),
     EditableLightObject::get_default_sun_direction(),

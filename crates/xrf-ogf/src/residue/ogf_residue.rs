@@ -7,12 +7,12 @@ use crate::chunks::skeleton::ogf_lods_chunk::OgfLodsChunk;
 use crate::residue::ogf_chunk_access::OgfChunkAccess;
 use crate::residue::ogf_residue_cause::OgfResidueCause;
 
-/// Where a visual departs from a well-formed root chunk tree in a way the engine's loader does not notice.
+/// A departure from a well-formed root chunk tree that the engine's loader does not notice.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OgfResidue {
-  /// Offset of the first residue byte from the start of the file, or of the chunk header whose size is wrong.
+  /// Offset in the file of the first residue byte, or of the chunk header whose size is wrong.
   pub position: u64,
-  /// The bytes the engine never reads, none for a size the payload contradicts.
+  /// Bytes the engine never reads, empty when only a declared size is wrong.
   pub bytes: Vec<u8>,
   pub cause: OgfResidueCause,
 }
@@ -64,7 +64,7 @@ impl OgfResidue {
     Self::skip_unread_trailing_chunk(position, bytes).ok_or(error)
   }
 
-  /// The motion reference path these bytes complete, when they complete one past the count the loader reads.
+  /// Returns the motion reference path these bytes complete, when it is the only one past the declared count.
   fn read_split_motion_ref<D: ChunkDataSource>(chunks: &[ChunkReader<D>], bytes: &[u8]) -> Option<String> {
     let last: &ChunkReader<D> = chunks.last()?;
 
@@ -82,8 +82,7 @@ impl OgfResidue {
 
     combined.extend_from_slice(bytes);
 
-    // Exactly one NUL-terminated string: a terminator at the very end and nowhere before it. Two paths, or none,
-    // describe something this rule has not been shown and must not guess at.
+    // Only a single NUL-terminated string is accepted: a terminator at the very end and nowhere before it.
     let (terminator, path) = combined.split_last()?;
 
     if *terminator != 0 || path.is_empty() || path.contains(&0) {
@@ -93,11 +92,10 @@ impl OgfResidue {
     XrayEncoding::WINDOWS_1251.decode_field(path).ok()
   }
 
-  /// Widens a last motion refs chunk whose counted references run on past its declared size to the end of the file,
-  /// which is where `CKinematicsAnimated::Load`'s `r_stringZ` reads them from (`SkeletonAnimated.cpp`).
+  /// Widens a last motion refs chunk whose counted references run past its declared size to the end of the file, as
+  /// `CKinematicsAnimated::Load`'s `r_stringZ` reads them (`SkeletonAnimated.cpp`).
   ///
-  /// Only when the declared size cannot hold the count, and the references end exactly where the file does: anything
-  /// after them would be bytes nothing accounts for.
+  /// Applies only when the declared size cannot hold the count and the references end exactly at the end of the file.
   fn widen_understated_motion_refs<D: ChunkDataSource>(
     reader: &ChunkReader<D>,
     chunks: &mut [ChunkReader<D>],
@@ -136,14 +134,13 @@ impl OgfResidue {
     })
   }
 
-  /// Clips a last chunk that declares more than the file holds to the bytes it holds, where the engine never reads
-  /// past them:
+  /// Clips a last chunk that declares more than the file holds, where the engine never reads past the end:
   ///
-  /// - motion refs ending exactly at the file's end, which `CKinematicsAnimated::Load` reads off the visual's own
-  ///   reader whatever the size says;
+  /// - motion references ending exactly at the end of the file, which `CKinematicsAnimated::Load` reads whatever the
+  ///   size says;
   /// - LODs whose line ends within the file, where `CKinematics::Load`'s `r_string` stops.
   ///
-  /// Any other chunk cut short stays refused as a truncated file.
+  /// Any other chunk cut short is refused as a truncated file.
   fn clip_overstated_last_chunk<D: ChunkDataSource>(
     reader: &ChunkReader<D>,
     chunks: &mut Vec<ChunkReader<D>>,
@@ -189,7 +186,8 @@ impl OgfResidue {
     })
   }
 
-  /// Bytes after the last chunk headed by an id no loader reads, which `find_chunk` skips by a size past the file's end.
+  /// Accepts bytes after the last chunk that start with an id no loader reads, which `find_chunk` skips by a size past
+  /// the end of the file.
   fn skip_unread_trailing_chunk(position: u64, bytes: Vec<u8>) -> Option<Self> {
     let id: u32 = XrayBytes::read_u32(bytes.get(..4)?);
 

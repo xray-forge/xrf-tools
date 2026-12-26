@@ -10,34 +10,31 @@ use crate::encode::dds_image_difference::DdsImageDifference;
 use crate::file::dds_file::DdsFile;
 use crate::mip::dds_mip_chain::DdsMipChain;
 
-/// One candidate format tried against a texture, with what it cost and what it lost.
+/// Texture encoded as one candidate format, with its cost and loss.
 ///
-/// The encoded file travels with the figures rather than being thrown away and rebuilt when somebody accepts it: a
-/// comparison of five candidates is five encodes already done, and re-running the chosen one would spend the time
-/// again to produce the same bytes.
+/// It keeps the encoded file, so accepting a candidate does not encode it again.
 pub struct DdsEncodeAttempt {
   pub candidate: DdsEncodeCandidate,
-  /// The encoded texture, ready to be written or uploaded.
+  /// Encoded texture, ready to be written or uploaded.
   pub file: DdsFile,
-  /// Bytes the file occupies on disk, header included.
+  /// Bytes of the file, header included.
   pub file_bytes: u64,
-  /// Bytes the texture occupies once uploaded, which is the payload with its whole mip chain and no header.
+  /// Bytes of the uploaded texture: the payload with its whole mip chain, without the header.
   pub gpu_bytes: u64,
   pub encode_duration: Duration,
-  /// How far the encoded base level sits from the pixels it was given.
+  /// Difference of the encoded base level from the pixels it was given.
   ///
-  /// Additional loss relative to what was passed in. For a texture already stored in a lossy format, the reference is
-  /// itself lossy, so this is what a re-encode costs on top - never distance from an original nobody has.
+  /// For a texture already stored in a lossy format this is only the loss the new encoding adds.
   pub difference: DdsImageDifference,
 }
 
 impl DdsEncodeAttempt {
-  /// Encodes a chain as one candidate and measures the result against the chain's own base level.
+  /// Encodes a chain as one candidate and compares the result with the chain's base level.
   ///
   /// # Errors
   ///
-  /// Returns an error when the chain holds no levels, when the encoder refuses the pixels, or when the encoded
-  /// texture cannot be decoded back to compare it.
+  /// Returns an error when the chain holds no levels, the encoder refuses the pixels, or the encoded texture cannot be
+  /// decoded back.
   pub fn measure(chain: &DdsMipChain, candidate: DdsEncodeCandidate, quality: Quality) -> XrfResult<Self> {
     let (file, encode_duration): (DdsFile, Duration) = Self::encode(chain, candidate, quality)?;
     let reference: &RgbaImage = chain.levels().first().ok_or_else(Self::refuse_empty)?;
@@ -45,12 +42,13 @@ impl DdsEncodeAttempt {
     Self::compare(candidate, file, encode_duration, reference)
   }
 
-  /// [`Self::measure`] for a chain encoded for the last time: the levels below its base are let go once it is
-  /// encoded, before the base is compared, so they are not held beside the encoded texture and its comparison.
+  /// Measures as [`Self::measure`] does, for a chain not needed again.
+  ///
+  /// The levels below the base are freed after encoding and before the comparison, which lowers peak memory.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`Self::measure`] does.
+  /// Returns the errors of [`Self::measure`].
   pub fn measure_last(chain: DdsMipChain, candidate: DdsEncodeCandidate, quality: Quality) -> XrfResult<Self> {
     let (file, encode_duration): (DdsFile, Duration) = Self::encode(&chain, candidate, quality)?;
     let reference: RgbaImage = chain.into_base().ok_or_else(Self::refuse_empty)?;
@@ -58,7 +56,7 @@ impl DdsEncodeAttempt {
     Self::compare(candidate, file, encode_duration, &reference)
   }
 
-  /// The chain encoded as `candidate`, and how long that took.
+  /// Encodes the chain as `candidate` and returns the time it took.
   fn encode(chain: &DdsMipChain, candidate: DdsEncodeCandidate, quality: Quality) -> XrfResult<(DdsFile, Duration)> {
     let started: Instant = Instant::now();
     let file: DdsFile = DdsEncoding::new(candidate.to_image_format(), quality).encode(chain)?;
@@ -70,7 +68,7 @@ impl DdsEncodeAttempt {
     XrfError::invalid("Cannot measure a chain holding no levels")
   }
 
-  /// The attempt of an encoded `file`, its base level compared with `reference`.
+  /// Creates the attempt of an encoded `file`, comparing its base level with `reference`.
   fn compare(
     candidate: DdsEncodeCandidate,
     file: DdsFile,
@@ -82,8 +80,7 @@ impl DdsEncodeAttempt {
     Ok(Self {
       candidate,
       file_bytes: metadata.file_size,
-      // Taken from the payload the encoder produced rather than computed from block arithmetic, so a format whose
-      // blocks this crate has the size of wrong cannot report a size the file does not have.
+      // Measured from the encoder's payload, so it cannot disagree with the file as block arithmetic could.
       gpu_bytes: metadata.file_size.saturating_sub(metadata.metadata_size),
       encode_duration,
       difference: file.compare_rgba(0, reference)?,
@@ -104,7 +101,6 @@ mod tests {
   use crate::mip::dds_mip_filter::DdsMipFilter;
   use crate::mip::dds_mipmaps::DdsMipmaps;
 
-  /// A picture with detail in every channel, so a lossy candidate has something to lose.
   fn noisy(width: u32, height: u32) -> RgbaImage {
     RgbaImage::from_fn(width, height, |x, y| {
       Rgba([
@@ -123,23 +119,20 @@ mod tests {
     let uncompressed: DdsEncodeAttempt = DdsEncodeAttempt::measure(&chain, DdsEncodeCandidate::Rgba8, Quality::Fast)?;
     let compressed: DdsEncodeAttempt = DdsEncodeAttempt::measure(&chain, DdsEncodeCandidate::Bc1, Quality::Fast)?;
 
-    // Uncompressed is the base and every mip below it at four bytes a pixel, which is the sum of the chain.
+    // Four bytes a pixel over the base and every level below it.
     assert_eq!(uncompressed.gpu_bytes, (1024 + 256 + 64 + 16 + 4 + 1) * 4);
     assert_eq!(
       uncompressed.difference.psnr, None,
       "Expect no loss where nothing is compressed"
     );
 
-    // BC1 spends eight bytes on each 4x4 block, and a level smaller than one block still pays for a whole one - so
-    // the chain is 64 blocks, then 16, 4, and then a single block three times over, not an eighth of the figure
-    // above. That tail is what a size reported by pixel arithmetic gets wrong.
+    // BC1 spends eight bytes on each 4x4 block, and a level smaller than one block still takes a whole one.
     assert_eq!(compressed.gpu_bytes, (64 + 16 + 4 + 1 + 1 + 1) * 8);
     assert!(
       compressed.difference.psnr.is_some_and(|psnr| psnr > 0.0),
       "Expect a block format to cost something measurable"
     );
 
-    // The header is what the file has and the upload does not.
     assert!(compressed.file_bytes > compressed.gpu_bytes);
 
     Ok(())

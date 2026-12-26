@@ -2,19 +2,16 @@ use serde::{Deserialize, Serialize};
 
 use crate::project::descriptor::dialog_summary_descriptor::DialogSummaryDescriptor;
 
-/// One dialog file the project holds.
-///
-/// Keyed by its logical path, so the key is the engine identity and the value says where that identity
-/// was actually found.
+/// Dialog file of a project, keyed by its logical path.
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct DialogFileDescriptor {
-  /// Host path when the winner is a loose file; absent when it comes out of an archive.
+  /// Host path of a loose file; absent for an archived one.
   pub physical_path: Option<String>,
-  /// Whether an edit could write this file back. False for an archived winner.
+  /// Whether an edit can be written back, false for an archived file.
   pub is_editable: bool,
-  /// The code page the file was decoded with, and the one a rewrite has to use.
+  /// Encoding the file was decoded with, which a rewrite must use.
   pub encoding: String,
   pub dialogs: Vec<DialogSummaryDescriptor>,
 }

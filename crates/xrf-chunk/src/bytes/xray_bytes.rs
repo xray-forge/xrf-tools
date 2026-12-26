@@ -1,9 +1,7 @@
-/// Numbers read from and written into the front of a byte slice, little-endian as every X-Ray format is written.
+/// Reads and writes little-endian numbers at the front of a byte slice.
 ///
-/// For a record decoded from bytes already in hand; a stream reads through [`crate::XrayRead`] and
-/// [`crate::XrayWrite`] instead.
-///
-/// Every function panics when the slice is shorter than the number it reads or writes.
+/// Use it for a record already in memory; a stream uses [`crate::XrayRead`] and [`crate::XrayWrite`]. Every function
+/// panics when the slice is shorter than the number.
 pub struct XrayBytes;
 
 impl XrayBytes {
@@ -17,7 +15,7 @@ impl XrayBytes {
     i16::from_le_bytes(front(bytes))
   }
 
-  /// Three bytes as the low part of a `u32`.
+  /// Reads three bytes as the low part of a `u32`.
   #[inline]
   pub fn read_u24(bytes: &[u8]) -> u32 {
     let [low, middle, high]: [u8; 3] = front(bytes);
@@ -35,7 +33,7 @@ impl XrayBytes {
     f32::from_le_bytes(front(bytes))
   }
 
-  /// `size` bytes, one to eight, as an unsigned number.
+  /// Reads `size` bytes, one to eight, as an unsigned number.
   ///
   /// # Panics
   ///
@@ -64,7 +62,7 @@ impl XrayBytes {
     bytes[..2].copy_from_slice(&value.to_le_bytes());
   }
 
-  /// The low three bytes of `value`.
+  /// Writes the low three bytes of `value`.
   ///
   /// # Panics
   ///
@@ -86,7 +84,7 @@ impl XrayBytes {
     bytes[..4].copy_from_slice(&value.to_le_bytes());
   }
 
-  /// `value` in `size` bytes, one to eight.
+  /// Writes `value` in `size` bytes, one to eight.
   ///
   /// # Panics
   ///

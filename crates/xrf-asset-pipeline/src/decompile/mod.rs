@@ -1,4 +1,4 @@
-//! Gamedata into rawdata.
+//! Decompile of gamedata into rawdata.
 
 mod decompile_plan;
 mod decompiled_file;

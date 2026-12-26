@@ -142,7 +142,7 @@ fn decompiles_a_blender_export_to_compile_back_with_mikktspace() -> XrfResult {
     Ok(ObjectDecompiler::decompile(&file)?.tangents)
   };
 
-  // The convertor `blender-xray` 2.37.0 writes, and the plain one older Blender exports in a modpack carry.
+  // Converter names written by `blender-xray` 2.37.0 and by exports from older Blender.
   assert_eq!(
     exported_by("program: blender v3.6.12, addon: blender-xray-v2.37.0")?,
     TangentMethod::MikkTSpace
@@ -155,7 +155,7 @@ fn decompiles_a_blender_export_to_compile_back_with_mikktspace() -> XrfResult {
 
 #[test]
 fn takes_the_normals_an_object_stores_over_its_smoothing() -> XrfResult {
-  // Normals no smoothing of the flat quad gives, as `blender-xray` or a decompile stores them beside the smoothing.
+  // No smoothing of the flat quad gives these normals.
   let tilted: Vector3d = Vector3d::new(0.0, 0.8, 0.6);
   let normals = |file: &OgfFile| -> Vec<Vector3d> {
     file
@@ -190,9 +190,8 @@ fn boxes_each_bone_around_every_vertex_linked_to_it_in_its_rest_space() -> XrfRe
 
   root_half.sort_by(f32::total_cmp);
 
-  // Every corner follows the root, which boxes the flat quad; the corner blended onto the second bone is that bone's
-  // box alone, a point where it stands; the third bone follows none and keeps the empty box. The bones rest at the
-  // origin, so rest space is model space.
+  // The root boxes the flat quad, the second bone a single point, and the third bone keeps the empty box. The bones
+  // rest at the origin, so rest space is model space.
   assert!(
     near(&bones[0].obb.center.to_array(), &[0.5, 0.0, 0.5]),
     "{:?}",

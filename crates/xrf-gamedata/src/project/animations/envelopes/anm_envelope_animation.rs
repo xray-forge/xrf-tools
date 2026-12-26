@@ -26,8 +26,7 @@ impl EnvelopeAnimation for AnmFile {
     Self::read_from_bytes(bytes)
   }
 
-  // The motion chunk alone: `COMotion::LoadMotion` finds that chunk and reads nothing else, so any other a file carries
-  // is not written back.
+  // Writes the motion chunk alone, the only one `COMotion::LoadMotion` reads, so any other chunk is lost.
   fn write_file(&self) -> XrfResult<Option<Vec<u8>>> {
     if !Self::WRITABLE_VERSIONS.contains(&self.version) {
       return Ok(None);

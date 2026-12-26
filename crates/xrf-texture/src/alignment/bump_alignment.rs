@@ -8,63 +8,58 @@ use xrf_math::simd::{Level, dispatch, f32x8};
 use crate::alignment::bump_correlation_sums::BumpCorrelationSums;
 use crate::alignment::{BumpAlignmentLevel, BumpAlignmentVerdict};
 
-/// One value a texel, as both textures are compared: `f32` storage for a texture-sized buffer, the correlation taken
-/// in `f64`.
+/// One value per texel: stored in `f32`, correlated in `f64`.
 type Field = ImageBuffer<Luma<f32>, Vec<f32>>;
 
-/// Whether a bump belongs to its diffuse: how closely the bump's edges follow the diffuse's, against how closely they
-/// would by chance.
+/// Comparison of a bump's edges with its diffuse's, against the agreement they would have by chance.
 ///
-/// A set authored together draws its relief from the picture, so a crack, a seam, a rivet or an atlas island's outline
-/// is an edge in both at the same texels. A diffuse from one set over a bump from another shares nothing but what any
-/// two textures do, which is what the bump shifted along the tile measures. Edges are compared rather than the bump's
-/// slopes: an atlas's bump often lies flat along the outlines where its diffuse changes most.
+/// A set authored together has its cracks, seams and atlas outlines at the same texels in both. Textures from different
+/// sets agree no more than the bump does when shifted along the tile. Edges are compared rather than slopes, because an
+/// atlas's bump often lies flat along the outlines where its diffuse changes most.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BumpAlignment {
-  /// Texels a side of the diffuse's base level.
+  /// Size in texels of the diffuse's base level.
   pub diffuse_size: [u32; 2],
-  /// Texels a side of the bump's base level.
+  /// Size in texels of the bump's base level.
   pub bump_size: [u32; 2],
-  /// The correlation of the diffuse's edges with the bump's, texel for texel; `None` where one carries nothing to
-  /// compare.
+  /// Correlation of the diffuse's edges with the bump's, or `None` where either has nothing to compare.
   pub correlation: Option<f64>,
-  /// The highest correlation of the bump shifted along the tile, what the two share by chance.
+  /// Highest correlation with the bump shifted along the tile, which the two share by chance.
   pub chance: Option<f64>,
-  /// How far the correlation rises over chance, which the verdict judges.
+  /// Correlation above chance, which the verdict judges.
   pub lift: Option<f64>,
   pub verdict: BumpAlignmentVerdict,
 }
 
 impl BumpAlignment {
-  /// Texels the longer side of the compared levels holds at most: at 256 a bump's fine relief, corrugation or an atlas
-  /// island's bevel, averaged away, and 96 of the stock extended tree's sets read as mismatched that read as aligned
-  /// here.
+  /// Longest side in texels of the compared levels.
+  ///
+  /// At 256 a bump's fine relief averages away, and 96 aligned sets of the stock extended tree read as mismatched.
   pub const MEASURED_SIDE: u32 = 512;
-  /// Shifts along the tile that measure chance, their highest correlation taken: the first points of Roberts' R2
-  /// sequence, spread evenly over the tile and never a whole fraction of it, so a pattern repeating a whole number of
-  /// times across the tile does not line up with itself.
+  /// Number of shifts along the tile that measure chance.
+  ///
+  /// They are the first points of Roberts' R2 sequence: evenly spread and never a whole fraction of the tile, so a
+  /// repeating pattern does not line up with itself.
   pub const CHANCE_SHIFTS: u32 = 8;
-  /// The spread a field's values stay under when it carries nothing to compare.
+  /// Spread below which a field's values carry nothing to compare.
   const FEATURELESS_SPREAD: f64 = 1e-3;
-  /// Correlations a comparison takes: the tile as it lies, and each shift measuring chance.
+  /// Correlations in one comparison: the unshifted tile and each shift that measures chance.
   pub(super) const SHIFTS: usize = Self::CHANCE_SHIFTS as usize + 1;
   /// Texels whose gradients are measured at once.
   const LANES: usize = 8;
 
-  /// Compares a diffuse with its bump, each read at its largest level within [`Self::MEASURED_SIDE`].
+  /// Compares a diffuse with its bump.
   ///
-  /// A caller comparing many pairs can let each file go once [`BumpAlignmentLevel::read`] has read it: the comparison
-  /// takes most of the time.
+  /// Each file can be released once [`BumpAlignmentLevel::read`] has read it, before this slower step.
   pub fn compare(diffuse: &BumpAlignmentLevel, bump: &BumpAlignmentLevel) -> Self {
     Self::measure(diffuse.base_size, &diffuse.image, bump.base_size, &bump.image)
   }
 
   /// Compares decoded levels of a diffuse and a bump whose base levels are `diffuse_size` and `bump_size`.
   ///
-  /// Both are sampled over the same texture coordinates whatever their proportions, so they are compared at the
-  /// coarser of the two along each side, neither read finer than it was drawn.
+  /// Both are sampled over the same texture coordinates, at the smaller of the two sizes along each side.
   pub fn measure(diffuse_size: [u32; 2], diffuse: &RgbaImage, bump_size: [u32; 2], bump: &RgbaImage) -> Self {
     let (width, height): (u32, u32) = (diffuse.width().min(bump.width()), diffuse.height().min(bump.height()));
     let featureless = || Self {
@@ -76,7 +71,7 @@ impl BumpAlignment {
       verdict: BumpAlignmentVerdict::Featureless,
     };
 
-    // A few texels a side hold no edge a shift could move off.
+    // Too few texels for a shift to move an edge.
     if width < 4 || height < 4 {
       return featureless();
     }
@@ -85,9 +80,9 @@ impl BumpAlignment {
     let relief: Field = Self::normal_edges(bump, width, height);
     let mut shifts: [(u32, u32); Self::SHIFTS] = [(0, 0); Self::SHIFTS];
 
-    // The tile as it lies first, then the shifts that measure chance.
+    // The unshifted tile is first, then the shifts that measure chance.
     for (index, shift) in (1..=Self::CHANCE_SHIFTS).zip(&mut shifts[1..]) {
-      // R2's generator, the plastic number's inverse and its square.
+      // R2's generator: the inverse of the plastic number and its square.
       let (across, down): (f64, f64) = (
         (f64::from(index) * 0.754_877_666).fract(),
         (f64::from(index) * 0.569_840_291).fract(),
@@ -116,20 +111,19 @@ impl BumpAlignment {
     }
   }
 
-  /// The diffuse's colour as it is stored, a channel each: an edge is where the picture changes, in hue as much as in
-  /// lightness, whatever light it decodes to.
+  /// Returns the edges of the diffuse's stored colour, so a change of hue counts as much as one of lightness.
   fn colour_edges(image: &RgbaImage, width: u32, height: u32) -> Field {
     Self::edges_of(image, [0, 1, 2], |value| value / 255.0, width, height)
   }
 
-  /// The bump's normal, a component each: stored reversed behind the gloss, `x` in alpha, `y` in blue and `z` in
-  /// green. The gloss is left out, being no part of the relief.
+  /// Returns the edges of the bump's normal, stored with `x` in alpha, `y` in blue and `z` in green; the gloss is
+  /// ignored.
   fn normal_edges(image: &RgbaImage, width: u32, height: u32) -> Field {
     Self::edges_of(image, [3, 2, 1], |value| value / 255.0 * 2.0 - 1.0, width, height)
   }
 
-  /// How sharply the picture in `channels` of `image` changes at each texel at `width` by `height`, each byte read
-  /// through `value`: every channel's gradient length together.
+  /// Returns the summed gradient lengths of the `channels` of `image` at `width` by `height`, each byte read through
+  /// `value`.
   fn edges_of(image: &RgbaImage, channels: [usize; 3], value: impl Fn(f32) -> f32, width: u32, height: u32) -> Field {
     let mut table: [f32; 256] = [0.0; 256];
 
@@ -155,16 +149,16 @@ impl BumpAlignment {
     Self::edges_from(&planes)
   }
 
-  /// Three same-sized channels' Sobel gradient lengths together at each texel, wrapping at the tile's edges.
+  /// Returns the summed Sobel gradient lengths of three channels of equal size, wrapping at the tile's edges.
   fn edges_from(planes: &[Field; 3]) -> Field {
     let (width, height): (u32, u32) = planes[0].dimensions();
     let (columns, rows): (usize, usize) = (width as usize, height as usize);
     let mut edges: Field = Field::new(width, height);
     let values: &mut [f32] = &mut edges;
-    // Whole vectors, what is past the row's end being measured and dropped.
+    // Whole vectors; results past the row's end are dropped.
     let padded: usize = columns.next_multiple_of(Self::LANES);
     let mut squares: Vec<f32> = vec![0.0; padded];
-    // The row above, this one and the one below, each with the texel before its first and the one after its last.
+    // The rows above, at and below, each with one wrapped texel on either side.
     let mut window: [Vec<f32>; 3] = std::array::from_fn(|_| vec![0.0; padded + 2]);
 
     for (y, row) in values.chunks_exact_mut(columns).enumerate() {
@@ -190,16 +184,15 @@ impl BumpAlignment {
     edges
   }
 
-  /// Adds one channel's squared gradient length at each texel of a row to `squares`, `window` holding the rows about
-  /// it.
+  /// Adds one channel's gradient length at each texel of a row to `squares`; `window` holds the rows around it.
   ///
-  /// The length is taken as `hypot` answers it, in `f64`, whose range no squared `f32` leaves.
+  /// The length equals `hypot`, taken in `f64`, whose range no squared `f32` leaves.
   ///
-  /// - What: the Sobel sums of eight neighbouring texels are taken at once, a lane each. Reading the row one texel
-  ///   further on shifts every lane to its right neighbour. The lengths need `f64`, where a vector holds half as many
-  ///   lanes, so each vector is widened into a low and a high half and narrowed back.
-  /// - Why: it runs for every texel of six channels, three of each texture, and a call to `hypot` for each would hold
-  ///   the loop to one texel at a time.
+  /// - What: each lane is one of eight neighbouring texels, and reading a row one texel further on shifts every lane to
+  ///   its right neighbour. The lengths need `f64`, so each vector is widened into a low and a high half and narrowed
+  ///   back.
+  /// - Why: it runs for every texel of six channels, and a call to `hypot` for each would allow only one texel at a
+  ///   time.
   /// - Gain: with [`BumpCorrelationSums`], a comparison takes 0.6 of the time on an M3 Pro, with the same bits.
   #[inline(always)]
   fn add_squared_gradients<S: Simd>(simd: S, [above, middle, below]: &[Vec<f32>; 3], squares: &mut [f32]) {
@@ -211,7 +204,7 @@ impl BumpAlignment {
       .iter_mut()
       .zip((0..).step_by(Self::LANES))
     {
-      // A row of `window` from the texel before, at or after each of these, at 0, 1 or 2.
+      // Loads a row of `window` from the texel before, at or after each of these, for an offset of 0, 1 or 2.
       let at = |line: &[f32], offset: usize| f32x8::from_slice(simd, &line[first + offset..][..Self::LANES]);
       let across: f32x8<S> =
         at(above, 2) + two * at(middle, 2) + at(below, 2) - at(above, 0) - two * at(middle, 0) - at(below, 0);
@@ -228,10 +221,11 @@ impl BumpAlignment {
     }
   }
 
-  /// Pearson's correlation of two same-sized fields at each of `shifts`, the second read that many texels along the
-  /// tile; `None` where either is as good as constant.
+  /// Returns Pearson's correlation of two fields of equal size, with the second shifted by each of `shifts` along the
+  /// tile.
   ///
-  /// One pass serves every shift, and each answer is exactly what correlating at that shift alone gives.
+  /// A result is `None` where either field is nearly constant. One pass serves every shift, and each result equals
+  /// correlating at that shift alone.
   fn correlations(first: &Field, second: &Field, shifts: [(u32, u32); Self::SHIFTS]) -> [Option<f64>; Self::SHIFTS] {
     let (width, height): (u32, u32) = first.dimensions();
     let count: f64 = f64::from(width) * f64::from(height);
@@ -241,7 +235,7 @@ impl BumpAlignment {
     let offsets: [(usize, usize); Self::SHIFTS] =
       shifts.map(|(across, down)| ((across % width) as usize, (down % height) as usize));
     let second_values: &[f32] = second.as_raw();
-    // What each shift reads beside each texel of the first field's row.
+    // The second field's texel at each shift, for each texel of the first field's row.
     let mut shifted_row: Vec<[f32; Self::SHIFTS]> = vec![[0.0; Self::SHIFTS]; columns];
 
     for (y, first_row) in first.as_raw().chunks_exact(columns).enumerate() {

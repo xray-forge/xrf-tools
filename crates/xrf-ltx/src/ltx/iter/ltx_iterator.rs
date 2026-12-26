@@ -24,14 +24,14 @@ impl IntoIterator for Section {
 }
 
 impl<'a> Ltx {
-  /// Immutable iterate though sections
+  /// Iterates over the sections in declared order.
   pub fn iter(&'a self) -> SectionIter<'a> {
     SectionIter {
       inner: self.sections.iter(),
     }
   }
 
-  /// Mutable iterate though sections
+  /// Iterates mutably over the sections in declared order.
   pub fn iter_mut(&'a mut self) -> SectionIterMut<'a> {
     SectionIterMut {
       inner: self.sections.iter_mut(),

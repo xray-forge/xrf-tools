@@ -5,24 +5,24 @@ use xrf_job::parallel::prelude::*;
 
 use crate::build::recipe::build_texture_fade::BuildTextureFade;
 
-/// The mip chain the SDK reduces itself for a descriptor whose filter is `Advanced`, rather than leaving it to nvDXT:
-/// `DXTCompressImage` with `Build32MipLevel` (`xray/trunk/xrDXT/DXT.cpp`).
+/// Mip chain the SDK reduces itself for the `Advanced` filter: `DXTCompressImage` with `Build32MipLevel`
+/// (`xray/trunk/xrDXT/DXT.cpp`).
 ///
-/// Each level is the 2x2 average of the one above, faded towards `fade_color` once `fade_delay` levels are past, and
-/// its alpha raised by an eighth, which keeps an alpha-tested surface from thinning away at a distance. The chain stops
-/// when the shorter side reaches one texel, so an oblong texture carries fewer levels than a full chain.
+/// Each level is the 2x2 average of the one above. It fades towards `fade_color` from level `fade_delay` on, and its
+/// alpha is raised by an eighth, which keeps an alpha-tested surface from thinning at a distance. The chain stops when
+/// the shorter side reaches one texel, so an oblong texture has fewer levels than a full chain.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BuildTextureAdvancedChain {
   pub fade: BuildTextureFade,
 }
 
 impl BuildTextureAdvancedChain {
-  /// Reduces `base` level by level, each from the one above, as the SDK does.
+  /// Reduces `base` level by level, each from the one above.
   ///
   /// # Errors
   ///
   /// Returns an error when the base has no pixels, or a level to be halved has an odd side, which `Build32MipLevel`
-  /// asserts against: its 2x2 average has no texel to pair the last one with.
+  /// asserts against.
   pub fn build(&self, base: &RgbaImage) -> XrfResult<DdsMipChain> {
     let (width, height): (u32, u32) = base.dimensions();
 
@@ -58,11 +58,10 @@ impl BuildTextureAdvancedChain {
     DdsMipChain::from_levels(levels)
   }
 
-  /// One level of `Build32MipLevel`, half the size of `above`.
+  /// Reduces `above` to a level of half its size, as `Build32MipLevel` does.
   ///
-  /// The SDK names its bytes red to blue while a `D3DCOLOR` lies in memory blue to red, so it pulls the blue channel
-  /// towards the fade colour's red and the red channel towards its blue. Kept, since that is what the shipped
-  /// textures were built with; a grey fade, the usual one, cannot show it.
+  /// The SDK names its bytes red to blue, but a `D3DCOLOR` lies in memory blue to red. So blue moves towards the fade
+  /// colour's red and red towards its blue, as in the shipped textures.
   fn reduce(&self, above: &RgbaImage, blend: f32) -> RgbaImage {
     let [alpha, red, green, blue]: [u8; 4] = self.fade.fade_color.to_be_bytes();
     let target: [f32; 4] = [f32::from(blue), f32::from(green), f32::from(red), f32::from(alpha)];
@@ -73,7 +72,7 @@ impl BuildTextureAdvancedChain {
     let mut reduced: RgbaImage = RgbaImage::new(width, height);
     let pixels: &mut [u8] = &mut reduced;
 
-    // A row on each worker, from the two rows above it.
+    // Rows run in parallel, each from the two rows above it.
     pixels
       .par_chunks_mut(width as usize * 4)
       .zip(above.as_raw().par_chunks(above_row * 2))
@@ -130,7 +129,6 @@ mod tests {
     fade: BuildTextureFade::NONE,
   };
 
-  /// A chain fading both colour and alpha.
   fn faded(fade_amount: u32, fade_delay: u8) -> BuildTextureAdvancedChain {
     BuildTextureAdvancedChain {
       fade: BuildTextureFade {
@@ -150,7 +148,7 @@ mod tests {
 
   #[test]
   fn averages_each_quad_and_raises_its_alpha_by_an_eighth() -> XrfResult {
-    // Four texels averaging to `(20, 40, 60, 100)`; the alpha comes out `100 + 100 / 8`, truncated to 112.
+    // The texels average to `(20, 40, 60, 100)`, and the alpha becomes `100 + 100 / 8`, truncated to 112.
     let base: RgbaImage = RgbaImage::from_fn(2, 2, |x, y| {
       let step: u8 = (x + 2 * y) as u8;
 
@@ -176,9 +174,8 @@ mod tests {
 
   #[test]
   fn fades_from_the_delayed_level_on_with_red_and_blue_crossed() -> XrfResult {
-    // Half way towards the fade colour from level 2: level 1 is only averaged, level 2 moves half the way. The red
-    // channel moves towards the colour's blue (0) and the blue channel towards its red (255), as the SDK's byte order
-    // has it.
+    // Level 1 is only averaged; level 2 moves half the way. Red moves towards the fade colour's blue (0) and blue
+    // towards its red (255), as in the SDK.
     let base: RgbaImage = RgbaImage::from_pixel(4, 4, Rgba([100, 100, 100, 64]));
     let built: DdsMipChain = faded(50, 2).build(&base)?;
 

@@ -1,10 +1,10 @@
-/// What a store holds of a part.
+/// State of a part in a store.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum SessionPartState {
-  /// Never built, or building for the first time, so not every input of it is recorded yet.
+  /// Never built, or building for the first time, so its inputs are not complete.
   Unbuilt,
-  /// Built, its value held.
+  /// Built, with its value held.
   Built,
-  /// Built once and its value dropped since, its inputs still recorded; also while it is built again.
+  /// Built once, its value dropped and its inputs kept; also while it is built again.
   Released,
 }

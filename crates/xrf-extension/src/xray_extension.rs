@@ -5,18 +5,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::file_extension::{get_file_extension, get_path_extension};
 
-/// Declares the vocabulary once, so the spelling, the serialized name and the parser cannot drift apart.
+/// Declares the extensions once, for the enum, its serialized names and its parser.
 macro_rules! declare_xray_extensions {
   ($($(#[$attribute:meta])* $variant:ident => $spelling:literal,)+) => {
-    /// A file extension X-Ray game data or XRF tooling actually ships, as it is spelled on disk.
+    /// File extension that X-Ray game data or XRF tooling ships, one variant per spelling on disk.
     ///
-    /// One variant per real spelling, so `anm` and `anm1` are two members rather than one normalized to the other:
-    /// what a reader does with them is the reader's business, and two of them already disagree about it. Membership
-    /// is evidence — a tree that ships the spelling, or a reader that loads it — never a guess at what might exist.
-    ///
-    /// The serialized name is the spelling, written per variant rather than derived: a case convention would emit
-    /// `psStatic` for a file that is spelled `ps_static` on disk, and a consumer comparing against a name table would
-    /// then match nothing.
+    /// Each serialized name is the exact spelling, such as `ps_static`, which a case convention would change.
     #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
     #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq, Serialize, Deserialize)]
     pub enum XrayExtension {
@@ -28,16 +22,10 @@ macro_rules! declare_xray_extensions {
     }
 
     impl XrayExtension {
-      /// Every declared extension, in declaration order.
-      ///
-      /// For a consumer enumerating the vocabulary, and for the round trip this crate's tests hold it to: each
-      /// variant's spelling has to parse back to it and serialize as itself.
+      /// Every extension, in declaration order.
       pub const ALL: &'static [Self] = &[$(Self::$variant,)+];
 
-      /// The longest declared spelling, which is what bounds the buffer [`Self::parse`] folds into.
-      ///
-      /// Computed from the table rather than written down, so adding a longer spelling cannot silently make it
-      /// unparseable.
+      /// Length of the longest spelling, which sizes the buffer of [`Self::parse`].
       const LONGEST_SPELLING: usize = {
         let spellings: &[&str] = &[$($spelling,)+];
         let mut longest: usize = 0;
@@ -54,19 +42,16 @@ macro_rules! declare_xray_extensions {
         longest
       };
 
-      /// The spelling this extension is written with on disk, which is also the name it serializes as.
+      /// Returns the spelling on disk, which is also the serialized name.
       pub const fn as_str(self) -> &'static str {
         match self {
           $(Self::$variant => $spelling,)+
         }
       }
 
-      /// The extension `value` spells, whatever case it was authored in, or `None` for one nothing here models.
+      /// Parses an extension without its dot, ignoring case; `None` for one not declared here.
       ///
-      /// `value` is the undotted token the splitter answers with, not a file name.
-      ///
-      /// Folds into a stack buffer rather than an allocation, and compares in one match rather than walking the
-      /// table: this runs once per entry of a name table holding hundreds of thousands of them.
+      /// Allocates nothing, since it runs for every entry of large name tables.
       pub fn parse(value: &str) -> Option<Self> {
         let bytes: &[u8] = value.as_bytes();
 
@@ -79,9 +64,7 @@ macro_rules! declare_xray_extensions {
         folded[..bytes.len()].copy_from_slice(bytes);
         folded[..bytes.len()].make_ascii_lowercase();
 
-        // A conversion, not a check: `value` is already text and ASCII folding rewrites only `A`-`Z`, so the copy has
-        // the same bytes and the same character boundaries. `from_utf8` is simply the one safe way back to the `&str`
-        // the table matches on, and its error arm cannot be reached.
+        // Never fails: ASCII folding of text keeps it valid UTF-8.
         match std::str::from_utf8(&folded[..bytes.len()]).ok()? {
           $($spelling => Some(Self::$variant),)+
           _ => None,
@@ -112,14 +95,14 @@ declare_xray_extensions! {
   GeomX => "geomx",
   Gs => "gs",
   H => "h",
-  /// The D3D11 shader sources some trees ship loose in `shaders\d3d11\`, beside the older renderers' `.ps`/`.vs` pairs.
+  /// D3D11 shader source, which some trees ship loose in `shaders\d3d11\` beside the older `.ps` and `.vs` pairs.
   Hlsl => "hlsl",
   Hom => "hom",
   Hs => "hs",
   Htm => "htm",
   Html => "html",
   Ini => "ini",
-  /// Both spellings of one format, because both reach a reader: `image::open` picks its decoder off the path.
+  /// Second spelling of `jpg`; both are read, since `image::open` picks its decoder by the path.
   Jpeg => "jpeg",
   Jpg => "jpg",
   Json => "json",
@@ -128,7 +111,7 @@ declare_xray_extensions! {
   Ltx => "ltx",
   Lua => "lua",
   Md => "md",
-  /// The SDK's editable object, the Actor Editor's source of an OGF; `xrf-object-rawdata` compiles and decompiles it.
+  /// Editable object of the SDK, the source of an OGF; `xrf-object-rawdata` compiles and decompiles it.
   Object => "object",
   Ogf => "ogf",
   Ogg => "ogg",
@@ -140,34 +123,33 @@ declare_xray_extensions! {
   PsStatic => "ps_static",
   Py => "py",
   S => "s",
-  /// The trailing underscore is the spelling, not a typo the vocabulary should tidy: `s_` sits beside `s` in a
-  /// shaders tree and the engine's own readers treat it as another shader source.
+  /// Shader source beside `s` in a shaders tree; the trailing underscore is part of the spelling.
   S_ => "s_",
   Script => "script",
   Seq => "seq",
-  /// Named the way `s_` is, beside `seq` in the same trees.
+  /// File beside `seq` in the same trees, with the trailing underscore of `s_`.
   Seq_ => "seq_",
   SndStatic => "snd_static",
-  /// A level's sound occlusion mesh, which sits beside `hom`.
+  /// Sound occlusion mesh of a level, beside `hom`.
   Som => "som",
   Spawn => "spawn",
   Tga => "tga",
   Thm => "thm",
-  /// XRF's own source spelling for a generated config, which `xrf-ltx` looks for beside an absent `.ltx` to tell a
-  /// config that has not been built yet from one that is missing.
+  /// XRF source of a generated config. `xrf-ltx` looks for it beside an absent `.ltx` to tell an unbuilt config from a
+  /// missing one.
   Ts => "ts",
-  /// Plain notes, which vanilla `configs` ships beside the configs they describe.
+  /// Plain notes, which vanilla ships beside its configs.
   Txt => "txt",
   Vs => "vs",
   Wallmarks => "wallmarks",
   Wav => "wav",
   Xml => "xml",
-  /// The shader library container, `shaders.xr`. Nothing else in a tree carries it.
+  /// Shader library container, used only by `shaders.xr`.
   Xr => "xr",
 }
 
 impl XrayExtension {
-  /// The media type a webview needs to render or play these bytes as they stand, or `None` where it cannot.
+  /// Returns the media type a webview needs to show or play the file as is, or `None` when it cannot.
   pub const fn get_media_type(self) -> Option<&'static str> {
     match self {
       Self::Bmp => Some("image/bmp"),
@@ -179,18 +161,17 @@ impl XrayExtension {
     }
   }
 
-  /// Whether `name` carries this extension: the token after its final dot, compared undotted and ASCII
-  /// case-insensitively.
+  /// Returns whether `name` has this extension, ignoring ASCII case.
   pub fn matches(self, name: &str) -> bool {
     self.is_spelled_by(get_file_extension(name))
   }
 
-  /// Whether `path`'s file name carries this extension, compared the way [`Self::matches`] compares one.
+  /// Returns whether the file name of `path` has this extension, ignoring ASCII case.
   pub fn matches_path(self, path: &Path) -> bool {
     self.is_spelled_by(get_path_extension(path))
   }
 
-  /// Whether a splitter's answer spells this extension, in any case.
+  /// Returns whether an extension split off a name is this one, in any case.
   fn is_spelled_by(self, extension: Option<&str>) -> bool {
     extension.is_some_and(|extension| extension.eq_ignore_ascii_case(self.as_str()))
   }
@@ -222,7 +203,6 @@ mod tests {
 
   #[test]
   fn tells_apart_the_spellings_a_normalizing_vocabulary_would_merge() {
-    // Each pair is two files a tree really holds, and a reader is allowed to treat them differently.
     assert_ne!(XrayExtension::parse("anm"), XrayExtension::parse("anm1"));
     assert_ne!(XrayExtension::parse("s"), XrayExtension::parse("s_"));
     assert_ne!(XrayExtension::parse("seq"), XrayExtension::parse("seq_"));
@@ -240,21 +220,18 @@ mod tests {
   fn reads_nothing_off_a_spelling_the_vocabulary_does_not_hold() {
     assert_eq!(XrayExtension::parse("psd"), None);
     assert_eq!(XrayExtension::parse(""), None);
-    // Longer than any spelling, which is the early exit rather than a match arm.
+    // Longer than any spelling, so it takes the early exit.
     assert_eq!(XrayExtension::parse("ltx_but_much_longer"), None);
   }
 
   #[test]
   fn reads_nothing_off_a_dotted_spelling() {
-    // `parse` takes the token a splitter answered with, never a name or a suffix.
     assert_eq!(XrayExtension::parse(".ltx"), None);
     assert_eq!(XrayExtension::parse("system.ltx"), None);
   }
 
   #[test]
   fn survives_a_spelling_that_is_not_ascii() {
-    // A name table holds whatever a tree was authored with, and every declared spelling is ASCII, so a token carrying
-    // anything else has to answer `None` rather than fold into a neighbour of it.
     assert_eq!(XrayExtension::parse("ltx\u{00e9}"), None);
     assert_eq!(XrayExtension::parse("\u{0424}"), None);
   }
@@ -288,8 +265,7 @@ mod tests {
 
   #[test]
   fn the_vocabulary_holds_every_spelling_it_held_before() {
-    // Nothing else fails when a variant is deleted: `of` in `xrf-vfs` matches exhaustively and would simply stop
-    // naming the kind, and every policy list would quietly shrink. Adding one is a decision; losing one is not.
+    // Pins the count, since nothing else fails when a variant is removed.
     assert_eq!(XrayExtension::ALL.len(), 61);
   }
 
@@ -313,8 +289,7 @@ mod tests {
 
   #[test]
   fn a_picture_no_browser_renders_names_no_media_type() {
-    // Both are pictures and neither displays: a browser has never rendered a targa, and `dds` is the format this
-    // whole workspace exists around. Naming a type for either would promise a display that quietly fails.
+    // Pictures that no browser displays.
     for extension in [XrayExtension::Dds, XrayExtension::Tga] {
       assert_eq!(
         extension.get_media_type(),
@@ -326,8 +301,7 @@ mod tests {
 
   #[test]
   fn the_spellings_are_declared_in_alphabetical_order() {
-    // Declaration order is what `ALL` and the generated TypeScript enum are emitted in, so it is a wire property and
-    // not a matter of taste.
+    // Declaration order is also the order of `ALL` and of the generated TypeScript enum.
     let spellings: Vec<&str> = XrayExtension::ALL.iter().map(|extension| extension.as_str()).collect();
     let mut sorted: Vec<&str> = spellings.clone();
 
@@ -359,7 +333,7 @@ mod tests {
 
   #[test]
   fn serializes_as_the_spelling_on_disk_rather_than_as_the_variant() {
-    // The reason every rename is written out: a case convention would emit `psStatic` here.
+    // A case convention would give `psStatic` here.
     assert_eq!(
       serde_json::to_string(&XrayExtension::PsStatic).expect("serializes"),
       "\"ps_static\""
@@ -384,7 +358,6 @@ mod tests {
     assert!(XrayExtension::S.matches("shaders\\r1\\.s"));
 
     assert!(!XrayExtension::Ltx.matches("configs\\system.xml"));
-    // The splitter's rule, reached through the variant: a name merely ending in the spelling is not that extension.
     assert!(!XrayExtension::Xml.matches("notes.myxml"));
     assert!(!XrayExtension::Xml.matches("xml"));
     assert!(!XrayExtension::Ltx.matches("configs\\myltx"));
@@ -404,7 +377,7 @@ mod tests {
 
   #[test]
   fn matches_a_path_whose_parent_directory_is_not_valid_text() {
-    // A whole-path `to_str` answers `None` here, which would read a PNG under a CP1251 mod directory as no PNG at all.
+    // Converting the whole path with `to_str` fails here, though the file name is valid text.
     let path: PathBuf = PathBuf::from(HostFilesystem::non_unicode_file_name()).join("ak74.png");
 
     assert!(path.to_str().is_none(), "the whole path has to be unreadable as text");
@@ -414,7 +387,6 @@ mod tests {
 
   #[test]
   fn matching_a_name_agrees_with_reading_its_extension() {
-    // Two doors onto one comparison, which is the whole point of the crate; a test says so rather than a comment.
     for name in ["configs\\system.ltx", "TEXTURES\\A.DDS", ".s", "notes.myxml", "level"] {
       for extension in XrayExtension::ALL {
         assert_eq!(

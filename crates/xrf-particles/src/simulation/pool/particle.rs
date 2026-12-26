@@ -1,31 +1,31 @@
 use xrf_math::glam::{Vec3, Vec4};
 
-/// `PAPI::Particle`: one live particle of an effect, in the space its effect was placed in.
+/// `PAPI::Particle`: one live particle, in the space its effect was placed in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Particle {
-  /// `rot.x`: the sprite's turn in radians.
+  /// `rot.x`: the sprite's rotation in radians.
   pub rotation: f32,
   pub position: Vec3,
-  /// `posB`: the position before the last move, which collision and children's velocities read.
+  /// `posB`: the position before the last move, used by collision and children's velocities.
   pub previous_position: Vec3,
   pub velocity: Vec3,
   pub size: Vec3,
-  /// Red, green, blue and alpha in `0..=1`, quantised to bytes wherever the engine packs them.
+  /// Red, green, blue and alpha in `0..=1`, rounded to bytes wherever the engine packs them.
   pub color: Vec4,
   /// Seconds lived, starting from the source's initial age.
   pub age: f32,
-  /// The frame times 255, as the engine stores it in a `u16`.
+  /// Frame times 255, as the engine stores it in a `u16`.
   pub frame: u16,
-  /// `ANIMATE_CCW`: plays its frames backwards.
+  /// `ANIMATE_CCW`: whether its frames play backwards.
   pub is_reversed: bool,
 }
 
 impl Particle {
-  /// Bytes in a packed colour channel.
+  /// Largest value of a packed colour channel.
   const CHANNEL: f32 = 255.0;
 
-  /// A particle born at `position` moving at `velocity`: where it was is where it is, of unit size, white, unturned and
-  /// of no age, on its first frame and played forwards.
+  /// Creates a particle at `position` moving at `velocity`: unit size, white, unrotated, of age zero, on its first
+  /// frame and played forwards.
   pub fn born(position: Vec3, velocity: Vec3) -> Self {
     Self {
       rotation: 0.0,
@@ -40,7 +40,7 @@ impl Particle {
     }
   }
 
-  /// `color_rgba_f` then `Fcolor::set`: each channel floored to a byte, clamped, and read back as a fraction.
+  /// Floors each channel to a byte, clamps it, and returns it as a fraction: `color_rgba_f` then `Fcolor::set`.
   pub fn quantize_color(color: Vec4) -> Vec4 {
     (color * Self::CHANNEL)
       .floor()
@@ -48,7 +48,7 @@ impl Particle {
       / Self::CHANNEL
   }
 
-  /// The frame it shows, `iFloor(frame / 255)`.
+  /// Returns the frame shown, `iFloor(frame / 255)`.
   pub fn get_frame_index(&self) -> u32 {
     (f32::from(self.frame) / Self::CHANNEL).floor() as u32
   }

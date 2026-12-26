@@ -3,22 +3,22 @@ use std::hash::BuildHasher;
 use xrf_collections::MapHasher;
 use xrf_collections::hashbrown::HashTable;
 
-/// Finds a section's field by key among fields its owner keeps in written order and names by position.
+/// Index of a section's fields by key, naming each field by its position in written order.
 ///
-/// A spawn's graph point has three fields, an ALife object dozens: a scan beats hashing a few, and past that a table
-/// of positions saves a scan per field.
+/// Few fields are scanned, and more than [`Self::SCANNED_FIELDS`] are hashed: a graph point has three, an ALife object
+/// dozens.
 #[derive(Default)]
 pub(crate) struct LtxFieldIndex {
-  /// The fields' positions by key, filled past [`Self::SCANNED_FIELDS`].
+  /// Field positions by key, filled past [`Self::SCANNED_FIELDS`].
   positions: HashTable<usize>,
   count: usize,
 }
 
 impl LtxFieldIndex {
-  /// Fields found by scanning before the index hashes them.
+  /// Largest field count that is scanned rather than hashed.
   const SCANNED_FIELDS: usize = 8;
 
-  /// The position of `key`, `key_of` naming the key at each position.
+  /// Returns the position of `key`, where `key_of` gives the key at each position.
   pub(crate) fn find<'k>(&self, key: &str, key_of: impl Fn(usize) -> &'k str) -> Option<usize> {
     if self.count <= Self::SCANNED_FIELDS {
       (0..self.count).position(|index| key_of(index) == key)
@@ -38,7 +38,7 @@ impl LtxFieldIndex {
       return;
     }
 
-    // Past the scanned few, every field so far is indexed once, then each as it comes.
+    // Passing the scanned count indexes every field so far; after that each new field is indexed alone.
     let first: usize = if self.count == Self::SCANNED_FIELDS + 1 {
       0
     } else {
@@ -52,7 +52,7 @@ impl LtxFieldIndex {
     }
   }
 
-  /// Forgets every field, for the next section.
+  /// Clears the index for the next section.
   pub(crate) fn clear(&mut self) {
     if self.count > Self::SCANNED_FIELDS {
       self.positions.clear();

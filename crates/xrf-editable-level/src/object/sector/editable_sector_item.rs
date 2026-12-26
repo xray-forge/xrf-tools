@@ -1,4 +1,4 @@
-/// One mesh a sector holds, `CSectorItem`: a scene object by name, and one of its object's meshes by name.
+/// Mesh of a sector, `CSectorItem`: the names of a scene object and of one mesh in it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditableSectorItem {
   pub object: String,

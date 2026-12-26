@@ -5,22 +5,24 @@ use crate::object::decompile::object_inference::ObjectInference;
 use crate::object::detail_parameters::DetailParameters;
 use crate::provenance::object_provenance::ObjectProvenance;
 
-/// An OGF decompiled into an editable object, and what in it was inferred rather than read.
+/// Editable object decompiled from a compiled model, with the list of what was inferred rather than read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ObjectDecompile {
   pub object: EditableObjectFile,
-  /// Each kind of inference the object carries, once, in a fixed order.
+  /// Each kind of inference in the object, once, in a fixed order.
   pub inferred: Vec<ObjectInference>,
-  /// The tangent method the OGF's basis was made with, by the exporter its description names, which a compile follows
-  /// to give the basis back.
+  /// Tangent method of the source, by the exporter named in its description.
+  ///
+  /// A compile follows it to give the basis back.
   pub tangents: TangentMethod,
-  /// What a detail model decompiled carried beside its geometry, which a compile back into a `.dm` writes again; `None`
-  /// for an OGF.
+  /// Flags and scale range of a source detail model, written again by a compile into a `.dm`.
+  ///
+  /// `None` for any other source.
   pub detail: Option<DetailParameters>,
 }
 
 impl ObjectDecompile {
-  /// What the sidecar beside the object records of it.
+  /// Returns the provenance recorded in the sidecar of the object.
   pub fn get_provenance(&self) -> ObjectProvenance {
     ObjectProvenance::new(self.inferred.clone(), self.tangents).with_detail(self.detail)
   }

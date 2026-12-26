@@ -8,32 +8,32 @@ use crate::object::fog_volume::editable_fog_volume_kind::EditableFogVolumeKind;
 use crate::object::shape::editable_shape::EditableShape;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A body of volumetric fog, `EFogVolume`, in `fog_volume.part`: a shape whose transform alone places the unit box the
-/// renderer simulates in. The build exports each group, one emitter and its occlusion volumes, into `level.fog_vol`.
+/// Volume of fog, `EFogVolume` in `fog_volume.part`. Only its transform places the unit box the renderer simulates in.
+/// The build exports each group, one emitter and its occlusion volumes, into `level.fog_vol`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableFogVolumeObject {
   pub object: EditableCustomObject,
   pub shape: EditableShape,
   pub kind: EditableFogVolumeKind,
-  /// `group_id`, which volumes export together; [`Self::UNGROUPED`] for one never grouped.
+  /// `group_id` of the volumes exported together; [`Self::UNGROUPED`] for one never grouped.
   pub group: u32,
 }
 
 impl EditableFogVolumeObject {
-  /// `FOG_VOL_VERSION`, written over the shape's own `version`.
+  /// `FOG_VOL_VERSION`, written over the shape's `version`.
   pub const VERSION: u32 = 2;
 
-  /// `fvEmitter` and `fvOcclusion`, `folume_type` as the editor spells the key.
+  /// `fvEmitter` and `fvOcclusion`, the values of the key the editor spells `folume_type`.
   pub const EMITTER: u8 = 0;
   pub const OCCLUSION: u8 = 1;
 
-  /// The group a volume is in before it is grouped, `u32(-1)`.
+  /// Group of an ungrouped volume, `u32(-1)`.
   pub const UNGROUPED: u32 = u32::MAX;
 
-  /// The profile a new emitter takes.
+  /// Profile of a new emitter.
   pub const DEFAULT_PROFILE: &'static str = "environment\\fog\\default.ltx";
 
-  /// The emitter's profile; None for an occlusion volume.
+  /// Returns the emitter's profile, or `None` for an occlusion volume.
   pub fn get_profile(&self) -> Option<&str> {
     match &self.kind {
       EditableFogVolumeKind::Emitter { profile } => Some(profile),
@@ -47,8 +47,8 @@ impl EditableToolObject for EditableFogVolumeObject {
   const CLASS_ID: i32 = 15;
   const TOOL_NAME: &'static str = "fog_volume";
 
-  /// As `EFogVolume::LoadLTX` reads it: the type and group from version 1, an emitter's profile from version 2, else
-  /// the default ones.
+  /// Reads the object as `EFogVolume::LoadLTX` does: the type and group from version 1, an emitter's profile from
+  /// version 2, and defaults before that.
   fn read_from_object(object: &EditablePartObject<'_>) -> XrfResult<Self> {
     let section: &IniSection = object.section;
     let version: u32 = EditableLevelValue::read_u32(section, "version")?;
@@ -84,7 +84,7 @@ impl EditableToolObject for EditableFogVolumeObject {
     })
   }
 
-  /// As `EFogVolume::SaveLTX` writes it, at [`Self::VERSION`]; the profile only for an emitter.
+  /// Writes the object as `EFogVolume::SaveLTX` does, at [`Self::VERSION`]; only an emitter has a profile.
   fn write_to_ini(&self, ini: &mut IniFile, section: &str) {
     let section: &mut IniSection = ini.section_mut(section);
 

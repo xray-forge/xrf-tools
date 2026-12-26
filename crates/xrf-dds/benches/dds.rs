@@ -1,10 +1,8 @@
-//! What reducing a mip chain, encoding, decoding and comparing a texture cost, over a picture made here.
+//! Cost of reducing a mip chain and of encoding, decoding and comparing a texture, over a synthetic picture.
 //!
-//! The picture is synthetic so the figures follow the crate rather than one texture: broad gradients under a byte of
-//! hashed noise in every channel, alpha included, so the block encoders search as they do on authored pixels and no
-//! block is flat. [`SIDE`] is a common size for a world texture; the figures scale with its area.
-//!
-//! Everything runs on rayon's pool, as the commands run it, so a figure is wall time over every worker.
+//! The picture is broad gradients under a byte of hashed noise in every channel, so no block is flat and the encoders
+//! search as they do on authored pixels. Everything runs on rayon's pool, so a figure is wall time over every worker
+//! and scales with the picture's area.
 
 use std::hint::black_box;
 
@@ -12,7 +10,7 @@ use ddsfile::{D3DFormat, Dds, NewD3dParams};
 use xrf_bench::{BatchSize, BenchmarkId, Criterion, SyntheticPicture, bench_main};
 use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
 
-/// Texels a side of the picture.
+/// Side of the picture in texels, a common size for a world texture.
 const SIDE: u32 = 1024;
 
 fn picture() -> RgbaImage {
@@ -21,14 +19,14 @@ fn picture() -> RgbaImage {
   RgbaImage::from_fn(SIDE, SIDE, |x, y| Rgba(picture.get_texel(x, y)))
 }
 
-/// The picture encoded base only in `format`, as a decode or a compare reads it.
+/// Encodes the base level of the picture alone in `format`.
 fn encoded(format: ImageFormat) -> DdsFile {
   DdsEncoding::new(format, Quality::Fast)
     .encode(&DdsMipChain::build(picture(), DdsMipmaps::Disabled).expect("a chain builds"))
     .expect("the picture encodes")
 }
 
-/// The picture's alpha as an `A8` file, the layout `image_dds` refuses and the mask expansion decodes.
+/// Creates an `A8` file of the picture's alpha, a layout `image_dds` refuses and the mask expansion decodes.
 fn alpha_only() -> DdsFile {
   let mut dds: Dds = Dds::new_d3d(NewD3dParams {
     height: SIDE,

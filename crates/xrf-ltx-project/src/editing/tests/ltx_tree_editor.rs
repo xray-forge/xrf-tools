@@ -1,4 +1,4 @@
-//! What an edit of a resolved tree commits, and when it is refused.
+//! Edits of a resolved tree, and when they are refused.
 
 use std::path::PathBuf;
 
@@ -34,7 +34,6 @@ impl Tree {
     }
   }
 
-  /// Edits the tree by `change`, runs `meanwhile`, and then commits.
   fn edit(&self, change: impl FnOnce(&mut LtxTreeEditor<'_>) -> XrfResult, meanwhile: impl FnOnce(&Self)) -> XrfResult {
     let search: XraySearch = self.vfs.search(&self.roots)?.with_recording(&XrayInputRecord::new());
     let configs: LtxResolution = self.resolve(&search)?;

@@ -3,32 +3,32 @@ use xrf_ini::IniSection;
 
 use crate::level::editable_level_value::EditableLevelValue;
 
-/// A text part's `[main]`, which every object tool writes before its objects: the count `ESceneCustomOTool::SaveLTX`
-/// writes, and the version and flags the tool's own `SaveLTX` adds.
+/// Header of an object tool's text part, `[main]`: the object count of `ESceneCustomOTool::SaveLTX`, and the tool's
+/// version and flags.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EditablePartHeader {
-  /// The tool's version, under the key its tool writes it (`version`, or the glow tool's `glow_tool_version`).
+  /// Version of the tool, under `version` or the glow tool's `glow_tool_version`.
   pub version: u32,
-  /// How many `[object_N]` sections follow, numbered from 0.
+  /// Number of `[object_N]` sections, numbered from 0.
   pub objects_count: u32,
-  /// The tool's flags, which only some tools keep: scene objects, lights, sectors, portals, spawns, glows, the AI map,
-  /// detail objects and wall marks. Particles, sounds, shapes, ways and fog volumes write none.
+  /// Flags of the tool. Scene objects, lights, sectors, portals, spawns and glows write them; particles, sounds,
+  /// shapes, ways and fog volumes do not.
   pub flags: Option<u32>,
 }
 
 impl EditablePartHeader {
   pub const SECTION: &str = "main";
 
-  /// The key most tools write their version under.
+  /// Key of the version for most tools.
   pub const VERSION_KEY: &str = "version";
 
-  /// The key `ESceneCustomOTool::SaveLTX` writes the count under.
+  /// Key of the object count.
   pub const OBJECTS_COUNT_KEY: &str = "objects_count";
 
-  /// The key the tools keeping flags write them under.
+  /// Key of the flags.
   pub const FLAGS_KEY: &str = "flags";
 
-  /// Reads the header of a tool writing its version under `version_key`.
+  /// Reads the header of a tool that stores its version under `version_key`.
   ///
   /// # Errors
   ///
@@ -44,7 +44,7 @@ impl EditablePartHeader {
     })
   }
 
-  /// Writes the header of a tool writing its version under `version_key`.
+  /// Writes the header of a tool that stores its version under `version_key`.
   pub fn write_to_section(&self, section: &mut IniSection, version_key: &str) {
     section.set(version_key, self.version.to_string());
     section.set(Self::OBJECTS_COUNT_KEY, self.objects_count.to_string());

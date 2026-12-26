@@ -8,16 +8,15 @@ use std::path::{Path, PathBuf};
 
 use crate::corpus_file::CorpusFile;
 
-/// Real files a bench measures beside its synthetic inputs, where they behave differently.
+/// Real files a bench measures beside its synthetic inputs.
 pub struct BenchCorpus;
 
 impl BenchCorpus {
-  /// Names the directory searched for real files. Unset, only synthetic inputs run, so a machine without an
-  /// installation runs every bench.
+  /// Environment variable naming the directory of real files; when unset, only synthetic inputs run.
   pub const VARIABLE: &'static str = "XRF_BENCH_CORPUS";
 
-  /// Reads every file below the corpus directory whose path `accepts` takes, in path order; nothing where no corpus is
-  /// named, saying so on the console.
+  /// Reads every file below the corpus directory whose path `accepts` takes, in path order. Without a corpus it returns
+  /// nothing and prints a note.
   pub fn read_files(accepts: impl Fn(&Path) -> bool) -> Vec<CorpusFile> {
     let Some(root) = env::var_os(Self::VARIABLE).map(PathBuf::from) else {
       println!("{} is unset, so only the synthetic inputs run", Self::VARIABLE);
@@ -37,7 +36,7 @@ impl BenchCorpus {
     files
   }
 
-  /// Every readable file below `root` whose path `accepts` takes, in path order.
+  /// Reads every readable file below `root` whose path `accepts` takes, in path order.
   fn read_tree(root: &Path, accepts: impl Fn(&Path) -> bool) -> Vec<CorpusFile> {
     let mut files: Vec<CorpusFile> = Vec::new();
     let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];

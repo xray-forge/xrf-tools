@@ -30,14 +30,14 @@ pub(crate) const ZATON_GUID: Uuid = uuid!("22222222-2222-2222-2222-222222222222"
 pub(crate) const OTHER_GUID: Uuid = uuid!("33333333-3333-3333-3333-333333333333");
 pub(crate) const AI_NODE_COUNT: u32 = 4096;
 
-/// Declarative description of one level bundle written into a synthetic gamedata tree.
+/// Description of one level bundle to write into a generated gamedata tree.
 pub(crate) struct LevelBundleFixture {
   name: String,
   files: Vec<(String, Vec<u8>)>,
 }
 
 impl LevelBundleFixture {
-  /// Bundle that passes every implemented rule.
+  /// Creates a bundle that passes every rule.
   pub(crate) fn valid(name: &str) -> Self {
     Self {
       name: String::from(name),
@@ -157,7 +157,7 @@ pub(crate) fn cform_bytes(version: u32) -> Vec<u8> {
   writer.into_bytes()
 }
 
-/// A collision form of one vertex and a face of each material given, all naming that vertex.
+/// Returns a collision form of one vertex, with one face per given material, all on that vertex.
 pub(crate) fn cform_faces_bytes(materials: &[u16]) -> Vec<u8> {
   let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -189,7 +189,7 @@ pub(crate) fn level_ltx_bytes(texture: &str) -> Vec<u8> {
   format!("[level_map]\nbound_rect = -1.0, -1.0, 1.0, 1.0\ntexture = {texture}\n").into_bytes()
 }
 
-/// Build a spawn file containing only the game graph chunk, which is all the roster reads.
+/// Returns a spawn file with only the game graph chunk, which is all that `LevelRoster` reads.
 pub(crate) fn spawn_graph_bytes(levels: &[(&str, u8, Uuid)], cross_tables: Vec<GraphCrossTable>) -> Vec<u8> {
   let mut graphs_writer: ChunkWriter = ChunkWriter::new();
 
@@ -240,7 +240,7 @@ pub(crate) fn cross_table(level_guid: Uuid, game_guid: Uuid, nodes_count: u32) -
   }
 }
 
-/// Synthetic gamedata tree with a single valid `zaton` level and its game graph.
+/// Generated gamedata tree with one valid `zaton` level and its game graph.
 pub(crate) struct GamedataFixture {
   root: PathBuf,
   bundles: Vec<LevelBundleFixture>,
@@ -295,8 +295,7 @@ impl GamedataFixture {
   pub(crate) fn verify(self) -> GamedataLevelsVerificationResult {
     let configs: PathBuf = self.root.join("configs");
 
-    // A fixture describes a whole tree, so `without` and `without_texture` only mean what they say while nothing
-    // survives an earlier occupant of this root.
+    // Files left by an earlier run would undo `without` and `without_texture`.
     let _ = xrf_fs::remove_dir_all(&self.root);
 
     xrf_fs::create_dir_all(configs.join("$scheme")).unwrap();
@@ -354,8 +353,7 @@ impl GamedataFixture {
   }
 }
 
-/// A root that outlived its run once handed one test another test's tree, so `without` kept the very file it claims to
-/// remove and the suite failed about one run in ten.
+/// A leftover root would keep the very file that `without` removes.
 #[test]
 fn a_fixture_ignores_what_an_earlier_occupant_left_in_its_root() {
   let fixture: GamedataFixture =

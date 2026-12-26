@@ -253,11 +253,11 @@ fn compiles_no_tree_but_a_decompiles_and_into_no_directory_of_anothers() -> XrfR
 
   GamedataDecompiler::decompile(&Trees::search(&trees.gamedata)?, &trees.rawdata)?;
 
-  // A game's own gamedata holds files and no record of a build.
+  // A shipped gamedata has files and no build record.
   assert!(GamedataCompiler::compile(&trees.rawdata, &trees.gamedata).is_err());
   assert!(GamedataCompiler::compile(&trees.rawdata, &trees.rawdata.join("out")).is_err());
 
-  // Nor is a tree of a later version, whose record may say what this one would not honour.
+  // A record of a later version may ask for something this one ignores.
   Trees::write(&trees.rawdata, RawdataRecord::FILE_NAME, r#"{"schema":9}"#)?;
 
   assert!(GamedataCompiler::compile(&trees.rawdata, &trees.compiled).is_err());

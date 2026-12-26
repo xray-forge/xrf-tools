@@ -5,13 +5,10 @@ use xrf_math::Rect;
 use crate::composition::tests::fixtures::{read_items, read_ltx};
 use crate::composition::{EquipmentSheetSlot, EquipmentSlotEdits, SlotChoice};
 
-/// What the one slot of `sections` chooses: the item shown and those unlike it, where only items with no
-/// `inv_icon_render` may be drawn.
 fn choose(sections: &[(&str, &str, u32, &str)]) -> Result<(String, Vec<String>), &'static str> {
   choose_edited(sections, &EquipmentSlotEdits::default())
 }
 
-/// As [`choose`], with `edits` laying the items and picking among them.
 fn choose_edited(
   sections: &[(&str, &str, u32, &str)],
   edits: &EquipmentSlotEdits,
@@ -140,6 +137,6 @@ fn lays_an_item_where_it_is_placed_and_its_pick_goes_with_it() {
   assert!(left.picked.is_none());
   assert_eq!((own.cells, own.read), (Rect::new(2, 0, 1, 1), Rect::new(0, 0, 1, 1)));
   assert_eq!(own.list_sections(), vec![String::from("bolt")]);
-  // Alone in its slot, there is nothing to pick it among.
+  // An item alone in its slot cannot be picked.
   assert!(own.picked.is_none());
 }

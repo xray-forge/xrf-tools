@@ -4,20 +4,20 @@ use crate::compile::compile_unit::CompileUnit;
 use crate::level::LevelPart;
 use crate::rule::AssetUnit;
 
-/// A unit as a build record names it and checks it: a unit of the plan, or one part of a level.
+/// Unit as a build record names and checks it: a unit of the plan, or one part of a level.
 pub(crate) struct RecordedUnit<'a> {
-  /// The unit of the plan it is, or is a part of.
+  /// Unit of the plan that it is, or is a part of.
   pub(crate) unit: &'a AssetUnit,
-  /// The key the record names it by.
+  /// Key in the record.
   pub(crate) key: String,
-  /// The version of what builds it.
+  /// Version of the rule or part that builds it.
   pub(crate) version: u32,
-  /// The rawdata files it is compiled from, each of which its record must name.
+  /// Rawdata files it is compiled from, each of which its record must name.
   pub(crate) files: &'a [XrayLogicalPath],
 }
 
 impl<'a> RecordedUnit<'a> {
-  /// The part `part` of the level `planned`: only its build reads the level's own files.
+  /// Creates the unit of one part of a level. Only the build reads the level's own files.
   pub(crate) fn of_part(planned: &'a CompileUnit, part: LevelPart) -> Self {
     Self {
       unit: &planned.unit,

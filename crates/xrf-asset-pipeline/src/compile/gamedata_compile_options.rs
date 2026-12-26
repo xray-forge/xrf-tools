@@ -5,19 +5,19 @@ use xrf_job::JobHandle;
 use crate::compile::gamedata_profile::GamedataProfile;
 use crate::compile::gamedata_targets::GamedataTargets;
 
-/// How a compile of a whole gamedata runs.
+/// Options of a compile of a whole gamedata.
 #[derive(Clone, Default)]
 pub struct GamedataCompileOptions {
   pub job: JobHandle,
-  /// The version of the tools the record names.
+  /// Version of the tools, written to the record.
   pub tool: String,
   pub profile: GamedataProfile,
-  /// The units to build; every one where they name none.
+  /// Units to build; all of them when none is named.
   pub targets: GamedataTargets,
-  /// Delete the files of the gamedata no file of the rawdata gives, rather than name them.
+  /// Whether to delete gamedata files that no rawdata file gives, instead of reporting them.
   pub clean: bool,
-  /// Build nothing and write nothing: only name what is stale, orphaned or refused.
+  /// Whether to build and write nothing, and only report what is stale, orphaned or refused.
   pub check: bool,
-  /// DXC's `dxcompiler.dll`, with which a GPU traces the levels' light on D3D12; Vulkan alone without it.
+  /// DXC's `dxcompiler.dll`, needed to trace level light on a GPU through D3D12. Without it only Vulkan is used.
   pub dxc: Option<PathBuf>,
 }

@@ -20,7 +20,7 @@ impl GamedataCheckResult for GamedataLtxVerificationResult {
   }
 
   fn get_status(&self) -> GamedataVerificationStatus {
-    // Every finding fails the check, a section that breaks its scheme as much as an entry point that would not read.
+    // Every finding fails the check, whether a section breaks its scheme or an entry point does not read.
     GamedataVerificationStatus::from_is_valid(
       self.format_result.invalid_files == 0 && self.verification_result.findings.is_empty(),
     )
@@ -66,7 +66,7 @@ mod tests {
       GamedataVerificationType::Ltx,
       Ok(GamedataLtxVerificationResult {
         findings: vec![finding.clone()],
-        // A finding no section owns, so the verdict cannot be reading the section count.
+        // A finding outside any section, so the verdict cannot come from the section count.
         verification_result: LtxProjectVerifyResult {
           findings: vec![LtxFinding::new_unreadable("configs/broken.ltx", "broken")],
           ..Default::default()

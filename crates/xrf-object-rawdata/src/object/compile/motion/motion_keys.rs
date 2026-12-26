@@ -5,32 +5,33 @@ use xrf_math::{Quaternion, Vector3d};
 
 use crate::object::compile::packing_method::PackingMethod;
 
-/// One bone's run of keys in an OGF motion, as `CExportSkeleton::ExportMotionKeys` writes it: the rotation of every
-/// frame quantised to 16 bits, or one key where it never changes, then the translation quantised within its range to 8
-/// or 16 bits, or the mean where it never leaves a millimetre of it.
+/// Writer of one bone's keys in an OGF motion, as `CExportSkeleton::ExportMotionKeys` lays them out.
 ///
-/// An exact compile writes the same stream, but rounds to the nearest step, takes 16 bits wherever 8 would move a
-/// translation, and holds only one that truly stays: a position read from such keys stands on their steps already, where
-/// the export's cut towards zero drops it by one, up to a centimetre.
+/// The rotation of every frame is quantised to 16 bits, or stored once where it never changes. The translation is
+/// quantised within its range to 8 or 16 bits, or stored as the mean where it stays within a millimetre of it.
+///
+/// An exact compile writes the same layout but rounds to the nearest step, takes 16 bits wherever 8 would move a
+/// translation, and holds only one that truly stays. The export cuts towards zero, which drops a position read from
+/// such keys by one step, up to a centimetre.
 pub(crate) struct MotionKeys {
   packing: PackingMethod,
 }
 
 impl MotionKeys {
-  /// `KEY_Quant`: a rotation component's step.
+  /// `KEY_Quant`, the steps of a rotation component.
   const ROTATION_QUANT: f32 = 32767.0;
 
-  /// The steps a translation key counts to either side of the middle, in 8 bits and in 16.
+  /// Steps of a translation key to either side of the middle, in 8 and in 16 bits.
   const TRANSLATION_STEPS_8_BIT: f32 = 127.0;
   const TRANSLATION_STEPS_16_BIT: f32 = 32767.0;
 
-  /// A translation whose box's half extent is longer than this takes 16 bit keys.
+  /// Half diagonal, in metres, past which a translation range takes 16-bit keys.
   const WIDE_TRANSLATION: f32 = 1.5;
 
-  /// `EPS_L`: a translation this close to the mean on every axis does not move.
+  /// `EPS_L`, the distance to the mean on every axis below which a translation does not move.
   const STILL_TRANSLATION: f32 = 0.001;
 
-  /// How far 8 bits, or holding it still, may leave a translation of an exact compile: a hundredth of a millimetre.
+  /// Error allowed in an exact compile to 8-bit keys or a held translation, a hundredth of a millimetre.
   const EXACT_TRANSLATION: f32 = 1e-5;
 
   /// `flTKeyPresent`.
@@ -44,18 +45,18 @@ impl MotionKeys {
     Self { packing }
   }
 
-  /// A rotation as its key stores it, each component by [`Self::get_key`].
+  /// Quantises a rotation, each component by [`Self::get_key`].
   pub(crate) fn quantize_rotation(&self, rotation: &Quaternion) -> [i16; 4] {
     [rotation.x, rotation.y, rotation.z, rotation.w]
       .map(|component| self.get_key(component * Self::ROTATION_QUANT).clamp(-32767, 32767) as i16)
   }
 
-  /// Appends a bone's run over its frames, one rotation and translation each.
+  /// Appends the keys of a bone, one rotation and translation a frame.
   ///
   /// # Errors
   ///
-  /// Returns an error for a run of no frames, or of more rotations than translations or fewer, and when the bytes do
-  /// not write.
+  /// Returns an error for no frames, for different numbers of rotations and translations, or when the bytes do not
+  /// write.
   pub(crate) fn write(&self, output: &mut Vec<u8>, rotations: &[[i16; 4]], translations: &[Vector3d]) -> XrfResult {
     let frames: usize = translations.len();
 
@@ -143,7 +144,7 @@ impl MotionKeys {
     Self::write_vector(output, &center)
   }
 
-  /// Whether 8 bit keys give every translation back as near as an exact compile has it.
+  /// Whether 8-bit keys give every translation back within [`Self::EXACT_TRANSLATION`].
   fn is_kept_by_8_bits(&self, translations: &[Vector3d], center: &Vector3d, reach: &Vector3d) -> bool {
     let steps: f32 = Self::TRANSLATION_STEPS_8_BIT;
 
@@ -160,16 +161,18 @@ impl MotionKeys {
     })
   }
 
-  /// The key of a translation `offset` from the middle of a range of `reach` to either side. An axis that never moves
-  /// divides zero by zero, which the export stored as key 0.
+  /// Returns the key of a translation `offset` from the middle of a range of `reach` to either side.
+  ///
+  /// An axis that never moves divides zero by zero, stored by the export as key 0.
   fn get_translation_key(&self, offset: f32, reach: f32, steps: f32) -> i32 {
     self
       .get_key(steps * offset / reach)
       .clamp(-(steps as i32), steps as i32)
   }
 
-  /// The step a key stores `value` as: `int(value)`, towards zero, or the nearest where the compile is exact.
-  /// Saturating, and `NaN` as 0, which is what the vanilla exports store for an axis that never moves.
+  /// Returns the step stored for `value`: cut towards zero, or the nearest where the compile is exact.
+  ///
+  /// The conversion saturates and takes `NaN` as 0, as vanilla exports store an axis that never moves.
   fn get_key(&self, value: f32) -> i32 {
     match self.packing {
       PackingMethod::ActorEditor => value as i32,
@@ -177,7 +180,7 @@ impl MotionKeys {
     }
   }
 
-  /// A stream led by its checksum, which the engine shares identical streams by.
+  /// Writes a key stream after its checksum, by which the engine shares identical streams.
   fn write_checked(output: &mut Vec<u8>, keys: &[u8]) -> XrfResult {
     output.write_u32(Crc32::of(keys))?;
     output.extend_from_slice(keys);

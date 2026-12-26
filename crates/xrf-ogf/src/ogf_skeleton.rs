@@ -8,22 +8,21 @@ use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
 use crate::chunks::skeleton::ogf_user_data_chunk::OgfUserDataChunk;
 use crate::residue::ogf_root_chunks::OgfRootChunks;
 
-/// A visual's skeleton chunks alone, what `CKinematics` and `CKinematicsAnimated` load: its bones, their physics
-/// records, its user data, the animation files it names and the motions it embeds. Reading it skips the meshes, so it is what a
-/// caller wanting only to pose or hit a visual reads.
+/// Skeleton chunks of a visual, read without its meshes: what `CKinematics` and `CKinematicsAnimated` load. Holds the
+/// bones, their physics, the user data, the referenced animation files and the embedded motions.
 #[derive(Debug, Default)]
 pub struct OgfSkeleton {
   pub bones: Option<OgfBonesChunk>,
   pub ik_data: Option<OgfIkDataChunk>,
   pub kinematics: Option<OgfKinematicsChunk>,
-  /// Ini text the visual carries for its owner (`LL_UserData`).
+  /// Ini text for the object that owns the visual (`LL_UserData`).
   pub user_data: Option<OgfUserDataChunk>,
-  /// Motions stored inside the visual itself rather than referenced from an omf file.
+  /// Motions stored in the visual itself rather than referenced from an omf file.
   pub motions: Option<SkeletonMotionBank>,
 }
 
 impl OgfSkeleton {
-  /// Reads the skeleton chunks of the visual `bytes` hold, skipping the rest.
+  /// Reads the skeleton chunks of the visual in `bytes`, skipping the rest.
   ///
   /// # Errors
   ///
@@ -38,8 +37,7 @@ impl OgfSkeleton {
   ///
   /// Returns an error when a skeleton chunk does not read, or embedded motions come unpaired.
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
-    // Bones are read up front because the ik data chunk stores no count of its own and has one record per bone, so it
-    // can only be read once the bone list is known.
+    // Bones are read first: the ik data chunk stores no count and has one record per bone.
     let bones: Option<OgfBonesChunk> = ChunkReader::read_optional_xr_by_id(chunks, OgfBonesChunk::CHUNK_ID)?;
     let ik_data: Option<OgfIkDataChunk> = match (
       &bones,

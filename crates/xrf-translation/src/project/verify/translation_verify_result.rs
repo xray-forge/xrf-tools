@@ -9,52 +9,52 @@ use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId};
 use crate::project::describe::translation_finding::TranslationFinding;
 use crate::project::verify::translation_verify_language_summary::TranslationVerifyLanguageSummary;
 
-/// What a check of translation sources found: how complete each file is per language, and what the game would refuse
-/// or mangle in them.
+/// Outcome of a verification: the completeness of each file by language, and what the game would refuse or show wrong.
 #[derive(Debug, Default, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct TranslationVerifyResult {
-  /// Whether the run checked every source or was stopped between them.
+  /// Whether the run checked every source or was cancelled between them.
   pub outcome: xrf_job::JobOutcome,
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
   pub checked_translations_count: u32,
   pub missing_translations_count: u32,
-  /// Per file and language, in discovery order.
+  /// Completeness per file and language, in discovery order.
   pub languages: Vec<TranslationVerifyLanguageSummary>,
-  /// What the game would refuse or mangle: a character a language's code page cannot hold, a line past what its XML
-  /// reader takes, an id two sources define, two sources building to one table.
+  /// Problems the game would refuse or show wrong: a character outside a language's code page, a line too long for its
+  /// XML reader, an id two sources define, and two sources that build to one table.
   pub engine_findings: Vec<TranslationFinding>,
   #[serde(skip_serializing)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   findings: Vec<Finding>,
-  /// Keyed by file and language so repeated calls for one file accumulate into one row.
+  /// Index into `languages` by file and language, so repeated calls for one file add to one row.
   #[serde(skip_serializing)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   summary_index: OrderedMap<(String, String), usize>,
 }
 
 impl TranslationVerifyResult {
-  /// The check missing translations are judged by.
+  /// Check of missing translations.
   pub const COMPLETENESS_CHECK: &str = "translations";
 
-  /// The check what the game would refuse or mangle is judged by.
+  /// Check of what the game would refuse or show wrong.
   pub const ENGINE_CHECK: &str = "translations.engine";
 
   pub fn new() -> Self {
     Self::default()
   }
 
-  /// The missing translations, when the run was asked to describe them.
+  /// Returns the missing translations, empty unless the run was detailed.
   pub fn findings(&self) -> &[Finding] {
     &self.findings
   }
 
-  /// Both checks: completeness, whose missing translations are warnings the game shows as their ids, and what the game
-  /// would refuse or mangle, which fails the run. A strict run judges completeness through [`Report::into_strict`],
-  /// which sees only the findings built, so it describes them (`is_detailed`).
+  /// Returns a report of both checks.
+  ///
+  /// Missing translations are warnings, since the game shows their ids; the engine check fails the run.
+  /// [`Report::into_strict`] sees only findings that were built, so a strict run needs `is_detailed`.
   pub fn to_report(&self) -> Report {
     Report::new(vec![self.to_completeness_check(), self.to_engine_check()])
   }
@@ -70,11 +70,8 @@ impl TranslationVerifyResult {
     }
   }
 
-  /// Note how much of one file one language holds, whether or not anything is missing.
-  ///
-  /// A complete language is worth a row: "0 missing" is the answer somebody is looking for as often as
-  /// a number, and a table that only lists failures cannot distinguish a language that is finished from
-  /// one the project does not carry at all.
+  /// Adds the completeness of one file in one language, recorded even when nothing is missing, so a finished language
+  /// differs from one the project does not carry.
   pub(crate) fn record_language_summary(&mut self, summary: TranslationVerifyLanguageSummary) {
     let key: (String, String) = (summary.file.clone(), summary.language.clone());
 
@@ -92,11 +89,7 @@ impl TranslationVerifyResult {
     }
   }
 
-  /// Count one missing translation, and describe it when the caller asked for detail.
-  ///
-  /// `is_detailed` decides whether the finding is built at all rather than whether it is reported. A
-  /// desktop run wants the aggregate and would otherwise pay to assemble 150,000 findings on its way
-  /// to discarding them.
+  /// Counts one missing translation, and builds a finding for it when `is_detailed`.
   pub(crate) fn record_missing_translation(&mut self, path: &Path, key: &str, language: &str, is_detailed: bool) {
     self.missing_translations_count += 1;
 

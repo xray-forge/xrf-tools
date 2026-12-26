@@ -1,4 +1,4 @@
-//! What the dialect answers about a field's origin, through the shared record a caller actually reads.
+//! Field origins under DLTX, read through the shared provenance.
 
 use xrf_error::XrfResult;
 use xrf_ltx::{LtxDialect, LtxFieldOrigin, LtxResolution, LtxResolveRequest};
@@ -6,7 +6,6 @@ use xrf_ltx::{LtxDialect, LtxFieldOrigin, LtxResolution, LtxResolveRequest};
 use crate::dltx_dialect::DltxDialect;
 use crate::tests::dltx_map_source::DltxMapSource;
 
-/// A base config one mod file patches, which is the smallest tree that has a contest in it.
 const TREE: &[(&str, &str)] = &[
   (
     "system.ltx",
@@ -38,9 +37,7 @@ fn a_patched_field_names_the_mod_file_that_won_it() -> XrfResult {
 fn an_uncontested_field_still_names_its_own_file() -> XrfResult {
   let resolved: LtxResolution = resolve(LtxResolveRequest::with_provenance())?;
 
-  // The reason the variant is not called `Patched`: "the base file wrote it and nothing contested it" is an answer a
-  // caller needs as much as naming a patch, and a record that only covered patched fields would leave most of a
-  // section unexplained.
+  // An uncontested base field has an origin too.
   assert_eq!(
     resolved
       .get_origin("wpn_ak74", "ammo")
@@ -62,9 +59,6 @@ fn an_uncontested_field_still_names_its_own_file() -> XrfResult {
 fn a_resolution_that_was_not_asked_records_nothing() -> XrfResult {
   let resolved: LtxResolution = resolve(LtxResolveRequest::plain())?;
 
-  // The guard `ltx verify` and `gamedata verify` rest on: they resolve every root of an install and read none of this.
-  // Nothing is recorded rather than recorded and dropped: the walk itself skips it, which is one entry per resolved
-  // field on a tree that has half a million of them.
   assert!(resolved.provenance.is_empty(), "a plain resolution to record nothing");
 
   assert_eq!(
@@ -86,8 +80,7 @@ fn a_list_append_reports_the_statement_that_appended_rather_than_a_plain_assignm
     "the append to reach the resolved value"
   );
 
-  // Resolving rewrites the winning item to a plain assignment, because by then it holds the merged list. Reading the
-  // operation off that item would tell a person to look for `ammo_class =` in a file that writes `>ammo_class =`.
+  // The resolved item holds the merged list as a plain assignment, so the origin must keep the authored `>`.
   assert_eq!(
     resolved
       .get_origin("wpn_ak74", "ammo_class")

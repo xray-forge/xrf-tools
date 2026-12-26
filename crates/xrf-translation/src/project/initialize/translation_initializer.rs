@@ -15,32 +15,26 @@ use crate::project::initialize::translation_initialize_options::TranslationIniti
 use crate::project::initialize::translation_initialize_result::TranslationInitializeResult;
 use crate::text::translation_json::TranslationJson;
 
-/// Gives every id an explicit `null` for each language the project ships but the record has no text for.
+/// Initializer that gives every id an explicit `null` for each supported language it has no text for.
 pub struct TranslationInitializer;
 
 impl TranslationInitializer {
-  /// Scaffold every language into the source or tree at `path`.
+  /// Initializes the source or tree at `path` with default options.
   ///
   /// # Errors
   ///
-  /// The same as [`Self::initialize_opt`].
+  /// Returns an error whenever [`Self::initialize_opt`] does.
   pub fn initialize(path: &Path) -> XrfResult<TranslationInitializeResult> {
     Self::initialize_opt(path, TranslationInitializeOptions::default())
   }
 
-  /// Scaffold every language into the source or tree at `path`, reporting through `options`.
+  /// Initializes the source or tree at `path`.
   ///
-  /// A file and a directory are both accepted, because a caller holding one path should not have to ask which it is
-  /// before choosing an entry point — that decision belongs to the operation that knows what it does with either.
-  ///
-  /// Only a source that gained something is rewritten, so running this over an already complete project writes
-  /// nothing. It intentionally neither reorders nor reformats: that is `TranslationFormatter`'s job, and is why the two
-  /// commands exist separately.
+  /// Only a source that gained an entry is rewritten, and its ids are not reordered; `TranslationFormatter` does that.
   ///
   /// # Errors
   ///
-  /// Returns an IO error when a directory cannot be walked or a source cannot be replaced, and an invalid error for a
-  /// source that cannot be read.
+  /// Returns an error when a directory cannot be walked, or a source cannot be read or replaced.
   pub fn initialize_opt(path: &Path, options: TranslationInitializeOptions) -> XrfResult<TranslationInitializeResult> {
     let started_at: Instant = Instant::now();
 
@@ -64,7 +58,7 @@ impl TranslationInitializer {
     Ok(result)
   }
 
-  /// Walk a tree, initializing every source in it.
+  /// Initializes every source below a directory.
   fn initialize_directory(
     directory: &Path,
     options: &TranslationInitializeOptions,
@@ -74,7 +68,7 @@ impl TranslationInitializer {
     let mut result: TranslationInitializeResult = TranslationInitializeResult::new();
 
     for entry in WalkDir::new(directory).sort_by_file_name() {
-      // A walk error without an io source — a filesystem loop — keeps no io kind to report.
+      // A filesystem loop is a walk error without an IO source.
       let entry: DirEntry = entry.map_err(|error| {
         let message: String = format!(
           "Failed to walk translation directory '{}': {error}",
@@ -95,10 +89,9 @@ impl TranslationInitializer {
     Ok(result)
   }
 
-  /// Initialize one source, passing over anything that is not a multi-language JSON.
+  /// Initializes one source, or skips a file that is not a multi-language JSON source.
   fn initialize_file(path: &Path, options: &TranslationInitializeOptions) -> XrfResult<TranslationInitializeResult> {
-    // Through the shared name parser rather than comparing an extension, so this recognises the same names the reader
-    // does; see `TranslationSourceName` for the case that made them drift.
+    // Matches the extension in any case, unlike a plain comparison.
     if !TranslationSourceName::is_path(path) {
       TranslationEmitter::of(options.listener.as_ref()).emit(TranslationEvent::FileSkipped { path });
 
@@ -126,8 +119,6 @@ impl TranslationInitializer {
       }
     }
 
-    // Through the canonical writer, which is also how the trailing newline this used to drop survives: it serialized
-    // with `to_vec_pretty` and appended nothing, so every file it touched lost the one it came with.
     if keys_added > 0 {
       TranslationJsonRender::write_document(path, &parsed, None)?;
     }

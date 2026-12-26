@@ -1,4 +1,4 @@
-//! What a gamedata verification tells whoever is watching: the events it hands out, and the printer that says them.
+//! Events of a gamedata verification, and their console printer.
 
 mod gamedata_event;
 mod gamedata_listener;

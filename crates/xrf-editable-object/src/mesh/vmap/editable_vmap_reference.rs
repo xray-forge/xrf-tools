@@ -3,15 +3,15 @@ use xrf_error::XrfResult;
 
 use crate::mesh::vmap::editable_vmap_point::EditableVMapPoint;
 
-/// The vertex map entries one face corner reads, `st_VMapPtLst`: its UV, then a weight per bone that moves it.
+/// Vertex map entries of one face corner, `st_VMapPtLst`: its UV, then a weight per bone that moves it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EditableVMapReference {
-  /// At most 255, which is what the count byte holds.
+  /// Entries, at most 255 because the count is a byte.
   pub points: Vec<EditableVMapPoint>,
 }
 
 impl EditableVMapReference {
-  /// The count byte of an empty list.
+  /// Size of an empty list, its count byte.
   pub const MIN_SERIALIZED_SIZE: u64 = 1;
 }
 

@@ -1,5 +1,4 @@
-//! The workspace's [`HashMap`] beside the standard library's `hash_map` types it hands out, as `std::collections`
-//! keeps its map beside them: its entry, from `entry` through `Deref`, and its iterators.
+//! The workspace's [`HashMap`] and the standard library's `hash_map` types: its entry and iterators.
 
 mod hash_map;
 

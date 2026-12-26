@@ -12,11 +12,11 @@ use crate::patch::ogf_refs_patch_report::OgfRefsPatchReport;
 use crate::residue::OgfNormalization;
 use crate::residue::ogf_root_chunks::OgfRootChunks;
 
-/// Editing operations over the motion refs of an ogf file.
+/// Edits the motion references of an ogf file.
 pub struct OgfMotionRefsProcessor;
 
 impl OgfMotionRefsProcessor {
-  /// Rewrite motion refs of an ogf file, verifying the result before letting it survive.
+  /// Rewrites the motion references of an ogf file, checking the patched bytes before writing them.
   pub fn patch_motion_refs_to_path(
     source: &Path,
     destination: &Path,
@@ -39,7 +39,7 @@ impl OgfMotionRefsProcessor {
     let report: OgfRefsPatchReport = OgfRefsPatchReport {
       original_size: original.len(),
       patched_size: patched.len(),
-      // The buffer writer refuses anything other than exactly one refs chunk.
+      // `write_motion_refs` refuses anything but exactly one refs chunk.
       patched_count: 1,
       discarded_size: original
         .len()
@@ -55,7 +55,7 @@ impl OgfMotionRefsProcessor {
     Ok(report)
   }
 
-  /// Rewrite motion refs of the ogf file `reader` opens, copying every other chunk verbatim.
+  /// Rewrites the motion references of the visual `reader` opens, copying every other chunk as is.
   pub(crate) fn write_motion_refs(
     mut reader: ChunkReader<InMemoryChunkDataSource>,
     motion_refs: &[String],
@@ -73,7 +73,7 @@ impl OgfMotionRefsProcessor {
         OgfKinematicsChunk {
           source_chunk_id: chunk.id,
           motion_refs: motion_refs.to_vec(),
-          // Dropped, not carried: a patched file is well formed, and the engine loads it identically.
+          // Dropped, so the patched file is well formed; the engine never reads them.
           trailing: Vec::new(),
         }
         .write(&mut kinematics_writer)?;
@@ -95,14 +95,14 @@ impl OgfMotionRefsProcessor {
     Ok(buffer)
   }
 
-  /// Guard that rewriting the refs a file already has reproduces that file, normalized.
+  /// Checks that rewriting the references a file already has reproduces that file, normalized.
   fn ensure_chunk_copy_is_lossless(source: &Path, original: &Arc<Vec<u8>>, existing: &[String]) -> XrfResult {
     let reverted: Vec<u8> = Self::write_motion_refs(ChunkReader::from_shared(Arc::clone(original))?, existing)?;
 
     OgfRawPatch::ensure_chunk_copy_is_lossless(source, original, &reverted, "rewriting its existing motion refs")
   }
 
-  /// Guard that the patched bytes read back exactly the requested motion refs.
+  /// Checks that the patched bytes read back exactly the requested references.
   fn ensure_patched_refs_match(source: &Path, patched: &Arc<Vec<u8>>, motion_refs: &[String]) -> XrfResult {
     let read_back: Vec<String> =
       OgfFile::read_motion_refs_from_chunk(&mut ChunkReader::from_shared(Arc::clone(patched))?)?;
@@ -134,7 +134,6 @@ mod tests {
   use crate::ogf_file::OgfFile;
   use crate::patch::ogf_motion_refs_processor::OgfMotionRefsProcessor;
 
-  /// Payload standing in for a chunk the writer must copy verbatim, such as geometry.
   const OPAQUE_PAYLOAD: [u8; 12] = [9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 255, 128];
 
   fn write_sample(filename: &str, refs_chunk_id: u32, motion_refs: &[String]) -> XrfResult<PathBuf> {
@@ -185,7 +184,7 @@ mod tests {
       &[String::from("new\\much\\longer\\ref"), String::from("second")],
     )?;
 
-    // Opaque chunk header and payload must survive untouched at the head of the file.
+    // The opaque chunk must stay unchanged at the head of the file.
     let original: Vec<u8> = xrf_fs::read(&path)?;
     let opaque_len: usize = 8 + OPAQUE_PAYLOAD.len();
 

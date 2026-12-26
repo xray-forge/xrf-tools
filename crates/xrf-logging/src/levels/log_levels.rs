@@ -128,9 +128,9 @@ impl LogLevels {
     self.decide(|filter| filter.matches(record))
   }
 
-  /// Decides with the current filter: the start filter until a level is set, else this thread's cached filter while its
-  /// generation holds, else the new one taken under the lock. Threads that cannot cache, such as exiting ones, read it
-  /// under the lock.
+  /// Decides with the current filter: the start filter until a level is set, then the filter this thread cached,
+  /// re-read under the lock when its generation changed. Threads that cannot cache, such as exiting ones, always take
+  /// the lock.
   fn decide(&self, by: impl Fn(&Filter) -> bool) -> bool {
     let generation: u64 = self.generation.load(Ordering::Acquire);
 
@@ -157,7 +157,7 @@ impl LogLevels {
       .flatten();
 
     kept.unwrap_or_else(|| {
-      // Let go before deciding, as a message that logs comes back here.
+      // The lock is released before deciding, because formatting a message can log and come back here.
       let filter: Arc<Filter> = Arc::clone(&self.lock().filter);
 
       by(&filter)

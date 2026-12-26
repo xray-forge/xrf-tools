@@ -17,14 +17,14 @@ pub struct OgfVertex {
 }
 
 impl OgfVertex {
-  /// Bytes of geometry every format shares: four vectors and a uv pair.
+  /// Bytes of geometry every format shares: four vectors and a texture coordinate pair.
   const GEOMETRY_SIZE: usize = 3 * 4 * 4 + 2 * 4;
 
   /// Bytes of the four vectors alone, which every format stores contiguously.
   const VECTORS_SIZE: usize = 4 * 3 * 4;
   const UV_SIZE: usize = 2 * 4;
 
-  /// Read one vertex out of an already sized slice.
+  /// Reads one vertex from a slice of its layout's size.
   pub(crate) fn read_from_slice(vertex: &[u8], links_count: usize) -> Self {
     debug_assert!(
       (1..=OgfVertexLinks::CAPACITY).contains(&links_count),
@@ -57,8 +57,8 @@ impl OgfVertex {
       *weight = XrayBytes::read_f32(&vertex[offset..offset + 4]);
     }
 
-    // Two links are the engine's lerp, whose one stored weight belongs to the second bone, leaving the remainder to the
-    // first. Three and four store a weight per bone but the last, which takes whatever the stored ones did not claim.
+    // Two links store one weight, the second bone's, and the first bone takes the remainder. Three and four links store
+    // every weight but the last, which takes the remainder.
     let mut links: [OgfVertexLink; OgfVertexLinks::CAPACITY] = [OgfVertexLink::default(); OgfVertexLinks::CAPACITY];
     let links: &mut [OgfVertexLink] = &mut links[..links_count];
 
@@ -87,10 +87,11 @@ impl OgfVertex {
     )
   }
 
-  /// Writes the vertex into a slot of its layout's size, the inverse of [`Self::read_from_slice`], as
-  /// `CExportSkeleton::SSplit::Save` lays it out. One link: the four vectors, the texture coordinate, the bone as a
-  /// `u32`. More: the bones as `u16`s, the four vectors, the weights but the last (two links store the second's), the
-  /// texture coordinate.
+  /// Writes the vertex into a slot of its layout's size, as `CExportSkeleton::SSplit::Save` does; the inverse of
+  /// [`Self::read_from_slice`].
+  ///
+  /// One link stores the four vectors, the texture coordinate, then the bone as a `u32`. More links store the bones as
+  /// `u16`s, the four vectors, the weights but the last (two links store the second's), then the texture coordinate.
   pub(crate) fn write_to_slice(&self, vertex: &mut [u8]) {
     let links: &[OgfVertexLink] = &self.links;
 
@@ -169,7 +170,6 @@ impl OgfVertex {
 mod tests {
   use super::OgfVertex;
 
-  /// The four vectors, which every format stores contiguously: position, normal, tangent, binormal.
   fn vector_bytes() -> Vec<u8> {
     let floats: [f32; 12] = [
       1.0, 2.0, 3.0, // position
@@ -185,7 +185,6 @@ mod tests {
     [0.25f32, 0.75].iter().flat_map(|it| it.to_le_bytes()).collect()
   }
 
-  /// One link stores the uv pair directly after the vectors; see `vertBoned1W`.
   fn geometry_bytes() -> Vec<u8> {
     let mut bytes: Vec<u8> = vector_bytes();
 
@@ -194,8 +193,7 @@ mod tests {
     bytes
   }
 
-  /// A multi-link vertex, laid out as `vertBoned2W` through `vertBoned4W` do: bones, the four vectors,
-  /// one fewer weight than bones, then the uv pair.
+  /// Follows the `vertBoned2W` to `vertBoned4W` layout: bones, the four vectors, the weights, then the uv pair.
   fn linked_vertex_bytes(bones: &[u16], weights: &[f32]) -> Vec<u8> {
     assert_eq!(weights.len() + 1, bones.len(), "one weight is implied by the others");
 
@@ -232,7 +230,7 @@ mod tests {
 
   #[test]
   fn reads_a_single_link_vertex() {
-    // One link stores its bone as a u32 after the geometry, and carries no stored weight.
+    // One link stores its bone as a `u32` after the geometry, with no weight.
     let mut bytes: Vec<u8> = geometry_bytes();
     bytes.extend_from_slice(&7u32.to_le_bytes());
 
@@ -249,9 +247,8 @@ mod tests {
 
   #[test]
   fn gives_a_two_link_vertexs_stored_weight_to_its_second_bone() {
-    // `vertBoned2W` is blended as `lerp(P0, P1, w)`, so the stored weight is the second bone's and the first takes the
-    // remainder - the opposite of the three and four link layouts. Reading it the uniform way still sums to one, which
-    // is why this asserts which bone got which weight rather than the total.
+    // `vertBoned2W` is `lerp(P0, P1, w)`, so the stored weight is the second bone's. A swapped reading still sums to
+    // one, so each bone's weight is checked.
     let bytes: Vec<u8> = linked_vertex_bytes(&[3, 9], &[0.25]);
 
     let vertex: OgfVertex = OgfVertex::read_from_slice(&bytes, 2);
@@ -297,10 +294,7 @@ mod tests {
 
   #[test]
   fn matches_the_engine_vertex_sizes() {
-    // Sizes of `vertBoned1W` through `vertBoned4W` in `xrCore/Animation/Bone.hpp`, which are
-    // `#pragma pack(2)` and so have no padding. A layout whose fields are ordered differently but whose
-    // total is right reads plausible garbage, so the sizes alone are not enough - see the vector
-    // assertions above - but a wrong total desynchronises every following vertex.
+    // Sizes of `vertBoned1W` to `vertBoned4W` in `xrCore/Animation/Bone.hpp`, `#pragma pack(2)` and so without padding.
     assert_eq!(geometry_bytes().len() + 4, 60, "vertBoned1W");
     assert_eq!(linked_vertex_bytes(&[0, 0], &[0.0]).len(), 64, "vertBoned2W");
     assert_eq!(linked_vertex_bytes(&[0; 3], &[0.0; 2]).len(), 70, "vertBoned3W");
@@ -309,9 +303,7 @@ mod tests {
 
   #[test]
   fn reads_the_position_rather_than_a_later_vector_for_every_link_count() {
-    // The regression this guards: multi-link layouts place their weights after the binormal, not before
-    // the vectors. Reading them the other way put `position` where the engine keeps `normal`, so every
-    // multi-link model measured as a unit cube and rendered as noise.
+    // Multi-link layouts store their weights after the binormal, not before the vectors.
     for (links, bytes) in [
       (1usize, {
         let mut bytes: Vec<u8> = geometry_bytes();

@@ -2,26 +2,26 @@ use serde::Serialize;
 
 use crate::composition::{ShownPictureSource, SlotKeptReason};
 
-/// What a slot of a composed sheet was given.
+/// Content given to a slot of a composed sheet.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SheetSlotContent {
-  /// The picture of one of its items.
+  /// Picture of one of its items.
   Shown {
     section: String,
     source: ShownPictureSource,
-    /// The others in the slot whose own pictures are of something else.
+    /// Other sections in the slot whose own pictures show something else.
     unlike: Vec<String>,
-    /// Whether a person picked it among those sharing the slot.
+    /// Whether a person picked the item.
     is_picked: bool,
   },
-  /// Nothing, so it keeps what it showed, if anything.
+  /// Current picture of the slot, kept; `is_blank` when it showed nothing.
   Kept { reason: SlotKeptReason, is_blank: bool },
 }
 
 impl SheetSlotContent {
-  /// The item a person picked for the slot to show, or none where its items chose.
+  /// Returns the section a person picked for the slot, or `None` where the choice was automatic.
   pub fn find_picked(&self) -> Option<&str> {
     match self {
       Self::Shown {

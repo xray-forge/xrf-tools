@@ -18,11 +18,11 @@ use crate::mip::dds_mip_chain::DdsMipChain;
 use crate::renderer::dds_format_support::DdsFormatSupport;
 use crate::renderer::dds_renderer::DdsRenderer;
 
-/// Bytes a DDS header occupies, magic included, without the DX10 extension and with it.
+/// Bytes of a DDS header, magic included, without the DX10 extension.
 const HEADER_SIZE: u64 = 128;
 const DX10_HEADER_SIZE: u64 = 148;
 
-/// Parsed DDS file with format behavior behind one interface.
+/// Parsed DDS texture: its header and payload.
 pub struct DdsFile {
   dds: Dds,
   file_size: u64,
@@ -30,10 +30,10 @@ pub struct DdsFile {
 }
 
 impl DdsFile {
-  /// The longest header, DX10 extension included: a file's first this many bytes hold its whole header.
+  /// Bytes of the longest header, DX10 extension included.
   pub const MAX_HEADER_SIZE: usize = DX10_HEADER_SIZE as usize;
 
-  /// Reads a whole texture, payload included, from a file.
+  /// Reads a whole texture from a file.
   ///
   /// # Errors
   ///
@@ -52,14 +52,9 @@ impl DdsFile {
     Self::from_parsed(dds, file_size)
   }
 
-  /// Read a texture's header without its payload.
+  /// Reads a texture's header facts without its payload, at most [`Self::MAX_HEADER_SIZE`] bytes of the file.
   ///
-  /// A DDS header is at most 148 bytes, and `Dds::read` reads the payload with `read_to_end` and validates no length
-  /// against it, so a reader limited to the header yields a complete header and an empty payload. That matters at
-  /// scale: surveying the reference trees means answering format questions about ten gigabytes of textures, and the
-  /// answers all live in the first 148 bytes of each file.
-  ///
-  /// The payload size is derived from the file length rather than measured, since the payload was never read.
+  /// The payload size comes from the file's length.
   ///
   /// # Errors
   ///
@@ -78,7 +73,7 @@ impl DdsFile {
     Self::header_metadata(&dds, file_size)
   }
 
-  /// Reads header facts from bytes already in hand, without keeping the payload.
+  /// Reads header facts from the bytes of a texture, without copying the payload.
   ///
   /// # Errors
   ///
@@ -92,7 +87,7 @@ impl DdsFile {
     Self::header_metadata(&dds, file_size)
   }
 
-  /// Reads a whole texture, payload included, from bytes already in hand.
+  /// Reads a whole texture from bytes, copying its payload.
   ///
   /// # Errors
   ///
@@ -106,7 +101,7 @@ impl DdsFile {
     Self::from_parsed(dds, file_size)
   }
 
-  /// Reads a whole texture, keeping the bytes handed over as its payload where [`Self::read_from_bytes`] copies it.
+  /// Reads a whole texture, keeping the given bytes as its payload instead of copying them.
   ///
   /// # Errors
   ///
@@ -119,14 +114,14 @@ impl DdsFile {
     let header_size: usize = usize::try_from(Self::header_size(&dds))
       .map_err(|_| XrfError::invalid("DDS header exceeds the supported size range"))?;
 
-    // The header read whole, so the payload is everything after it, as a read of the whole file answers it.
+    // The payload is everything after the header, as when the whole file is read.
     bytes.drain(..header_size);
     dds.data = bytes;
 
     Self::from_parsed(dds, file_size)
   }
 
-  /// Wraps a freshly encoded texture, deriving the sizes its header and payload occupy.
+  /// Wraps a freshly encoded texture and computes its header and payload sizes.
   pub(crate) fn from_encoded(dds: Dds) -> XrfResult<Self> {
     let data_size: u64 =
       u64::try_from(dds.data.len()).map_err(|_| XrfError::invalid("Encoded DDS exceeds the supported size range"))?;
@@ -142,43 +137,35 @@ impl DdsFile {
     })
   }
 
-  /// The header facts of this texture, with sizes measured from what was read.
+  /// Returns the header facts of this texture, with sizes measured from its data.
   pub fn metadata(&self) -> DdsMetadata {
     DdsMetadata::from_dds(&self.dds, self.file_size, self.metadata_size)
   }
 
-  /// The payload as stored: every layer's mip chain, largest level first, as a GPU uploads compressed blocks.
+  /// Returns the payload as stored: every layer's mip chain, largest level first.
   pub fn get_data(&self) -> &[u8] {
     &self.dds.data
   }
 
-  /// Decode one mip level to RGBA, for whatever wants pixels rather than the file.
+  /// Decodes one mip level to RGBA.
   ///
-  /// Two decoders, in order: `image_dds` for every block-compressed layout and the packings it names, then
-  /// `decode_uncompressed`, which expands a packing from its header's channel masks.
-  /// Between them they cover every layout in the reference trees - 28,606 files across vanilla Call of Pripyat,
-  /// the extended tree, Call of Chernobyl, Call of Pripyat Enhanced Edition, Clear Sky and Gunslinger:
+  /// `image_dds` decodes every block-compressed layout and the packings it names. Any other uncompressed packing is
+  /// expanded from its header's channel masks. Together they cover every layout found in the shipped textures:
   ///
-  /// | Layout | Files | Decoded by |
-  /// | --- | --- | --- |
-  /// | `DXT1`, `DXT3`, `DXT5` (BC1-BC3) | 27,314 | `image_dds` |
-  /// | `A8R8G8B8`, `R8G8B8` | 889 | `image_dds` |
-  /// | `A8B8G8R8` | 62 | `image_dds` |
-  /// | `BC7_UNorm`, `R8G8B8A8_UNorm_sRGB` (DX10) | 31 | `image_dds` |
-  /// | `ATI2` (BC5) | 5 | `image_dds` |
-  /// | `A8`, alpha only | 274 | mask expansion |
-  /// | `R5G6B5` | 15 | mask expansion |
-  /// | 16bpp alpha-luminance | 9 | mask expansion |
-  /// | `X8R8G8B8`, no alpha mask | 4 | mask expansion |
-  /// | `L8`, luminance | 3 | mask expansion |
+  /// | Layout | Decoded by |
+  /// | --- | --- |
+  /// | `DXT1`, `DXT3`, `DXT5` (BC1-BC3), `ATI2` (BC5), `BC7_UNorm` | `image_dds` |
+  /// | `A8R8G8B8`, `R8G8B8`, `A8B8G8R8`, `R8G8B8A8_UNorm_sRGB` | `image_dds` |
+  /// | `A8` (alpha only), `L8` (luminance), 16-bit alpha-luminance | mask expansion |
+  /// | `R5G6B5`, `X8R8G8B8` (no alpha mask) | mask expansion |
   ///
   /// # Errors
   ///
-  /// Returns an error when neither decoder reads the layout, when the file is a cubemap or volume, or when the
-  /// requested level is not whole in the file.
+  /// Returns an error when neither decoder reads the layout, the file is a cubemap or volume, or the level is missing
+  /// or cut short.
   pub fn decode_rgba(&self, mipmap_level: u32) -> XrfResult<RgbaImage> {
-    // A flat block-compressed level, most of what a tree holds, decodes in stripes on every worker; anything that
-    // refuses takes the whole-level path below, which answers its pixels or its error as it would alone.
+    // Flat block-compressed levels decode in parallel stripes. Anything refused there takes the whole-level path below,
+    // which returns the pixels or the error.
     if let Some(image) = DdsBlockDecoder::decode(&self.dds, mipmap_level) {
       return Ok(image);
     }
@@ -193,13 +180,13 @@ impl DdsFile {
     }
   }
 
-  /// How far a level sits from `reference`, as [`DdsImageDifference::between`] measures it against the level
-  /// [`Self::decode_rgba`] decodes. A flat block-compressed level is compared a stripe at a time on every worker, never
-  /// held decoded whole; any other is decoded whole first.
+  /// Compares a decoded mip level with `reference`, as [`DdsImageDifference::between`] does.
+  ///
+  /// A flat block-compressed level is compared in parallel stripes and never held decoded whole.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`Self::decode_rgba`] does, or where [`DdsImageDifference::between`] refuses the pair.
+  /// Returns the errors of [`Self::decode_rgba`] and [`DdsImageDifference::between`].
   pub fn compare_rgba(&self, mipmap_level: u32, reference: &RgbaImage) -> XrfResult<DdsImageDifference> {
     match DdsBlockDecoder::compare(&self.dds, mipmap_level, reference) {
       Some(squares) => squares.finish(),
@@ -207,10 +194,11 @@ impl DdsFile {
     }
   }
 
-  /// The base level's alpha as the X-Ray SDK's compilers read it through FreeImage 3.9: a byte a texel, top row first.
+  /// Decodes the base level's alpha as the X-Ray SDK's compilers read it through FreeImage 3.9, one byte a texel, top
+  /// row first.
   ///
-  /// It differs from [`Self::decode_rgba`]'s alpha where FreeImage does: DXT5 interpolated alpha rounds to nearest,
-  /// and 16-bit and 24-bit packings read opaque.
+  /// It differs from the alpha of [`Self::decode_rgba`] in two cases: DXT5 interpolated alpha rounds to nearest, and
+  /// 16-bit and 24-bit packings read opaque.
   ///
   /// # Errors
   ///
@@ -220,46 +208,50 @@ impl DdsFile {
     DdsSdkAlphaDecoder::decode(&self.dds)
   }
 
-  /// The base level as a PNG, decoded as [`Self::decode_rgba`] decodes it.
+  /// Encodes the base level as a PNG.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`Self::decode_rgba`] or [`DdsPng::encode`] does.
+  /// Returns the errors of [`Self::decode_rgba`] and [`DdsPng::encode`].
   pub fn to_png(&self) -> XrfResult<DdsPng> {
     DdsPng::encode(&self.decode_rgba(0)?)
   }
 
-  /// This texture with `patches` painted over its base level, in order, each reading the level as it was. A
-  /// block-compressed level keeps the bytes of every block no patch changes and of every block a move carries whole
-  /// between block boundaries; only blocks a patch cuts through or clears are encoded again. The header stays.
+  /// Returns this texture with `patches` painted over its base level in order, each reading the level as it was.
+  ///
+  /// A block-compressed level keeps the bytes of every block that no patch changes or that a move carries whole between
+  /// block boundaries; only blocks a patch cuts through or clears are encoded again.
   ///
   /// # Errors
   ///
-  /// Returns an error for a cube, an array, a volume or a texture with mip levels, which a patch of the base alone would
-  /// leave telling two stories; where a patch lies off the level; and where [`Self::decode_rgba`] or the encoder fails.
+  /// Returns an error for a cube, an array, a volume or a texture with mip levels, whose other images would no longer
+  /// match the base; when a patch lies off the level; and when [`Self::decode_rgba`] or the encoder fails.
   pub fn patch_base(&self, patches: &[DdsBasePatch]) -> XrfResult<Self> {
     let metadata: DdsMetadata = self.metadata();
 
     self.patch_base_sized(metadata.width, metadata.height, patches)
   }
 
-  /// As [`Self::patch_base`], onto a base level cut or extended to `width` by `height` pixels from its top left, what
-  /// it gains transparent: the blocks it neither cuts short nor uncovers keep their bytes too. Each patch reads the
-  /// level as it was and paints the new one.
+  /// Patches as [`Self::patch_base`] does, onto a base level cut or extended from its top left to `width` by `height`
+  /// pixels.
+  ///
+  /// Any new area is transparent, and blocks the new size neither cuts short nor uncovers keep their bytes. Each patch
+  /// reads the old level and paints the new one.
   ///
   /// # Errors
   ///
-  /// As [`Self::patch_base`], and where the new level has no texels or a patch paints off it.
+  /// Returns the errors of [`Self::patch_base`], and an error when the new level has no texels or a patch paints off
+  /// it.
   pub fn patch_base_sized(&self, width: u32, height: u32, patches: &[DdsBasePatch]) -> XrfResult<Self> {
     DdsBasePatcher::new(&self.dds, &self.decode_rgba(0)?, patches, width, height)?.patch()
   }
 
-  /// Write the file to `path`, making the directories above it, staged as every format's file is written.
+  /// Writes the file to `path`, creating its parent directories, through a staged file.
   pub fn write_to_path(&self, path: &Path) -> XrfResult {
     Ok(StagedFile::write_creating_directories(path, &self.write_to_bytes()?)?)
   }
 
-  /// The whole file as it would be written, header and payload.
+  /// Returns the bytes of the whole file, header and payload.
   pub fn write_to_bytes(&self) -> XrfResult<Vec<u8>> {
     let mut bytes: Vec<u8> = Vec::new();
 
@@ -268,7 +260,7 @@ impl DdsFile {
     Ok(bytes)
   }
 
-  /// Streams the whole file, header and payload, into `out`.
+  /// Writes the whole file, header and payload, into `out`.
   ///
   /// # Errors
   ///
@@ -277,20 +269,14 @@ impl DdsFile {
     self.dds.write(out).map_invalid_err()
   }
 
-  /// Whether the renderer the engine ships with will load this texture.
+  /// Returns whether the D3D9 renderer, the narrowest of the three, may load this texture.
   ///
-  /// Asked of the D3D9 path, which is the narrowest of the three and therefore the one that decides whether a texture
-  /// works everywhere. A layout nothing here can name answers `true`: this is a check for a texture that is known to
-  /// be refused, not a whitelist, and reporting an unnamed layout as broken would be an accusation rather than a
-  /// finding.
+  /// It is `false` only for a layout known to be refused; a layout this crate cannot name is `true`.
   pub fn is_xray_compatible(&self) -> bool {
     Self::is_xray_compatible_header(&self.dds)
   }
 
-  /// [`Self::is_xray_compatible`] for a file's bytes, answered from its header alone.
-  ///
-  /// A check over a whole tree, ten gigabytes of textures, need not copy each payload. The answer and any error are
-  /// those [`Self::read_from_bytes`] would give.
+  /// Returns [`Self::is_xray_compatible`] for the bytes of a file, reading its header alone.
   ///
   /// # Errors
   ///
@@ -302,10 +288,9 @@ impl DdsFile {
     Ok(Self::is_xray_compatible_header(&dds))
   }
 
-  /// Whether one renderer path loads this file's layout.
+  /// Returns whether `renderer` loads this file's layout.
   ///
-  /// A file whose header names no format the modern table knows answers [`DdsFormatSupport::Unverified`]: it is a
-  /// layout this crate has no claim about either way, which is not the same as one a renderer refuses.
+  /// A layout this crate cannot name is [`DdsFormatSupport::Unverified`].
   pub fn renderer_support(&self, renderer: DdsRenderer) -> DdsFormatSupport {
     Self::header_renderer_support(&self.dds, renderer)
   }
@@ -314,7 +299,7 @@ impl DdsFile {
     Self::header_renderer_support(dds, DdsRenderer::Dx9) != DdsFormatSupport::Unsupported
   }
 
-  /// What [`Self::renderer_support`] answers, from a header alone.
+  /// Returns [`Self::renderer_support`] from a header alone.
   fn header_renderer_support(dds: &Dds, renderer: DdsRenderer) -> DdsFormatSupport {
     if let Some(header10) = &dds.header10 {
       return renderer.supports(header10.dxgi_format);
@@ -330,18 +315,18 @@ impl DdsFile {
     }
   }
 
-  /// The header at the start of `bytes`, with the few bytes after it as its payload.
+  /// Reads the header at the start of `bytes`, with the few bytes after it as its payload.
   ///
   /// `Dds::read` checks no payload length, so the longest header's worth of bytes yields the whole header.
   fn read_header(bytes: &[u8]) -> Result<Dds, ddsfile::Error> {
     Self::parse(&mut Cursor::new(&bytes[..bytes.len().min(Self::MAX_HEADER_SIZE)]))
   }
 
-  /// The header and whatever payload `reader` holds after it. Every read goes through here, so past it a texture has
-  /// texels on both sides and no more mip levels than they halve into, which the decoders rely on.
+  /// Reads the header and any payload after it.
   ///
-  /// The payload is not held against the size here: a read of the header alone has none, and a chain cut short still
-  /// gives the levels it holds whole.
+  /// Every read goes through here. The decoders rely on its checks: both sides have texels, and there are no more mip
+  /// levels than the size allows. The payload's length is not checked, since a header-only read has none and a chain
+  /// cut short still holds its whole levels.
   fn parse(reader: &mut impl Read) -> Result<Dds, ddsfile::Error> {
     let dds: Dds = Dds::read(reader)?;
     let (width, height, depth): (u32, u32, u32) = (dds.get_width(), dds.get_height(), dds.get_depth());
@@ -379,7 +364,7 @@ impl DdsFile {
     })
   }
 
-  /// Header facts from a header read without its payload, whose size is derived from the file length instead.
+  /// Returns the facts of a header read without its payload, whose size comes from the file's length.
   fn header_metadata(dds: &Dds, file_size: u64) -> XrfResult<DdsMetadata> {
     let metadata_size: u64 = Self::header_size(dds);
 
@@ -390,7 +375,7 @@ impl DdsFile {
     })
   }
 
-  /// Bytes the header of this texture occupies, which the DX10 extension lengthens.
+  /// Returns the bytes of this texture's header, which the DX10 extension lengthens.
   fn header_size(dds: &Dds) -> u64 {
     if dds.header10.is_some() {
       DX10_HEADER_SIZE
@@ -416,7 +401,6 @@ mod tests {
   use crate::renderer::dds_format_support::DdsFormatSupport;
   use crate::renderer::dds_renderer::DdsRenderer;
 
-  /// A texture to read facts back off, built through the encoder rather than hand-assembled.
   fn encoded_file(width: u32, height: u32, mipmaps: DdsMipmaps) -> DdsFile {
     let chain: DdsMipChain = DdsMipChain::build(RgbaImage::new(width, height), mipmaps).expect("expect a chain");
 
@@ -446,11 +430,11 @@ mod tests {
     DdsFile::read_from_bytes(&bytes).expect("expect the test DDS to parse")
   }
 
-  /// What every way of reading `bytes` answers once the header's word at `offset` is `value`, each of them an error.
+  /// Lists the error of every way to read `bytes` once the header's word at `offset` is `value`.
   fn list_refusals(mut bytes: Vec<u8>, offset: usize, value: u32) -> Vec<String> {
     bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
 
-    // Tests run side by side, so each header has a file of its own.
+    // Tests run in parallel, so each header has its own file.
     let path = GeneratedResources::write(&format!("xrf-dds/refused-header-{offset}-{value}.dds"), &bytes)
       .expect("expect scratch DDS");
 
@@ -467,7 +451,6 @@ mod tests {
     .collect()
   }
 
-  /// A write that fails part way leaves the texture a caller had, and nothing staged beside it.
   #[test]
   fn keeps_the_previous_file_when_publication_fails() {
     let path: std::path::PathBuf = GeneratedResources::create_dir("dds_file/publication")
@@ -514,8 +497,6 @@ mod tests {
 
   #[test]
   fn reads_the_same_metadata_from_the_header_alone() {
-    // The header-only read exists so a survey can answer format questions without reading gigabytes of payload. It is
-    // only worth having if it agrees with the full read, mip count and payload size included.
     let encoded: DdsFile = encoded_file(256, 128, DdsMipmaps::Filtered(DdsMipFilter::Box));
     let bytes: Vec<u8> = encoded.write_to_bytes().expect("expect DDS bytes");
     let path = GeneratedResources::write("xrf-dds/header-only.dds", &bytes).expect("expect scratch DDS");
@@ -528,7 +509,7 @@ mod tests {
 
   #[test]
   fn reads_a_dx10_header_without_its_payload() {
-    // A DX10 header is twenty bytes longer, so the payload size derivation has to account for it.
+    // A DX10 header is twenty bytes longer, which the payload size must account for.
     let file: DdsFile = dx10_file(DxgiFormat::BC3_UNorm);
     let bytes: Vec<u8> = file.write_to_bytes().expect("expect DDS bytes");
     let path = GeneratedResources::write("xrf-dds/header-only-dx10.dds", &bytes).expect("expect scratch DDS");
@@ -591,7 +572,6 @@ mod tests {
 
   #[test]
   fn reports_which_renderer_paths_load_a_file() {
-    // BC3 is what the engine's own textures are, and BC7 is the candidate that costs the D3D9 path.
     assert_eq!(
       dx10_file(DxgiFormat::BC3_UNorm).renderer_support(DdsRenderer::Dx9),
       DdsFormatSupport::Supported

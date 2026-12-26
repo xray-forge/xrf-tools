@@ -29,7 +29,7 @@ use crate::survey::ogf_chunk_survey::OgfChunkSurvey;
 pub struct OgfChunksProcessor {}
 
 impl OgfChunksProcessor {
-  /// Chunk ids [`crate::OgfFile`] currently reads.
+  /// Chunk ids [`crate::OgfFile`] reads.
   pub const KNOWN_CHUNK_IDS: &'static [u32] = &[
     OgfHeaderChunk::CHUNK_ID,
     OgfTextureChunk::CHUNK_ID,
@@ -56,10 +56,9 @@ impl OgfChunksProcessor {
     OgfCollisionIndicesChunk::CHUNK_ID,
   ];
 
-  /// The chunk tree of the visual `reader` opens, read from its start.
+  /// Returns the chunk tree of the visual `reader` opens.
   ///
-  /// Rewinds `reader` first, so a caller that has just read the visual through [`crate::OgfFile::read_from_chunk`]
-  /// surveys the same bytes without reading or copying them again.
+  /// Rewinds `reader` first, so it can follow [`crate::OgfFile::read_from_chunk`] on the same reader.
   pub fn collect_chunks<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<OgfChunkSurvey> {
     reader.reset_pos()?;
 
@@ -71,7 +70,7 @@ impl OgfChunksProcessor {
     Ok(OgfChunkSurvey { entries, residue })
   }
 
-  /// Chunk ids present in the visual `reader` opens that the reader does not understand, deduplicated and sorted.
+  /// Returns the chunk ids in the visual that [`crate::OgfFile`] does not read, sorted and without repeats.
   pub fn find_unknown_chunk_ids<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<u32>> {
     let mut unknown: Vec<u32> = Self::collect_chunks::<D>(reader)?
       .entries
@@ -86,7 +85,7 @@ impl OgfChunksProcessor {
     Ok(unknown)
   }
 
-  /// Record every chunk, descending through the children container into each nested object.
+  /// Records every chunk, descending into each child visual.
   fn walk<D: ChunkDataSource>(
     chunks: &mut [ChunkReader<D>],
     depth: usize,

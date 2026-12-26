@@ -9,53 +9,45 @@ use xrf_fs::StagedFile;
 
 use crate::image_file::ImageFileReshape;
 
-/// Writes an image out as the texture file a caller asked for.
+/// Writer of images as texture files.
 pub struct ImageFileWriter;
 
 impl ImageFileWriter {
-  /// Mip chain written into a packed UI sprite sheet.
+  /// Mip chain of a packed UI sprite sheet: none, as in vanilla.
   ///
-  /// None, following vanilla. The engine cannot use a chain here anyway, since the UI is authored on a 1024x768 canvas
-  /// that is scaled up to the real resolution, so a sheet is magnified rather than minified and only level 0 is ever
-  /// sampled.
+  /// The UI is authored on a 1024x768 canvas that is scaled up to the real resolution, so only level 0 is ever sampled.
   pub const UI_MIPMAPS: DdsMipmaps = DdsMipmaps::Disabled;
 
-  /// Number of mip levels [`Self::UI_MIPMAPS`] produces, for comparing against an existing sheet.
+  /// Number of mip levels [`Self::UI_MIPMAPS`] produces, to compare with an existing sheet.
   pub const UI_MIPMAP_LEVELS: u32 = 1;
 
-  /// Write an image as a dds file with the given format and mip chain.
+  /// Writes an image as a DDS file with the given format and mip chain.
   ///
-  /// Dimensions do not have to be multiples of 4. The block compressor pads every mip level out to whole
-  /// 4x4 blocks itself and records the unpadded size in the header, so the file keeps the exact
-  /// dimensions the image was built with.
+  /// Sides need not be multiples of 4: the encoder pads whole blocks and the header keeps the real size.
   pub fn write_dds(path: &Path, image: &RgbaImage, format: DDSImageFormat, mipmaps: DdsMipmaps) -> XrfResult {
     Self::encode_dds(image, format, mipmaps)?.write_to_path(path)
   }
 
-  /// An image as the file [`Self::write_dds`] writes, for a caller that writes it some other way.
+  /// Encodes an image as [`Self::write_dds`] does, without writing it.
   pub fn encode_dds(image: &RgbaImage, format: DDSImageFormat, mipmaps: DdsMipmaps) -> XrfResult<DdsFile> {
     DdsEncoding::new(format, Quality::Slow).encode(&DdsMipChain::build(image.clone(), mipmaps)?)
   }
 
-  /// Write an image as a png file, encoded whole first and then staged as a DDS is, so a failed write leaves the file
-  /// it was replacing.
+  /// Writes an image as a PNG file, staged so that a failed write leaves the replaced file.
   pub fn write_png(path: &Path, image: &RgbaImage) -> XrfResult {
     Ok(StagedFile::write(path, &DdsPng::encode(image)?.bytes)?)
   }
 
-  /// How the sheet about to be written at `path` differs from the one it replaces, if it does.
+  /// Compares the shape of the sheet about to be written at `path` with the one it replaces, if any.
   ///
-  /// Packing is meant to replace a sheet's pixels, not its geometry. Canvas size and mip chain length are
-  /// resource state that the packed sprite rectangles do not fully describe, so a sheet that quietly
-  /// changes shape diverges from its pristine form and from the other resource repositories with nothing
-  /// in the log to say so. One sheet can also be described by several description files, and packing only
-  /// some of them would otherwise shrink it without a word. Nothing at `path` is no difference.
+  /// Packing should replace a sheet's pixels and not its size or mip chain. Packing only some of the description files
+  /// that share a sheet could shrink it, for example.
   pub fn compare_replaced_dds(path: &Path, width: u32, height: u32, mipmap_levels: u32) -> Option<ImageFileReshape> {
     if !path.is_file() {
       return None;
     }
 
-    // The header answers all three, so the payload is never read.
+    // The header is enough, so the payload is not read.
     let metadata: DdsMetadata = match DdsFile::read_metadata_from_path(path) {
       Ok(metadata) => metadata,
       Err(error) => {
@@ -85,7 +77,6 @@ mod tests {
 
   use super::ImageFileWriter;
 
-  /// A PNG write that fails part way leaves the file a caller had, and nothing staged beside it, as a DDS write does.
   #[test]
   fn keeps_the_previous_png_when_publication_fails() {
     let path: PathBuf = GeneratedResources::create_dir("image_file_writer/publication")

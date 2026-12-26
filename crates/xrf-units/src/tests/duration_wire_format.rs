@@ -1,17 +1,7 @@
-//! Every serialized duration in the workspace is a millisecond count.
-//!
-//! `serde` has no way to say "encode all `Duration` fields like this", so each one carries
-//! `#[serde(with = "xrf_units::duration_ms")]` itself - and forgetting it fails silently, by falling
-//! back to serde's own `{ secs, nanos }` object beside fields that emit a number, so one report would
-//! answer the same question two ways.
-//!
-//! This walks the workspace sources rather than any one type, so a report type added later is
-//! covered the day it is written instead of the day someone reads its output.
+//! Scan of the workspace sources for serialized `Duration` fields that lack the millisecond helper.
 
 use std::path::{Path, PathBuf};
 
-/// A field declaration whose type holds a `Duration` anywhere, bare, optional or in a sequence, which is what needs
-/// the attribute.
 fn get_duration_field_name(line: &str) -> Option<&str> {
   let declaration: &str = line.trim();
   let declaration: &str = declaration.strip_prefix("pub ").unwrap_or(declaration);
@@ -54,7 +44,6 @@ fn collect_sources(directory: &Path, sources: &mut Vec<PathBuf>) {
     let path: PathBuf = entry.path();
 
     if path.is_dir() {
-      // Build output is generated, and `node_modules` is not ours to audit.
       if !matches!(
         path.file_name().and_then(|name| name.to_str()),
         Some("target" | "node_modules")

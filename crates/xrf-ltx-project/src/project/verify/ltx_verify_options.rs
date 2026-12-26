@@ -2,12 +2,12 @@ use xrf_job::JobHandle;
 
 use crate::project::verify::ltx_verify_listener::LtxVerifyListener;
 
-/// Verification configuration.
+/// Options of a verification run.
 #[derive(Clone, Default)]
 pub struct LtxVerifyOptions {
-  /// Where progress goes and where cancellation comes from.
+  /// Job that receives progress and provides cancellation.
   pub job: JobHandle,
-  /// What hears each field the run checks, or nothing. Nothing by default, which costs the run nothing.
+  /// Listener of each checked field; none by default.
   pub listener: Option<LtxVerifyListener>,
 }
 
@@ -15,14 +15,14 @@ impl LtxVerifyOptions {
   /// Phase a verification reports while it checks project files against their schemes.
   pub const PHASE_VERIFY: &'static str = "verify";
 
-  /// The same options, reporting to and cancellable through `job`.
+  /// Sets the job that receives progress and provides cancellation.
   pub fn with_job(mut self, job: JobHandle) -> Self {
     self.job = job;
 
     self
   }
 
-  /// The same options, handing the run's events to `listener`, or to nothing.
+  /// Sets the listener of the run's events, or removes it.
   pub fn with_listener(mut self, listener: Option<LtxVerifyListener>) -> Self {
     self.listener = listener;
 

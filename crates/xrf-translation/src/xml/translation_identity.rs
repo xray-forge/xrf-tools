@@ -6,24 +6,19 @@ use xrf_xml::XmlEncoding;
 
 use crate::language::translation_language::TranslationLanguage;
 
-/// Where a string table says which language it holds.
+/// File and directory name of a string table, which give its language.
 ///
-/// Two names rather than a path, because that is all the rule needs and because the two path domains
-/// spell a path differently: an engine identity is `\`-separated where a host path is not, so a
-/// reader working in either domain can supply these without converting between them.
+/// Names and not a path, because a logical path is `\`-separated and a host path may not be.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct TranslationIdentity<'a> {
-  /// `st_dialogs.xml`, which names the file but no longer says anything about its language.
-  ///
-  /// Kept because a refusal or a warning has to say which file it is about.
+  /// File name such as `st_dialogs.xml`, used only in messages.
   pub file_name: &'a str,
-  /// The `rus` of `text\rus\st_dialogs.xml`, which is how gamedata carries the language, and the
-  /// language an importer declares for a tree that carries none.
+  /// Language directory, such as the `rus` of `text\rus\st_dialogs.xml`, or the language declared for an import.
   pub directory_name: Option<&'a str>,
 }
 
 impl<'a> TranslationIdentity<'a> {
-  /// Read both names off a host path.
+  /// Reads both names from a host path.
   pub(crate) fn from_path(path: &'a Path) -> Self {
     Self {
       file_name: path.file_name().and_then(|name| name.to_str()).unwrap_or_default(),
@@ -34,25 +29,21 @@ impl<'a> TranslationIdentity<'a> {
     }
   }
 
-  /// The language these names imply, if any.
+  /// Returns the language of the directory name, if it is a known one.
   pub(crate) fn get_language(&self) -> Option<TranslationLanguage> {
     self.directory_name.and_then(TranslationLanguage::from_directory_name)
   }
 
-  /// The code page a string table's bytes are in, a byte order mark aside.
+  /// Returns the code page of a string table's bytes, ignoring any byte order mark; reading and writing must both use
+  /// it.
   ///
-  /// Shared by reading and writing on purpose: resolving it differently in each direction would decode a file one way
-  /// and re-encode it another, corrupting every byte an edit never touched.
-  ///
-  /// A language the directory names is read in the code page the game draws it with
-  /// ([`TranslationLanguage::get_encoding`]), whatever the file declares: no engine reads the declaration, and shipped
-  /// tables contradict theirs. Clear Sky's Polish tables declare Windows-1251 and hold Windows-1250, so trusting the
-  /// declaration showed them as Cyrillic. A declaration speaks only for a language XRF has no code page for, and a file
-  /// with neither is read as the unprefixed fonts draw it.
+  /// A known language has the code page the game draws it with ([`TranslationLanguage::get_encoding`]), whatever the
+  /// file declares: no engine reads the declaration, and Clear Sky's Polish tables declare Windows-1251 but hold
+  /// Windows-1250. For another language the declaration decides, and without one the code page is Windows-1251.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when a file of an unknown language declares a code page there is no encoder for.
+  /// Returns an invalid error when a file of an unknown language declares a code page without an encoder.
   pub(crate) fn resolve_encoding(&self, data: &[u8]) -> XrfResult<XrayEncoding> {
     let Some(language) = self.get_language() else {
       return Ok(XmlEncoding::find_declared(data)?.unwrap_or_else(|| TranslationLanguage::All.get_encoding()));

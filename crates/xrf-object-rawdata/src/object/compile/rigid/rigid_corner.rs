@@ -3,8 +3,10 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::MeshVertex;
 use xrf_math::{Vector2d, Vector3d};
 
-/// One face corner as `CExportObjectOGF::PrepareMESH` sets its vertex: its point, its normal (see
-/// [`EditableMeshCorners`]) and the first texture coordinate its vertex map reference names.
+/// Face corner as `CExportObjectOGF::PrepareMESH` sets its vertex.
+///
+/// It holds the point, the normal (see [`EditableMeshCorners`]) and the first texture coordinate named by its vertex
+/// map reference.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct RigidCorner {
   pub(crate) position: Vector3d,
@@ -13,18 +15,19 @@ pub(crate) struct RigidCorner {
 }
 
 impl RigidCorner {
-  /// Each face's corners of `mesh`.
+  /// Reads the corners of each face of `mesh`.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`EditableMeshCorners`] refuses the mesh, and for a reference naming no UV map, which the
-  /// export asserts against, or a UV entry of too few values.
+  /// Returns an error where [`EditableMeshCorners`] refuses the mesh, for a reference naming no UV map, which the
+  /// export asserts against, or for a UV entry of too few values.
   pub(crate) fn of_mesh(mesh: &EditableMesh) -> XrfResult<Vec<[Self; 3]>> {
     EditableMeshCorners::of(mesh)?.read_faces(|corner| Self::of_corner(corner, &mesh.name))
   }
 
-  /// The vertex the corner is before packing: following no bone, its tangent and binormal what `SOGFVert` starts with
-  /// until the tangent pass.
+  /// Returns the vertex of the corner before packing, following no bone.
+  ///
+  /// The tangent and binormal are the initial ones of `SOGFVert` until the tangent pass.
   pub(crate) fn to_vertex(&self) -> MeshVertex {
     MeshVertex {
       position: self.position,
@@ -36,7 +39,7 @@ impl RigidCorner {
     }
   }
 
-  /// The corner with the first UV entry its reference names, past any other kind of entry.
+  /// Reads the corner with the first UV entry named by its reference, past any other kind of entry.
   fn of_corner(corner: EditableMeshCorner<'_>, mesh_name: &str) -> XrfResult<Self> {
     let entry = corner
       .entries

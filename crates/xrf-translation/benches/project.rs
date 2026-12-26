@@ -1,8 +1,8 @@
-//! What verifying and describing a translation project costs, over trees made here.
+//! Measures verifying and describing a translation project, over generated trees.
 //!
-//! The sources are 60 JSON files of 300 ids each, every id written in all eight languages, about a large mod's
-//! `translations`. The game tables are the same 60 files' English, as `configs\text\eng` string tables. Both trees are
-//! written under the generated test resources and read through the filesystem's cache after the first run.
+//! The sources are 60 JSON files of 300 ids each in all eight languages, about the size of a large mod's
+//! `translations`. The game tables are the English text of the same files under `configs\text\eng`. Both are read from
+//! the filesystem's cache after the first run.
 
 use std::fmt::Write;
 use std::hint::black_box;
@@ -15,7 +15,7 @@ use xrf_translation::{
 };
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch};
 
-/// Source files, and ids each holds.
+/// Source files, and ids in each.
 const FILES: usize = 60;
 const IDS: usize = 300;
 

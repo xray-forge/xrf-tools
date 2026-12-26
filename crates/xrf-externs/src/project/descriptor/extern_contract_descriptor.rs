@@ -1,6 +1,6 @@
 use super::{ExternParameterDescriptor, ExternReturnDescriptor};
 
-/// The mutually exclusive contracts an extern can expose.
+/// Contract of an extern: callable or value.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, serde::Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]

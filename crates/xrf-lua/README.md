@@ -1,14 +1,14 @@
 # xrf-lua
 
-Checks LuaJIT syntax and extracts Lua method calls used by X-Ray tooling.
-
-X-Ray runs gameplay `.script` files and renderer shader scripts (`.s`) through LuaJIT.
+Checks LuaJIT syntax and extracts method calls, defined functions and names from X-Ray's gameplay `.script` files and
+renderer shader scripts (`.s`).
 
 - `xrf-gamedata`'s `scripts` check validates syntax with this crate.
 - `xrf-shaders` reads a shader script's passes from its method calls, such as
   `shader:begin("vertex", "pixel"):blend(true, blend.srcalpha, blend.one)`.
 
-Parsing is static: scripts are never run.
+Scripts are parsed and never run. A valid script may still depend on missing globals or fail at runtime, and nothing
+here decides which calls run.
 
 ## Read method calls
 
@@ -54,16 +54,16 @@ end
 }
 ```
 
-`XrayLuaScript::parse(path, source)` parses the supplied source string; the path only names the script in diagnostics
-and is never opened. `method_calls(receiver, method)` answers every call of that method on a receiver named directly,
-in source order.
+`XrayLuaScript::parse(path, source)` parses the source string; the path only names the script in diagnostics and is
+never opened. `method_calls(receiver, method)` returns every call of that method on a receiver named directly, in source
+order.
 
 ## Call records
 
 Each `XrayLuaMethodCall` exposes:
 
 - its receiver, method and 1-based `line_number`;
-- its arguments; `literal_string_arguments` answers them only when every one is a literal string;
+- its arguments; `literal_string_arguments` returns them only when every one is a literal string;
 - the calls chained onto its result (`chained`, `chained_call`);
 - the named `function` it is written in, `local function` included; `None` at the top level or in an anonymous
   function.
@@ -73,8 +73,8 @@ Arguments are `XrayLuaValue`s, read as far as possible without running the scrip
 - literal strings (quoted escapes decoded as LuaJIT's lexer does, long brackets as written), numbers (decimal, with a
   fraction or exponent, or a hexadecimal integer), and booleans;
 - `Name`: a global or a dotted name such as `blend.srcalpha`, kept verbatim;
-- `Local`: a bare name a local or parameter binds where it is written, with its `XrayLuaBinding`: a literal string, the
-  argument at a parameter index (a method's implicit `self` is index 0), or anything else;
+- `Local`: a bare name of a local or parameter, with its `XrayLuaBinding`: a literal string, the argument at a parameter
+  index (a method's implicit `self` is index 0), or anything else;
 - `Other`: tables, operations (a negative number among them), calls, `nil`, varargs, numbers only LuaJIT's FFI reads
   (`10LL`, `1i`), and strings with an escape LuaJIT would refuse.
 
@@ -85,15 +85,12 @@ Names resolve by Lua's scoping rules:
 - a `repeat` body's locals are visible to its `until`;
 - a loop's variables are not visible to its bounds.
 
-A local that any assignment changes reads as `Other` everywhere, because the script's functions run after the whole
-chunk and could see either value.
-
-Nothing evaluates expressions or follows control flow to decide which calls run. A syntactically valid script may still
-depend on missing globals or fail at runtime.
+A local that any assignment changes has the binding `Other` everywhere, because the script's functions run after the
+whole chunk and could see either value.
 
 ## Syntax-only checks
 
-Call `XrayLuaScript::verify(path, source)` when only validity matters; it parses the same way and reads no calls.
+`XrayLuaScript::verify(path, source)` parses the same way and reads no calls.
 
 ```rust
 use xrf_lua::XrayLuaScript;
@@ -114,6 +111,3 @@ the source is the caller's job.
 ## Checks
 
 Run `cargo test --locked -p xrf-lua` from the repository root.
-
-Sources: the [script API](src/xray_lua_script.rs), [call record](src/xray_lua_method_call.rs), and
-[argument values](src/xray_lua_value.rs).

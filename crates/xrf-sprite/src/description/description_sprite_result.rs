@@ -2,10 +2,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 
-/// What a texture description run wrote: sheets packed, or sprites cut out of them.
-///
-/// What a non-strict run passed over is counted beside what it wrote, so a run that skipped half its input does not
-/// read as a complete one.
+/// Counts of what a texture description run wrote and what a non-strict one skipped.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DescriptionSpriteResult {
@@ -13,17 +10,16 @@ pub struct DescriptionSpriteResult {
   pub duration: Duration,
   /// Described files written: a packed sheet, or an unpacked sheet's directory of sprites.
   pub files: u32,
-  /// Described files passed over: an unpacked one whose sheet could not be read, a packed one none of whose sprites
-  /// could.
+  /// Described files skipped: an unpacked sheet that could not be read, or a packed one without a readable sprite.
   pub skipped_files: u32,
   /// Sprites placed into a sheet, or written out of one.
   pub sprites: u32,
-  /// Sprites passed over because they could not be read or did not fit their sheet.
+  /// Sprites skipped because they could not be read or did not fit their sheet.
   pub skipped_sprites: u32,
 }
 
 impl DescriptionSpriteResult {
-  /// One file written, holding `sprites` and passing over `skipped_sprites`.
+  /// Creates the result of one written file.
   pub(crate) fn written(sprites: u32, skipped_sprites: u32) -> Self {
     Self {
       files: 1,
@@ -33,7 +29,7 @@ impl DescriptionSpriteResult {
     }
   }
 
-  /// One file passed over whole, `skipped_sprites` of its sprites having been looked for.
+  /// Creates the result of one skipped file, `skipped_sprites` of its sprites having been looked for.
   pub(crate) fn skipped(skipped_sprites: u32) -> Self {
     Self {
       skipped_files: 1,
@@ -42,7 +38,7 @@ impl DescriptionSpriteResult {
     }
   }
 
-  /// Both counts together; the duration is the whole run's, set once the counts are in.
+  /// Returns the summed counts; the duration is the whole run's and is set afterwards.
   pub(crate) fn merged(self, other: Self) -> Self {
     Self {
       duration: self.duration,

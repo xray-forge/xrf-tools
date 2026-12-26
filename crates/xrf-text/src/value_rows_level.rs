@@ -7,21 +7,21 @@ use serde::ser::{
 
 use crate::value_rows::ValueRows;
 
-/// A struct, map or list being written, each entry under the path it adds to its own.
+/// Struct, map or list being written, with each entry under its own path.
 pub struct ValueRowsLevel<'a> {
   target: &'a mut ValueRows,
-  /// Length of the path to go back to once it ends, before the name of the variant holding it.
+  /// Length of the path to restore at the end, before the name of an enclosing variant.
   outer: usize,
-  /// Length of its own path, which each entry's follows.
+  /// Length of the level's own path, which each entry's path extends.
   own: usize,
   /// Entries written so far.
   count: usize,
-  /// What it is written as with no entry.
+  /// Text written when there is no entry.
   empty: &'static str,
 }
 
 impl<'a> ValueRowsLevel<'a> {
-  /// Opens a level at the path of `target`, under the name of the `variant` holding it where one does.
+  /// Opens a level at the path of `target`, adding the name of the enclosing `variant` if any.
   pub(crate) fn new(target: &'a mut ValueRows, variant: Option<&str>, empty: &'static str) -> Self {
     let outer: usize = target.path.len();
 
@@ -48,7 +48,7 @@ impl<'a> ValueRowsLevel<'a> {
     self.write_entry(value)
   }
 
-  /// Writes `value` under the path its entry was given, and goes back to the level's own.
+  /// Writes `value` under its entry's path, then restores the level's own.
   fn write_entry<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Error> {
     value.serialize(&mut *self.target)?;
     self.target.path.truncate(self.own);
@@ -66,7 +66,7 @@ impl<'a> ValueRowsLevel<'a> {
   }
 }
 
-/// Writes a level of unnamed items, each under its place.
+/// Writes a level of unnamed items, each under its index.
 macro_rules! impl_items {
   ($($level:ident::$method:ident),+ $(,)?) => {
     $(impl $level for ValueRowsLevel<'_> {

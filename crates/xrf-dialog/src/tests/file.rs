@@ -7,7 +7,6 @@ use crate::conversation::dialog_element_kind::DialogElementKind;
 use crate::conversation::dialog_phrase::DialogPhrase;
 use crate::dialog_file::DialogFile;
 
-/// Parse decoded text, which is what most of these tests need.
 fn parse(source: &str) -> XrfResult<DialogFile> {
   DialogFile::parse(String::from(source), XrayEncoding::WINDOWS_1251)
 }
@@ -57,7 +56,7 @@ fn tells_whether_a_phrase_leads_back_to_the_entry_phrase() -> XrfResult {
 
 #[test]
 fn reads_a_dialog_that_declares_no_phrases() -> XrfResult {
-  // `dm_traveler_dialog` is shaped like this: it builds its phrases from script at runtime.
+  // `dm_traveler_dialog` has this shape: a script builds its phrases at runtime.
   let file: DialogFile = parse(
     r#"<game_dialogs>
       <dialog id="dm_traveler_dialog">
@@ -123,8 +122,7 @@ fn reads_phrases_from_a_phrase_list() -> XrfResult {
 
 #[test]
 fn reads_a_phrase_written_directly_under_its_dialog() -> XrfResult {
-  // `hello_dialog` writes a bare self-closing phrase instead of a list, and it is the only one in the
-  // shipped files that does.
+  // `hello_dialog` is the only shipped dialog that writes a bare phrase and not a list.
   let file: DialogFile = parse(
     r#"<game_dialogs>
       <dialog id="hello_dialog">
@@ -167,8 +165,6 @@ fn leaves_priority_absent_when_it_is_not_declared() -> XrfResult {
 
 #[test]
 fn keeps_duplicate_ids_rather_than_refusing_them() -> XrfResult {
-  // Which one the engine reaches is a validation rule, not a parsing one. Refusing here would make
-  // the editor unable to open the file it exists to fix.
   let file: DialogFile = parse(
     r#"<game_dialogs>
       <dialog id="dup"><phrase_list><phrase id="0"><text>first</text></phrase></phrase_list></dialog>
@@ -177,7 +173,7 @@ fn keeps_duplicate_ids_rather_than_refusing_them() -> XrfResult {
   )?;
 
   assert_eq!(file.get_dialogs().len(), 2);
-  // `find_dialog` answers the first match, which is the one the engine reaches too.
+  // The engine also takes the first.
   assert_eq!(
     file
       .find_dialog("dup")
@@ -214,7 +210,7 @@ fn ranges_address_the_source_it_kept() -> XrfResult {
 fn opens_a_file_declaring_windows_1251() -> XrfResult {
   let path = GeneratedResources::write(
     "dialog_file/declared.xml",
-    // `Привет` in windows-1251, which is not valid UTF-8 and proves the declaration was honoured.
+    // `Привет` in windows-1251, which is not valid UTF-8.
     [
       br#"<?xml version="1.0" encoding="windows-1251" ?><game_dialogs><dialog id="greet"><phrase_list><phrase id="0"><text>"#
         .as_slice(),

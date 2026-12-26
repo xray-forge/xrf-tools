@@ -13,8 +13,8 @@ fn write_encoded(relative_path: &str, source: &str, encoding: XrayEncoding) -> X
 
 #[test]
 fn a_language_directory_is_read_in_the_code_page_the_game_draws_it_with() -> XrfResult {
-  // Shaped like Clear Sky's Polish tables: declared Windows-1251, written in Windows-1250 for the `_cent` fonts. The
-  // engine reads no declaration, so trusting this one showed every Polish letter as Cyrillic.
+  // Clear Sky's Polish tables declare Windows-1251 but are written in Windows-1250, and the engine ignores the
+  // declaration.
   let source: &str = "<?xml version=\"1.0\" encoding=\"windows-1251\"?><string_table><string id=\"st_test\"><text>Do następnego razu!</text></string></string_table>";
   let path: PathBuf = write_encoded("xml_encoding/pol/st_dialogs.xml", source, XrayEncoding::WINDOWS_1250)?;
 
@@ -67,7 +67,7 @@ fn a_file_saying_nothing_of_its_language_is_read_as_the_unprefixed_fonts_draw_it
 
 #[test]
 fn a_byte_order_mark_outranks_the_language() -> XrfResult {
-  // gamedata-coc's st_items_weapons.xml is UTF-8 marked and declares windows-1251.
+  // A shipped `st_items_weapons.xml` has a UTF-8 mark and declares Windows-1251.
   let mut marked: Vec<u8> = vec![0xEF, 0xBB, 0xBF];
 
   marked.extend_from_slice(

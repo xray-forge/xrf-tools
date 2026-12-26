@@ -1,4 +1,4 @@
-//! One extern as the editor shows it: its name and description, where it is declared, and its contract.
+//! Serializable description of an extern: its name, documentation, source location and contract.
 
 pub(crate) mod extern_contract_descriptor;
 pub(crate) mod extern_descriptor;

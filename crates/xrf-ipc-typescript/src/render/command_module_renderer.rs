@@ -7,8 +7,7 @@ use crate::input::{IpcDeclaration, MirrorImports};
 use crate::render::{CommandWrapper, ModuleKind, PluginModule, TypeOwnership};
 use crate::typescript::TypeScriptSyntax;
 
-/// Renders `commands/`: one module per Tauri plugin, its raw and bulk companions, and the signatures they all merge
-/// into.
+/// Renders `commands/`: each plugin's typed, raw and bulk modules, and the merged signatures.
 pub(crate) struct CommandModuleRenderer<'a> {
   pub ownership: &'a TypeOwnership<'a>,
   pub enumerations: &'a Enumerations,
@@ -16,16 +15,14 @@ pub(crate) struct CommandModuleRenderer<'a> {
 }
 
 impl CommandModuleRenderer<'_> {
-  /// Where Tauri's `Channel` is imported from, a transport handle the counted wrapper has no business in.
+  /// Import of Tauri's `Channel`, which comes from Tauri itself and not from the counted wrapper.
   const CHANNEL_IMPORT: &'static str = "import { Channel } from \"@tauri-apps/api/core\";\n";
 
-  /// Renders a plugin's typed commands, each wrapper invoking its command by its enum member.
-  ///
-  /// `invoke` is the counted wrapper, not Tauri's own, imported here so every command, a later one too, is counted.
+  /// Renders a plugin's typed commands, called through the counted `invoke` and not Tauri's own.
   ///
   /// # Errors
   ///
-  /// On a plugin with no typed commands, and as [`Self::render_module`] fails.
+  /// Returns an error for a plugin without typed commands, and whenever [`Self::render_module`] does.
   pub(crate) fn render_commands(&self, plugin: &str, commands: &[SpectaCommand]) -> XrfResult<String> {
     if commands.is_empty() {
       return Err(XrfError::invalid(format!(
@@ -80,14 +77,13 @@ impl CommandModuleRenderer<'_> {
     )
   }
 
-  /// Renders a plugin's raw commands.
+  /// Renders a plugin's raw commands from their hand-written declarations; each returns an `ArrayBuffer`.
   ///
-  /// Specta cannot collect a command returning `tauri::ipc::Response`, so these come from the registry, which carries
-  /// each argument's TypeScript type for this reason. The return is always `ArrayBuffer`, as the raw response arrives.
+  /// Specta cannot collect a command that returns `tauri::ipc::Response`.
   ///
   /// # Errors
   ///
-  /// As [`Self::render_module`] fails.
+  /// Returns an error whenever [`Self::render_module`] does.
   pub(crate) fn render_raw_commands(&self, plugin: &str, commands: &[IpcDeclaration]) -> XrfResult<String> {
     let module: PluginModule<'_> = PluginModule {
       plugin,
@@ -108,14 +104,14 @@ impl CommandModuleRenderer<'_> {
     )
   }
 
-  /// Renders a plugin's bulk routes.
+  /// Renders a plugin's bulk routes from their hand-written declarations.
   ///
-  /// Specta never sees a route, so these come from the registry, as raw commands do. A wrapper answers the call as
-  /// data, its route and arguments, so the page can fetch it or hand it to another thread to fetch.
+  /// A wrapper returns the call as data, its route and arguments, so the page can fetch it or pass it to another
+  /// thread.
   ///
   /// # Errors
   ///
-  /// As [`Self::render_module`] fails.
+  /// Returns an error whenever [`Self::render_module`] does.
   pub(crate) fn render_bulk_routes(&self, plugin: &str, routes: &[IpcDeclaration]) -> XrfResult<String> {
     let module: PluginModule<'_> = PluginModule {
       plugin,
@@ -136,8 +132,7 @@ impl CommandModuleRenderer<'_> {
     )
   }
 
-  /// Renders `signatures.ts`: every plugin's command signatures merged into one interface, and every plugin's bulk
-  /// route signatures into another, so a test or a tool names any command by its enum and gets its types.
+  /// Renders `signatures.ts`: one interface merging every plugin's command signatures, and one for bulk routes.
   pub(crate) fn render_signatures(&self, modules: &[PluginModule<'_>]) -> String {
     let (routes, commands): (Vec<&PluginModule<'_>>, Vec<&PluginModule<'_>>) =
       modules.iter().partition(|module| module.kind == ModuleKind::BulkRoute);
@@ -166,16 +161,13 @@ impl CommandModuleRenderer<'_> {
     )
   }
 
-  /// Renders one module of wrappers: the enum naming what it wraps, the object of wrappers, and their signatures,
-  /// importing the types the wrappers name from the modules declaring them, and the runtime as `runtime_imports` says.
-  ///
-  /// The object is named after the plugin, so no call site has to alias one of a dozen identical names. A signature is
-  /// read off its wrapper in TypeScript, with its arguments named in order.
+  /// Renders one module of wrappers: its imports, the enum of wrapped names, the object of wrappers and their
+  /// signatures.
   ///
   /// # Errors
   ///
-  /// When two wrappers fold to one enum member, the wrappers do not parse as TypeScript, or one names a type declared
-  /// outside the workspace.
+  /// Returns an error when two wrappers share an enum member, the wrappers do not parse as TypeScript, or one names a
+  /// type declared outside the workspace.
   fn render_module(
     &self,
     module: PluginModule<'_>,
@@ -233,8 +225,8 @@ impl CommandModuleRenderer<'_> {
     ))
   }
 
-  /// The wrappers of what a registry declares by hand, each answering `returns` through the expression `render_call`
-  /// writes for its name and payload.
+  /// Creates wrappers of hand-written declarations, each returning `returns` through the expression `render_call`
+  /// writes from its name and payload.
   fn list_declared(
     declarations: &[IpcDeclaration],
     returns: &'static str,
@@ -263,7 +255,7 @@ impl CommandModuleRenderer<'_> {
       .collect()
   }
 
-  /// ` extends A, B` for the signatures of `modules`, nothing for none.
+  /// Renders ` extends A, B` for the signatures of `modules`, or nothing when there are none.
   fn render_extends(modules: &[&PluginModule<'_>]) -> String {
     if modules.is_empty() {
       return String::new();
@@ -274,8 +266,8 @@ impl CommandModuleRenderer<'_> {
     format!(" extends {}", names.join(", "))
   }
 
-  /// Fails when two wrappers of one module fold to one enum member, which TypeScript would reject as a duplicate
-  /// identifier only once the frontend compiles.
+  /// Checks that no two wrappers of a module share an enum member, which only the frontend's compiler would report
+  /// otherwise.
   fn ensure_distinct(module: PluginModule<'_>, wrappers: &[CommandWrapper]) -> XrfResult {
     let mut members: BTreeSet<String> = BTreeSet::new();
 
@@ -305,7 +297,6 @@ mod tests {
   use crate::input::{IpcArgument, IpcDeclaration, MirrorImports};
   use crate::render::{CommandModuleRenderer, ModuleKind, PluginModule, TypeOwnership};
 
-  /// What `render` answers of a renderer with no types collected.
   fn render<T>(render: impl FnOnce(&CommandModuleRenderer<'_>) -> XrfResult<T>) -> XrfResult<T> {
     let types: Types = Types::default();
     let imports: MirrorImports = MirrorImports::new("#");
@@ -323,7 +314,6 @@ mod tests {
     result.err().map(|error| error.to_string()).unwrap_or_default()
   }
 
-  /// The commands a fixture plugin exports.
   fn exported() -> Vec<SpectaCommand> {
     vec![
       SpectaCommand {

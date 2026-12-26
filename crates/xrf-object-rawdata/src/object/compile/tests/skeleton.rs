@@ -24,7 +24,6 @@ fn compile(
   ObjectCompiler::build_skeleton_geometry(&object)
 }
 
-// Its two faces share the edge `a c`.
 const QUAD: [[f32; 3]; 4] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 1.0]];
 
 #[test]
@@ -189,7 +188,7 @@ fn numbers_breakable_parts_down_from_the_root() {
 
 #[test]
 fn draws_corners_under_a_millimetre_apart_together_unless_packed_exactly() -> XrfResult {
-  // Two faces on points half a millimetre apart, the second of them too thin for the editor's export to keep.
+  // Points half a millimetre apart make the second face too thin for the editor's export to keep.
   let [a, b, c, _] = QUAD;
   let near: [f32; 3] = [0.0005, 0.0, 0.0];
   let object: EditableObjectFile = object(

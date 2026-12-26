@@ -5,7 +5,7 @@ use xrf_error::XrfResult;
 
 use crate::output::TextureFileWriter;
 
-/// Writes each file atomically at its path, creating parent directories.
+/// Writer that puts each file at its path atomically, creating parent directories.
 #[derive(Debug, Default)]
 pub struct TextureDiskWriter;
 

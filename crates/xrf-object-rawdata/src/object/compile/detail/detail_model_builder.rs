@@ -11,23 +11,22 @@ use crate::object::detail_parameters::DetailParameters;
 
 /// Builds a detail model (`.dm`) from an editable object as `EDetail::Update` and `EDetail::Export` do.
 ///
-/// The model draws with the one surface's shader and texture, over its first mesh's faces in order whatever surface
-/// they name. Corners within `EPS_L` in position and coordinate share a vertex, in first-use order. A face collapsed to
-/// fewer than three vertices is dropped, and so is one on a kept face's vertices in any order, a mirror among them.
+/// The model draws the faces of the first mesh, in order, with the shader and texture of the one surface. Corners
+/// within `EPS_L` in position and coordinate share a vertex, in first-use order. A face is dropped when it collapses to
+/// fewer than three vertices, or repeats the vertices of a kept face in any order, as a mirror does.
 pub(crate) struct DetailModelBuilder {
   vertices: Vec<DetailVertex>,
   indices: Vec<u16>,
-  /// Each kept face's vertices sorted, which every order of the same three shares (`isEqual`).
+  /// Sorted vertices of each kept face, equal for every order of the same three (`isEqual`).
   kept: HashSet<[u16; 3]>,
   dropped_faces: usize,
 }
 
 impl DetailModelBuilder {
-  /// `EPS_L`: how close two corners stand, per component of position and coordinate, to be one vertex
-  /// (`EDetail::EVertexIn::similar`).
+  /// `EPS_L`, the distance per component below which two corners are one vertex (`EDetail::EVertexIn::similar`).
   const SIMILAR: f32 = 1e-3;
 
-  /// The detail model of `object` and `parameters`, written as `EDetail::Export` writes it.
+  /// Writes the detail model of `object` and `parameters` as `EDetail::Export` does.
   ///
   /// # Errors
   ///
@@ -49,7 +48,7 @@ impl DetailModelBuilder {
     })
   }
 
-  /// The model [`Self::build`] writes.
+  /// Builds the model written by [`Self::build`].
   ///
   /// # Errors
   ///
@@ -111,7 +110,7 @@ impl DetailModelBuilder {
     Ok(())
   }
 
-  /// `EDetail::_AddVert`: the first vertex similar to `vertex`, or `vertex` added.
+  /// Returns the first vertex similar to `vertex`, or adds it (`EDetail::_AddVert`).
   fn add_vertex(&mut self, vertex: &DetailVertex) -> XrfResult<u16> {
     let found: Option<usize> = self
       .vertices
@@ -125,7 +124,7 @@ impl DetailModelBuilder {
     u16::try_from(index).map_err(|_| XrfError::invalid("A detail object holds more vertices than 16-bit indices reach"))
   }
 
-  /// `EVertexIn::similar`: every component of position and coordinate strictly within [`Self::SIMILAR`].
+  /// Whether every component of position and coordinate is strictly within [`Self::SIMILAR`] (`EVertexIn::similar`).
   fn is_similar(first: &DetailVertex, second: &DetailVertex) -> bool {
     let is_near = |a: f32, b: f32| (a - b).abs() < Self::SIMILAR;
     let (first_position, second_position): (&Vector3d, &Vector3d) = (&first.position, &second.position);
@@ -137,8 +136,7 @@ impl DetailModelBuilder {
       && is_near(first_position.z, second_position.z)
   }
 
-  /// A corner's detail vertex: its position and the texture coordinate of its reference's first entry, whatever map it
-  /// is in.
+  /// Reads the position of a corner and the texture coordinate of its reference's first entry, whatever its map.
   fn read_vertex(corner: EditableMeshCorner<'_>) -> XrfResult<DetailVertex> {
     match corner.entries.first().map(|entry| entry.values) {
       Some([u, v, ..]) => Ok(DetailVertex {

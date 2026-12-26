@@ -1,6 +1,6 @@
 use xrf_collections::BTreeSet;
 
-/// What judging the requested motions found: a message per motion some hands cannot play, and those hands.
+/// Result of checking the requested motions: a message per motion some hands cannot play, and those hands.
 #[derive(Debug, Default)]
 pub(crate) struct PlayerHudMotionVerdict {
   pub(crate) messages: Vec<String>,

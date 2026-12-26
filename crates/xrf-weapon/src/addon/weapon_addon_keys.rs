@@ -1,12 +1,12 @@
 use crate::addon::WeaponAddonKind;
 
-/// The config keys one kind of addon is read from.
+/// Config keys of one addon kind.
 pub(super) struct WeaponAddonKeys {
-  /// Whether the weapon takes the kind.
+  /// Key of the [`WeaponAddonStatus`](crate::WeaponAddonStatus) number.
   pub(super) status: &'static str,
-  /// The item that fits.
+  /// Key of the fitting item's section.
   pub(super) name: &'static str,
-  /// Where the item's icon lies over the weapon's.
+  /// Key of the icon's horizontal offset over the weapon's icon.
   pub(super) x: &'static str,
   pub(super) y: &'static str,
 }

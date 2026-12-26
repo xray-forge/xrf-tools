@@ -1,14 +1,14 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// Link to a sliding window table stored outside the visual, `OGF_SWICONTAINER`: an index into the level's `fsL_SWIS`.
+/// Index of a sliding window table in the level's `fsL_SWIS`, `OGF_SWICONTAINER`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OgfSwiContainerChunk {
   pub ext_swib_index: u32,
 }
 
 impl OgfSwiContainerChunk {
-  /// `OGF_SWICONTAINER` (`xray-16/src/xrCore/FMesh.hpp`).
+  /// `OGF_SWICONTAINER` (`xrCore/FMesh.hpp`).
   pub const CHUNK_ID: u32 = 20;
 }
 

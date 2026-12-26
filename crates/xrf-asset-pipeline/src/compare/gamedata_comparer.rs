@@ -16,27 +16,28 @@ use crate::level::LevelPaths;
 use crate::rule::AssetRule;
 use crate::tree::AssetListing;
 
-/// Compares what two gamedata trees hold, file by file.
+/// Compares two gamedata trees file by file.
 pub struct GamedataComparer;
 
 impl GamedataComparer {
-  /// [`Self::compare_opt`] with nothing left out.
+  /// Compares two trees by [`Self::compare_opt`] with the default options, which leave nothing out.
   ///
   /// # Errors
   ///
-  /// As [`Self::compare_opt`].
+  /// Returns the errors of [`Self::compare_opt`].
   pub fn compare(gamedata: &XraySearch, reference: &XraySearch) -> XrfResult<GamedataComparison> {
     Self::compare_opt(gamedata, reference, &GamedataCompareOptions::default())
   }
 
-  /// Holds every file `gamedata` reaches to the one `reference` reaches under the same path: byte for byte, but for a
-  /// model, a game spawn and a level's AI map, collision, details and map, which are held to what the engine reads of
-  /// them, and a level's breakables, held to where their glass stands in the world. Records and a repository's own
-  /// files are no part of either.
+  /// Compares every file of `gamedata` with the file of `reference` at the same path.
+  ///
+  /// Files are compared byte for byte, except these. A model, a game spawn and a level's AI map, collision, details and
+  /// map are compared by what the engine reads of them, and a level's breakables by where their glass stands in the
+  /// world. Records and a repository's own files are left out.
   ///
   /// # Errors
   ///
-  /// Returns an error when a source of either did not open, a file cannot be read, or the job is cancelled.
+  /// Returns an error when a source of either tree did not open, a file cannot be read, or the job is cancelled.
   pub fn compare_opt(
     gamedata: &XraySearch,
     reference: &XraySearch,
@@ -79,7 +80,7 @@ impl GamedataComparer {
 
     let compared: Vec<GamedataMatch> = pairs
       .par_iter()
-      // A model takes a thousand times what a configuration does, so each file is a share of its own.
+      // A model takes about a thousand times as long as a config, so each file is its own task.
       .with_max_len(1)
       .map(|(ours, theirs)| {
         options.job.check_cancelled()?;
@@ -111,14 +112,14 @@ impl GamedataComparer {
     Ok(result)
   }
 
-  /// Moves each missing file the game never reads of the reference to the unread: a breakable part no breakable of its
+  /// Moves missing files that the game never reads from `missing` to `unread`: breakable parts that no breakable of the
   /// level's spawn places ([`LevelBreakableComparer::find_unplaced`]).
   ///
   /// # Errors
   ///
   /// Returns an error when a level's spawn cannot be read.
   fn find_unread(reference: &XraySearch, result: &mut GamedataComparison) -> XrfResult {
-    // Each level's missing files, by their names in its directory.
+    // Missing files of each level, by their names in its directory.
     let mut levels: BTreeMap<XrayLogicalPath, Vec<(String, XrayLogicalPath)>> = BTreeMap::new();
 
     for path in &result.missing {
@@ -150,10 +151,11 @@ impl GamedataComparer {
     Ok(())
   }
 
-  /// Holds the breakables of each level whose spawn or parts differ by where their glass stands in the world
-  /// ([`LevelBreakableComparer`]). A part whose glass stands alike is equivalent; so is a spawn, the level's or a
-  /// game's, that differs in nothing but where the breakables placing those parts stand. A part whose glass stands
-  /// otherwise is told how.
+  /// Compares the breakables of each level whose spawn or parts differ, by where their glass stands in the world
+  /// ([`LevelBreakableComparer`]).
+  ///
+  /// A part whose glass stands alike is equivalent; any other gets a reason. A level's or game's spawn is equivalent
+  /// when it differs only in the placement of the breakables of such parts.
   ///
   /// # Errors
   ///
@@ -164,7 +166,7 @@ impl GamedataComparer {
     job: &JobHandle,
     result: &mut GamedataComparison,
   ) -> XrfResult {
-    // Each level's breakable files that differ, by their names in its directory and their indices.
+    // Breakable files of each level that differ, by their names in its directory, with their indices.
     let mut levels: BTreeMap<XrayLogicalPath, Vec<(String, usize)>> = BTreeMap::new();
 
     for (index, difference) in result.different.iter().enumerate() {
@@ -176,7 +178,7 @@ impl GamedataComparer {
       }
     }
 
-    // Each level's comparison, in the order of `levels`.
+    // In the order of `levels`.
     let compared: Vec<XrfResult<LevelBreakableComparison>> = levels
       .par_iter()
       .map(|(level, _)| {
@@ -189,7 +191,7 @@ impl GamedataComparer {
       })
       .collect::<XrfResult<_>>()?;
     let mut alike: BTreeSet<usize> = BTreeSet::new();
-    // The breakables placed alike, by their levels' names.
+    // Names of the breakables placed alike, by level name.
     let mut placed_alike: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
     for ((level, files), comparison) in levels.into_iter().zip(compared) {
@@ -244,8 +246,8 @@ impl GamedataComparer {
     Ok(())
   }
 
-  /// Compares again each spawn among `different`, a level's or a game's, the breakables `placed_alike` names by their
-  /// levels' names standing where they stand, and adds the index of each found equivalent so to `alike`.
+  /// Compares each spawn in `different` again, ignoring the placement of the breakables in `placed_alike`, which are
+  /// listed by level name. Adds the index of each spawn that is then equivalent to `alike`.
   ///
   /// # Errors
   ///
@@ -278,7 +280,7 @@ impl GamedataComparer {
         }
         Ok(Some(SourceMatch::Different(reason))) => difference.reason = Some(reason),
         Ok(None) => {}
-        // A spawn that does not read is no match for one that does, nor for another that does not.
+        // A spawn that does not read is different, even from another that does not read.
         Err(error) => difference.reason = Some(error.to_string()),
       }
     }
@@ -286,7 +288,7 @@ impl GamedataComparer {
     Ok(())
   }
 
-  /// The file at `path` as `search` reads it, none where it holds none.
+  /// Reads the file at `path`; `None` when `search` has none.
   fn read(search: &XraySearch, path: &XrayLogicalPath) -> XrfResult<Option<Vec<u8>>> {
     search
       .find(path.as_str())?
@@ -294,12 +296,12 @@ impl GamedataComparer {
       .transpose()
   }
 
-  /// The file `name` in `directory`, as [`Self::read`].
+  /// Reads the file `name` in `directory`, as [`Self::read`] does.
   fn read_below(search: &XraySearch, directory: &XrayLogicalPath, name: &str) -> XrfResult<Option<Vec<u8>>> {
     Self::read(search, &directory.join(name)?)
   }
 
-  /// Adds `reason` to what `difference` names.
+  /// Adds `reason` to the reasons of `difference`.
   fn add_reason(difference: &mut GamedataDifference, reason: &str) {
     difference.reason = Some(match difference.reason.take() {
       Some(named) => format!("{named}; {reason}"),
@@ -307,9 +309,9 @@ impl GamedataComparer {
     });
   }
 
-  /// Names how far apart the light lies of each level whose render geometry or lightmaps differ
-  /// ([`LevelLightComparer`]), as the reason the first of those files differs; the others name that one. They stay
-  /// differences: no bar is yet set for how far apart two bakes may lie.
+  /// Measures the light difference of each level whose render geometry or lightmaps differ ([`LevelLightComparer`]).
+  /// The first of those files gets it as its reason, and the others name that file. They stay differences, since no
+  /// limit is set for two bakes.
   ///
   /// # Errors
   ///
@@ -320,7 +322,7 @@ impl GamedataComparer {
     job: &JobHandle,
     different: &mut [GamedataDifference],
   ) -> XrfResult {
-    // Each level's light files that differ and were not compared otherwise, by their indices, in path order.
+    // Indices of each level's light files that differ and have no reason yet, in path order.
     let mut levels: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
 
     for (index, difference) in different.iter().enumerate() {
@@ -352,7 +354,7 @@ impl GamedataComparer {
           Ok(None) => {
             String::from("its level's geometry or a surface's kind of light differs, so its light is not compared")
           }
-          // A level whose files do not read is no match for one that does, nor for another that does not.
+          // A level whose files do not read is different, even from another that does not read.
           Err(error) => error.to_string(),
         };
 
@@ -373,7 +375,7 @@ impl GamedataComparer {
     Ok(())
   }
 
-  /// How the bytes `ours` of the file at `path` stand to `theirs`.
+  /// Compares the bytes of the file at `path` in the two trees.
   fn compare_file(path: &XrayLogicalPath, ours: &[u8], theirs: &[u8]) -> GamedataMatch {
     if ours == theirs {
       return GamedataMatch::Identical;
@@ -384,7 +386,7 @@ impl GamedataComparer {
       Ok(Some(SourceMatch::Equivalent { is_drawn_whole })) => return GamedataMatch::Equivalent { is_drawn_whole },
       Ok(Some(SourceMatch::Different(reason))) => Some(reason),
       Ok(None) => None,
-      // A file that does not read is no match for one that does, nor for another that does not.
+      // A file that does not read is different, even from another that does not read.
       Err(error) => Some(error.to_string()),
     };
 

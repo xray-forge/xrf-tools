@@ -6,22 +6,21 @@ use crate::decompile::decompiled_file::DecompiledFile;
 use crate::form::{SourceForm, SourceMatch};
 use crate::rule::{AssetRefusal, AssetRule, AssetUnit};
 
-/// The rawdata a unit of the gamedata gives.
+/// Rawdata made from a unit of the gamedata.
 pub(crate) struct DecompiledUnit {
   pub(crate) unit: AssetUnit,
   pub(crate) files: Vec<DecompiledFile>,
-  /// Why the file is kept as it is, where its rule has a form for it.
+  /// Reason the file is kept as it is although its rule has a source form.
   pub(crate) unconverted: Option<AssetRefusal>,
 }
 
 impl DecompiledUnit {
-  /// Decompiles the file holding `bytes` by the rule of its `unit`, and proves the form on the spot: a file its sources
-  /// would not compile back into, as the form judges it, is kept as it is, and so is one of a kind the form does not
-  /// support.
+  /// Decompiles `bytes` by the rule of `unit`, then packs the sources back to check them. A file that does not come
+  /// back, or of a kind the form does not support, is kept as it is.
   ///
   /// # Errors
   ///
-  /// Returns the refusal naming the file where its rule does not read it, or not what it made of it.
+  /// Returns a refusal naming the file when its rule does not read it, or does not read the sources it made.
   pub(crate) fn of(unit: AssetUnit, bytes: Vec<u8>) -> Result<Self, AssetRefusal> {
     let Some(form) = unit.rule.get_source_form() else {
       return Ok(Self::keep(&unit.asset, bytes, None));
@@ -33,7 +32,7 @@ impl DecompiledUnit {
     }
   }
 
-  /// The unit as the files `form` makes of it, or kept where they would not be packed back into it.
+  /// Unpacks the unit into the files of `form`, or keeps it when they do not pack back into it.
   fn unpack(unit: &AssetUnit, form: &dyn SourceForm, bytes: &[u8]) -> XrfResult<Self> {
     let asset: &XrayLogicalPath = &unit.asset;
     let path: XrayLogicalPath = form.get_directory(asset)?;
@@ -61,7 +60,7 @@ impl DecompiledUnit {
     })
   }
 
-  /// The file at `asset` as it is, and why where its rule has a form for it.
+  /// Keeps the file at `asset` as it is, with the reason when its rule has a source form.
   pub(crate) fn keep(asset: &XrayLogicalPath, bytes: Vec<u8>, unconverted: Option<String>) -> Self {
     Self {
       unit: AssetUnit::new(asset, AssetRule::Kept),

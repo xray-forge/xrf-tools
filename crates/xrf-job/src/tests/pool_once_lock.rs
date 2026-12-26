@@ -8,13 +8,13 @@ use rayon::ThreadPool;
 use crate::execution::PoolOnceLock;
 use crate::testing::create_test_pool;
 
-/// Long enough for any step here on a loaded machine; reached only where the lock deadlocked.
+/// Reached only when the lock deadlocked.
 const WAIT: Duration = Duration::from_secs(10);
-/// How long the build's first half gives the second to be taken by another worker, which a pool of one never has.
+/// Time given for another worker to take the build's second half, which never happens in a pool of one.
 const TAKEN_WAIT: Duration = Duration::from_millis(200);
 
-// The order a plain `OnceLock` never returns from: the build's second half is taken by the pool's other worker, so the
-// worker building waits for it and takes the job queued meanwhile, which waits on the lock that worker is filling.
+// A plain `OnceLock` deadlocks here: the pool's other worker takes the build's second half, so the building worker
+// waits and takes the queued job, which waits on the lock that worker is filling.
 #[test]
 fn builds_while_a_worker_of_the_callers_pool_waits_on_it() {
   let pool: ThreadPool = create_test_pool(2);
@@ -30,13 +30,13 @@ fn builds_while_a_worker_of_the_callers_pool_waits_on_it() {
     pool.spawn(move || {
       let value: u32 = *lock.get_or_init(move || {
         let (first, second): (u32, u32) = rayon::join(
-          // Held until the second half runs elsewhere, so a worker with another free beside it has it taken.
+          // Waits until the second half runs on another worker.
           move || {
             let _ = on_second_seen.recv_timeout(TAKEN_WAIT);
 
             1
           },
-          // Held until the waiter runs: on a plain `OnceLock` the building worker is the only one free to run it.
+          // Waits until the waiter runs; with a plain `OnceLock` only the building worker is free to run it.
           move || {
             let _ = second_seen.send(());
             let _ = second_started.send(());

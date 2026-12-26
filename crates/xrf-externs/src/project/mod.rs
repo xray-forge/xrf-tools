@@ -1,5 +1,5 @@
-//! The editor's view of a declarations tree: every extern projected into a serializable descriptor, with the
-//! manifest it came from and a way to read a declaration's source back.
+//! Declarations tree as the editor shows it: a serializable descriptor per extern, the manifest, and each declaration's
+//! source text.
 
 pub(crate) mod descriptor;
 pub(crate) mod extern_source_content;

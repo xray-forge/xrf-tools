@@ -1,4 +1,4 @@
-/// Visual kinds an OGF header can declare, `enum MT` in `xray-16/src/xrCore/FMesh.hpp:9`.
+/// Visual kinds an OGF header can declare, `enum MT` in `xrCore/FMesh.hpp`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OgfModelType {
   Normal,
@@ -17,7 +17,7 @@ pub enum OgfModelType {
 }
 
 impl OgfModelType {
-  /// The kind a raw header byte names, or `None` for a byte the engine has no kind for.
+  /// Returns the kind of a raw header byte, or `None` when the engine has no such kind.
   pub const fn from_raw(raw: u8) -> Option<Self> {
     match raw {
       0 => Some(Self::Normal),
@@ -37,7 +37,7 @@ impl OgfModelType {
     }
   }
 
-  /// The byte a header stores for this kind, the inverse of [`Self::from_raw`].
+  /// Returns the header byte of this kind, the inverse of [`Self::from_raw`].
   pub const fn to_raw(self) -> u8 {
     match self {
       Self::Normal => 0,
@@ -56,8 +56,8 @@ impl OgfModelType {
     }
   }
 
-  /// Engine identifier for a raw model type byte, or a labelled unknown for a byte the engine has no
-  /// name for. Unknown bytes keep their value visible rather than collapsing to one label.
+  /// Returns the engine identifier of a raw header byte, or a label containing the value when the engine has no name
+  /// for it.
   pub fn label(raw: u8) -> String {
     match Self::from_raw(raw) {
       Some(model_type) => String::from(model_type.name()),
@@ -65,18 +65,18 @@ impl OgfModelType {
     }
   }
 
-  /// Whether a visual of this kind reads its vertices as skin layouts, `CSkeletonX`, rather than as a flexible vertex
-  /// format, `Fvisual`: the skinned children of a skeleton and nothing else.
+  /// Returns whether this kind stores its vertices as skin layouts (`CSkeletonX`) rather than a flexible vertex format
+  /// (`Fvisual`), as only a skeleton's skinned children do.
   pub const fn is_skinned_geometry(self) -> bool {
     matches!(self, Self::SkeletonGeomdefPm | Self::SkeletonGeomdefSt)
   }
 
-  /// Whether geometry of this kind is a sliding window over its index buffer.
+  /// Returns whether geometry of this kind is a sliding window over its index buffer.
   pub const fn is_progressive(self) -> bool {
     matches!(self, Self::Progressive | Self::SkeletonGeomdefPm | Self::TreePm)
   }
 
-  /// The engine identifier, such as `MT_NORMAL`.
+  /// Returns the engine identifier, such as `MT_NORMAL`.
   pub const fn name(self) -> &'static str {
     match self {
       Self::Normal => "MT_NORMAL",

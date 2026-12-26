@@ -7,26 +7,27 @@ use crate::object::decompile::geometry::source::level_visual_geometry::LevelVisu
 use crate::object::decompile::geometry::source::ogf_corner::OgfCorner;
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 
-/// One OGF visual read back as the surface it was compiled from: its texture and engine shader, and its full-detail
-/// triangles. The export writes one child per surface (`CExportSkeleton::SSplit`), merging surfaces that share both; a
-/// level's visual stores its vertices in `level.geom` instead.
+/// Surface read back from one compiled visual, with its full-detail triangles.
+///
+/// The export writes one child per surface (`CExportSkeleton::SSplit`) and merges surfaces that share texture and
+/// shader. A level's visual stores its vertices in `level.geom` instead.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct OgfSurface {
   pub(crate) texture: String,
   pub(crate) shader: String,
-  /// The compiler shader and game material: the editor's defaults, unless a level's visual was dressed from what the
-  /// level shows of them.
+  /// Compiler shader and game material, the editor's defaults unless inferred from a level.
   pub(crate) dress: SurfaceDress,
   pub(crate) triangles: Vec<[OgfCorner; 3]>,
 }
 
 impl OgfSurface {
-  /// Every child of `file` that draws geometry, depth first, as the export wrote them: a skeleton's skinned children,
-  /// or a static visual's own geometry and its hierarchy's children.
+  /// Collects every child of `file` that draws geometry, depth first in stored order.
+  ///
+  /// These are the skinned children of a skeleton, or the geometry of a static visual and of its hierarchy's children.
   ///
   /// # Errors
   ///
-  /// Returns an error for a child whose vertex layout is not decoded or stores no normal or texture coordinate, and for
+  /// Returns an error for a child whose vertex layout is not decoded or stores no normal or texture coordinate, or for
   /// an index past its child's vertices.
   pub(crate) fn collect(file: &OgfFile) -> XrfResult<Vec<Self>> {
     let mut surfaces: Vec<Self> = Vec::new();
@@ -63,9 +64,9 @@ impl OgfSurface {
     Ok(())
   }
 
-  /// A level visual's surface: its full-detail triangles over the vertices `level.geom` stores for it, their normals a
-  /// byte a component, and a triangle whose stored base coordinates collapsed to a point given a span again
-  /// ([`CollapsedMapping`]).
+  /// Reads the surface of a level visual, its normals a byte a component.
+  ///
+  /// A triangle whose stored base coordinates collapsed to a point is given a span again ([`CollapsedMapping`]).
   ///
   /// # Errors
   ///
@@ -84,8 +85,7 @@ impl OgfSurface {
     })
   }
 
-  /// A detail model's surface: its triangles over its vertices, which store a position and a texture coordinate and no
-  /// normal.
+  /// Reads the surface of a detail model, whose vertices store no normal.
   ///
   /// # Errors
   ///
@@ -101,9 +101,10 @@ impl OgfSurface {
     })
   }
 
-  /// The same surface with each triangle halved through the middle of its longest edge, winding kept: the area it covers
-  /// is the same, in twice the faces over one more point. A triangle and its mirror halve alike, as they share their
-  /// longest edge, so they still fold into two-sided faces.
+  /// Returns the surface with each triangle halved through the middle of its longest edge, winding kept.
+  ///
+  /// It covers the same area in twice the faces. A triangle and its mirror share their longest edge, so they halve
+  /// alike and still fold into two-sided faces.
   pub(crate) fn halve(&self) -> Self {
     let length = |first: &OgfCorner, second: &OgfCorner| (&first.position - &second.position).length();
 
@@ -129,7 +130,7 @@ impl OgfSurface {
     }
   }
 
-  /// The triangles `indices` make of `corners`, three a triangle.
+  /// Returns the triangles of `indices` over `corners`, three indices each.
   fn list_triangles(corners: &[OgfCorner], indices: &[u16]) -> XrfResult<Vec<[OgfCorner; 3]>> {
     let corner = |index: u16| -> XrfResult<OgfCorner> {
       corners
@@ -146,8 +147,7 @@ impl OgfSurface {
       .collect()
   }
 
-  /// The indices of the most detailed sliding window where the child is progressive, `FProgressive`'s window 0, which
-  /// is every triangle the export wrote; all of them otherwise.
+  /// Returns the indices of the most detailed sliding window (`FProgressive`'s window 0), or all where there is none.
   fn get_full_detail_indices<'a>(file: &OgfFile, indices: &'a [u16]) -> XrfResult<&'a [u16]> {
     let Some(window) = file.swi_data.as_ref().and_then(|swi| swi.windows.first()) else {
       return Ok(indices);

@@ -1,4 +1,4 @@
-//! The animations a weapon or device HUD names in its configuration, and the motion banks that hold them.
+//! Animations that weapon and device HUD sections name, and the motion banks holding them.
 
 pub(crate) mod hud_item_animations_verification_result;
 pub(crate) mod hud_item_animations_verifier;

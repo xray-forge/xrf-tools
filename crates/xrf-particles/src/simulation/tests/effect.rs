@@ -24,7 +24,7 @@ fn takes_whole_steps_and_no_more_than_three_at_once() {
   let library: ParticleLibrary = ParticleLibrary::default();
   let mut instance: ParticleEffectInstance = playing(effect("one", 1, vec![source(1_000.0), moving()]));
 
-  // 200 ms is six steps, clamped to three; the 2 ms left over carry.
+  // 200 ms is six steps, clamped to three; the 2 ms remainder carries over.
   instance.update(200, &context(&library, &profile));
   assert_eq!(instance.get_pool().get_particles()[0].age, 0.033 + 0.033 + 0.033);
 

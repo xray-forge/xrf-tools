@@ -1,4 +1,4 @@
-//! Writing the manifest out: the formats it is published in and the renderers that lay each one out.
+//! Output formats of the manifest and their renderers.
 
 pub(crate) mod extern_format;
 pub(crate) mod extern_html_renderer;

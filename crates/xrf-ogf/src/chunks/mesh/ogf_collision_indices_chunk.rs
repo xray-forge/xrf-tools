@@ -3,15 +3,15 @@ use xrf_error::XrfResult;
 
 use crate::data::ogf_collision_face::OgfCollisionFace;
 
-/// The collision triangles the SDK exports beside a static visual, `OGF_COLLISION_INDICES`: a packed run of faces into
-/// [`crate::OgfCollisionVerticesChunk`], counted by the chunk's size. Like the vertices, no engine loader reads it.
+/// Collision triangles the SDK exports beside a static visual, `OGF_COLLISION_INDICES`: faces indexing
+/// [`crate::OgfCollisionVerticesChunk`], counted by the chunk's size. No engine loader reads it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OgfCollisionIndicesChunk {
   pub faces: Vec<OgfCollisionFace>,
 }
 
 impl OgfCollisionIndicesChunk {
-  /// `OGF_COLLISION_INDICES` (`xray-16/src/xrCore/FMesh.hpp`).
+  /// `OGF_COLLISION_INDICES` (`xrCore/FMesh.hpp`).
   pub const CHUNK_ID: u32 = 26;
 }
 

@@ -1,4 +1,4 @@
-//! What a DDS file holds: its header facts, its pixels, and the two directions between the two.
+//! DDS files: header facts, reading, decoding, patching and writing.
 
 pub(crate) mod dds_base_patch;
 pub(crate) mod dds_base_patcher;

@@ -6,7 +6,8 @@ use crate::simulation::actions::particle_action_step::ParticleActionStep;
 use crate::simulation::pool::particle::Particle;
 use crate::simulation::pool::particle_pool::ParticlePool;
 
-/// `PATargetColor`: shifts the colour of particles inside an age window, a share of `kill_old_time`, towards a target.
+/// `PATargetColor`: shifts the colour of particles towards a target inside an age window, given as shares of
+/// `kill_old_time`.
 pub(crate) struct TargetColorAction {
   color: Vec4,
   scale: f32,
@@ -15,7 +16,7 @@ pub(crate) struct TargetColorAction {
 }
 
 impl TargetColorAction {
-  /// The extended engine's `STEP_DEFAULT`: the step its colour shift is measured against.
+  /// `STEP_DEFAULT` of the extended engine, the step its colour shift is scaled to.
   const STEP_DEFAULT: f32 = 0.033;
 
   pub(crate) fn execute(&self, pool: &mut ParticlePool, step: &ParticleActionStep<'_>) {
@@ -23,7 +24,7 @@ impl TargetColorAction {
     let to: f32 = self.time_to * step.kill_old_time;
 
     match step.profile.get_engine() {
-      // The vanilla engine moves the packed colour a share of the step towards the target and packs it again.
+      // The vanilla engine moves the colour towards the target by a share of the step and packs it.
       XrayEngine::Vanilla => {
         let share: f32 = self.scale * step.dt;
 
@@ -35,8 +36,8 @@ impl TargetColorAction {
           m.color = Particle::quantize_color(m.color + (self.color - m.color) * share);
         }
       }
-      // The extended engine lerps by a share of its default step, packs that, and moves its float colour towards it by
-      // the step's part of the default, which lands on it at the default step.
+      // The extended engine packs the colour one default step would give, then moves its float colour towards it by the
+      // step's part of the default.
       XrayEngine::Extended => {
         let coefficient: f32 = Self::STEP_DEFAULT / step.dt;
         let share: f32 = self.scale * Self::STEP_DEFAULT;

@@ -5,7 +5,7 @@ use crate::texture::thm_mip_filter::ThmMipFilter;
 use crate::texture::thm_texture_flag::ThmTextureFlag;
 use crate::texture::thm_texture_flags::ThmTextureFlags;
 
-/// What kind of texture a descriptor describes, `STextureParams::ETType` (`ETextureParams.h`).
+/// Kind of texture a descriptor describes, `STextureParams::ETType` (`ETextureParams.h`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "u32", into = "u32")]
 pub enum ThmTextureType {
@@ -14,12 +14,12 @@ pub enum ThmTextureType {
   BumpMap,
   NormalMap,
   Terrain,
-  /// A value the SDK has no name for, kept as it was read so a descriptor written back says what it said.
+  /// Value the SDK has no name for, kept to write it back unchanged.
   Unknown(u32),
 }
 
 impl ThmTextureType {
-  /// Every type the SDK names, in declaration order, for a surface offering them as a choice.
+  /// Every type the SDK names, in declaration order.
   pub const NAMED: [Self; 5] = [
     Self::Image,
     Self::CubeMap,
@@ -28,7 +28,7 @@ impl ThmTextureType {
     Self::Terrain,
   ];
 
-  /// The flags a normal map and a terrain texture both lose on taking their type, `STextureParams::OnTypeChange`.
+  /// Flags that a normal map and a terrain texture both lose on taking their type, `STextureParams::OnTypeChange`.
   const CONVERTER_ONLY_FLAGS: ThmTextureFlags = ThmTextureFlags::none()
     .with(ThmTextureFlag::BinaryAlpha, true)
     .with(ThmTextureFlag::AlphaBorder, true)
@@ -39,13 +39,13 @@ impl ThmTextureType {
     .with(ThmTextureFlag::DitherEachMipLevel, true)
     .with(ThmTextureFlag::BumpDetail, true);
 
-  /// Whether the engine reads the rest of a descriptor of this type at all.
+  /// Returns whether the engine reads the rest of a descriptor of this type.
   pub const fn is_described_by_engine(self) -> bool {
     matches!(self, Self::Image | Self::NormalMap | Self::Terrain)
   }
 
-  /// The flags the SDK's editor clears when a descriptor is given this type (`STextureParams::OnTypeChange`), before
-  /// it sets [`Self::get_set_flags`].
+  /// Returns the flags the SDK's editor clears for this type (`STextureParams::OnTypeChange`), before it sets
+  /// [`Self::get_set_flags`].
   pub const fn get_cleared_flags(self) -> ThmTextureFlags {
     match self {
       Self::BumpMap => ThmTextureFlags::none().with(ThmTextureFlag::GenerateMipMaps, true),
@@ -55,7 +55,7 @@ impl ThmTextureType {
     }
   }
 
-  /// The flags the SDK's editor sets when a descriptor is given this type.
+  /// Returns the flags the SDK's editor sets for this type.
   pub const fn get_set_flags(self) -> ThmTextureFlags {
     match self {
       Self::NormalMap => ThmTextureFlags::none().with(ThmTextureFlag::GenerateMipMaps, true),
@@ -64,7 +64,7 @@ impl ThmTextureType {
     }
   }
 
-  /// The format the SDK's editor gives a descriptor of this type, or none where it keeps the descriptor's own.
+  /// Returns the format the SDK's editor sets for this type, or `None` where it keeps the descriptor's own.
   pub const fn get_format(self) -> Option<ThmFormat> {
     match self {
       Self::NormalMap => Some(ThmFormat::Rgba),
@@ -73,7 +73,7 @@ impl ThmTextureType {
     }
   }
 
-  /// The mip filter the SDK's editor gives a descriptor of this type, or none where it keeps the descriptor's own.
+  /// Returns the mip filter the SDK's editor sets for this type, or `None` where it keeps the descriptor's own.
   pub const fn get_mip_filter(self) -> Option<ThmMipFilter> {
     match self {
       Self::NormalMap => Some(ThmMipFilter::Kaiser),
@@ -81,7 +81,7 @@ impl ThmTextureType {
     }
   }
 
-  /// Engine token for the type, `ttype_token` (`ETextureParams.cpp:27`), or the number for one it has no name for.
+  /// Returns the engine's token for the type, `ttype_token` (`ETextureParams.cpp:27`), or the number of an unnamed one.
   pub fn label(self) -> String {
     match self {
       Self::Image => String::from("2D Texture"),
@@ -95,7 +95,7 @@ impl ThmTextureType {
 }
 
 impl Default for ThmTextureType {
-  /// `STextureParams::STextureParams` zeroes the struct, which is [`Self::Image`] (`ETextureParams.h`).
+  /// Returns [`Self::Image`], as `STextureParams::STextureParams` zeroes the struct (`ETextureParams.h`).
   fn default() -> Self {
     Self::Image
   }

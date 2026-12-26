@@ -4,15 +4,15 @@ use xrf_math::Vector3d;
 
 use crate::data::lod::ogf_lod_vertex::OgfLodVertex;
 
-/// One of an impostor's eight facets, `FLOD::_face` as the file stores it: four corners, its normal derived on load.
+/// One of an impostor's eight facets, `FLOD::_face`: four corners. The normal is not stored.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OgfLodFacet {
   pub vertices: [OgfLodVertex; 4],
 }
 
 impl OgfLodFacet {
-  /// Its normal as `FLOD::Load` derives it: the four corners' triangle normals averaged, normalized, and turned to face
-  /// back along the direction a camera looks at it from.
+  /// Returns the normal as `FLOD::Load` derives it: the average of the corners' four triangle normals, normalized and
+  /// negated.
   pub fn get_normal(&self) -> Vector3d {
     let corners: [&Vector3d; 4] = self.vertices.each_ref().map(|vertex| &vertex.position);
     let mut sum: Vector3d = Vector3d::ZERO;
@@ -24,7 +24,7 @@ impl OgfLodFacet {
     -&(&sum / 4.0).normalize_or_zero()
   }
 
-  /// `Fvector::mknormal`: the normal of the triangle the three points make, in their winding.
+  /// Returns the normal of a triangle in its winding order, `Fvector::mknormal`.
   fn make_normal(first: &Vector3d, second: &Vector3d, third: &Vector3d) -> Vector3d {
     (second - first).cross(&(third - second)).normalize_or_zero()
   }

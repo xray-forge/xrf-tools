@@ -1,5 +1,4 @@
-//! Short hashes a format or a name pins: the CRC-32 a file records beside its bytes, and the FNV-1a a name or a
-//! description is told apart by.
+//! Short hashes: the CRC-32 a file stores beside its bytes, and the FNV-1a of names and descriptions.
 
 pub(crate) mod crc32;
 pub(crate) mod fnv1a;

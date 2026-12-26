@@ -1,8 +1,7 @@
-/// How the operating system ranks a thread against the others ready to run, the whole machine's included.
+/// Priority of a thread against every ready thread of the machine.
 ///
-/// For the threads a frame waits on: raised above normal, they keep running while background work of any process, a
-/// build or an updater, takes every core; a process's work at normal priority still runs wherever they leave a core.
-/// Applied on Windows (`SetThreadPriority`); elsewhere the thread keeps the priority it started with.
+/// Raise only threads a frame waits on: they keep running while background work of any process takes every core. It
+/// works on Windows (`SetThreadPriority`); elsewhere the priority stays unchanged.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ThreadPriority {
   Normal,
@@ -10,7 +9,7 @@ pub enum ThreadPriority {
 }
 
 impl ThreadPriority {
-  /// Asks the operating system to run the calling thread at this priority; whether it took it.
+  /// Sets the priority of the calling thread, and returns whether the operating system accepted it.
   pub fn set_for_current_thread(self) -> bool {
     #[cfg(windows)]
     {

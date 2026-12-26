@@ -12,32 +12,34 @@ use crate::chunks::thm_trailing_bytes::ThmTrailingBytes;
 use crate::thm_file::ThmFile;
 use crate::thm_kind::ThmKind;
 
-/// A sound's thumbnail, `ESoundThumbnail` (`ECore/Editor/EThumbnailSound.cpp`): the `.thm` beside a source `.wav` under
-/// the SDK's `$sounds$`, holding what `CSoundManager::MakeGameSound` encodes the game `.ogg` with. Only the SDK reads
-/// it; the game reads the same parameters from the `.ogg`'s own comment.
+/// Thumbnail of a sound, `ESoundThumbnail` (`ECore/Editor/EThumbnailSound.cpp`): the `.thm` beside a source `.wav`
+/// under the SDK's `$sounds$`.
+///
+/// It holds the parameters `CSoundManager::MakeGameSound` encodes the game `.ogg` with. The game reads them from the
+/// `.ogg`'s own comment instead.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThmSoundFile {
-  /// `m_fQuality`, the Vorbis quality the game sound is encoded at.
+  /// Vorbis quality of the encoded game sound, `m_fQuality`.
   pub quality: f32,
-  /// Metres within which the sound plays at full volume.
+  /// Distance within which the sound plays at full volume, in metres.
   pub min_distance: f32,
-  /// Metres past which the sound is not heard.
+  /// Distance past which the sound is not heard, in metres.
   pub max_distance: f32,
-  /// What the sound means to the AI, an `ESoundTypes` mask.
+  /// Sound type for the AI, an `ESoundTypes` mask.
   pub game_type: u32,
-  /// `THM_CHUNK_SOUNDPARAM2`, which a thumbnail older than it lacks; see [`Self::get_base_volume`].
+  /// `THM_CHUNK_SOUNDPARAM2`, absent in older thumbnails; see [`Self::get_base_volume`].
   pub base_volume: Option<f32>,
-  /// `THM_CHUNK_SOUND_AI_DIST`, which a thumbnail older than it lacks; see [`Self::get_max_ai_distance`].
+  /// `THM_CHUNK_SOUND_AI_DIST`, absent in older thumbnails; see [`Self::get_max_ai_distance`].
   pub max_ai_distance: Option<f32>,
-  /// What the reader could not fold into a field; see [`ThmExtraChunk`].
+  /// Chunks the reader did not take into a field.
   pub extra: Vec<ThmExtraChunk>,
-  /// What folded chunks hold past their fields; see [`ThmTrailingBytes`].
+  /// Bytes that known chunks hold past their fields.
   pub trailing: Vec<ThmTrailingBytes>,
 }
 
 impl ThmSoundFile {
-  /// `THM_SOUND_VERSION`, the only version `ESoundThumbnail::Load` accepts.
+  /// Only version `ESoundThumbnail::Load` accepts, `THM_SOUND_VERSION`.
   pub const VERSION: u16 = 0x0014;
 
   /// `ECustomThumbnail::ETSound`.
@@ -52,10 +54,10 @@ impl ThmSoundFile {
   /// `THM_CHUNK_SOUND_AI_DIST`: maximum AI distance.
   pub const MAX_AI_DISTANCE_CHUNK_ID: u32 = 0x1002;
 
-  /// The base volume a thumbnail without the chunk reads as, the constructor's.
+  /// Base volume of a thumbnail without the chunk, as the SDK's constructor sets it.
   pub const DEFAULT_BASE_VOLUME: f32 = 1.0;
 
-  /// A thumbnail for a sound that has none, with the values `ESoundThumbnail`'s constructor starts one at.
+  /// Creates a thumbnail with the values of `ESoundThumbnail`'s constructor.
   pub fn new_sound() -> Self {
     Self {
       quality: 0.0,
@@ -69,13 +71,13 @@ impl ThmSoundFile {
     }
   }
 
-  /// The base volume the SDK encodes the sound with: the stored one, or 1 for a thumbnail without it.
+  /// Returns the base volume the SDK encodes the sound with: the stored one, or 1 where it is absent.
   pub fn get_base_volume(&self) -> f32 {
     self.base_volume.unwrap_or(Self::DEFAULT_BASE_VOLUME)
   }
 
-  /// The maximum AI distance the SDK encodes the sound with: the stored one, or the maximum distance for a thumbnail
-  /// without it, as `ESoundThumbnail::Load` reads it.
+  /// Returns the maximum AI distance the SDK encodes the sound with: the stored one, or the maximum distance where it
+  /// is absent, as `ESoundThumbnail::Load` reads it.
   pub fn get_max_ai_distance(&self) -> f32 {
     self.max_ai_distance.unwrap_or(self.max_distance)
   }
@@ -86,7 +88,7 @@ impl ThmSoundFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened, or is not a sound thumbnail [`Self::read_from_chunk`] reads.
+  /// Returns an error when the file cannot be opened, or [`Self::read_from_chunk`] refuses it.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(open_file(
       path,
@@ -94,11 +96,11 @@ impl ThmSoundFile {
     )?)?)
   }
 
-  /// Reads a sound thumbnail from bytes already in hand.
+  /// Reads a sound thumbnail from bytes.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not a sound thumbnail [`Self::read_from_chunk`] reads.
+  /// Returns an error when [`Self::read_from_chunk`] refuses the bytes.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
@@ -180,11 +182,11 @@ impl ThmSoundFile {
     )?)
   }
 
-  /// The thumbnail as the bytes of a file.
+  /// Returns the thumbnail as the bytes of a file.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer fails.
   pub fn write_to_bytes(&self) -> XrfResult<Vec<u8>> {
     let mut bytes: Vec<u8> = Vec::new();
 
@@ -193,12 +195,13 @@ impl ThmSoundFile {
     Ok(bytes)
   }
 
-  /// Writes the thumbnail in the order `ESoundThumbnail::Save` writes it, the base volume and maximum AI distance only
-  /// where the thumbnail carries them, then every chunk kept as read.
+  /// Writes the thumbnail in the order of `ESoundThumbnail::Save`, then every chunk kept as read.
+  ///
+  /// The base volume and maximum AI distance are written only where present.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer fails.
   pub fn write_to(&self, destination: &mut dyn Write) -> XrfResult {
     let trailing: &[ThmTrailingBytes] = &self.trailing;
 

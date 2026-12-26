@@ -8,8 +8,8 @@ use xrf_error::{XrfError, XrfResult};
 use crate::file::log_file::LogFile;
 use crate::file::log_run_name::LogRunName;
 
-/// This run's log ([`LogRunName`]) in the first writable logs directory, with recent runs kept beside it. Runs are kept
-/// or pruned whole, companion files included.
+/// This run's log in the first writable logs directory. Recent runs are kept beside it, and each is pruned whole with
+/// its companion files.
 pub struct LogRun {
   pub log: LogFile,
   name: LogRunName,
@@ -90,7 +90,7 @@ impl LogRun {
         .filter(|name| run.is_own_file(name) && **name != log)
         .all(|name| xrf_fs::remove_file(directory.join(name)).is_ok());
 
-      // The log goes last, as the next run finds this one by it.
+      // The log is removed last, since the next run finds a run by its log.
       if is_alone {
         let _ = xrf_fs::remove_file(directory.join(log));
       }

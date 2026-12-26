@@ -2,19 +2,20 @@ use xxhash_rust::xxh3::xxh3_128;
 
 use crate::content::content_key_hasher::ContentKeyHasher;
 
-/// The XXH3-128 of content, which a cache names data derived from it by, a build its files and the GUIDs it writes
-/// ([`crate::ContentGuid`]). It takes under a tenth of SHA-256's time, but content can be crafted to share a key, so a
-/// key is never trusted as proof of what it names: what is read under it is checked as any other read.
+/// XXH3-128 of content, which names files, derived data and [`crate::ContentGuid`] values.
+///
+/// Content can be crafted to share a key, so a key never proves what it names: validate data read under a key as any
+/// other read.
 pub struct ContentKey;
 
 impl ContentKey {
-  /// The 16 bytes of the XXH3-128 of `bytes`, little-endian.
+  /// Returns the 16 little-endian bytes of the XXH3-128 of `bytes`.
   pub fn of(bytes: &[u8]) -> [u8; 16] {
     xxh3_128(bytes).to_le_bytes()
   }
 
-  /// The key of several inputs taken together, each led by its length, so no two lists of parts share a key by moving
-  /// bytes from one part into the next: what data derived from all of them, a revision among them, is named by.
+  /// Returns the key of several inputs together. Each is prefixed with its length, so moving bytes between parts
+  /// changes the key.
   pub fn of_parts(parts: &[&[u8]]) -> [u8; 16] {
     let mut hasher: ContentKeyHasher = ContentKeyHasher::new();
 

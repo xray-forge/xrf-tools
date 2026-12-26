@@ -2,7 +2,7 @@ use xrf_collections::indexmap::map::Iter;
 
 use crate::ltx::Section;
 
-/// Iterator for traversing sections
+/// Iterator over sections.
 pub struct SectionIter<'a> {
   pub(super) inner: Iter<'a, String, Section>,
 }

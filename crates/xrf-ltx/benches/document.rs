@@ -1,4 +1,4 @@
-//! What scanning one file into its statements and rendering them back as canonical text costs.
+//! Cost of scanning a file into statements and rendering them back as canonical text.
 
 use std::hint::black_box;
 
@@ -36,7 +36,7 @@ fn bench_document(criterion: &mut Criterion) {
       },
     );
 
-    // A second scan that builds no config, so a command that verifies and formats scans twice.
+    // Formatting scans again, so a command that verifies and formats scans twice.
     let formatted: String = Ltx::format_from_str(&text).expect("the generated config to format");
     let document: LtxDocument = Ltx::read_document_from_str(&formatted).expect("the formatted config to parse");
 

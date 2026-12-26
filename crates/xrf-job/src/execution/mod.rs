@@ -1,5 +1,4 @@
-//! How wide a run may go: the request a caller makes, the plan it resolves to, a lock safe to wait on in a pool, and
-//! values read ahead on one.
+//! Worker limits, a lock safe to wait on in a pool, and values read ahead on one.
 
 mod execution_origin;
 mod execution_plan;

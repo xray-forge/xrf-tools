@@ -7,7 +7,7 @@ use crate::swc_ecma_ast::{
 use crate::typescript_source::TypeScriptSource;
 use crate::typescript_type_renderer::TypeScriptTypeRenderer;
 
-/// The TypeScript contract resolved for one source symbol.
+/// TypeScript contract resolved for a source symbol.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TypeScriptSymbol {
   Callable(TypeScriptFunctionSignature),
@@ -16,7 +16,7 @@ pub enum TypeScriptSymbol {
 }
 
 impl TypeScriptSymbol {
-  /// The symbol's type as TypeScript writes it: a function type, the declared type, or an object type literal.
+  /// Returns the symbol's type as TypeScript writes it: a function type, the declared type, or an object type literal.
   pub fn type_name(&self) -> String {
     match self {
       Self::Callable(signature) => signature.type_name(),
@@ -32,7 +32,7 @@ impl TypeScriptSymbol {
     }
   }
 
-  /// The type of a named property of an object-literal symbol.
+  /// Returns the type of a named property of an object-literal symbol.
   pub fn property_type(&self, property_name: &str) -> Option<&str> {
     let Self::Object(properties) = self else {
       return None;
@@ -44,9 +44,7 @@ impl TypeScriptSymbol {
       .map(|property| property.type_name.as_str())
   }
 
-  /// The symbol a source's top-level declaration binds to `name`, exported or not.
-  ///
-  /// A source without imports or exports parses as a script, whose declarations are read the same way.
+  /// Returns the symbol that a top-level declaration binds to `name`, exported or not, in a module or a script.
   pub(crate) fn find_declared(source: &TypeScriptSource, name: &str) -> Option<Self> {
     let source_map: &SourceMap = &source.source_map;
 
@@ -65,7 +63,7 @@ impl TypeScriptSymbol {
     }
   }
 
-  /// The symbol one declaration binds to `name`, where it binds that name with a contract that can be read.
+  /// Returns the symbol a declaration binds to `name`, or `None` for another name or an unreadable contract.
   pub(crate) fn from_declaration(declaration: &Decl, name: &str, source_map: &SourceMap) -> Option<Self> {
     match declaration {
       Decl::Fn(function) if function.ident.sym == *name => Some(Self::Callable(
@@ -76,8 +74,8 @@ impl TypeScriptSymbol {
     }
   }
 
-  /// A variable's contract: a function initializer's signature, else its annotation, else the type its initializer
-  /// asserts, else its object literal's properties.
+  /// Reads a variable's contract: a function initializer's signature, else its annotation, else its initializer's
+  /// asserted type, else its object literal's properties.
   fn from_variable(variable: &VarDecl, name: &str, source_map: &SourceMap) -> Option<Self> {
     let (identifier, initializer) = variable.decls.iter().find_map(|declarator| match &declarator.name {
       Pat::Ident(identifier) if identifier.id.sym == *name => Some((identifier, declarator.init.as_deref())),
@@ -105,7 +103,7 @@ impl TypeScriptSymbol {
     }
   }
 
-  /// An object literal's identifier- and string-keyed properties in declaration order, each typed by its value.
+  /// Reads an object literal's identifier- and string-keyed properties in declaration order, each typed by its value.
   fn from_object(object: &ObjectLit, source_map: &SourceMap) -> Self {
     Self::Object(
       object
@@ -125,7 +123,7 @@ impl TypeScriptSymbol {
     )
   }
 
-  /// The type a value expression has without a checker: a function's, a nested object's, an asserted one or a
+  /// Returns the type of a value expression without a checker: that of a function, a nested object, an assertion or a
   /// literal's primitive, and `unknown` for anything else.
   fn infer_type(expression: &Expr, source_map: &SourceMap) -> String {
     match Self::unwrap_value(expression) {
@@ -140,7 +138,7 @@ impl TypeScriptSymbol {
     }
   }
 
-  /// Strip the wrappers that keep a value's shape: `as const`, `satisfies` and parentheses.
+  /// Strips the wrappers that keep a value's shape: `as const`, `satisfies` and parentheses.
   fn unwrap_value(expression: &Expr) -> &Expr {
     match expression {
       Expr::TsConstAssertion(assertion) => Self::unwrap_value(&assertion.expr),

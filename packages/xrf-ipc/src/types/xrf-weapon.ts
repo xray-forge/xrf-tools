@@ -2,7 +2,7 @@
 
 import { Vector2d } from "#/types/xrf-math";
 
-/** Every addon kind, in the order the engine dresses a weapon. */
+/** Every addon kind, in the order the engine sets their bones. */
 export const WEAPON_ADDON_KINDS: Array<WeaponAddonKindEntry> = [
   { bones: ["wpn_scope"], kind: "scope", label: "Scope" },
   { bones: ["wpn_silencer"], kind: "silencer", label: "Silencer" },
@@ -11,22 +11,22 @@ export const WEAPON_ADDON_KINDS: Array<WeaponAddonKindEntry> = [
 
 /** An addon item that fits a weapon. */
 export type WeaponAddon = {
-  /** The item's section (`scope_name`, `silencer_name`, `grenade_launcher_name`). */
+  /** Section of the item (`scope_name`, `silencer_name`, `grenade_launcher_name`). */
   section: string;
-  /** Where its icon lies over the weapon's, from that one's top left corner, in inventory cells. */
+  /** Offset of the addon's icon from the top-left corner of the weapon's icon, in inventory cells. */
   offset: Vector2d;
 };
 
-/** A bone of a weapon's model that an addon shows or hides, with every bone under it. */
+/** Bone of a weapon's model that an addon shows or hides, with every bone under it. */
 export type WeaponAddonBone = {
   name: string;
-  /** Whether it is shown while the addon is fitted: not where the addon draws as a model of its own. */
+  /** Whether the bone is shown with the addon fitted; false for an addon drawn as its own model. */
   isShownFitted: boolean;
-  /** Whether it is shown without the addon, as iron sights a scope takes the place of are. */
+  /** Whether the bone is shown without the addon, such as iron sights that a scope replaces. */
   isShownBare: boolean;
 };
 
-/** What an addon is to a weapon, which carries at most one of each. */
+/** Kind of a weapon addon; a weapon carries at most one of each. */
 export enum EWeaponAddonKind {
   SCOPE = "scope",
   SILENCER = "silencer",
@@ -36,25 +36,25 @@ export enum EWeaponAddonKind {
 /** Every `EWeaponAddonKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type WeaponAddonKind = `${EWeaponAddonKind}`;
 
-/** Addon kind table row: what every view calls a kind, and what a weapon's model hangs it from. */
+/** Addon kind table row, with the display name and the model's bones. */
 export type WeaponAddonKindEntry = {
   kind: WeaponAddonKind;
   label: string;
-  /** The bones the engine looks it up by; a model has one of them at most. */
+  /** Bones the engine looks the addon up by; a model has at most one of them. */
   bones: Array<string>;
 };
 
-/** A weapon's place for one kind of addon. */
+/** Addons of one kind that a weapon takes. */
 export type WeaponAddonSlot = {
   kind: WeaponAddonKind;
   status: WeaponAddonStatus;
-  /** The items that fit, in the config's order; none but for [`WeaponAddonStatus::Attachable`]. */
+  /** Fitting items in config order; empty unless the status is [`WeaponAddonStatus::Attachable`]. */
   addons: Array<WeaponAddon>;
-  /** The bones of the weapon's model it shows or hides, whether or not the model has them. */
+  /** Bones the addon shows or hides; the model may lack them. */
   bones: Array<WeaponAddonBone>;
 };
 
-/** Whether a weapon takes an addon, `ALife::EWeaponAddonStatus`. */
+/** Support of a weapon for one addon kind (`ALife::EWeaponAddonStatus`). */
 export enum EWeaponAddonStatus {
   /** None fits (`eAddonDisabled`, 0). */
   DISABLED = "disabled",
@@ -67,8 +67,8 @@ export enum EWeaponAddonStatus {
 /** Every `EWeaponAddonStatus` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type WeaponAddonStatus = `${EWeaponAddonStatus}`;
 
-/** The addons a weapon takes, as `CWeapon::Load` reads them. */
+/** Addons a weapon takes, as `CWeapon::Load` reads them. */
 export type WeaponAddons = {
-  /** One of every kind, in the order of [`WEAPON_ADDON_KINDS`](crate::WEAPON_ADDON_KINDS). */
+  /** One slot per kind, in the order of [`WEAPON_ADDON_KINDS`](crate::WEAPON_ADDON_KINDS). */
   slots: Array<WeaponAddonSlot>;
 };

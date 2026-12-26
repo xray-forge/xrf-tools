@@ -52,8 +52,8 @@ and decides which encoding to read. Key times and `evaluate`'s argument are seco
 | `AnimationChannel`       | One envelope a file carries, under the name an author knows its channel by   |
 
 The defaults are the engine's constructors: an envelope with no keys, constant either side (`CEnvelope`), and a key of
-zeros with the TCB shape (`st_Key`). Shapes and behaviours the engine does not name are kept as `Unknown(raw)`, so a
-file written back says what it said; both serialize as their stored `u8`.
+zeros with the TCB shape (`st_Key`). Shapes and behaviours the engine does not name are kept as `Unknown(raw)` and
+written back unchanged; both serialize as their stored `u8`.
 
 Keep keys in chronological order: nothing sorts them. `get_duration_seconds` is the last key's time minus the first
 key's, `None` with no keys and zero with one.
@@ -65,7 +65,7 @@ The editing methods match the engine's `CEnvelope`:
 - `find_key(time, epsilon)` finds a key near a time in key order, stopping at the first key past it (`FindKey`).
 - `insert_key(time, value)` sets the value of a key within `KEY_TIME_EPSILON` (`EPS_L`) of the time. Otherwise it
   inserts a TCB key in time order, which also turns both behaviours constant (`InsertKey`).
-- `delete_key(time)` takes out the first key within that distance (`DeleteKey`).
+- `delete_key(time)` removes the first key within that distance (`DeleteKey`).
 
 ## Evaluate
 
@@ -100,7 +100,3 @@ format must check that its complete payload was consumed.
 Run `cargo test --locked -p xrf-animation-envelope`, `cargo test --locked -p xrf-anm`, and
 `cargo test --locked -p xrf-ppe` from the repository root. The format crates exercise shared envelope encoding,
 including quantized parameters, stepped keys, and byte-for-byte round trips.
-
-Sources: the [envelope](src/animation_envelope.rs), its [evaluation](src/animation_envelope_evaluation.rs), the
-[key](src/animation_key.rs), its [shape](src/animation_shape.rs), the [behaviour](src/animation_behavior.rs), and the
-[interpolation parameters](src/animation_interpolation.rs).

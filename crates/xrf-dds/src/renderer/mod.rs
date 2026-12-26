@@ -1,4 +1,4 @@
-//! Which of the engine's renderer paths loads a given layout.
+//! Texture layouts each of the engine's renderer paths loads.
 
 pub(crate) mod dds_format_family;
 pub(crate) mod dds_format_support;

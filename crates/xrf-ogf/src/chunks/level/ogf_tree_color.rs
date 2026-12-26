@@ -2,7 +2,7 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 
-/// The static lighting terms a tree is shaded with, the engine's `_5color`.
+/// Static lighting terms of a tree, the engine's `_5color`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OgfTreeColor {
   pub rgb: Vector3d,

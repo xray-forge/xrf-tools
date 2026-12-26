@@ -28,7 +28,6 @@ fn draws_the_same_at_an_address_whoever_draws_and_wherever() {
     (0..9).map(|_| stream.next_u64()).collect()
   };
 
-  // Drawn in order here, and in reverse on threads of their own.
   let in_order: Vec<Vec<u64>> = (0..8).map(draw).collect();
   let mut on_threads: Vec<Vec<u64>> = thread::scope(|scope| {
     let handles: Vec<_> = (0..8).rev().map(|entity| scope.spawn(move || draw(entity))).collect();
@@ -82,7 +81,7 @@ fn keeps_numbers_in_their_ranges_and_spreads_them_evenly() {
     counts[usize::try_from(stream.below(6)).unwrap_or_default()] += 1;
   }
 
-  // Each face of a die about 10,000 times: well inside five standard deviations (about 460).
+  // Five standard deviations are about 460.
   assert!(counts.iter().all(|count| count.abs_diff(10_000) < 460), "{counts:?}");
   assert_eq!(stream.below(0), 0);
   assert_eq!(stream.below(1), 0);

@@ -9,15 +9,11 @@ use crate::project::gamedata_verification_check_report::GamedataVerificationChec
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 use crate::project::gamedata_verification_type::GamedataVerificationType;
 
-/// What a person reads of a gamedata verification: each check's heading, what it found, and what it counted.
-///
-/// The checks themselves print nothing; this renders the reports they hand back, so a finding is worded once, by the
-/// check that made it, and reads the same on the console and in the report.
+/// Prints a verification: each check's heading, findings and summary, as in its report.
 pub struct GamedataRunPrinter;
 
 impl GamedataRunPrinter {
-  /// A listener printing every event to `output`, or none when nothing it prints would show. Findings are errors,
-  /// which show at every verbosity, so in practice there always is one.
+  /// Creates a listener that prints every event to `output`, or `None` when `output` shows no errors.
   pub fn new_listener(output: &OutputOptions) -> Option<GamedataListener> {
     if !output.is_visible(OutputKind::Error) {
       return None;
@@ -30,7 +26,7 @@ impl GamedataRunPrinter {
     }))
   }
 
-  /// Says one event.
+  /// Prints one event.
   pub fn print_event(event: &GamedataEvent<'_>, output: &OutputOptions) {
     match *event {
       GamedataEvent::Started { root, checks } => {
@@ -50,8 +46,8 @@ impl GamedataRunPrinter {
     }
   }
 
-  /// A check's heading, each finding as `subject: message`, and its summary; a check that could not finish says so
-  /// in place of the summary.
+  /// Prints a check's heading, each finding as `subject: message`, and its summary, or the failure of a check that
+  /// could not finish.
   fn print_check(report: &GamedataVerificationCheckReport, output: &OutputOptions) {
     let label: &str = Self::get_label(report.get_verification_type());
 
@@ -81,7 +77,7 @@ impl GamedataRunPrinter {
     }
   }
 
-  /// What a check is called mid-sentence on the console.
+  /// Returns the check's name for use inside a sentence.
   fn get_label(verification_type: GamedataVerificationType) -> &'static str {
     match verification_type {
       GamedataVerificationType::Collisions => "path collisions",

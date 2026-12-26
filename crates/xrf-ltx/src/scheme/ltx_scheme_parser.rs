@@ -8,12 +8,13 @@ use crate::scheme::{LtxFieldDataType, LtxFieldScheme, LtxSectionScheme, LtxSecti
 use crate::source::LtxDocumentSource;
 use crate::syntax::{LTX_SCHEME_FIELD, LTX_SCHEME_STRICT_FIELD, LTX_SYMBOL_SCHEME, VIRTUAL_LTX_PATH};
 
-/// Parser of LTX scheme definitions.
+/// Parser of LTX scheme files.
 #[derive(Clone, Debug)]
 pub struct LtxSchemeParser {}
 
 impl LtxSchemeParser {
-  /// A scheme declaration that cannot be read as one: a defect in the scheme files, not in the configs they judge.
+  /// Returns the error for an invalid scheme declaration, a defect of the scheme files rather than of the checked
+  /// configs.
   pub(crate) fn new_declaration_error(section: &str, field: &str, message: &str) -> XrfError {
     XrfError::invalid(format!("Ltx scheme [{section}] {field} : {message}"))
   }
@@ -22,8 +23,8 @@ impl LtxSchemeParser {
   ///
   /// # Errors
   ///
-  /// Returns an error when a scheme cannot be read or contains invalid, duplicate, or malformed declarations, a
-  /// duplicate being one that any two of the files repeat.
+  /// Returns an error when a file cannot be read, a declaration is invalid, or two declarations share a name, in one
+  /// file or across files.
   pub fn parse_from_source<P: AsRef<str>>(
     source: &dyn LtxDocumentSource,
     files: impl IntoIterator<Item = P>,
@@ -39,7 +40,7 @@ impl LtxSchemeParser {
     Ok(schemes)
   }
 
-  /// Parses the section schemes one already-read scheme document declares.
+  /// Parses the section schemes of one resolved scheme file.
   ///
   /// # Errors
   ///
@@ -52,7 +53,7 @@ impl LtxSchemeParser {
     Ok(schemes)
   }
 
-  /// Folds one scheme document's declarations into what has been collected so far.
+  /// Adds the declarations of one scheme document to `schemes`.
   fn absorb(schemes: &mut LtxSectionSchemes, ltx: &Ltx) -> XrfResult {
     for (name, section) in ltx {
       if !name.starts_with(LTX_SYMBOL_SCHEME) {
@@ -78,11 +79,11 @@ impl LtxSchemeParser {
     Ok(())
   }
 
-  /// Parse scheme from section.
+  /// Parses the scheme a section declares.
   fn parse_section_scheme(section_name: &str, section: &Section) -> XrfResult<LtxSectionScheme> {
     let mut scheme: LtxSectionScheme = LtxSectionScheme::new(section_name);
 
-    // Insert default definition of $scheme field.
+    // Every scheme accepts the `$scheme` field.
     scheme.fields.insert(
       LTX_SCHEME_FIELD.into(),
       LtxFieldScheme {
@@ -111,11 +112,10 @@ impl LtxSchemeParser {
     Ok(scheme)
   }
 
-  /// Parse LTX field definition from section by field name.
+  /// Parses the scheme of one field.
   fn parse_field_scheme(field_name: &str, section_name: &str, field_data: &str) -> XrfResult<LtxFieldScheme> {
     let data_type: LtxFieldDataType = LtxFieldDataType::from_field_data(field_name, section_name, field_data)?;
 
-    // Do not allow unknown typing.
     if data_type == LtxFieldDataType::TypeUnknown {
       return Err(XrfError::invalid(format!(
         "Invalid ltx [{section_name}] {field_name} configuration, unknown type '{field_data}' supplied",
@@ -131,7 +131,7 @@ impl LtxSchemeParser {
     })
   }
 
-  /// Parse whether strict mode is activated for ltx scheme.
+  /// Parses the strict mode flag of a scheme.
   fn parse_strict_mode(field_name: &str, section_name: &str, field_data: &str) -> XrfResult<bool> {
     field_data.parse::<bool>().map_err(|error| {
       XrfError::invalid(format!(

@@ -19,8 +19,7 @@ use crate::project::gamedata_check_result::GamedataCheckResult;
 use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
 
-/// The animations check: the player HUD and the HUD items, motion name collisions, and every object motion and
-/// post-process effect the game holds.
+/// Animations check: the player HUD, HUD items, motion name collisions, object motions and post-process effects.
 pub(crate) struct AnimationsVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,

@@ -6,16 +6,17 @@ use xrf_error::XrfResult;
 use crate::chunks::thm_extra_chunk::ThmExtraChunk;
 use crate::chunks::thm_trailing_bytes::ThmTrailingBytes;
 
-/// How every thumbnail kind reads and writes its chunks, so that each writes back the file it was read from: a chunk
-/// read as a field keeps the bytes past its fields, and a chunk read as none is kept whole.
+/// Chunk reading and writing shared by every thumbnail kind, which writes each file back as it was read.
+///
+/// A chunk read into a field keeps the bytes past its fields, and any other chunk is kept whole.
 pub(crate) struct ThmChunks;
 
 impl ThmChunks {
-  /// Keeps what `chunk` holds past what its reader took: whole in `extra` when nothing of it was folded into a field,
-  /// otherwise as `trailing` bytes after the fields.
+  /// Keeps what `chunk` holds past what its reader took: whole in `extra` when no field took it, or else as `trailing`
+  /// bytes.
   ///
-  /// The SDK's readers take a chunk's fields and nothing past them, and some writers leave more: a type chunk a byte
-  /// longer, in some texture packs.
+  /// The SDK's readers ignore such bytes, and some writers leave them: some texture packs have a type chunk a byte
+  /// longer.
   pub(crate) fn keep_rest<D: ChunkDataSource>(
     chunk: &mut ChunkReader<D>,
     is_folded: bool,
@@ -39,7 +40,7 @@ impl ThmChunks {
     Ok(())
   }
 
-  /// Frames a folded chunk's fields as a chunk of `id`, then the bytes `trailing` kept past them.
+  /// Writes a chunk of `id` with its fields, then the bytes `trailing` kept past them.
   pub(crate) fn write(
     destination: &mut dyn Write,
     id: u32,
@@ -59,7 +60,7 @@ impl ThmChunks {
     Ok(())
   }
 
-  /// Writes every chunk no field holds, after the folded ones, as it was read.
+  /// Writes every chunk no field holds, as it was read.
   pub(crate) fn write_extra(destination: &mut dyn Write, extra: &[ThmExtraChunk]) -> XrfResult {
     for chunk in extra {
       ChunkWriter::write_framed(destination, chunk.id, &chunk.data)?;

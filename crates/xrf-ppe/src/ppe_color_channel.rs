@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// One channel of a colour parameter, by the index `CPostProcessColor::add_value` takes it at.
+/// Channel of a colour parameter, by its index in `CPostProcessColor::add_value`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PpeColorChannel {
@@ -10,10 +10,10 @@ pub enum PpeColorChannel {
 }
 
 impl PpeColorChannel {
-  /// Every channel, in the order the file stores them.
+  /// Every channel, in stored order.
   pub const ALL: [Self; 3] = [Self::Red, Self::Green, Self::Blue];
 
-  /// The name an author knows the channel by.
+  /// Returns the channel's display name.
   pub const fn get_name(self) -> &'static str {
     match self {
       Self::Red => "red",

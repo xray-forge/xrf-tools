@@ -4,7 +4,6 @@ use xrf_math::glam::{DQuat, DVec3};
 use crate::object::compile::bounds::convex_hull::ConvexHull;
 use crate::object::compile::bounds::flush_box::FlushBox;
 
-// No lattice point may become a hull vertex.
 fn cube_with_lattice() -> Vec<DVec3> {
   let mut points: Vec<DVec3> = (0..8)
     .map(|corner| {
@@ -93,7 +92,6 @@ fn hulls_points_on_a_sphere_with_every_point_a_vertex() {
     .map(|index| {
       let height: f64 = 1.0 - 2.0 * (f64::from(index) + 0.5) / f64::from(count);
       let radius: f64 = (1.0 - height * height).sqrt();
-      // The golden angle spreads the points evenly.
       let angle: f64 = f64::from(index) * 2.399_963_229_728_653;
 
       DVec3::new(radius * angle.cos(), height, radius * angle.sin())
@@ -150,7 +148,6 @@ fn fits_a_turned_cuboid_exactly() {
     assert!(outside(&fitted, *point) < 1e-12, "{point} lies outside");
   }
 
-  // Orthonormal and right-handed, as the engine's rotation rows are taken.
   for axis in 0..3 {
     assert!((fitted.axes[axis].length() - 1.0).abs() < 1e-12);
     assert!(fitted.axes[axis].dot(fitted.axes[(axis + 1) % 3]).abs() < 1e-12);
@@ -182,8 +179,8 @@ fn fits_flat_points_with_no_thickness() {
 
 #[test]
 fn fits_flat_points_by_area_whatever_their_principal_axes() {
-  // A square with two corners doubled, which turns its principal axes onto the diagonals: every box around it has no
-  // volume, and the one along its sides has half the area of the one along the diagonals.
+  // Two doubled corners turn the principal axes onto the diagonals. Every box here has no volume, and the one along the
+  // sides has half the area of the one along the diagonals.
   let corners: [DVec3; 4] = [DVec3::ZERO, DVec3::X, DVec3::X + DVec3::Z, DVec3::Z];
   let points: Vec<DVec3> = corners.iter().chain(&[corners[0], corners[2]]).copied().collect();
   let fitted: FlushBox = FlushBox::around(&points).expect("the points are there");

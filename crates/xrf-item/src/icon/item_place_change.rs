@@ -1,14 +1,14 @@
 use serde::{Deserialize, Serialize};
 use xrf_math::Rect;
 
-/// One item laid elsewhere on the inventory sheet: the cells its configs were read to give it, and those it is to have.
+/// Move of one item on the inventory sheet.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ItemPlaceChange {
   pub section: String,
-  /// Its cells as read, which the configs have to say still.
+  /// Cells as read, which the configs must still give.
   pub read: Rect<u32>,
-  /// Its cells from now on, as many as those read.
+  /// Cells to move to, of the same size.
   pub place: Rect<u32>,
 }

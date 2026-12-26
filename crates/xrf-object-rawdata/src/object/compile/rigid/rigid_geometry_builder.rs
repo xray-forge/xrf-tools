@@ -13,14 +13,13 @@ use crate::object::compile::rigid::rigid_split::RigidSplit;
 
 /// Builds a static object's splits as `CExportObjectOGF::Prepare` does, its tangent pass included.
 ///
-/// Each surface packs into a split of its own (`FindSplit`, by surface where the skeleton export splits by texture and
-/// shader), in [`MeshSurfaceFaces`] order over a grid of [`VertexPacking::RIGID`], a two-sided face again mirrored. The
-/// tangent pass ([`TangentBasis`]) still splits and orders the vertices though the OGF keeps no tangents, and a split
-/// that outgrows one child is cut ([`SplitPartition`]). A progressive object's splits take the levels they are drawn
-/// from at a distance ([`ChildLevels`]).
+/// Each surface packs into its own split (`FindSplit`), in [`MeshSurfaceFaces`] order over a grid of
+/// [`VertexPacking::RIGID`], and a two-sided face is added again mirrored. The tangent pass ([`TangentBasis`]) splits
+/// and orders the vertices though the OGF keeps no tangents. A split too large for one child is cut
+/// ([`SplitPartition`]), and a progressive object gets detail levels ([`ChildLevels`]).
 ///
-/// Two export slips are not followed: its second walk of a two-sided surface writes every face and mirror again, here
-/// written once; and its new part at 65,535 vertices loses the face being packed, where here a split is cut after the
+/// Two export slips are not followed. The second walk of a two-sided surface writes every face and mirror again, here
+/// written once. A new part started at 65,535 vertices loses the face being packed, where here a split is cut after the
 /// tangent pass.
 pub(crate) struct RigidGeometryBuilder {
   splits: Vec<PendingSplit>,
@@ -28,7 +27,7 @@ pub(crate) struct RigidGeometryBuilder {
   packing: VertexPacking,
 }
 
-/// A surface's split as its faces pack.
+/// Split of a surface while its faces pack.
 struct PendingSplit {
   surface: usize,
   texture: String,
@@ -37,12 +36,12 @@ struct PendingSplit {
 }
 
 impl RigidGeometryBuilder {
-  /// The splits of `object`.
+  /// Builds the splits of `object`.
   ///
   /// # Errors
   ///
-  /// Returns an error where the export fails: no mesh, a surface the object does not have or with other than one
-  /// texture coordinate set, a corner outside the object's box; and where a mesh does not hold together.
+  /// Returns an error for no mesh, a surface the object does not have or with other than one texture coordinate set, a
+  /// corner outside the object's box, or a mesh that does not hold together.
   pub(crate) fn build(object: &EditableObjectFile, options: &ObjectCompileOptions) -> XrfResult<RigidGeometry> {
     let meshes: &[EditableMesh] = object.meshes.as_deref().unwrap_or_default();
     let surfaces: &[EditableSurface] = object.surfaces.as_deref().unwrap_or_default();
@@ -76,7 +75,7 @@ impl RigidGeometryBuilder {
     Ok(geometry)
   }
 
-  /// The split of surface `index`, made when first needed.
+  /// Returns the split of surface `index`, created on first use.
   fn find_split(&mut self, index: usize, surface: &EditableSurface) -> usize {
     self
       .splits
@@ -94,7 +93,7 @@ impl RigidGeometryBuilder {
       })
   }
 
-  /// The splits that kept a face, each through the tangent pass and cut where it outgrows one child.
+  /// Runs the tangent pass on each split that kept a face, and cuts one too large for one child.
   fn finish(self) -> XrfResult<RigidGeometry> {
     let mut dropped_faces: usize = 0;
     let mut splits: Vec<RigidSplit> = Vec::with_capacity(self.splits.len());
@@ -122,8 +121,9 @@ impl RigidGeometryBuilder {
 }
 
 impl PendingSplit {
-  /// Packs a face of `corners`, and where `surface` is two-sided its mirror: wound the other way, its normals turned
-  /// around, from the corners as packing left them.
+  /// Packs a face of `corners`, and its mirror where `surface` is two-sided.
+  ///
+  /// The mirror is wound the other way with its normals turned around, from the corners as packing left them.
   fn add_face(&mut self, surface: &EditableSurface, corners: &[RigidCorner; 3]) -> XrfResult {
     let mut vertices: [MeshVertex; 3] = corners.each_ref().map(RigidCorner::to_vertex);
 

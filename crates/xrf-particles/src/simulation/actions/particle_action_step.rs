@@ -1,6 +1,6 @@
 use crate::simulation::particle_engine_profile::ParticleEngineProfile;
 
-/// What `ParticleManager::Update` hands each action in turn: the step and the last `KillOld` age.
+/// State `ParticleManager::Update` passes to each action in turn: the step and the last `KillOld` age.
 pub(crate) struct ParticleActionStep<'a> {
   pub dt: f32,
   pub kill_old_time: f32,
@@ -8,7 +8,7 @@ pub(crate) struct ParticleActionStep<'a> {
 }
 
 impl<'a> ParticleActionStep<'a> {
-  /// `P_MAXFLOAT`: a radius at or past this is unlimited, which actions test to skip their distance check.
+  /// `P_MAXFLOAT`: a radius at or past this is unlimited, so actions skip their distance check.
   pub(crate) const MAX_FLOAT: f32 = 1.0e16;
 
   /// `kill_old_time`'s value before any `KillOld` runs.

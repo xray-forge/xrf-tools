@@ -1,5 +1,4 @@
-//! Editing a library as the SDK's particle editor does: adding, renaming and removing effects and groups, and the
-//! faults it refuses to save over.
+//! Library edits as the SDK's particle editor makes them, and the faults it refuses to save.
 
 use xrf_error::XrfResult;
 

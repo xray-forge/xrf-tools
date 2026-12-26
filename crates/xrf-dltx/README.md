@@ -4,8 +4,7 @@ Resolves the extended engine's DLTX patches as an `LtxDialect`, the dialect inte
 [xrf-ltx](../xrf-ltx/README.md).
 
 DLTX lets a mod change a config without editing it: a `mod_system_*.ltx` file beside `system.ltx` overrides, deletes,
-or extends sections of the tree `system.ltx` resolves. Only the extended engine reads it; the vanilla engine does
-not. The crate exports one name: `DltxDialect`.
+or extends sections of the tree `system.ltx` resolves. Only the extended engine reads it; the vanilla engine does not.
 
 ## Resolve a patched config
 
@@ -29,30 +28,27 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-Resolve the base entry point, such as `system.ltx`, rather than a patch file: under DLTX a project lists its patch files
-as attachments (`LtxProject::ltx_attachments`), not entry points. Standard LTX treats a patch file as an ordinary config
+Resolve the base entry point, such as `system.ltx`, not a patch file: under DLTX a project lists its patch files as
+attachments (`LtxProject::ltx_attachments`), not entry points. Standard LTX treats a patch file as an ordinary config
 and refuses to resolve it, with an error that names the DLTX option.
 
 ## Select the dialect
 
-`DltxDialect::select(true)` returns an `Arc<dyn LtxDialect>` for DLTX; `false` returns standard LTX. Pass it to
-`LtxProjectOptions::with_dialect` before opening a project.
+`DltxDialect::select(true)` returns an `Arc<dyn LtxDialect>` for DLTX, and `false` one for standard LTX. A directory
+layout does not say whether patches should apply, so a program selects the dialect once, from its `--dltx` flag.
+`DltxDialect` is also usable directly; it names itself `dltx`.
 
-Select the dialect once, where a binary reads its `--dltx` flag. A directory layout alone does not say whether patches
-should apply, and downstream crates use resolved values without depending on this crate. `DltxDialect` is also usable
-directly; it names itself `dltx`.
+DLTX resolves base data differently even when no patch file exists, so never resolve as standard LTX first and apply
+DLTX to the result. Differences that change values:
 
-DLTX is not standard LTX plus a patch step: it resolves base data differently even when no patch file exists. Never
-resolve as standard LTX first and apply DLTX to the result. Differences that change values:
-
-| Behaviour               | Standard LTX          | DLTX                                                    |
-| ----------------------- | --------------------- | ------------------------------------------------------- |
-| Include priority        | Read order            | By depth: the root file beats a file it includes        |
-| Inheritance             | Parent must precede   | Lazy: forward references resolve after the full read    |
-| Missing parent          | Error                 | An empty section, with a diagnostic                     |
-| Duplicate key in a file | Last line wins        | Lowest depth wins, then the later line                  |
-| Output order            | As authored           | Sections sorted by name, fields by key                  |
-| Provenance on request   | Declared or inherited | Winning file, load depth, and operation for every field |
+| Behaviour               | Standard LTX                                    | DLTX                                                    |
+| ----------------------- | ----------------------------------------------- | ------------------------------------------------------- |
+| Include priority        | Read order                                      | By depth: the root file beats a file it includes        |
+| Inheritance             | After all includes; the game needs parent first | Lazy: forward references resolve after the full read    |
+| Missing parent          | Error                                           | An empty section, with a diagnostic                     |
+| Duplicate key in a file | Last line wins                                  | Lowest depth wins, then the later line                  |
+| Output order            | As authored                                     | Sections sorted by name, fields by key                  |
+| Provenance on request   | Declared or inherited                           | Winning file, load depth, and operation for every field |
 
 Section names are case-folded but parent names are not, so `[a]:Base` never finds `[base]`; DLTX reports that as a
 missing parent that contributes no fields.
@@ -97,26 +93,22 @@ split on commas and trimmed, so an edited list is written back without spaces.
 | `<key = a, b`  | Remove from a comma list                                                |
 | `[section]:!p` | Remove parent `p`                                                       |
 
-## Provenance and failures
+## Provenance
 
-Plain project reads return the resolved config without field provenance. To get it, use
-`LtxProject::resolve_explained`, or `LtxResolveRequest::with_provenance` on the dialect directly: every field then
-carries an `LtxFieldOrigin::Loaded` with the winning file, its load depth, and the operation prefix.
+Plain reads record no field origins. With `LtxProject::resolve_explained`, or `LtxResolveRequest::with_provenance` on
+the dialect directly, every field carries an `LtxFieldOrigin::Loaded` with the winning file, its load depth, and the
+operation prefix.
 
-Two kinds of failure:
+## Errors
 
-- **Diagnostics** sit beside a successful result and report what the engine does silently: an orphan override, a
-  missing parent, a field before any section.
-- **Errors** (`Err`) are conditions the engine refuses to start on, such as a duplicate plain section or an
-  inheritance cycle.
+- **Diagnostics** come with a successful result and report what the engine does silently: an orphan override, a missing
+  parent, a field before any section.
+- **Errors** are conditions the engine refuses to start on, such as a duplicate plain section or an inheritance cycle.
 
-The dialect does no file I/O itself. It reads documents and listings through `xrf_ltx::LtxDocumentSource`, so the same
-rules run over loose files, archives, or test documents in a map. It splits paths at either slash, so a host path from
+The dialect reads documents and listings through `xrf_ltx::LtxDocumentSource`, so the same rules apply to loose files,
+archives and documents in memory. It splits paths at either slash, so a host path from
 `Ltx::read_from_file_with_dialect` finds its patches and includes as a VFS path does.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-dltx` from the repository root.
-
-Sources: the [dialect](src/dltx_dialect.rs), [patch discovery](src/discovery/dltx_discovery.rs), and
-[compatibility tests](src/tests).

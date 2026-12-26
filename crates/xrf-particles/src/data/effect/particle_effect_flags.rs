@@ -1,6 +1,6 @@
 use xrf_chunk::NamedFlag;
 
-/// `CPEDef` flags (`ParticleEffectDef.h`), read as the engine reads them: `is` asks for every bit of a mask.
+/// `CPEDef` flags (`ParticleEffectDef.h`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ParticleEffectFlags(pub u32);
 
@@ -40,12 +40,12 @@ impl ParticleEffectFlags {
     NamedFlag::new(Self::CULL_CCW, "CullCCW"),
   ];
 
-  /// `Flags32::is`: every bit of the mask is set.
+  /// Returns whether every bit of the mask is set, `Flags32::is`.
   pub fn is(&self, mask: u32) -> bool {
     self.0 & mask == mask
   }
 
-  /// The names of the bits set, in bit order, as the engine's `dfXXX` constants name them.
+  /// Returns the names of the set bits in bit order, as the engine's `dfXXX` constants name them.
   pub fn list_names(&self) -> Vec<&'static str> {
     NamedFlag::list_set_names(&Self::NAMES, self.0)
   }

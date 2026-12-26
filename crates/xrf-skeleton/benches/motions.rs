@@ -1,4 +1,4 @@
-//! What a motion costs to decode, once per motion a viewer plays, a visual bakes or an object decompiles.
+//! Cost of decoding a motion, once per motion a viewer plays, a visual bakes or an object decompiles.
 
 use std::hint::black_box;
 
@@ -6,7 +6,7 @@ use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_skeleton::fixtures::SkeletonMotionFixture;
 use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionPayload};
 
-/// What the bench decodes.
+/// Shape of the decoded motion.
 const MOTIONS: SkeletonMotionFixture = SkeletonMotionFixture::STALKER;
 
 fn bench_motion(criterion: &mut Criterion) {

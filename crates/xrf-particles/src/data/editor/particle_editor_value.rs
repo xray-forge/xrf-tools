@@ -6,7 +6,7 @@ use xrf_math::Vector3d;
 use crate::data::editor::particle_editor_domain::ParticleEditorDomain;
 use crate::data::editor::particle_editor_value_kind::ParticleEditorValueKind;
 
-/// One property's value, as `EParticleAction` keeps it in its `floats`, `vectors`, `domains`, `bools` and `ints` maps.
+/// Value of one property, from `EParticleAction`'s `floats`, `vectors`, `domains`, `bools` and `ints` maps.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "camelCase")]
 pub enum ParticleEditorValue {
@@ -28,7 +28,7 @@ impl ParticleEditorValue {
     }
   }
 
-  /// Reads a value of the kind this one is, replacing it: the kind is the schema's, never the file's.
+  /// Reads a value of the same kind as this one; the file does not store the kind.
   ///
   /// # Errors
   ///
@@ -38,7 +38,7 @@ impl ParticleEditorValue {
       Self::Float(_) => Self::Float(reader.read_f32()?),
       Self::Vector(_) => Self::Vector(reader.read_xr()?),
       Self::Domain(_) => Self::Domain(reader.read_xr()?),
-      // `PBool` keeps a `BOOL`, saved as its low byte: any byte but zero is true.
+      // `PBool` saves the low byte of a `BOOL`: any non-zero byte is true.
       Self::Bool(_) => Self::Bool(reader.read_u8()? != 0),
       Self::Int(_) => Self::Int(reader.read_i32()?),
     })

@@ -4,7 +4,6 @@ use xrf_error::{XrfError, XrfResult};
 use crate::engine::XmlEngineSource;
 use crate::source::XmlSourceDocument;
 
-/// Read `source` as the engine does against a set of files keyed by logical path.
 fn parse(source: &[u8], files: &[(&str, &[u8])]) -> XrfResult<XmlSourceDocument> {
   let files: HashMap<&str, &[u8]> = files.iter().copied().collect();
 

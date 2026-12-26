@@ -15,7 +15,6 @@ fn create_test_root(name: &str) -> PathBuf {
   GeneratedResources::create_dir(&format!("project-projection/{name}")).unwrap()
 }
 
-/// A callable declaration recorded at a line range of one file.
 fn descriptor(name: &str, path: &str, line: usize, end_line: usize) -> ExternDescriptor {
   ExternDescriptor {
     name: name.into(),
@@ -36,7 +35,6 @@ fn descriptor(name: &str, path: &str, line: usize, end_line: usize) -> ExternDes
   }
 }
 
-/// A project of one `declaration.ts` holding `contents`, which records `declarations` without parsing them.
 fn project_of(name: &str, contents: &str, declarations: Vec<ExternDescriptor>) -> ExternsProject {
   let root: PathBuf = create_test_root(&format!("source-{name}"));
 
@@ -83,7 +81,7 @@ fn reads_a_single_line_declaration() {
 
 #[test]
 fn refuses_a_name_the_project_does_not_declare() {
-  // The name is the only key into the file system here, so an unknown one must not read anything.
+  // An unknown name must not read any file.
   let project: ExternsProject = project_of(
     "unknown",
     "extern(\"known\", () => {});\n",
@@ -97,7 +95,7 @@ fn refuses_a_name_the_project_does_not_declare() {
 
 #[test]
 fn returns_what_remains_when_the_file_shrank_since_parsing() {
-  // Lines were recorded at parse time and the file may have been edited since.
+  // The file may have been edited since it was parsed.
   let project: ExternsProject = project_of(
     "shrunk",
     "extern(\"trimmed\", () => {});\n",
@@ -250,7 +248,7 @@ fn projects_complete_callable_and_value_contracts() {
 fn types_object_values_declared_with_const_assertions() {
   let root: PathBuf = create_test_root("const-assertions");
 
-  // `as const` keeps the object shape, so both the referenced object and a nested one are typed from their members.
+  // `as const` keeps the object's shape, nested objects included.
   write_source(
     &root,
     "declarations.ts",
@@ -278,7 +276,7 @@ fn types_object_values_declared_with_const_assertions() {
 fn types_object_values_declared_with_satisfies_or_parentheses() {
   let root: PathBuf = create_test_root("satisfies-and-parentheses");
 
-  // Like `as const`, both wrap the object without changing its shape, so it is typed from its members.
+  // Both wrap the object without changing its shape, as `as const` does.
   write_source(
     &root,
     "declarations.ts",
@@ -315,8 +313,7 @@ fn carries_the_manifest_its_declarations_were_projected_from() {
 
   let project = ExternsProject::open(&root).unwrap();
 
-  // What a surface publishes has to describe what it is showing, name for name: both are ordered by name, so the
-  // artifact and the tree beside it can be read against each other.
+  // Both are sorted by name.
   assert_eq!(
     project.manifest.exports.keys().cloned().collect::<Vec<String>>(),
     project
@@ -348,8 +345,7 @@ fn keeps_an_empty_project_open() {
 fn records_the_last_line_of_a_declaration_and_reads_it_back() {
   let root: PathBuf = create_test_root("source");
 
-  // The whole point is the multi-line case: a body is what the reader came for, and recording only
-  // the opening line would show them one line of it.
+  // The whole body is recorded, not only its opening line.
   write_source(
     &root,
     "declarations.ts",
@@ -379,8 +375,7 @@ fn records_the_last_line_of_a_declaration_and_reads_it_back() {
 fn records_the_span_of_one_property_inside_an_object_extern() {
   let root: PathBuf = create_test_root("object-source");
 
-  // Object externs record the property span, not the whole statement, so each name reads back only
-  // its own body rather than every sibling declared alongside it.
+  // An object extern records each property's span, not the whole statement.
   write_source(
     &root,
     "declarations.ts",

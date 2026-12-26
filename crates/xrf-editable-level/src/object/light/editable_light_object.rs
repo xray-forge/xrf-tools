@@ -9,37 +9,36 @@ use crate::object::editable_tool_object::EditableToolObject;
 use crate::object::light::editable_light_fuzzy::EditableLightFuzzy;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A light the scene places, `CLight`, in `light.part` or a group. The build hands it to the level compiler as static,
-/// dynamic or both (`SceneBuilder::BuildLight`).
+/// Light of a scene, `CLight` in `light.part` or a group. The build hands it to the level compiler as static, dynamic
+/// or both (`SceneBuilder::BuildLight`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableLightObject {
   pub object: EditableCustomObject,
-  /// `ELight::EType`: 1 a point light, 2 a spot, 3 directional; the build exports point lights only.
+  /// `ELight::EType`: 1 a point light, 2 a spot, 3 directional. The build exports only point lights.
   pub kind: u32,
-  /// Red, green, blue and alpha; the build lights with the colour times [`Self::brightness`].
+  /// Red, green, blue and alpha, multiplied by [`Self::brightness`] in the build.
   pub color: [f32; 4],
   pub brightness: f32,
   pub range: f32,
   pub attenuation: [f32; 3],
-  /// A spot's cone angle, in radians.
+  /// Cone angle of a spot, in radians.
   pub cone: f32,
   pub virtual_size: f32,
   pub use_in_d3d: bool,
-  /// [`Self::AFFECT_STATIC`], [`Self::AFFECT_DYNAMIC`], [`Self::PROCEDURAL`] and unnamed bits, never
-  /// [`Self::POINT_FUZZY`]: [`Self::fuzzy`] stands for it, so a fuzzy flag without points, which `LoadLTX` fails on,
-  /// cannot be written.
+  /// [`Self::AFFECT_STATIC`], [`Self::AFFECT_DYNAMIC`], [`Self::PROCEDURAL`] and unnamed bits. [`Self::POINT_FUZZY`] is
+  /// never here: [`Self::fuzzy`] sets it on write, since `LoadLTX` fails on the flag without points.
   pub flags: u32,
-  /// The light control it answers to, by its index in the light tool's `[lcontrols]`.
+  /// Index of the light's control in the tool's `[lcontrols]`.
   pub control: u32,
-  /// The light animation it plays, empty for none.
+  /// Name of the light animation, empty for none.
   pub animation: String,
   pub falloff_texture: String,
-  /// The points of a fuzzy point light, saved with [`Self::POINT_FUZZY`] in its flags.
+  /// Points of a fuzzy point light.
   pub fuzzy: Option<EditableLightFuzzy>,
 }
 
 impl EditableLightObject {
-  /// `LIGHT_VERSION`, the only one `CLight::LoadLTX` reads.
+  /// `LIGHT_VERSION`, the only version `CLight::LoadLTX` reads.
   pub const VERSION: u32 = 0x11;
 
   /// `ELight::flAffectStatic`: baked into the level's lightmaps.
@@ -51,25 +50,24 @@ impl EditableLightObject {
   /// `ELight::flPointFuzzy`: spread over [`Self::fuzzy`]'s points.
   pub const POINT_FUZZY: u32 = 1 << 4;
 
-  /// `$static`'s index in a new scene's light controls: the level compiler's static layer.
+  /// Index of `$static` in a new scene's light controls, the level compiler's static layer.
   pub const STATIC_CONTROL: u32 = 0;
-  /// `$hemi`'s index: the level compiler's hemisphere layer.
+  /// Index of `$hemi`, the level compiler's hemisphere layer.
   pub const HEMI_CONTROL: u32 = 1;
-  /// `$sun`'s index: the level compiler's sun layer.
+  /// Index of `$sun`, the level compiler's sun layer.
   pub const SUN_CONTROL: u32 = 2;
 
   /// `ELight::ltPoint`, the only kind the build exports.
   pub const POINT: u32 = 1;
 
-  /// The light tool's sections: `[lcontrols]`, each control's name by its index, and `[main]`.
+  /// Sections of the light tool: `[lcontrols]`, each control's name by its index, and `[main]`.
   pub const CONTROLS_SECTION: &'static str = "lcontrols";
   pub const MAIN_SECTION: &'static str = "main";
 
-  /// The light tool's `[main]` key of the sun's direction, pitch then heading in radians, which the build points the
-  /// sun along (`SceneBuilder::BuildSun`).
+  /// Key in the light tool's `[main]` of the sun's direction, pitch then heading in radians (`SceneBuilder::BuildSun`).
   pub const SUN_DIRECTION_KEY: &'static str = "sun_shadow_dir";
 
-  /// A new light as `CLight::Construct` makes one: a white point light affecting static lighting under `$static`.
+  /// Creates a light as `CLight::Construct` does: a white point light affecting static lighting under `$static`.
   pub fn new(object: EditableCustomObject) -> Self {
     Self {
       object,
@@ -89,14 +87,13 @@ impl EditableLightObject {
     }
   }
 
-  /// A new light tool's sun direction, -25 and 292 degrees converted in double precision as `deg2rad` does: GSC's
-  /// scenes hold `-0.436332, 5.096362`.
+  /// Returns the sun direction of a new light tool, -25 and 292 degrees converted in double precision as `deg2rad`
+  /// does; GSC's scenes hold `-0.436332, 5.096362`.
   pub fn get_default_sun_direction() -> Vector2d {
     Vector2d::new((-25.0_f64).to_radians() as f32, 292.0_f64.to_radians() as f32)
   }
 
-  /// The light tool's controls in `tool_data`, each name by its index, as `ESceneLightTool::LoadLTX` reads
-  /// `[lcontrols]`; none where the tool holds no such section.
+  /// Reads the light tool's control names by index from `[lcontrols]`, none where the section is missing.
   ///
   /// # Errors
   ///
@@ -119,7 +116,7 @@ impl EditableLightObject {
       .collect()
   }
 
-  /// The light tool's sun direction in `tool_data`, pitch then heading; none where `[main]` holds none.
+  /// Reads the sun direction from the light tool's `[main]`, pitch then heading, or `None` where it is missing.
   ///
   /// # Errors
   ///
@@ -132,7 +129,7 @@ impl EditableLightObject {
       .transpose()
   }
 
-  /// The flags as the editor saves them, [`Self::POINT_FUZZY`] set for a light holding fuzzy points.
+  /// Returns the flags as saved, with [`Self::POINT_FUZZY`] set for a light holding fuzzy points.
   pub fn get_saved_flags(&self) -> u32 {
     if self.fuzzy.is_some() {
       self.flags | Self::POINT_FUZZY
@@ -183,7 +180,8 @@ impl EditableToolObject for EditableLightObject {
   const TOOL_NAME: &'static str = "light";
   const KEEPS_FLAGS: bool = true;
 
-  /// As `CLight::LoadLTX` reads it, refusing another version as it does; the fuzzy points only when the flags say.
+  /// Reads the object as `CLight::LoadLTX` does, refusing another version; fuzzy points are read only when the flags
+  /// say so.
   fn read_from_object(object: &EditablePartObject<'_>) -> XrfResult<Self> {
     let section: &IniSection = object.section;
     let version: u32 = section.get_parsed::<u32>("version")?;
@@ -224,7 +222,7 @@ impl EditableToolObject for EditableLightObject {
     })
   }
 
-  /// As `CLight::SaveLTX` writes it, at [`Self::VERSION`].
+  /// Writes the object as `CLight::SaveLTX` does, at [`Self::VERSION`].
   fn write_to_ini(&self, ini: &mut IniFile, section: &str) {
     let section: &mut IniSection = ini.section_mut(section);
 
@@ -279,8 +277,8 @@ impl EditableToolObject for EditableLightObject {
     }
   }
 
-  /// The data a new scene's light tool saves (`ESceneLightTool::Clear`): controls `$static`, `$hemi` and `$sun`, the
-  /// next control index 3, and [`Self::get_default_sun_direction`].
+  /// Writes the data of a new light tool (`ESceneLightTool::Clear`): controls `$static`, `$hemi` and `$sun`, the next
+  /// control index 3, and [`Self::get_default_sun_direction`].
   fn write_new_tool_data(tool_data: &mut IniFile) {
     for (name, index) in [
       ("$static", Self::STATIC_CONTROL),

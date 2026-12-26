@@ -1,4 +1,4 @@
-//! Reading an LZHUF blob or stream back into the bytes it codes.
+//! Decoding of LZHUF blobs and streams.
 
 pub(crate) mod lzhuf_decoder;
 

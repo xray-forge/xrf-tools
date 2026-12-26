@@ -6,7 +6,6 @@ use crate::conversation::dialog_element_kind::DialogElementKind;
 use crate::conversation::dialog_phrase::DialogPhrase;
 use crate::dialog_file::DialogFile;
 
-/// Parse one dialog holding one phrase with the given body.
 fn phrase_of(body: &str) -> XrfResult<DialogPhrase> {
   let file: DialogFile = DialogFile::parse(
     format!(
@@ -20,7 +19,6 @@ fn phrase_of(body: &str) -> XrfResult<DialogPhrase> {
 
 #[test]
 fn keeps_next_in_file_order() -> XrfResult {
-  // File order is the order the player is offered the options, so this sequence is game behavior.
   let phrase: DialogPhrase = phrase_of("<next>actor_I_wanna_eat_smth</next><next>actor_ok_thx_for_welcome</next>")?;
 
   assert_eq!(
@@ -33,7 +31,6 @@ fn keeps_next_in_file_order() -> XrfResult {
 
 #[test]
 fn keeps_repeated_elements_of_one_kind() -> XrfResult {
-  // 937 `give_info` elements across the shipped files, and a phrase may carry several.
   let phrase: DialogPhrase = phrase_of("<give_info>one</give_info><text>key</text><give_info>two</give_info>")?;
 
   assert_eq!(phrase.list_values_of(DialogElementKind::GiveInfo), vec!["one", "two"]);
@@ -88,7 +85,7 @@ fn resolves_entities_in_a_value() -> XrfResult {
 
 #[test]
 fn reads_a_script_text_phrase_with_no_translation_key() -> XrfResult {
-  // Two phrases in the shipped files build their line from script instead of a key.
+  // Two shipped phrases build their line from script.
   let phrase: DialogPhrase = phrase_of("<script_text>dialog_manager.create_bye_phrase</script_text>")?;
 
   assert_eq!(phrase.get_text(), None);
@@ -102,8 +99,7 @@ fn reads_a_script_text_phrase_with_no_translation_key() -> XrfResult {
 
 #[test]
 fn an_empty_text_element_is_not_a_key() {
-  // The extended tree writes 2,527 of these — a phrase carrying only actions, or a silent option. Reporting
-  // them as pointing at a missing translation would bury every real one.
+  // Mods write these for phrases with only actions or a silent option.
   let phrase: DialogPhrase = DialogPhrase::new(
     String::from("0"),
     vec![DialogElement::new(String::from("text"), String::new(), 0..0)],
@@ -112,7 +108,6 @@ fn an_empty_text_element_is_not_a_key() {
   );
 
   assert_eq!(phrase.get_text(), None);
-  // The element itself survives, so a rewrite reproduces the file as written.
   assert!(phrase.has_element_of(DialogElementKind::Text));
   assert_eq!(phrase.get_elements().len(), 1);
 }

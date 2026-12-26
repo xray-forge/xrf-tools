@@ -1,4 +1,4 @@
-//! How a format's typed payload reads itself out of a chunk and writes itself back.
+//! Traits for typed payloads that read themselves from a chunk and write themselves back.
 
 pub(crate) mod chunk_field_read_write;
 pub(crate) mod chunk_field_read_write_list;

@@ -1,37 +1,41 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/** Something a decompiled object holds that its OGF did not store, so the decompiler inferred or defaulted it. */
+/** Value of a decompiled object that its source did not store, inferred or defaulted by the decompiler. */
 export enum EObjectInference {
-  /** Surfaces are named after their texture; the authored names are not exported. */
+  /** Surfaces are named after their texture, since the authored names are not exported. */
   SURFACE_NAMES = "surfaceNames",
-  /** Every surface's compiler shader is the Actor Editor's `default`. */
+  /** Every surface has the Actor Editor's `default` compiler shader. */
   SURFACE_COMPILER_SHADERS = "surfaceCompilerShaders",
-  /** Every surface's game material is the Actor Editor's `default`. */
+  /** Every surface has the Actor Editor's `default` game material. */
   SURFACE_GAME_MATERIALS = "surfaceGameMaterials",
   /**
-   * The mesh is named `skin`, as the SDK names a skinned object's mesh, or `mesh` in a static object, whose mesh the
-   * SDK names after the object.
+   * The mesh is named `skin` in a skinned object, as in the SDK, or `mesh` in a static one, which the SDK names after
+   * the object.
    */
   MESH_NAME = "meshName",
-  /** Every bone is the SDK's default 0.5 long; an OGF stores no length. */
+  /** Every bone has the SDK's default length of 0.5, since an OGF stores none. */
   BONE_LENGTHS = "boneLengths",
-  /** Smoothing edge flags come from where welded corners' normals agree. */
+  /** Smoothing edge flags come from where the normals of welded corners agree. */
   SMOOTHING = "smoothing",
   /** A surface is two-sided where its faces came in mirrored pairs. */
   TWO_SIDED_SURFACES = "twoSidedSurfaces",
   /**
-   * The object's own motions are keyed at every frame, linearly between them: the OGF keeps the sampled poses, not
-   * the authored curves or which bones kept their world orientation.
+   * Motions are keyed linearly at every frame, since the OGF keeps the sampled poses alone.
+   *
+   * The authored curves and the bones that kept their world orientation are lost.
    */
   MOTION_CURVES = "motionCurves",
   /**
-   * A motion holding one key per bone more than it declares is as long as its keys: `blender-xray` declares one frame
-   * fewer than it samples for an action starting between frames, which the engine misreads.
+   * A motion holding one key per bone more than it declares takes the length of its keys.
+   *
+   * `blender-xray` declares one frame fewer than it samples for an action starting between frames, which the engine
+   * misreads.
    */
   MOTION_LENGTHS = "motionLengths",
   /**
-   * The mesh held one face, which the Level Editor refuses to load (it builds a picking model of every mesh and asserts
-   * 4 points and 2 faces), so it comes back halved through its longest edge: the same area in two faces.
+   * The mesh held fewer than 4 points or 2 faces, which the Level Editor refuses, so each face comes back halved.
+   *
+   * The halves meet at the middle of the longest edge and cover the same area.
    */
   HALVED_FACE = "halvedFace",
 }

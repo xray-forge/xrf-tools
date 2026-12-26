@@ -1,4 +1,4 @@
-//! An X-Ray condlist - the `{+info} value, otherwise` expression language a field value may be written in.
+//! X-Ray condition lists: the `{+info} value, otherwise` expressions a field value may hold.
 
 pub(crate) mod condlist;
 pub(crate) mod condlist_branch;

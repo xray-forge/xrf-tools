@@ -1,11 +1,11 @@
 use image::RgbaImage;
 
-/// The gloss the pair carries, which is what the specular response is read out of.
+/// Source of the pair's gloss, which the specular response is read from.
 pub enum GenerateBumpGloss {
-  /// The height image's own alpha, where the SDK's bump source carries its gloss (`it_gloss_rev`).
+  /// Alpha of the height image, where the SDK's bump source has its gloss (`it_gloss_rev`).
   HeightAlpha,
-  /// One value everywhere, for a surface authored without a gloss mask.
+  /// One value everywhere, for a surface without a gloss mask.
   Constant(f32),
-  /// A mask of its own, read from the average of its colour channels.
+  /// Separate mask, read as the average of its colour channels.
   Mask(RgbaImage),
 }

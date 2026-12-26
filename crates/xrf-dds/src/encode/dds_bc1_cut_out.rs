@@ -1,24 +1,24 @@
 use crate::file::dds_block_layout::DdsBlockLayout;
 
-/// BC1's one bit of alpha, which the block encoder leaves out, written back into the blocks that need it: the SDK's
-/// `tfADXT1`.
+/// Writer of BC1's one bit of alpha, which the block encoder leaves out: the SDK's `tfADXT1`.
 ///
 /// A block with ascending endpoints decodes in three colours and transparent black. A block covering a pixel of alpha
-/// below [`Self::THRESHOLD`] is rewritten so: its opaque endpoints ordered, each opaque pixel the nearest colour.
+/// below [`Self::THRESHOLD`] is rewritten that way: its endpoints ordered, each opaque pixel given the nearest colour.
 pub(crate) struct DdsBc1CutOut;
 
 impl DdsBc1CutOut {
-  /// Alpha below which a pixel is cut out, as Direct3D's own DXT1 conversion rounds it.
+  /// Alpha below which a pixel is cut out, rounded as Direct3D's own DXT1 conversion does.
   pub(crate) const THRESHOLD: u8 = 128;
 
-  /// Bytes one block occupies: two endpoints and sixteen two-bit indices.
+  /// Bytes of one block: two endpoints and sixteen two-bit indices.
   const BLOCK_BYTES: usize = DdsBlockLayout::NARROW.bytes;
 
-  /// The index a three-colour block draws transparent.
+  /// Index a three-colour block draws transparent.
   const TRANSPARENT: u32 = 3;
 
-  /// Rewrites the blocks that cover a cut-out pixel. `blocks` are the BC1 blocks of a `width` by `height` image and
-  /// `pixels` its RGBA, both row by row; a rewritten block draws its texels past the image's edge transparent.
+  /// Rewrites the BC1 `blocks` of a `width` by `height` image that cover a cut-out pixel of its RGBA `pixels`.
+  ///
+  /// Both are row by row. Texels past the image's edge become transparent in a rewritten block.
   pub(crate) fn apply(blocks: &mut [u8], pixels: &[u8], width: u32, height: u32) {
     let side: u32 = DdsBlockLayout::SIDE;
     let blocks_across: usize = width.div_ceil(side) as usize;
@@ -28,7 +28,7 @@ impl DdsBc1CutOut {
         (index % blocks_across) as u32 * side,
         (index / blocks_across) as u32 * side,
       );
-      // Each of the block's sixteen pixels, `None` past the image's edge.
+      // The block's sixteen pixels, `None` past the image's edge.
       let texels: [Option<[u8; 4]>; 16] = std::array::from_fn(|texel| {
         let (x, y) = (block_x + texel as u32 % side, block_y + texel as u32 / side);
 
@@ -45,7 +45,7 @@ impl DdsBc1CutOut {
     }
   }
 
-  /// `block` in three colours: endpoints ordered, opaque pixels the nearest of them and their midpoint, the rest
+  /// Rewrites `block` in three colours: opaque pixels take the nearest endpoint or the midpoint, the rest are
   /// transparent.
   fn rewrite(block: &mut [u8; Self::BLOCK_BYTES], texels: &[Option<[u8; 4]>; 16]) {
     let first: u16 = u16::from_le_bytes([block[0], block[1]]);
@@ -71,7 +71,7 @@ impl DdsBc1CutOut {
     block[4..8].copy_from_slice(&indices.to_le_bytes());
   }
 
-  /// The index of the colour of `palette` nearest `pixel`.
+  /// Returns the index of the colour of `palette` nearest `pixel`.
   fn nearest(palette: &[[i32; 3]; 3], pixel: &[u8; 4]) -> u32 {
     (0u32..)
       .zip(palette)
@@ -83,7 +83,7 @@ impl DdsBc1CutOut {
       .map_or(0, |(index, _)| index)
   }
 
-  /// An endpoint's five, six and five bits widened to eight each, as a decoder widens them.
+  /// Widens an endpoint's five, six and five bits to eight each, as a decoder does.
   fn expand(colour: u16) -> [i32; 3] {
     let (red, green, blue) = (
       i32::from(colour >> 11),

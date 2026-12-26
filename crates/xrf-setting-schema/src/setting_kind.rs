@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use crate::setting_number::SettingNumber;
 
-/// What kind of value one of the settings takes, which an editor of them offers and holds a stored value to.
+/// Kind of value a setting takes.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -11,21 +11,20 @@ pub enum SettingKind {
   Flag,
   /// A number between bounds.
   Number(SettingNumber),
-  /// One of a set of values, as each serializes.
+  /// One of `values`, each as it serializes.
   Choice { values: Vec<String> },
-  /// One of the values a host lists at run time under `list`, as each serializes: the machine's GPUs, the key names,
-  /// which no description can know ahead.
+  /// One of the values a host lists at run time under the name `list`, such as the machine's GPUs or the key names.
   Supplied { list: String },
-  /// A list of numbers, each between bounds, from the fewest to the most it holds: the sun's cascades' widths, a rate
-  /// for each cascade, or the three channels of a colour, which hold their count.
+  /// A list of `least` to `most` numbers, each between bounds; the two are equal for a fixed count, such as a colour's
+  /// channels.
   List {
-    /// The least each number may be.
+    /// Lower bound of each number.
     min: f32,
-    /// The most each number may be.
+    /// Upper bound of each number.
     max: f32,
-    /// The fewest numbers the list holds.
+    /// Fewest numbers in the list.
     least: u32,
-    /// The most numbers the list holds.
+    /// Most numbers in the list.
     most: u32,
   },
 }

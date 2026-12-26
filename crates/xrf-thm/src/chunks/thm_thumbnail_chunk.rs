@@ -6,27 +6,26 @@ use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, ChunkDataSource, ChunkR
 use xrf_error::{XrfError, XrfResult};
 use xrf_lzhuf::{LzhufDecoder, LzhufEncoder};
 
-/// The preview picture a thumbnail carries, `THM_CHUNK_DATA` in the engine (`ETextureParams.h`).
+/// Preview picture of a thumbnail, `THM_CHUNK_DATA` in the engine (`ETextureParams.h`).
 ///
-/// The SDK writes it as `THUMB_WIDTH` by `THUMB_HEIGHT` `D3DCOLOR`s, the bottom row first as `DrawThumbnail` reads
-/// them, coded with `_compressLZ` (`EObjectThumbnail::Save`). A texture descriptor carries one only from an SDK older
-/// than the one that stopped writing it.
+/// The SDK stores `THUMB_WIDTH` by `THUMB_HEIGHT` `D3DCOLOR`s, bottom row first, compressed with `_compressLZ`
+/// (`EObjectThumbnail::Save`). Only older SDKs wrote one into a texture descriptor.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThmThumbnailChunk {
-  /// Whether the payload is the engine's compressed stream, which is the only form seen in the wild.
+  /// Whether the payload is the engine's compressed stream, the only form known in shipped files.
   pub is_compressed: bool,
-  /// The payload exactly as the file stores it.
+  /// Payload exactly as stored.
   pub data: Vec<u8>,
 }
 
 impl ThmThumbnailChunk {
   pub const CHUNK_ID: u32 = 0x0811;
 
-  /// `THUMB_WIDTH` and `THUMB_HEIGHT`, the preview's size in texels.
+  /// Width and height of the preview in texels, `THUMB_WIDTH` and `THUMB_HEIGHT`.
   pub const SIZE: u32 = 128;
 
-  /// The preview as a picture, top row first.
+  /// Decodes the preview into a picture, top row first.
   ///
   /// # Errors
   ///
@@ -56,7 +55,7 @@ impl ThmThumbnailChunk {
     }))
   }
 
-  /// A compressed preview of `picture`, as the SDK writes an object's or a group's.
+  /// Encodes `picture` as a compressed preview, as the SDK writes an object's or a group's.
   ///
   /// # Errors
   ///
@@ -88,12 +87,12 @@ impl ThmThumbnailChunk {
     })
   }
 
-  /// Whether a chunk id names this chunk, in either of the two forms a writer can have marked it with.
+  /// Returns whether a chunk id names this chunk, with or without the compression mark.
   pub const fn matches(id: u32) -> bool {
     id & CHUNK_ID_MASK == Self::CHUNK_ID
   }
 
-  /// Reads the payload of a chunk found under `id`, which is what says whether it is compressed.
+  /// Reads the payload of a chunk found under `id`, whose compression mark says whether it is compressed.
   pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>, id: u32) -> XrfResult<Self> {
     Ok(Self {
       is_compressed: id & CHUNK_ID_COMPRESSED_MASK != 0,
@@ -101,7 +100,7 @@ impl ThmThumbnailChunk {
     })
   }
 
-  /// The id this chunk is written back under.
+  /// Returns the id this chunk is written under, with the compression mark where it is compressed.
   pub const fn to_chunk_id(&self) -> u32 {
     if self.is_compressed {
       Self::CHUNK_ID | CHUNK_ID_COMPRESSED_MASK
@@ -110,7 +109,7 @@ impl ThmThumbnailChunk {
     }
   }
 
-  /// Writes the payload, which is copied rather than re-encoded.
+  /// Writes the payload as stored, without encoding it again.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_all(&self.data)?;
 

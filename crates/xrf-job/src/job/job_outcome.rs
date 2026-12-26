@@ -1,12 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-/// How a job stopped, carried by whatever result the operation reports.
+/// End state of a job, held by the operation's own result type.
 ///
-/// A cancelled run answers with a result rather than an error: it wrote files, and a caller that is only told "stopped"
-/// cannot say which ones. Each operation puts this on its own result type instead of the type becoming a sum, so the
-/// callers that can never be cancelled — the CLI among them — are not forced through a discriminant they gain nothing
-/// from. The trade is that a `Cancelled` result carries the same fields as a completed one, so its counts describe what
-/// happened before the stop and nothing downstream may read them as a finished total.
+/// A cancelled operation returns its normal result, so the caller learns which files were written. The counts of a
+/// `Cancelled` result describe the work done before the stop, not a finished total.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,7 +13,6 @@ pub enum JobOutcome {
   Completed,
   /// The operation stopped at a safe boundary because it was asked to.
   Cancelled,
-  /// The run ended in an error or a panic. Only the host that ran the job records it: an operation that fails returns
-  /// its error instead of a result carrying this.
+  /// The run ended in an error or a panic. Only the host records it, as a failed operation returns its error instead.
   Failed,
 }

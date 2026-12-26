@@ -62,8 +62,7 @@ fn a_path_that_does_not_exist_is_refused() {
 
 #[test]
 fn selecting_nothing_is_refused() -> XrfResult {
-  // Not `ltx format`'s empty-set success: a renamed directory would otherwise make a check gate pass over no files at
-  // all, which reads identically to a clean tree.
+  // A renamed directory must not pass a check over no files.
   let placeholder: PathBuf = GeneratedResources::write("translation_selection/empty/notes.txt", "ignored")?;
   let directory: &Path = placeholder.parent().expect("Expected a parent directory");
 

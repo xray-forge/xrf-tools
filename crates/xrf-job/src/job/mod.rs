@@ -1,4 +1,4 @@
-//! A run: the handle an operation is given, the scopes it enters, how it is cancelled and when it reports.
+//! Handle of a run: scopes, cancellation and report timing.
 
 mod job_handle;
 mod job_outcome;

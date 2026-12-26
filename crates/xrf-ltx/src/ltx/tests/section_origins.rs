@@ -1,4 +1,4 @@
-//! That a resolved section remembers the config whose header declared it.
+//! Resolved sections keep the config whose header declared them.
 
 use std::path::{Path, PathBuf};
 
@@ -9,7 +9,6 @@ use crate::binding::LtxSectionWrite;
 use crate::dialect::LtxStandardDialect;
 use crate::ltx::Ltx;
 
-/// A root that declares one section and includes a file declaring two more, one inheriting the other.
 fn write_tree(root: &Path) -> XrfResult<String> {
   xrf_fs::create_dir_all(root.join("items"))?;
   xrf_fs::write(
@@ -39,7 +38,6 @@ fn an_included_section_names_the_file_that_declared_it() -> XrfResult {
     "an included section to name its own file, not the includer"
   );
 
-  // The entry point's own section still names the entry point, which is what keeps a finding there reading as before.
   assert!(
     resolved
       .section("own")
@@ -60,7 +58,7 @@ fn inheritance_keeps_the_child_s_own_file_rather_than_its_parent_s() -> XrfResul
   let resolved: Ltx = Ltx::read_from_file_with_dialect(&entry, &LtxStandardDialect)?;
   let child: &crate::ltx::Section = resolved.section("wpn_child").expect("the inheriting section");
 
-  // Inheritance copies a parent's fields in; it does not move the header that declared the child.
+  // Inheritance does not move the header that declared the child.
   assert!(child.get_origin().is_some_and(|origin| origin.ends_with("w_base.ltx")));
   assert_eq!(child.get("cost"), Some("100"), "the inherited field to be present");
 

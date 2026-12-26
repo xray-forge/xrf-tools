@@ -1,7 +1,7 @@
-//! What reading, writing and indexing a particle library costs, over a library made here.
+//! Cost of reading, writing and indexing a particle library.
 //!
-//! The library has as many entries as a modded `particles.xr` of 1.3 MB: 1,600 effects of six actions each, and 400
-//! groups of four effects each.
+//! The library is the size of a modded `particles.xr` of 1.3 MB: 1,600 effects of six actions each, and 400 groups of
+//! four effects each.
 
 use std::hint::black_box;
 
@@ -159,7 +159,7 @@ fn bench_file(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("file");
 
   group.throughput(Throughput::Elements(u64::from(EFFECTS + GROUPS)));
-  // The bytes are cloned outside the measurement, since the read takes them by value as an open does.
+  // The bytes are cloned outside the measurement, since the read takes them by value.
   group.bench_function("read", |bencher| {
     bencher.iter_batched(
       || bytes.clone(),
@@ -178,7 +178,7 @@ fn bench_file(criterion: &mut Criterion) {
   group.bench_function("write", |bencher| {
     bencher.iter(|| black_box(written(black_box(&file)).len()));
   });
-  // The file is built outside the measurement, since the library takes it by value as a read hands it over.
+  // The file is built outside the measurement, since the library takes it by value.
   group.bench_function("library", |bencher| {
     bencher.iter_batched(
       library_file,

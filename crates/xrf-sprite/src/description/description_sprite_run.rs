@@ -10,28 +10,28 @@ use crate::description::{
 };
 use crate::report::SpriteNotice;
 
-/// What both directions over described sheets share: selecting the sheets, working on them at once and answering for
-/// them in order.
+/// Work shared by packing and unpacking described sheets: selecting them, processing them in parallel, and reporting in
+/// order.
 pub(crate) struct DescriptionSpriteRun;
 
-/// What working on one sheet came to.
+/// Outcome of processing one sheet.
 struct SheetOutcome {
   notices: Vec<SpriteNotice>,
   result: XrfResult<DescriptionSpriteResult>,
 }
 
 impl DescriptionSpriteRun {
-  /// Reads the descriptions `options` names and works on every sheet selected through `process`, a worker each, once
-  /// `check` has passed them all. What `process` stages is put in place only when every sheet went through, so a sheet
-  /// that fails leaves every file as it was.
+  /// Reads the descriptions `options` names and runs `process` on every selected sheet, once `check` has passed them
+  /// all.
   ///
-  /// What a run answers does not depend on how wide it is: every sheet is worked on, notices are handed out in
-  /// selection order once all are done, and a failure is the first one in that order, after the notices met up to it.
+  /// Staged files are put in place only when every sheet succeeds, so a failure leaves every file as it was. The result
+  /// does not depend on the number of workers: notices go out in selection order once all are done, and the error is
+  /// the first in that order, after the notices up to it.
   ///
   /// # Errors
   ///
-  /// Returns an error when a description or the selection is refused, where `check` or `process` does, or when what was
-  /// staged cannot be put in place.
+  /// Returns an error when a description or the selection is refused, `check` or `process` fails, or the staged files
+  /// cannot be put in place.
   pub(crate) fn run(
     options: &DescriptionSpriteOptions,
     phase: &str,

@@ -1,8 +1,8 @@
-/// What the alpha of an image says, which decides how its pixels are averaged.
+/// Meaning of an image's alpha, which decides how its pixels are averaged.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ImageAlpha {
-  /// How much of a pixel the picture covers, as an icon's: what is transparent has no colour to lend.
+  /// Coverage of a pixel, as in an icon; a transparent pixel adds no colour.
   Coverage,
-  /// A value of its own beside the colour, as a bump map's: every channel is averaged by itself.
+  /// Separate value beside the colour, as in a bump map; every channel is averaged by itself.
   Data,
 }

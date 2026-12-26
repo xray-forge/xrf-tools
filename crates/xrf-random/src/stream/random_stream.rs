@@ -1,9 +1,8 @@
 use crate::philox::philox4x64::Philox4x64;
 use crate::stream::random_address::RandomAddress;
 
-/// Random numbers at one address under one seed: Philox4x64-10 over `[draw block, domain, entity, step]` keyed by
-/// `[seed, ordinal]`. It keeps only its position, so saves store just the seed, and draws are exact integer arithmetic
-/// on every machine.
+/// Random numbers at one address under one seed: Philox4x64-10 over `[draw block, domain, entity, step]`, keyed by
+/// `[seed, ordinal]`. Draws use exact integer arithmetic, so they are the same on every machine.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RandomStream {
   key: [u64; 2],
@@ -62,7 +61,7 @@ impl RandomStream {
       return 0;
     }
 
-    // Products whose low word falls under `2^64 mod bound` would favour some results; they are drawn again.
+    // Products whose low word is under `2^64 mod bound` would favour some results, so they are drawn again.
     let threshold: u64 = bound.wrapping_neg() % bound;
 
     loop {

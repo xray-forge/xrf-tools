@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Filter the converter reduces each mip level with, `kMIPFilter*` (`ETextureParams.h`).
+/// Filter the converter builds each mip level with, `kMIPFilter*` (`ETextureParams.h`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "u32", into = "u32")]
 pub enum ThmMipFilter {
@@ -19,12 +19,12 @@ pub enum ThmMipFilter {
   Hamming,
   Blackman,
   Kaiser,
-  /// A value the SDK has no name for, kept as it was read so a descriptor written back says what it said.
+  /// Value the SDK has no name for, kept to write it back unchanged.
   Unknown(u32),
 }
 
 impl ThmMipFilter {
-  /// Every filter the SDK names, in the order its own combo lists them (`tparam_token`, `ETextureParams.cpp`).
+  /// Every filter the SDK names, in the order of its editor's list (`tparam_token`, `ETextureParams.cpp`).
   pub const NAMED: [Self; 15] = [
     Self::Advanced,
     Self::Point,
@@ -43,13 +43,12 @@ impl ThmMipFilter {
     Self::Kaiser,
   ];
 
-  /// Whether the value selects the SDK's own mip chain rather than a resampling kernel.
+  /// Returns whether the value selects the SDK's own mip chain rather than a resampling kernel.
   pub const fn is_advanced(self) -> bool {
     matches!(self, Self::Advanced)
   }
 
-  /// Editor token for the filter, `tparam_token` (`ETextureParams.cpp`), or the number for one the SDK has no name
-  /// for.
+  /// Returns the editor's token for the filter, `tparam_token` (`ETextureParams.cpp`), or the number of an unnamed one.
   pub fn label(self) -> String {
     match self {
       Self::Box => String::from("Box"),
@@ -73,7 +72,7 @@ impl ThmMipFilter {
 }
 
 impl Default for ThmMipFilter {
-  /// `STextureParams::STextureParams` sets `kMIPFilterBox` (`ETextureParams.h:116`).
+  /// Returns `kMIPFilterBox`, as `STextureParams::STextureParams` sets (`ETextureParams.h:116`).
   fn default() -> Self {
     Self::Box
   }

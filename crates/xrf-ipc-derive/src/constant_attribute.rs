@@ -7,27 +7,26 @@ use syn::{
   Signature,
 };
 
-/// `#[constant]` as read off the item it marks, which it registers as an `xrf_ipc::IpcConstant`.
+/// Parsed `#[constant]` item, expanded into the registration of an `xrf_ipc::IpcConstant`.
 pub(crate) struct ConstantAttribute {
-  /// The item as written.
+  /// Marked item, kept as written.
   declared: Item,
   name: Ident,
-  /// The name the bindings export it under.
+  /// Name in the generated bindings.
   exported: String,
   doc: String,
-  /// The expression reading its value from a module beside it.
+  /// Expression that reads the value from a child module.
   value: TokenStream,
 }
 
 impl ConstantAttribute {
-  /// Reads the attribute over `item`, refusing any arguments and anything but a module-level `const` or a function
-  /// computing one.
+  /// Reads the attribute, refusing any argument and any item but a module-level `const` or a function computing one.
   pub(crate) fn read(arguments: TokenStream, item: TokenStream) -> syn::Result<Self> {
     if !arguments.is_empty() {
       return Err(Error::new_spanned(arguments, "`#[constant]` takes no arguments"));
     }
 
-    // `syn` reads a generic `const` as verbatim tokens, so it is refused here with every other item.
+    // `syn` reads a generic `const` as verbatim tokens, so it falls into the last arm.
     match syn::parse2::<Item>(item)? {
       Item::Const(declared) => Self::read_const(declared),
       Item::Fn(declared) => Self::read_fn(declared),
@@ -39,7 +38,7 @@ impl ConstantAttribute {
     }
   }
 
-  /// The item as written, then the hidden module submitting it.
+  /// Returns the item as written, followed by the hidden module that registers it.
   pub(crate) fn expand(&self) -> TokenStream {
     let Self {
       declared,
@@ -48,8 +47,8 @@ impl ConstantAttribute {
       doc,
       value,
     } = self;
-    // A module rather than an anonymous `const`: Rust refuses a module in an `impl` or a trait with a message naming
-    // the place, where an associated constant would otherwise fail inside the generated code.
+    // A module, not an anonymous `const`: on an associated constant Rust then reports the item itself, where a `const`
+    // would fail inside the generated code.
     let registration: Ident = format_ident!("__xrf_ipc_constant_{}", name);
 
     quote_spanned! {declared.span()=>
@@ -71,7 +70,7 @@ impl ConstantAttribute {
     }
   }
 
-  /// A `const`, exported under its own name.
+  /// Reads a `const`, exported under its own name.
   fn read_const(declared: ItemConst) -> syn::Result<Self> {
     let name: Ident = declared.ident.clone();
 
@@ -84,8 +83,9 @@ impl ConstantAttribute {
     })
   }
 
-  /// A function of no arguments, its value computed as the bindings are generated, exported under its name in upper
-  /// snake case: what Rust cannot write as a `const`, such as a value holding a `Vec` or a `String`.
+  /// Reads a function of no arguments, for a value Rust cannot write as a `const`, such as a `Vec` or a `String`.
+  ///
+  /// It is exported under its name in upper case, and called when the bindings are generated.
   fn read_fn(declared: ItemFn) -> syn::Result<Self> {
     let signature: &Signature = &declared.sig;
 
@@ -112,9 +112,9 @@ impl ConstantAttribute {
     })
   }
 
-  /// The item's doc comment: its `///` lines joined by `\n`, each without the space after its slashes, trimmed.
+  /// Returns the item's `///` lines, each without the space after the slashes, joined by `\n` and trimmed.
   ///
-  /// Refuses a doc attribute it cannot read as one such line: a block comment spanning lines, or a computed value.
+  /// Refuses a block comment spanning lines and a computed doc value.
   fn read_doc(attrs: &[Attribute]) -> syn::Result<String> {
     let mut lines: Vec<String> = Vec::new();
 
@@ -132,7 +132,7 @@ impl ConstantAttribute {
             "`#[constant]` reads its doc comment from `///` lines: write this one as `///` lines",
           ));
         }
-        // `#[doc(hidden)]` and the like say nothing the bindings repeat.
+        // List forms such as `#[doc(hidden)]` carry no text.
         _ => continue,
       };
 

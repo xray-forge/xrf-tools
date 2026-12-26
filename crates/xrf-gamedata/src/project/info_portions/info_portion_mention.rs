@@ -2,8 +2,7 @@ use xrf_ltx::{Condlist, CondlistCondition, Ltx};
 
 use crate::project::info_portions::info_portion_role::InfoPortionRole;
 
-/// One mention of an info portion inside a file, before the file is known: the portion, what is done with it, and what
-/// in the file names it.
+/// Mention of an info portion inside a file: the portion, its role, and what in the file names it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct InfoPortionMention {
   pub(crate) name: String,
@@ -12,17 +11,17 @@ pub(crate) struct InfoPortionMention {
 }
 
 impl InfoPortionMention {
-  /// What separates a logic field's arguments from its condlists, as `xr_logic` reads `on_signal = signal | condlist`,
-  /// `on_timer = time | condlist`, and `hit_on_bone = bone | condlist | bone | condlist`.
+  /// Separator between a logic field's arguments and condlists, as `xr_logic` reads `on_signal = signal | condlist`,
+  /// `on_timer = time | condlist` and `hit_on_bone = bone | condlist | bone | condlist`.
   const SEGMENT_SEPARATOR: char = '|';
-  /// The logic key naming an NPC's known info section, and that section's name where none is named.
+  /// Logic key naming an NPC's known info section, and the name of the default section.
   const KNOWN_INFO_KEY: &'static str = "known_info";
 
-  /// Every info portion the condlists of one config read, give, take or pass to a function, and those its known info
-  /// sections give, each named by its section and key, under `owner` when the config is an object's custom data.
+  /// Lists the info portions that a config's condlists read, give, take or pass to a function, and those its known info
+  /// sections give. Each is named by section and key, and by `owner` for an object's custom data.
   ///
-  /// A value is split at every `|`, and each segment holding `{` or `%`, the brackets that carry info portions, is read
-  /// as a condlist of its own; a segment that does not parse names none.
+  /// A value is split at every `|`, and each segment with `{` or `%`, which enclose info portions, is read as a
+  /// condlist. A segment that does not parse is skipped.
   pub(crate) fn list_in_ltx(ltx: &Ltx, owner: Option<&str>) -> Vec<Self> {
     let mut mentions: Vec<Self> = Vec::new();
     let place = |section_name: &str, key: &str| -> String {
@@ -66,9 +65,9 @@ impl InfoPortionMention {
     mentions
   }
 
-  /// The sections listing an NPC's known info portions: those a `known_info` key names, and `[known_info]`, which
-  /// `StalkerBinder` reads where the logic names none. The NPC holds each, and the actor takes them all on searching
-  /// its body (`CUIActorMenu::InitDeadBodySearchMode`), so each is given.
+  /// Lists the known info sections: those a `known_info` key names, and `[known_info]`, the default of `StalkerBinder`.
+  /// Their portions count as given, since the actor gets them on searching the NPC's body
+  /// (`CUIActorMenu::InitDeadBodySearchMode`).
   fn list_known_info_sections(ltx: &Ltx) -> Vec<&str> {
     let mut sections: Vec<&str> = vec![Self::KNOWN_INFO_KEY];
 
@@ -92,8 +91,7 @@ impl InfoPortionMention {
     }
   }
 
-  /// The mentions one condlist makes: its conditions read, its effects give or take, and the parameters of its
-  /// functions, conditions and effects alike, are passed.
+  /// Adds the mentions of one condlist: conditions read, effects give or take, and function parameters are passed.
   fn add_condlist(condlist: &Condlist, context: &str, mentions: &mut Vec<Self>) {
     for branch in &condlist.branches {
       for condition in &branch.conditions {
@@ -111,8 +109,8 @@ impl InfoPortionMention {
     }
   }
 
-  /// The mention one condition or effect makes: an info portion in the role its place gives it, or each parameter of
-  /// a function as passed.
+  /// Adds the mention of one condition or effect: an info portion with `role`, or each parameter of a function as
+  /// passed.
   fn add_condition(condition: &CondlistCondition, role: InfoPortionRole, context: &str, mentions: &mut Vec<Self>) {
     match condition {
       CondlistCondition::InfoPortion { name, .. } => mentions.push(Self::new(name, role, context)),

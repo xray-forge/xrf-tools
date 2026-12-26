@@ -2,22 +2,21 @@ use std::sync::Arc;
 
 use xrf_ltx::{LtxDialect, LtxStandardDialect};
 
-/// How a project is opened: which rules resolve it, what assembling it checks, and what it keeps.
+/// Options for opening a project.
 #[derive(Clone)]
 pub struct LtxProjectOptions {
-  /// Whether project parsing should include schemes parsing.
+  /// Whether to load section schemes when the project opens.
   pub is_with_schemes_check: bool,
-  /// Whether project parsing and checks should be stricter.
-  /// Additional checks with strict mode:
-  /// - Case sensitivity of include statements
-  pub is_strict_check: bool,
-  /// Which rules resolve this project's configs.
-  pub dialect: Arc<dyn LtxDialect>,
-  /// Whether a resolved root is kept for the life of the project.
+  /// Whether to refuse `#include` statements that match a file name only when case is ignored.
   ///
-  /// Off by default, because holding one is only worth it for a caller that asks for the same root again: a resolved
-  /// extended tree's `system.ltx` is tens of megabytes, and a sweep reading every root once would end holding the whole
-  /// tree. A long-lived session that reopens roots - the configs explorer - turns it on.
+  /// The check finds none, because logical paths are already lower case when they are compared.
+  pub is_strict_check: bool,
+  /// Dialect that resolves this project's configs; standard LTX by default.
+  pub dialect: Arc<dyn LtxDialect>,
+  /// Whether resolved roots are kept for the life of the project; off by default.
+  ///
+  /// Turn it on for a session that reads the same root repeatedly. A resolved modded `system.ltx` is tens of megabytes,
+  /// so a sweep over every root would end up holding the whole tree.
   pub is_caching_resolutions: bool,
 }
 
@@ -37,7 +36,7 @@ impl LtxProjectOptions {
     Self::default()
   }
 
-  /// The same options, resolving configs under `dialect`.
+  /// Sets the dialect that resolves configs.
   pub fn with_dialect(mut self, dialect: Arc<dyn LtxDialect>) -> Self {
     self.dialect = dialect;
 

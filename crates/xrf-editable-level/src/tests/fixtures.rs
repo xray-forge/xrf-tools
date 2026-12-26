@@ -10,7 +10,7 @@ pub(super) const GUID: EditableLevelGuid = EditableLevelGuid {
   g1: 13177767572218497455,
 };
 
-/// A scene's main file with every section `EScene::SaveLTX` writes, as the CoP SDK saved `labx8.level`.
+/// Returns a main file with every section `EScene::SaveLTX` writes, as in the CoP SDK's `labx8.level`.
 pub(super) fn level_text(guid: &EditableLevelGuid) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
   let build: &mut IniSection = file.section_mut("build_params");
@@ -61,8 +61,7 @@ pub(super) fn level_text(guid: &EditableLevelGuid) -> XrfResult<String> {
   file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
 }
 
-/// A spawn tool's part with two objects: a restrictor with an attached shape, and a box whose spawn data carries custom
-/// data spanning lines.
+/// Returns a spawn part with two objects: a restrictor with an attached shape, and a box with multi-line custom data.
 pub(super) fn spawn_part_text(guid: &EditableLevelGuid, objects_count: u32) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
 
@@ -100,8 +99,8 @@ pub(super) fn spawn_part_text(guid: &EditableLevelGuid, objects_count: u32) -> X
   file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
 }
 
-/// A particle tool's part as the CoP SDK saved `labx8`'s: a `[main]` with no flags, and one effect of the version
-/// `fields` gives, with that object's fields replaced or added.
+/// Returns a particle part as in the CoP SDK's `labx8`: a `[main]` without flags and one effect, with `fields` replaced
+/// or added.
 pub(super) fn particle_part_text(guid: &EditableLevelGuid, fields: &[(&str, &str)]) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
 
@@ -133,8 +132,8 @@ pub(super) fn particle_part_text(guid: &EditableLevelGuid, fields: &[(&str, &str
   file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
 }
 
-/// A sound source tool's part as the CoP SDK saved `labx8`'s: a `[main]` with no flags, and one sound, uninitialised
-/// bits in its `flags`, with that object's fields replaced or added.
+/// Returns a sound source part as in the CoP SDK's `labx8`: a `[main]` without flags and one sound with uninitialised
+/// flag bits, with `fields` replaced or added.
 pub(super) fn sound_source_part_text(guid: &EditableLevelGuid, fields: &[(&str, &str)]) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
 
@@ -176,8 +175,7 @@ pub(super) fn sound_source_part_text(guid: &EditableLevelGuid, fields: &[(&str, 
   file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
 }
 
-/// A sound environment tool's part with one volume as the editor saves a new one, moved and scaled, its `version` the
-/// environment's over the shape's, with that object's fields replaced or added.
+/// Returns a sound environment part with one new volume, moved and scaled, with `fields` replaced or added.
 pub(super) fn sound_environment_part_text(guid: &EditableLevelGuid, fields: &[(&str, &str)]) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
 
@@ -216,8 +214,7 @@ pub(super) fn sound_environment_part_text(guid: &EditableLevelGuid, fields: &[(&
   file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
 }
 
-/// A fog volume tool's part with an ungrouped emitter as the editor saves a new one, with that object's fields replaced
-/// or added.
+/// Returns a fog volume part with a new ungrouped emitter, with `fields` replaced or added.
 pub(super) fn fog_volume_part_text(guid: &EditableLevelGuid, fields: &[(&str, &str)]) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
 
@@ -257,8 +254,8 @@ pub(super) fn fog_volume_part_text(guid: &EditableLevelGuid, fields: &[(&str, &s
   file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
 }
 
-/// A way tool's part with one way of three points, linked there and back and to itself not at all, its link keys
-/// padded as `link_wp_%4d_%4d` writes them, with that object's fields replaced or added.
+/// Returns a way part with one way of three linked points, link keys padded as `link_wp_%4d_%4d`, with `fields`
+/// replaced or added.
 pub(super) fn way_part_text(guid: &EditableLevelGuid, fields: &[(&str, &str)]) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
 
@@ -305,9 +302,8 @@ pub(super) fn way_part_text(guid: &EditableLevelGuid, fields: &[(&str, &str)]) -
   file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
 }
 
-/// A spawn tool's part with one spawn point of each kind, as `CSpawnPoint::SaveLTX` writes them: a respawn point, an
-/// environment modifier, and an entity with a sphere attached and custom data spanning lines; each object's fields
-/// replaced or added by `fields`, keyed by the object's section.
+/// Returns a spawn part with one spawn point of each kind: a respawn point, an environment modifier, and an entity with
+/// a sphere attached and multi-line custom data. `fields` are replaced or added by object section.
 pub(super) fn spawn_point_part_text(guid: &EditableLevelGuid, fields: &[(&str, &str, &str)]) -> XrfResult<String> {
   let mut file: IniFile = IniFile::default();
 
@@ -395,7 +391,7 @@ pub(super) fn spawn_point_part_text(guid: &EditableLevelGuid, fields: &[(&str, &
 
   for (name, values) in &objects {
     let section: &mut IniSection = file.section_mut(name);
-    // A spawn point's own section opens with what every spawn point saves; its attachment and spawn data do not.
+    // Only a spawn point's own section starts with the shared fields, not its attachment or spawn data.
     let shared: &[(&str, &str)] = if name.contains("_attached_") || name.ends_with("_spawndata") {
       &[]
     } else {
@@ -414,7 +410,7 @@ pub(super) fn spawn_point_part_text(guid: &EditableLevelGuid, fields: &[(&str, &
   file.write_to_string_as(&IniFormat::XRAY_SAVE_AS)
 }
 
-/// A binary part as `EScene::SaveLTX` frames it, its chunks in the order given.
+/// Returns a binary part of `chunks`, in the order given.
 pub(super) fn binary_part_bytes(chunks: &[ChunkPayload]) -> XrfResult<Vec<u8>> {
   let mut file: ChunkWriter = ChunkWriter::new();
 
@@ -432,7 +428,7 @@ pub(super) fn chunk(id: u32, bytes: &[u8]) -> ChunkPayload {
   }
 }
 
-/// The 16 bytes a binary part stores its GUID as.
+/// Returns the 16 bytes of a binary part's GUID.
 pub(super) fn guid_bytes(guid: &EditableLevelGuid) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = Vec::new();
 

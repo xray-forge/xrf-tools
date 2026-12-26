@@ -89,7 +89,7 @@ fn a_wall_mark_tool_saved_as_its_part_reads_back_the_same() -> XrfResult {
   Ok(())
 }
 
-// As GSC's multiplayer scenes keep it.
+// As in GSC's multiplayer scenes.
 #[test]
 fn a_wall_mark_tool_of_no_decal_reads_back_the_same() -> XrfResult {
   let empty: EditableWallmarkTool = EditableWallmarkTool::new(Vec::new());
@@ -121,7 +121,7 @@ fn a_wall_mark_tool_becomes_the_scene_tool_of_its_part() -> XrfResult {
 
 #[test]
 fn reads_a_version_3_stream_as_the_editor_does() -> XrfResult {
-  // Version 3 keeps decals in chunk 4 without their size and turn, and its brush shader is replaced on load.
+  // Version 3 keeps decals in chunk 4 without size and turn, and its brush shader is replaced on load.
   let mut stream: ChunkWriter = ChunkWriter::new();
   let mut chunk = |id: u32, write: &dyn Fn(&mut ChunkWriter) -> XrfResult| -> XrfResult {
     let mut writer: ChunkWriter = ChunkWriter::new();
@@ -382,7 +382,7 @@ fn with_chunk(mut stream: Vec<u8>, id: u32) -> XrfResult<Vec<u8>> {
   Ok(stream)
 }
 
-// As a converter such as xray-re adds (`0x7777`).
+// Such as xray-re's `0x7777`.
 #[test]
 fn each_binary_tool_keeps_a_chunk_it_does_not_save() -> XrfResult {
   let wallmarks: Vec<u8> = with_chunk(tool().write_to_bytes()?, 0x7777)?;
@@ -405,7 +405,6 @@ fn each_binary_tool_keeps_a_chunk_it_does_not_save() -> XrfResult {
   Ok(())
 }
 
-// The level's details index the slots by the header's grid.
 #[test]
 fn refuses_detail_slots_that_do_not_fill_the_grid() -> XrfResult {
   let mut wider: EditableDetailObjectTool = detail_tool();
@@ -416,7 +415,7 @@ fn refuses_detail_slots_that_do_not_fill_the_grid() -> XrfResult {
 
   let mut stream: Vec<u8> = detail_tool().write_to_bytes()?;
 
-  // The version and flags chunks, 12 bytes each, precede the header, whose payload's fifth word is `size_x`.
+  // The version and flags chunks take 12 bytes each before the header, whose fifth word is `size_x`.
   stream[48..52].copy_from_slice(&3u32.to_le_bytes());
 
   assert!(
@@ -427,7 +426,6 @@ fn refuses_detail_slots_that_do_not_fill_the_grid() -> XrfResult {
   Ok(())
 }
 
-// A node stands on its cell, the patch size from the world origin, at its height spread across the box.
 #[test]
 fn unpacks_a_nodes_position_as_the_editor_does() {
   let tool: EditableAiMapTool = ai_map_tool();

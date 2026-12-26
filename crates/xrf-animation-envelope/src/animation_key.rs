@@ -5,8 +5,8 @@ use xrf_error::XrfResult;
 use crate::animation_interpolation::AnimationInterpolation;
 use crate::animation_shape::AnimationShape;
 
-/// One key of an animation envelope, `st_Key`: a value at a time, and the curve leading to it. Zero by default, as
-/// `st_Key::st_Key` leaves it.
+/// Key of an animation envelope, `st_Key`: a value at a time, and the curve leading to it. Zero by default, as in
+/// `st_Key::st_Key`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AnimationKey {
@@ -14,19 +14,18 @@ pub struct AnimationKey {
   /// Seconds from the start of the animation.
   pub time: f32,
   pub shape: AnimationShape,
-  /// Carried by every key, as `st_Key` carries it, though the narrow layout stores it only for a key that is not
-  /// stepped: a stepped key written that way reads back with zeros here.
+  /// Curve parameters. The narrow layout does not store them for a stepped key, which reads back with zeros here.
   pub interpolation: AnimationInterpolation,
 }
 
 impl AnimationKey {
-  /// Bytes a stepped key occupies: the value, the time and the shape.
+  /// Bytes of a stepped key in the narrow layout: the value, the time and the shape.
   pub const MIN_SERIALIZED_SIZE: u64 = 4 + 4 + 1;
 
-  /// Bytes a wide key occupies, including the seven unquantized interpolation parameters.
+  /// Bytes of a wide key, including seven unquantised curve parameters.
   pub(crate) const WIDE_SERIALIZED_SIZE: u64 = 4 + 4 + 4 + 7 * 4;
 
-  /// Reads a key the narrow way, `st_Key::Load_2`.
+  /// Reads a key in the narrow layout, `st_Key::Load_2`.
   ///
   /// # Errors
   ///
@@ -48,7 +47,7 @@ impl AnimationKey {
     })
   }
 
-  /// Reads a key the wide way, `st_Key::Load_1`, which stores the curve parameters of a stepped key too.
+  /// Reads a key in the wide layout, `st_Key::Load_1`, which stores a stepped key's curve parameters too.
   ///
   /// # Errors
   ///
@@ -56,7 +55,7 @@ impl AnimationKey {
   pub fn read_wide<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let value: f32 = reader.read_f32()?;
     let time: f32 = reader.read_f32()?;
-    // Narrowed the way the engine does, which keeps only the low byte.
+    // The engine keeps only the low byte.
     let shape: AnimationShape = AnimationShape::from((reader.read_u32()? & 0xff) as u8);
 
     Ok(Self {
@@ -67,11 +66,11 @@ impl AnimationKey {
     })
   }
 
-  /// Writes a key the narrow way, `st_Key::Save`, which leaves out the curve parameters of a stepped key.
+  /// Writes the key in the narrow layout, `st_Key::Save`, without the curve parameters of a stepped key.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_f32(self.value)?;
     writer.write_f32(self.time)?;

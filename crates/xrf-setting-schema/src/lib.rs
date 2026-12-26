@@ -13,7 +13,7 @@ mod setting_words;
 #[cfg(test)]
 mod tests;
 
-// The derive's expansion names `::xrf_setting_schema`, which this crate's own tests derive under too.
+// The derive's expansion names `::xrf_setting_schema`, and this crate's tests use the derive.
 #[cfg(test)]
 extern crate self as xrf_setting_schema;
 
@@ -32,7 +32,7 @@ pub use setting_number::SettingNumber;
 pub use setting_schema::SettingSchema;
 pub use setting_section::SettingSection;
 pub use setting_words::SettingWords;
-/// The map a group holds its nodes in, named here so the derive's expansion needs no dependency of its user's.
+/// Map of a group's nodes, re-exported so the derive's user needs no dependency for it.
 #[doc(hidden)]
 pub use xrf_collections::BTreeMap;
 pub use xrf_setting_schema_derive::SettingSchema;

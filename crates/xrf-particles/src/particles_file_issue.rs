@@ -2,17 +2,17 @@ use std::fmt::{Display, Formatter, Result};
 
 use crate::data::group::particle_group_child::ParticleGroupChild;
 
-/// A fault the SDK's particle editor refuses to save a library over (`CParticleTool::Validate`), as
-/// [`crate::ParticlesFile::validate`] finds it.
+/// A fault [`crate::ParticlesFile::validate`] finds, which the SDK's particle editor refuses to save
+/// (`CParticleTool::Validate`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ParticlesFileIssue {
-  /// `CPEDef::Validate`: the effect has no `KillOld` action, so its particles live as long as it plays.
+  /// `CPEDef::Validate`: the effect has no `KillOld` action, so its particles never die of age.
   MissingKillOld { effect: String },
-  /// The effect's editor data does not decode, so the SDK could not open the effect to validate or edit it.
+  /// The effect's editor data does not decode, so the SDK could not open the effect.
   UnreadableEditorData { effect: String, message: String },
   /// `CPGDef::Validate`: a group plays an effect the library does not define.
   UndefinedEffect { group: String, effect: String },
-  /// `CPGDef::Validate`: a group effect spawns a child on an event but names none.
+  /// `CPGDef::Validate`: a group effect spawns a child on an event but does not name it.
   UnnamedChild {
     group: String,
     effect: String,

@@ -1,4 +1,4 @@
-//! Typed scene objects, one per object tool, each reading and writing its sections as the editor's `SaveLTX` does.
+//! Typed scene objects, one per object tool.
 
 pub(crate) mod editable_custom_object;
 pub(crate) mod editable_glow_object;

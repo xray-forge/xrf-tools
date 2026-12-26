@@ -6,12 +6,11 @@ use crate::equipment::{EquipmentGridOverlap, EquipmentSprite};
 
 /// Finds inventory icon rectangles that overlap without being identical.
 ///
-/// Identical rectangles are not reported. Sharing a slot is legitimate and expected for `_nimble`,
-/// `_snag` and the `pri_a15_` quest copies.
+/// Identical ones are not reported, since `_nimble`, `_snag` and `pri_a15_` variants share their base's slot.
 pub struct EquipmentGridVerifier {}
 
 impl EquipmentGridVerifier {
-  /// Every two sections whose rectangles overlap, by the top left cell they share, then by name.
+  /// Returns every pair of sections whose rectangles overlap, ordered by the top left cell they share, then by name.
   pub fn find_overlaps(ltx: &Ltx) -> Vec<EquipmentGridOverlap> {
     let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_declared_list_from_ltx(ltx);
     let mut sharing: HashMap<Rect<u32>, Vec<&str>> = HashMap::new();
@@ -82,7 +81,7 @@ mod tests {
 
   #[test]
   fn reports_a_rect_reaching_into_a_neighbour() {
-    // The real case this exists for: a 4 wide rect spanning a 2 wide one beside it.
+    // A 4 wide rectangle spans the 2 wide one beside it.
     let ltx: Ltx = ltx_of(&[("wpn_rpg7_missile", 15, 5, 4, 1), ("wpn_colt1911", 16, 5, 2, 1)]);
     let overlaps = EquipmentGridVerifier::find_overlaps(&ltx);
 

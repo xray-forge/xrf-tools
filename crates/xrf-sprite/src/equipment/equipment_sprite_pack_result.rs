@@ -8,7 +8,7 @@ use xrf_job::JobOutcome;
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct EquipmentSpritePackResult {
-  /// Whether the run drew every section or was stopped between them.
+  /// Whether the run finished or was cancelled between sections.
   pub outcome: JobOutcome,
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]

@@ -1,5 +1,4 @@
-/// The base texture's colours the tool plants each object on, `m_ColorIndices`: a colour and the objects it plants, by
-/// reference.
+/// Colour of the base texture and the references of the detail objects planted on it, `m_ColorIndices`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditableDetailColorIndex {
   pub color: u32,

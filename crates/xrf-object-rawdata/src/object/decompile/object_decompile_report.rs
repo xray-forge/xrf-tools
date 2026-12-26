@@ -6,9 +6,8 @@ use crate::object::decompile::object_decompile::ObjectDecompile;
 use crate::object::decompile::object_decompile_request::ObjectDecompileRequest;
 use crate::object::decompile::object_inference::ObjectInference;
 
-/// What a compiled model's decompile into an `.object` wrote ([`ObjectDecompiler::decompile_to_path`]).
-///
-/// [`ObjectDecompiler::decompile_to_path`]: crate::ObjectDecompiler::decompile_to_path
+/// Result of decompiling a model into an `.object` with
+/// [`ObjectDecompiler::decompile_to_path`](crate::ObjectDecompiler::decompile_to_path).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ObjectDecompileReport {
@@ -25,7 +24,7 @@ pub struct ObjectDecompileReport {
 }
 
 impl ObjectDecompileReport {
-  /// The report of `decompile`, written as `request` asked.
+  /// Creates the report of `decompile`, written as `request` asked.
   pub(crate) fn new(request: &ObjectDecompileRequest, decompile: &ObjectDecompile) -> Self {
     let mesh: Option<&EditableMesh> = decompile.object.meshes.iter().flatten().next();
     let surfaces: &[EditableSurface] = decompile.object.surfaces.as_deref().unwrap_or_default();

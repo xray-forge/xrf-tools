@@ -4,23 +4,20 @@ use xrf_error::XrfResult;
 
 use crate::document::LtxDocument;
 
-/// What resolving a config tree asks of the VFS holding it.
+/// Source of the configs a dialect resolves.
 pub trait LtxDocumentSource {
-  /// One config as a parsed document, or `None` when nothing holds it.
+  /// Reads one config as a parsed document, or returns `None` when it does not exist.
   ///
-  /// Absence is not an error: a wildcard match that vanished, or a config a generator has not produced, is nothing to
-  /// merge. A caller that needs a named include to exist says so itself.
+  /// A missing config is not an error, since a generated one may not be built yet; a caller that requires it checks
+  /// itself.
   fn read_document(&self, logical_path: &str) -> XrfResult<Option<Arc<LtxDocument>>>;
 
-  /// Files an `#include` statement names, resolved against `directory`, sorted.
+  /// Returns the files an `#include` statement names, resolved against `directory`.
   ///
-  /// A statement carrying `*` expands to every match; one without expands to itself whether or not it exists. Sorted
-  /// so merge order does not depend on how a directory happened to enumerate.
+  /// A statement with `*` expands to every match, sorted so merge order does not depend on directory order. One without
+  /// it expands to itself, whether or not the file exists.
   fn resolve_include(&self, directory: &str, statement: &str) -> XrfResult<Vec<String>>;
 
-  /// Every file name directly in `directory`, names only and no deeper.
-  ///
-  /// What lets a dialect apply its own naming rules to a config's siblings, which is how DLTX finds the files that
-  /// patch a root. A dialect with no such rule never calls it.
+  /// Returns every file name directly in `directory`; DLTX uses it to find the files that patch a root.
   fn list_file_names(&self, directory: &str) -> XrfResult<Vec<String>>;
 }

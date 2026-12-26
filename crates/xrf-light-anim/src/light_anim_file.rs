@@ -7,32 +7,32 @@ use xrf_fs::{File, open_file};
 
 use crate::light_anim_item::LightAnimItem;
 
-/// The colour animation library, `lanims.xr`.
+/// Colour animation library, `lanims.xr`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LightAnimFile {
-  /// Version 0 stores its colours as BGR; the engine swaps them on load and writes 1 back.
+  /// Format version; 0 stores colours as BGR, which the engine swaps on load and saves as version 1.
   pub version: u16,
   pub items: Vec<LightAnimItem>,
 }
 
 impl LightAnimFile {
-  /// The library's path under `$game_data$`, the one `ELightAnimLibrary::Load` reads.
+  /// Path of the library under `$game_data$`, as `ELightAnimLibrary::Load` reads it.
   pub const FILE_NAME: &'static str = "lanims.xr";
 
   pub const VERSION_CHUNK_ID: u32 = 0x0000;
   pub const ITEMS_CHUNK_ID: u32 = 0x0001;
 
-  /// The version below which colours are stored channel-swapped.
+  /// Version whose colours are stored with red and blue swapped.
   pub const BGR_VERSION: u16 = 0;
-  /// The version `ELightAnimLibrary::Save` writes (`LANIM_VERSION`), its colours stored as RGB.
+  /// Version `ELightAnimLibrary::Save` writes (`LANIM_VERSION`), with colours stored as RGB.
   pub const VERSION: u16 = 1;
 
   /// Reads a colour animation library from a path.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened, or is not a colour animation library this reads.
+  /// Returns an error when the file cannot be opened or is not a valid colour animation library.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(open_file(path, "Light animation library was not read")?)
   }
@@ -41,26 +41,28 @@ impl LightAnimFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, or is not a colour animation library this reads.
+  /// Returns an error when the file cannot be read or is not a valid colour animation library.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived library arrives.
+  /// Reads a colour animation library from bytes, such as an archived entry's.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not a colour animation library this reads.
+  /// Returns an error when the bytes are not a valid colour animation library.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Reads from a chunk reader over any data source.
+  /// Reads a library from a chunk reader.
+  ///
+  /// As in `ELightAnimLibrary::Load`, a file without a version chunk reads as version 0, and one without an animation
+  /// list holds none.
   ///
   /// # Errors
   ///
-  /// Returns an error when an animation cannot be read. A file carrying no version chunk reads as version 0, and one
-  /// carrying no animation list as holding none, which is what `ELightAnimLibrary::Load` does with either.
+  /// Returns an error when an animation cannot be read.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
@@ -72,11 +74,11 @@ impl LightAnimFile {
     })
   }
 
-  /// Writes the library back in the chunk order `ELightAnimLibrary::Load` reads it in.
+  /// Writes the library in the chunk order `ELightAnimLibrary::Load` reads.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes, or the list is too long to number its chunks.
+  /// Returns an error when the writer fails, or the list is too long to number its chunks.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut version: ChunkWriter = ChunkWriter::new();
 
@@ -97,8 +99,9 @@ impl LightAnimFile {
     Ok(())
   }
 
-  /// Reads the animations `ELightAnimLibrary::Load` reaches: chunk 0, 1, 2 and on, stopping at the first id the list
-  /// lacks, so an animation numbered past a gap is one the game never has.
+  /// Reads the animations as `ELightAnimLibrary::Load` does, from chunk 0 up to the first missing id.
+  ///
+  /// An animation numbered past a gap never reaches the game.
   fn read_items<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<LightAnimItem>> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let mut items: Vec<LightAnimItem> = Vec::with_capacity(chunks.len());
@@ -110,8 +113,9 @@ impl LightAnimFile {
     Ok(items)
   }
 
-  /// `ELightAnimLibrary::FindItem`: the first animation named exactly `name`, case included, and none for an empty
-  /// name, which every lamp without an animation carries.
+  /// Returns the first animation named exactly `name`, case included, as `ELightAnimLibrary::FindItem`.
+  ///
+  /// An empty name, which every lamp without an animation carries, finds nothing.
   pub fn find_item(&self, name: &str) -> Option<&LightAnimItem> {
     if name.is_empty() {
       return None;
@@ -120,7 +124,7 @@ impl LightAnimFile {
     self.items.iter().find(|item| item.name == name)
   }
 
-  /// [`Self::find_item`], for changing the animation it finds.
+  /// Returns the animation [`Self::find_item`] finds, for editing.
   pub fn find_item_mut(&mut self, name: &str) -> Option<&mut LightAnimItem> {
     if name.is_empty() {
       return None;
@@ -129,8 +133,10 @@ impl LightAnimFile {
     self.items.iter_mut().find(|item| item.name == name)
   }
 
-  /// Turns the library into what `ELightAnimLibrary::Load` holds and `Save` writes back: version 1, a version 0
-  /// library's colours with red and blue exchanged, and every animation's keys by frame, one a frame.
+  /// Converts the library to what `ELightAnimLibrary::Load` holds and `Save` writes.
+  ///
+  /// It becomes version 1, a version 0 library's red and blue are exchanged, and every animation's keys are ordered by
+  /// frame, one per frame.
   pub fn normalize(&mut self) {
     let is_bgr: bool = self.is_bgr();
 
@@ -141,8 +147,8 @@ impl LightAnimFile {
     self.version = Self::VERSION;
   }
 
-  /// `ELightAnimLibrary::AppendItem` without a source: a new animation of the default rate and length, keyed
-  /// transparent black at frame 0, added last.
+  /// Appends a new animation, as `ELightAnimLibrary::AppendItem` without a source: the default rate and length, keyed
+  /// transparent black at frame 0.
   ///
   /// # Errors
   ///
@@ -151,7 +157,7 @@ impl LightAnimFile {
     self.push_item(LightAnimItem::new(name))
   }
 
-  /// `ELightAnimLibrary::AppendItem` from a source: a copy of the animation named `source` under `name`, added last.
+  /// Appends a copy of the animation `source` under `name`, as `ELightAnimLibrary::AppendItem` from a source.
   ///
   /// # Errors
   ///
@@ -167,7 +173,7 @@ impl LightAnimFile {
     self.push_item(copy)
   }
 
-  /// `ELightAnimLibrary::RenameObject`: gives the animation named `from` the name `to`.
+  /// Renames the animation `from` to `to`, as `ELightAnimLibrary::RenameObject`.
   ///
   /// # Errors
   ///
@@ -185,8 +191,7 @@ impl LightAnimFile {
     Ok(())
   }
 
-  /// `ELightAnimLibrary::RemoveObject`: takes the animation named `name` out of the library, keeping the others in their
-  /// order.
+  /// Removes the animation `name`, keeping the others in order, as `ELightAnimLibrary::RemoveObject`.
   ///
   /// # Errors
   ///
@@ -208,7 +213,7 @@ impl LightAnimFile {
     Ok(self.items.last_mut().expect("the animation was just added"))
   }
 
-  /// The engine looks an animation up by its exact name and takes the first, so a second of one name is unreachable.
+  /// Fails for an empty or taken name: the engine finds the first animation of a name, so a second is unreachable.
   fn require_free_name(&self, name: &str) -> XrfResult {
     if name.is_empty() {
       return Err(XrfError::invalid("A light animation needs a name"));
@@ -227,12 +232,12 @@ impl LightAnimFile {
     XrfError::not_found(format!("The light animation library holds no '{name}'"))
   }
 
-  /// Keys across every animation.
+  /// Returns the number of keys across every animation.
   pub fn get_keys_count(&self) -> usize {
     self.items.iter().map(|item| item.keys.len()).sum()
   }
 
-  /// Whether the colours are stored channel-swapped, which the engine corrects on load.
+  /// Returns whether the colours are stored with red and blue swapped, which the engine corrects on load.
   pub const fn is_bgr(&self) -> bool {
     self.version == Self::BGR_VERSION
   }

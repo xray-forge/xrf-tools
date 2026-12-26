@@ -20,7 +20,7 @@ fn reads_a_json_map_as_one_file_carrying_every_language() {
   let file = descriptor.files.get("st_test.json").expect("Expected the file");
 
   assert_eq!(file.entries.len(), 1);
-  // Both languages are written back to the same JSON, so both point at it.
+  // Both languages come from one JSON file.
   assert_eq!(file.sources.len(), 2);
 }
 

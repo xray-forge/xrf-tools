@@ -5,21 +5,20 @@ use crate::lzo_constants::FAR_DISTANCE_MAX;
 
 /// Encodes LZO1X streams, which the engine's `rtc_decompress` reads.
 ///
-/// Keeps its tables between sources, so one encoder per worker serves any number of files. A source's stream never
-/// depends on the ones before it.
+/// It keeps its tables between sources, so reuse one encoder per worker. A stream never depends on earlier sources.
 pub struct LzoEncoder {
   chains: MatchChains<{ Self::WINDOW }>,
 }
 
 impl LzoEncoder {
-  /// Positions the chains keep, the power of two above [`FAR_DISTANCE_MAX`].
+  /// Positions the chains keep, the next power of two above [`FAR_DISTANCE_MAX`].
   const WINDOW: usize = 1 << 16;
 
-  /// Earlier positions compared for each one. 16 times as many bring game data to 0.99 of the size and take 2.4 times
-  /// as long.
+  /// Earlier positions compared at each position. 16 times as many shrink game data to 0.99 of the size in 2.4 times
+  /// the time.
   const CANDIDATES_MAX: usize = 32;
 
-  /// A match this long is taken at once, without looking for a better one at the next byte.
+  /// Match length taken at once, without looking for a better match at the next byte.
   const LENGTH_ENOUGH: usize = 64;
 
   pub fn new() -> Self {
@@ -28,14 +27,14 @@ impl LzoEncoder {
     }
   }
 
-  /// Compress `source` into an LZO1X stream, which is longer than it where nothing repeats.
+  /// Compresses `source` into an LZO1X stream, which is longer than `source` when nothing repeats.
   ///
   /// # Panics
   ///
   /// Panics on a source of 4 GiB or more.
   pub fn compress(&mut self, source: &[u8]) -> Vec<u8> {
     let mut writer: InstructionWriter = InstructionWriter::new(source.len());
-    // Where the literals not written yet start.
+    // Start of the literals not written yet.
     let mut pending: usize = 0;
     let mut position: usize = 0;
 
@@ -52,7 +51,7 @@ impl LzoEncoder {
         continue;
       };
 
-      // One byte later may start a match that saves more, the byte here then being written as it is.
+      // A match one byte later may save more; the byte here is then written as a literal.
       while found.length < Self::LENGTH_ENOUGH {
         let literals: usize = position - pending;
 
@@ -81,7 +80,7 @@ impl LzoEncoder {
     writer.finish()
   }
 
-  /// The match at `position` that saves the most after `literals` literals, the nearest of equal ones.
+  /// Returns the match at `position` that saves the most after `literals` literals, the nearest of equal ones.
   #[inline]
   fn find(&self, source: &[u8], position: usize, literals: usize) -> Option<LzoMatch> {
     let here: &[u8] = source.get(position..)?;
@@ -96,7 +95,7 @@ impl LzoEncoder {
         break;
       }
 
-      // Further back only a longer match can save more, and one is longer only if it agrees a byte further too.
+      // Further back only a longer match can save more, and it must also agree at the next byte.
       if source[start + best_length] != here[best_length] {
         continue;
       }
@@ -142,7 +141,6 @@ mod tests {
     stream.len()
   }
 
-  /// Bytes nothing in them repeats, from a fixed seed.
   fn noise(size: usize) -> Vec<u8> {
     let mut state: u32 = 0x9e37_79b9;
 
@@ -173,7 +171,7 @@ mod tests {
   fn restores_matches_at_every_reach() {
     let mut encoder: LzoEncoder = LzoEncoder::new();
 
-    // A phrase again after a stretch of noise, at each boundary between two instructions and past the last.
+    // A phrase repeated after noise, at each boundary between two instructions and past the last.
     for gap in [
       1, 2, 1_020, 2_040, 2_048, 3_072, 16_384, 16_390, 32_768, 49_140, 49_151, 49_160, 70_000,
     ] {

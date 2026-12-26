@@ -1,8 +1,7 @@
-//! How a typed record is read out of a config and written back into one, a section or a whole file at a time.
+//! Typed records read from and written to a config, a section or a whole file at a time.
 //!
-//! A record reads through [`LtxRead`] from an [`crate::Ltx`] or, section by section as a file parses, through
-//! [`LtxRecordReader`]. It writes through [`LtxWrite`] into an [`crate::Ltx`] or, straight to a file's text, through
-//! [`LtxRecordWriter`].
+//! [`LtxRead`] reads from a [`crate::Ltx`], and [`LtxRecordReader`] streams a file's sections as it parses.
+//! [`LtxWrite`] writes into a [`crate::Ltx`], and [`LtxRecordWriter`] writes a file's text directly.
 
 pub(crate) mod directory_import_export;
 pub(crate) mod ltx_field_index;

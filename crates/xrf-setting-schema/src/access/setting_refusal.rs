@@ -1,26 +1,26 @@
 use std::error::Error;
 use std::fmt::{Display, Formatter, Result as FormatResult};
 
-/// Why keys name no setting, or a value is not one the setting they name takes. Nothing is changed by a write refused.
+/// Reason keys name no setting, or a setting does not take a value. A refused write changes nothing.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SettingRefusal {
-  /// The group the keys reach holds no setting or group named `key`.
+  /// The group reached holds no setting or group named `key`.
   Unknown { key: String },
-  /// The keys stop at a group, which holds settings rather than a value.
+  /// The keys stop at a group, which has no value.
   Group,
-  /// The keys go on through `key` past a setting, which holds a value rather than settings.
+  /// The keys continue with `key` past a setting.
   PastValue { key: String },
-  /// None was given to a setting that is always set.
+  /// `None` was given to a setting that is always set.
   NotOptional,
-  /// The value is of another kind than the setting's, which takes `expected`.
+  /// The value is of the wrong kind; the setting takes `expected`.
   Kind { expected: &'static str },
-  /// The choice `value` is none of the setting's values.
+  /// `value` is not one of the choices.
   Choice { value: String },
-  /// The setting takes whole numbers, and `value` is a fraction.
+  /// The setting takes whole numbers, and `value` is not one.
   NotWhole { value: f32 },
-  /// The whole number `value` is past what the setting's type holds.
+  /// The whole number `value` does not fit the setting's type.
   Range { value: i64 },
-  /// The setting holds `length` numbers, and `given` were given.
+  /// The setting holds `length` numbers, and `given` arrived.
   Length { length: usize, given: usize },
 }
 

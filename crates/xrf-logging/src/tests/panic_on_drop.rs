@@ -1,4 +1,4 @@
-/// Value that panics with its message on drop; in thread-local data it panics during teardown.
+/// Panics with its message on drop; in thread-local data that happens during teardown.
 pub(crate) struct PanicOnDrop(pub &'static str);
 
 impl Drop for PanicOnDrop {

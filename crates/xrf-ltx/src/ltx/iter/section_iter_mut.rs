@@ -2,7 +2,7 @@ use xrf_collections::indexmap::map::IterMut;
 
 use crate::ltx::Section;
 
-/// Iterator for traversing sections
+/// Mutable iterator over sections.
 pub struct SectionIterMut<'a> {
   pub(super) inner: IterMut<'a, String, Section>,
 }

@@ -60,9 +60,9 @@ assert!(matches!(read_header(3, &[1, 2]), Err(XrfError::Invalid { .. })));
 
 ## Choose a variant
 
-Match on the variant when behavior depends on the cause; the `Display` text is for people. The variants are few on
-purpose: a caller that must tell more causes apart gets a domain error type, as `xrf_shaders::XrayShaderLoadError`
-separates a missing include from a cycle.
+Match on the variant when behavior depends on the cause; the `Display` text is for people. When callers must tell more
+causes apart, define a domain error type, such as `xrf_shaders::XrayShaderLoadError`, which separates a missing include
+from a cycle.
 
 | Variant         | Meaning                                                                         |
 | --------------- | ------------------------------------------------------------------------------- |
@@ -116,5 +116,3 @@ distinctions callers act on, such as a missing file (`Io` with `ErrorKind::NotFo
 ## Checks
 
 Run `cargo test --locked -p xrf-error` from the repository root.
-
-Sources: the [variants, constructors and conversions](src/xrf_error.rs) and the [result alias](src/xrf_result.rs).

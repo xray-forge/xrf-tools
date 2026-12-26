@@ -22,7 +22,7 @@ pub struct ParticleDomain {
 }
 
 impl ChunkReadWrite for ParticleDomain {
-  /// Read particle domain from chunk reader.
+  /// Reads a domain from the chunk reader.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       domain_type: reader.read_u32()?,

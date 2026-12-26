@@ -1,4 +1,4 @@
-//! A transient part kept while a reader naming it runs, released once the last ends, and built again for the next.
+//! Transient parts: kept while a reader naming them runs, released after the last, and built again.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -9,7 +9,6 @@ use crate::session_part::SessionPart;
 use crate::session_part_id::SessionPartId;
 use crate::session_parts::SessionParts;
 
-/// A large value other parts are derived from, kept only while they read it.
 struct FormPart;
 
 impl SessionPart for FormPart {
@@ -20,7 +19,6 @@ impl SessionPart for FormPart {
   const IS_TRANSIENT: bool = true;
 }
 
-/// A part derived from the form.
 struct TracerPart;
 
 impl SessionPart for TracerPart {
@@ -33,10 +31,8 @@ impl SessionPart for TracerPart {
 
 const FORM: SessionPartId = SessionPartId::of::<FormPart>();
 
-/// What a declared read of the form names.
 const READ_DEPENDENCIES: &[SessionPartId] = &[FORM];
 
-/// A store and how many times it built the form.
 struct Store {
   parts: SessionParts,
   search: XraySearch,

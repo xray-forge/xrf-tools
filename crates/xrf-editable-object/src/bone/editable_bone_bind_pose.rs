@@ -2,8 +2,8 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 
-/// A bone's rest pose against its parent, `BONE_CHUNK_BIND_POSE`. Kept as stored: a version 1 bone stores its first
-/// two rotation components swapped, which `CBone::Load_1` swaps back on load.
+/// Rest pose of a bone against its parent, `BONE_CHUNK_BIND_POSE`, as stored. A version 1 bone stores its first two
+/// rotation components swapped, which `CBone::Load_1` swaps back on load.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableBoneBindPose {
   pub offset: Vector3d,

@@ -3,7 +3,7 @@ use xrf_error::XrfResult;
 
 use crate::data::skeleton::ogf_bone_ik_data::OgfBoneIkData;
 
-/// Per bone physics and bind pose data, `OGF_S_IKDATA`.
+/// Physics and bind pose of every bone, `OGF_S_IKDATA`.
 #[derive(Debug)]
 pub struct OgfIkDataChunk {
   pub bones: Vec<OgfBoneIkData>,
@@ -143,7 +143,7 @@ mod tests {
 
   #[test]
   fn round_trips_version_zero_bones_without_friction() -> XrfResult {
-    // Version 0 records stop before friction, so reading must not consume four bytes that are not there.
+    // Version 0 records stop before friction.
     let chunk: OgfIkDataChunk = OgfIkDataChunk { bones: vec![bone(0)] };
 
     let read: OgfIkDataChunk = write_then_read("unversioned.chunk", &chunk)?;

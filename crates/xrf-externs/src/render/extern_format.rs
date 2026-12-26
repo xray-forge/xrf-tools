@@ -6,7 +6,7 @@ use xrf_extension::{XrayExtension, XrayExtensionOf};
 use xrf_fs::format_path;
 use xrf_text::LineEndings;
 
-/// A format the manifest is published in, as `xrf-cli externs export --format` names it.
+/// Format the manifest is written in, as `xrf-cli externs export --format` names it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ExternFormat {
   Json,
@@ -15,10 +15,10 @@ pub enum ExternFormat {
 }
 
 impl ExternFormat {
-  /// Every name `--format` accepts, in the order the flag lists them.
+  /// Names `--format` accepts, in the order the flag lists them.
   pub const NAMES: [&'static str; 3] = [Self::Json.as_str(), Self::Xml.as_str(), Self::Html.as_str()];
 
-  /// The name this format is asked for and reported by, which is the extension it is normally written with.
+  /// Returns the format's name, which is also its usual file extension.
   pub const fn as_str(self) -> &'static str {
     match self {
       Self::Json => XrayExtension::Json.as_str(),
@@ -27,7 +27,7 @@ impl ExternFormat {
     }
   }
 
-  /// How messages name the format.
+  /// Returns the format's name for messages.
   pub const fn get_label(self) -> &'static str {
     match self {
       Self::Json => "JSON",
@@ -36,7 +36,7 @@ impl ExternFormat {
     }
   }
 
-  /// Returns the repository default line ending for this output format.
+  /// Returns the format's default line endings.
   pub fn default_line_endings(self) -> LineEndings {
     match self {
       Self::Json => LineEndings::Crlf,
@@ -44,10 +44,7 @@ impl ExternFormat {
     }
   }
 
-  /// Infers a format from a `.json`, `.xml`, `.html`, or `.htm` extension.
-  ///
-  /// Two spellings answer HTML because both are what a person writes; which of them a file carries says nothing
-  /// about its contents.
+  /// Returns the format of a `.json`, `.xml`, `.html` or `.htm` extension.
   ///
   /// # Errors
   ///
@@ -68,7 +65,7 @@ impl ExternFormat {
 impl FromStr for ExternFormat {
   type Err = XrfError;
 
-  /// Selects a format by the name `--format` was given.
+  /// Parses a `--format` name.
   fn from_str(value: &str) -> XrfResult<Self> {
     match XrayExtension::parse(value) {
       Some(XrayExtension::Json) => Ok(Self::Json),

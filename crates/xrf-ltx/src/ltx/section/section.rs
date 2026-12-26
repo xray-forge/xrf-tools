@@ -8,83 +8,70 @@ use crate::binding::LtxSectionRead;
 use crate::ltx::{PropertyIter, SectionData};
 use crate::syntax::read_engine_float;
 
-/// One resolved section: the parents its header declared, and its fields in written order.
+/// Resolved section: the parents its header declared, and its fields in written order.
 ///
-/// Both are private, as [`crate::Ltx`]'s section map is, because a field's text is shared with every section that
-/// inherited it - see [`Self::insert`]. Read through [`Self::get`], [`Self::iter`] and [`Self::inherits_section`];
-/// write through [`Self::insert`], [`Self::remove`] and [`Self::inherit`].
+/// Field text is shared with every section that inherited it, so a field is replaced through [`Self::insert`], never
+/// edited in place.
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct Section {
   pub(crate) inherited: Vec<String>,
   pub(crate) data: SectionData,
-  /// The config whose header declared this section, once a dialect has said so.
+  /// Config whose header declared this section, where a dialect recorded one.
   pub(crate) origin: Option<Arc<str>>,
 }
 
 impl Section {
-  /// Create an instance.
+  /// Creates an empty section.
   pub fn new() -> Self {
     Default::default()
   }
 
-  /// Get the number of the properties.
+  /// Returns the number of fields.
   pub fn len(&self) -> usize {
     self.data.len()
   }
 
-  /// Check if properties has 0 elements.
+  /// Whether the section has no fields.
   pub fn is_empty(&self) -> bool {
     self.data.is_empty()
   }
 
-  /// The config that declared this section, where a dialect recorded one.
+  /// Returns the config that declared this section, where a dialect recorded one.
   pub fn get_origin(&self) -> Option<&str> {
     self.origin.as_deref()
   }
 
-  /// Say which config declared this section.
-  ///
-  /// Public for the same reason [`crate::Ltx::set_source_paths`] is: a dialect lives in another crate and has to stamp
-  /// what it resolved.
+  /// Records the config that declared this section, for a dialect.
   pub fn set_origin(&mut self, origin: Arc<str>) {
     self.origin = Some(origin);
   }
 
-  /// Get an iterator of the properties.
+  /// Iterates over the fields in written order.
   pub fn iter(&self) -> PropertyIter<'_> {
     PropertyIter {
       inner: self.data.iter(),
     }
   }
 
-  /// The fields with the handles they are stored under, for a caller that has to share them rather than read them.
-  ///
-  /// Separate from [`Self::iter`], which answers `&str` because that is what every reader wants; this exists so a
-  /// record built beside a section can key on the same allocation instead of copying every key name.
+  /// Iterates over the fields with their shared handles, so a caller can hold a key without copying it.
   pub(crate) fn iter_shared(&self) -> impl Iterator<Item = (&Arc<str>, &Arc<str>)> {
     self.data.iter()
   }
 
-  /// Give back the growth room this section's fields no longer need.
+  /// Releases spare capacity.
   pub(crate) fn shrink_to_fit(&mut self) {
     self.data.shrink_to_fit();
     self.inherited.shrink_to_fit();
   }
 
-  /// Return true if property exist.
+  /// Whether the section has the field `key`.
   pub fn contains_key(&self, key: &str) -> bool {
     self.data.contains_key(key)
   }
 
-  /// Insert (key, value) pair by replace.
+  /// Sets a field, copying its text; an existing key keeps its position.
   ///
-  /// Replacement is the only edit there is, and that is what keeps sharing safe: the text of a field may be held by
-  /// every section that inherited it, so nothing hands out a mutable reference to it. An existing key keeps the
-  /// position it already had.
-  ///
-  /// `AsRef<str>` rather than `Into<Arc<str>>`, which no `&String` satisfies, and rather than `Into<String>`, which
-  /// would build a growable string only to share it. One allocation either way, sized to the value exactly.
-  /// `Self::insert_shared` is the door for text this crate already holds.
+  /// [`Self::insert_shared`] takes text that is already shared.
   pub fn insert<K, V>(&mut self, key: K, value: V)
   where
     K: AsRef<str>,
@@ -93,20 +80,18 @@ impl Section {
     self.data.insert(Arc::from(key.as_ref()), Arc::from(value.as_ref()));
   }
 
-  /// Make room for `additional` more fields, for a caller that knows how many it is about to insert.
+  /// Reserves room for `additional` more fields.
   pub fn reserve(&mut self, additional: usize) {
     self.data.reserve(additional);
   }
 
-  /// Insert a field whose text is already held, sharing that allocation rather than making another.
+  /// Sets a field from shared text, without copying it.
   pub fn insert_shared(&mut self, key: Arc<str>, value: Arc<str>) {
     self.data.insert(key, value);
   }
 
-  /// Copy another section's fields into this one, sharing their text rather than duplicating it.
-  ///
-  /// What inheritance is: a child holds its parents' fields, and the parent still holds them too. An existing key keeps
-  /// the position it already had and takes the new value, which is the ordering repeated [`Self::insert`] gave.
+  /// Copies another section's fields into this one, sharing their text. An existing key keeps its position and takes
+  /// the new value.
   pub(crate) fn extend_shared(&mut self, section: &Self) {
     self.data.extend(
       section
@@ -116,12 +101,12 @@ impl Section {
     );
   }
 
-  /// Return true if section inherits another section.
+  /// Whether the section names `parent_section` as a parent, compared case-sensitively.
   pub fn inherits_section(&self, parent_section: &str) -> bool {
     self.inherited.iter().any(|inherited| inherited == parent_section)
   }
 
-  /// Declare a parent this section inherits, after the ones already declared.
+  /// Adds a parent after the ones already declared.
   pub fn inherit<S>(&mut self, parent_section: S)
   where
     S: Into<String>,
@@ -129,27 +114,27 @@ impl Section {
     self.inherited.push(parent_section.into());
   }
 
-  /// Merge another section into current one.
+  /// Moves another section's fields into this one, replacing the values of existing keys.
   pub fn merge(&mut self, section: Self) {
     self.data.extend(section.data);
   }
 
-  /// Get the first value associate with the key.
+  /// Returns the value of the field `key`.
   pub fn get(&self, key: &str) -> Option<&str> {
     self.data.get(key).map(|value| &**value)
   }
 
-  /// The value as `CInifile::r_bool` reads it; `None` for a key the section lacks.
+  /// Returns the value as `CInifile::r_bool` reads it, or `None` when the section lacks the key.
   pub fn get_bool(&self, key: &str) -> Option<bool> {
     LtxSectionRead::get_bool(self, key)
   }
 
-  /// The value as `CInifile::r_float` reads it, through `atof`; `None` for a key the section lacks.
+  /// Returns the value as `CInifile::r_float` reads it, through `atof`, or `None` when the section lacks the key.
   pub fn get_f32(&self, key: &str) -> Option<f32> {
     self.get(key).map(read_engine_float)
   }
 
-  /// The value of a field a record requires, parsed as `T` strictly, which is how an exported record is read back.
+  /// Returns a required field parsed strictly as `T`.
   ///
   /// # Errors
   ///
@@ -158,7 +143,7 @@ impl Section {
     LtxSectionRead::read_field(self, key)
   }
 
-  /// The value of a field a record may leave out, parsed as `T` strictly; `None` for a key the section lacks.
+  /// Returns an optional field parsed strictly as `T`, or `None` when the section lacks the key.
   ///
   /// # Errors
   ///
@@ -167,7 +152,7 @@ impl Section {
     LtxSectionRead::read_optional_field(self, key)
   }
 
-  /// Remove the property with the first value of the key.
+  /// Removes the field `key` and returns its value.
   pub fn remove(&mut self, key: &str) -> Option<Arc<str>> {
     self.data.shift_remove(key)
   }

@@ -6,21 +6,20 @@ use crate::compile::gamedata_profile::GamedataProfile;
 use crate::compile::gamedata_survey_row::GamedataSurveyRow;
 use crate::rule::{AssetRefusal, AssetRule};
 
-/// How a rawdata tree stands against a gamedata compiled from it, by kind and by level, with nothing built or written:
-/// what a compile would build, and what it may be asked to.
+/// Counts of a rawdata tree's units by their state in a compiled gamedata, per rule and per level.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GamedataSurvey {
-  /// The profile the gamedata was compiled with; none where nothing was compiled into it.
+  /// Profile the gamedata was compiled with; `None` when nothing was compiled into it.
   pub profile: Option<GamedataProfile>,
-  /// Every unit, by its rule.
+  /// Every unit, by rule.
   pub kinds: BTreeMap<AssetRule, GamedataSurveyRow>,
-  /// The units of each level's directory, the level's own among them, by the level's name.
+  /// Units in each level's directory, including the level itself, by level name.
   pub levels: BTreeMap<String, GamedataSurveyRow>,
-  /// The files of the rawdata no compile takes, with why.
+  /// Rawdata files that no compile takes, each with the reason.
   pub refused: Vec<AssetRefusal>,
-  /// The files of the gamedata no file of the rawdata gives.
+  /// Gamedata files that no rawdata file gives.
   #[cfg_attr(feature = "typescript-bindings", specta(type = Vec<String>))]
   pub orphans: Vec<XrayLogicalPath>,
 }

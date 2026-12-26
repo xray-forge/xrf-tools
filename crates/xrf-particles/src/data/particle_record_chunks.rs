@@ -1,11 +1,11 @@
 use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
 
-/// Reads the chunks an effect or a group is made of, naming the one that fails.
+/// Reads the chunks of an effect or a group, naming the one that fails.
 pub(crate) struct ParticleRecordChunks;
 
 impl ParticleRecordChunks {
-  /// Reads a chunk the record cannot do without, naming it whether it is missing or malformed.
+  /// Reads a required chunk, naming it in the error when it is missing or malformed.
   pub(crate) fn read_required<D: ChunkDataSource, R>(
     chunks: &[ChunkReader<D>],
     id: u32,
@@ -17,7 +17,7 @@ impl ParticleRecordChunks {
       .map_err(|error| XrfError::invalid(format!("Failed to read particle {name} chunk: {error}")))
   }
 
-  /// Reads a chunk the record may omit: absent is `None`, present but malformed is an error naming it.
+  /// Reads an optional chunk: `None` when absent, or an error naming it when malformed.
   pub(crate) fn read_optional<D: ChunkDataSource, R>(
     chunks: &[ChunkReader<D>],
     id: u32,

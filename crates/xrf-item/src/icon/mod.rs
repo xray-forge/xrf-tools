@@ -1,4 +1,4 @@
-//! An item's icon: how many cells it takes, and where its picture comes from.
+//! Item icons: their size in cells, their picture's source, and their place on the inventory sheet.
 
 mod item_cells;
 mod item_icon;

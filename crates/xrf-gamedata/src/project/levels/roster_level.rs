@@ -1,14 +1,14 @@
 use uuid::Uuid;
 
-/// Single level the game graph can send the player to.
+/// Level that the game graph declares.
 pub(crate) struct RosterLevel {
   pub(crate) name: String,
   pub(crate) id: u8,
   pub(crate) guid: Uuid,
   pub(crate) graph_guid: Uuid,
-  /// Spawn asset whose game graph declared this level.
+  /// Spawn file whose game graph declares this level.
   pub(crate) source: String,
-  /// Cross table addressed by this level, absent when the graph ships fewer tables than levels.
+  /// Level guid of this level's cross table; `None` when the graph has fewer tables than levels.
   pub(crate) cross_table_level_guid: Option<Uuid>,
   pub(crate) cross_table_game_guid: Option<Uuid>,
   pub(crate) cross_table_nodes_count: Option<u32>,

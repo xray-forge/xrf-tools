@@ -2,13 +2,13 @@ use xrf_collections::OrderedMap;
 
 use crate::scheme::LtxFieldScheme;
 
-/// The field schemes one section scheme declares, keyed by field name in declared order.
+/// Field schemes of a section scheme, by field name in declared order.
 pub type LtxSectionFieldSchemes = OrderedMap<String, LtxFieldScheme>;
 
-/// Every section scheme a project declares, keyed by scheme name in declared order.
+/// Section schemes of a project, by scheme name in declared order.
 pub type LtxSectionSchemes = OrderedMap<String, LtxSectionScheme>;
 
-/// Scheme definition for section in LTX file.
+/// Scheme of a section in an LTX file.
 #[derive(Clone, Debug, Default)]
 pub struct LtxSectionScheme {
   pub name: String,

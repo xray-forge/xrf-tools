@@ -1,7 +1,6 @@
 # xrf-enum-derive
 
-Derives text and the variant list for enums whose variants carry no fields: how a variant reads and writes as text, and
-every variant in order.
+Derives `Display`, `FromStr` and a list of variants for enums whose variants carry no fields.
 
 | Derive         | Generates                                                                                    |
 | -------------- | -------------------------------------------------------------------------------------------- |
@@ -36,8 +35,8 @@ fn main() {
 The example is not run as a doc test; [tests/ui/pass.rs](tests/ui/pass.rs) compiles and runs the same shape.
 
 - `EnumFromStr` reads what `EnumDisplay` writes, so every variant's text parses back to it. It matches the
-  `#[display]` text, not the variant name, when the two differ. It fails with an `XrfError` parsing error naming the
-  enum and the text, so the deriving crate depends on `xrf-error`.
+  `#[display]` text, not the variant name, when the two differ. It fails with an `XrfError::Invalid` naming the enum and
+  the text, so the deriving crate depends on `xrf-error`.
 - Derive only what the enum needs. An enum with a handwritten `FromStr` can still derive `EnumDisplay`.
 - A struct whose `Display` formats its fields, such as `"{x},{y},{z}"`, writes the impl by hand; this crate covers
   fieldless enums only.

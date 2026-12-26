@@ -1,14 +1,12 @@
 use crate::mip::dds_mip_filter::DdsMipFilter;
 
-/// What a texture carries below its base level.
+/// Mip levels a texture is written with.
 ///
-/// The crate's own policy rather than `image_dds::Mipmaps`, whose four variants describe that encoder's generator: one
-/// of them means "take the levels the caller made", which is not a policy a caller states but the mechanism by which
-/// [`Self::Filtered`] reaches the encoder at all.
+/// It replaces `image_dds::Mipmaps`, which describes that encoder's own generator and none of the X-Ray kernels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DdsMipmaps {
-  /// The base level alone, which is what every UI sheet in this workspace is written with.
+  /// Base level alone, as for UI sheets.
   Disabled,
-  /// A full chain, reduced with one of the X-Ray converter's kernels.
+  /// Full chain, reduced with one of the X-Ray converter's kernels.
   Filtered(DdsMipFilter),
 }

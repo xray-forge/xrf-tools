@@ -17,10 +17,10 @@ pub struct ThmBumpChunk {
 impl ThmBumpChunk {
   pub const CHUNK_ID: u32 = 0x0817;
 
-  /// The height `STextureParams::STextureParams` starts a new descriptor with (`ETextureParams.h`).
+  /// Height `STextureParams::STextureParams` gives a new descriptor (`ETextureParams.h`).
   pub const DEFAULT_VIRTUAL_HEIGHT: f32 = 0.05;
 
-  /// Whether the engine will try to resolve [`Self::name`] as a bump texture.
+  /// Returns whether the engine tries to resolve [`Self::name`] as a bump texture.
   pub fn is_used(&self) -> bool {
     self.mode.is_used() && !self.name.is_empty()
   }
@@ -44,7 +44,7 @@ impl ChunkReadWrite for ThmBumpChunk {
       name: reader.read_w1251_string()?,
     };
 
-    // Bytes past the fields are the descriptor's to keep, as `ThmFile::trailing`.
+    // Bytes past the fields are kept by the descriptor, in `ThmFile::trailing`.
 
     Ok(bump)
   }

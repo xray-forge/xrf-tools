@@ -1,9 +1,8 @@
-//! What stepping particle effects costs a frame, over effects made here.
+//! Cost of stepping particle effects for one frame.
 //!
-//! The busy effect is a source of 3,000 particles a second that live a second, so about 3,000 are alive at any time.
-//! Each step moves them under gravity, a random acceleration, turbulence and damping, and fades their colour and
-//! size, as a fire or smoke column does. The turbulence steps 0.08 of a noise cell, the median of a game's effects. The
-//! scene is 200 lighter emitters of 150 live particles each, as a level's placed effects add up in view.
+//! The busy effect keeps about 3,000 particles alive under gravity, random acceleration, turbulence, damping and fades
+//! of colour and size, like a fire or smoke column. Its turbulence steps 0.08 of a noise cell, the median of a game's
+//! effects. The scene is 200 lighter emitters of 150 live particles each.
 //!
 //! Every effect runs to its steady state before it is measured, so a frame steps a full pool.
 
@@ -21,7 +20,7 @@ use xrf_particles::{
   ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk,
 };
 
-/// Milliseconds a frame lasts at 30 frames a second, about one engine step.
+/// Milliseconds of a frame at 30 frames a second, about one engine step.
 const FRAME: u64 = 33;
 
 /// Emitters of the scene.
@@ -30,7 +29,7 @@ const SCENE: usize = 200;
 const BUSY: &str = "benches\\busy";
 const LIGHT: &str = "benches\\light";
 
-/// A domain of `kind` (0 a point, 5 a sphere) at `p1`, with radii for a sphere.
+/// Returns a domain of `kind` (0 a point, 5 a sphere) at `p1`, with a radius for a sphere.
 fn domain(kind: u32, p1: [f32; 3], radius: f32) -> ParticleDomain {
   ParticleDomain {
     domain_type: kind,
@@ -49,7 +48,7 @@ fn domain(kind: u32, p1: [f32; 3], radius: f32) -> ParticleDomain {
   }
 }
 
-/// The actions of a fire column emitting `rate` particles a second that live `age` seconds.
+/// Returns the actions of a fire column emitting `rate` particles a second that live `age` seconds.
 fn actions(rate: f32, age: f32) -> Vec<ParticleAction> {
   vec![
     ParticleAction::Source(Box::new(ParticleActionSource {
@@ -121,7 +120,7 @@ fn actions(rate: f32, age: f32) -> Vec<ParticleAction> {
   ]
 }
 
-/// A sprite effect of `actions`, holding up to `max_particles`.
+/// Returns a sprite effect of `actions`, holding up to `max_particles`.
 fn effect(name: &str, max_particles: u32, actions: Vec<ParticleAction>) -> ParticleEffect {
   ParticleEffect {
     version: 1,
@@ -156,7 +155,7 @@ fn library() -> ParticleLibrary {
   })
 }
 
-/// A playing emitter of `name`, at `position`, run for two seconds so its pool is full.
+/// Returns a playing emitter of `name` at `position`, run for two seconds so its pool is full.
 fn emitter(
   name: &str,
   seed: i32,
@@ -177,7 +176,7 @@ fn emitter(
   object
 }
 
-/// Live particles across an emitter's effects.
+/// Returns the number of live particles across an emitter's effects.
 fn live(object: &ParticleObject) -> usize {
   object
     .get_instance()

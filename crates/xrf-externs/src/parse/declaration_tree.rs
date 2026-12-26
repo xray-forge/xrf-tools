@@ -13,16 +13,16 @@ use crate::parse::declaration_file::DeclarationFile;
 pub(crate) struct DeclarationTree;
 
 impl DeclarationTree {
-  /// Directories a declarations tree never holds sources in.
+  /// Directories that never hold declarations.
   const SKIPPED_DIRECTORIES: [&'static str; 4] = [".git", "node_modules", "target", "dist"];
 
-  /// A directory whose sources are tests, whatever they declare.
+  /// Directory whose sources are tests.
   const TEST_DIRECTORY: &'static str = "__test__";
 
-  /// Parts of a file name that mark a source as a test's, whatever case they are written in.
+  /// Parts of a file name that mark a test, in any case.
   const TEST_MARKS: [&'static str; 2] = [".test.", ".spec."];
 
-  /// Every source under `root` that calls `extern`, in path order.
+  /// Returns every source under `root` that calls `extern`, in path order.
   ///
   /// # Errors
   ///
@@ -75,7 +75,7 @@ impl DeclarationTree {
     Ok(files)
   }
 
-  /// Whether to look inside a walked directory. The root is always walked, whatever it is called.
+  /// Returns whether to look inside a walked directory; the root is always walked, whatever its name.
   fn should_visit(entry: &DirEntry) -> bool {
     entry.depth() == 0
       || !entry.file_type().is_dir()
@@ -85,9 +85,9 @@ impl DeclarationTree {
         .is_some_and(|name| Self::SKIPPED_DIRECTORIES.contains(&name))
   }
 
-  /// Whether the file at `path` can declare externs for the game.
+  /// Returns whether the file at `path` can declare externs for the game.
   ///
-  /// The whole path is judged, so a root that itself lies in a test directory publishes nothing either.
+  /// The whole path is judged, so a root inside a test directory publishes nothing.
   fn is_source_path(path: &Path) -> bool {
     XrayExtension::Ts.matches_path(path)
       && !path.file_name().is_some_and(|name| {
@@ -100,7 +100,7 @@ impl DeclarationTree {
         .any(|component| component.as_os_str() == Self::TEST_DIRECTORY)
   }
 
-  /// Whether a source's text holds a call of `extern`, which spares parsing one that does not.
+  /// Returns whether a source's text holds a call of `extern`, so that the others are not parsed.
   fn contains_extern_call(text: &str) -> bool {
     text
       .match_indices(ExternDeclarationParser::CALLEE)

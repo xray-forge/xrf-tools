@@ -1,8 +1,8 @@
-//! What reading character files and resolving profiles cost, over files made here.
+//! Benchmarks reading character files and resolving profiles, over generated files.
 //!
-//! The character file declares 3,000 specific characters, about the extended tree's, each including the shared part its
-//! class writes as the extended tree's do under `gameplay\profiles`, so every character expands an `#include`. The
-//! profile list names 600 profiles: a class with a rank and reputation to pick by, or a pinned character.
+//! The character file declares 3,000 specific characters, about as many as the extended tree, and each expands an
+//! `#include` of a part shared by its class. The profile list has 600 profiles, by class, rank and reputation or by a
+//! pinned character.
 
 use std::fmt::Write;
 use std::hint::black_box;
@@ -14,10 +14,10 @@ use xrf_error::XrfResult;
 /// Specific characters the file declares.
 const CHARACTERS: usize = 3_000;
 
-/// Profiles the list declares.
+/// Profiles the profile list declares.
 const PROFILES: usize = 600;
 
-/// Classes the characters fall into, each with a shared part.
+/// Classes the characters are spread over, each with a shared part.
 const CLASSES: usize = 20;
 
 fn characters_file() -> String {
@@ -44,7 +44,7 @@ fn characters_file() -> String {
   text
 }
 
-/// The shared part a class's characters include: its class, community, rank and reputation.
+/// Returns the part that characters of a class include, with its class, community, rank and reputation.
 fn shared_part(class: usize) -> String {
   format!(
     "<class>sim_default_{class}</class>\r\n<community>stalker</community>\r\n<rank min=\"{}\" max=\"{}\" />\r\n\

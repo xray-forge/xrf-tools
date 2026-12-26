@@ -1,9 +1,8 @@
-/// What a light animation shows at a time: the frame the time falls on and the colour there, as `CLAItem::CalculateRGB`
-/// answers the one and hands back the other.
+/// Frame and colour of a light animation at a time, as `CLAItem::CalculateRGB` returns them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LightAnimSample {
-  /// The frame, negative for a negative time as the engine's `fmodf` leaves it.
+  /// Frame, negative for a negative time.
   pub frame: i32,
-  /// The colour, as the method that took the sample orders its channels.
+  /// Colour, with the channel order of the method that took the sample.
   pub color: u32,
 }

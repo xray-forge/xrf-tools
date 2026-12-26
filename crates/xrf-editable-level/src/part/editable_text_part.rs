@@ -5,17 +5,17 @@ use crate::level::editable_level_guid::EditableLevelGuid;
 use crate::part::editable_part_header::EditablePartHeader;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A tool's part saved as text (`EScene::SaveToolLTX`): its scene's GUID, the tool's `[main]` and `[modif]`, and one
-/// `[object_N]` section per object with the sections named after it. Every object tool saves this way.
+/// Part of an object tool saved as text (`EScene::SaveToolLTX`): the scene's GUID, the tool's `[main]` and `[modif]`,
+/// and an `[object_N]` section per object with the sections named after it.
 ///
-/// Kept whole as the [`IniFile`] it was read as, so it writes back byte for byte.
+/// It keeps the [`IniFile`] it was read as, so it writes back byte for byte.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EditableTextPart {
   pub ini: IniFile,
 }
 
 impl EditableTextPart {
-  /// Reads a text part and checks it carries a GUID, as `EScene::LoadLevelPartLTX` does before reading on.
+  /// Reads a text part and checks that it has a GUID, as `EScene::LoadLevelPartLTX` does.
   ///
   /// # Errors
   ///
@@ -49,8 +49,8 @@ impl EditableTextPart {
     guid.write_to_section(self.ini.section_mut(EditableLevelGuid::SECTION));
   }
 
-  /// The tool's `[main]`, its version under `version_key` ([`EditablePartHeader::VERSION_KEY`] for most tools); none
-  /// for a part that writes no objects.
+  /// Reads `[main]`, with its version under `version_key` ([`EditablePartHeader::VERSION_KEY`] for most tools), or
+  /// `None` where the section is missing.
   ///
   /// # Errors
   ///
@@ -63,8 +63,7 @@ impl EditableTextPart {
       .transpose()
   }
 
-  /// The objects `[main]` counts, each with the sections named after it, gathered in one pass: a decompiled outdoor
-  /// level holds tens of thousands.
+  /// Collects the objects `[main]` counts, each with the sections named after it, in one pass.
   ///
   /// # Errors
   ///
@@ -75,8 +74,8 @@ impl EditableTextPart {
     };
     let count: usize = main.get_parsed::<u32>(EditablePartHeader::OBJECTS_COUNT_KEY)? as usize;
 
-    // Every counted object needs a section of its own, so a count past the file's sections is refused before it sizes
-    // anything.
+    // Each object needs its own section, so the count is checked against the file's sections before anything is
+    // reserved.
     if count > self.ini.get_sections().len() {
       return Err(XrfError::invalid(format!(
         "Part counts {count} objects but holds only {} sections",

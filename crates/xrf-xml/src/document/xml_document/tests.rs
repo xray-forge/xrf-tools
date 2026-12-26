@@ -29,7 +29,6 @@ fn parses_declared_windows_1251_encoding() {
   assert_eq!(document.elements_named("text").next().unwrap().get_text(), "Привет");
 }
 
-/// Bytes the declared encoding cannot decode are a defect of the document, never an IO failure.
 #[test]
 fn reports_undecodable_bytes_as_an_encoding_error() {
   let error = XmlDocument::parse_bytes(b"<root>\xff\xfe</root>", XmlParseOptions::default()).unwrap_err();
@@ -50,8 +49,8 @@ fn refuses_nesting_past_the_depth_bound_rather_than_overflowing() {
   let nested = |depth: usize| format!("{}x{}", "<a>".repeat(depth), "</a>".repeat(depth));
   let deepest: String = nested(XmlParseOptions::MAX_DEPTH);
 
-  // The deepest document accepted is parsed, cloned, compared, formatted and dropped on a main thread's stack, since
-  // each of those recurses once per level.
+  // Parsing, cloning, comparing, formatting and dropping each recurse once per level, and must fit a main thread's
+  // stack at the deepest nesting accepted.
   std::thread::Builder::new()
     .stack_size(1 << 20)
     .spawn(move || {

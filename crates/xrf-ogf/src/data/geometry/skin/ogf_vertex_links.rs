@@ -3,8 +3,8 @@ use std::ops::{Deref, DerefMut};
 
 use crate::data::geometry::skin::ogf_vertex_link::OgfVertexLink;
 
-/// The bones one skinned vertex is linked to, held inline: `vertBoned1W` to `vertBoned4W` store one to four, and the
-/// corpus holds millions of skinned vertices.
+/// Bone links of one skinned vertex, one to four as `vertBoned1W` to `vertBoned4W` store. Held inline, because a visual
+/// has thousands of vertices.
 #[derive(Clone, Copy, Default)]
 pub struct OgfVertexLinks {
   links: [OgfVertexLink; Self::CAPACITY],
@@ -12,14 +12,14 @@ pub struct OgfVertexLinks {
 }
 
 impl OgfVertexLinks {
-  /// Links a vertex can carry, as many as the widest skin layout stores.
+  /// Most links a vertex can carry, as in the widest skin layout.
   pub const CAPACITY: usize = 4;
 
-  /// The links of `slice`, at most [`Self::CAPACITY`] of them.
+  /// Creates the links from `slice`.
   ///
   /// # Panics
   ///
-  /// When `slice` holds more than [`Self::CAPACITY`] links, which no skin layout stores.
+  /// Panics when `slice` holds more than [`Self::CAPACITY`] links.
   pub fn from_slice(slice: &[OgfVertexLink]) -> Self {
     assert!(
       slice.len() <= Self::CAPACITY,
@@ -68,14 +68,14 @@ impl<'a> IntoIterator for &'a OgfVertexLinks {
   }
 }
 
-/// Equal when the links held are, whatever the unused slots contain.
+/// Compares the links held, ignoring unused slots.
 impl PartialEq for OgfVertexLinks {
   fn eq(&self, other: &Self) -> bool {
     **self == **other
   }
 }
 
-/// The links held, as a list.
+/// Prints the links held as a list.
 impl fmt::Debug for OgfVertexLinks {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     formatter.debug_list().entries(self.iter()).finish()

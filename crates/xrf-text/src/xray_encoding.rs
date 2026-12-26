@@ -5,30 +5,30 @@ use std::io::{ErrorKind, Read};
 
 use encoding_rs::{Encoding, UTF_8, WINDOWS_1250, WINDOWS_1251, WINDOWS_1252};
 
-/// A text encoding a format names, never one guessed from the bytes.
+/// Text encoding named by a format, never guessed from the bytes.
 ///
-/// Decoding and encoding refuse rather than substitute a byte or character the encoding cannot hold, unless the method
-/// says it is lossy.
+/// Decoding and encoding refuse what the encoding cannot hold rather than substitute it, except in a method named
+/// lossy.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct XrayEncoding(&'static Encoding);
 
 impl XrayEncoding {
-  /// The Windows-1250 code page.
+  /// Windows-1250 code page.
   pub const WINDOWS_1250: Self = Self(WINDOWS_1250);
-  /// The Windows-1251 code page, the encoding game text is written in.
+  /// Windows-1251 code page, the encoding of game text.
   pub const WINDOWS_1251: Self = Self(WINDOWS_1251);
-  /// The Windows-1252 code page.
+  /// Windows-1252 code page.
   pub const WINDOWS_1252: Self = Self(WINDOWS_1252);
   /// UTF-8, for text a format declares as Unicode.
   pub const UTF_8: Self = Self(UTF_8);
 
-  /// The encoding's canonical name, as `windows-1251`.
+  /// Returns the encoding's canonical name, such as `windows-1251`.
   pub fn name(self) -> &'static str {
     self.0.name()
   }
 
-  /// Decodes a document's `bytes`, honouring and removing a byte order mark the way a text editor saving a whole file
-  /// leaves one; [`Self::decode_field`] reads a string inside a binary format.
+  /// Decodes a document's `bytes`, honouring and removing a byte order mark; [`Self::decode_field`] reads a string
+  /// inside a binary format.
   pub fn decode(self, bytes: &[u8]) -> io::Result<String> {
     let (cow, _, had_errors) = self.0.decode(bytes);
 
@@ -39,12 +39,12 @@ impl XrayEncoding {
     }
   }
 
-  /// Decodes a string a binary format stores, a chunk's name or a fixed-length field, as this encoding throughout.
+  /// Decodes a string stored in a binary format, such as a chunk's name or a fixed-length field.
   ///
-  /// No byte order mark is looked for: such a string is never a document, so in Windows-1251 `EF BB BF` is «п»ї» and
-  /// `FF FE` is «яю», and reading either as a mark would lose bytes a writer cannot put back.
+  /// A byte order mark is not looked for: in Windows-1251 `EF BB BF` is «п»ї» and `FF FE` is «яю», and dropping them
+  /// would lose bytes a writer cannot put back.
   pub fn decode_field(self, bytes: &[u8]) -> io::Result<String> {
-    // ASCII is the same text in every encoding this type names, and most fields are ASCII names.
+    // ASCII is the same text in every encoding here, and most fields are ASCII names.
     if bytes.is_ascii() {
       return String::from_utf8(bytes.to_vec()).map_err(|error| io::Error::new(ErrorKind::InvalidData, error));
     }
@@ -59,8 +59,9 @@ impl XrayEncoding {
   }
 
   /// Decodes a stored string as [`Self::decode_field`] does, borrowing `bytes` when they already are the text, as ASCII
-  /// is in every encoding this type names: for a caller that keeps the text in its own allocation, such as an
-  /// `Arc<str>`, so it is copied once.
+  /// is.
+  ///
+  /// A caller that keeps the text in its own allocation, such as an `Arc<str>`, then copies it once.
   pub fn decode_field_borrowed(self, bytes: &[u8]) -> io::Result<Cow<'_, str>> {
     let (cow, had_errors) = self.0.decode_without_bom_handling(bytes);
 
@@ -71,8 +72,8 @@ impl XrayEncoding {
     }
   }
 
-  /// Reads everything `reader` holds and decodes it as [`Self::decode`] does, keeping the buffer as the string when its
-  /// bytes already are that text, as ASCII is in every code page.
+  /// Reads all of `reader` and decodes it as [`Self::decode`] does, reusing the buffer as the string when its bytes
+  /// already are the text, as ASCII is.
   pub fn read_to_string<R: Read>(self, reader: &mut R) -> io::Result<String> {
     let mut bytes: Vec<u8> = Vec::new();
 
@@ -96,13 +97,13 @@ impl XrayEncoding {
     }
   }
 
-  /// Encodes `text`.
+  /// Encodes `text`, refusing a character the encoding cannot hold.
   pub fn encode(self, text: &str) -> io::Result<Vec<u8>> {
     self.encode_borrowed(text).map(Cow::into_owned)
   }
 
-  /// Encodes `text` as [`Self::encode`] does, lending the string's own bytes when they already are the encoding, as
-  /// ASCII is in every code page: for a caller that writes or measures the bytes and keeps none.
+  /// Encodes `text` as [`Self::encode`] does, borrowing the string's bytes when they already are the encoding, as ASCII
+  /// is.
   pub fn encode_borrowed(self, text: &str) -> io::Result<Cow<'_, [u8]>> {
     let (transformed, _, had_errors) = self.0.encode(text);
 
@@ -113,8 +114,8 @@ impl XrayEncoding {
     }
   }
 
-  /// Encodes `text` as [`Self::encode`] does, handing back the string's own buffer when its bytes already are the
-  /// encoding, as ASCII is in every code page.
+  /// Encodes `text` as [`Self::encode`] does, reusing the string's buffer when its bytes already are the encoding, as
+  /// ASCII is.
   pub fn encode_owned(self, text: String) -> io::Result<Vec<u8>> {
     let (transformed, _, had_errors) = self.0.encode(&text);
 
@@ -156,7 +157,7 @@ impl XrayEncoding {
 }
 
 impl Debug for XrayEncoding {
-  /// As `encoding_rs` writes it, `Encoding { windows-1251 }`, which refusals name.
+  /// Writes the encoding as `encoding_rs` does, `Encoding { windows-1251 }`, for error messages.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
     Debug::fmt(self.0, formatter)
   }
@@ -234,7 +235,7 @@ mod tests {
 
   #[test]
   fn a_document_honours_a_byte_order_mark() {
-    // A text editor saving a whole LTX may leave one.
+    // A text editor may write a byte order mark when it saves an LTX.
     assert_eq!(W1251.decode(&[0xef, 0xbb, 0xbf, b'a']).expect("decodes"), "a");
   }
 

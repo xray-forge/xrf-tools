@@ -9,8 +9,9 @@ use xrf_texture::{ImageAlpha, ImageFit};
 
 use crate::equipment::EquipmentSprite;
 
-/// A picture a person gave an item in place of the one its slot shows, as a picture pasted over the slot: painted
-/// unblended over whatever the sheet shows, wherever the item lies, so it goes with the item as it is laid elsewhere.
+/// Picture given to an item in place of the one its slot shows.
+///
+/// It is painted unblended over the sheet wherever the item lies, so it moves with the item.
 #[derive(Clone, Debug)]
 pub struct EquipmentItemPicture {
   pub section: String,
@@ -18,22 +19,25 @@ pub struct EquipmentItemPicture {
 }
 
 impl EquipmentItemPicture {
-  /// `image` made `width` by `height` pixels: as it is where it is that size, else scaled whole to fit and centred,
-  /// transparent around it, its colours weighed by their coverage. `source` names it in the log.
+  /// Fits `image` into `width` by `height` pixels.
+  ///
+  /// An image of another size is scaled whole and centred on transparency, its colours weighted by their coverage.
+  /// `source` names it in the log.
   ///
   /// # Errors
   ///
-  /// As [`ImageFit::fit_to_bounds`].
+  /// Returns the errors of [`ImageFit::fit_to_bounds`].
   pub fn fit(image: RgbaImage, width: u32, height: u32, source: &Path) -> XrfResult<RgbaImage> {
     ImageFit::fit_to_bounds(image, width, height, ImageAlpha::Coverage, source)
   }
 
-  /// How `pictures` paint a sheet whose items lie as `laid` and whose cells span `density` pixels: each, in order, over
-  /// the cells of its item, scaled to their pixels.
+  /// Returns the patches that paint `pictures` in order, each fitted into the cells of its item.
+  ///
+  /// The items lie as in `laid`, on a sheet whose cells span `density` pixels.
   ///
   /// # Errors
   ///
-  /// As [`Self::fit`].
+  /// Returns the errors of [`Self::fit`].
   pub fn list_patches(pictures: &[Self], laid: &[EquipmentSprite], density: u32) -> XrfResult<Vec<DdsBasePatch>> {
     let mut patches: Vec<DdsBasePatch> = Vec::new();
 
@@ -46,7 +50,7 @@ impl EquipmentItemPicture {
     Ok(patches)
   }
 
-  /// The patch painting it over the pixels of `rect`.
+  /// Returns the patch that paints the picture over the pixels of `rect`.
   fn to_patch(&self, rect: Rect<u32>) -> XrfResult<DdsBasePatch> {
     let image: Arc<RgbaImage> = if self.image.dimensions() == (rect.width, rect.height) {
       Arc::clone(&self.image)

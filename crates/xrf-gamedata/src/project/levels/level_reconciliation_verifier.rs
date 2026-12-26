@@ -13,7 +13,7 @@ use crate::project::levels::level_engine_constants::{
 };
 use crate::project::levels::level_roster::LevelRoster;
 
-/// Reconciles the game graph roster, the bundles on disk, and level map declarations.
+/// Compares the levels of the game graph, the bundles in the tree and the level map declarations.
 pub(crate) struct LevelReconciliationVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -24,14 +24,12 @@ impl<'a> LevelReconciliationVerifier<'a> {
     Self { options, project }
   }
 
-  /// Collect level bundle directory names from indexed assets.
-  ///
-  /// Files stored directly under the levels root, such as `root.ltx`, are not bundles.
+  /// Returns the directory names of the level bundles. A file directly under the levels root, such as `root.ltx`, is
+  /// not a bundle.
   pub(crate) fn bundle_names(&self) -> XrfResult<BTreeSet<String>> {
     self.options.job.check_cancelled()?;
 
-    // The directories directly inside the levels root are the bundles; a file sitting there, such as `root.ltx`, is not one.
-    // `children` answers exactly that distinction, where a prefix enumeration would have to rediscover it.
+    // A listing of the levels root tells its directories from its files.
     self.options.job.check_cancelled()?;
 
     Ok(
@@ -96,7 +94,7 @@ impl<'a> LevelReconciliationVerifier<'a> {
     Ok(findings)
   }
 
-  /// Levels declared in single player and multiplayer map configurations.
+  /// Returns the levels that the single player and multiplayer map configurations declare.
   fn declared_map_levels(&self) -> XrfResult<BTreeSet<String>> {
     self.options.job.check_cancelled()?;
 
@@ -111,9 +109,8 @@ impl<'a> LevelReconciliationVerifier<'a> {
 
         let path: &str = location.get_logical_path().as_str();
 
-        // Malformed configurations are reported by the ltx check, not this one. Resolved under the project's dialect
-        // even though these sit outside its `configs` prefix, so one sweep does not read some configs patched and
-        // others not.
+        // The LTX check reports a malformed configuration. These files are outside `configs`, but resolve in the
+        // project's dialect like every other config.
         let Ok(ltx) = self
           .project
           .ltx_project

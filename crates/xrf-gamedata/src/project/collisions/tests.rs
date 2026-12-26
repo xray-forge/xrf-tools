@@ -1,4 +1,4 @@
-//! Covers the always-run collisions check, over a source built to collide.
+//! Tests the always-run collisions check over a source with colliding files.
 
 use std::path::{Path, PathBuf};
 
@@ -18,7 +18,6 @@ use crate::project::gamedata_verification_report::GamedataVerificationReport;
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 use crate::project::gamedata_verification_type::GamedataVerificationType;
 
-/// A mount that holds nothing and reports the collisions it was built with.
 #[derive(Debug)]
 struct CollidingSource {
   collisions: Vec<XrayPathCollision>,
@@ -72,7 +71,6 @@ impl XrayAssetSource for CollidingSource {
   }
 }
 
-/// One loose file made unreachable by another under the same engine identity.
 fn collision(logical_path: &str, kept: &str, unreachable: &str) -> XrayPathCollision {
   XrayPathCollision {
     logical_path: XrayLogicalPath::new(logical_path).expect("a valid logical path"),
@@ -81,7 +79,6 @@ fn collision(logical_path: &str, kept: &str, unreachable: &str) -> XrayPathColli
   }
 }
 
-/// A project whose single mount holds nothing but records `collisions`.
 fn project(collisions: Vec<XrayPathCollision>) -> GamedataProject {
   let mut vfs: XrayVfs = XrayVfs::new();
 
@@ -108,7 +105,6 @@ fn options(checks: Vec<GamedataVerificationType>) -> GamedataProjectVerifyOption
   }
 }
 
-/// The finding a person acts on: which identity is claimed, and which of the two files to remove.
 #[test]
 fn reports_both_sites_of_every_unreachable_file() {
   let project: GamedataProject = project(vec![
@@ -148,7 +144,6 @@ fn reports_both_sites_of_every_unreachable_file() {
   );
 }
 
-/// A reachable index is not a passing verdict, or a run whose selected checks judged nothing would read as success.
 #[test]
 fn adds_nothing_to_the_verdict_when_every_file_is_reachable() {
   let project: GamedataProject = project(Vec::new());
@@ -161,7 +156,6 @@ fn adds_nothing_to_the_verdict_when_every_file_is_reachable() {
   assert!(result.get_findings().is_empty());
 }
 
-/// The point of the issue: a narrow selection must not hide a file the game cannot load.
 #[test]
 fn fails_a_run_whose_selected_check_is_unrelated() {
   let project: GamedataProject = project(vec![collision("textures\\a.dds", "textures\\a.dds", "textures\\A.dds")]);
@@ -209,13 +203,11 @@ fn fails_a_run_whose_selected_check_is_unrelated() {
   assert_eq!(shared.status(), GamedataVerificationStatus::Failed);
 }
 
-/// Selecting nothing is still a usage error, and the always-run check does not paper over it.
 #[test]
 fn refuses_a_run_with_no_selected_checks() {
   assert!(project(Vec::new()).verify(&options(Vec::new())).is_err());
 }
 
-/// A clean project keeps reporting the check, so a consumer can tell "nothing collided" from "never looked".
 #[test]
 fn reports_the_collisions_check_on_a_clean_run() {
   let report: GamedataVerificationReport = project(Vec::new())

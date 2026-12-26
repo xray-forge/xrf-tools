@@ -13,7 +13,6 @@ use crate::equipment::{EquipmentIconPath, EquipmentSprite, EquipmentSpritePackOp
 use crate::job_phases::SPRITE_PHASE_PACK_EQUIPMENT;
 use crate::report::{SpriteNotice, SpriteNoticeRecorder};
 
-/// Cancels its job as soon as the pack has drawn its first icon.
 #[derive(Default)]
 struct CancelOnFirstIcon {
   job: OnceLock<JobHandle>,
@@ -83,7 +82,6 @@ fn cancel_on_first_icon(options: &mut EquipmentSpritePackOptions) {
   );
 }
 
-/// Packs, cancelling the job when `is_cancelling` picks a notice, and checks nothing was published.
 fn assert_cancelled_without_publication(
   mut options: EquipmentSpritePackOptions,
   packed: u32,
@@ -210,7 +208,7 @@ fn notices_two_icons_claiming_one_slot_by_its_cell() {
   let mut options = options("slot-conflict", 3, false);
   let recorder: SpriteNoticeRecorder = SpriteNoticeRecorder::default();
 
-  // The second icon moves onto the third's slot; only their art differs, and sharing a slot with the same art is fine.
+  // The second icon moves onto the third's slot, where only their art differs.
   options.ltx.with_section("icon_1").set("inv_grid_x", "2");
   RgbaImage::from_pixel(50, 50, Rgba([255, 0, 0, 255]))
     .save(options.source.join("icon_2.png"))
@@ -284,7 +282,7 @@ fn refuses_a_custom_icon_path_it_cannot_resolve() {
 
 #[test]
 fn a_run_without_a_readable_icon_preserves_destination() {
-  // Strict or not: with nothing to draw, the sheet would be written blank.
+  // With nothing to draw, the sheet would be written blank, strict or not.
   for (existing, is_strict) in [(false, false), (false, true), (true, false), (true, true)] {
     let mut options = options(&format!("missing-icon-{is_strict}"), 1, existing);
     options.is_strict = is_strict;

@@ -6,28 +6,27 @@ use xrf_math::Rect;
 
 use crate::icon::{ItemIconSheet, ItemPlaceChange};
 
-/// One coordinate of a place, as its field names it and a rectangle of cells holds it.
+/// One coordinate of a place: its config field and its reader from a rectangle of cells.
 struct PlaceAxis {
   key: &'static str,
   read: fn(&Rect<u32>) -> u32,
 }
 
-/// A section laid on the sheet, and the sections a line given to it or found in it moves in turn.
+/// Section with a place on the sheet.
 struct PlacedSection<'a> {
   name: &'a str,
-  /// Its coordinate as read.
+  /// Coordinate as read.
   value: u32,
-  /// The sections giving it the coordinate, first the one asked: a line in any of them moves it.
+  /// Sections the coordinate is inherited through, this one first; a line in any of them moves it.
   lineage: Vec<&'a str>,
 }
 
-/// Writing where items lie on the inventory sheet into the configs of their tree, `inv_grid_x` and `inv_grid_y` each on
-/// its own.
+/// Writes the places of items on the inventory sheet into the configs of their tree, `inv_grid_x` and `inv_grid_y`
+/// separately.
 ///
-/// A coordinate is written in the line it is read from where every section that line places moves with it to the same
-/// place, so a family sharing a slot through a parent moves by one line; otherwise each moved item is given a line of
-/// its own. A line that would carry along a section not moving is followed by one of that section's own, keeping it
-/// where it lies.
+/// A line shared through a parent is edited in place when every section it places moves to the same coordinate;
+/// otherwise each moved item gets its own line. A section that a written line would move by mistake gets a line keeping
+/// its place.
 pub struct ItemPlaceEdit<'a> {
   configs: &'a LtxResolution,
 }
@@ -44,12 +43,12 @@ impl<'a> ItemPlaceEdit<'a> {
     },
   ];
 
-  /// Has `editor` write every one of `changes` into the configs it edits.
+  /// Writes every change into the configs through `editor`.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the item when it lies on no slot, is moved twice or to cells of another size, or its
-  /// configs no longer say what was read of them.
+  /// Returns an error naming the item when it has no place on the sheet, is moved twice or to cells of another size, or
+  /// its configs no longer give the place that was read.
   pub fn apply(editor: &mut LtxTreeEditor<'a>, changes: &[ItemPlaceChange]) -> XrfResult {
     if changes.is_empty() {
       return Ok(());
@@ -70,7 +69,7 @@ impl<'a> ItemPlaceEdit<'a> {
     Ok(())
   }
 
-  /// Requires every change to name an item once, laid where it was read, keeping its size.
+  /// Requires each item to be named once, to lie where it was read, and to keep its size.
   fn require_current(&self, changes: &[ItemPlaceChange]) -> XrfResult {
     let mut named: HashSet<&str> = HashSet::default();
 
@@ -107,9 +106,10 @@ impl<'a> ItemPlaceEdit<'a> {
     Ok(())
   }
 
-  /// The coordinate to write into each section's line, in the order to write them: into the line read where every
-  /// section it places moves alike, else into the moved sections' own; then a line of their own for those a written line
-  /// would carry along.
+  /// Returns the coordinate to write into each section, in writing order.
+  ///
+  /// A moved item is written in the line it reads when everything that line places moves alike, else in its own
+  /// section. Sections that a written line would carry along come last, with the coordinate they have.
   fn plan<'p>(&'p self, axis: &PlaceAxis, changes: &'p [ItemPlaceChange]) -> OrderedMap<&'p str, u32> {
     let moved: OrderedMap<&'p str, u32> = changes
       .iter()
@@ -141,8 +141,7 @@ impl<'a> ItemPlaceEdit<'a> {
         .or_insert(*value);
     }
 
-    // One pass is enough: a line keeping a section where it lies gives the same place to all that read it through that
-    // section, so it carries none of those passed along.
+    // One pass is enough: a line that keeps a section in place also keeps every section reading through it.
     for section in &placed {
       let written: Option<u32> = section.lineage.iter().find_map(|name| lines.get(name).copied());
 
@@ -154,7 +153,7 @@ impl<'a> ItemPlaceEdit<'a> {
     lines
   }
 
-  /// Every section laid on the sheet, with the sections giving it the coordinate `axis` reads.
+  /// Returns every section on the sheet, with the sections it reads the `axis` coordinate through.
   fn list_placed(&self, axis: &PlaceAxis) -> Vec<PlacedSection<'_>> {
     self
       .configs
@@ -170,8 +169,8 @@ impl<'a> ItemPlaceEdit<'a> {
       .collect()
   }
 
-  /// For each of `writers`, held by the moved section it gives the coordinate to, the one coordinate every section it
-  /// places is `moved` to, so its line may move them all; `None` where one stays or they part.
+  /// Returns, for each of `writers`, the coordinate that every section it places moves to, or `None` when one stays or
+  /// they differ. `writers` maps a moved section to the section whose line gives its coordinate.
   fn find_shared_moves<'p>(
     placed: &[PlacedSection<'p>],
     moved: &OrderedMap<&'p str, u32>,

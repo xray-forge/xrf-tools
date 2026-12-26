@@ -7,51 +7,49 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::map_hasher::MapHasher;
 
-/// The standard library's set, built with the workspace's hasher: what [`HashSet`] holds.
+/// Standard library set with the workspace's hasher, held by [`HashSet`].
 #[expect(
   clippy::disallowed_types,
   reason = "the one place the standard set is named, with the workspace's hasher"
 )]
 pub type StdHashSet<T> = std::collections::HashSet<T, MapHasher>;
 
-/// A set in no particular order, hashed with [`MapHasher`]: the workspace's hash set, in place of the standard
-/// library's.
+/// Set in no particular order, hashed with [`MapHasher`]. It replaces the standard library's set in the workspace.
 ///
-/// The standard set itself, wrapped as [`crate::HashMap`] wraps the map: built with `new`, `with_capacity`, `from` or
-/// `collect`, every method the standard set's through `Deref`, at no cost over the bare set.
+/// It wraps the standard set as [`crate::HashMap`] wraps the map, with the standard methods reached through `Deref`.
 #[repr(transparent)]
 pub struct HashSet<T>(StdHashSet<T>);
 
 impl<T> HashSet<T> {
-  /// An empty set, which allocates on its first insert.
+  /// Creates an empty set, which allocates on its first insert.
   #[inline]
   #[must_use]
   pub const fn new() -> Self {
     Self(StdHashSet::with_hasher(MapHasher))
   }
 
-  /// An empty set with room for at least `capacity` values before it reallocates.
+  /// Creates an empty set with room for at least `capacity` values.
   #[inline]
   #[must_use]
   pub fn with_capacity(capacity: usize) -> Self {
     Self(StdHashSet::with_capacity_and_hasher(capacity, MapHasher))
   }
 
-  /// How many values it holds; a forwarder so the method also works as a path (`HashSet::len`).
+  /// Returns the number of values. Forwarded so the path `HashSet::len` also works.
   #[inline]
   #[must_use]
   pub fn len(&self) -> usize {
     self.0.len()
   }
 
-  /// Whether it holds nothing; a forwarder so the method also works as a path (`HashSet::is_empty`).
+  /// Returns whether the set is empty. Forwarded so the path `HashSet::is_empty` also works.
   #[inline]
   #[must_use]
   pub fn is_empty(&self) -> bool {
     self.0.is_empty()
   }
 
-  /// The standard set inside, for an interface that names it.
+  /// Returns the standard set inside, for an interface that names it.
   #[inline]
   #[must_use]
   pub fn into_inner(self) -> StdHashSet<T> {
@@ -171,7 +169,7 @@ impl<'de, T: Deserialize<'de> + Eq + Hash> Deserialize<'de> for HashSet<T> {
   }
 }
 
-/// An array of unique values, as the standard set is.
+/// Described as an array, as the standard set is.
 #[cfg(feature = "typescript-bindings")]
 impl<T: specta::Type> specta::Type for HashSet<T> {
   fn definition(types: &mut specta::Types) -> specta::datatype::DataType {

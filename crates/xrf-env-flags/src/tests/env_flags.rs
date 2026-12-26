@@ -54,7 +54,6 @@ fn documents_every_variable_under_its_kind() {
   }
 }
 
-/// `ENVIRONMENT.md` is what the table writes, held as a snapshot: a stale one fails this until it is rewritten.
 #[test]
 fn keeps_the_document_as_its_snapshot() {
   SnapshotFile::new(

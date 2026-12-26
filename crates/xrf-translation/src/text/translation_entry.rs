@@ -2,6 +2,6 @@ use xrf_collections::OrderedMap;
 
 use crate::text::translation_variant::TranslationVariant;
 
-/// One id's text in each language that has it. A missing language is a gap the engine fills with the id itself, so
-/// absence is meaningful and is not the same as an empty string.
+/// Text of one id by language. The engine shows the id itself for a missing or `null` language, which differs from an
+/// empty string.
 pub type TranslationEntry = OrderedMap<String, Option<TranslationVariant>>;

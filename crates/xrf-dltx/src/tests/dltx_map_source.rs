@@ -6,24 +6,17 @@ use xrf_ltx::{Ltx, LtxDocument, LtxDocumentSource};
 
 use crate::load::dltx_source_path::DltxSourcePath;
 
-/// A [`LtxDocumentSource`] over configs held in memory.
-///
-/// What lets every rule in the compatibility matrix be tested without a filesystem: a row is a handful of config
-/// strings and one expected resolution. Also the shape an integration reads against, so a caller can check its own
-/// wiring against the same behaviour.
 #[derive(Debug, Default)]
 pub(crate) struct DltxMapSource {
   documents: BTreeMap<String, Arc<LtxDocument>>,
 }
 
 impl DltxMapSource {
-  /// Builds a source from `(logical path, contents)` pairs.
-  ///
-  /// Paths are lowercased on the way in, which is what the engine's own file table does to every name it registers.
+  /// Builds a source from `(logical path, contents)` pairs, lowercasing the paths as the engine's file table does.
   ///
   /// # Errors
   ///
-  /// Returns an error when any of the contents will not parse.
+  /// Returns an error when any of the contents does not parse.
   pub(crate) fn new(files: &[(&str, &str)]) -> XrfResult<Self> {
     let mut documents: BTreeMap<String, Arc<LtxDocument>> = BTreeMap::new();
 
@@ -34,7 +27,6 @@ impl DltxMapSource {
     Ok(Self { documents })
   }
 
-  /// Whether `name` matches a mask that may carry one `*`.
   fn matches(name: &str, mask: &str) -> bool {
     match mask.split_once('*') {
       Some((prefix, suffix)) => {
@@ -65,7 +57,7 @@ impl LtxDocumentSource for DltxMapSource {
     let mask_directory: &str = DltxSourcePath::directory_of(&joined);
     let mask: &str = DltxSourcePath::file_name_of(&joined);
 
-    // Sorted, because the engine's file table is ordered and merge order must not depend on iteration order.
+    // Sorted like the engine's file table.
     let mut matched: Vec<String> = self
       .documents
       .keys()

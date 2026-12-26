@@ -14,16 +14,17 @@ use crate::tree::{AssetTree, AssetTreeWriter};
 pub(crate) struct GameSpawnCompile<'a> {
   pub(crate) source: &'a AssetTree,
   pub(crate) writer: &'a AssetTreeWriter<'a>,
-  /// Every file the units before the spawns gave, so a level an earlier compile left is not taken for one of this.
+  /// Files given by the units before the spawns, so a level left by an earlier compile is not used as one of this
+  /// compile.
   pub(crate) written: HashMap<RecordPath, FileDigest>,
 }
 
 impl GameSpawnCompile<'_> {
-  /// Builds the spawn `planned`.
+  /// Builds the spawn `planned`. A spawn that its levels do not build is refused.
   ///
   /// # Errors
   ///
-  /// Returns an error when the recipe cannot be read or the spawn staged; a spawn its levels do not build is refused.
+  /// Returns an error when the recipe cannot be read or the spawn cannot be staged.
   pub(crate) fn compile(&self, planned: &CompileUnit) -> XrfResult<CompiledUnit> {
     let asset: &XrayLogicalPath = &planned.unit.asset;
     let path: XrayLogicalPath = GameSpawnRecipe::get_path(asset)?;
@@ -54,12 +55,12 @@ impl GameSpawnCompile<'_> {
     })
   }
 
-  /// The spawn `recipe` gives, with what it was built from added to `record`.
+  /// Builds the spawn of `recipe` and adds its inputs to `record`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the recipe, a config or a level does not read, a level of it was not compiled, or its levels
-  /// build no spawn.
+  /// Returns an error when the recipe, a config or a level does not read, a level was not compiled, or the levels build
+  /// no spawn.
   fn build(&self, recipe: Vec<u8>, record: &mut BuildUnit) -> XrfResult<Vec<u8>> {
     let recipe: GameSpawnRecipe = GameSpawnRecipe::read_from_bytes(recipe)?;
     let search: XraySearch = XraySearchPlan::new()
@@ -98,7 +99,7 @@ impl GameSpawnCompile<'_> {
     Ok(bytes)
   }
 
-  /// The level `name` as this compile gives it.
+  /// Reads the level `name` as this compile gives it.
   fn read_level(&self, name: &str, record: &mut BuildUnit) -> XrfResult<SpawnLevelSource> {
     let files: GameSpawnLevelFiles = GameSpawnLevelFiles::of(name)?;
     let mut read = |path: &XrayLogicalPath| -> XrfResult<Option<Vec<u8>>> {
@@ -125,7 +126,7 @@ impl GameSpawnCompile<'_> {
   }
 
   fn get_digest(&self, path: &XrayLogicalPath) -> XrfResult<FileDigest> {
-    // A config is kept, so the compile gave it as it is.
+    // Configs are kept files, so this compile gave them unchanged.
     match self.written.get(&RecordPath::from(path)) {
       Some(digest) => Ok(*digest),
       None => Ok(FileDigest::of(&self.source.read_listed(path)?)),

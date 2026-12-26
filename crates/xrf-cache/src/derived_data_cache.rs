@@ -1,13 +1,13 @@
 use crate::derived_data_key::DerivedDataKey;
 
-/// Where data derived from game files is kept between runs, so a run derives only what its inputs changed; a host hands
-/// one to each system that derives data, or none for every run to derive it again. What a cache returns is checked as
-/// any other read, since a key is never proof of what it names.
+/// Store of data derived from game files, kept between runs.
+///
+/// A key does not prove what it names, so the caller validates the returned bytes as any other read.
 pub trait DerivedDataCache: Send + Sync + 'static {
-  /// The bytes kept under `key`; none where none are kept or they cannot be read.
+  /// Returns the bytes kept under `key`, or `None` when there are none or they cannot be read.
   fn get(&self, key: DerivedDataKey) -> Option<Vec<u8>>;
 
-  /// Keeps `bytes` under `key`, over what was kept before; a write that fails is the cache's to report, and costs only
-  /// a later run deriving the data again.
+  /// Keeps `bytes` under `key`, replacing earlier ones. The cache reports a failed write itself, and a later run
+  /// derives the data again.
   fn put(&self, key: DerivedDataKey, bytes: &[u8]);
 }

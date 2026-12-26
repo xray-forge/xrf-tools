@@ -1,4 +1,4 @@
-//! An inventory sheet made from a tree's items: each slot given the picture its item is shown by.
+//! Composition of an inventory sheet from the pictures of a tree's items.
 
 mod equipment_item_picture;
 mod equipment_sheet;

@@ -16,27 +16,28 @@ use crate::composition::{
 use crate::job_phases::SPRITE_PHASE_COMPOSE_EQUIPMENT;
 use crate::sheet::SpriteSheet;
 
-/// Composes an inventory sheet from the pictures a tree's items are shown by, laid out as its configs say.
+/// Composes an inventory sheet from the pictures of a tree's items, laid out by its configs.
 ///
-/// A slot nothing better is had for, and whatever no item claims, keeps what the sheet the tree holds shows there.
+/// A slot without a better picture, and any area no item claims, keeps what the tree's current sheet shows there.
 pub struct EquipmentSheetComposer {
-  /// The pictures the tree holds.
+  /// Pictures the tree holds.
   pub pictures: ItemIconPictures,
-  /// Pixels a cell of the new sheet spans.
+  /// Pixels per cell of the new sheet.
   pub density: u32,
-  /// Where progress goes and cancellation comes from.
+  /// Receiver of progress and source of cancellation.
   pub job: JobHandle,
 }
 
 impl EquipmentSheetComposer {
-  /// Composes the sheet of `slots`, each showing the item it chooses: its own file, else the picture the tree holds of
-  /// its model, else what `draw` makes of the one `find_model` names for it.
+  /// Composes the sheet of `slots`, each showing the item it chooses.
+  ///
+  /// The picture is the item's own file, else the one the tree holds of its model, else what `draw` makes of the model
+  /// `find_model` names.
   ///
   /// # Errors
   ///
-  /// Returns an error when no slot is given, the sheet would be too large, or the one the tree holds does not decode;
-  /// an internal error of `draw`, as that is no item's fault; and a cancelled one where the job is stopped between two
-  /// slots.
+  /// Returns an error when no slot is given, the sheet would be too large, the tree's sheet does not decode, `draw`
+  /// fails with an internal error, or the job is cancelled between two slots.
   pub fn compose(
     mut self,
     slots: &[EquipmentSheetSlot<'_>],
@@ -60,11 +61,11 @@ impl EquipmentSheetComposer {
     })
   }
 
-  /// The entry of `slot` alone, for a sheet of this density that takes it in place of one it has.
+  /// Composes the entry of `slot` alone, to replace one in a sheet of this density.
   ///
   /// # Errors
   ///
-  /// As [`Self::compose`], but for the job.
+  /// Returns an error when the tree's sheet does not decode, or `draw` fails with an internal error.
   pub fn compose_entry(
     &mut self,
     slot: &EquipmentSheetSlot<'_>,
@@ -104,14 +105,14 @@ impl EquipmentSheetComposer {
       SlotChoice::Disputed => SlotKeptReason::Disputed,
       SlotChoice::Unpictured => SlotKeptReason::Unpictured,
     };
-    // Where its configs lay it, as that is where the sheet held shows it.
+    // The current sheet shows the slot where its configs lay it.
     let held: RgbaImage = self.pictures.read_slot(&slot.read)?;
     let is_blank: bool = held.pixels().all(|pixel| pixel[3] == 0);
 
     self.create_entry(slot, SheetSlotContent::Kept { reason, is_blank }, held)
   }
 
-  /// The entry of `slot` showing `image`, fitted into its cells.
+  /// Creates the entry of `slot` showing `image`, fitted into its cells.
   fn create_entry(
     &self,
     slot: &EquipmentSheetSlot<'_>,
@@ -130,13 +131,14 @@ impl EquipmentSheetComposer {
     })
   }
 
-  /// What lies under every one of `slots`: the sheet the tree holds with each emptied where its configs lay it and
-  /// where it lies, on a canvas holding it and every slot as the configs lay them; nothing on it where the tree has
-  /// none.
+  /// Composes the image under `slots`: the tree's sheet with every slot emptied, both where its configs lay it and
+  /// where it lies now.
+  ///
+  /// The canvas holds that sheet and every slot as the configs lay it. It is empty where the tree has no sheet.
   ///
   /// # Errors
   ///
-  /// As [`Self::compose`].
+  /// Returns an error when the canvas would be empty or too large, or the tree's sheet does not decode.
   pub fn compose_ground(&mut self, slots: &[EquipmentSheetSlot<'_>]) -> XrfResult<RgbaImage> {
     let density: u32 = self.density;
     let layout: ItemIconSheet = self.pictures.get_layout();
@@ -153,7 +155,7 @@ impl EquipmentSheetComposer {
 
     rects.push(Rect::new(0, 0, width, height));
 
-    // Before it is scaled, or the edges of a slot would leave some of their colour around it.
+    // Emptied before scaling, or the edges of a slot would leave some of their colour around it.
     for cells in slots.iter().flat_map(|slot| [slot.read, slot.cells]) {
       if let Some(rect) = layout.get_pixels(&cells).intersect(&bounds) {
         held

@@ -39,7 +39,7 @@ impl LogRunName {
       process: process.parse().ok()?,
     };
 
-    // Only the exact name a run writes is a run's, so pruning never takes a file this application did not name.
+    // Accepts only the exact name a run writes, so pruning never removes another file.
     (run.format_log() == name).then_some(run)
   }
 

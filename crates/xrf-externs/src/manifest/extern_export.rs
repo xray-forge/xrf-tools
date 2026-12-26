@@ -4,7 +4,7 @@ use crate::manifest::extern_callable::ExternCallable;
 use crate::manifest::extern_documentation::ExternDocumentation;
 use crate::manifest::extern_value::ExternValue;
 
-/// One exported value. The JSON representation remains compatible with the existing tracked `extern.json` artifact.
+/// Exported callable or value, serialized as the tracked `extern.json` holds it.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 pub enum ExternExport {
@@ -13,7 +13,7 @@ pub enum ExternExport {
 }
 
 impl ExternExport {
-  /// The source declaring it, relative to the declarations root.
+  /// Returns the path of the declaring source, relative to the declarations root.
   pub fn get_source(&self) -> &str {
     match self {
       Self::Callable(value) => &value.source,
@@ -21,7 +21,7 @@ impl ExternExport {
     }
   }
 
-  /// What its JSDoc says, where it says anything.
+  /// Returns the documentation from its JSDoc, if any.
   pub fn get_documentation(&self) -> Option<&ExternDocumentation> {
     match self {
       Self::Callable(value) => value.doc.as_ref(),
@@ -29,7 +29,8 @@ impl ExternExport {
     }
   }
 
-  /// The contract as TypeScript writes it: `(name?: Type, ...) => Returns` for a callable, the type for a value.
+  /// Returns the contract as TypeScript writes it: `(name?: Type, ...) => Returns` for a callable, the type for a
+  /// value.
   pub fn get_contract(&self) -> String {
     match self {
       Self::Callable(callable) => format!(

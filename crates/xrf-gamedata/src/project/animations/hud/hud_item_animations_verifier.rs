@@ -15,20 +15,20 @@ use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOption
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 use crate::project::gamedata_visual_motions::GamedataVisualMotions;
 
-/// Motion the engine plays on the item model, and the `anm_*` field that asked for it.
+/// Motion the engine plays on the item model, with the `anm_*` field that names it.
 struct ExpectedItemMotion {
   field_name: String,
   motion_name: String,
 }
 
-/// Verifies motions that an item model is explicitly asked to play.
+/// Verifies the motions that HUD sections explicitly ask an item model to play.
 pub(crate) struct HudItemAnimationsVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
 }
 
 impl<'a> HudItemAnimationsVerifier<'a> {
-  /// Motion every item model must provide, used by the engine as a fallback.
+  /// Fallback motion of the engine, which every item model must provide.
   const FALLBACK_MOTION: &'static str = "idle";
 
   pub(crate) fn new(project: &'a GamedataProject, options: &'a GamedataProjectVerifyOptions) -> Self {
@@ -47,7 +47,7 @@ impl<'a> HudItemAnimationsVerifier<'a> {
       .filter(|(_, section)| GamedataItemSection::is_hud_item(section))
       .collect();
 
-    // Each section is verified once, reading its model and omf files a single time.
+    // Verifies each section once, reading its model and motion banks a single time.
     let outcome: GamedataAssetSweepOutcome =
       GamedataAssetSweep::new(self.options).run(&item_sections, |(section_name, section)| {
         self
@@ -68,7 +68,7 @@ impl<'a> HudItemAnimationsVerifier<'a> {
     })
   }
 
-  /// Verify single hud item section, returning a message per problem found.
+  /// Verifies one HUD item section and returns a message per problem.
   fn verify_item_animations(&self, section_name: &str, section: &Section) -> Vec<String> {
     let Some(item_visual) = section.get("item_visual") else {
       return Vec::new();
@@ -76,7 +76,7 @@ impl<'a> HudItemAnimationsVerifier<'a> {
 
     let item_motions: BTreeSet<String> = match self.read_model_motions(item_visual) {
       Ok(Some(motions)) => motions,
-      // Static model, the engine plays no item animations for it at all.
+      // The engine plays no item animations for a static model.
       Ok(None) => return Vec::new(),
       Err(error) => {
         return vec![format!(
@@ -110,7 +110,7 @@ impl<'a> HudItemAnimationsVerifier<'a> {
     messages
   }
 
-  /// Collect item motions the section explicitly asks for through a second animation token.
+  /// Collects the item motions the section asks for through a second animation token.
   fn collect_expected_item_motions(section: &Section) -> Vec<ExpectedItemMotion> {
     let mut expected: Vec<ExpectedItemMotion> = Vec::new();
 
@@ -124,8 +124,8 @@ impl<'a> HudItemAnimationsVerifier<'a> {
         continue;
       };
 
-      // Only an explicit second token names an item motion. Without one the engine reuses the hands
-      // motion name and falls back to idle when the item has nothing to play, which is expected.
+      // Only an explicit second token names an item motion. Without one, the engine reuses the hands motion's name and
+      // falls back to idle, which is expected.
       if let Some(additional_name) = items.get(1).copied()
         && !additional_name.is_empty()
         && additional_name != base_name
@@ -140,11 +140,11 @@ impl<'a> HudItemAnimationsVerifier<'a> {
     expected
   }
 
-  /// Read motions provided by the model, or `None` when the model carries no animations at all.
+  /// Reads the motions of the model, or `None` when it has no animations.
   fn read_model_motions(&self, visual: &str) -> XrfResult<Option<BTreeSet<String>>> {
     self.options.job.check_cancelled()?;
 
-    // Resolved and read through the VFS, so a visual and its animations inside archive volumes are checked too.
+    // Read through the VFS, so archived visuals and animations are checked too.
     let Some(visual_path) = self
       .project
       .ogf(visual)?

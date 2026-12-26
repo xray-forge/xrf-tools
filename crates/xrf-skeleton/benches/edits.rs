@@ -1,5 +1,5 @@
-//! What editing a bank's motions costs, once per `omf` command: filtering, renaming and copying motions of a bank the
-//! size of `stalker_animation.omf`, the largest shipped.
+//! Cost of filtering, renaming and copying motions, once per `omf` command, in a bank the size of
+//! `stalker_animation.omf`, the largest shipped.
 
 use std::hint::black_box;
 
@@ -8,7 +8,7 @@ use xrf_collections::HashMap;
 use xrf_skeleton::SkeletonMotionBank;
 use xrf_skeleton::fixtures::SkeletonMotionFixture;
 
-/// Motions of `stalker_animation.omf`.
+/// Number of motions in `stalker_animation.omf`.
 const MOTIONS: usize = 979;
 
 fn motion_name(index: usize) -> String {
@@ -19,7 +19,7 @@ fn bench_edits(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("edits");
   let source: SkeletonMotionBank = SkeletonMotionFixture::STALKER.render_bank((0..MOTIONS).map(motion_name));
   let copy = || source.clone();
-  // Every tenth motion renamed, as a weapon's rename maps its handful of motions.
+  // Every tenth motion is renamed.
   let renames: HashMap<String, String> = (0..MOTIONS)
     .step_by(10)
     .map(|index| (motion_name(index), format!("norm_torso_{index:03}_walk_forward")))

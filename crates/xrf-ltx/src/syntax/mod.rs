@@ -1,4 +1,4 @@
-//! What the characters and reserved names in an LTX file mean, shared by everything that reads or writes one.
+//! Characters and reserved names of an LTX file, and reading of its values as the engine does.
 
 pub(crate) mod ltx_section_name;
 pub(crate) mod ltx_syntax;

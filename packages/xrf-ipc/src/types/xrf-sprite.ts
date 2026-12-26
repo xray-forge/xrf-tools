@@ -4,21 +4,21 @@ import { ItemPlaceChange } from "#/types/xrf-item";
 import { JobOutcome } from "#/types/xrf-job";
 import { Rect } from "#/types/xrf-math";
 
-/** What became of one slot of a composed sheet. */
+/** Record of what one slot of a composed sheet shows. */
 export type EquipmentSheetPicture = {
   cells: Rect<number>;
-  /** Every item in the slot, in the order the configs declare them. */
+  /** Sections of every item in the slot, in config order. */
   sections: Array<string>;
   content: SheetSlotContent;
 };
 
-/** A sheet's size in whole cells, as a person grows or shrinks its grid. */
+/** Size of a sheet in whole cells. */
 export type EquipmentSheetSize = {
   columns: number;
   rows: number;
 };
 
-/** How strongly a section claims the slot it names. */
+/** Strength of a section's claim to its slot. */
 export enum EEquipmentSlotClaim {
   /** The section resolves `$inventory_icon = true`, so the packing tools act on it. */
   DECLARED = "declared",
@@ -30,34 +30,34 @@ export enum EEquipmentSlotClaim {
 export type EquipmentSlotClaim = `${EEquipmentSlotClaim}`;
 
 /**
- * What a person changed of a sheet's layout and has not saved: where items lie, which item a shared slot shows, and how
- * many cells the sheet has.
- * A pick names the item shown, so it follows the item wherever it is laid; no config holds one, so a sheet made again
- * without it chooses again.
+ * Unsaved changes to a sheet's layout: item places, the item each shared slot shows, and the sheet's size.
+ *
+ * A pick names an item, so it follows the item. No config stores picks, so a sheet composed without them chooses
+ * again.
  */
 export type EquipmentSlotEdits = {
-  /** Items laid elsewhere than their configs lay them. */
+  /** Items moved from the cells their configs give them. */
   places: Array<ItemPlaceChange>;
-  /** Items a person picked to be shown in the slot they lie in, one a slot at most. */
+  /** Sections of items picked to be shown in their slots, at most one per slot. */
   picks: Array<string>;
-  /** The sheet's cells where its grid is grown or shrunk; none keeps the sheet's own. */
+  /** New size of the sheet, or `None` to keep its own. */
   size: EquipmentSheetSize | null;
 };
 
-/** A section that occupies part of an equipment sheet. */
+/** Section with an icon on an equipment sheet. */
 export type EquipmentSprite = {
   section: string;
   claim: EquipmentSlotClaim;
-  /** Where the section reads its icon from, when it overrides the default of `<section>.dds` beside the source. */
+  /** Path of the section's icon when it overrides `<section>.dds` beside the source. */
   customIcon: string | null;
-  /** Engine identity of the config whose header declared the section, where the resolution stamped one. */
+  /** Engine identity of the config whose header declares the section, where the resolution recorded one. */
   origin: string | null;
-  /** Where its icon lies on the sheet, in cells. */
+  /** Rectangle of the icon on the sheet, in cells. */
   cells: Rect<number>;
 };
 
 export type EquipmentSpritePackResult = {
-  /** Whether the run drew every section or was stopped between them. */
+  /** Whether the run finished or was cancelled between sections. */
   outcome: JobOutcome;
   duration: number;
   savedAt: string;
@@ -69,34 +69,34 @@ export type EquipmentSpritePackResult = {
 
 /** Every `kind` the `SheetSlotContent` union is told apart by, so a switch or a comparison names one. */
 export enum ESheetSlotContent {
-  /** The picture of one of its items. */
+  /** Picture of one of its items. */
   SHOWN = "shown",
-  /** Nothing, so it keeps what it showed, if anything. */
+  /** Current picture of the slot, kept; `is_blank` when it showed nothing. */
   KEPT = "kept",
 }
 
-/** What a slot of a composed sheet was given. */
+/** Content given to a slot of a composed sheet. */
 export type SheetSlotContent =
-  /** The picture of one of its items. */
+  /** Picture of one of its items. */
   | {
       kind: "shown";
       section: string;
       source: ShownPictureSource;
-      /** The others in the slot whose own pictures are of something else. */
+      /** Other sections in the slot whose own pictures show something else. */
       unlike: Array<string>;
-      /** Whether a person picked it among those sharing the slot. */
+      /** Whether a person picked the item. */
       isPicked: boolean;
     }
-  /** Nothing, so it keeps what it showed, if anything. */
+  /** Current picture of the slot, kept; `is_blank` when it showed nothing. */
   | { kind: "kept"; reason: SlotKeptReason; isBlank: boolean };
 
-/** Where the picture of an item on a composed sheet came from. */
+/** Source of an item's picture on a composed sheet. */
 export enum EShownPictureSource {
-  /** The texture the item names for itself. */
+  /** Texture the item names for itself. */
   FILE = "file",
-  /** The texture rendered from its model that the tree already held. */
+  /** Texture the tree already held, rendered from the item's model. */
   RENDERED = "rendered",
-  /** Its model, drawn for this sheet. */
+  /** Item's model, drawn for this sheet. */
   MODEL = "model",
 }
 
@@ -107,17 +107,17 @@ export type ShownPictureSource = `${EShownPictureSource}`;
 export enum ESlotKeptReason {
   /** None of its items has a picture besides the sheet's. */
   UNPICTURED = "unpictured",
-  /** Its items' pictures are of different things, and no one of them is of most. */
+  /** No picture is shared by more than half of its items. */
   DISPUTED = "disputed",
-  /** The picture of `section`, the item chosen, could not be had. */
+  /** The picture of `section`, the chosen item, could not be read or drawn. */
   FAILED = "failed",
 }
 
-/** Why a slot of a composed sheet keeps what it showed. */
+/** Reason a slot of a composed sheet keeps what it showed. */
 export type SlotKeptReason =
   /** None of its items has a picture besides the sheet's. */
   | { kind: "unpictured" }
-  /** Its items' pictures are of different things, and no one of them is of most. */
+  /** No picture is shared by more than half of its items. */
   | { kind: "disputed" }
-  /** The picture of `section`, the item chosen, could not be had. */
+  /** The picture of `section`, the chosen item, could not be read or drawn. */
   | { kind: "failed"; section: string; error: string };

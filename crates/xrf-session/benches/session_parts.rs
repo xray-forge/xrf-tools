@@ -1,4 +1,4 @@
-//! What a request pays to reach a part already built, and what a commit pays to carry a session's parts along.
+//! Cost of reaching a part already built, and of carrying a session's parts to the next snapshot.
 
 use std::hint::black_box;
 use std::sync::Arc;
@@ -20,7 +20,7 @@ impl SessionPart for BenchPart {
 
 fn bench_session_parts(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("session_parts");
-  // Nothing is mounted: an absent file is an input as any other, answered without touching a disk.
+  // Nothing is mounted: an absent file is an input too, and reads no disk.
   let search: XraySearch = XraySearch::new(XrayVfs::new()).with_search_path("root", XrayLookupScope::all());
   let inputs: XrayInputRecord = XrayInputRecord::new();
   let recording: XraySearch = search.clone().with_recording(&inputs);

@@ -1,8 +1,6 @@
-/// Where a statement was written, one-based, as diagnostics quote it.
+/// One-based position of a statement, as diagnostics report it.
 ///
-/// `u32` rather than `usize`: this sits inside every [`crate::document::LtxItem`], of which the extended config tree
-/// holds hundreds of thousands, and no config has four billion lines. Callers widen at the diagnostic, which is the
-/// one place the numbers are read.
+/// Stored as `u32`, since a config tree holds hundreds of thousands of statements.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct LtxSpan {
   pub line: u32,
@@ -14,12 +12,12 @@ impl LtxSpan {
     Self { line, column }
   }
 
-  /// The line as a diagnostic takes it.
+  /// Returns the one-based line.
   pub fn get_line(self) -> usize {
     self.line as usize
   }
 
-  /// The column as a diagnostic takes it.
+  /// Returns the one-based column.
   pub fn get_column(self) -> usize {
     self.column as usize
   }

@@ -11,34 +11,37 @@ use crate::object::decompile::object_inference::ObjectInference;
 use crate::object::detail_parameters::DetailParameters;
 use crate::provenance::provenance_sidecar::ProvenanceSidecar;
 
-/// The sidecar written beside a decompiled `.object`, so it is never taken for an authored one: what in it was inferred
-/// rather than read, and what a compile back takes that the object cannot hold.
+/// Sidecar of a decompiled `.object`, which tells it from an authored one.
 ///
-/// A compile reads it, so it holds nothing that changes while the object does not: no path, time or tool version.
+/// It records what was inferred rather than read, and what a compile back needs that the object cannot hold. A compile
+/// reads it, so it holds no path, time or tool version that could change while the object does not.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ObjectProvenance {
   pub inferred: Vec<ObjectInference>,
-  /// The tangent method the source's basis was made with, which a compile follows unless told otherwise
-  /// ([`ObjectCompileOptions::following`](crate::ObjectCompileOptions::following)); a sidecar without it reads as the
-  /// Actor Editor's.
+  /// Tangent method of the source, followed by a compile unless told otherwise
+  /// ([`ObjectCompileOptions::following`](crate::ObjectCompileOptions::following)).
+  ///
+  /// A sidecar without it reads as the Actor Editor's.
   #[serde(default)]
   pub tangents: TangentMethod,
-  /// How a compile packs the object's corners: as they stand, since a decompile gives the points its source draws. A
-  /// sidecar without it, written before it was recorded, reads as the Actor Editor's.
+  /// Packing of a compile, exact since a decompile gives the points its source draws.
+  ///
+  /// A sidecar without it reads as the Actor Editor's.
   #[serde(default)]
   pub packing: PackingMethod,
-  /// The source detail model's flags and scale range, which a compile back into a `.dm` writes again; absent for an
-  /// object decompiled from an OGF.
+  /// Flags and scale range of a source detail model, written again by a compile into a `.dm`.
+  ///
+  /// Absent for an object decompiled from an OGF.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub detail: Option<DetailParameters>,
 }
 
 impl ObjectProvenance {
-  /// What the sidecar's name adds to its object's, `<name>.object.xrf.json`.
+  /// Suffix added to the object's name, `<name>.object.xrf.json`.
   pub const SIDECAR_SUFFIX: &'static str = ProvenanceSidecar::SUFFIX;
 
-  /// The provenance of an object a decompile guessed `inferred` of, from a source whose basis `tangents` made.
+  /// Creates the provenance of a decompiled object, with its inferences and the tangent method of its source.
   pub fn new(inferred: Vec<ObjectInference>, tangents: TangentMethod) -> Self {
     Self {
       inferred,
@@ -48,12 +51,12 @@ impl ObjectProvenance {
     }
   }
 
-  /// The same provenance recording `detail`, the parameters of the detail model the object was decompiled from.
+  /// Returns the provenance with `detail`, the parameters of a source detail model.
   pub fn with_detail(self, detail: Option<DetailParameters>) -> Self {
     Self { detail, ..self }
   }
 
-  /// The sidecar's text.
+  /// Formats the text of the sidecar.
   ///
   /// # Errors
   ///
@@ -62,21 +65,19 @@ impl ObjectProvenance {
     ProvenanceSidecar::format_json(self)
   }
 
-  /// Where the sidecar of the object at `object` stands: `<object>.xrf.json`, beside it.
+  /// Returns the sidecar path of the object at `object`, `<object>.xrf.json`.
   pub fn sidecar_path(object: &Path) -> PathBuf {
     ProvenanceSidecar::get_path(object)
   }
 
-  /// Whether `path`, an object or an object's sidecar, is a decompile's: the object's sidecar reads as a provenance. An
-  /// authored object has none, and one whose sidecar does not read is not taken as a decompile's.
+  /// Whether `path`, an object or its sidecar, was written by a decompile, with a sidecar that reads as a provenance.
   pub fn is_decompiled(path: &Path) -> bool {
     let object: PathBuf = ProvenanceSidecar::get_described(path).unwrap_or_else(|| path.to_path_buf());
 
     Self::read_beside(&object).is_ok_and(|provenance| provenance.is_some())
   }
 
-  /// The provenance of the object at `object`, read from its sidecar, or `None` when it has none, as an authored object
-  /// has none.
+  /// Reads the provenance beside the object at `object`, or returns `None` for an authored object without a sidecar.
   ///
   /// # Errors
   ///
@@ -97,7 +98,7 @@ impl ObjectProvenance {
     Self::read_from_bytes(text.as_bytes(), &sidecar).map(Some)
   }
 
-  /// The provenance a sidecar's `bytes` hold, the sidecar at `path` as an error names it.
+  /// Reads a provenance from the `bytes` of a sidecar, with `path` named in errors.
   ///
   /// # Errors
   ///

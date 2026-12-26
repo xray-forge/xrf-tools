@@ -5,33 +5,32 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::mesh::vmap::editable_vmap_kind::EditableVMapKind;
 
-/// One vertex map of a mesh, `st_VMap` as `EMESH_CHUNK_VMAPS_2` stores it: a UV set or a bone's weights, each entry
-/// tied to the point it belongs to and, in a polygon map, to the face it is for.
+/// Vertex map of a mesh, `st_VMap` in `EMESH_CHUNK_VMAPS_2`: a UV set or a bone's weights.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableVMap {
   pub name: String,
   /// Values per entry: 2 for a UV map, 1 for a weight map.
   pub dimension: u8,
   pub kind: EditableVMapKind,
-  /// `dimension` values per entry, entry after entry.
+  /// Values of every entry in turn, `dimension` per entry.
   pub values: Vec<f32>,
-  /// The point each entry belongs to.
+  /// Point of each entry.
   pub vertex_indices: Vec<u32>,
-  /// The face each entry is for in a polygon map, which lets a seam give one point two UVs. `None` where entries hold
-  /// for every face around their point.
+  /// Face of each entry in a polygon map, which lets a seam give one point two UVs. `None` where an entry holds for
+  /// every face around its point.
   pub polygon_indices: Option<Vec<u32>>,
 }
 
 impl EditableVMap {
-  /// An empty name, three bytes, and a count of no entries.
+  /// Size of a map with an empty name and no entries: the terminator, three bytes and the count.
   pub const MIN_SERIALIZED_SIZE: u64 = 1 + 3 + 4;
 
-  /// Entries in the map.
+  /// Returns the number of entries.
   pub const fn get_count(&self) -> usize {
     self.vertex_indices.len()
   }
 
-  /// One entry's values, `dimension` of them, or `None` past the last entry.
+  /// Returns the values of one entry, or `None` past the last one.
   pub fn get_entry(&self, index: usize) -> Option<&[f32]> {
     let dimension: usize = usize::from(self.dimension);
     let start: usize = index.checked_mul(dimension)?;
@@ -39,7 +38,7 @@ impl EditableVMap {
     self.values.get(start..start.checked_add(dimension)?)
   }
 
-  /// Refuses a map whose lists disagree on its entry count.
+  /// Checks that the map's lists agree on its entry count.
   fn ensure_consistent(&self) -> XrfResult {
     let count: usize = self.get_count();
     let is_consistent: bool = self.values.len() == count * usize::from(self.dimension)

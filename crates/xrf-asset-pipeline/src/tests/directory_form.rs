@@ -1,4 +1,4 @@
-//! Files held in rawdata as a directory of several.
+//! Tests gamedata files whose source is a directory of several files.
 
 use std::path::Path;
 
@@ -15,7 +15,6 @@ use crate::record::BuildRecord;
 use crate::rule::AssetRule;
 use crate::tests::fixtures::Trees;
 
-/// Writes the library of `groups`, in that order.
 fn write_particles(gamedata: &Path, groups: &[&str]) -> XrfResult {
   ParticlesFile {
     header: ParticlesHeaderChunk { version: 1 },
@@ -100,7 +99,7 @@ fn unpacks_into_directories_that_compile_back_into_the_same_bytes() -> XrfResult
 fn keeps_a_file_whose_directory_would_give_other_bytes() -> XrfResult {
   let trees: Trees = Trees::new(file!(), "inexact")?;
 
-  // A library another tool appended to; packing one sorts it.
+  // A library that another tool appended to; packing sorts it.
   write_particles(&trees.gamedata, &["smoke", "fire"])?;
 
   let decompiled: GamedataDecompileResult =
@@ -146,7 +145,7 @@ fn writes_the_files_of_one_directory_all_or_none() -> XrfResult {
 
   assert_eq!((left.edited.len(), left.count_findings()), (2, 0), "{left:?}");
 
-  // Only the groups change, but neither half alone is a library anybody made.
+  // Only the groups change, but mixing the two versions would give a library nobody made.
   write_particles(&trees.gamedata, &["fire", "smoke"])?;
 
   for forced in [&[][..], &["particles.xr/header.ltx"]] {
@@ -231,7 +230,7 @@ fn compiles_neither_of_two_sources_of_one_file() -> XrfResult {
   write_particles(&trees.gamedata, &["fire"])?;
   GamedataDecompiler::decompile(&Trees::search(&trees.gamedata)?, &trees.rawdata)?;
 
-  // A host whose names ignore case cannot hold the two.
+  // A host that ignores case cannot store both names.
   if trees.rawdata.join("Particles.xr").exists() {
     TestSkip::report("the host's names ignore case");
 

@@ -2,14 +2,13 @@ use std::ops::Range;
 
 use log::Level;
 
-/// Parts of a record's first line as `LogLayout` writes it: `[<time> <level> <target>] <text>`, level padded to five,
-/// each by its place in the line.
+/// Positions of the parts of a record's first line, `[<time> <level> <target>] <text>` with the level padded to five.
 #[derive(Clone, Debug)]
 pub(crate) struct LogRecordHead {
   pub(crate) timestamp: Range<usize>,
   pub(crate) level: Level,
   pub(crate) target: Range<usize>,
-  /// Where the text starts; it runs to the line's end.
+  /// Start of the text, which runs to the end of the line.
   pub(crate) text: usize,
 }
 
@@ -20,8 +19,9 @@ impl LogRecordHead {
   /// End of the bracketed head.
   const HEAD_END: &'static str = "] ";
 
-  /// Parses `line` as a record head; `None` for continuation lines, which are indented. The target runs to the first `]
-  /// ` after the level, spaces included.
+  /// Parses `line` as a record head, or returns `None` for a continuation line, which is indented.
+  ///
+  /// The target runs to the first `] ` after the level and can hold spaces.
   pub(crate) fn parse(line: &str) -> Option<Self> {
     let (timestamp, rest) = line.strip_prefix('[')?.split_once(' ')?;
 

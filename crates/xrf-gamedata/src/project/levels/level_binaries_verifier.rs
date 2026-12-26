@@ -14,10 +14,10 @@ use crate::project::levels::level_engine_constants::{
 };
 use crate::project::levels::roster_level::RosterLevel;
 
-/// Reproduces the engine assertions raised while loading a level bundle.
+/// Applies the engine's load-time assertions to the binary files of a level bundle.
 pub(crate) struct LevelBinariesVerifier<'a> {
   bundle: &'a LevelBundle<'a>,
-  /// The library collision faces are checked against; where it does not read, the materials check reports it.
+  /// Library that collision faces are checked against. The materials check reports one that does not read.
   game_materials: Option<&'a GameMtlFile>,
 }
 
@@ -39,7 +39,7 @@ impl<'a> LevelBinariesVerifier<'a> {
     outcome
   }
 
-  /// `R_ASSERT2(XRCL_PRODUCTION_VERSION == H.XRLC_version, "Incompatible level version.")` and
+  /// Verifies the assertions `R_ASSERT2(XRCL_PRODUCTION_VERSION == H.XRLC_version, "Incompatible level version.")` and
   /// `R_ASSERT2(chunk, "Level doesn't builded correctly.")`.
   fn verify_level_file(&self) -> LevelBinariesOutcome {
     if self.bundle.job().is_cancelled() {
@@ -93,7 +93,7 @@ impl<'a> LevelBinariesVerifier<'a> {
     }
   }
 
-  /// `R_ASSERT(CFORM_CURRENT_VERSION == H.version)`, and the faces' materials where the material library reads.
+  /// Verifies `R_ASSERT(CFORM_CURRENT_VERSION == H.version)`, and the face materials when the material library reads.
   fn verify_cform(&self) -> Vec<Finding> {
     if self.bundle.job().is_cancelled() {
       return Default::default();
@@ -165,8 +165,8 @@ impl<'a> LevelBinariesVerifier<'a> {
     )]
   }
 
-  /// `CLevel::Load_GameSpecific_CFORM` resolves each face's material among the static ones alone and stops the game with
-  /// "Game material not found" on any other.
+  /// Verifies that every face has a static material. `CLevel::Load_GameSpecific_CFORM` looks among static materials
+  /// only and stops the game with "Game material not found" on any other.
   fn verify_cform_materials(&self, library: &GameMtlFile, materials: &LevelCformMaterials) -> Vec<Finding> {
     materials
       .get_ids()
@@ -194,7 +194,7 @@ impl<'a> LevelBinariesVerifier<'a> {
       .collect()
   }
 
-  /// `ASSERT_XRAI_VERSION_MATCH` plus the three guid assertions raised by `AISpaceBase::Load`.
+  /// Verifies `ASSERT_XRAI_VERSION_MATCH` and the three guid assertions of `AISpaceBase::Load`.
   fn verify_ai_map(&self, level: Option<&RosterLevel>) -> Vec<Finding> {
     if self.bundle.job().is_cancelled() {
       return Default::default();
@@ -212,7 +212,7 @@ impl<'a> LevelBinariesVerifier<'a> {
       )];
     }
 
-    // The header is all the engine's assertions read, and a map runs to tens of megabytes of nodes after it.
+    // The engine's assertions read only the header, which tens of megabytes of nodes follow.
     let ai: LevelAiFile = match self
       .bundle
       .project()
@@ -243,8 +243,7 @@ impl<'a> LevelBinariesVerifier<'a> {
       ));
     }
 
-    // Remaining rules compare the AI-map against the game graph, so they only apply to levels the
-    // graph actually declares.
+    // The remaining rules compare the AI-map with the game graph, so they need a level the graph declares.
     let Some(level) = level else {
       return findings;
     };

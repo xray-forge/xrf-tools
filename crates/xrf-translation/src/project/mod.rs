@@ -1,4 +1,4 @@
-//! Whole translation roots: how a tree of files is described, edited, built, verified, imported and formatted.
+//! Whole translation roots: their description, editing, build, verification, import and formatting.
 
 pub(crate) mod build;
 pub(crate) mod describe;

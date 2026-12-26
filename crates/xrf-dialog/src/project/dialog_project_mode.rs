@@ -3,33 +3,26 @@ use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_vfs::{XrayRoots, XraySearch};
 
-/// Which layout a dialog project is read with.
+/// Layout a dialog project is read with, which decides only where the text sits.
 ///
-/// `Gamedata` is the default, unlike `TranslationProjectMode`: dialog tooling is aimed at shipped
-/// game data first, and the XRF sources are the opt-in. The two are otherwise the same distinction.
-///
-/// The mode decides only where dialog *text* sits. Both layouts keep the dialogs themselves at the
-/// same place, and both are logical prefixes rather than host paths, so an installation reads the
-/// same way a loose tree does.
+/// Both layouts keep the dialogs under one logical prefix. The default is `Gamedata`, unlike `TranslationProjectMode`,
+/// because dialog tools mostly read shipped game data.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum DialogProjectMode {
-  /// Shipped gamedata: dialog text sits in `configs\text\<language>`, one file per language.
+  /// Shipped gamedata, with text in `configs\text\<language>`.
   #[default]
   Gamedata,
-  /// XRF sources: dialog text sits in `translations`, one JSON file carrying every language.
+  /// XRF sources, with text in `translations`, as JSON files carrying every language.
   Source,
 }
 
 impl DialogProjectMode {
-  /// Logical prefix holding dialog XML, in both layouts.
+  /// Logical prefix of the dialog XML in both layouts.
   pub const DIALOGS_PREFIX: &'static str = r"configs\gameplay";
 
-  /// Mount roots just to report which layout they look like.
-  ///
-  /// For an open form that has roots and no session yet. A caller already holding one asks
-  /// [`Self::detect_in`] instead of mounting a second.
+  /// Mounts roots only to detect their layout; use [`Self::detect_in`] when they are already mounted.
   ///
   /// # Errors
   ///
@@ -38,14 +31,10 @@ impl DialogProjectMode {
     Ok(Self::detect_in(&roots.to_search_plan()?.open()?))
   }
 
-  /// Report which layout mounted roots look like.
+  /// Suggests the layout of mounted roots: `Source` when the `translations` prefix holds JSON, otherwise `Gamedata`.
   ///
-  /// Advisory only, on the rule `xrf-translation` already states: the mode a project is opened with is
-  /// whatever the caller passes, because the two layouts read and write different files and a heuristic
-  /// must not be what decides that.
-  ///
-  /// A `translations` prefix holding JSON is what only the XRF sources have. Everything else, including
-  /// roots this cannot make sense of, reads as gamedata — the mode dialog tooling targets.
+  /// Only a suggestion: a project opens in the mode the caller passes, since the layouts read and write different
+  /// files.
   pub fn detect_in(search: &XraySearch) -> Self {
     let Ok(translations) = search.clone().with_prefix(Self::Source.get_translations_prefix()) else {
       return Self::Gamedata;
@@ -59,7 +48,7 @@ impl DialogProjectMode {
     if has_json { Self::Source } else { Self::Gamedata }
   }
 
-  /// Logical prefix holding dialog text.
+  /// Returns the logical prefix of the dialog text.
   pub const fn get_translations_prefix(&self) -> &'static str {
     match self {
       Self::Source => "translations",

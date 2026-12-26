@@ -8,65 +8,62 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::map_hasher::MapHasher;
 
-/// The standard library's map, built with the workspace's hasher: what [`HashMap`] holds.
+/// Standard library map with the workspace's hasher, held by [`HashMap`].
 #[expect(
   clippy::disallowed_types,
   reason = "the one place the standard map is named, with the workspace's hasher"
 )]
 pub type StdHashMap<K, V> = std::collections::HashMap<K, V, MapHasher>;
 
-/// A map in no particular order, hashed with [`MapHasher`]: the workspace's hash map, in place of the standard
-/// library's.
+/// Map in no particular order, hashed with [`MapHasher`]. It replaces the standard library's map in the workspace.
 ///
-/// The standard map itself, wrapped so it builds the way the standard one does (`new`, `with_capacity`, `from`,
-/// `collect`) and crosses to TypeScript as a record. Every method is the standard map's, reached through `Deref`; the
-/// entry and iterator types are the standard map's, named from [`crate::hash_map`]. The wrapper has the inner map's
-/// layout and each forwarder hands the whole call on, so it costs nothing over the bare map (`benches/maps.rs`).
+/// It wraps the standard map, whose methods are reached through `Deref`, and the entry and iterator types are the
+/// standard ones in [`crate::hash_map`]. The wrapper adds no cost and crosses to TypeScript as a record.
 #[repr(transparent)]
 pub struct HashMap<K, V>(StdHashMap<K, V>);
 
 impl<K, V> HashMap<K, V> {
-  /// An empty map, which allocates on its first insert.
+  /// Creates an empty map, which allocates on its first insert.
   #[inline]
   #[must_use]
   pub const fn new() -> Self {
     Self(StdHashMap::with_hasher(MapHasher))
   }
 
-  /// An empty map with room for at least `capacity` entries before it reallocates.
+  /// Creates an empty map with room for at least `capacity` entries.
   #[inline]
   #[must_use]
   pub fn with_capacity(capacity: usize) -> Self {
     Self(StdHashMap::with_capacity_and_hasher(capacity, MapHasher))
   }
 
-  /// The keys, consuming the map: `Deref` reaches only what borrows it.
+  /// Returns the keys, consuming the map, which `Deref` cannot do.
   #[inline]
   pub fn into_keys(self) -> hash_map::IntoKeys<K, V> {
     self.0.into_keys()
   }
 
-  /// The values, consuming the map.
+  /// Returns the values, consuming the map.
   #[inline]
   pub fn into_values(self) -> hash_map::IntoValues<K, V> {
     self.0.into_values()
   }
 
-  /// How many entries it holds; a forwarder so the method also works as a path (`HashMap::len`).
+  /// Returns the number of entries. Forwarded so the path `HashMap::len` also works.
   #[inline]
   #[must_use]
   pub fn len(&self) -> usize {
     self.0.len()
   }
 
-  /// Whether it holds nothing; a forwarder so the method also works as a path (`HashMap::is_empty`).
+  /// Returns whether the map is empty. Forwarded so the path `HashMap::is_empty` also works.
   #[inline]
   #[must_use]
   pub fn is_empty(&self) -> bool {
     self.0.is_empty()
   }
 
-  /// The standard map inside, for an interface that names it.
+  /// Returns the standard map inside, for an interface that names it.
   #[inline]
   #[must_use]
   pub fn into_inner(self) -> StdHashMap<K, V> {
@@ -187,7 +184,7 @@ impl<K: Eq + Hash + Borrow<Q>, Q: Eq + Hash + ?Sized, V> Index<&Q> for HashMap<K
 
   /// # Panics
   ///
-  /// Panics where `key` is not in the map, as the standard map does.
+  /// Panics when `key` is not in the map, as the standard map does.
   #[inline]
   fn index(&self, key: &Q) -> &V {
     &self.0[key]
@@ -208,7 +205,7 @@ impl<'de, K: Deserialize<'de> + Eq + Hash, V: Deserialize<'de>> Deserialize<'de>
   }
 }
 
-/// A record, as the standard map is: the hasher is invisible across the boundary.
+/// Described as a record, as the standard map is.
 #[cfg(feature = "typescript-bindings")]
 impl<K: specta::Type, V: specta::Type> specta::Type for HashMap<K, V> {
   fn definition(types: &mut specta::Types) -> specta::datatype::DataType {

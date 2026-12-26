@@ -1,4 +1,4 @@
-//! What reading, typing and writing a scene's text part costs, over a part made here.
+//! Cost of reading, typing and writing a scene's text part.
 //!
 //! The part is a `scene_object.part` placing 12,000 library objects, about an outdoor level's static placements, each
 //! with its own transform and one of a few hundred references.
@@ -12,7 +12,7 @@ use xrf_editable_level::{
 };
 use xrf_math::Vector3d;
 
-/// Objects the part places.
+/// Number of objects in the part.
 const OBJECTS: u32 = 12_000;
 
 fn object(index: u32) -> EditableSceneObject {

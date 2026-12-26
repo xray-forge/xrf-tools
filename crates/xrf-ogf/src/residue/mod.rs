@@ -1,5 +1,5 @@
-//! Where a visual's bytes depart from a well-formed chunk tree in a way the engine's loader does not notice, and the
-//! rewrite that makes them well formed.
+//! Departures of a visual from a well-formed chunk tree that the engine's loader does not notice, and the rewrite that
+//! removes them.
 
 pub(crate) mod ogf_chunk_access;
 pub(crate) mod ogf_normalization;

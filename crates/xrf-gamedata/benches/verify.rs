@@ -1,9 +1,7 @@
-//! What opening a game data tree and two of its checks cost, over a tree made here.
+//! Benchmarks opening a gamedata tree and running two of its checks, over a generated tree.
 //!
-//! The tree is `configs\system.ltx` including 40 group files of 10 weapons each, every weapon with its HUD section and
-//! the five sounds and the visual it names on disk, beside 400 inheriting item sections: a mid-sized mod's weapon pack.
-//! Each check runs alone, as `gamedata verify --checks <name>` runs it; the whole-tree figures on shipped trees are the
-//! records under `benchmarks/xrf-gamedata/`.
+//! The tree resembles a mid-sized weapon mod: `configs\system.ltx` includes 40 files of 10 weapons, each with a HUD
+//! section and with its sounds and visual on disk, beside 400 inheriting item sections. Each check runs alone.
 
 use std::fmt::Write;
 use std::hint::black_box;
@@ -15,11 +13,11 @@ use xrf_gamedata::{
 };
 use xrf_testing::GeneratedTree;
 
-/// Group files, and weapons each holds.
+/// Number of weapon group files.
 const GROUPS: usize = 40;
 const WEAPONS: usize = 10;
 
-/// The sounds every weapon names.
+/// Sounds every weapon names.
 const SOUNDS: [&str; 5] = ["snd_draw", "snd_empty", "snd_holster", "snd_reload", "snd_shoot"];
 
 fn group(tree: &GeneratedTree, group: usize) -> String {

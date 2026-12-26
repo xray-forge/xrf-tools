@@ -2,11 +2,10 @@ use xrf_chunk::FormatWidth;
 
 use crate::vorbis::vorbis_packet_reader::VorbisPacketReader;
 
-/// The comment header packet, held to the checks libvorbis's `_vorbis_unpack_comment` makes: the encoder's vendor
-/// string, the user comments in order, and the bytes after them, which start with the framing bit.
+/// Comment header packet, checked as libvorbis's `_vorbis_unpack_comment` checks it. The last field holds the bytes
+/// after the comments, which start with the framing bit.
 ///
-/// The engine reads only the first comment, which carries the X-Ray source parameters; the others are kept so a sound
-/// written back says everything else it said.
+/// The engine reads only the first comment, which carries the X-Ray parameters. The others are kept for writing back.
 pub(crate) struct VorbisComment {
   vendor: Vec<u8>,
   comments: Vec<Vec<u8>>,
@@ -26,7 +25,7 @@ impl VorbisComment {
     let vendor: Vec<u8> = reader.read_bytes(vendor_length, "vendor string")?.to_vec();
     let comments_count: u32 = reader.read_u32("comments count")?;
 
-    // Each comment declares its length in four bytes, so a count past a quarter of what is left cannot be honest.
+    // Each comment declares its length in four bytes, so a count above a quarter of the remaining bytes is invalid.
     if comments_count as usize > reader.get_remaining().len() / 4 {
       return Err(format!("Vorbis comments count {comments_count} overflows the packet"));
     }
@@ -49,7 +48,7 @@ impl VorbisComment {
     Ok(Self { vendor, comments, tail })
   }
 
-  /// The packet as it is read: what [`Self::read`] read, with any comment set since.
+  /// Returns the packet's bytes, the ones [`Self::read`] read unless a comment was set.
   pub(crate) fn write(&self) -> Result<Vec<u8>, String> {
     let mut packet: Vec<u8> = Self::MAGIC.to_vec();
 
@@ -67,12 +66,13 @@ impl VorbisComment {
     Ok(packet)
   }
 
-  /// The comment the engine reads its source parameters from, `user_comments[0]`.
+  /// Returns the comment the engine reads its parameters from, `user_comments[0]`.
   pub(crate) fn get_first(&self) -> Option<&[u8]> {
     self.comments.first().map(Vec::as_slice)
   }
 
-  /// Makes `comment` the first, replacing a first comment `is_replaced` accepts and keeping any other behind it.
+  /// Makes `comment` the first one, replacing the current first when `is_replaced` accepts it and keeping it behind
+  /// otherwise.
   pub(crate) fn set_first(&mut self, comment: Vec<u8>, is_replaced: impl FnOnce(&[u8]) -> bool) {
     match self.comments.first_mut() {
       Some(first) if is_replaced(first) => *first = comment,

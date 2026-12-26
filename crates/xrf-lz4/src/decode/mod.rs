@@ -1,4 +1,4 @@
-//! Reading an LZ4 block back.
+//! Decoding of LZ4 blocks.
 
 pub(crate) mod lz4_decoder;
 

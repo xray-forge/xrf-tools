@@ -21,7 +21,7 @@ fn records_a_span_around_its_work_and_answers_the_work() {
   assert!(job.take_spans().is_empty());
 }
 
-// A span and the one inside it may open within one tick of the clock, the inner closing first.
+// A span and the one inside it may start at the same clock reading, and the inner one closes first.
 #[test]
 fn keeps_spans_the_clock_started_at_once_in_the_order_they_opened() {
   let record: SpanRecord = SpanRecord::default();

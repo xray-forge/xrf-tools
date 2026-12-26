@@ -4,14 +4,14 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-/// A single opening, allocated by its caller before dispatch so it can also be closed while pending.
+/// Id of one opening, allocated by the caller before dispatch so a pending opening can also be closed.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct SessionId(Uuid);
 
 impl SessionId {
-  /// Generates a fresh id for a native host; the editor page sends its own.
+  /// Generates a new id, for a native host; the editor page sends its own.
   pub fn generate() -> Self {
     Self(Uuid::new_v4())
   }

@@ -1,4 +1,4 @@
-//! Patching a visual the engine loads but the format does not describe.
+//! Patching a visual that the engine loads but that is not well formed.
 
 use std::path::PathBuf;
 
@@ -49,7 +49,6 @@ fn patching_a_split_reference_visual_is_allowed_and_reports_what_it_dropped() ->
   let path: PathBuf = write_fixture("patch_split_reference.ogf", source)?;
   let replacement: Vec<String> = vec![String::from("actors\\replacement_animation")];
 
-  // The whole point of the issue: this call used to fail before it could reach the chunk it edits.
   let report: OgfRefsPatchReport =
     OgfMotionRefsProcessor::patch_motion_refs_to_path(&path, &path, &replacement, false)?;
 
@@ -72,7 +71,7 @@ fn patching_a_split_reference_visual_is_allowed_and_reports_what_it_dropped() ->
 
 #[test]
 fn patching_a_well_formed_visual_still_reproduces_it_exactly() -> XrfResult {
-  // The regression that matters most: normalization must be invisible to the 99% of visuals that need none.
+  // Normalization must not change a well-formed visual.
   let source: Vec<u8> = fixtures::well_formed()?;
   let path: PathBuf = write_fixture("patch_well_formed.ogf", source.clone())?;
   let existing: Vec<String> = fixtures::DECLARED_REFS.map(String::from).to_vec();
@@ -114,7 +113,7 @@ fn refuses_to_patch_a_visual_it_cannot_account_for() -> XrfResult {
 
 #[test]
 fn renaming_a_texture_also_normalizes_the_motion_refs_chunk() -> XrfResult {
-  // The texture patcher never touches chunk 24, but it rebuilds the file, so it has to agree with the same target.
+  // The texture patcher rebuilds the file, so it must normalize chunk 24 too.
   let source: Vec<u8> = fixtures::split_motion_ref()?;
   let path: PathBuf = write_fixture("texture_rename.ogf", source.clone())?;
 

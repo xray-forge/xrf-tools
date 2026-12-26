@@ -6,7 +6,6 @@ use crate::session_part::SessionPart;
 use crate::session_part_id::SessionPartId;
 use crate::session_parts::SessionParts;
 
-/// A part read from nothing but files.
 struct SourcePart;
 
 impl SessionPart for SourcePart {
@@ -15,7 +14,6 @@ impl SessionPart for SourcePart {
   const NAME: &'static str = "source";
 }
 
-/// A part whose build reads the source part, as it declares.
 struct DerivedPart;
 
 impl SessionPart for DerivedPart {
@@ -26,7 +24,6 @@ impl SessionPart for DerivedPart {
   const DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<SourcePart>()];
 }
 
-/// A part whose build reads the derived part, declaring nothing.
 struct UndeclaredPart;
 
 impl SessionPart for UndeclaredPart {
@@ -35,7 +32,6 @@ impl SessionPart for UndeclaredPart {
   const NAME: &'static str = "undeclared";
 }
 
-/// A part that reads the derived part and the source part through it.
 struct ComposedPart;
 
 impl SessionPart for ComposedPart {
@@ -47,7 +43,6 @@ impl SessionPart for ComposedPart {
     &[SessionPartId::of::<DerivedPart>(), SessionPartId::of::<SourcePart>()];
 }
 
-/// What the reads below name: the derived part alone.
 const READ_DEPENDENCIES: &[SessionPartId] = &[SessionPartId::of::<DerivedPart>()];
 
 fn create_search() -> XraySearch {

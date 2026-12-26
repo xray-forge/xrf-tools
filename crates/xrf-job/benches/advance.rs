@@ -1,8 +1,6 @@
-//! What reporting costs the loop that reports.
+//! Cost of reporting progress to the loop that reports it.
 //!
-//! `advance` is called once per archive entry, per verified asset, per formatted config — by every worker, in the
-//! hottest loop these operations have. The emission rule was chosen on the claim that reading the clock there is
-//! negligible against the work being reported; this measures the claim rather than restating it.
+//! Every worker calls `advance` once per unit in its hottest loop, and each call of a watched job reads the clock.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -10,7 +8,7 @@ use std::time::Duration;
 use xrf_bench::{Criterion, bench_main};
 use xrf_job::{JobHandle, JobProgress, JobScope, NoopSink, ProgressSink};
 
-/// A sink that counts, so an emission cannot be optimized away as doing nothing.
+/// Counts snapshots, so an emission cannot be optimized away.
 #[derive(Default)]
 struct CountingSink {
   reported: std::sync::atomic::AtomicUsize,
@@ -25,7 +23,7 @@ impl ProgressSink for CountingSink {
 fn advance(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("advance");
 
-  // What the command line and the library default pay: reporting is off, so the emission path is never entered.
+  // Reporting is off, as in the library default, so the emission path is never entered.
   group.bench_function("inert", |bencher| {
     let job: JobHandle = JobHandle::inert();
     let writing: JobScope = job.enter("write", Some(u64::MAX));
@@ -33,8 +31,7 @@ fn advance(criterion: &mut Criterion) {
     bencher.iter(|| writing.advance());
   });
 
-  // What a watched run pays. The interval is the production default, so all but a handful of these read the clock,
-  // find nothing due, and return - which is the case that has to be cheap.
+  // The interval is the production default, so almost every call reads the clock and returns.
   group.bench_function("watched", |bencher| {
     let job: JobHandle = JobHandle::with_interval(Arc::new(NoopSink), Duration::from_millis(100));
     let writing: JobScope = job.enter("write", Some(u64::MAX));
@@ -42,8 +39,7 @@ fn advance(criterion: &mut Criterion) {
     bencher.iter(|| writing.advance());
   });
 
-  // The emission itself, which builds a snapshot and hands it to a sink. Bounded to ten a second in production, so
-  // this is the cost that does not scale with entry count - measured to keep it that way.
+  // Builds a snapshot and hands it to the sink on every call; production does this at most ten times a second.
   group.bench_function("emitting", |bencher| {
     let job: JobHandle = JobHandle::with_interval(Arc::new(CountingSink::default()), Duration::ZERO);
     let writing: JobScope = job.enter("write", Some(u64::MAX));
@@ -51,8 +47,7 @@ fn advance(criterion: &mut Criterion) {
     bencher.iter(|| writing.advance());
   });
 
-  // What packing adds on top, because it names the entry it is on. Sequential work only: an allocation and a lock per
-  // entry would be wasted on a parallel run whose current entry is meaningless anyway.
+  // Sequential work such as packing also names its entry, at an allocation and a lock per entry.
   group.bench_function("naming the entry", |bencher| {
     let job: JobHandle = JobHandle::with_interval(Arc::new(NoopSink), Duration::from_millis(100));
     let writing: JobScope = job.enter("write", Some(u64::MAX));

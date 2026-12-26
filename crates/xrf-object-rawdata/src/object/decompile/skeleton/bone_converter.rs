@@ -7,15 +7,14 @@ use xrf_ogf::{OgfBone, OgfBoneIkData, OgfFile};
 
 use crate::object::joint_limit_sense::JointLimitSense;
 
-/// Rebuilds an editable object's bones from an OGF's bones chunk and its IK data, which `CBone::ExportOGF` wrote from
-/// them.
+/// Rebuilds editable bones from the bones chunk and the IK data written by `CBone::ExportOGF`.
 pub(crate) struct BoneConverter;
 
 impl BoneConverter {
-  /// The length `CBone` starts with, which no OGF stores.
+  /// Default length of a `CBone`, which no OGF stores.
   pub(crate) const DEFAULT_LENGTH: f32 = 0.5;
 
-  /// Every bone, in the OGF's order.
+  /// Converts every bone, in the OGF's order.
   ///
   /// # Errors
   ///

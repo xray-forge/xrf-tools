@@ -1,4 +1,4 @@
-//! Verifies the object motions and post-process effects a project holds under `anims\`, through the animations check.
+//! Tests the object motions and post-process effects under `anims\` through the animations check.
 
 use std::path::PathBuf;
 
@@ -16,12 +16,10 @@ use crate::project::gamedata_project_read_options::GamedataProjectReadOptions;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 
-/// A two-second motion along x, as `COMotion::SaveMotion` frames one.
 fn new_motion_bytes(value: f32) -> Vec<u8> {
   new_motion_along_x(vec![linear_key(0.0, 0.0), linear_key(2.0, value)])
 }
 
-/// A motion along x keyed at the given keys, in the order given.
 fn new_motion_along_x(keys: Vec<AnimationKey>) -> Vec<u8> {
   let line: AnimationEnvelope = AnimationEnvelope {
     keys,
@@ -52,7 +50,6 @@ fn linear_key(time: f32, value: f32) -> AnimationKey {
   }
 }
 
-/// A version 1 effect whose blur is keyed once at `value`.
 fn new_effect_bytes(value: f32) -> Vec<u8> {
   let mut effect: PpeFile = PpeFile::default();
 
@@ -64,7 +61,7 @@ fn new_effect_bytes(value: f32) -> Vec<u8> {
   write_effect(&effect)
 }
 
-/// A version 1 effect whose noise granularity falls from 1 to -1 over two seconds, passing zero at one.
+/// Noise granularity falls from 1 to -1 over two seconds, passing zero at one.
 fn new_falling_grain_effect_bytes() -> Vec<u8> {
   let mut effect: PpeFile = PpeFile::default();
 
@@ -127,7 +124,7 @@ fn passes_motions_and_effects_that_read_write_back_and_evaluate() {
 fn reports_each_way_a_motion_or_effect_is_invalid_under_its_own_rule() {
   let mut extra_chunk: Vec<u8> = new_motion_bytes(6.0);
 
-  // A chunk the engine's `find_chunk` steps over, which the writer therefore does not keep.
+  // A chunk the engine skips, so the writer does not keep it.
   extra_chunk.extend_from_slice(&0x1200_u32.to_le_bytes());
   extra_chunk.extend_from_slice(&2_u32.to_le_bytes());
   extra_chunk.extend_from_slice(&[0xde, 0xad]);

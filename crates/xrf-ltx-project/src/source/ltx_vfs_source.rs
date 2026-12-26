@@ -8,12 +8,12 @@ use xrf_vfs::{XrayLogicalPath, XraySearch};
 use crate::project::LtxReadCounters;
 use crate::source::LtxListingCache;
 
-/// Resolves and reads includes through a search, so whatever records the search's reads records a config's too.
+/// Document source over a search, so a search that records its reads records configs too.
 pub(crate) struct LtxVfsSource<'a> {
   search: XraySearch,
-  /// Where this source reports its reads, when a project is counting them.
+  /// Counters of reads and parses, when a project keeps them.
   counters: Option<&'a LtxReadCounters>,
-  /// Where this source keeps directory listings, when a project shares them across the sources it creates.
+  /// Directory listings shared between a project's sources.
   listings: Option<&'a LtxListingCache>,
 }
 
@@ -26,7 +26,7 @@ impl<'a> LtxVfsSource<'a> {
     }
   }
 
-  /// A source that reports every read and parse it performs.
+  /// Creates a source that counts every read and parse it performs.
   pub(crate) fn new_counted(search: XraySearch, counters: &'a LtxReadCounters) -> Self {
     Self {
       counters: Some(counters),
@@ -35,16 +35,16 @@ impl<'a> LtxVfsSource<'a> {
     }
   }
 
-  /// This source, answering directory listings from a cache shared with other sources over the same search.
+  /// Uses a cache of directory listings shared with other sources over the same search.
   pub(crate) fn with_listings(mut self, listings: &'a LtxListingCache) -> Self {
     self.listings = Some(listings);
     self
   }
 
-  /// Reads one logical path as a document, through whatever the VFS snapshot retains.
+  /// Reads one config as a document, cached as the VFS snapshot's policy says.
   pub(crate) fn read_document(&self, logical_path: &str) -> XrfResult<Arc<LtxDocument>> {
     let Some(asset) = self.search.find(logical_path)? else {
-      // Absence is `NotFound`, as a VFS read answers it, so a caller can tell a missing config from a broken one.
+      // `NotFound`, as from a VFS read, tells a missing config from a broken one.
       return Err(XrfError::not_found(format!(
         "no config '{logical_path}' in the searched sources"
       )));
@@ -60,7 +60,7 @@ impl<'a> LtxVfsSource<'a> {
     })
   }
 
-  /// Reads only a config's include statements, without lowering its sections.
+  /// Returns the files a config's include statements name, without lowering its sections.
   pub(crate) fn read_included(&self, logical_path: &str) -> XrfResult<Vec<String>> {
     if let Some(counters) = self.counters {
       counters.record_include_scan();
@@ -76,7 +76,7 @@ impl<'a> LtxVfsSource<'a> {
     )
   }
 
-  /// The sorted file names directly in `directory`, asked of the search every time.
+  /// Returns the sorted file names directly in `directory`, listed by the search on every call.
   fn list_file_names_uncached(&self, directory: &str) -> XrfResult<Vec<String>> {
     let mut names: Vec<String> = self
       .search
@@ -101,8 +101,8 @@ impl LtxDocumentSource for LtxVfsSource<'_> {
     self.read_document(logical_path).map(Some)
   }
 
-  /// Resolved as the engine reads a statement, against the logical directory of the config that wrote it, with either
-  /// slash taken as its separator.
+  /// Resolves the statement against the logical directory of the config that wrote it, with either slash as a
+  /// separator.
   fn resolve_include(&self, directory: &str, statement: &str) -> XrfResult<Vec<String>> {
     let directory: String = directory.replace('/', "\\");
     let statement: String = statement.replace('/', "\\");
@@ -119,7 +119,7 @@ impl LtxDocumentSource for LtxVfsSource<'_> {
 
     let (prefix, mask) = normalized.rsplit_once('\\').unwrap_or(("", &normalized));
 
-    // `#include "sections\*.ltx"` means that one directory, so this asks for its children rather than everything below it.
+    // `#include "sections\*.ltx"` means that one directory, not the ones below it.
     let mut resolved: Vec<String> = self
       .search
       .list_children(prefix)?
@@ -129,7 +129,7 @@ impl LtxDocumentSource for LtxVfsSource<'_> {
       .map(|location| String::from(location.get_logical_path().as_str()))
       .collect();
 
-    // Sorted so section merging is deterministic, matching what the filesystem source guarantees.
+    // Sorted so section merging is deterministic.
     resolved.sort();
 
     Ok(resolved)

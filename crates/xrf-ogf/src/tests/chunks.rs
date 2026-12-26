@@ -8,8 +8,7 @@ use crate::ogf_file::OgfFile;
 use crate::ogf_skeleton::OgfSkeleton;
 use crate::tests::fixtures;
 
-/// A description laid out with times `width` bytes wide: the source file, then the convertor, creator and editor, each
-/// followed by its time.
+/// Times are `width` bytes wide.
 fn description_bytes(width: usize) -> Vec<u8> {
   let mut bytes: Vec<u8> = b"F:\\objects\\bandit.object\0".to_vec();
 
@@ -76,7 +75,7 @@ fn refuses_a_description_neither_width_reads_whole() -> XrfResult {
 
 #[test]
 fn keeps_the_bytes_a_texture_chunk_carries_past_its_two_names() -> XrfResult {
-  // `rat_tail_normal.ogf`'s shape: two names, then padding the engine never reads.
+  // Shape of `rat_tail_normal.ogf`: two names, then padding the engine never reads.
   let bytes: &[u8] = b"act\\act_norma\0models\\artefact2\0\0\0\0\0\0\0\0\0\0\0\0\0";
   let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(bytes)?;
   let texture: OgfTextureChunk = OgfTextureChunk::read(&mut reader)?;

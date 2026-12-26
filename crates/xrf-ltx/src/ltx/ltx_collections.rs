@@ -4,13 +4,11 @@ use xrf_collections::OrderedMap;
 
 use crate::ltx::Section;
 
-/// A resolved section's fields, in the order they were written.
+/// Fields of a resolved section, in written order.
 ///
-/// `Arc<str>` rather than `String` or `Box<str>`, for two reasons that compound. A resolved field is never appended to,
-/// so the growth capacity a `String` carries is dead weight; and inheritance copies a parent's fields into every child
-/// that inherits it, so the same text is stored over and over - 293,441 resolved fields on a vanilla tree carry 10,583
-/// distinct key names, a 28x repetition. Sharing turns each of those copies into a refcount bump.
+/// Text is `Arc<str>` because inheritance copies a parent's fields into every child, so most of it is shared: 293,441
+/// resolved fields of a vanilla tree have 10,583 distinct key names.
 pub(crate) type SectionData = OrderedMap<Arc<str>, Arc<str>>;
 
-/// A resolved config's sections, in the order they were declared.
+/// Sections of a resolved config, in declared order.
 pub(crate) type LtxSections = OrderedMap<String, Section>;

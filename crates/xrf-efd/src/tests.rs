@@ -6,18 +6,14 @@ use crate::efd_file::EfdFile;
 use crate::efd_pattern::EfdPattern;
 use crate::efd_variable::EfdVariable;
 
-/// One input of three buckets, read from function type 10.
 const ONE_INPUT: [EfdVariable; 1] = [EfdVariable { range: 3, kind: 10 }];
 
-/// That input and a second of five buckets, read from function type 11.
 const TWO_INPUTS: [EfdVariable; 2] = [EfdVariable { range: 3, kind: 10 }, EfdVariable { range: 5, kind: 11 }];
 
-/// A whole float evaluation function, laid out exactly as `vfLoadEF` reads one, its weights counting up from zero.
 fn function_bytes(variables: &[EfdVariable], patterns: &[&[u32]], parameters: usize) -> Vec<u8> {
   function_bytes_in(EfdDataFormat::Float, variables, patterns, parameters)
 }
 
-/// The same layout in either of the builder's data formats, which decides how wide every real is written.
 fn function_bytes_in(
   format: EfdDataFormat,
   variables: &[EfdVariable],
@@ -66,7 +62,6 @@ fn function_bytes_in(
 
 #[test]
 fn a_function_reads_as_the_variables_patterns_and_weights_it_is() -> XrfResult {
-  // Two inputs of three and five buckets over one pattern reading both: fifteen weights.
   let function: EfdFile = EfdFile::read_from_bytes(function_bytes(&TWO_INPUTS, &[&[0, 1]], 15))?;
 
   assert_eq!(function.builder_version, EfdFile::CURRENT_VERSION);
@@ -95,7 +90,6 @@ fn a_function_is_written_back_byte_for_byte() -> XrfResult {
 
 #[test]
 fn a_double_function_reads_and_writes_at_eight_bytes_a_real() -> XrfResult {
-  // What the builder writes when it is not asked to convert: the result range and every weight as doubles.
   let bytes: Vec<u8> = function_bytes_in(EfdDataFormat::Double, &TWO_INPUTS, &[&[0, 1]], 15);
   let function: EfdFile = EfdFile::read_from_bytes(bytes.clone())?;
 
@@ -181,7 +175,7 @@ fn a_pattern_reads_its_inputs_as_one_number_with_the_first_most_significant() ->
 
   assert_eq!(function.patterns[0].get_index(&[2, 4], &function.variables), Some(14));
   assert_eq!(function.patterns[0].get_index(&[2, 1], &function.variables), Some(11));
-  // Listing the inputs the other way round makes input 1 the significant one: 1 * 3 + 2.
+  // Listing the inputs the other way round makes input 1 the most significant: 1 * 3 + 2.
   assert_eq!(
     EfdPattern { variables: vec![1, 0] }.get_index(&[2, 1], &function.variables),
     Some(5)
@@ -192,8 +186,7 @@ fn a_pattern_reads_its_inputs_as_one_number_with_the_first_most_significant() ->
 
 #[test]
 fn a_function_evaluates_to_the_weights_its_patterns_select() -> XrfResult {
-  // Weights count up from zero, so each pattern's pick is its offset plus its own index: 14 from the first and
-  // 15 + 2 from the second, which reads input 0 alone.
+  // Weights count up from zero, so each pattern picks its offset plus its own index: 14, then 15 + 2.
   let function: EfdFile = EfdFile::read_from_bytes(function_bytes(&TWO_INPUTS, &[&[0, 1], &[0]], 18))?;
 
   assert_eq!(function.evaluate(&[2, 4])?, 14.0 + 17.0);
@@ -214,7 +207,7 @@ fn a_function_refuses_values_it_cannot_select_a_weight_for() -> XrfResult {
 
 #[test]
 fn a_result_is_bucketed_over_the_function_range_as_the_engine_rounds_it() -> XrfResult {
-  // Over 0 to 100 into 21 buckets: a bucket is five units wide, and a value rounds to the nearest.
+  // A bucket is five units wide, and a value rounds to the nearest.
   let function: EfdFile = EfdFile::read_from_bytes(function_bytes(&ONE_INPUT, &[&[0]], 3))?;
 
   assert_eq!(function.get_discrete_value(-5.0, 21), 0, "at or below the minimum");

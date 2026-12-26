@@ -1,6 +1,6 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/** The engine a game data tree targets, which decides how its configs are read where the engines disagree. */
+/** Engine a game data tree targets, which decides how its configs are read where the engines differ. */
 export enum EXrayEngine {
   /** The stock Call of Pripyat engine (`xray-16`) and the builds that read configs as it does. */
   VANILLA = "vanilla",
@@ -11,7 +11,7 @@ export enum EXrayEngine {
 /** Every `EXrayEngine` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type XrayEngine = `${EXrayEngine}`;
 
-/** Which engine a caller asks a tree to be read as: one it names, or whatever the tree shows. */
+/** Engine requested by a caller: a named one, or the one detected from the tree. */
 export enum EXrayEngineChoice {
   /** Detected from the tree's installation layout and data. */
   AUTO = "auto",
@@ -24,7 +24,7 @@ export enum EXrayEngineChoice {
 /** Every `EXrayEngineChoice` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type XrayEngineChoice = `${EXrayEngineChoice}`;
 
-/** What decided a tree's engine. */
+/** Evidence that decided a tree's engine. */
 export enum EXrayEngineEvidence {
   /** The caller named the engine. */
   NAMED = "named",
@@ -41,10 +41,10 @@ export enum EXrayEngineEvidence {
 /** Every `EXrayEngineEvidence` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type XrayEngineEvidence = `${EXrayEngineEvidence}`;
 
-/** The engine a tree is read as, and what decided it. */
+/** Engine a tree is read as, with the evidence that decided it. */
 export type XrayEngineResolution = {
   engine: XrayEngine;
   evidence: XrayEngineEvidence;
-  /** The file or logical path that showed it, where one did. */
+  /** File or logical path that showed the engine, if any. */
   subject: string | null;
 };

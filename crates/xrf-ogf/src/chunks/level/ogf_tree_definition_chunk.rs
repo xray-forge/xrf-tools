@@ -4,7 +4,7 @@ use xrf_math::Matrix4x4;
 
 use crate::chunks::level::ogf_tree_color::OgfTreeColor;
 
-/// Where a tree stands and how it is lit, `OGF_TREEDEF2`.
+/// Placement and lighting of a tree, `OGF_TREEDEF2`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OgfTreeDefinitionChunk {
   pub transform: Matrix4x4,
@@ -13,10 +13,10 @@ pub struct OgfTreeDefinitionChunk {
 }
 
 impl OgfTreeDefinitionChunk {
-  /// `OGF_TREEDEF2` (`xray-16/src/xrCore/FMesh.hpp`).
+  /// `OGF_TREEDEF2` (`xrCore/FMesh.hpp`).
   pub const CHUNK_ID: u32 = 12;
 
-  /// What the engine halves both terms by as it reads them.
+  /// Factor the engine multiplies both lighting terms by on load.
   pub const COLOR_SCALE: f32 = 0.5;
 }
 
@@ -84,7 +84,7 @@ mod tests {
 
     original.write(&mut writer)?;
 
-    // A matrix and two five float colours, which is what `FTreeVisual::Load` reads in that order.
+    // A matrix and two five-float colours, in the order `FTreeVisual::Load` reads them.
     assert_eq!(writer.bytes_written(), 64 + 20 + 20);
 
     writer.flush_chunk_into(

@@ -5,8 +5,6 @@ use crate::dialog_file::DialogFile;
 use crate::project::descriptor::dialog_descriptor::DialogDescriptor;
 use crate::project::descriptor::dialog_phrase_descriptor::DialogPhraseDescriptor;
 
-/// A dialog exercising what the flat descriptors have to survive: repeated elements, an ordered
-/// `next` list, a scripted line with no translation key, and an element the schema does not define.
 const DIALOG: &str = r#"<game_dialogs>
   <dialog id="escape_trader" priority="3">
     <precondition>xr_conditions.actor_has_pda</precondition>
@@ -37,8 +35,6 @@ const DIALOG: &str = r#"<game_dialogs>
   </dialog>
 </game_dialogs>"#;
 
-/// Describe the fixture with no text tree behind it, which is what these tests are about: the shape
-/// of the projection, not the resolution. Resolution has its own module.
 fn describe() -> XrfResult<DialogDescriptor> {
   let file: DialogFile = DialogFile::read_from_bytes(DIALOG.as_bytes())?;
   let dialog = file.find_dialog("escape_trader").expect("the fixture declares it");
@@ -67,7 +63,6 @@ fn carries_the_dialog_identity_and_its_own_elements() -> XrfResult {
   assert_eq!(descriptor.id, "escape_trader");
   assert_eq!(descriptor.priority, Some(3));
 
-  // Dialog-level elements only. The phrases are a separate field, not four more elements.
   let names: Vec<&str> = descriptor.elements.iter().map(|it| it.name.as_str()).collect();
 
   assert_eq!(names, ["precondition", "init_func", "has_info", "has_info"]);
@@ -77,7 +72,6 @@ fn carries_the_dialog_identity_and_its_own_elements() -> XrfResult {
 
 #[test]
 fn keeps_repeated_elements_as_repeated_entries() -> XrfResult {
-  // The whole reason elements are a list: a set would silently drop the second info gate.
   let descriptor: DialogDescriptor = describe()?;
   let gates: Vec<&str> = descriptor
     .elements
@@ -96,7 +90,6 @@ fn preserves_next_order_because_it_is_what_the_player_sees() -> XrfResult {
   let descriptor: DialogDescriptor = describe()?;
 
   assert_eq!(phrase(&descriptor, "0").next, ["1", "2", "3"]);
-  // A terminal phrase offers nothing, rather than reporting an absent list.
   assert_eq!(phrase(&descriptor, "2").next, Vec::<String>::new());
 
   Ok(())
@@ -110,7 +103,7 @@ fn projects_text_and_final_without_dropping_the_elements_they_came_from() -> Xrf
   assert_eq!(entry.text_key.as_deref(), Some("escape_trader_0"));
   assert!(!entry.is_final);
 
-  // The projection is a convenience, not a replacement: `next` is still readable as elements.
+  // `next` is still among the elements too.
   let names: Vec<&str> = entry.elements.iter().map(|it| it.name.as_str()).collect();
 
   assert_eq!(names, ["text", "next", "next", "next"]);
@@ -122,7 +115,6 @@ fn projects_text_and_final_without_dropping_the_elements_they_came_from() -> Xrf
 
 #[test]
 fn reports_a_scripted_line_as_having_no_key_rather_than_a_missing_one() -> XrfResult {
-  // The extended tree does this 107 times, so absent text is a state and not a defect.
   let descriptor: DialogDescriptor = describe()?;
   let entry: DialogPhraseDescriptor = phrase(&descriptor, "1");
 
@@ -139,8 +131,7 @@ fn reports_a_scripted_line_as_having_no_key_rather_than_a_missing_one() -> XrfRe
 
 #[test]
 fn keeps_an_off_schema_element_under_its_written_name() -> XrfResult {
-  // `go_back` is not an engine element, but one shipped project writes it. Reclassifying it as
-  // nothing would lose it; renaming it would corrupt a later rewrite.
+  // `go_back` is not an engine element, but shipped data writes it.
   let descriptor: DialogDescriptor = describe()?;
   let unknown = phrase(&descriptor, "1")
     .elements
@@ -156,7 +147,6 @@ fn keeps_an_off_schema_element_under_its_written_name() -> XrfResult {
 
 #[test]
 fn records_whether_a_phrase_was_written_inside_a_phrase_list() -> XrfResult {
-  // Both forms occur in shipped data, and an insertion has to reproduce the one already in use.
   let descriptor: DialogDescriptor = describe()?;
 
   assert!(phrase(&descriptor, "0").is_in_phrase_list);
@@ -167,8 +157,7 @@ fn records_whether_a_phrase_was_written_inside_a_phrase_list() -> XrfResult {
 
 #[test]
 fn serializes_element_kinds_as_camel_case() -> XrfResult {
-  // The wire contract the frontend switches on; `ScriptText` reaching TypeScript as `ScriptText`
-  // would not match the generated union.
+  // The generated TypeScript union uses this spelling.
   let descriptor: DialogDescriptor = describe()?;
   let json: String = serde_json::to_string(&phrase(&descriptor, "1")).map_serialization_err()?;
 

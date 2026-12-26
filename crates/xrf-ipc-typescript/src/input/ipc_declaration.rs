@@ -1,9 +1,9 @@
 use crate::input::IpcArgument;
 
-/// One raw command or bulk route as a registry declares it by hand.
+/// Hand-written declaration of a raw command or bulk route.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IpcDeclaration {
-  /// The command's wire name, or the route's name under its plugin.
+  /// Wire name of the command, or the route's name under its plugin.
   pub name: &'static str,
   pub arguments: &'static [IpcArgument],
 }

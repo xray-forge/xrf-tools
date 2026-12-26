@@ -16,7 +16,7 @@ pub struct CropTextureOptions {
 }
 
 impl CropTextureOptions {
-  /// The bounds the cropped region is fitted into, when both are given; with either missing it is written as cut.
+  /// Returns the bounds the cropped region is fitted into, or `None` unless both are given, which writes it as cut.
   pub fn get_fit(&self) -> Option<(u32, u32)> {
     self.fit_width.zip(self.fit_height)
   }

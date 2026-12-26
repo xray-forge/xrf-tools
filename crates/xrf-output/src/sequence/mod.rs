@@ -1,4 +1,4 @@
-//! Parallel work's messages, released in the order the work was listed in rather than the order it finished.
+//! Ordered output of parallel work.
 
 pub(crate) mod output_sequence;
 pub(crate) mod output_slot;

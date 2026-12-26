@@ -2,19 +2,20 @@ use std::hash::Hash;
 
 use xrf_collections::HashMap;
 
-/// Indices filed under keys, each key's read back in the order they were filed: a map of keys to lists of indices that
-/// keeps every list in one array, linked entry to entry, so a key costs no list of its own. Welding and pairing a
-/// mesh file a few indices under each of hundreds of thousands of keys, where a list a key was most of the work.
+/// Map of keys to lists of indices, each list kept in filing order.
+///
+/// All lists share one array, linked entry to entry, so a key costs no list of its own. Welding and pairing file a few
+/// indices under each of hundreds of thousands of keys.
 pub(crate) struct IndexChains<K> {
   ends: HashMap<K, ChainEnds>,
   entries: Vec<ChainEntry>,
 }
 
 impl<K: Eq + Hash> IndexChains<K> {
-  /// What an entry's `next` holds after a key's last.
+  /// Value of `next` after the last entry of a key.
   const END: u32 = u32::MAX;
 
-  /// Room for `capacity` entries.
+  /// Creates an empty map with room for `capacity` entries.
   pub(crate) fn with_capacity(capacity: usize) -> Self {
     Self {
       ends: HashMap::with_capacity(capacity),
@@ -45,7 +46,7 @@ impl<K: Eq + Hash> IndexChains<K> {
     }
   }
 
-  /// The values filed under `key`, in the order they were filed; none for a key never filed under.
+  /// Returns the values filed under `key`, in filing order.
   pub(crate) fn get(&self, key: &K) -> impl Iterator<Item = u32> + '_ {
     let mut at: u32 = self.ends.get(key).map_or(Self::END, |ends| ends.first);
 
@@ -60,13 +61,13 @@ impl<K: Eq + Hash> IndexChains<K> {
   }
 }
 
-/// A key's first and last entries.
+/// First and last entries of a key.
 struct ChainEnds {
   first: u32,
   last: u32,
 }
 
-/// One filed value and the entry after it under its key.
+/// Filed value and the next entry of its key.
 struct ChainEntry {
   value: u32,
   next: u32,

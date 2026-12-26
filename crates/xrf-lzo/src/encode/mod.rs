@@ -1,4 +1,4 @@
-//! Writing an LZO1X stream: finding the matches worth taking and laying out their instructions.
+//! Encoding of LZO1X streams: finding the matches worth taking and writing their instructions.
 
 pub(crate) mod instruction_writer;
 pub(crate) mod lzo_encoder;

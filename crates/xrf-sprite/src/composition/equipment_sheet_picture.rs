@@ -3,20 +3,21 @@ use xrf_math::Rect;
 
 use crate::composition::{EquipmentSheetSlot, SheetSlotContent};
 
-/// What became of one slot of a composed sheet.
+/// Record of what one slot of a composed sheet shows.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EquipmentSheetPicture {
   pub cells: Rect<u32>,
-  /// Every item in the slot, in the order the configs declare them.
+  /// Sections of every item in the slot, in config order.
   pub sections: Vec<String>,
   pub content: SheetSlotContent,
 }
 
 impl EquipmentSheetPicture {
-  /// Whether it is what `slot` would be given: the slot has the same items, and the same one of them picked or none.
-  /// Where the items are drawn alike too, composing the slot again would make the same picture.
+  /// Returns whether `slot` has the same items and the same picked one, if any.
+  ///
+  /// Composing the slot again then makes the same picture, unless the items themselves are drawn differently.
   pub fn is_composed_as(&self, slot: &EquipmentSheetSlot<'_>) -> bool {
     self.content.find_picked() == slot.picked.map(|item| item.section.as_str())
       && self.sections.iter().eq(slot.items.iter().map(|item| &item.section))

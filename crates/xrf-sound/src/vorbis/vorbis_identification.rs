@@ -1,7 +1,7 @@
 use crate::vorbis::vorbis_packet_reader::VorbisPacketReader;
 
-/// The identification header packet, held to the checks libvorbis's `_vorbis_unpack_info` makes: a stream failing one
-/// is one `ov_open_callbacks` refuses, and the engine with it.
+/// Identification header packet, checked as libvorbis's `_vorbis_unpack_info` checks it. `ov_open_callbacks`, and so
+/// the engine, refuses a stream that fails a check.
 pub(crate) struct VorbisIdentification {
   pub(crate) channels: u16,
   pub(crate) sample_rate: u32,
@@ -10,7 +10,7 @@ pub(crate) struct VorbisIdentification {
 impl VorbisIdentification {
   pub(crate) const MAGIC: &'static [u8] = b"\x01vorbis";
 
-  /// The smallest and largest block size exponents libvorbis decodes, blocks of 64 and 8192 samples.
+  /// Smallest and largest block size exponents libvorbis decodes, for blocks of 64 and 8192 samples.
   const BLOCK_SIZE_EXPONENTS: (u8, u8) = (6, 13);
 
   pub(crate) fn read(packet: &[u8]) -> Result<Self, String> {

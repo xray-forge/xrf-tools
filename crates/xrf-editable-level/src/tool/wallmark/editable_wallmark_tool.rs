@@ -11,43 +11,42 @@ use crate::tool::wallmark::editable_wallmark::EditableWallmark;
 use crate::tool::wallmark::editable_wallmark_items::EditableWallmarkItems;
 use crate::tool::wallmark::editable_wallmark_slot::EditableWallmarkSlot;
 
-/// The wall mark tool's part, `wallmark.part`: its brush settings and its decals in slots, as
-/// `ESceneWallmarkTool::SaveStream` writes them. The editor exports the decals into `level.wallmarks`, and hands their
-/// fans to the compiler as faces too.
+/// Wall mark tool of a scene, `ESceneWallmarkTool` in `wallmark.part`: the brush settings and the decals in slots. The
+/// editor exports the decals into `level.wallmarks` and also hands their fans to the compiler as faces.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableWallmarkTool {
   /// `flDrawWallmark` and `flAxisAlign`.
   pub flags: u32,
-  /// The brush a new decal is shot with: its size, turn, shader and texture.
+  /// Brush for new decals: size, turn, shader and texture.
   pub mark_width: f32,
   pub mark_height: f32,
   pub mark_rotation: f32,
   pub shader: String,
   pub texture: String,
-  /// The slots in their stored order, an empty one kept as stored; the editor drops it on load.
+  /// Slots in stored order. An empty one is kept; the editor drops it on load.
   pub slots: Vec<EditableWallmarkSlot>,
-  /// How the stream laid its chunks out, with any chunk the tool does not save, such as a converter's own, as stored.
+  /// Stored order of the stream's chunks, with the ones the tool does not save.
   pub layout: ChunkLayout,
 }
 
 impl EditableWallmarkTool {
-  /// `OBJCLASS_WM`, which names the part's data chunk.
+  /// `OBJCLASS_WM`, which gives the id of the part's data chunk.
   pub const CLASS_ID: u32 = 14;
 
-  /// The tool's `ClassName`, which names its part file.
+  /// `ClassName` of the tool, which names its part file.
   pub const TOOL_NAME: &'static str = "wallmark";
 
-  /// `WM_VERSION`, which the editor writes; it reads [`Self::OLD_VERSION`] too.
+  /// `WM_VERSION`, the version the editor writes.
   pub const VERSION: u16 = 4;
 
-  /// The version before decals recorded their size and turn, whose brush shader the editor replaces with
+  /// Older version the editor also reads, without the decals' size and turn. Its brush shader is replaced with
   /// [`Self::DEFAULT_SHADER`].
   pub const OLD_VERSION: u16 = 3;
 
-  /// `flDrawWallmark`, the flags a new tool takes.
+  /// `flDrawWallmark`, the flags of a new tool.
   pub const DRAW: u32 = 1;
 
-  /// The brush shader a new tool takes.
+  /// Brush shader of a new tool.
   pub const DEFAULT_SHADER: &'static str = "effects\\wallmarkmult";
 
   const VERSION_CHUNK_ID: u32 = 1;
@@ -56,7 +55,7 @@ impl EditableWallmarkTool {
   const OLD_ITEMS_CHUNK_ID: u32 = 4;
   const ITEMS_CHUNK_ID: u32 = 5;
 
-  /// A tool of `slots`, with the brush a new tool takes.
+  /// Creates a tool of `slots` with a new tool's brush.
   pub fn new(slots: Vec<EditableWallmarkSlot>) -> Self {
     Self {
       flags: Self::DRAW,
@@ -72,7 +71,7 @@ impl EditableWallmarkTool {
 
   /// # Errors
   ///
-  /// Returns an error when the part is another tool's, or its data is not a stream this reads.
+  /// Returns an error when the part is another tool's, or [`Self::read_from_bytes`] refuses its data.
   pub fn read_from_part(part: &EditableBinaryPart) -> XrfResult<Self> {
     if part.class_id != Self::CLASS_ID {
       return Err(XrfError::invalid(format!(
@@ -85,9 +84,9 @@ impl EditableWallmarkTool {
     Self::read_from_bytes(part.data.clone())
   }
 
-  /// The tool's stream as `ESceneWallmarkTool::LoadStream` reads it, at [`Self::OLD_VERSION`] or [`Self::VERSION`].
-  /// The decals come from the older chunk where one is stored, which keeps no size or turn, else from the current one;
-  /// the other decal chunk is passed over, as the editor does.
+  /// Reads the tool's stream as `ESceneWallmarkTool::LoadStream` does, at [`Self::OLD_VERSION`] or [`Self::VERSION`].
+  /// The decals come from the older chunk, without size or turn, where it is stored, and otherwise from the current
+  /// one.
   ///
   /// # Errors
   ///
@@ -135,13 +134,13 @@ impl EditableWallmarkTool {
     }
 
     let (mark_width, mark_height, mark_rotation, stored_shader, texture) = Self::require(params, "params")?;
-    // The older decal chunk wins wherever it stands, whatever the version, as `LoadStream` opens it first.
+    // `LoadStream` opens the older decal chunk first, whatever the version.
     let source: EditableWallmarkItems = if old_items.is_some() {
       EditableWallmarkItems::Old
     } else {
       EditableWallmarkItems::Current
     };
-    // A tool of no decal stores its decal chunk empty, as the editor writes it.
+    // A tool without decals stores an empty decal chunk.
     let slots: Vec<EditableWallmarkSlot> = match old_items.or(items).filter(|bytes| !bytes.is_empty()) {
       Some(bytes) => {
         ChunkReader::from_vec(bytes)?.read_numbered_children("wall mark slot", |slot| Self::read_slot(slot, source))?
@@ -165,7 +164,7 @@ impl EditableWallmarkTool {
     })
   }
 
-  /// A chunk `LoadStream` asserts on, `what` naming it.
+  /// Fails when the chunk `what`, which `LoadStream` asserts on, is missing.
   fn require<V>(value: Option<V>, what: &str) -> XrfResult<V> {
     value.ok_or_else(|| {
       XrfError::invalid(format!(
@@ -174,8 +173,8 @@ impl EditableWallmarkTool {
     })
   }
 
-  /// The tool's stream as `ESceneWallmarkTool::SaveStream` writes it, at [`Self::VERSION`], in [`Self::layout`]'s
-  /// chunk order with its kept chunks.
+  /// Writes the tool's stream as `ESceneWallmarkTool::SaveStream` does, at [`Self::VERSION`] and in the chunk order of
+  /// [`Self::layout`].
   ///
   /// # Errors
   ///
@@ -222,11 +221,11 @@ impl EditableWallmarkTool {
     Ok(stream.buffer)
   }
 
-  /// The part the editor saves the tool as: the scene's GUID and the tool's stream.
+  /// Converts to a part with the scene's GUID.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::write_to_bytes`] does.
+  /// Fails as [`Self::write_to_bytes`] does.
   pub fn to_part(&self, guid: EditableLevelGuid) -> XrfResult<EditableBinaryPart> {
     Ok(EditableBinaryPart {
       guid,
@@ -236,12 +235,12 @@ impl EditableWallmarkTool {
     })
   }
 
-  /// The tool a scene's wall mark tool holds, read as [`Self::read_from_part`] reads it.
+  /// Reads the wall mark tool of a scene.
   ///
   /// # Errors
   ///
-  /// Returns an error when the tool is not [`Self::TOOL_NAME`] or holds other than one binary part, or as
-  /// [`Self::read_from_part`] does.
+  /// Returns an error when the tool is not [`Self::TOOL_NAME`] or holds other than one binary part, or when
+  /// [`Self::read_from_part`] fails.
   pub fn read_from_scene_tool(tool: &EditableSceneTool) -> XrfResult<Self> {
     match tool.parts.as_slice() {
       [EditableLevelPart::Binary(part)] if tool.name == Self::TOOL_NAME => Self::read_from_part(part),
@@ -254,11 +253,11 @@ impl EditableWallmarkTool {
     }
   }
 
-  /// The tool's place in a scene: its one binary part under [`Self::TOOL_NAME`].
+  /// Converts to a scene's tool with one binary part.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::write_to_bytes`] does.
+  /// Fails as [`Self::write_to_bytes`] does.
   pub fn to_scene_tool(&self, guid: EditableLevelGuid) -> XrfResult<EditableSceneTool> {
     Ok(EditableSceneTool {
       name: Self::TOOL_NAME.to_owned(),

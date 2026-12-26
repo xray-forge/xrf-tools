@@ -7,21 +7,21 @@ use crate::patch::ogf_raw_patch::OgfRawPatch;
 use crate::residue::ogf_residue::OgfResidue;
 use crate::residue::ogf_root_chunks::OgfRootChunks;
 
-/// A visual rewritten into bytes the engine loads identically, beside what the rewrite took out.
+/// A visual rewritten into well-formed bytes the engine loads identically, with the residue the rewrite removed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OgfNormalization {
-  /// Well-formed bytes, identical to the source for a visual carrying nothing the engine ignores.
+  /// Well-formed bytes, identical to the source when there was nothing to fix.
   pub bytes: Vec<u8>,
-  /// Root residue the source carried, `None` when it ended on a well-formed chunk.
+  /// Root residue of the source, `None` when it ended on a well-formed chunk.
   pub residue: Option<OgfResidue>,
 }
 
 impl OgfNormalization {
-  /// Rewrites a visual into bytes the engine loads identically, with nothing left unread.
+  /// Rewrites a visual into well-formed bytes the engine loads identically.
   ///
   /// # Errors
   ///
-  /// Returns the strict walk's error for a visual whose departures cannot be accounted for.
+  /// Returns the strict walk's error for a visual whose departures cannot be explained.
   pub fn normalize(original: &[u8]) -> XrfResult<Self> {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(original)?;
     let OgfRootChunks { chunks, residue } = OgfRootChunks::read(&mut reader)?;
@@ -39,30 +39,31 @@ impl OgfNormalization {
     Ok(Self { bytes, residue })
   }
 
-  /// The normalized bytes alone; see [`Self::normalize`] for the residue they leave behind.
+  /// Returns only the normalized bytes; see [`Self::normalize`].
   ///
   /// # Errors
   ///
-  /// As [`Self::normalize`].
+  /// Returns an error when [`Self::normalize`] does.
   pub(crate) fn normalize_bytes(original: &[u8]) -> XrfResult<Vec<u8>> {
     Self::normalize(original).map(|normalization| normalization.bytes)
   }
 
-  /// Whether the source carried anything the engine ignores.
+  /// Returns whether normalizing changed the bytes.
   pub fn is_changed_from(&self, original: &[u8]) -> bool {
     self.bytes != original
   }
 
-  /// Bytes the source carried that the engine never read, inside the motion refs chunk and after the last chunk.
+  /// Returns the number of unread source bytes removed from the motion refs chunk and after the last chunk.
   pub fn get_discarded_size(&self, original: &[u8]) -> usize {
     original.len().saturating_sub(self.bytes.len())
   }
 
-  /// Guard that the normalized bytes still read as the visual `original` was, with nothing left over.
+  /// Checks that the normalized bytes read as the same visual as `original`, with no residue.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the normalized bytes do not parse, still carry residue, or yield other motion refs.
+  /// Returns an invalid error when the normalized bytes do not parse, still carry residue, or yield other motion
+  /// references.
   pub fn ensure_engine_reads_the_same(&self, original: &[u8]) -> XrfResult {
     let before: OgfFile = OgfFile::read_from_bytes(original.to_vec())?;
     let after: OgfFile = OgfFile::read_from_bytes(self.bytes.clone())?;

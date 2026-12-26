@@ -1,9 +1,8 @@
-/// Which of the wall mark tool's decal chunks the decals are read from, which decides whether each records its size
-/// and turn.
+/// Decal chunk of the wall mark tool a decal is read from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum EditableWallmarkItems {
-  /// `WM_CHUNK_ITEMS`, whose decals keep no size or turn.
+  /// `WM_CHUNK_ITEMS`, whose decals store no size or turn.
   Old,
-  /// `WM_CHUNK_ITEMS2`, whose decals record their size and turn.
+  /// `WM_CHUNK_ITEMS2`, whose decals store their size and turn.
   Current,
 }

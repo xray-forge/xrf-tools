@@ -1,9 +1,9 @@
-/// The CRC-32 (IEEE 802.3) of content, as the engine's formats record beside the bytes they check: an archive's
-/// entries, an object's motion keys. Streamed content takes a [`crate::Crc32Hasher`].
+/// CRC-32 (IEEE 802.3), the checksum engine formats store beside the bytes they check. Use [`crate::Crc32Hasher`] for
+/// streamed content.
 pub struct Crc32;
 
 impl Crc32 {
-  /// The CRC-32 of `bytes`.
+  /// Returns the CRC-32 of `bytes`.
   pub fn of(bytes: &[u8]) -> u32 {
     crc32fast::hash(bytes)
   }

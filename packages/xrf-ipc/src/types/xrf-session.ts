@@ -2,14 +2,17 @@
 
 import { XrayRevision } from "#/types/xrf-vfs";
 
-/** A single opening, allocated by its caller before dispatch so it can also be closed while pending. */
+/** Id of one opening, allocated by the caller before dispatch so a pending opening can also be closed. */
 export type SessionId = string;
 
-/** An immutable value addressed by the opening that produced it; a held snapshot survives close. */
+/** Immutable value under the id of the opening that produced it; a held snapshot survives closing the session. */
 export type SessionSnapshot<T> = {
   sessionId: SessionId;
-  /** Project revision the snapshot is current at. */
+  /** Project revision the value was derived at. */
   revision: XrayRevision;
-  /** Shared with later snapshots while its inputs stay current, so unrelated commits copy nothing. */
+  /**
+   * Value, shared with later snapshots while its inputs stay current. Specta gets it as `T`, because it cannot expand
+   * a generic `Arc<T>`.
+   */
   value: T;
 };

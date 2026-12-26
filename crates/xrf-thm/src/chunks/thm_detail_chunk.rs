@@ -14,7 +14,7 @@ pub struct ThmDetailChunk {
 impl ThmDetailChunk {
   pub const CHUNK_ID: u32 = 0x0815;
 
-  /// The scale `STextureParams::STextureParams` starts a new descriptor with (`ETextureParams.h`).
+  /// Scale `STextureParams::STextureParams` gives a new descriptor (`ETextureParams.h`).
   pub const DEFAULT_SCALE: f32 = 1.0;
 }
 
@@ -34,7 +34,7 @@ impl ChunkReadWrite for ThmDetailChunk {
       scale: reader.read_f32()?,
     };
 
-    // Bytes past the fields are the descriptor's to keep, as `ThmFile::trailing`.
+    // Bytes past the fields are kept by the descriptor, in `ThmFile::trailing`.
 
     Ok(chunk)
   }

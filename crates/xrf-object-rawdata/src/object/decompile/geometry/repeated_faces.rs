@@ -2,17 +2,16 @@ use crate::object::decompile::geometry::index_chains::IndexChains;
 use crate::object::decompile::geometry::source::ogf_corner::OgfCorner;
 use crate::object::decompile::geometry::welded_face::WeldedFace;
 
-/// Drops the faces an export wrote again: a face of the same surface on the same points, wound the same way, with the
-/// same corners, draws nothing the first did not.
+/// Drops faces written again by the export, with the same surface, points, winding and corners as a kept one.
 ///
-/// `CExportObjectOGF::PrepareMESH` walks a two-sided surface twice, writing every face and its mirror again onto the
-/// same vertices: SoC's `plitka_br1` holds each of its 1,320 two-sided faces four times. A mirror, wound the other way,
-/// is no repeat; [`super::two_sided_pairs::TwoSidedPairs`] folds it.
+/// `CExportObjectOGF::PrepareMESH` walks a two-sided surface twice, so every face and mirror is written again onto the
+/// same vertices. SoC's `plitka_br1` holds each of its 1,320 two-sided faces four times. A mirror is no repeat, and
+/// [`super::two_sided_pairs::TwoSidedPairs`] folds it.
 pub(crate) struct RepeatedFaces;
 
 impl RepeatedFaces {
   pub(crate) fn drop_repeats(faces: Vec<WeldedFace>) -> Vec<WeldedFace> {
-    // The kept faces' turned corners, filed by surface and turned points.
+    // Turned corners of the kept faces, filed by surface and turned points.
     let mut kept: Vec<[OgfCorner; 3]> = Vec::with_capacity(faces.len());
     let mut kept_by_key: IndexChains<(usize, [u32; 3])> = IndexChains::with_capacity(faces.len());
 
@@ -33,8 +32,7 @@ impl RepeatedFaces {
       .collect()
   }
 
-  /// The face's points and corners turned to start at its lowest point, keeping their winding, so every start of one
-  /// winding gives one key.
+  /// Returns the points and corners turned to start at the lowest point, winding kept, so every start gives one key.
   fn get_rotated(face: &WeldedFace) -> ([u32; 3], [OgfCorner; 3]) {
     let start: usize = (0..3).min_by_key(|index| face.points[*index]).unwrap_or(0);
 

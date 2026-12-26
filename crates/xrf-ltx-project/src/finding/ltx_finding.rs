@@ -5,26 +5,26 @@ use xrf_ltx::LtxResolutionDiagnostic;
 
 use crate::finding::LtxFindingKind;
 
-/// One thing wrong with a config tree, placed at the entry point it was found under and the config it is about.
+/// Problem in a config tree, with the entry point it was found under and the config it is about.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LtxFinding {
   pub kind: LtxFindingKind,
-  /// The entry point whose resolution the finding was produced under.
+  /// Entry point whose resolution produced the finding.
   pub entry: String,
-  /// The config to open, where one is known.
+  /// Config to open, where one is known.
   pub file: Option<String>,
   pub section: Option<String>,
-  /// The field it is about, or `None` for a finding about the section as a whole.
+  /// Field it is about, or `None` for the section as a whole.
   pub field: Option<String>,
   pub message: String,
-  /// What the engine does with the same input, where the dialect said so.
+  /// Engine behaviour on the same input, where the dialect reports one.
   pub engine_behaviour: Option<String>,
 }
 
 impl LtxFinding {
-  /// A section, or one of its fields, that breaks the scheme it is bound to.
+  /// Creates a finding for a section or field that breaks its scheme.
   pub fn new_scheme<E, S, M>(entry: E, file: Option<String>, section: S, field: Option<&str>, message: M) -> Self
   where
     E: Into<String>,
@@ -42,7 +42,7 @@ impl LtxFinding {
     }
   }
 
-  /// An entry point whose resolution failed, carrying why.
+  /// Creates a finding for an entry point that failed to resolve.
   pub fn new_unreadable<E, M>(entry: E, message: M) -> Self
   where
     E: Into<String>,
@@ -59,9 +59,9 @@ impl LtxFinding {
     }
   }
 
-  /// What the dialect said while resolving `entry`, placed at the file it blamed or, failing that, at `declared_in`.
+  /// Creates a finding from a dialect diagnostic of `entry`, placed at the file it names or else at `declared_in`.
   ///
-  /// A diagnostic about keys above any header names no section, and says so with an empty one.
+  /// A diagnostic about keys above the first header has an empty section name, which becomes `None`.
   pub fn from_diagnostic(entry: &str, diagnostic: &LtxResolutionDiagnostic, declared_in: Option<&str>) -> Self {
     Self {
       engine_behaviour: diagnostic.engine_behaviour.clone(),
@@ -74,7 +74,7 @@ impl LtxFinding {
     }
   }
 
-  /// The message preceded by the section and field it is about, for a surface with one column to say it in.
+  /// Returns the message preceded by the section and field it is about.
   pub fn get_located_message(&self) -> String {
     match (&self.section, &self.field) {
       (Some(section), Some(field)) => format!("[{section}] {field}: {}", self.message),

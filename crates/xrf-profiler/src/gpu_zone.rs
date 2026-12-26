@@ -1,4 +1,4 @@
-/// One stretch of GPU work, named, between the timestamps the GPU wrote as it began and ended.
+/// Named stretch of GPU work between the timestamps the GPU wrote at its start and end.
 pub struct GpuZone<N> {
   pub name: N,
   pub begin: u64,

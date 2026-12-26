@@ -34,8 +34,7 @@ impl Characters {
     files: &CharacterListedFiles,
   ) -> Vec<CharacterFinding> {
     let mut findings: Vec<CharacterFinding> = Vec::new();
-    // The extended tree's characters each include one of a few shared parts, so a part is read from the tree once, not
-    // once for every character naming it.
+    // Many characters of the extended tree include the same few parts, so each part is read once.
     let mut parts: HashMap<String, Vec<u8>> = HashMap::new();
     let mut read_include = |path: &str| -> XrfResult<Vec<u8>> {
       if let Some(part) = parts.get(path) {
@@ -139,7 +138,7 @@ impl Characters {
     }
   }
 
-  /// Keeps the first declaration of a character, and files a random one under its class for the profiles picking by it.
+  /// Keeps the first declaration of a character, and indexes one that profiles may pick by its class.
   fn insert_character(&mut self, character: SpecificCharacter, logical_path: &str) -> Option<CharacterFinding> {
     let index: usize = self.characters.len();
     let random: Option<Option<String>> = character.is_random().then(|| character.get_class().map(str::to_owned));

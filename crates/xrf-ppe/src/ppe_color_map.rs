@@ -5,21 +5,21 @@ use xrf_error::XrfResult;
 
 use crate::ppe_parameter::PpeParameter;
 
-/// The colour grading a post-process effect applies, appended by version 2.
+/// Colour grading of a post-process effect, which version 2 appends.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PpeColorMap {
-  /// How much of the graded colour is mixed in over time, `pp_cm_influence`.
+  /// Share of the graded colour mixed in over time, `pp_cm_influence`.
   pub influence: AnimationEnvelope,
-  /// The gradient texture the grading samples, `cm_tex1`. Empty in an effect that grades nothing.
+  /// Gradient texture the grading samples, `cm_tex1`; empty in an effect that grades nothing.
   pub texture: String,
 }
 
 impl PpeColorMap {
-  /// What the influence channel is called, which no part of the file spells.
+  /// Display name of the influence channel.
   pub const INFLUENCE_NAME: &'static str = PpeParameter::ColorMapInfluence.get_name();
 
-  /// Reads the colour grading a version 2 effect appends.
+  /// Reads the colour grading of a version 2 effect.
   ///
   /// # Errors
   ///
@@ -31,7 +31,7 @@ impl PpeColorMap {
     })
   }
 
-  /// Writes the colour grading back.
+  /// Writes the colour grading.
   ///
   /// # Errors
   ///
@@ -43,8 +43,7 @@ impl PpeColorMap {
     Ok(())
   }
 
-  /// Whether the effect grades with a texture at all, which is a name being present rather than an influence being
-  /// non-zero.
+  /// Returns whether the effect names a grading texture, whatever its influence.
   pub fn is_used(&self) -> bool {
     !self.texture.is_empty()
   }

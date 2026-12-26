@@ -7,8 +7,7 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::real::Real;
 
-/// Two named components, the engine's `Fvector2`: a texture coordinate, a sprite's size on its sheet. In `f32` (the
-/// default) or `f64`; the stored form is `f32`'s alone.
+/// Two-component vector, the engine's `Fvector2`, in `f32` (the default) or `f64`; only `f32` is stored.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,7 +16,7 @@ pub struct Vector2d<T = f32> {
   pub y: T,
 }
 
-/// `x,y`, as LTX writes a vector.
+/// Formats as `x,y`, as LTX writes a vector.
 impl<T: Display> Display for Vector2d<T> {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     write!(formatter, "{},{}", self.x, self.y)
@@ -37,7 +36,7 @@ impl<T: Real> Vector2d<T> {
 }
 
 impl Vector2d<f32> {
-  /// Two `f32`s.
+  /// Size of two `f32`s.
   pub const SERIALIZED_SIZE: u64 = 8;
 }
 
@@ -47,7 +46,7 @@ impl<T: Real> From<[T; 2]> for Vector2d<T> {
   }
 }
 
-/// An `Fvector2`: two floats, as the engine writes one with two `w_float`.
+/// Stored as two floats, as the engine writes one with two `w_float`.
 impl ChunkFieldReadWrite for Vector2d<f32> {
   #[inline]
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
@@ -67,7 +66,7 @@ impl ChunkFieldReadWrite for Vector2d<f32> {
 impl<T: Real> FromStr for Vector2d<T> {
   type Err = XrfError;
 
-  /// Reads `x,y`, whitespace around each number allowed, as [`Display`] writes it.
+  /// Parses `x,y` as [`Display`] writes it, allowing whitespace around each number.
   fn from_str(string: &str) -> Result<Self, Self::Err> {
     let parse = |part: &str, axis: &str| {
       part

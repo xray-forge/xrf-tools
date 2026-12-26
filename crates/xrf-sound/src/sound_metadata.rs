@@ -4,11 +4,11 @@ use crate::vorbis::vorbis_comment::VorbisComment;
 use crate::xray::xray_sound_comment_version::XraySoundCommentVersion;
 use crate::xray::xray_sound_parameters::XraySoundParameters;
 
-/// Metadata that controls how X-Ray configures a sound source.
+/// Origin of the parameters the engine plays a sound with.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum SoundMetadata {
-  /// The engine uses its built-in sound-source defaults when no recognized X-Ray comment exists.
+  /// The sound has no X-Ray comment the engine recognizes, so the engine's built-in parameters apply.
   EngineDefaults,
   XRay {
     version: XraySoundCommentVersion,
@@ -17,7 +17,7 @@ pub enum SoundMetadata {
 }
 
 impl SoundMetadata {
-  /// Reads the X-Ray parameters the first comment holds, as `CSoundRender_Source::LoadWave` does.
+  /// Reads the X-Ray parameters of the first comment, as `CSoundRender_Source::LoadWave` does.
   pub(crate) fn read(comment: &VorbisComment) -> Result<Self, String> {
     let Some(first) = comment.get_first() else {
       return Ok(Self::EngineDefaults);
@@ -29,7 +29,7 @@ impl SoundMetadata {
     })
   }
 
-  /// The parameters the engine plays the sound with: the ones it carries, or the engine's defaults.
+  /// Returns the parameters the engine plays the sound with, its own or the engine's defaults.
   pub fn get_parameters(&self) -> XraySoundParameters {
     match self {
       Self::EngineDefaults => XraySoundParameters::default(),

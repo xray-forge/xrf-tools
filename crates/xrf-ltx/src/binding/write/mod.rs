@@ -1,4 +1,4 @@
-//! Writing records: the trait an export writes through, and the writer that appends a record file's text.
+//! Record writing, into a config or straight into a record file's text.
 
 pub(crate) mod ltx_record_section;
 pub(crate) mod ltx_record_writer;

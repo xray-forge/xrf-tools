@@ -1,18 +1,17 @@
-//! What changing one file in place costs, from its text to its text again: opening it alone, one field, and one in each
-//! of its sections, set where a line holds it or added where none does.
+//! Cost of editing one file in place: opening it, then setting or adding one field in one section or in every section.
 
 use std::hint::black_box;
 
 use xrf_bench::{BenchmarkId, Criterion, SyntheticConfig, Throughput, bench_main};
 use xrf_ltx::{Ltx, LtxSourceEditor};
 
-/// Section counts one edit is made in, spanning a single config up to a large one.
+/// Section counts of the files that get one edit.
 const SECTION_COUNTS: [usize; 3] = [64, 512, 4096];
 
-/// Section counts every section is edited in.
+/// Section counts of the files whose every section is edited.
 const EDITED_SECTION_COUNTS: [usize; 2] = [64, 512];
 
-/// The text `sections` hold once `key` is `value` in each of them.
+/// Returns the text after setting `key` to `value` in each of `sections`.
 fn edit(text: &str, sections: &[String], key: &str) -> String {
   let mut editor: LtxSourceEditor = LtxSourceEditor::new(text).expect("the generated config to parse");
 
@@ -27,7 +26,7 @@ fn list_sections(count: usize) -> Vec<String> {
   (0..count).map(|section| format!("sect_{section:05}")).collect()
 }
 
-/// Requires the edit to say what was asked, and to leave the rest of the file at its length.
+/// Checks that the edit reads back and changes nothing else in the file.
 fn require_edited(text: &str, sections: &[String], key: &str) {
   let edited: String = edit(text, sections, key);
   let config: Ltx = Ltx::read_from_str(&edited).expect("the edited config to parse");

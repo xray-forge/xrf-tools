@@ -10,7 +10,7 @@ use crate::project::levels::level_bundle::LevelBundle;
 use crate::project::levels::level_engine_constants::LEVEL_FILE;
 use crate::project::levels::level_references_outcome::LevelReferencesOutcome;
 
-/// Resolves the shader and texture table the level geometry is built against.
+/// Verifies that every shader and texture in a level's shader table resolves.
 pub(crate) struct LevelReferencesVerifier<'a> {
   bundle: &'a LevelBundle<'a>,
   shader_library: Option<&'a ShaderLibraryFile>,
@@ -21,7 +21,7 @@ impl<'a> LevelReferencesVerifier<'a> {
     Self { bundle, shader_library }
   }
 
-  /// Load the shader library once per check.
+  /// Reads the shader library, once per check.
   pub(crate) fn read_library(project: &GamedataProject) -> Option<Arc<ShaderLibraryFile>> {
     project
       .read_parsed(

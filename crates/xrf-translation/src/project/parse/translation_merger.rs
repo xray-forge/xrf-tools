@@ -8,18 +8,14 @@ use crate::text::translation_json::TranslationJson;
 use crate::text::translation_variant::TranslationVariant;
 use crate::xml::translation_table_entry::TranslationTableEntry;
 
-/// Merges one language's string table into the JSON source a target file already holds.
+/// Merger of one language's string table into a JSON source.
 pub(crate) struct TranslationMerger;
 
 impl TranslationMerger {
-  /// Merge one language's entries into what a source already holds.
+  /// Merges one language's entries into `existing`, which is empty for a new file.
   ///
-  /// `existing` is what was on disk, or empty for a file that is not there yet. The merge is additive: an id the XML
-  /// no longer carries keeps whatever the JSON says, because this imports a language, it does not mirror a tree.
-  ///
-  /// Existing text that differs from what was read is **kept** unless `is_overwrite`, and counted either way. A
-  /// translator's edits are the thing most likely to differ from the mod they were imported from, and a merge that
-  /// silently replaced them would destroy exactly the work this format exists to hold.
+  /// An id missing from the XML keeps its JSON text. Existing text that differs is a conflict: it is counted, and kept
+  /// unless `is_overwrite`, since it may be a translator's edit.
   pub(crate) fn merge(
     existing: TranslationJson,
     incoming: &[TranslationTableEntry],
@@ -34,20 +30,19 @@ impl TranslationMerger {
       let entry: &mut TranslationEntry = merged.entry(id.clone()).or_default();
 
       match entry.get(language) {
-        // Nothing there at all: the id is new to this file, or the file never carried this language.
+        // The id is new to this file, or the file never carried this language for it.
         None => {
           outcome.inserted += 1;
           entry.insert(language.to_owned(), Some(value));
         }
-        // A placeholder waiting for a translator, which is what this run exists to fill.
+        // A `null` waiting for a translation.
         Some(None) => {
           outcome.filled += 1;
           entry.insert(language.to_owned(), Some(value));
         }
         Some(Some(present)) => {
-          // Compared as the single line a string table holds, so a hand-authored array and an imported string that
-          // mean the same text are the same text. Without this every re-import of a multi-line description would
-          // report a conflict against the value it wrote itself.
+          // Compared as single lines, because an array and the string it builds to are the same text. Otherwise a
+          // second import would conflict with the arrays the first one wrote.
           if present.to_single_line() == value.to_single_line() {
             outcome.unchanged += 1;
           } else {
@@ -63,18 +58,15 @@ impl TranslationMerger {
 
     outcome.placeholders_added = Self::add_placeholders(&mut merged);
 
-    // Whether this changed the file is not decided here. The caller renders the document through the canonical writer
-    // and compares bytes, which also catches a file whose records were already right and whose formatting was not.
+    // The caller compares the rendered bytes to see whether the file changed, which also covers its formatting.
     TranslationJsonCanon::sort(&mut merged);
 
     TranslationMergeResult { json: merged, outcome }
   }
 
-  /// Give every record an explicit `null` for each language the file carries but it does not have.
+  /// Gives every record an explicit `null` for each language the file carries and the record lacks.
   ///
-  /// The languages of the file, not the eight this crate knows: importing an English and Russian mod should not declare
-  /// six more languages missing that were never in scope. `initialize` is the command that scaffolds all eight, for a
-  /// project that does intend to ship them.
+  /// Languages the file does not carry are left out; `TranslationInitializer` adds all supported ones.
   fn add_placeholders(document: &mut TranslationJson) -> u32 {
     let languages: BTreeSet<String> = document
       .values()

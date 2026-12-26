@@ -13,29 +13,28 @@ use crate::chunks::thm_trailing_bytes::ThmTrailingBytes;
 use crate::thm_file::ThmFile;
 use crate::thm_kind::ThmKind;
 
-/// A group's thumbnail, `EGroupThumbnail` (`ECore/Editor/EThumbnailGroup.cpp`): the `.thm` beside a `.group`, its
-/// preview picture and the objects it gathers. Only the SDK reads it.
+/// Thumbnail of an object group, `EGroupThumbnail` (`ECore/Editor/EThumbnailGroup.cpp`): the `.thm` beside a `.group`.
 ///
-/// The SDK marks a group's thumbnail as an object's (`ETObject`), so its own version and objects chunk are what tell
-/// the two apart.
+/// It holds a preview picture and the objects the group gathers. The SDK marks it with an object's type (`ETObject`),
+/// so only its version and objects chunk tell the two apart.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThmGroupFile {
-  /// The preview the group library shows, see [`ThmThumbnailChunk::decode`].
+  /// Preview picture; [`ThmThumbnailChunk::decode`] decodes it.
   pub thumbnail: ThmThumbnailChunk,
-  /// The objects the group gathers, by their library names.
+  /// Library names of the grouped objects.
   pub objects: Vec<String>,
-  /// What the reader could not fold into a field; see [`ThmExtraChunk`].
+  /// Chunks the reader did not take into a field.
   pub extra: Vec<ThmExtraChunk>,
-  /// What folded chunks hold past their fields; see [`ThmTrailingBytes`].
+  /// Bytes that known chunks hold past their fields.
   pub trailing: Vec<ThmTrailingBytes>,
 }
 
 impl ThmGroupFile {
-  /// `THM_GROUP_VERSION`, the only version `EGroupThumbnail::Load` accepts.
+  /// Only version `EGroupThumbnail::Load` accepts, `THM_GROUP_VERSION`.
   pub const VERSION: u16 = 0x0001;
 
-  /// `ECustomThumbnail::ETObject`, which the SDK stamps on a group's thumbnail too.
+  /// `ECustomThumbnail::ETObject`, which the SDK also gives a group's thumbnail.
   pub const THUMBNAIL_TYPE: u32 = 0;
 
   /// `THM_CHUNK_GROUPPARAM`: the objects' count, then their names.
@@ -45,7 +44,7 @@ impl ThmGroupFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened, or is not a group thumbnail [`Self::read_from_chunk`] reads.
+  /// Returns an error when the file cannot be opened, or [`Self::read_from_chunk`] refuses it.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(open_file(
       path,
@@ -53,11 +52,11 @@ impl ThmGroupFile {
     )?)?)
   }
 
-  /// Reads a group thumbnail from bytes already in hand.
+  /// Reads a group thumbnail from bytes.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not a group thumbnail [`Self::read_from_chunk`] reads.
+  /// Returns an error when [`Self::read_from_chunk`] refuses the bytes.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
@@ -128,11 +127,11 @@ impl ThmGroupFile {
     )?)
   }
 
-  /// The thumbnail as the bytes of a file.
+  /// Returns the thumbnail as the bytes of a file.
   ///
   /// # Errors
   ///
-  /// Returns an error when the objects outnumber their `u32` count, or the writer refuses the bytes.
+  /// Returns an error when the object count exceeds a `u32`, or the writer fails.
   pub fn write_to_bytes(&self) -> XrfResult<Vec<u8>> {
     let mut bytes: Vec<u8> = Vec::new();
 
@@ -141,11 +140,11 @@ impl ThmGroupFile {
     Ok(bytes)
   }
 
-  /// Writes the thumbnail in the order `EGroupThumbnail::Save` writes it, then every chunk kept as read.
+  /// Writes the thumbnail in the order of `EGroupThumbnail::Save`, then every chunk kept as read.
   ///
   /// # Errors
   ///
-  /// Returns an error when the objects outnumber their `u32` count, or the writer refuses the bytes.
+  /// Returns an error when the object count exceeds a `u32`, or the writer fails.
   pub fn write_to(&self, destination: &mut dyn Write) -> XrfResult {
     let trailing: &[ThmTrailingBytes] = &self.trailing;
 

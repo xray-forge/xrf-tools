@@ -5,7 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::parameters::SkeletonPartBone;
 
-/// A bone partition, `CPartDef`: a named group of bones a motion can play on alone, such as the legs.
+/// Bone partition, `CPartDef`: a named group of bones a motion can play on alone, such as the legs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SkeletonPart {
   pub name: String,
@@ -13,18 +13,18 @@ pub struct SkeletonPart {
 }
 
 impl SkeletonPart {
-  /// The terminator of an empty name and the bone count.
+  /// Size of a partition with an empty name and no bones: the terminator and the count.
   const MIN_SERIALIZED_SIZE: u64 = 1 + 2;
 
-  /// One bone is a terminated name and its index.
+  /// Size of a bone with an empty name: the terminator and the key run.
   const MIN_BONE_SIZE: u64 = 1 + 4;
 
-  /// The names of the bones the partition holds, in order.
+  /// Lists the partition's bone names in order.
   pub fn list_bone_names(&self) -> impl Iterator<Item = &str> {
     self.bones.iter().map(|bone| bone.name.as_str())
   }
 
-  /// Bones a set of partitions names in total, which is how many key runs a motion of theirs holds.
+  /// Counts the bones of all `parts`, which is the number of key runs in each of their motions.
   pub fn count_bones(parts: &[Self]) -> usize {
     parts.iter().map(|it| it.bones.len()).sum()
   }
@@ -197,7 +197,7 @@ mod tests {
 
   #[test]
   fn rejects_part_bone_count_larger_than_the_chunk_before_reserving_it() -> XrfResult {
-    // An empty part name, then a bone count no payload can satisfy.
+    // An empty name, then a count the payload cannot hold.
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&[0, 255, 255])?;
 
     let error: String = SkeletonPart::read(&mut reader)

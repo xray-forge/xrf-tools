@@ -1,8 +1,7 @@
-//! What a record costs the thread that logs it, dropped by its level or written, with an application's tail and watches
-//! over it, and what a companion log's line costs.
+//! Cost of a record to the thread that logs it, dropped or written, with a tail and watches, and of a companion log's
+//! line.
 //!
-//! The process logger writes every record to stderr too, so run it with `2>/dev/null`: a terminal would be what is
-//! measured.
+//! The process logger also writes to stderr, so run it with `2>/dev/null` to keep the terminal out of the measurement.
 
 use std::hint::black_box;
 use std::path::PathBuf;
@@ -14,13 +13,13 @@ use xrf_bench::{Criterion, bench_main};
 use xrf_logging::{LogFilter, LogLayout, LogLevels, LogRun, LogSetup, LogTail, LogTimestamp, LogWatch, LogWatches};
 use xrf_testing::GeneratedResources;
 
-/// The target every measured record is logged by.
+/// Target of every measured record.
 const TARGET: &str = "xrf_game::session";
 
-/// Records the tail holds between takes, as the game's does.
+/// Capacity of the tail, as the game sets it.
 const TAIL_RECORDS: usize = 200;
 
-/// A panic's shape: a message and a backtrace of twenty frames, each with its place.
+/// Creates a panic-like message with a backtrace of twenty frames.
 fn create_backtrace() -> String {
   (0..20).fold(
     String::from("Panicked on thread 'main' at src/loop.rs:7:5: the reason"),
@@ -50,7 +49,7 @@ fn bench_records(criterion: &mut Criterion) {
   levels
     .set(Some(TARGET), Some(LevelFilter::Debug))
     .expect("the target's level is set");
-  // Another target at trace keeps `log`'s own ceiling from dropping the record before the levels are asked.
+  // Another target at trace keeps `log`'s own max level from dropping the record before the levels are checked.
   levels
     .set(Some("xrf_audio"), Some(LevelFilter::Trace))
     .expect("the other target's level is set");

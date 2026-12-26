@@ -1,4 +1,4 @@
-//! What is wrong with a config tree, said once for every surface that reports it.
+//! Findings about a config tree, shared by everything that reports them.
 
 pub(crate) mod ltx_finding;
 pub(crate) mod ltx_finding_kind;

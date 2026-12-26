@@ -1,4 +1,4 @@
-//! Coding bytes into an LZHUF blob: finding back-references, then writing literals and matches through the tree.
+//! Encoding of bytes into an LZHUF blob: finding back-references, then writing literals and matches through the tree.
 
 pub(crate) mod lzhuf_encoder;
 pub(crate) mod match_finder;

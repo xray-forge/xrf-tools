@@ -1,4 +1,4 @@
-//! What exporting typed records to a record file and importing them back costs, beside the same export into a config.
+//! Cost of exporting typed records to a record file and importing them back, beside the same export into a config.
 
 use std::hint::black_box;
 
@@ -117,7 +117,7 @@ fn bench_binding(criterion: &mut Criterion) {
     bencher.iter(|| black_box(read_records(black_box(&text))));
   });
 
-  // The same export into a config, which a caller can still read and change before writing it.
+  // The same export into a config, which a caller can still change before writing it.
   let export_config = || -> XrfResult<Vec<u8>> {
     let mut ltx: Ltx = Ltx::new();
 

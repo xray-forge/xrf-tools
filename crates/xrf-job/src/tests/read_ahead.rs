@@ -1,4 +1,4 @@
-//! Reads each value once by name, ahead on a pool when asked, never letting a read ahead decide a value.
+//! Values read once by name, with reads ahead that never decide a value.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Barrier};
@@ -9,7 +9,6 @@ use rayon::ThreadPool;
 use crate::execution::ReadAhead;
 use crate::testing::{TEST_WORKER_NAME, create_test_pool};
 
-/// A read naming the thread it ran on, counting every call.
 fn counted() -> (ReadAhead<String>, Arc<AtomicUsize>) {
   let reads: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
   let counter: Arc<AtomicUsize> = Arc::clone(&reads);
@@ -43,7 +42,7 @@ fn takes_a_read_ahead_that_ended_without_reading_again_and_tells_only_of_what_wa
   let mut cache: ReadAhead<String> = cache.with_pool(Arc::clone(&pool));
 
   cache.read_ahead(["a", "b", "a"]);
-  // One worker runs what reaches it in order: once this returns, both reads ahead answered.
+  // The one worker runs jobs in order, so both reads ahead are done once this returns.
   pool.install(|| ());
 
   assert_eq!(reads.load(Ordering::SeqCst), 2);
@@ -58,7 +57,7 @@ fn reads_again_at_once_a_value_needed_before_its_read_ahead_ends() {
   let gate: Arc<Barrier> = Arc::new(Barrier::new(2));
   let held: Arc<Barrier> = Arc::clone(&gate);
   let mut cache: ReadAhead<String> = ReadAhead::new(move |name: &str| {
-    // The worker's read waits for the test to let it go; the needing thread's never does.
+    // The worker's read waits for the test; the calling thread's read does not.
     if thread::current()
       .name()
       .is_some_and(|name| name.starts_with(TEST_WORKER_NAME))

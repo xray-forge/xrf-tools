@@ -14,7 +14,7 @@ pub struct ParticleActionTargetColor {
   pub color: Vector3d,
   pub alpha: f32,
   pub scale: f32,
-  // CS / COP only:
+  // Absent in Shadow of Chernobyl.
   pub time_from: f32,
   pub time_to: f32,
 }
@@ -27,7 +27,7 @@ impl ChunkReadWrite for ParticleActionTargetColor {
       color: reader.read_xr()?,
       alpha: reader.read_f32()?,
       scale: reader.read_f32()?,
-      // CS / COP only:
+      // Absent in Shadow of Chernobyl.
       time_from: reader.read_f32()?,
       time_to: reader.read_f32()?,
     })

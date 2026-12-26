@@ -1,4 +1,4 @@
-//! Models held in rawdata as the objects they are exported from.
+//! Tests models whose source is the object they are exported from.
 
 use std::path::Path;
 
@@ -17,7 +17,6 @@ use crate::record::BuildRecord;
 use crate::rule::AssetRule;
 use crate::tests::fixtures::Trees;
 
-/// A leaf of two triangles, as wide as `width`.
 fn leaf(width: f32) -> DetailModel {
   let vertex = |x: f32, y: f32| DetailVertex {
     position: Vector3d::new(x * width, y, 0.0),
@@ -51,13 +50,11 @@ fn write_detail(gamedata: &Path, width: f32) -> XrfResult {
   write(gamedata, "meshes/dm/leaf.dm", &writer.into_bytes())
 }
 
-/// The object of the leaf, as somebody could author it.
 fn object(width: f32) -> XrfResult<EditableObjectFile> {
   Ok(ObjectDecompiler::decompile_detail(&leaf(width))?.object)
 }
 
-/// The leaf as a visual of another exporter, which describes itself where the editor's export of one surface does
-/// not.
+/// Another exporter writes a description, which the editor's export of one surface does not have.
 fn visual(width: f32) -> XrfResult<Vec<u8>> {
   let source: ObjectCompileSource = ObjectCompileSource::of_file(Path::new("leaf.object"));
   let mut visual: Vec<u8> = ObjectCompiler::compile(&object(width)?, &source)?.bytes;
@@ -144,13 +141,13 @@ fn keeps_a_model_no_object_gives_back_and_says_why() -> XrfResult {
   let mut detail: DetailModel = leaf(1.0);
   let mut writer: ChunkWriter = ChunkWriter::new();
 
-  // Vertices in an order no export gives them.
+  // A vertex order that no export writes.
   detail.vertices.reverse();
   detail.indices = vec![3, 2, 1, 3, 1, 0];
   detail.write(&mut writer)?;
   write(&trees.gamedata, "meshes/dm/leaf.dm", &writer.into_bytes())?;
 
-  // A type no object exports to, which the header's second byte names, after the chunk's id and size.
+  // A model type that no object exports to: the header's second byte, after the chunk's id and size.
   let mut tree: Vec<u8> = visual(1.0)?;
 
   tree[9] = OgfModelType::TreeSt.to_raw();
@@ -243,7 +240,7 @@ fn compiles_an_authored_object_and_names_the_sources_that_give_no_model() -> Xrf
     "{result:?}"
   );
   assert!(result.refused[0].reason.contains("gone.object"), "{result:?}");
-  // Nothing tells a note from a file some script reads.
+  // A note cannot be told from a file that some script reads.
   assert!(trees.compiled.join("objects/props/notes.txt").is_file());
 
   Ok(())
@@ -269,14 +266,14 @@ fn never_mixes_a_model_with_its_object() -> XrfResult {
   Trees::write(&trees.rawdata, sidecar, "{\"inferred\":[]}")?;
   write_visual(&trees.gamedata, 2.0)?;
 
-  // The object alone changes, but beside a sidecar somebody edited it is no half of theirs.
+  // Only the object changes, but the sidecar beside it was edited, so neither is written.
   assert_eq!(decompile(&[])?.count_written(), 0);
 
   let forced: GamedataDecompileResult = decompile(&["meshes/props/leaf.ogf"])?;
 
   assert_eq!((forced.count_written(), forced.count_findings()), (2, 0), "{forced:?}");
 
-  // The same model kept beside its object: a compile takes neither.
+  // The model is kept beside its own object, so a compile takes neither.
   xrf_fs::create_dir_all(trees.rawdata.join("meshes/props"))?;
   xrf_fs::copy(
     trees.gamedata.join("meshes/props/leaf.ogf"),

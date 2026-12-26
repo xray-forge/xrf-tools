@@ -19,24 +19,25 @@ use crate::object::compile::skeleton::skeleton_geometry::SkeletonGeometry;
 use crate::object::compile::skeleton::skeleton_split::SkeletonSplit;
 use crate::object::joint_limit_sense::JointLimitSense;
 
-/// Writes a skeleton object's OGF as `CExportSkeleton::ExportGeometry` and `ExportMotions` do: the header, the
-/// description, a child per split, the bones' names and boxes, their physics, the class script, the LODs, then the
-/// object's own motions and how they play, or the motion files it references.
+/// Writes a skeleton object's OGF as `CExportSkeleton::ExportGeometry` and `ExportMotions` do.
+///
+/// The chunks are the header, the description, a child per split, the bone names and boxes, their physics, the class
+/// script and the LODs. The object's own motions with their parameters follow, or the motion files it references.
 pub(crate) struct SkeletonOgfWriter;
 
 impl SkeletonOgfWriter {
-  /// `OGF_IKDATA_VERSION`: a record carrying the joint's friction.
+  /// `OGF_IKDATA_VERSION`, a record that carries joint friction.
   const IK_DATA_VERSION: u32 = 1;
 
-  /// `CBone::ResetData`'s mass, for a bone storing none.
+  /// Mass of a bone that stores none (`CBone::ResetData`).
   const DEFAULT_MASS: f32 = 10.0;
 
-  /// The OGF's bytes, its own motions' keys stored as `packing` has them.
+  /// Writes the OGF, the keys of its own motions stored as `packing` has them.
   ///
   /// # Errors
   ///
-  /// Returns an error where the object's own motions do not export (see [`MotionExport::of`]), and where a chunk does
-  /// not write, such as a description time past the 32-bit times it was authored with.
+  /// Returns an error where the object's own motions do not export (see [`MotionExport::of`]), or a chunk does not
+  /// write, such as a description time past the 32-bit times it was authored with.
   pub(crate) fn write(
     object: &EditableObjectFile,
     geometry: &SkeletonGeometry,
@@ -137,8 +138,8 @@ impl SkeletonOgfWriter {
     Ok(file.into_bytes())
   }
 
-  /// A split's visual, `CExportSkeleton::SSplit::Save`: a skinned child, progressive where it has levels, its texture,
-  /// vertices, indices and the levels' windows.
+  /// Writes the skinned child of a split: header, texture, vertices, indices and level windows
+  /// (`CExportSkeleton::SSplit::Save`).
   fn write_child(split: &SkeletonSplit) -> XrfResult<Vec<u8>> {
     let mut child: ChunkWriter = ChunkWriter::new();
     let windows: Option<OgfSwiDataChunk> = ChildLevels::get_windows_chunk(&split.levels);
@@ -179,12 +180,14 @@ impl SkeletonOgfWriter {
     Ok(child.into_bytes())
   }
 
-  /// A vertex laid out in its split's `link_count` as `Save` lays it: bones strongest first, a two-link vertex
-  /// storing the second bone's share of the two, padding repeating the first bone weightless.
+  /// Lays out a vertex in the `link_count` of its split, as `Save` does.
+  ///
+  /// Bones go strongest first, a two-link vertex stores the second bone's share, and padding repeats the first bone
+  /// weightless.
   fn pack_ogf_vertex(vertex: &MeshVertex, link_count: u8) -> OgfVertex {
     let mut bones: Vec<MeshVertexBone> = vertex.bones.clone();
 
-    // Strongest first, equals as they came: the export's `sort_by_weight` over a handful of bones.
+    // The sort is stable, as the export's `sort_by_weight` is over a handful of bones.
     bones.sort_by(|first, second| second.weight.total_cmp(&first.weight));
 
     let first: MeshVertexBone = bones[0];
@@ -225,7 +228,7 @@ impl SkeletonOgfWriter {
     }
   }
 
-  /// A bone's physics record, `CBone::ExportOGF`, its joint limits stored for the physics engine.
+  /// Returns the physics record of a bone, its joint limits in the physics engine's sense (`CBone::ExportOGF`).
   fn ik_data(bone: &EditableBone) -> OgfBoneIkData {
     OgfBoneIkData {
       version: Self::IK_DATA_VERSION,

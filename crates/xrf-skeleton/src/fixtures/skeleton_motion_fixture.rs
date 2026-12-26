@@ -2,10 +2,10 @@ use crate::{
   SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
 };
 
-/// Motions of a skeleton, their keys wandering as a recorded one's do.
+/// Generated motions of a skeleton, with varying keys.
 ///
-/// Key runs are mixed as the shipped banks mix them: of 20 bones, nine stream rotations over a held offset, nine hold
-/// both, one streams 8 bit translations and one 16 bit ones.
+/// Key runs are mixed as in the shipped banks: of 20 bones, nine stream rotations over a held offset, nine hold both,
+/// one streams 8-bit translations and one 16-bit ones.
 #[derive(Clone, Copy)]
 pub struct SkeletonMotionFixture {
   pub bones: usize,
@@ -13,20 +13,20 @@ pub struct SkeletonMotionFixture {
 }
 
 impl SkeletonMotionFixture {
-  /// A stalker's 45 bones over 80 frames, about the shipped banks' mean (77).
+  /// A stalker's 45 bones over 80 frames, close to the shipped banks' mean of 77.
   pub const STALKER: Self = Self { bones: 45, frames: 80 };
 
-  /// A run's flags, as `SkeletonMotions.hpp` names them.
+  /// Flags of a key run, as `SkeletonMotions.hpp` names them.
   const TRANSLATION_KEYS_PRESENT: u8 = 1 << 0;
   const ROTATION_KEYS_ABSENT: u8 = 1 << 1;
   const TRANSLATION_KEYS_16_BIT: u8 = 1 << 2;
 
-  /// The name of the bone numbered `bone`.
+  /// Returns the name of the bone numbered `bone`.
   pub fn render_bone_name(bone: usize) -> String {
     format!("bip01_bone_{bone:02}")
   }
 
-  /// One motion of every bone, labelled `label`.
+  /// Creates one motion of every bone, labelled `label`.
   pub fn render_payload(&self, label: &str) -> SkeletonMotionPayload {
     let mut keys: Vec<u8> = Vec::new();
 
@@ -41,7 +41,7 @@ impl SkeletonMotionFixture {
     }
   }
 
-  /// A bank of the motions `names` names, each moving the same, one partition holding every bone.
+  /// Creates a bank with one motion per name, all with the same keys, and one partition of every bone.
   pub fn render_bank(&self, names: impl IntoIterator<Item = String>) -> SkeletonMotionBank {
     let payload: SkeletonMotionPayload = self.render_payload("");
 
@@ -95,7 +95,7 @@ impl SkeletonMotionFixture {
     if flags & Self::ROTATION_KEYS_ABSENT != 0 {
       (0..4).for_each(|component| keys.extend(wander(0, component).to_le_bytes()));
     } else {
-      // The checksum the engine compares runs by, which nothing here reads.
+      // Checksum the engine compares runs by, not read by this crate.
       keys.extend(0xDEAD_BEEF_u32.to_le_bytes());
 
       for frame in 0..self.frames {
@@ -116,11 +116,11 @@ impl SkeletonMotionFixture {
         }
       }
 
-      // The scale the keys multiply.
+      // Scale of the keys.
       keys.extend([0.001_f32, 0.002, 0.001].into_iter().flat_map(f32::to_le_bytes));
     }
 
-    // The offset the keys start from.
+    // Offset of the keys.
     keys.extend([0.0_f32, 0.1, 0.0].into_iter().flat_map(f32::to_le_bytes));
   }
 }

@@ -1,4 +1,4 @@
-//! Level geometry the benches of this crate and its dependants decompile, behind the `fixtures` feature.
+//! Level geometry decompiled by the benches of this crate and its dependants, behind the `fixtures` feature.
 
 mod level_hill_fixture;
 

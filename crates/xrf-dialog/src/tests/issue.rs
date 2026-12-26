@@ -19,13 +19,11 @@ fn keeps_an_unknown_phrase_element_and_reports_it() -> XrfResult {
     r#"<game_dialogs><dialog id="d"><phrase_list><phrase id="0"><go_back>1</go_back></phrase></phrase_list></dialog></game_dialogs>"#,
   )?;
 
-  // Preserved: an editor that dropped what it does not know would silently delete a mod's own data.
   let elements = file.get_dialogs()[0].get_phrases()[0].get_elements();
 
   assert_eq!(elements.len(), 1);
   assert_eq!(elements[0].get_name(), "go_back");
 
-  // And reported, so validation can decide whether it matters.
   assert_eq!(kinds(&file), vec![DialogParseIssueKind::UnknownElement]);
   assert_eq!(file.get_issues()[0].get_subject(), "go_back");
   assert_eq!(file.get_issues()[0].get_dialog_id(), Some("d"));
@@ -47,8 +45,7 @@ fn reports_a_phrase_element_used_at_dialog_level() -> XrfResult {
 
 #[test]
 fn accepts_action_at_both_levels() -> XrfResult {
-  // Two shipped dialogs carry a dialog-level `action`; treating it as phrase-only would report
-  // every one of them.
+  // Two shipped dialogs carry a dialog-level `action`.
   let file: DialogFile = parse(
     r#"<game_dialogs><dialog id="d"><action>dialogs.break_dialog</action><phrase_list><phrase id="0"><action>dialogs.break_dialog</action></phrase></phrase_list></dialog></game_dialogs>"#,
   )?;
@@ -117,9 +114,8 @@ fn reports_an_unexpected_root_without_refusing_the_file() -> XrfResult {
 
 #[test]
 fn reads_a_file_whose_comments_xml_forbids() -> XrfResult {
-  // A comment body may not contain `--`, and shipped banners are made of little else. This is the
-  // bug that has kept the Ray of Hope editor from opening such files since 2022; the repair pass in
-  // `xrf-xml` blanks the dashes byte for byte, so ranges still address the original text.
+  // XML forbids `--` in a comment body, but shipped banners are full of it. `xrf-xml` blanks the dashes byte for byte,
+  // so ranges still address the original text.
   let source: &str = r#"<game_dialogs>
     <!--- FINAL DIALOGS --->
     <!-- ================= -->
@@ -143,7 +139,7 @@ fn reads_a_file_whose_comments_xml_forbids() -> XrfResult {
 
 #[test]
 fn reads_a_file_holding_a_bare_ampersand() -> XrfResult {
-  // Not a reference, and dialog text is full of them.
+  // Dialog text often holds a bare `&`.
   let file: DialogFile = parse(
     r#"<game_dialogs><dialog id="d"><phrase_list><phrase id="0"><text>Duty & Freedom</text></phrase></phrase_list></dialog></game_dialogs>"#,
   )?;

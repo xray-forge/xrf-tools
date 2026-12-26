@@ -129,7 +129,8 @@ impl BounceAction {
     }
   }
 
-  /// The velocity heading out: normal part reversed by resilience, tangent slowed by friction above the cutoff.
+  /// Returns the reflected velocity: the normal part reversed by resilience, the tangent slowed by friction above the
+  /// cutoff.
   fn reflect(&self, velocity: Vec3, normal_velocity: Vec3) -> Vec3 {
     let tangent: Vec3 = velocity - normal_velocity;
 

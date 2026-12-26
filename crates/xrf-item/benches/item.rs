@@ -1,5 +1,5 @@
-//! What listing a tree's items costs once its configs are resolved: a large mod's, made here, and under
-//! `XRF_BENCH_CORPUS` a real game's.
+//! Benchmarks listing a tree's items from resolved configs: a generated large mod, and the real game `XRF_BENCH_CORPUS`
+//! names.
 
 use std::hint::black_box;
 use std::path::Path;
@@ -12,13 +12,13 @@ use xrf_ltx_project::LtxProjectOptions;
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
 
-/// Sections that are no item, which are most of a resolved `system.ltx`.
+/// Sections that are not items, as most of a resolved `system.ltx` is.
 const OTHERS: usize = 6_000;
 
 /// Items on the sheet, a quarter of them weapons.
 const ITEMS: usize = 2_000;
 
-/// The configs of a large mod, its weapons taking a silencer and a list of two scopes.
+/// Creates the configs of a large mod, each weapon taking a silencer and two listed scopes.
 fn create_config() -> Ltx {
   let mut ltx: Ltx = Ltx::new();
 
@@ -66,7 +66,7 @@ fn create_config() -> Ltx {
   ltx
 }
 
-/// A search of the tree at `root`.
+/// Mounts the tree at `root`.
 fn search_tree(root: &Path) -> XraySearch {
   let mut vfs: XrayVfs = XrayVfs::new();
   let id: XrayMountId = vfs.mount_directory("", root).expect("the tree mounts");
@@ -89,7 +89,7 @@ fn bench_configs(criterion: &mut Criterion, name: &str, ltx: &Ltx, search: &Xray
 }
 
 fn bench_items(criterion: &mut Criterion) {
-  // One picture rendered from a model, so the tree is searched as one that holds some is.
+  // One rendered picture, so the tree has a directory of them to search.
   let tree: GeneratedTree = GeneratedTree::create("xrf_item/bench_item").expect("a tree");
 
   tree

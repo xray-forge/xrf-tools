@@ -25,15 +25,15 @@ impl ParticleGroupEffect {
 
   pub const EFFECT_ACTIONS_LIMIT: usize = 10_000;
 
-  /// Four terminated names, both times, and the flags.
+  /// Bytes of four empty terminated names, both times, and the flags.
   pub const MIN_SERIALIZED_SIZE: u64 = 4 + 4 + 4 + 4;
 
   pub fn get_effect_section(section_name: &str, index: usize) -> String {
     format!("{section_name}.effect.{index}")
   }
 
-  /// Points every reference to the effect `from`, the played effect and its three children, at `to`, as the SDK does
-  /// when an effect is renamed.
+  /// Renames every reference to the effect `from`, the played effect and its three children alike, as the SDK does when
+  /// an effect is renamed.
   pub fn rename_effect(&mut self, from: &str, to: &str) {
     for name in [
       &mut self.name,
@@ -47,7 +47,7 @@ impl ParticleGroupEffect {
     }
   }
 
-  /// The children whose flag is set but whose name is empty, which `CPGDef::Validate` refuses.
+  /// Returns the children whose flag is set but whose name is empty, which `CPGDef::Validate` refuses.
   pub fn list_unnamed_children(&self) -> impl Iterator<Item = ParticleGroupChild> {
     let flags: ParticleGroupEffectFlags = ParticleGroupEffectFlags(self.flags);
 
@@ -73,7 +73,7 @@ impl ParticleGroupEffect {
     .map(|(child, _, _)| child)
   }
 
-  /// The effects it spawns as children, each with when it spawns it, where it names one.
+  /// Returns the named child effects, each with the event that spawns it.
   pub fn list_children(&self) -> impl Iterator<Item = (ParticleGroupChild, &str)> {
     [
       (ParticleGroupChild::Play, &self.on_play_child_name),
@@ -87,7 +87,7 @@ impl ParticleGroupEffect {
 }
 
 impl ChunkReadWriteList for ParticleGroupEffect {
-  /// Read list of effect groups data from chunk reader.
+  /// Reads a count and that many group effects.
   fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>> {
     let count: u32 = reader.read_u32()?;
 
@@ -104,7 +104,7 @@ impl ChunkReadWriteList for ParticleGroupEffect {
     Ok(effects)
   }
 
-  /// Write effects list data into the writer.
+  /// Writes the count and the group effects.
   fn write_list(writer: &mut ChunkWriter, list: &[Self]) -> XrfResult {
     writer.write_u32(u32::narrow(list.len(), "particle group effects")?)?;
 
@@ -117,7 +117,7 @@ impl ChunkReadWriteList for ParticleGroupEffect {
 }
 
 impl ChunkReadWrite for ParticleGroupEffect {
-  /// Read group effect from chunk reader binary data.
+  /// Reads the group effect from the chunk reader.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let particle_group = Self {
       name: reader.read_w1251_string()?,
@@ -132,7 +132,7 @@ impl ChunkReadWrite for ParticleGroupEffect {
     Ok(particle_group)
   }
 
-  /// Write effect data into the writer.
+  /// Writes the group effect into the chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_w1251_string(&self.name)?;
     writer.write_w1251_string(&self.on_play_child_name)?;
@@ -147,7 +147,7 @@ impl ChunkReadWrite for ParticleGroupEffect {
 }
 
 impl ParticleGroupEffect {
-  /// Import list of particles group effect data from provided path.
+  /// Imports the group effects from LTX sections.
   pub fn import_list<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Vec<Self>> {
     let mut effect_index: usize = 0;
     let mut effects: Vec<Self> = Vec::new();
@@ -172,7 +172,7 @@ impl ParticleGroupEffect {
     Ok(effects)
   }
 
-  /// Import particles group effect data from provided path.
+  /// Imports one group effect from an LTX section.
   pub fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -197,7 +197,7 @@ impl ParticleGroupEffect {
     })
   }
 
-  /// Export list of particles group effect data into provided path.
+  /// Exports the group effects into LTX sections.
   pub fn export_list(effects_old: &[Self], section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     for (index, effect) in effects_old.iter().enumerate() {
       effect.export(&Self::get_effect_section(section_name, index), ltx)?;
@@ -206,7 +206,7 @@ impl ParticleGroupEffect {
     Ok(())
   }
 
-  /// Export particles group effect data into provided path.
+  /// Exports the group effect into an LTX section.
   pub fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

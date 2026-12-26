@@ -13,7 +13,7 @@ pub(super) struct TypeScriptProject {
 }
 
 impl TypeScriptProject {
-  /// Discover the nearest TypeScript configuration from `source_root`.
+  /// Finds the nearest TypeScript configuration from `source_root` upwards.
   pub(super) fn discover(source_root: &Path) -> XrfResult<Self> {
     let config_path: Option<PathBuf> = source_root
       .ancestors()
@@ -39,7 +39,7 @@ impl TypeScriptProject {
     })
   }
 
-  /// Resolve a module specifier from an importing TypeScript source file.
+  /// Returns the path of the module a specifier names in an importing source file.
   pub(super) fn resolve_module_path(&self, source_file: &Path, specifier: &str) -> Option<PathBuf> {
     if specifier.starts_with('.') {
       return Self::find_module(&source_file.parent()?.join(specifier));
@@ -48,17 +48,17 @@ impl TypeScriptProject {
     let (capture, targets) = self.best_path_alias(specifier)?;
     let base_url: PathBuf = self.base_url();
 
-    // Configured target order is fallback order: the first target holding the module wins.
+    // Targets are tried in configured order, and the first holding the module wins.
     targets
       .iter()
       .find_map(|target| Self::find_module(&base_url.join(target.replace('*', capture))))
   }
 
-  /// Select the most specific configured path alias matching `specifier`.
+  /// Returns the wildcard capture and the targets, in configured order, of the most specific path alias matching
+  /// `specifier`.
   ///
-  /// Returns the wildcard capture and the chosen pattern's targets, which stay in configured order.
-  /// Only an exact pattern and the wildcard extending it can rank equally, and the map's lexical
-  /// order settles that pair on the exact one TypeScript also prefers.
+  /// Only an exact pattern and the wildcard extending it can rank equally; the map's lexical order then picks the exact
+  /// one, as TypeScript does.
   fn best_path_alias<'a>(&'a self, specifier: &'a str) -> Option<(&'a str, &'a [String])> {
     let mut best: Option<((usize, usize), &str, &[String])> = None;
 
@@ -76,7 +76,7 @@ impl TypeScriptProject {
     best.map(|(_, capture, targets)| (capture, targets))
   }
 
-  /// Resolve the directory that configured path-alias targets are relative to.
+  /// Returns the directory that path-alias targets are relative to.
   fn base_url(&self) -> PathBuf {
     self
       .compiler_options
@@ -86,7 +86,7 @@ impl TypeScriptProject {
       .unwrap_or_else(|| self.root.clone())
   }
 
-  /// Match a module specifier against a TypeScript path-alias pattern.
+  /// Returns the text a path-alias pattern's wildcard captures from a module specifier, or `None` without a match.
   fn capture_path_alias<'a>(pattern: &str, specifier: &'a str) -> Option<&'a str> {
     let Some((prefix, suffix)) = pattern.split_once('*') else {
       return (pattern == specifier).then_some("");
@@ -97,11 +97,10 @@ impl TypeScriptProject {
       .and_then(|value| value.strip_suffix(suffix))
   }
 
-  /// Rank one path-alias pattern by the literal text it fixes, most specific last.
+  /// Ranks a path-alias pattern by the literal text it fixes, most specific last.
   ///
-  /// TypeScript gives an import to the longest matching prefix rather than to the first configured
-  /// pattern, so `@/shared/*` owns what `@/*` also matches. Suffix length separates two patterns
-  /// sharing a prefix; a pattern without a wildcard fixes all of its text.
+  /// TypeScript picks the longest matching prefix, not the first pattern, so `@/shared/*` wins over `@/*`. Suffix
+  /// length decides between equal prefixes; a pattern without a wildcard fixes all of its text.
   fn rank_path_alias(pattern: &str) -> (usize, usize) {
     match pattern.split_once('*') {
       Some((prefix, suffix)) => (prefix.len(), suffix.len()),
@@ -109,11 +108,11 @@ impl TypeScriptProject {
     }
   }
 
-  /// Find the TypeScript source a module path names: the path as written, then with `.ts` appended, then its
+  /// Returns the TypeScript source a module path names: the path as written, then with `.ts` appended, then its
   /// `index.ts`.
   ///
-  /// The extension is appended rather than substituted, since a module name may hold dots of its own
-  /// (`patrols.mock` is `patrols.mock.ts`).
+  /// The extension is appended, not substituted, since a module name may hold dots (`patrols.mock` is
+  /// `patrols.mock.ts`).
   fn find_module(path: &Path) -> Option<PathBuf> {
     let mut file: OsString = path.as_os_str().to_owned();
 
@@ -132,10 +131,9 @@ struct TypeScriptConfig {
 }
 
 impl TypeScriptConfig {
-  /// Read the compiler options needed for native module resolution.
+  /// Reads the compiler options that module resolution uses.
   ///
-  /// The two failures are separated the way `TypeScriptSource::parse_file` separates its own: a configuration
-  /// that cannot be read is an `XrfError::Io`, and one whose content is malformed an `XrfError::Invalid`.
+  /// A configuration that cannot be read is an `XrfError::Io`, and a malformed one an `XrfError::Invalid`.
   fn read(path: &Path) -> XrfResult<Self> {
     let source: String = xrf_fs::read_to_string(path).map_err(|error| {
       XrfError::io(
@@ -147,8 +145,7 @@ impl TypeScriptConfig {
       )
     })?;
 
-    // A tsconfig is JSONC: TypeScript accepts comments and trailing commas, so strict JSON would
-    // reject configurations the compiler itself reads.
+    // A tsconfig is JSONC: TypeScript accepts comments and trailing commas in it.
     jsonc_parser::parse_to_serde_value(&source, &Default::default()).map_err(|error| {
       XrfError::invalid(format!(
         "Failed to parse TypeScript configuration '{}': {error}",
@@ -215,7 +212,7 @@ mod tests {
       resolve(&root, "@/shared/callbacks"),
       Some(root.join("shared/callbacks.ts"))
     );
-    // The generic pattern still owns every specifier the specific one does not match.
+    // The generic pattern still matches every other specifier.
     assert_eq!(
       resolve(&root, "@/other/callbacks"),
       Some(root.join("src/other/callbacks.ts"))

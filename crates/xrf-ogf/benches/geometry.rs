@@ -1,5 +1,4 @@
-//! What writing a visual's geometry costs, once per child as an object compiles: a skinned child's vertices, and a
-//! rigid visual's static ones.
+//! Cost of writing a visual's geometry: a skinned child's vertices, and a rigid visual's static ones.
 
 use std::hint::black_box;
 
@@ -8,7 +7,7 @@ use xrf_chunk::ChunkWriter;
 use xrf_math::Vector3d;
 use xrf_ogf::{OgfFvf, OgfGeometry, OgfStaticVertex, OgfTextureCoordinates, OgfVertex, OgfVertexLink, OgfVertexLinks};
 
-/// Vertices and indices of the bench child, the shipped progressive children's four-link mean.
+/// Vertices and indices of the bench child, the mean of shipped progressive children with four links.
 const VERTICES: usize = 3_200;
 const INDICES: usize = 78_000;
 

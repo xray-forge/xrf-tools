@@ -4,7 +4,6 @@ use xrf_testing::GeneratedResources;
 
 use crate::{AppCacheStore, DerivedDataCache, DerivedDataKey};
 
-// A key names its data by its bucket and the digest of its inputs taken together, the revision among them.
 #[test]
 fn names_derived_data_by_its_bucket_and_inputs() {
   let key: DerivedDataKey = DerivedDataKey::of("height", &[&1_u32.to_le_bytes(), b"bump"]);

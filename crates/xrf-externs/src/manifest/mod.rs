@@ -1,4 +1,4 @@
-//! The manifest: every name the declarations publish, with the contract each one is called or read through.
+//! Manifest of every published name with its contract.
 
 pub(crate) mod extern_callable;
 pub(crate) mod extern_documentation;

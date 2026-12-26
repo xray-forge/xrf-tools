@@ -1,4 +1,4 @@
-/// One `<string>` of a string table: its id, and the text its `<text>` holds.
+/// Entry of a string table: the id of a `<string>` and the text of its `<text>`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct TranslationTableEntry {
   pub id: String,

@@ -10,10 +10,8 @@ use crate::object::decompile::tests::fixtures::{
   UP, assemble, assemble_static, chain, corner, object, static_object, surface, unweighted, with_uv,
 };
 
-/// Quads along each side of a sheet, two faces each.
 const QUADS: usize = 8;
 
-/// A flat sheet of unit quads from `x`, its texture a tile across.
 fn sheet(x: f32) -> Vec<[OgfCorner; 3]> {
   let at = |column: usize, row: usize| {
     let (column, row) = (column as f32, row as f32);
@@ -73,7 +71,6 @@ fn writes_a_progressive_skeletons_child_whole_and_from_coarser_levels() -> XrfRe
     Some(390)
   );
 
-  // Its first window is what the object without levels is drawn from.
   let decompiled: EditableObjectFile = ObjectDecompiler::decompile(&file)?.object;
   let without: EditableObjectFile = ObjectDecompiler::decompile(&compile(&whole)?)?.object;
 

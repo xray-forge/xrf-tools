@@ -1,4 +1,4 @@
-//! The files a pattern names.
+//! Tests the files that a pattern names.
 
 use xrf_error::XrfResult;
 use xrf_vfs::XrayLogicalPath;

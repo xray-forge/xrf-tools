@@ -11,30 +11,30 @@ use crate::build::recipe::build_texture_recipe::BuildTextureRecipe;
 use crate::bump::{GenerateBumpGloss, GenerateBumpOptions, GenerateBumpProcessor, GenerateBumpResult};
 use crate::output::{TextureDiskWriter, TextureFileWriter};
 
-/// Rebuilds a texture from a source image, the way its descriptor says to.
+/// Builder of a texture from a source image, as its descriptor says.
 ///
-/// The descriptor decides everything: whether the source is one face or a cube's six, the format it is written in,
-/// whether there is a mip chain and who reduces it, and whether the source's alpha means anything. Nothing is taken
-/// from the file being replaced, so a rebuild is reproducible from the two inputs alone.
+/// The descriptor decides the layout, the format, the mip chain and the meaning of the source's alpha. Nothing is taken
+/// from the file being replaced.
 pub struct BuildTextureProcessor {}
 
 impl BuildTextureProcessor {
-  /// Builds the texture and writes it to its destination, reporting what was left out.
+  /// Builds the texture and writes it to its destination.
   ///
   /// # Errors
   ///
-  /// As [`Self::build_into`].
+  /// Returns the errors of [`Self::build_into`].
   pub fn build(options: &BuildTextureOptions) -> XrfResult<BuildTextureResult> {
     Self::build_into(options, &mut TextureDiskWriter)
   }
 
-  /// Builds the texture and passes each output file to `writer`: the texture, or a bump pair. Unimplemented recipe
-  /// fields are reported in the result ([`crate::BuildTextureOmission`]).
+  /// Builds the texture and passes each output file to `writer`: the texture, or a bump pair.
+  ///
+  /// The result lists the recipe fields that were not applied, as [`crate::BuildTextureOmission`].
   ///
   /// # Errors
   ///
   /// Returns an error when [`BuildTextureRecipe::of`] refuses the descriptor, the source does not fit its layout and
-  /// mips, or `writer` refuses the texture.
+  /// mips, the normal map is missing, unexpected or refused, or `writer` refuses a file.
   pub fn build_into(
     options: &BuildTextureOptions,
     writer: &mut dyn TextureFileWriter,
@@ -78,8 +78,10 @@ impl BuildTextureProcessor {
     })
   }
 
-  /// Builds a bump pair (`DXTCompressBump`): gloss from the source alpha, normals from its colour or the named external
-  /// map, both DXT5 with a box chain.
+  /// Builds a bump pair as `DXTCompressBump` does, DXT5 with a box chain.
+  ///
+  /// The gloss is the source's alpha, and the normals come from its colour or from the external map the descriptor
+  /// names.
   ///
   /// # Errors
   ///
@@ -148,11 +150,9 @@ mod tests {
   use crate::build::build_texture_result::BuildTextureResult;
   use crate::build::recipe::build_texture_omission::BuildTextureOmission;
 
-  /// A descriptor of the given format, with whichever flags a case is about.
   fn descriptor(format: ThmFormat, flags: &[ThmTextureFlag], mip_filter: ThmMipFilter) -> ThmFile {
     let mut file: ThmFile = ThmFile::new_texture();
-    // Started from an empty flag word rather than the SDK's defaults, so each case's list is exhaustive: the
-    // defaults set mip map generation and colour dithering, which are two of the things these cases are about.
+    // Flags start empty, because the SDK's defaults already set mip map generation and colour dithering.
     let mut param: ThmTextureParamChunk = ThmTextureParamChunk {
       format,
       mip_filter,
@@ -182,7 +182,6 @@ mod tests {
     }
   }
 
-  /// A bump descriptor, naming the external normal map `normal_map` when given one.
   fn bump_descriptor(normal_map: Option<&str>) -> ThmFile {
     let mut bump: ThmFile = descriptor(ThmFormat::A8, &[], ThmMipFilter::Advanced);
 
@@ -191,7 +190,6 @@ mod tests {
     bump
   }
 
-  /// A normal map as the SDK takes one: a normal-map descriptor of 32-bit RGBA, and its pixels.
   fn normal_map(size: u32) -> BuildTextureNormalMap {
     let mut descriptor: ThmFile = descriptor(ThmFormat::Rgba, &[], ThmMipFilter::Box);
 
@@ -203,14 +201,12 @@ mod tests {
     }
   }
 
-  /// A picture with a half-transparent corner, so discarding alpha is visible.
   fn translucent(size: u32) -> RgbaImage {
     RgbaImage::from_fn(size, size, |x, _| {
       Rgba([200, 100, 50, if x < size / 2 { 0 } else { u8::MAX }])
     })
   }
 
-  /// Six faces of [`translucent`] side by side, a cube's source.
   fn translucent_strip(size: u32) -> RgbaImage {
     let face: RgbaImage = translucent(size);
 
@@ -256,7 +252,7 @@ mod tests {
 
   #[test]
   fn dxt1_comes_back_opaque_and_its_alpha_bearing_twin_cut_out() -> XrfResult {
-    // `tfDXT1` says the alpha means nothing, and BC1 here writes none, so the two agree and the build is faithful.
+    // `tfDXT1` has no alpha, and BC1 here writes none.
     let opaque: BuildTextureResult = BuildTextureProcessor::build(&options(
       "dxt1",
       descriptor(ThmFormat::Dxt1, &[], ThmMipFilter::Box),
@@ -271,7 +267,7 @@ mod tests {
       u8::MAX
     );
 
-    // `tfADXT1` says the opposite: BC1's one bit of alpha cuts the transparent texels out.
+    // `tfADXT1` cuts the transparent texels out with BC1's one bit of alpha.
     let cut_out: BuildTextureResult = BuildTextureProcessor::build(&options(
       "dxt1a",
       descriptor(ThmFormat::Dxt1Alpha, &[], ThmMipFilter::Box),
@@ -291,7 +287,7 @@ mod tests {
 
   #[test]
   fn names_every_recipe_field_it_does_not_carry_out() -> XrfResult {
-    // Only the border is named: the fade is carried out, and nvDXT never dithered the formats written here.
+    // Only the border is listed: the fade is applied, and nvDXT never dithers the formats written here.
     let built: BuildTextureResult = BuildTextureProcessor::build(&options(
       "omissions",
       descriptor(
@@ -314,8 +310,7 @@ mod tests {
 
   #[test]
   fn fades_a_chain_the_filter_reduces_as_nvdxt_does() -> XrfResult {
-    // A white picture faded all the way to black from the second level: the first level keeps its colour and every
-    // level below is black, its alpha untouched.
+    // White faded fully to black from the second level: the first level keeps its colour, and alpha is untouched.
     let mut faded: ThmFile = descriptor(
       ThmFormat::Rgba,
       &[ThmTextureFlag::GenerateMipMaps, ThmTextureFlag::FadeToColor],
@@ -343,7 +338,7 @@ mod tests {
 
   #[test]
   fn the_advanced_filter_fades_as_the_sdk_does_and_leaves_nothing_out() -> XrfResult {
-    // The SDK reduces this chain itself, fade included, so the same flags leave nothing to report.
+    // The SDK reduces this chain itself, fade included, so nothing is left out.
     let built: BuildTextureResult = BuildTextureProcessor::build(&options(
       "advanced",
       descriptor(
@@ -388,8 +383,7 @@ mod tests {
 
   #[test]
   fn builds_a_bump_descriptor_as_its_pair_with_the_gloss_from_the_source_alpha() -> XrfResult {
-    // The descriptor's own format and filter are ones a plain build refuses or reduces itself; `DXTCompressBump` reads
-    // neither, so the pair is built anyway, DXT5 with a box chain, and leaves nothing out.
+    // A plain build refuses this format and reduces this filter itself, but `DXTCompressBump` reads neither.
     let source: RgbaImage = RgbaImage::from_pixel(16, 16, Rgba([128, 128, 128, 0x40]));
     let built: BuildTextureResult =
       BuildTextureProcessor::build(&options("stone_bump", bump_descriptor(None), source))?;
@@ -418,8 +412,7 @@ mod tests {
 
     assert!(BuildTextureProcessor::build(&given)?.bump.is_some());
 
-    // Named and not given, given and not named, or given in a shape the SDK refuses: each fails rather than building
-    // a pair from normals the descriptor did not ask for.
+    // The map is named and not given, given and not named, or of a shape the SDK refuses.
     assert!(BuildTextureProcessor::build(&options("named_missing", named.clone(), translucent(16))).is_err());
 
     let mut unnamed: BuildTextureOptions = options("unnamed_bump", bump_descriptor(None), translucent(16));
@@ -449,7 +442,7 @@ mod tests {
 
   #[test]
   fn refuses_a_format_it_cannot_write_rather_than_substituting_one() {
-    // 271 corpus descriptors name `tfA8`. Writing BC3 instead would load and would not be the texture described.
+    // Shipped descriptors do name `tfA8`; BC3 in its place would load but would not be the texture described.
     let refused = BuildTextureProcessor::build(&options(
       "unsupported",
       descriptor(ThmFormat::A8, &[], ThmMipFilter::Box),

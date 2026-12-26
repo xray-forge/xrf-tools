@@ -19,7 +19,7 @@ pub use crate::synthetic_config::SyntheticConfig;
 pub use crate::synthetic_config_tree::SyntheticConfigTree;
 pub use crate::synthetic_picture::SyntheticPicture;
 
-/// Declares a bench's `main`: each function named runs in turn against one [`BenchRunner`] of this crate and bench.
+/// Declares a bench's `main`, which runs each named function in turn with one [`BenchRunner`].
 #[macro_export]
 macro_rules! bench_main {
   ($($bench:path),+ $(,)?) => {

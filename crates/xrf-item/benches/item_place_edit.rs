@@ -1,5 +1,5 @@
-//! What moving items on the inventory sheet costs, from the places given to the lines written in memory: one variant,
-//! one family of a weapon and its variants, and every family of a large mod's sheet, as laying it out anew does.
+//! Benchmarks moving items on the inventory sheet, up to the lines written in memory: one variant, one weapon family,
+//! and every family of a large mod's sheet.
 
 use std::hint::black_box;
 use std::ops::Range;
@@ -15,7 +15,7 @@ use xrf_vfs::{XrayCachePolicy, XrayLookupScope, XrayMountId, XraySearch, XrayVfs
 /// Slots of the sheet.
 const SLOTS: usize = 512;
 
-/// Sections lying on each slot: an item and the variants inheriting its place.
+/// Sections on each slot: an item and the variants inheriting its place.
 const FAMILY: usize = 4;
 
 /// Slots whose items one config declares.
@@ -24,7 +24,7 @@ const SLOTS_PER_FILE: usize = 32;
 /// Slots in one row of the sheet.
 const COLUMNS: usize = 16;
 
-/// Writes the tree's configs: every family's item places it, and its variants inherit the place.
+/// Writes the tree's configs, each family's variants inheriting the place of its item.
 fn write_configs(tree: &GeneratedTree) {
   let mut system: String = String::new();
 
@@ -53,7 +53,7 @@ fn write_configs(tree: &GeneratedTree) {
   tree.write("configs\\system.ltx", system).expect("a written system");
 }
 
-/// The first `variants` sections of each of the first `slots` families, moved a row down and a column right.
+/// Moves the first `variants` sections of each of the first `slots` families one row down and one column right.
 fn move_items(configs: &LtxResolution, slots: usize, variants: Range<usize>) -> Vec<ItemPlaceChange> {
   (0..slots)
     .flat_map(|slot| variants.clone().map(move |variant| format!("wpn_{slot}_{variant}")))

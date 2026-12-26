@@ -10,9 +10,8 @@ use crate::source::chunk_data_source::ChunkDataSource;
 
 /// Walks a payload stored as `[size][content]` records, where each size counts its own four bytes.
 ///
-/// Hands each record over as a reader whose id is its ordinal and whose window, `size` and `position` describe the
-/// content alone, as [`ChunkReader`]'s fields do for a framed chunk's payload. Advances the parent reader's cursor past
-/// every record it hands over, and stops at the first malformed size, handing over its error once.
+/// Returns each record as a reader over the content alone, with its ordinal as the id. Moves the parent reader's cursor
+/// past every record returned. Stops at the first malformed size, returning its error once.
 pub struct ChunkSizePackedIterator<'a, T: ChunkDataSource = FileSlice> {
   pub index: u32,
   pub reader: &'a mut ChunkReader<T>,
@@ -27,7 +26,7 @@ impl<'a, T: ChunkDataSource> ChunkSizePackedIterator<'a, T> {
     Ok(Self::from_current(reader))
   }
 
-  /// Iterates from wherever the reader's cursor already is, numbering records from zero there.
+  /// Iterates from the reader's current cursor, numbering records from zero there.
   pub fn from_current(reader: &'a mut ChunkReader<T>) -> Self {
     Self {
       index: 0,
@@ -97,7 +96,7 @@ impl<T: ChunkDataSource> Iterator for ChunkSizePackedIterator<'_, T> {
 
     self.index += 1;
 
-    // The size field is already read, so the content is what is left of the declared size.
+    // The size field is already read, so only the rest of the declared size is skipped.
     if let Err(error) = self
       .reader
       .data
@@ -159,7 +158,7 @@ mod tests {
       vec.push(it?);
     }
 
-    // Size and position describe the content, past the four-byte size field, as a framed chunk's do its payload.
+    // Size and position describe the content after the four-byte size field.
     assert_eq!(vec.len(), 1, "Expected count to be 1");
     assert_eq!(vec[0].id, 0, "Expected id to be 0");
     assert_eq!(vec[0].size, 1, "Expected size to be 1");

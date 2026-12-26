@@ -5,31 +5,25 @@ use crate::language::translation_language::TranslationLanguage;
 use crate::project::describe::translation_gamedata_reader::TranslationGamedataReader;
 use crate::project::describe::translation_project_mode::TranslationProjectMode;
 
-/// The prefix one import run reads under, once every fallback has been applied.
+/// Prefix one import run reads under, after every fallback.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct ResolvedParseScope {
   prefix: String,
 }
 
 impl ResolvedParseScope {
-  /// Where under the mounted roots one language's raw string tables actually sit.
+  /// Finds the directory of one language's string tables under the mounted roots.
   ///
-  /// Three steps, in order, because a caller reasonably names any of three things: the root of an installation or mod,
-  /// the text root inside it, or the language directory itself.
+  /// A caller may name the root of an installation or mod, the text root inside it, or the language directory:
   ///
-  /// 1. An explicit prefix is obeyed and nothing is searched for.
-  /// 2. Otherwise the gamedata text prefix is taken when the roots have one, since that is where a shipped tree keeps
-  ///    its tables.
-  /// 3. Then, if the resolved directory holds a child named exactly the declared language, the scope descends into it.
-  ///    This is `CStringTable::FillLanguageToken`'s own rule rather than an invention of ours: a language directory
-  ///    below the text root is how gamedata spells the language.
+  /// 1. An explicit prefix is used as given.
+  /// 2. Without one, the gamedata text prefix is used when the roots have it, else the root.
+  /// 3. A child directory named exactly like the language is then entered, as in `CStringTable::FillLanguageToken`.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the resolved scope still holds directories named for languages other than the
-  /// declared one. That is the one dangerous misuse: pointing at `configs\text` while naming a single language would
-  /// otherwise read every language's files and file them all under that one name, silently — 24,802 entries in two
-  /// languages, on a tree the size of the extended engine's.
+  /// Returns an invalid error when the resolved scope still holds directories of other languages, because their tables
+  /// would all be imported as the declared one.
   pub(crate) fn resolve(search: &XraySearch, prefix: Option<&str>, language: TranslationLanguage) -> XrfResult<Self> {
     let language_name: String = language.to_string();
 
@@ -60,15 +54,13 @@ impl ResolvedParseScope {
     &self.prefix
   }
 
-  /// How to name this scope to somebody reading a log line, where an empty prefix means the root.
+  /// Returns the scope's name for messages, where an empty prefix is the root.
   pub(crate) fn describe(&self) -> String {
     Self::display_prefix(&self.prefix)
   }
 
-  /// The gamedata text prefix when the roots have one, and the root itself otherwise.
-  ///
-  /// Only taken when the directory actually exists, so a caller who mounted the text directory directly is not sent
-  /// looking for `configs\text` inside it.
+  /// Returns the gamedata text prefix when that directory exists, or the root for a caller that mounted the text
+  /// directory itself.
   fn default_prefix(search: &XraySearch) -> String {
     let gamedata: &str = TranslationProjectMode::Gamedata.get_prefix();
 
@@ -91,10 +83,9 @@ impl ResolvedParseScope {
     })
   }
 
-  /// Directories under the scope named for a language that is not the one being read.
+  /// Lists the directories under the scope named after a language other than the one being read.
   ///
-  /// `map_desc` is excluded by name, exactly as the engine excludes it, so a tree carrying map descriptions is not
-  /// mistaken for one carrying a second language.
+  /// `map_desc` is skipped by name, as the engine does.
   fn foreign_language_directories(search: &XraySearch, prefix: &str, language_name: &str) -> Vec<String> {
     let Ok(listing) = search.list_children(prefix) else {
       return Vec::new();

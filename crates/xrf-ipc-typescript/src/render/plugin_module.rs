@@ -2,8 +2,7 @@ use xrf_text::format_camel_case;
 
 use crate::render::ModuleKind;
 
-/// One module of a plugin's wrappers, and every name it declares: spelled in one place, so a module and the merged
-/// signatures that import it cannot disagree.
+/// Command module of a plugin, and the names it declares, which the merged signatures import.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PluginModule<'a> {
   pub plugin: &'a str,
@@ -11,7 +10,7 @@ pub(crate) struct PluginModule<'a> {
 }
 
 impl PluginModule<'_> {
-  /// The module's file stem (`archives`, `archives-raw`, `archives-bulk`).
+  /// Returns the file stem, such as `archives`, `archives-raw` or `archives-bulk`.
   pub(crate) fn stem(&self) -> String {
     let suffix: &str = match self.kind {
       ModuleKind::Command => "",
@@ -22,22 +21,22 @@ impl PluginModule<'_> {
     format!("{}{suffix}", self.plugin)
   }
 
-  /// The object of wrappers (`archivesBulkRoutes`).
+  /// Returns the name of the object of wrappers, such as `archivesBulkRoutes`.
   pub(crate) fn object(&self) -> String {
     format!("{}{}s", format_camel_case(self.plugin), self.subject())
   }
 
-  /// The enum naming what is wrapped (`EArchivesBulkRoute`).
+  /// Returns the name of the enum of wrapped names, such as `EArchivesBulkRoute`.
   pub(crate) fn enumeration(&self) -> String {
     format!("E{}{}", self.pascal(), self.subject())
   }
 
-  /// The interface of signatures (`IArchivesBulkRouteSignatures`).
+  /// Returns the name of the signatures interface, such as `IArchivesBulkRouteSignatures`.
   pub(crate) fn signatures(&self) -> String {
     format!("I{}{}Signatures", self.pascal(), self.subject())
   }
 
-  /// The runtime's helper each signature is read through.
+  /// Returns the runtime's helper type for one signature.
   pub(crate) fn signature_helper(&self) -> &'static str {
     match self.kind {
       ModuleKind::Command | ModuleKind::RawCommand => "IIpcCommandSignature",
@@ -45,7 +44,7 @@ impl PluginModule<'_> {
     }
   }
 
-  /// How `name` is addressed on the wire: a command as Tauri dispatches it, a route as the transport serves it.
+  /// Returns the wire name of a command as Tauri dispatches it, or of a route as the transport serves it.
   pub(crate) fn wire_name(&self, name: &str) -> String {
     match self.kind {
       ModuleKind::Command | ModuleKind::RawCommand => format!("plugin:{}|{name}", self.plugin),
@@ -53,7 +52,7 @@ impl PluginModule<'_> {
     }
   }
 
-  /// The doc of the enum.
+  /// Returns the enum's doc.
   pub(crate) fn describe_enumeration(&self) -> String {
     match self.kind {
       ModuleKind::Command => format!("The wire name of every command of the `{}` plugin.", self.plugin),
@@ -65,7 +64,7 @@ impl PluginModule<'_> {
     }
   }
 
-  /// The doc of the object of wrappers.
+  /// Returns the doc of the object of wrappers.
   pub(crate) fn describe_object(&self) -> &'static str {
     match self.kind {
       ModuleKind::Command => "Commands",
@@ -74,7 +73,7 @@ impl PluginModule<'_> {
     }
   }
 
-  /// The doc of the interface of signatures.
+  /// Returns the doc of the signatures interface.
   pub(crate) fn describe_signatures(&self) -> String {
     match self.kind {
       ModuleKind::Command => format!(
@@ -92,7 +91,7 @@ impl PluginModule<'_> {
     }
   }
 
-  /// What the module wraps, as its names spell it.
+  /// Returns the word the module's names use for the calls it wraps.
   fn subject(&self) -> &'static str {
     match self.kind {
       ModuleKind::Command => "Command",
@@ -101,7 +100,7 @@ impl PluginModule<'_> {
     }
   }
 
-  /// The plugin name in Pascal case (`SpriteEquipment`).
+  /// Returns the plugin name in Pascal case, such as `SpriteEquipment`.
   fn pascal(&self) -> String {
     let camel: String = format_camel_case(self.plugin);
     let mut characters = camel.chars();

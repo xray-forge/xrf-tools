@@ -14,7 +14,7 @@ fn stamps_a_record_to_its_millisecond_and_names_a_run_to_its_second() {
     LogTimestamp::of_unix_millis(1_709_210_096_999).format_file_stamp(),
     "2024-02-29T12-34-56Z"
   );
-  // A webview clock gone wrong must still give a line its stamp.
+  // A broken webview clock must still give a stamp.
   assert_eq!(
     LogTimestamp::of_unix_millis(u64::MAX).to_string(),
     "9999-12-30T22:00:00.999Z"

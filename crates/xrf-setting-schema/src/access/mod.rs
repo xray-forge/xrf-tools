@@ -1,4 +1,4 @@
-//! The settings read and written by keys as typed values, in place of their text.
+//! Typed access to settings by keys.
 
 pub(crate) mod setting_access;
 pub(crate) mod setting_entry;

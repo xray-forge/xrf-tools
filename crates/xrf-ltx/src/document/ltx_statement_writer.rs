@@ -1,10 +1,10 @@
 use crate::syntax::{DEFAULT_KV_SEPARATOR, EMPTY_VALUE_KV_SEPARATOR, LTX_LINE_SEPARATOR};
 
-/// Formatter of LTX statements.
+/// Writer of canonical LTX statements.
 pub(crate) struct LtxStatementWriter {}
 
 impl LtxStatementWriter {
-  /// Write comment statement.
+  /// Writes a comment statement.
   pub(crate) fn write_comment(destination: &mut String, comment: &str) {
     let comment: &str = comment.trim();
 
@@ -18,7 +18,7 @@ impl LtxStatementWriter {
     destination.push_str(LTX_LINE_SEPARATOR);
   }
 
-  /// Write include statement.
+  /// Writes an include statement.
   pub(crate) fn write_include(destination: &mut String, included_path: &str, comment: Option<&str>) {
     destination.push_str(&format!("#include \"{included_path}\""));
 
@@ -29,10 +29,7 @@ impl LtxStatementWriter {
     destination.push_str(LTX_LINE_SEPARATOR);
   }
 
-  /// Write section statement.
-  /// Write a section statement carrying a DLTX operation prefix.
-  ///
-  /// The prefix sits outside the brackets - `![section]`, not `[!section]` - so it cannot be folded into the name.
+  /// Writes a section header with its DLTX operation prefix, which goes outside the brackets: `![section]`.
   pub(crate) fn write_section_with_prefix(
     destination: &mut String,
     prefix: &str,
@@ -57,7 +54,7 @@ impl LtxStatementWriter {
     destination.push_str(LTX_LINE_SEPARATOR);
   }
 
-  /// Write section statement.
+  /// Writes a field statement.
   pub(crate) fn write_key_value(destination: &mut String, key: &str, value: Option<&str>, comment: Option<&str>) {
     destination.push_str(key);
 

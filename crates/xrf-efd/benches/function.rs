@@ -1,5 +1,4 @@
-//! What an evaluation function costs to read and write, once per tool run or archive entry that opens it, and to
-//! evaluate and bucket, once per question the game's AI asks of it.
+//! Cost of reading, writing, evaluating and bucketing an evaluation function.
 
 use std::hint::black_box;
 
@@ -7,7 +6,7 @@ use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkWriter;
 use xrf_efd::{EfdDataFormat, EfdFile, EfdPattern, EfdVariable};
 
-/// A float function of one pattern over every input, as every shipped function is: `ranges` sizes its inputs.
+/// Creates a float function of one pattern over every input, as every shipped function is; `ranges` sizes the inputs.
 ///
 /// The shipped 24 run from one input of 15 (`terraintype.efd`, 104 bytes) to four of 20, 3, 3 and 3
 /// (`fincreatureeffectiveness.efd`, 540 weights, 2240 bytes).

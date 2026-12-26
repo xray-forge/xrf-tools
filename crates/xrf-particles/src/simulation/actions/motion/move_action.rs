@@ -1,7 +1,7 @@
 use crate::simulation::actions::particle_action_step::ParticleActionStep;
 use crate::simulation::pool::particle_pool::ParticlePool;
 
-/// `PAMove`: ages every particle and moves it by its velocity, remembering where it was.
+/// `PAMove`: ages every particle and moves it by its velocity, keeping its previous position.
 pub(crate) struct MoveAction;
 
 impl MoveAction {

@@ -1,4 +1,4 @@
-//! A compiled gamedata's record: what each of its files was built from.
+//! Record of a compiled gamedata: what each file was built from.
 
 mod build_file;
 mod build_record;

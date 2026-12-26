@@ -3,11 +3,11 @@ use memchr::memchr2;
 use crate::document::{LtxItemKind, LtxKeyOperation, LtxParser, LtxSectionOperation};
 use crate::syntax::{DEFAULT_KV_SEPARATOR, LTX_LINE_SEPARATOR, ROOT_SECTION, strip_engine_comment};
 
-/// One line of a file being edited, as it is written, with the break ending it.
+/// Line of an edited file as written, with its line break.
 #[derive(Clone, Debug)]
 pub(crate) struct LtxSourceLine {
   text: String,
-  /// The name of the field the line holds; none for a header, an include, a comment or a blank line.
+  /// Name of the field on the line; `None` for a header, an include, a comment or a blank line.
   key: Option<Box<str>>,
 }
 
@@ -19,7 +19,7 @@ impl LtxSourceLine {
     }
   }
 
-  /// The header declaring `section`; none where it would not read back as that name alone.
+  /// Creates the header declaring `section`, or `None` when it would not read back as that name alone.
   pub(crate) fn new_header(section: &str, line_break: &str) -> Option<Self> {
     let text: String = format!("[{section}]{line_break}");
     let is_read_back: bool = matches!(
@@ -28,12 +28,11 @@ impl LtxSourceLine {
         if name == section && parents.is_empty()
     );
 
-    // No header declares the root section, though `[]` parses to its name.
+    // `[]` parses to the root section's name, but no header declares that section.
     (is_read_back && section != ROOT_SECTION).then(|| Self::new(text, None))
   }
 
-  /// The lines of `text`, each with its break: ended where the parser ends a statement, at a lone `\r` too, so a line
-  /// holds one statement at most.
+  /// Splits `text` into lines with their breaks, at a lone `\r` too, as the parser ends a statement there.
   pub(crate) fn split(text: &str) -> impl Iterator<Item = &str> {
     let mut rest: &str = text;
 
@@ -64,22 +63,22 @@ impl LtxSourceLine {
     self.text.trim().is_empty()
   }
 
-  /// Ends the line with `line_break` where the file ended on it without one.
+  /// Adds `line_break` when the line has none.
   pub(crate) fn end_with(&mut self, line_break: &str) {
     if !self.text.ends_with(['\n', '\r']) {
       self.text.push_str(line_break);
     }
   }
 
-  /// Sets the field `key` the line holds to `value`, what stands around it as it was. None, and the line left alone,
-  /// where it would not read back so.
+  /// Sets the line's field `key` to `value`, keeping the text around it. Returns `None`, and changes nothing, when it
+  /// would not read back.
   pub(crate) fn set_field(&mut self, key: &str, value: &str) -> Option<()> {
     let text: String = self.write_value(value);
 
     Self::is_field(&text, key, value).then(|| self.text = text)
   }
 
-  /// The line with `value` in place of the one it holds.
+  /// Returns the line with its value replaced by `value`.
   fn write_value(&self, value: &str) -> String {
     let line: &str = &self.text;
     let field: &str = strip_engine_comment(line);
@@ -108,9 +107,8 @@ impl LtxSourceLine {
     format!("{before}{gap}{value}{space}{after}{comment}")
   }
 
-  /// A line of the field `key` set to `value`, to follow this one and laid out as it is where it holds a field:
-  /// indented as far, and its `=` in the same column where this one's is padded out to it. None where it would not read
-  /// back as that field.
+  /// Creates a line setting `key` to `value`, with this line's indentation and `=` alignment when it holds a field.
+  /// Returns `None` when it would not read back as that field.
   pub(crate) fn new_field_after(&self, key: &str, value: &str, line_break: &str) -> Option<Self> {
     let (indent, width): (&str, usize) = match self.key {
       Some(_) => self.measure_layout(),
@@ -122,8 +120,7 @@ impl LtxSourceLine {
     Self::is_field(&text, key, value).then(|| Self::new(text, Some(key)))
   }
 
-  /// Whether `text` reads as the field `key` set to `value` and nothing else: the parser that reads the file judges
-  /// what is written into it.
+  /// Whether the parser reads `text` as the field `key` set to `value` and nothing else.
   fn is_field(text: &str, key: &str, value: &str) -> bool {
     matches!(
       LtxParser::parse_line_in_section(text),
@@ -132,12 +129,12 @@ impl LtxSourceLine {
     )
   }
 
-  /// What the field stands indented by, and the width its name is padded to; no width where it is not.
+  /// Returns the field's indentation and the width its name is padded to, or 0 when it is not padded.
   fn measure_layout(&self) -> (&str, usize) {
     let indent: &str = &self.text[..self.text.len() - self.text.trim_start().len()];
     let field: &str = strip_engine_comment(&self.text);
     let name: &str = field.find('=').map_or("", |at| &field[indent.len()..at]);
-    // Tabs stand for no fixed width, so a name padded by them lines up with nothing.
+    // Tabs have no fixed width, so a name padded by them is not aligned.
     let is_aligned: bool = name.ends_with("  ") && !name.contains('\t');
 
     (indent, if is_aligned { name.chars().count() - 1 } else { 0 })

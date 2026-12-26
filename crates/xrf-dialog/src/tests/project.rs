@@ -19,7 +19,6 @@ fn create_root(name: &str) -> XrfResult<PathBuf> {
   Ok(GeneratedResources::create_dir(&format!("project/{name}"))?)
 }
 
-/// Lay out a gamedata-shaped tree: dialogs and text both under `configs`.
 fn create_gamedata(name: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = create_root(name)?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
@@ -33,7 +32,6 @@ fn create_gamedata(name: &str) -> XrfResult<PathBuf> {
   Ok(root)
 }
 
-/// Lay out a source-shaped tree: `configs/gameplay` and `translations` as siblings.
 fn create_source(name: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = create_root(name)?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
@@ -47,7 +45,7 @@ fn create_source(name: &str) -> XrfResult<PathBuf> {
   Ok(root)
 }
 
-/// A loose temp root declares no installation, so name the mode rather than letting Auto search upward.
+/// Names the mode, because `Auto` would search upward from a temporary root for an installation.
 fn roots(root: &Path) -> XrayRoots {
   XrayRoots::one(root.to_path_buf(), XrayMountMode::Directory)
 }
@@ -61,18 +59,15 @@ fn defaults_both_prefixes_from_the_mode() {
   let gamedata: DialogProjectLayout = DialogProjectLayout::new(DialogProjectMode::Gamedata);
   let source: DialogProjectLayout = DialogProjectLayout::new(DialogProjectMode::Source);
 
-  // The one thing the layouts agree on.
   assert_eq!(gamedata.get_dialogs_prefix(), r"configs\gameplay");
   assert_eq!(source.get_dialogs_prefix(), r"configs\gameplay");
 
-  // And the one they do not.
   assert_eq!(gamedata.get_translations_prefix(), r"configs\text");
   assert_eq!(source.get_translations_prefix(), "translations");
 }
 
 #[test]
 fn takes_a_prefix_override() {
-  // A mod keeping its dialogs somewhere the layout does not predict.
   let layout: DialogProjectLayout = DialogProjectLayout {
     dialogs_prefix: Some(String::from(r"custom\talks")),
     translations_prefix: Some(String::from("strings")),
@@ -91,14 +86,13 @@ fn recognises_a_dialog_logical_path_by_its_file_name() -> XrfResult {
   assert!(is_dialog(r"configs\gameplay\dialogs.xml")?);
   assert!(is_dialog(r"configs\gameplay\dialogs_zaton.xml")?);
   assert!(is_dialog("dialogs.xml")?);
-  // The path type lower-cases on the way in, so a caller echoing a user's typing still matches.
+  // Logical paths are lower-cased on construction.
   assert!(is_dialog(r"CONFIGS\GAMEPLAY\DIALOGS.XML")?);
 
-  // Everything a gameplay directory holds beside the dialogs.
   assert!(!is_dialog(r"configs\gameplay\info_zaton.xml")?);
   assert!(!is_dialog(r"configs\gameplay\npc_profile.xml")?);
   assert!(!is_dialog(r"configs\gameplay\dialogs.ltx")?);
-  // Not a directory whose name merely starts the same way.
+  // A directory with the prefix does not count.
   assert!(!is_dialog(r"dialogs\something.ltx")?);
 
   Ok(())
@@ -124,7 +118,6 @@ fn detects_gamedata_for_anything_else() -> XrfResult {
     DialogProjectMode::detect(&roots(&gamedata))?,
     DialogProjectMode::Gamedata
   );
-  // A roots the heuristic cannot make sense of reads as the mode the tooling targets.
   assert_eq!(DialogProjectMode::detect(&roots(&empty))?, DialogProjectMode::Gamedata);
 
   xrf_fs::remove_dir_all(gamedata)?;
@@ -205,14 +198,13 @@ fn reports_a_loose_tree_as_editable_with_a_physical_path_per_file() -> XrfResult
 
 #[test]
 fn refuses_roots_exposing_no_dialog_files() -> XrfResult {
-  // Answering with an empty project would hide that the caller named the wrong place.
   let root: PathBuf = create_root("no-dialog-files")?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
 
   xrf_fs::create_dir_all(&gameplay)?;
   xrf_fs::write(gameplay.join("info_zaton.xml"), "<game_information_portions/>")?;
 
-  // Mapped to unit so the assertion does not force `Debug` onto a project holding mounted roots.
+  // Mapped to unit, because the project does not implement `Debug`.
   let error = open(&root, DialogProjectMode::Gamedata)
     .map(|_| ())
     .expect_err("roots with no dialogs should be refused");
@@ -224,8 +216,6 @@ fn refuses_roots_exposing_no_dialog_files() -> XrfResult {
   Ok(())
 }
 
-/// A dialog file is judged as the engine reads configs: one splicing in a part through `#include` reads there but is
-/// not modelled here, and one including a file the tree lacks does not read at all.
 #[test]
 fn tells_a_file_only_this_reader_cannot_model_from_one_the_engine_refuses() -> XrfResult {
   let root: PathBuf = create_gamedata("including")?;
@@ -272,8 +262,6 @@ fn opens_despite_one_unreadable_file_and_reports_it() -> XrfResult {
 
   let project: DialogProject = open(&root, DialogProjectMode::Gamedata)?;
 
-  // The readable file still opened, which is the point: an editor that refuses the tree over one bad
-  // file cannot reach the file you opened it to fix.
   assert_eq!(project.get_files().len(), 1);
   assert_eq!(project.get_findings().len(), 1);
   assert_eq!(project.get_findings()[0].rule, "dialog.unreadable");
@@ -287,7 +275,6 @@ fn opens_despite_one_unreadable_file_and_reports_it() -> XrfResult {
   Ok(())
 }
 
-/// The engine reads only the files `[dialogs] files` lists, in list order, whatever the other files are named.
 #[test]
 fn opens_only_the_listed_dialog_files_in_list_order_and_reports_a_missing_one() -> XrfResult {
   let root: PathBuf = create_gamedata("listed")?;
@@ -355,7 +342,6 @@ fn reports_an_off_schema_element_as_a_project_finding() -> XrfResult {
 
 #[test]
 fn finds_a_file_by_logical_path_regardless_of_case() -> XrfResult {
-  // Logical paths are lower case by definition, but a caller echoing a user's typing is not.
   let root: PathBuf = create_gamedata("case")?;
   let project: DialogProject = open(&root, DialogProjectMode::Gamedata)?;
 
@@ -381,8 +367,7 @@ fn describes_one_dialog_addressed_by_file_and_id() -> XrfResult {
   assert_eq!(descriptor.priority, Some(-5));
   assert_eq!(descriptor.phrases.len(), 1);
   assert_eq!(descriptor.phrases[0].text_key.as_deref(), Some("key"));
-  // The fixture's string table is empty, so the key has nothing to resolve to. A surface renders the
-  // key rather than an empty node, which is why the two are separate fields.
+  // The fixture's string table is empty.
   assert_eq!(descriptor.phrases[0].text, None);
 
   xrf_fs::remove_dir_all(root)?;
@@ -392,8 +377,7 @@ fn describes_one_dialog_addressed_by_file_and_id() -> XrfResult {
 
 #[test]
 fn echoes_the_projects_own_spelling_of_the_path_not_the_callers() -> XrfResult {
-  // Lookup is case-insensitive, so a caller echoing a user's typing still resolves — but answering
-  // with that spelling would hand back a key that does not match the index it came from.
+  // Lookup ignores case, but the answer must use the spelling of the index.
   let root: PathBuf = create_gamedata("describe-dialog-case")?;
   let project: DialogProject = open(&root, DialogProjectMode::Gamedata)?;
 
@@ -423,7 +407,7 @@ fn answers_nothing_for_an_unknown_file_or_an_unknown_dialog() -> XrfResult {
       .describe_dialog(r"configs\gameplay\dialogs.xml", "nothing", None)
       .is_none()
   );
-  // Right id, wrong file: the pair addresses it, not the id alone.
+  // The id exists, but in another file.
   assert!(project.describe_dialog("", "d", None).is_none());
 
   xrf_fs::remove_dir_all(root)?;
@@ -495,9 +479,9 @@ fn lists_every_element_a_search_accepts_and_marks_the_entry_conditions_the_engin
     found,
     vec![
       ("drink", None, "has_info", false),
-      // Read only by the dialog's own conditions, never by the phrase: nothing leads back to it.
+      // Ignored, because no phrase leads back to the entry phrase.
       ("drink", Some("0"), "has_info", true),
-      // Saying the entry phrase still gives what it gives.
+      // Not a condition, so the engine still applies it.
       ("drink", Some("0"), "give_info", false),
       ("drink", Some("1"), "dont_has_info", false),
       ("loop", Some("0"), "has_info", false),

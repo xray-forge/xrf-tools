@@ -1,6 +1,5 @@
-//! What reading a visual costs: whole, as the gamedata verifier, the editor and the decompiler read one per mesh, an
-//! animated one and a static prop; its skeleton alone, as a level's spawns read theirs; its motion references; and
-//! normalizing it, as `ogf fix` does per file.
+//! Cost of reading a visual whole (animated and static), its skeleton alone and its motion references, and of
+//! normalizing it.
 
 use std::hint::black_box;
 
@@ -18,8 +17,8 @@ use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, 
 /// Bones of the bench skeleton, about the shipped animated visuals' mean (31).
 const BONES: usize = 31;
 
-/// The two children of the bench visual, as the shipped animated visuals' most common pair: a progressive mesh of
-/// four-link vertices, then a static one of single-link vertices.
+/// The two children of the bench visual, the most common pair in shipped animated visuals: a progressive mesh of
+/// four-link vertices and a static one of single-link vertices.
 const PROGRESSIVE_VERTICES: usize = 3_200;
 const PROGRESSIVE_INDICES: usize = 78_000;
 const PROGRESSIVE_WINDOWS: usize = 720;
@@ -52,7 +51,7 @@ fn header(model_type: OgfModelType) -> OgfHeaderChunk {
   }
 }
 
-/// `count` vertices of `links` links each, every float distinct.
+/// Returns `count` vertices of `links` links each, every float distinct.
 fn vertices(count: usize, links: usize) -> Vec<OgfVertex> {
   (0..count)
     .map(|index| {
@@ -78,7 +77,7 @@ fn vertices(count: usize, links: usize) -> Vec<OgfVertex> {
     .collect()
 }
 
-/// One child visual's chunks: its header, texture, geometry and, for a progressive one, its slide windows.
+/// Returns one child visual's chunks: its header, texture, geometry and, for a progressive one, its slide windows.
 fn child(model_type: OgfModelType, vertices: &[OgfVertex], indices: usize, windows: usize) -> Vec<u8> {
   let mut writer: ChunkWriter = ChunkWriter::new();
   let indices: Vec<u16> = (0..indices).map(|index| (index % vertices.len()) as u16).collect();
@@ -163,7 +162,7 @@ fn bone_ik_data(bone: usize) -> OgfBoneIkData {
   }
 }
 
-/// An animated visual shaped like the shipped ones' mean (478 KB): description, two children, `BONES` bones with
+/// Returns an animated visual near the mean of the shipped ones (478 KB): description, two children, `BONES` bones with
 /// their physics, two motion references and user data.
 fn visual() -> Vec<u8> {
   let mut writer: ChunkWriter = ChunkWriter::new();
@@ -255,7 +254,7 @@ fn visual() -> Vec<u8> {
   writer.into_bytes()
 }
 
-/// A static prop: header, texture, and `STATIC_VERTICES` vertices of one texture coordinate set.
+/// Returns a static prop: header, texture, and `STATIC_VERTICES` vertices of one texture coordinate set.
 fn static_visual() -> Vec<u8> {
   let mut writer: ChunkWriter = ChunkWriter::new();
   let format: OgfFvf = OgfFvf::from_raw(STATIC_FORMAT).expect("decodes the format");

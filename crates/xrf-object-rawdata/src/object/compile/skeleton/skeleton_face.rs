@@ -4,12 +4,13 @@ use xrf_math::{Vector2d, Vector3d};
 
 use crate::object::compile::skeleton::skin_corner::SkinCorner;
 
-/// A face of a skeleton with no mesh behind it, its three corners following one bone whole, as the Level Editor gives
-/// the export each face of a breakable part (`SBPart::Export`).
+/// Face of a skeleton without a mesh, its three corners following one bone.
+///
+/// The Level Editor exports each face of a breakable part this way (`SBPart::Export`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SkeletonFace<'a> {
   pub surface: &'a EditableSurface,
-  /// The bone's index among the skeleton's.
+  /// Index of the bone in the skeleton.
   pub bone: u16,
   pub positions: &'a [Vector3d; 3],
   pub normals: &'a [Vector3d; 3],
@@ -17,7 +18,7 @@ pub struct SkeletonFace<'a> {
 }
 
 impl SkeletonFace<'_> {
-  /// The face's corners as the export reads them from a mesh.
+  /// Returns the corners of the face as the export reads them from a mesh.
   pub(crate) fn get_corners(&self) -> [SkinCorner; 3] {
     std::array::from_fn(|corner| SkinCorner {
       position: self.positions[corner],

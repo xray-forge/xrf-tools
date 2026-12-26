@@ -1,14 +1,13 @@
 use crate::bytes::xray_bytes::XrayBytes;
 
-/// A value stored as exactly `SIZE` bytes, every one of whose byte patterns is a value: the one statement of its layout.
+/// A value stored as exactly `SIZE` bytes, where every byte pattern is a valid value.
 ///
-/// Arrays of records read and write in one pass over their bytes, where they lie ([`crate::ChunkReader::read_records`],
-/// [`crate::ChunkWriter::write_records`]), rather than one stream call per field, which is about 9 times slower for a
-/// vertex-sized record. A record that also reads on its own implements [`crate::ChunkReadWrite`] through
-/// [`Self::decode`] and [`Self::encode`], so the two cannot drift.
+/// Arrays of records read and write in one pass over their bytes ([`crate::ChunkReader::read_records`],
+/// [`crate::ChunkWriter::write_records`]); one stream call per field is about 9 times slower for a vertex-sized record.
+/// A record that also reads on its own implements [`crate::ChunkReadWrite`] through [`Self::decode`] and
+/// [`Self::encode`], so its layout is stated once.
 ///
-/// `SIZE` is inferred where the records' type is known, so a call names only the type:
-/// `let faces: Vec<Face> = reader.read_records(count, "faces")?`.
+/// `SIZE` is inferred, so a call names only the type: `let faces: Vec<Face> = reader.read_records(count, "faces")?`.
 pub trait ChunkRecord<const SIZE: usize>: Sized {
   fn decode(bytes: &[u8; SIZE]) -> Self;
 

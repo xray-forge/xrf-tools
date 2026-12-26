@@ -1,4 +1,4 @@
-//! Editing a post-process effect's keys as the SDK's post-process editor does, through `CPostProcessParam`.
+//! Key editing of a post-process effect, as the SDK's editor does it through `CPostProcessParam`.
 
 use xrf_animation_envelope::AnimationEnvelope;
 
@@ -8,13 +8,13 @@ use crate::ppe_file::PpeFile;
 use crate::ppe_parameter::PpeParameter;
 
 impl PpeFile {
-  /// How near a time must be to a key's for the editor to take it for that key, `FindKey`'s `0.01` in
-  /// `CPostProcessParam`'s `add_value`, `update_value` and `get_value`.
+  /// Tolerance in seconds for matching a time to a key, as `FindKey` in `CPostProcessParam`'s `add_value`,
+  /// `update_value` and `get_value`.
   pub const KEY_FIND_EPSILON: f32 = 0.01;
 
-  /// The envelope a parameter's channel is kept in: the colour's channel for a colour, and the value's one envelope for
-  /// a value whatever channel is asked for, as the engine ignores the index there. `None` for the colour map's
-  /// influence of an effect that stores no colour map.
+  /// Returns the envelope of a parameter's channel; the channel is ignored for a parameter that is not a colour.
+  ///
+  /// `None` for the colour map influence of an effect without a colour map.
   pub fn get_envelope(&self, parameter: PpeParameter, channel: PpeColorChannel) -> Option<&AnimationEnvelope> {
     Some(match parameter {
       PpeParameter::BaseColor => self.base_color.get_channel(channel),
@@ -31,8 +31,9 @@ impl PpeFile {
     })
   }
 
-  /// The envelope as [`Self::get_envelope`] finds it, giving the effect a colour map, and so version 2, where the
-  /// influence is asked for and it stores none: the engine always holds one.
+  /// Returns the envelope [`Self::get_envelope`] finds, for editing.
+  ///
+  /// Asking for the influence gives an effect without a colour map one, which makes it version 2.
   pub fn get_envelope_mut(&mut self, parameter: PpeParameter, channel: PpeColorChannel) -> &mut AnimationEnvelope {
     match parameter {
       PpeParameter::BaseColor => self.base_color.get_channel_mut(channel),
@@ -49,8 +50,9 @@ impl PpeFile {
     }
   }
 
-  /// Sets a key, `CPostProcessParam::add_value`: the envelope's key at `time` takes the value, or a new one is inserted
-  /// there, and either way loses its tension, continuity and bias.
+  /// Sets the key at `time` to `value`, inserting it where there is none, as `CPostProcessParam::add_value`.
+  ///
+  /// Either way the key loses its tension, continuity and bias.
   pub fn insert_key(&mut self, parameter: PpeParameter, channel: PpeColorChannel, time: f32, value: f32) {
     let envelope: &mut AnimationEnvelope = self.get_envelope_mut(parameter, channel);
 
@@ -65,7 +67,7 @@ impl PpeFile {
     }
   }
 
-  /// Takes out the key at `time`, `CPostProcessParam::delete_value`: from all three channels of a colour.
+  /// Removes the key at `time`, from all three channels of a colour, as `CPostProcessParam::delete_value`.
   pub fn delete_key(&mut self, parameter: PpeParameter, time: f32) {
     if parameter.is_color() {
       for channel in PpeColorChannel::ALL {
@@ -76,8 +78,7 @@ impl PpeFile {
     }
   }
 
-  /// The times a parameter is keyed at, as the editor's timeline lists them (`get_key_time`): a colour's red channel's,
-  /// whatever the other two hold.
+  /// Returns the key times of a parameter, as `get_key_time` lists them; for a colour, only its red channel's.
   pub fn get_key_times(&self, parameter: PpeParameter) -> Vec<f32> {
     self
       .get_envelope(parameter, PpeColorChannel::Red)

@@ -7,11 +7,11 @@ use xrf_ltx::Ltx;
 
 use crate::project::{LtxFormatOptions, LtxProjectFormatResult};
 
-/// Formatter of arbitrary sets of LTX files.
+/// Formatter of a list of LTX files on disk.
 pub struct LtxFilesFormatter {}
 
 impl LtxFilesFormatter {
-  /// Format provided LTX files, rewriting the ones that are not formatted yet.
+  /// Formats the given LTX files, rewriting the ones that are not formatted yet.
   ///
   /// # Errors
   ///
@@ -26,15 +26,14 @@ impl LtxFilesFormatter {
       .enter(LtxFormatOptions::PHASE_FORMAT, Some(files.len() as u64));
 
     for file in files {
-      // Between files, never inside one.
+      // Cancelled between files, never inside one.
       if options.job.is_cancelled() {
         result.outcome = JobOutcome::Cancelled;
 
         break;
       }
 
-      // Sequential, so naming the file being rewritten is meaningful rather than whichever one a worker happens to
-      // hold.
+      // Files are rewritten one at a time, so the detail names the current one.
       options.job.set_detail(Some(format_path(file).to_string()));
 
       if Ltx::format_file(file, true)? {
@@ -55,7 +54,7 @@ impl LtxFilesFormatter {
     Ok(result)
   }
 
-  /// Check format of provided LTX files without rewriting any of them.
+  /// Checks the format of the given LTX files without rewriting any of them.
   ///
   /// # Errors
   ///
@@ -70,7 +69,7 @@ impl LtxFilesFormatter {
       .enter(LtxFormatOptions::PHASE_CHECK, Some(files.len() as u64));
 
     for file in files {
-      // A stopped check reports what it had judged so far, and says so: findings read as a complete verdict otherwise.
+      // The outcome tells a partial result from a complete one.
       if options.job.is_cancelled() {
         result.outcome = JobOutcome::Cancelled;
 
@@ -86,12 +85,12 @@ impl LtxFilesFormatter {
     Ok(result)
   }
 
-  /// Format provided LTX files with default options.
+  /// Formats the given LTX files with default options.
   pub fn format(files: &[PathBuf]) -> XrfResult<LtxProjectFormatResult> {
     Self::format_opt(files, LtxFormatOptions::default())
   }
 
-  /// Check format of provided LTX files with default options.
+  /// Checks the format of the given LTX files with default options.
   pub fn check_format(files: &[PathBuf]) -> XrfResult<LtxProjectFormatResult> {
     Self::check_format_opt(files, LtxFormatOptions::default())
   }

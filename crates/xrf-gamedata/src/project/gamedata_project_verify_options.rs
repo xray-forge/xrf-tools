@@ -5,20 +5,19 @@ use crate::project::gamedata_verification_type::GamedataVerificationType;
 
 #[derive(Clone, Default)]
 pub struct GamedataProjectVerifyOptions {
-  /// What hears the run's events: its start, and each check as it finishes. Nothing hears them by default.
+  /// Listener for the run's events; none by default.
   pub listener: Option<GamedataListener>,
-  /// Whether somebody reads the run as it goes, so the checks run in waves and the listener hears each wave as it
-  /// finishes. Unfollowed, the default, every check runs at once and the listener hears them all at the end: a silent or
-  /// scripted run still wants the findings, only not sooner at the cost of a slower sweep.
+  /// Whether someone reads the output during the run. If so, checks run in waves and the listener gets each wave as it
+  /// finishes. Otherwise, by default, all checks run at once, which is faster, and the listener gets them at the end.
   pub is_followed: bool,
-  /// Where progress goes and where cancellation comes from.
+  /// Handle for progress and cancellation.
   pub job: xrf_job::JobHandle,
   pub is_strict: bool,
   pub checks: Vec<GamedataVerificationType>,
 }
 
 impl GamedataProjectVerifyOptions {
-  /// The same options, handing the run's events to `listener`, or to nothing.
+  /// Returns the options with `listener` in place of the current one.
   pub fn with_listener(self, listener: Option<GamedataListener>) -> Self {
     Self { listener, ..self }
   }
@@ -30,7 +29,7 @@ impl GamedataProjectVerifyOptions {
       .checks
       .iter()
       .copied()
-      // Coverage and collisions always run first, so a caller naming either programmatically must not run it again.
+      // Coverage and collisions always run first, so a caller naming them must not run them again.
       .filter(|check| {
         !matches!(
           check,
@@ -41,7 +40,7 @@ impl GamedataProjectVerifyOptions {
       .collect()
   }
 
-  /// Hands `event` to the listener, if any.
+  /// Sends `event` to the listener, if any.
   pub(crate) fn emit(&self, event: GamedataEvent<'_>) {
     if let Some(listener) = &self.listener {
       listener(&event);
@@ -71,7 +70,6 @@ mod tests {
     );
   }
 
-  /// The two always-run checks already ran before the selection, so naming them must not run them a second time.
   #[test]
   fn selected_checks_leaves_out_the_always_run_checks() {
     let options: GamedataProjectVerifyOptions = GamedataProjectVerifyOptions {

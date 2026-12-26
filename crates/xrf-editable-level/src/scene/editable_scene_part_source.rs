@@ -1,16 +1,15 @@
 use xrf_error::XrfResult;
 
-/// Where a scene's part files are read from: the directory beside its `.level` on the host, or any other store that
-/// lists and reads them, such as a mounted search.
+/// Store of a scene's part files, such as the host directory or a mounted search.
 pub trait EditableScenePartSource {
-  /// The names of the files in the scene's part directory, in any order; none where it has none.
+  /// Lists the file names in the scene's part directory, in any order; none where it does not exist.
   ///
   /// # Errors
   ///
   /// Returns an error when the directory exists and cannot be listed.
   fn list_files(&self) -> XrfResult<Vec<String>>;
 
-  /// The bytes of the part directory's file `name`.
+  /// Reads the file `name` of the part directory.
   ///
   /// # Errors
   ///

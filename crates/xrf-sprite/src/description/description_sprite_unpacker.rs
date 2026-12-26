@@ -17,14 +17,16 @@ use crate::sheet::SpriteCutter;
 pub struct DescriptionSpriteUnpacker {}
 
 impl DescriptionSpriteUnpacker {
-  /// Cuts the sprites out of the sheets the description declares, every one or those `options` names, and answers
-  /// what was written, handing whatever it passed over to the options' listener in selection order once all are done.
+  /// Cuts the sprites out of every sheet the description declares, or those `options` names, and returns what was
+  /// written.
+  ///
+  /// Notices go to the options' listener in selection order once every sheet is done.
   ///
   /// # Errors
   ///
-  /// Returns an error when a description or a name is refused, or a sprite is already there unforced, all before the
-  /// first sprite is written; when a sheet cannot be read or holds less than is described in strict mode; or when a
-  /// sprite cannot be written.
+  /// Returns an error when a description or a name is refused, or a sprite already exists unforced, all before the
+  /// first sprite is written; when a sheet cannot be read or is smaller than described in strict mode; or when a sprite
+  /// cannot be written.
   pub fn unpack_xml_descriptions(options: &DescriptionSpriteOptions) -> XrfResult<DescriptionSpriteResult> {
     DescriptionSpriteRun::run(
       options,
@@ -44,8 +46,9 @@ impl DescriptionSpriteUnpacker {
     )
   }
 
-  /// Cuts the sprites out of one described sheet, answering how many were written and how many did not fit; a sheet
-  /// that cannot be read is passed over whole outside strict mode.
+  /// Cuts the sprites out of one described sheet and counts those written and those that did not fit.
+  ///
+  /// Outside strict mode a sheet that cannot be read is skipped.
   fn unpack_xml_description(
     options: &DescriptionSpriteOptions,
     file: &TextureFileDescriptor,
@@ -203,7 +206,6 @@ mod tests {
 
   const SENTINEL: &[u8] = b"sentinel";
 
-  /// A readable 8x4 sheet at `base/sheet.dds`, a description of `ids` over it, and a sentinel beside `out`.
   fn options_for_sheet(name: &str, ids: &[&str], is_strict: bool) -> DescriptionSpriteOptions {
     let root: PathBuf = GeneratedResources::create_dir(&format!("description-unpack/{name}")).expect("sheet root");
 
@@ -319,8 +321,8 @@ mod tests {
 
     xrf_fs::write(root.join("description.xml"), format!("<w>{files}</w>")).expect("description");
 
-    // Requested last to first, so neither the description's order nor its map's matches the one asked for. No sheet
-    // exists, so each one is passed over with a notice.
+    // Requested last to first, so the order differs from the description's and the map's. No sheet exists, so each one
+    // gives a notice.
     let requested: Vec<String> = names.iter().rev().cloned().collect();
     let recorder: SpriteNoticeRecorder = SpriteNoticeRecorder::default();
     let options: DescriptionSpriteOptions = DescriptionSpriteOptions {

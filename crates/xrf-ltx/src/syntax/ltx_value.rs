@@ -1,22 +1,21 @@
-//! How the engine reads a field's text as a value: `CInifile::Load`'s comments and quotes, `r_bool` and `r_float`.
+//! Field text read as the engine reads it: the comments and quotes of `CInifile::Load`, `r_bool` and `r_float`.
 
 use memchr::memchr2;
 use xrf_error::XrfError;
 
 use crate::syntax::ltx_syntax::LTX_SYMBOL_COMMENT;
 
-/// The words `CInifile::r_bool` takes as true, in any case; anything else is false.
+/// Words `CInifile::r_bool` reads as true, in any case; anything else is false.
 const TRUE_WORDS: [&str; 4] = ["on", "yes", "true", "1"];
 
-/// What `CInifile::Load` keeps of `line` before reading a field: everything before the first `;`, or the first `/`
-/// when a second follows it, unless that cut falls between the line's first two quotes.
+/// Returns the part of `line` that `CInifile::Load` keeps: the text before the first `;`, or before the first `/` when
+/// a second follows it, unless that cut falls between the line's first two quotes.
 ///
 /// Only the first `/` counts, so `a/b // c` keeps its `// c`, as in the engine.
 pub(crate) fn strip_engine_comment(line: &str) -> &str {
   let bytes: &[u8] = line.as_bytes();
 
-  // One scan to whichever marker comes first. Past a lone `/`, only a `;` can start the comment, since no later `/`
-  // counts.
+  // Past a lone `/`, only a `;` can start the comment, since no later `/` counts.
   let Some(first) = memchr2(b';', b'/', bytes) else {
     return line;
   };
@@ -35,13 +34,11 @@ pub(crate) fn strip_engine_comment(line: &str) -> &str {
   if is_quoted { line } else { &line[..start] }
 }
 
-/// Why `value`, written as a field's value, would read back as something else; none where it reads back as itself.
+/// Returns the reason `value` would not read back as itself from a field, or `None` when it would.
 ///
-/// Padding is trimmed, a line break starts a new statement and a comment is cut. An odd number of quotes in what the
-/// engine keeps matters only in a section: `CInifile::Load` reads the lines after it into the value, so the reader
-/// refuses it there, as before every header a reader takes it as one line.
-///
-/// One pass over the bytes, as the formatter judges every value through it; the cut is [`strip_engine_comment`]'s.
+/// Padding is trimmed, a line break starts a new statement, and a comment is cut as [`strip_engine_comment`] cuts it.
+/// An open quote matters only in a section, where `CInifile::Load` reads the following lines into the value; before the
+/// first header it reads as one line.
 pub(crate) fn find_value_change(value: &str, is_in_section: bool) -> Option<&'static str> {
   if value.starts_with(char::is_whitespace) || value.ends_with(char::is_whitespace) {
     return Some("has padding the reader trims");
@@ -49,7 +46,7 @@ pub(crate) fn find_value_change(value: &str, is_in_section: bool) -> Option<&'st
 
   let bytes: &[u8] = value.as_bytes();
 
-  // Nearly every value holds none of these, which one scan the compiler vectorizes tells.
+  // Nearly every value has none of these, and this scan vectorizes.
   if !bytes
     .iter()
     .any(|&byte| matches!(byte, b'\r' | b'\n' | b';' | b'/' | b'"'))
@@ -96,32 +93,34 @@ pub(crate) fn find_value_change(value: &str, is_in_section: bool) -> Option<&'st
   }
 }
 
-/// The error a writer returns instead of writing a value [`find_value_change`] finds changing.
+/// Returns the error for a value [`find_value_change`] finds changing.
 pub(crate) fn new_value_change_error(section: &str, key: &str, change: &str) -> XrfError {
   XrfError::invalid(format!("Value of '{key}' in section '{section}' {change}"))
 }
 
-/// Whether `value`, written as a field's value, reads back as itself: no padding the reader trims, no line break, no
-/// comment the reader cuts and no quote left open.
+/// Whether `value` reads back as itself from a field: it has no padding, line break, comment or open quote.
 pub fn is_value_kept(value: &str) -> bool {
   find_value_change(value, true).is_none()
 }
 
-/// `CInifile::r_bool`: one of the true words, in any case and trimmed, or false.
+/// Reads `value` as `CInifile::r_bool` does: true for one of the true words, trimmed and in any case.
 pub fn read_engine_bool(value: &str) -> bool {
   let value: &str = value.trim();
 
   TRUE_WORDS.iter().any(|it| value.eq_ignore_ascii_case(it))
 }
 
-/// `CInifile::r_float`, through `atof`: the longest leading decimal number, sign and exponent included, or zero.
+/// Reads `value` as `CInifile::r_float` does through `atof`: the longest leading decimal number, exponent included, or
+/// zero.
 pub fn read_engine_float(value: &str) -> f32 {
   scan_engine_float(value).map_or(0.0, |(number, _)| number)
 }
 
-/// `strtod` as `atof` and `sscanf`'s `%f` read a number: leading whitespace skipped, then the longest decimal number,
-/// sign and exponent included. Answers the number and how many bytes it took, whitespace counted; none where the text
-/// does not start with a number, which `atof` reads as zero and `sscanf` stops at.
+/// Reads a number as `strtod` does for `atof` and the `%f` of `sscanf`: leading whitespace, then the longest decimal
+/// number, sign and exponent included.
+///
+/// Returns the number and the bytes it took, whitespace included, or `None` when the text does not start with a number,
+/// which `atof` reads as zero and `sscanf` stops at.
 pub fn scan_engine_float(value: &str) -> Option<(f32, usize)> {
   let text: &str = value.trim_start();
   let skipped: usize = value.len() - text.len();
@@ -146,7 +145,7 @@ pub fn scan_engine_float(value: &str) -> Option<(f32, usize)> {
     end += 1 + fraction;
   }
 
-  // An exponent counts only with a digit after it, as `strtod` takes it.
+  // An exponent counts only with a digit after it, as in `strtod`.
   if matches!(bytes.get(end), Some(b'e' | b'E')) {
     let sign: usize = usize::from(matches!(bytes.get(end + 1), Some(b'+' | b'-')));
     let exponent: usize = digits(end + 1 + sign);
@@ -159,13 +158,13 @@ pub fn scan_engine_float(value: &str) -> Option<(f32, usize)> {
   Some((text[..end].parse().unwrap_or(0.0), skipped + end))
 }
 
-/// `sscanf(value, "%f,%f,...")` with `most` conversions, as `r_fvector2`, `r_fvector3` and `r_fvector4` read a vector
-/// once `CInifile::Load` has dropped the space outside quotes: each number must be followed straight by a comma for the
-/// next to be read, and the scan stops at the first that is not. Answers the components it read, fewer than `most`
-/// where it stopped early; the engine keeps the rest at zero.
+/// Reads up to `most` floats as `sscanf(value, "%f,%f,...")` does for `r_fvector2`, `r_fvector3` and `r_fvector4`.
 ///
-/// Space inside a number, `1 2`, the engine joins into `12`; this reads `1` and stops, and the scheme check refuses the
-/// value, as no one writes it meaning twelve.
+/// Each number must be followed straight by a comma for the next to be read. Returns fewer than `most` components when
+/// the scan stops early; the engine keeps the rest at zero.
+///
+/// `CInifile::Load` drops space outside quotes first, so the engine joins `1 2` into `12`. This reads `1` and stops,
+/// and the scheme check refuses such a value.
 pub fn read_engine_floats(value: &str, most: usize) -> Vec<f32> {
   let mut components: Vec<f32> = Vec::with_capacity(most);
 
@@ -226,7 +225,7 @@ mod tests {
     assert_eq!(read_engine_floats("0.1, 0.2, 0.3", 3), vec![0.1, 0.2, 0.3]);
     assert_eq!(read_engine_floats("1,2,3,4,5", 3), vec![1.0, 2.0, 3.0]);
     assert_eq!(read_engine_floats("1, 2", 3), vec![1.0, 2.0]);
-    // `_parse` drops space outside quotes at load, so space by a comma never reaches the scan.
+    // The engine drops space outside quotes at load, so space by a comma never reaches the scan.
     assert_eq!(read_engine_floats(" 1 , 2 ", 2), vec![1.0, 2.0]);
     assert_eq!(read_engine_floats("1.5abc,2", 2), vec![1.5]);
     assert_eq!(read_engine_floats("1,x,3", 3), vec![1.0]);

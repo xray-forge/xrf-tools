@@ -2,7 +2,7 @@ use std::str::FromStr;
 
 use xrf_error::{XrfError, XrfResult};
 
-/// Physical line endings used for generated and rewritten text artifacts.
+/// Line ending of generated and rewritten text files.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LineEndings {
   Lf,
@@ -10,7 +10,7 @@ pub enum LineEndings {
 }
 
 impl LineEndings {
-  /// The sequence this ending writes.
+  /// Returns the characters of this ending.
   #[inline]
   pub fn as_str(self) -> &'static str {
     match self {
@@ -19,7 +19,7 @@ impl LineEndings {
     }
   }
 
-  /// Detects the more frequent LF or CRLF ending, choosing LF on a tie.
+  /// Returns the more frequent of LF and CRLF, LF on a tie, or `None` with neither.
   pub fn detect(content: &[u8]) -> Option<Self> {
     let mut lf: usize = 0;
     let mut crlf: usize = 0;
@@ -43,17 +43,15 @@ impl LineEndings {
     Some(if crlf > lf { Self::Crlf } else { Self::Lf })
   }
 
-  /// Converts CRLF and bare CR sequences to LF.
-  ///
-  /// Used when comparing two renderings of the same content without treating host-specific line endings as a difference.
+  /// Converts CRLF and bare CR to LF, for comparing texts whatever their line endings.
   pub fn normalize(content: &str) -> String {
     Self::Lf.apply(content)
   }
 
   /// Rewrites every line ending in `content` (CRLF, bare CR or LF) as this one, in one pass.
   ///
-  /// Each search is for a single character, which the standard library runs as a `memchr` scan; a search for either
-  /// of two characters is a per-character loop several times slower.
+  /// Each search is for one character, which runs as a `memchr` scan; a search for either of two is several times
+  /// slower.
   pub fn apply(self, content: &str) -> String {
     match self {
       Self::Lf => Self::rewrite_as_lf(content),
@@ -61,7 +59,7 @@ impl LineEndings {
     }
   }
 
-  /// Every CR, with the LF after it when there is one, becomes LF; LF already is.
+  /// Replaces each CR, with the LF after it if there is one, by an LF.
   fn rewrite_as_lf(content: &str) -> String {
     let bytes: &[u8] = content.as_bytes();
     let mut rewritten: String = String::with_capacity(content.len());
@@ -77,15 +75,15 @@ impl LineEndings {
     rewritten
   }
 
-  /// Line by line on LF, a CR closing the line being the CRLF's own; any other CR inside is a bare break.
+  /// Splits on LF: a CR closing a line belongs to its CRLF, and any other CR is a bare break.
   fn rewrite_as_crlf(content: &str) -> String {
-    // LF text gaining CR is the common growth; one line in 32 bytes covers a config without a second reallocation.
+    // LF text gains a CR per line, and an extra 1/32 of the size covers a config without a second reallocation.
     let mut rewritten: String = String::with_capacity(content.len() + content.len() / 32);
     let mut lines = content.split('\n').peekable();
 
     while let Some(line) = lines.next() {
       let is_last: bool = lines.peek().is_none();
-      // Only a line an LF closes can end in a CRLF's CR; a CR closing the text is a bare break.
+      // Only a line closed by LF can end in a CRLF's CR; a CR closing the text is a bare break.
       let body: &str = if is_last {
         line
       } else {
@@ -116,7 +114,7 @@ impl FromStr for LineEndings {
   ///
   /// # Errors
   ///
-  /// Returns an error for any other spelling, including uppercase names and `cr`.
+  /// Returns an error for any other spelling, uppercase names and `cr` included.
   fn from_str(value: &str) -> XrfResult<Self> {
     match value {
       "lf" => Ok(Self::Lf),
@@ -153,8 +151,7 @@ mod tests {
     assert_eq!(LineEndings::Crlf.apply("a\r\nb\nc"), "a\r\nb\r\nc");
   }
 
-  /// Every mix of CR and LF, against the reading the two-pass `replace` chain gave: CRLF is one break, a bare CR or LF
-  /// one each.
+  /// Every mix of CR and LF: CRLF is one break, a bare CR or LF one each.
   #[test]
   fn rewrites_every_mix_of_breaks_as_the_replace_chain_did() {
     let cases: [&str; 12] = [
@@ -189,7 +186,6 @@ mod tests {
   fn detects_the_dominant_ending() {
     assert_eq!(LineEndings::detect(b"a\nb\nc"), Some(LineEndings::Lf));
     assert_eq!(LineEndings::detect(b"a\r\nb\r\nc"), Some(LineEndings::Crlf));
-    // Two CRLF against one LF: the convention most of the file is written in.
     assert_eq!(LineEndings::detect(b"a\r\nb\r\nc\nd"), Some(LineEndings::Crlf));
     assert_eq!(LineEndings::detect(b"a\r\nb\nc\nd"), Some(LineEndings::Lf));
   }
@@ -198,7 +194,7 @@ mod tests {
   fn a_file_with_nothing_to_preserve_answers_nothing() {
     assert_eq!(LineEndings::detect(b""), None);
     assert_eq!(LineEndings::detect(b"{}"), None);
-    // A bare CR is not a line ending this workspace writes, and on its own leaves nothing to preserve.
+    // A bare CR is not a line ending to preserve.
     assert_eq!(LineEndings::detect(b"a\rb"), None);
   }
 

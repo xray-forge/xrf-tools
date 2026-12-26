@@ -1,12 +1,12 @@
 use xrf_error::XrfResult;
 use xrf_ini::IniSection;
 
-/// A text part's `[modif]`: who last changed the tool and when (`ESceneToolBase::SaveLTX`). Every scene GSC shipped
-/// leaves both empty.
+/// Author and time of a tool's last change, `[modif]` (`ESceneToolBase::SaveLTX`). Every scene GSC shipped leaves both
+/// empty.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EditablePartModification {
   pub name: String,
-  /// Unix seconds, `0` for never.
+  /// Time in Unix seconds, `0` for never.
   pub time: u32,
 }
 

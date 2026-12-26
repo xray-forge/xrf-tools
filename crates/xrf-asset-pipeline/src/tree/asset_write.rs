@@ -1,7 +1,7 @@
-/// What writing a file came to.
+/// Result of writing a file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum AssetWrite {
   Written,
-  /// It already held the same bytes, and was left alone.
+  /// The file already had the same bytes and was not written.
   Unchanged,
 }

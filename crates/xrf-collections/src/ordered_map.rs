@@ -2,10 +2,10 @@ use indexmap::IndexMap;
 
 use crate::map_hasher::MapHasher;
 
-/// A map that keeps its keys in the order they were first inserted, as a game file lists its sections and fields, so
-/// what is read can be written back in the same order. Hashed with [`MapHasher`].
+/// Map that keeps its keys in insertion order, hashed with [`MapHasher`], so a file can be written back in the order it
+/// was read.
 ///
-/// Build one with `OrderedMap::default()` or `OrderedMap::with_capacity_and_hasher(n, MapHasher)`; `new` and
-/// `with_capacity` belong to the standard library's own hasher. The entry and iterator types are
-/// `xrf_collections::indexmap::map`'s.
+/// Build one with `OrderedMap::default()` or `OrderedMap::with_capacity_and_hasher(n, MapHasher)`: `new` and
+/// `with_capacity` exist only for the standard library's hasher. The entry and iterator types are in
+/// `xrf_collections::indexmap::map`.
 pub type OrderedMap<K, V> = IndexMap<K, V, MapHasher>;

@@ -6,7 +6,7 @@ use crate::dialog_source::DialogSource;
 
 #[test]
 fn falls_back_to_windows_1251_when_nothing_is_declared() -> XrfResult {
-  // What the engine assumes for gameplay configs.
+  // The engine's default for gameplay configs.
   assert_eq!(
     DialogSource::decode(b"<game_dialogs/>")?.encoding.name(),
     "windows-1251"
@@ -50,8 +50,7 @@ fn decodes_windows_1251_text_that_is_not_valid_utf8() -> XrfResult {
 
 #[test]
 fn keeps_a_byte_order_mark_out_of_the_text_and_holds_it_for_a_rewrite() -> XrfResult {
-  // A mark outranks the declaration, which shipped files contradict. Kept verbatim, because the
-  // usual decode strips it and re-encoding would then drop it from a file that had one.
+  // A byte order mark outranks the declaration, which some shipped files contradict.
   let bytes: Vec<u8> = [
     &[0xEF, 0xBB, 0xBF][..],
     br#"<?xml version="1.0" encoding="windows-1251" ?><game_dialogs><dialog id="marked"/></game_dialogs>"#,

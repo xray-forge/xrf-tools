@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// How a material treats sound that reaches it, `SGameMtl::MtlAcoustics`.
+/// Response of a material to the sound that reaches it, `SGameMtl::MtlAcoustics`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameMtlAcoustics {
@@ -12,8 +12,8 @@ pub struct GameMtlAcoustics {
 }
 
 impl GameMtlAcoustics {
-  /// What `assign_default_acoustics` (`xrMaterialSystem/GameMtlLib.cpp`) gives the `default` material, and falls back
-  /// to for every name it does not hold.
+  /// Acoustics of the `default` material in `assign_default_acoustics` (`xrMaterialSystem/GameMtlLib.cpp`), also used
+  /// for every name it does not hold.
   pub const DEFAULT: Self = Self::new([0.10, 0.20, 0.30], 0.05, [0.100, 0.050, 0.030]);
 
   pub const fn new(absorption: [f32; 3], scattering: f32, transmission: [f32; 3]) -> Self {
@@ -24,7 +24,7 @@ impl GameMtlAcoustics {
     }
   }
 
-  /// What `assign_default_acoustics` holds under a material's exact name, or `None` where it holds nothing.
+  /// Returns the acoustics `assign_default_acoustics` holds under a material's exact name, or `None`.
   pub fn get_predefined(name: &str) -> Option<Self> {
     Some(match name {
       "default" => Self::DEFAULT,
@@ -81,8 +81,8 @@ impl GameMtlAcoustics {
     })
   }
 
-  /// What the engine gives a material declaring no acoustics: [`Self::get_predefined`], or else [`Self::DEFAULT`]
-  /// absorbing as much as the material occludes.
+  /// Returns what the engine gives a material declaring no acoustics: [`Self::get_predefined`], or else
+  /// [`Self::DEFAULT`] absorbing as much as the material occludes.
   pub fn get_default(name: &str, sound_occlusion_factor: f32) -> Self {
     Self::get_predefined(name).unwrap_or(Self {
       absorption: [sound_occlusion_factor; 3],

@@ -12,47 +12,45 @@ use crate::tool::detail_object::editable_detail_color_index::EditableDetailColor
 use crate::tool::detail_object::editable_detail_header::EditableDetailHeader;
 use crate::tool::detail_object::editable_detail_object::EditableDetailObject;
 
-/// The detail object tool's part, `detail_object.part`: its library of detail objects and the slot grid planting them,
-/// as `EDetailManager::SaveStream` writes them. The Build exports it into `build.details` (`EDetailManager::Export`),
-/// which the detail lighter turns into `level.details`.
+/// Detail object tool of a scene, `EDetailManager` in `detail_object.part`: detail objects and the slot grid planting
+/// them. The Build exports it into `build.details`, which the detail lighter turns into `level.details`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditableDetailObjectTool {
-  /// `flObjectsDraw` and the editor's other drawing flags.
+  /// Drawing flags of the editor, such as `flObjectsDraw`.
   pub flags: u32,
   pub header: EditableDetailHeader,
-  /// The objects the slots plant, which a slot's corner names by its place here.
+  /// Detail objects, which a slot's corners name by index.
   pub objects: Vec<EditableDetailObject>,
   pub color_indices: Vec<EditableDetailColorIndex>,
-  /// The grid, `size_x * size_z` slots of four words each, `DetailSlot`: height, the four corners' objects and the
-  /// light, then the corners' densities.
+  /// Grid of `size_x * size_z` slots, `DetailSlot`, each four words: height, the four corners' objects and the light,
+  /// then the corners' densities.
   pub slots: Vec<[u32; Self::SLOT_WORDS]>,
-  /// The box the base texture is laid over.
+  /// Box the base texture is laid over.
   pub bbox: Aabb,
-  /// The texture whose colours chose the objects, where the tool keeps one.
+  /// Texture whose colours chose the objects.
   pub base_texture: Option<String>,
-  /// Objects per square metre, `ps_r__Detail_density`, which the editor saves as its own setting.
+  /// Objects per square metre, `ps_r__Detail_density`.
   pub density: f32,
-  /// The scene objects the base texture was laid over, by name.
+  /// Names of the scene objects the base texture was laid over.
   pub snap_objects: Vec<String>,
-  /// How the stream laid its chunks out, with any chunk the tool does not save, such as a converter's own, as stored.
+  /// Stored order of the stream's chunks, with the ones the tool does not save.
   pub layout: ChunkLayout,
 }
 
 impl EditableDetailObjectTool {
-  /// `OBJCLASS_DO`, which names the part's data chunk.
+  /// `OBJCLASS_DO`, which gives the id of the part's data chunk.
   pub const CLASS_ID: u32 = 12;
 
-  /// The tool's `ClassName`, which names its part file.
+  /// `ClassName` of the tool, which names its part file.
   pub const TOOL_NAME: &'static str = "detail_object";
 
-  /// `DETMGR_VERSION`, the only one the editor loads.
+  /// `DETMGR_VERSION`, the only version the editor loads.
   pub const VERSION: u32 = 3;
 
-  /// `flObjectsDraw`, the flags a new tool takes.
+  /// `flObjectsDraw`, the flags of a new tool.
   pub const OBJECTS_DRAW: u32 = 1 << 28;
 
-  /// The words of one slot, `sizeof(DetailSlot) / 4`, packed as `xrf-level`'s `LevelDetailsSlot` reads and writes
-  /// them.
+  /// Words of a slot, `sizeof(DetailSlot) / 4`, in the packing of `xrf-level`'s `LevelDetailsSlot`.
   pub const SLOT_WORDS: usize = 4;
 
   const HEADER_CHUNK_ID: u32 = 0x0000;
@@ -68,7 +66,7 @@ impl EditableDetailObjectTool {
 
   /// # Errors
   ///
-  /// Returns an error when the part is another tool's, or its data is not a stream this reads.
+  /// Returns an error when the part is another tool's, or [`Self::read_from_bytes`] refuses its data.
   pub fn read_from_part(part: &EditableBinaryPart) -> XrfResult<Self> {
     if part.class_id != Self::CLASS_ID {
       return Err(XrfError::invalid(format!(
@@ -81,8 +79,7 @@ impl EditableDetailObjectTool {
     Self::read_from_bytes(part.data.clone())
   }
 
-  /// The tool's stream as `EDetailManager::LoadStream` reads it, keeping the base texture's name whether or not the
-  /// texture loads.
+  /// Reads the tool's stream as `EDetailManager::LoadStream` does, without loading the base texture.
   ///
   /// # Errors
   ///
@@ -199,7 +196,7 @@ impl EditableDetailObjectTool {
     })
   }
 
-  /// A chunk `LoadStream` asserts on, `what` naming it.
+  /// Fails when the chunk `what`, which `LoadStream` asserts on, is missing.
   fn require<V>(value: Option<V>, what: &str) -> XrfResult<V> {
     value.ok_or_else(|| {
       XrfError::invalid(format!(
@@ -208,8 +205,8 @@ impl EditableDetailObjectTool {
     })
   }
 
-  /// The tool's stream as `EDetailManager::SaveStream` writes it, at [`Self::VERSION`], in [`Self::layout`]'s chunk
-  /// order with its kept chunks.
+  /// Writes the tool's stream as `EDetailManager::SaveStream` does, at [`Self::VERSION`] and in the chunk order of
+  /// [`Self::layout`].
   ///
   /// # Errors
   ///
@@ -298,11 +295,11 @@ impl EditableDetailObjectTool {
     Ok(stream.buffer)
   }
 
-  /// The part the editor saves the tool as: the scene's GUID and the tool's stream.
+  /// Converts to a part with the scene's GUID.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::write_to_bytes`] does.
+  /// Fails as [`Self::write_to_bytes`] does.
   pub fn to_part(&self, guid: EditableLevelGuid) -> XrfResult<EditableBinaryPart> {
     Ok(EditableBinaryPart {
       guid,
@@ -312,12 +309,12 @@ impl EditableDetailObjectTool {
     })
   }
 
-  /// The tool a scene's detail object tool holds, read as [`Self::read_from_part`] reads it.
+  /// Reads the detail object tool of a scene.
   ///
   /// # Errors
   ///
-  /// Returns an error when the tool is not [`Self::TOOL_NAME`] or holds other than one binary part, or as
-  /// [`Self::read_from_part`] does.
+  /// Returns an error when the tool is not [`Self::TOOL_NAME`] or holds other than one binary part, or when
+  /// [`Self::read_from_part`] fails.
   pub fn read_from_scene_tool(tool: &EditableSceneTool) -> XrfResult<Self> {
     match tool.parts.as_slice() {
       [EditableLevelPart::Binary(part)] if tool.name == Self::TOOL_NAME => Self::read_from_part(part),
@@ -330,11 +327,11 @@ impl EditableDetailObjectTool {
     }
   }
 
-  /// The tool's place in a scene: its one binary part under [`Self::TOOL_NAME`].
+  /// Converts to a scene's tool with one binary part.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::write_to_bytes`] does.
+  /// Fails as [`Self::write_to_bytes`] does.
   pub fn to_scene_tool(&self, guid: EditableLevelGuid) -> XrfResult<EditableSceneTool> {
     Ok(EditableSceneTool {
       name: Self::TOOL_NAME.to_owned(),
@@ -360,7 +357,7 @@ impl EditableDetailObjectTool {
       .collect()
   }
 
-  /// Whether `slots` slots fill the header's grid, `size_x * size_z`, as the level's details index them.
+  /// Checks that `slots` slots fill the header's grid, `size_x * size_z`.
   fn check_grid(header: &EditableDetailHeader, slots: usize) -> XrfResult {
     let grid: u64 = u64::from(header.size_x) * u64::from(header.size_z);
 

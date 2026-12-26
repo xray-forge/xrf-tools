@@ -1,4 +1,4 @@
-//! What a message costs a run that mutes it, and what keeping a parallel sweep's messages in order adds to each unit.
+//! Benchmarks a muted message, and the cost per unit of keeping parallel output in order.
 
 use std::hint::black_box;
 use std::sync::Arc;

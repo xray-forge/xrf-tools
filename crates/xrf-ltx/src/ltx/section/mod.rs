@@ -1,4 +1,4 @@
-//! One resolved section, and the setter and entry views a caller writes sections through.
+//! Resolved section, with its setter and entry views.
 
 pub(crate) mod section;
 pub(crate) mod section_entry;

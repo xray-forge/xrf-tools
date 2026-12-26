@@ -1,16 +1,12 @@
 use serde::{Deserialize, Serialize};
 
-/// Where one language's copy of a file was actually found.
+/// Place of one language's copy of a file: its logical path, and its physical path when the file is loose.
 ///
-/// Two paths because they answer different questions. The logical path is the engine identity, which
-/// is what the file is; the physical path is where it happens to sit on this machine, which exists
-/// only when the winning mount is a loose directory. An archived winner has none, and that absence is
-/// the write guard — bytes inside a `.db` volume cannot be edited in place.
+/// An archived copy has no physical path and cannot be edited, since the bytes of a `.db` volume are not edited in
+/// place.
 ///
-/// **The physical path is for showing, never for addressing.** It is portable-formatted, so it has
-/// already lost any name that is not valid Unicode and any `\` a host treats as an ordinary character.
-/// A save renders the edited bytes by logical path (`TranslationEditor::render_edits`) and commits them
-/// through the VFS, which resolves where the file really is.
+/// The physical path is only for display. Its portable form loses names that are not Unicode, and any `\` a host allows
+/// in a name. A save uses the logical path (`TranslationEditor::render_edits`) and commits through the VFS.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
@@ -27,7 +23,7 @@ impl TranslationSource {
     }
   }
 
-  /// Whether an edit could write this copy back.
+  /// Returns whether an edit of this copy can be written back.
   pub fn is_editable(&self) -> bool {
     self.physical_path.is_some()
   }

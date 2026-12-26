@@ -1,21 +1,20 @@
 use crate::xml::translation_overlong_line::TranslationOverlongLine;
 
-/// The longest line the engine's XML reader takes, which a string table has to keep every line within.
+/// Longest line of a string table the engine's XML reader takes.
 ///
-/// The reader goes line by line into a fixed buffer before parsing, to expand `#include`s, and a longer line is fatal.
-/// xray-16's `XMLDocument` (`ParseFile`, `IReader::try_r_string`) takes up to 4095 bytes; the extended engine's
-/// `xrXMLParser` (`IReader::r_string`) asserts below 4095, so 4094. The limit here is the stricter, so a table loads in
-/// either.
+/// The reader copies each line into a fixed buffer to expand `#include`s, and a longer line is fatal. One engine's
+/// `XMLDocument` (`ParseFile`, `IReader::try_r_string`) takes up to 4095 bytes, while the extended engine's
+/// `xrXMLParser` (`IReader::r_string`) takes 4094. The limit is the stricter one.
 pub(crate) struct TranslationLineLimit;
 
 impl TranslationLineLimit {
-  /// Bytes a line may hold, its line break aside.
+  /// Maximum bytes of a line, without its line break.
   pub(crate) const MAX_BYTES: usize = 4094;
 
-  /// Every line of encoded `bytes` longer than [`Self::MAX_BYTES`], as its one-based number and its bytes.
+  /// Finds every line of encoded `bytes` longer than [`Self::MAX_BYTES`].
   ///
-  /// Lines end where the engine's reader ends them, at a line feed or a carriage return; they are numbered by line
-  /// feeds, as an editor shows them.
+  /// A line ends at a line feed or a carriage return, as in the engine's reader, but is numbered by line feeds, as in
+  /// an editor.
   pub(crate) fn find_overlong(bytes: &[u8]) -> Vec<TranslationOverlongLine<'_>> {
     bytes
       .split(|byte| *byte == b'\n')
@@ -33,7 +32,7 @@ impl TranslationLineLimit {
       .collect()
   }
 
-  /// How a refusal says what is wrong with one line.
+  /// Describes an overlong line for an error message.
   pub(crate) fn describe(number: usize, length: usize) -> String {
     format!(
       "line {number} is {length} bytes, past the {} the game's XML reader takes before refusing the file",

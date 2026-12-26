@@ -2,8 +2,9 @@ use std::fmt::{Debug, Display};
 use std::ops::{Add, Div, Mul, Neg, Sub};
 use std::str::FromStr;
 
-/// A float the vectors compute in: `f32`, as the engine stores and computes them, or `f64`, where a tool needs the
-/// headroom. Sealed: the math assumes IEEE floats.
+/// Float type of the vectors: `f32`, as the engine stores and computes them, or `f64` for more precision.
+///
+/// Sealed, since the math assumes IEEE floats.
 pub trait Real:
   Copy
   + Debug
@@ -20,7 +21,7 @@ pub trait Real:
   const ZERO: Self;
   const ONE: Self;
   const HALF: Self;
-  /// The least positive normal value, the bound `normalize_safe` divides above.
+  /// Smallest positive normal value; `normalize_safe` divides only above it.
   const MIN_POSITIVE: Self;
 
   fn sqrt(self) -> Self;

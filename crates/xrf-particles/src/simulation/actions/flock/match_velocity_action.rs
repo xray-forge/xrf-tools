@@ -4,7 +4,7 @@ use crate::data::actions::flock::particle_action_match_velocity::ParticleActionM
 use crate::simulation::actions::particle_action_step::ParticleActionStep;
 use crate::simulation::pool::particle_pool::ParticlePool;
 
-/// `PAMatchVelocity`: nudges each particle by its near neighbours' velocities, and them back by as much.
+/// `PAMatchVelocity`: moves the velocities of near particles towards each other.
 pub(crate) struct MatchVelocityAction {
   magnitude: f32,
   epsilon: f32,

@@ -7,7 +7,7 @@ use crate::project::gamedata_asset_sweep_outcome::GamedataAssetSweepOutcome;
 use crate::project::gamedata_finding_factory::GamedataFindingFactory;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
 
-/// Verifies many independent items of one kind at once: assets, or the sections that name them.
+/// Verifies many independent items of one kind in parallel, such as assets or config sections.
 pub(crate) struct GamedataAssetSweep<'a> {
   options: &'a GamedataProjectVerifyOptions,
 }
@@ -17,8 +17,8 @@ impl<'a> GamedataAssetSweep<'a> {
     Self { options }
   }
 
-  /// Runs `verify` over every item and gathers what they found, ordered so the outcome does not depend on how the
-  /// items were scheduled. No item starts after cancellation; the caller checks it once the sweep returns.
+  /// Runs `verify` over every item and collects the findings in an order independent of scheduling. No item starts
+  /// after cancellation, which the caller checks once this returns.
   ///
   /// # Errors
   ///

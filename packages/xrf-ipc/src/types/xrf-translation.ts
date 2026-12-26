@@ -4,74 +4,59 @@ import { JobOutcome } from "#/types/xrf-job";
 import { Report } from "#/types/xrf-report";
 import { XrayRoots } from "#/types/xrf-vfs";
 
-/** What one language's build produced. */
+/** Totals of one language's build. */
 export type TranslationBuildLanguageSummary = {
   language: string;
   /** String tables written for this language, one per source. */
   files: number;
-  /**
-   * Ids compiled into them, counting an id once per file it appears in.
-   *
-   * A missing translation still compiles - to the id itself, which is the engine's own fallback - so
-   * this counts what the tables hold rather than what was translated.
-   */
+  /** Entries written to the tables, with an id counted once per file and untranslated ids included. */
   entries: number;
 };
 
-/** What a build produced, across every language it built. */
+/** Totals of a build over every language. */
 export type TranslationBuildResult = {
-  /** Whether the run compiled every source or was stopped between them. */
+  /** Whether the run compiled every source or was cancelled between them. */
   outcome: JobOutcome;
   duration: number;
-  /** Sources read, whatever they built into. */
+  /** Sources read. */
   sources: number;
-  /** String tables written, across every language. */
+  /** String tables written, over every language. */
   files: number;
-  /** Per language, in build order. */
+  /** Totals per language, in build order. */
   languages: Array<TranslationBuildLanguageSummary>;
 };
 
 /** Every `kind` the `TranslationEdit` union is told apart by, so a switch or a comparison names one. */
 export enum ETranslationEdit {
-  /** Replace the winning entry's value, or append the entry when the file has none. */
+  /** Replaces the entry's value, the last one when the id repeats, or appends the entry. */
   SET = "set",
-  /** Remove the entry entirely, shadowed duplicates included. */
+  /** Removes the entry with all its duplicates. */
   REMOVE = "remove",
 }
 
 /**
- * One change to a translation entry, in whichever kind of file holds it.
+ * Change to one translation entry, in either file format.
  *
- * Format-neutral on purpose. It used to live beside the XML writer and carry a bare `String`, which
- * quietly could not express what a JSON source already holds: an entry whose text is an array of
- * lines. Editing one of those flattened it on save, and roughly 190 entries across ten files in the
- * engine's own translations are that shape.
+ * The value is a [`TranslationVariant`], so an edit can keep the array of lines a JSON source may hold.
  */
 export type TranslationEdit =
-  /** Replace the winning entry's value, or append the entry when the file has none. */
+  /** Replaces the entry's value, the last one when the id repeats, or appends the entry. */
   | { kind: "set"; id: string; value: TranslationVariant }
-  /** Remove the entry entirely, shadowed duplicates included. */
+  /** Removes the entry with all its duplicates. */
   | { kind: "remove"; id: string };
 
-/** One logical translation file, and where each language's copy of it lives. */
+/** Translation file, with the source of each language's copy. */
 export type TranslationFile = {
   /**
-   * Language to the source holding it. A JSON source lists every language it carries against the
-   * same one.
+   * Source of each language; every language of a JSON file has the same one.
    *
-   * Editability is per language rather than per file: an installation layered under a loose tree can
-   * serve one language from a `.db` volume and the next from disk.
+   * Editability differs by language, since one may come from a `.db` volume and the next from disk.
    */
   sources: { [key in string]: TranslationSource };
   entries: { [key in string]: { [key in string]: TranslationVariant | null } };
 };
 
-/**
- * Something worth reporting about a file that was opened anyway.
- *
- * The reader refuses nothing on content: an editor that will not open the file you need to fix is
- * no use, and the build and verifier keep their own guards.
- */
+/** Problem in a translations root that was opened anyway. */
 export type TranslationFinding = {
   rule: string;
   subject: string | null;
@@ -79,31 +64,26 @@ export type TranslationFinding = {
 };
 
 /**
- * What one formatting run judged and changed.
+ * Outcome of one format run or check.
  *
- * Field for field what `LtxProjectFormatResult` reports, so the two `format --check` commands answer a consumer in one
- * shape. Its own type rather than that one: a crate deposits its own result, and reaching into `xrf-ltx` for a shape
- * would tie a translation run's wire contract to an unrelated format's.
- *
- * No findings array, unlike this crate's parse and verify results. A formatter's answer is the list of files to fix,
- * and a finding would spend a subject, a rule id and a message carrying one bit each over a single rule.
+ * The fields match those of `LtxProjectFormatResult`, so both `format --check` commands report one shape.
  */
 export type TranslationFormatResult = {
-  /** Whether the run reached the end of the set or was stopped between files. */
+  /** Whether the run reached the last file or was cancelled between files. */
   outcome: JobOutcome;
-  /** Everything the run took, measured from when its caller created the job handle. */
+  /** Time since the caller created the job handle. */
   duration: number;
-  /** How much of `duration` had already passed when the per-file work began. */
+  /** Part of `duration` that passed before the first file. */
   startupDuration: number;
-  /** Sources that were not canonical: rewritten by a normal run, reported by a check. */
+  /** Sources that were not canonical, rewritten by a run and reported by a check. */
   invalidFiles: number;
-  /** Which ones, in selection order. */
+  /** Paths of the sources counted by `invalid_files`, in selection order. */
   toFormat: Array<string>;
   totalFiles: number;
   validFiles: number;
 };
 
-/** A language a translation is written in, spelled on the wire as its code; `all` stands for every one at once. */
+/** Language of a translation, serialized as its code; `all` means every language. */
 export enum ETranslationLanguage {
   ALL = "all",
   ENGLISH = "eng",
@@ -119,85 +99,69 @@ export enum ETranslationLanguage {
 /** Every `ETranslationLanguage` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type TranslationLanguage = `${ETranslationLanguage}`;
 
-/**
- * What one import run read, changed, and objected to.
- *
- * The stats and the findings answer different questions and are kept apart for that reason:
- * a count says how much moved, a finding says which file has a problem and why. `subject` on a
- * finding is what makes a per-file breakdown unnecessary.
- */
+/** Outcome of one import run: counts of what changed, and findings on single files. */
 export type TranslationParseResult = {
-  /** Whether the run read every table or was stopped between them. */
+  /** Whether the run read every table or was cancelled between them. */
   outcome: JobOutcome;
   duration: number;
-  /** The language this run filed every entry under. */
+  /** Language of every entry read. */
   language: string;
-  /** Whether the run computed its answer without writing it. */
+  /** Whether the run wrote nothing. */
   isDryRun: boolean;
   stats: TranslationParseStats;
-  /** The findings, in the shape every other XRF command reports them in. */
+  /** Findings of the run as a report. */
   report: Report;
 };
 
-/** How much one import run moved. */
+/** Counts of one import run. */
 export type TranslationParseStats = {
-  /** String tables read out of the scope. */
+  /** String tables read. */
   filesRead: number;
-  /** JSON sources created because nothing was there yet. */
+  /** JSON sources created. */
   filesCreated: number;
-  /** JSON sources rewritten because merging changed something in them. */
+  /** JSON sources the merge changed. */
   filesUpdated: number;
-  /** JSON sources left alone because merging changed nothing. */
+  /** JSON sources the merge did not change. */
   filesUnchanged: number;
-  /** Files skipped without being read, because they are not string tables or hold no entries. */
+  /** Files not imported, because they are unreadable, are not string tables, or hold no entries. */
   filesSkipped: number;
-  /** Entries read out of the XML, before any merging. */
+  /** Entries read from the XML, before merging. */
   entriesRead: number;
-  /** Ids this run introduced to their file. */
+  /** Ids that had neither text nor `null` in this language. */
   entriesInserted: number;
-  /** Placeholders this run replaced with text. */
+  /** `null` entries replaced with text. */
   entriesFilled: number;
-  /** Ids whose text already matched what was read. */
+  /** Ids whose text already matched. */
   entriesUnchanged: number;
-  /**
-   * Ids whose existing text differed from what was read.
-   *
-   * Kept unless the run was told to overwrite, in which case this counts what was replaced.
-   */
+  /** Ids whose existing text differed, kept unless the run overwrites. */
   entriesConflicted: number;
-  /** `null` placeholders added for languages a file carries but a record did not. */
+  /** `null` entries added for languages a file carries and a record lacked. */
   placeholdersAdded: number;
 };
 
-/** An opened translations root, whichever layout it turned out to have. */
+/** Opened translations root in either layout. */
 export type TranslationProjectDescriptor = {
   mode: TranslationProjectMode;
-  /** The roots this project was opened over, echoed back so a follow-up read addresses the same trees. */
+  /** Roots the project was opened over. */
   roots: XrayRoots;
   /** Logical prefix the string tables were read from. */
   prefix: string;
-  /** Every language the root offers, in discovery order. */
+  /** Languages of the root, in discovery order. */
   languages: Array<string>;
   /**
-   * The code page each language is written in, which is what limits the characters it can hold.
+   * Code page each language is written in, which limits its characters.
    *
-   * The one the game draws a language XRF builds with; for one it does not, what that language's own files declare.
+   * A language XRF builds has the code page the game draws it with; another has the one its own files declare.
    */
   encodings: { [key in string]: string };
-  /**
-   * Whether every file this project holds is loose, so an editing session could save all of it.
-   *
-   * One flag rather than a tree of them, so a surface can say up front that a project opened over an
-   * installation is read-only. Which particular file refuses is answered by its source's absent
-   * physical path.
-   */
+  /** Whether every file is loose, so all edits can be saved. A source without a physical path is the read-only one. */
   isEditable: boolean;
-  /** Files keyed by the logical name the layout groups them under. */
+  /** Files by the logical name the layout groups them under. */
   files: { [key in string]: TranslationFile };
   findings: Array<TranslationFinding>;
 };
 
-/** Which layout a translations root is read with. */
+/** Layout of a translations root. */
 export enum ETranslationProjectMode {
   /** XRF sources: multi-language JSON files, one per string table. */
   SOURCE = "source",
@@ -209,52 +173,45 @@ export enum ETranslationProjectMode {
 export type TranslationProjectMode = `${ETranslationProjectMode}`;
 
 /**
- * Where one language's copy of a file was actually found.
+ * Place of one language's copy of a file: its logical path, and its physical path when the file is loose.
  *
- * Two paths because they answer different questions. The logical path is the engine identity, which
- * is what the file is; the physical path is where it happens to sit on this machine, which exists
- * only when the winning mount is a loose directory. An archived winner has none, and that absence is
- * the write guard — bytes inside a `.db` volume cannot be edited in place.
+ * An archived copy has no physical path and cannot be edited, since the bytes of a `.db` volume are not edited in
+ * place.
  *
- * **The physical path is for showing, never for addressing.** It is portable-formatted, so it has
- * already lost any name that is not valid Unicode and any `\` a host treats as an ordinary character.
- * A save renders the edited bytes by logical path (`TranslationEditor::render_edits`) and commits them
- * through the VFS, which resolves where the file really is.
+ * The physical path is only for display. Its portable form loses names that are not Unicode, and any `\` a host allows
+ * in a name. A save uses the logical path (`TranslationEditor::render_edits`) and commits through the VFS.
  */
 export type TranslationSource = {
   logicalPath: string;
   physicalPath: string | null;
 };
 
-/** One translation's text, which is a single line or a run of them joined on build. */
+/** Text of one translation: a single line, or several lines joined on build. */
 export type TranslationVariant = string | Array<string>;
 
-/** What one language is missing from one file. */
+/** Completeness of one language in one file. */
 export type TranslationVerifyLanguageSummary = {
-  /** The source this counts, as the project addresses it. */
+  /** Path of the source, as the project addresses it. */
   file: string;
   language: string;
-  /** Ids the file holds, which is the same for every language of that file. */
+  /** Ids in the file, equal for all its languages. */
   checked: number;
-  /** Ids with no text for this language, counting an explicit `null` as missing. */
+  /** Ids without text in this language, an explicit `null` included. */
   missing: number;
 };
 
-/**
- * What a check of translation sources found: how complete each file is per language, and what the game would refuse
- * or mangle in them.
- */
+/** Outcome of a verification: the completeness of each file by language, and what the game would refuse or show wrong. */
 export type TranslationVerifyResult = {
-  /** Whether the run checked every source or was stopped between them. */
+  /** Whether the run checked every source or was cancelled between them. */
   outcome: JobOutcome;
   duration: number;
   checkedTranslationsCount: number;
   missingTranslationsCount: number;
-  /** Per file and language, in discovery order. */
+  /** Completeness per file and language, in discovery order. */
   languages: Array<TranslationVerifyLanguageSummary>;
   /**
-   * What the game would refuse or mangle: a character a language's code page cannot hold, a line past what its XML
-   * reader takes, an id two sources define, two sources building to one table.
+   * Problems the game would refuse or show wrong: a character outside a language's code page, a line too long for its
+   * XML reader, an id two sources define, and two sources that build to one table.
    */
   engineFindings: Array<TranslationFinding>;
 };

@@ -1,30 +1,30 @@
 use serde::Serialize;
 
-/// Whether a bump's relief lies where its diffuse's features do.
+/// Verdict on whether a bump's relief lies where its diffuse's features do.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum BumpAlignmentVerdict {
-  /// The relief follows the diffuse's edges well past chance: one set, authored together.
+  /// The relief follows the diffuse's edges well above chance: one set, authored together.
   Aligned,
-  /// Some agreement, not enough to call: a soft or periodic texture, or a bump only loosely drawn from its diffuse.
+  /// Some agreement, but too little to decide: a soft or periodic texture, or a bump loosely drawn from its diffuse.
   Doubtful,
-  /// Little more agreement than the bump shifted along the tile: a diffuse and a bump from different sets, as a pack
-  /// installed in part leaves them, or a descriptor borrowing an unlike texture's bump.
+  /// Agreement near chance: a diffuse and a bump from different sets, as a partly installed pack or a descriptor with a
+  /// borrowed bump leaves them.
   Mismatched,
-  /// One of the two carries next to nothing to compare: a flat bump, or a diffuse of one colour.
+  /// Nothing to compare in one of the two: a flat bump, or a diffuse of one colour.
   Featureless,
 }
 
-/// The lifts are read off the stock extended tree: its sets' lifts run from about -0.08 to 0.6, and the sets under
-/// 0.03 that were looked at hold other art in their bump (other stones, a weapon's parts moved and relabelled).
+/// The thresholds come from the stock extended tree, whose sets have lifts from about -0.08 to 0.6. The inspected sets
+/// under 0.03 have other art in their bump, such as other stones or moved weapon parts.
 impl BumpAlignmentVerdict {
-  /// The lift over chance an aligned set reaches at least.
+  /// Lowest lift over chance of an aligned set.
   pub const ALIGNED_LIFT: f64 = 0.1;
-  /// The lift over chance a mismatched set stays under.
+  /// Lift over chance below which a set is mismatched.
   pub const MISMATCHED_LIFT: f64 = 0.03;
 
-  /// The verdict as a report spells it.
+  /// Returns the verdict's name for a report.
   pub fn label(self) -> &'static str {
     match self {
       Self::Aligned => "aligned",
@@ -34,7 +34,7 @@ impl BumpAlignmentVerdict {
     }
   }
 
-  /// The verdict of a correlation `lift` over the shifted bump's.
+  /// Returns the verdict of a `lift` over chance.
   pub fn of(lift: f64) -> Self {
     if lift >= Self::ALIGNED_LIFT {
       Self::Aligned

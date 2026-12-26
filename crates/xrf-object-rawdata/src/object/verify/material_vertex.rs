@@ -3,20 +3,20 @@ use xrf_geometry::MeshVertexBone;
 use xrf_math::{Vector2d, Vector3d};
 use xrf_ogf::{OgfStaticVertex, OgfVertex};
 
-/// A vertex as the comparison reads it, from a skinned child or a static one: where it stands, its normal, its texture
-/// coordinate, and the bones it follows with their weights, none for a static vertex.
+/// Vertex of a skinned or a static child as compared, without bones for a static one.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct MaterialVertex {
   pub(crate) position: Vector3d,
   pub(crate) normal: Vector3d,
   pub(crate) texture_coordinate: Vector2d,
-  /// By ascending bone, each vertex's padding links summed away: a layout pads a narrower vertex with repeated or
-  /// empty links, which the engine blends to the same pose.
+  /// Bones by ascending index, with the padding links of the layout summed away.
+  ///
+  /// A layout pads a narrower vertex with repeated or empty links, which the engine blends to the same pose.
   pub(crate) bones: Vec<MeshVertexBone>,
 }
 
 impl MaterialVertex {
-  /// A summed weight at or below which a bone is padding.
+  /// Summed weight at or below which a bone is padding.
   const NEGLIGIBLE_WEIGHT: f32 = 1e-6;
 }
 
@@ -42,7 +42,7 @@ impl From<&OgfVertex> for MaterialVertex {
 }
 
 impl From<&OgfStaticVertex> for MaterialVertex {
-  /// A layout without a normal or a texture coordinate set reads as a zero one, which no exported vertex carries.
+  /// Reads a missing normal or texture coordinate set as zero, which no exported vertex carries.
   fn from(vertex: &OgfStaticVertex) -> Self {
     Self {
       position: vertex.position,

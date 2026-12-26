@@ -1,4 +1,4 @@
-//! Actions on a particle's own motion: moving it, holding its position, and keeping its speed in bounds.
+//! Actions on a particle's own motion: moving it, holding its position, and limiting its speed.
 
 pub(crate) mod copy_vertex_action;
 pub(crate) mod damping_action;

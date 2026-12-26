@@ -11,13 +11,12 @@ use crate::rule::asset_refusal::AssetRefusal;
 use crate::rule::asset_rule::AssetRule;
 use crate::spawn::GameSpawnRecipe;
 
-/// The least that is converted at once: a file of the gamedata, or a level's directory, with the rule it is converted
-/// by.
+/// Smallest thing converted at once: a gamedata file or a level's directory, with its rule.
 ///
-/// Every file of either tree belongs to exactly one, told by its path alone, or is refused by name. A file held as a
-/// directory gives the directory its own name, which no gamedata can hold beside the file, and a model's object stands
-/// where the SDK keeps objects, which no game file is, so neither tree can be read two ways. A level's scene shares the
-/// level's directory with the files of the level it does not give, each a unit of its own.
+/// Every file of either tree belongs to exactly one unit, decided by its path alone, or is refused by name. This works
+/// because a source directory has the name of its file, which no gamedata can have beside that file, and because no
+/// game file lies where the SDK keeps objects. A level's scene shares the level's directory with the files it does not
+/// give, each a unit of its own.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct AssetUnit {
   pub(crate) asset: XrayLogicalPath,
@@ -25,11 +24,11 @@ pub(crate) struct AssetUnit {
 }
 
 impl AssetUnit {
-  /// What the name of every record and provenance sidecar ends with.
+  /// Name ending of every record and sidecar.
   const RECORD_SUFFIX: &'static str = ".xrf.json";
 
-  /// The extensions of the SDK's sources. They are no game files, and kept as if they were, a tree seeded today would
-  /// change meaning the day a rule compiles them.
+  /// Extensions of the SDK's sources, which are not game files. Keeping one as a game file would change its meaning
+  /// once a rule compiles it.
   const SOURCE_EXTENSIONS: [&'static str; 3] = ["object", "level", "part"];
 
   pub(crate) fn new(asset: &XrayLogicalPath, rule: AssetRule) -> Self {
@@ -39,11 +38,11 @@ impl AssetUnit {
     }
   }
 
-  /// The unit of the gamedata file at `path`.
+  /// Returns the unit of the gamedata file at `path`.
   ///
   /// # Errors
   ///
-  /// Returns the refusal naming the file where no rule takes it, or no host could hold it under its name.
+  /// Returns a refusal naming the file when no rule takes it, or no host can store it under its name.
   pub(crate) fn of_gamedata(path: &XrayLogicalPath) -> Result<Self, AssetRefusal> {
     Self::ensure_game_file(path)?;
 
@@ -66,12 +65,12 @@ impl AssetUnit {
     }
   }
 
-  /// The unit of the rawdata file at `path`: the level whose scene it is of, the model it is the object or the sidecar
-  /// of, the game spawn it is the recipe of, the one whose directory it stands in, or the file kept as it is.
+  /// Returns the unit of the rawdata file at `path`: the level, model or game spawn it is a source of, the file whose
+  /// source directory it is in, or the file itself, kept as it is.
   ///
   /// # Errors
   ///
-  /// Returns the refusal naming the file where no rule reads it.
+  /// Returns a refusal naming the file when no rule reads it.
   pub(crate) fn of_rawdata(path: &XrayLogicalPath) -> Result<Self, AssetRefusal> {
     if let Some(level) = LevelPaths::find_of_source(path) {
       Self::ensure_writable(path)?;
@@ -110,7 +109,7 @@ impl AssetUnit {
     }
   }
 
-  /// The level the unit is, or whose directory it stands in.
+  /// Finds the level that the unit is, or whose directory it is in.
   pub(crate) fn find_level(&self) -> Option<XrayLogicalPath> {
     match self.rule {
       AssetRule::Level => Some(self.asset.clone()),
@@ -118,7 +117,7 @@ impl AssetUnit {
     }
   }
 
-  /// The unit whose directory form `path` stands in, however deep.
+  /// Finds the unit whose source directory contains `path`, at any depth.
   fn find_directory(path: &XrayLogicalPath) -> Option<Self> {
     let mut directory: Option<XrayLogicalPath> = path.parent();
 
@@ -138,7 +137,7 @@ impl AssetUnit {
     None
   }
 
-  /// Refuses what is no file of a game in either tree.
+  /// Refuses a file that is not a game file in either tree.
   fn ensure_game_file(path: &XrayLogicalPath) -> Result<(), AssetRefusal> {
     if path.file_name().ends_with(Self::RECORD_SUFFIX) {
       return Err(AssetRefusal::new(path, "it is a record of the tools, not a game file"));
@@ -157,7 +156,7 @@ impl AssetUnit {
     Self::ensure_writable(path)
   }
 
-  /// Refuses a file this host cannot hold under its name, which comes from an archive or a tree of another.
+  /// Refuses a file from an archive or another host's tree whose name this host cannot store.
   fn ensure_writable(path: &XrayLogicalPath) -> Result<(), AssetRefusal> {
     HostRelativePath::new_file(path.as_str(), "Asset")
       .map(|_| ())
@@ -166,7 +165,7 @@ impl AssetUnit {
 }
 
 impl Display for AssetUnit {
-  /// The key a record names the unit by.
+  /// Writes the unit's record key.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
     write!(formatter, "{}:{}", self.rule.as_str(), RecordPath::from(&self.asset))
   }

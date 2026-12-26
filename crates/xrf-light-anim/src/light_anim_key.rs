@@ -1,21 +1,20 @@
 use serde::{Deserialize, Serialize};
 
-/// One keyed colour of a light animation, as `CLAItem::Keys` holds it.
+/// Keyed colour of a light animation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LightAnimKey {
-  /// The frame the colour stands at, an `int` in the engine: shipped libraries hold keys before frame 0, such as
-  /// `svet_01`'s at `-1`. The engine divides it by the item's own rate to reach a time.
+  /// Signed frame of the key; shipped libraries hold keys before frame 0, such as `svet_01`'s at `-1`.
   pub frame: i32,
-  /// The colour as stored. A version 0 file holds it as BGR, which the engine swaps on load.
+  /// Colour as stored; a version 0 file holds it as BGR.
   pub color: u32,
 }
 
 impl LightAnimKey {
-  /// Bytes one key occupies.
+  /// Size of one stored key, in bytes.
   pub const SERIALIZED_SIZE: u64 = 4 + 4;
 
-  /// The red channel, taking the colour as the engine leaves it after load.
+  /// Returns the red channel, taking the colour as the engine holds it after load.
   pub const fn get_red(&self) -> u8 {
     (self.color >> 16) as u8
   }
@@ -32,8 +31,8 @@ impl LightAnimKey {
     (self.color >> 24) as u8
   }
 
-  /// The same key with red and blue exchanged and alpha kept, as `ELightAnimLibrary::Load` turns a version 0 colour
-  /// into the one it uses (`subst_alpha(bgr2rgb(c), color_get_A(c))`).
+  /// Returns the key with red and blue exchanged and alpha kept, as `ELightAnimLibrary::Load` corrects a version 0
+  /// colour.
   pub const fn to_swapped_red_blue(self) -> Self {
     Self {
       frame: self.frame,
@@ -41,8 +40,7 @@ impl LightAnimKey {
     }
   }
 
-  /// `color` with red and blue exchanged and alpha and green kept, which is both the version 0 correction and what
-  /// `CLAItem::InterpolateBGR` makes of an RGB colour.
+  /// Returns `color` with red and blue exchanged, and alpha and green kept.
   pub(crate) const fn swap_red_blue(color: u32) -> u32 {
     (color & 0xFF00_FF00) | ((color & 0x00FF_0000) >> 16) | ((color & 0x0000_00FF) << 16)
   }

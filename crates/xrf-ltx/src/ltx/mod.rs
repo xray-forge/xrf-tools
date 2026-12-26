@@ -1,4 +1,4 @@
-//! A resolved config: sections and their fields once a dialect has had its say, and what a caller can do with one.
+//! Resolved config: its sections and fields, and reading, writing and inheritance.
 
 pub(crate) mod iter;
 pub(crate) mod ltx;

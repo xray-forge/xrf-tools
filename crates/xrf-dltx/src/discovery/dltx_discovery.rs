@@ -2,30 +2,29 @@ use xrf_extension::XrayExtension;
 
 use crate::discovery::dltx_attachment::DltxAttachment;
 
-/// Works out which files patch a base config, in the order the engine applies them.
+/// Finds the files that patch a base config, in the order the engine applies them.
 pub(crate) struct DltxDiscovery;
 
 impl DltxDiscovery {
-  /// Depth assigned to the base root. Its includes count up from here.
+  /// Depth of the base root; its includes count up from here.
   pub(crate) const BASE_DEPTH: i32 = 0;
 
-  /// Depth step between consecutive mod files.
+  /// Depth step between consecutive mod files (`Xr_ini.cpp`).
   ///
-  /// Two hundred slots each so a mod file's own include chain, which counts up one per level, cannot reach the next mod
-  /// file's band. `Xr_ini.cpp`.
+  /// Includes of a mod file count up one per level, so 200 slots keep them out of the next mod file's range.
   pub(crate) const MOD_DEPTH_STEP: i32 = -200;
 
-  /// What a patch file's name opens with, the fixed half of the engine's `mod_<stem>_*.ltx` glob.
+  /// Prefix of a patch file's name, from the engine's `mod_<stem>_*.ltx` glob.
   pub(crate) const MOD_PREFIX: &'static str = "mod_";
 
-  /// The mod files attached to `base_name`, ordered as the engine loads them.
+  /// Returns the mod files attached to `base_name`, in the order the engine loads them.
   ///
-  /// `siblings` is every file name in the base file's own directory; nothing below it is searched. A candidate that
-  /// belongs to a longer base name is left for that base, which is the ambiguity rule: with `system.ltx` and
-  /// `system_foo.ltx` both present, `mod_system_foo_bar.ltx` patches only the latter.
+  /// `siblings` holds every file name in the base file's directory; nothing below it is searched. A name that also fits
+  /// a longer base is left to that base: with `system.ltx` and `system_foo.ltx` both present, `mod_system_foo_bar.ltx`
+  /// patches only the latter.
   ///
-  /// The alphabetically last file wins a conflict, because depth decreases as the list advances and lower depth beats
-  /// higher (`Xr_ini.cpp`).
+  /// The alphabetically last file wins a conflict, because depth decreases along the list and lower depth wins
+  /// (`Xr_ini.cpp`).
   pub(crate) fn attachments_of(base_name: &str, siblings: &[String]) -> Vec<DltxAttachment> {
     let Some(stem) = Self::config_stem(base_name) else {
       return Vec::new();
@@ -46,9 +45,8 @@ impl DltxDiscovery {
       })
       .collect();
 
-    // `FS_FileSet` is ordered by name, so the engine's load order is ascending and every run agrees on it. Over folded
-    // names, because that set holds the lower-cased names `FS_Path::_update` registered; sorting as recorded would put
-    // `mod_System_b.ltx` before `mod_system_a.ltx` and hand the win to the wrong file.
+    // Sorted by lowercase name, as the engine's `FS_FileSet` holds names `FS_Path::_update` lowercased. Sorting as
+    // recorded would put `mod_System_b.ltx` before `mod_system_a.ltx` and let the wrong file win.
     matched.sort_by_cached_key(|name| name.to_ascii_lowercase());
 
     matched
@@ -63,8 +61,7 @@ impl DltxDiscovery {
 
   /// Whether `name` is `mod_<stem>_*.ltx`.
   ///
-  /// The trailing part may be empty, because the engine's glob lets `*` match nothing, so `mod_system_.ltx` is a mod
-  /// file of `system.ltx` (`LocatorAPI_defs.cpp:117-140`).
+  /// The engine's `*` may match nothing, so `mod_system_.ltx` patches `system.ltx` (`LocatorAPI_defs.cpp:117-140`).
   fn is_mod_of(name: &str, stem: &str) -> bool {
     Self::strip_prefix_folded(name, Self::MOD_PREFIX)
       .and_then(|rest| Self::strip_prefix_folded(rest, stem))
@@ -72,10 +69,9 @@ impl DltxDiscovery {
       .is_some_and(|rest| XrayExtension::Ltx.matches(rest))
   }
 
-  /// Whether `name` is another base config whose stem extends `stem`, which makes mod names ambiguous between them.
+  /// Whether `name` is another base config whose stem extends `stem` after a `_`, so mod names may fit both.
   ///
-  /// Requires at least one character after the separator, which is why `system_.ltx` would not make `system.ltx`
-  /// ambiguous and neither does the base file itself.
+  /// At least one character must follow the separator, so `system_.ltx` does not count.
   fn is_longer_base_than(name: &str, stem: &str) -> bool {
     Self::config_stem(name)
       .and_then(|other| Self::strip_prefix_folded(other, stem))
@@ -83,9 +79,9 @@ impl DltxDiscovery {
       .is_some_and(|rest| !rest.is_empty())
   }
 
-  /// Whether `name` reads as a mod file of `longer_base` rather than of the shorter stem being resolved.
+  /// Whether `name` is a mod file of `longer_base` rather than of the shorter stem being resolved.
   ///
-  /// The engine tests `mod_<longer stem>_.+\.ltx` and needs at least one character where the `.+` sits.
+  /// The engine tests `mod_<longer stem>_.+\.ltx`, which needs at least one character for `.+`.
   fn belongs_to_longer_base(name: &str, longer_base: &str) -> bool {
     let Some(longer_stem) = Self::config_stem(longer_base) else {
       return false;
@@ -98,8 +94,7 @@ impl DltxDiscovery {
       .is_some_and(|rest| !rest.is_empty())
   }
 
-  /// `value` without `prefix`, compared without case.
-  /// ASCII only, as the rest of the workspace's folding is; a Cyrillic config name compares as written.
+  /// Returns `value` without `prefix`, compared without ASCII case; a Cyrillic name compares as written.
   fn strip_prefix_folded<'a>(value: &'a str, prefix: &str) -> Option<&'a str> {
     value
       .get(..prefix.len())
@@ -107,7 +102,7 @@ impl DltxDiscovery {
       .map(|_| &value[prefix.len()..])
   }
 
-  /// A config's name without its extension, or `None` when the name is not a config at all.
+  /// Returns a config's name without its extension, or `None` when the name is not a config.
   fn config_stem(name: &str) -> Option<&str> {
     if !XrayExtension::Ltx.matches(name) {
       return None;
@@ -169,7 +164,7 @@ mod tests {
 
   #[test]
   fn a_mod_file_of_a_longer_base_is_left_to_that_base() {
-    // `mod_system_foo_bar.ltx` reads as a mod of either `system` or `system_foo`; the longer base claims it.
+    // Both bases fit `mod_system_foo_bar.ltx`, and the longer one claims it.
     let siblings: &[&str] = &[
       "system.ltx",
       "system_foo.ltx",
@@ -183,7 +178,7 @@ mod tests {
 
   #[test]
   fn ambiguity_needs_the_longer_base_to_exist() {
-    // Without `system_foo.ltx` present, nothing claims the file and the shorter base keeps it.
+    // Without `system_foo.ltx`, the shorter base keeps the file.
     assert_eq!(
       names("system.ltx", &["system.ltx", "mod_system_foo_bar.ltx"]),
       vec!["mod_system_foo_bar.ltx"]
@@ -192,7 +187,7 @@ mod tests {
 
   #[test]
   fn a_base_named_with_a_trailing_separator_does_not_create_ambiguity() {
-    // `system_.ltx` has nothing after the separator, so the engine's `.+` never matches it.
+    // `system_.ltx` has nothing after the separator, so the engine's `.+` does not match it.
     assert_eq!(
       names("system.ltx", &["system.ltx", "system_.ltx", "mod_system_a.ltx"]),
       vec!["mod_system_a.ltx"]
@@ -217,8 +212,7 @@ mod tests {
 
   #[test]
   fn attaches_a_mod_file_whose_case_does_not_match_the_base() {
-    // Every comparison here is folded, because the engine's are made against names it folded first. A listing hands
-    // back the case a mod author typed, so this pairs a base and patches that agree on nothing but the letters.
+    // The engine compares lowercased names, while a listing keeps the case a mod author typed.
     assert_eq!(
       names(
         "System.LTX",
@@ -230,8 +224,8 @@ mod tests {
 
   #[test]
   fn orders_folded_so_the_alphabetically_last_file_wins_whatever_case_it_is_in() {
-    // Byte order puts every upper-case name first, which would hand the win to `mod_System_A.ltx`. The engine's set
-    // holds folded names, so `b` outranks `A` there and has to here.
+    // Byte order would put upper-case names first and let `mod_System_A.ltx` win; in the engine's folded order `b`
+    // outranks `A`.
     let attachments: Vec<DltxAttachment> = DltxDiscovery::attachments_of(
       "system.ltx",
       &["mod_system_b.ltx", "mod_System_A.ltx"]
@@ -247,8 +241,7 @@ mod tests {
 
   #[test]
   fn resolves_ambiguity_whatever_case_the_longer_base_was_recorded_in() {
-    // The ambiguity rule folds too, or a longer base spelled differently stops claiming the files that belong to it
-    // and both configs load them.
+    // The rule for longer bases ignores case too, or both configs would load the file.
     let siblings: &[&str] = &[
       "system.ltx",
       "System_Foo.LTX",
@@ -262,7 +255,7 @@ mod tests {
 
   #[test]
   fn a_name_merely_ending_in_the_letters_is_not_a_config() {
-    // The extension is the part after a dot: `systemxltx` is one name, not a config.
+    // `systemxltx` has no dot, so it is not a config.
     assert_eq!(names("systemxltx", &["mod_systemxltx_a.ltx"]), Vec::<String>::new());
     assert_eq!(names("system.ltx", &["mod_system_altx"]), Vec::<String>::new());
   }

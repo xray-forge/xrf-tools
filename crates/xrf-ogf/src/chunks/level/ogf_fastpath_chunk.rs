@@ -4,16 +4,16 @@ use xrf_error::XrfResult;
 use crate::chunks::level::ogf_geometry_container_chunk::OgfGeometryContainerChunk;
 use crate::chunks::mesh::ogf_swi_data_chunk::OgfSwiDataChunk;
 
-/// The fast geometry a level visual draws for depth and shadows from `level.geomX`, `OGF_FASTPATH`.
+/// Simplified geometry in `level.geomX` that a level visual draws for depth and shadows, `OGF_FASTPATH`.
 #[derive(Debug)]
 pub struct OgfFastpathChunk {
   pub geometry: OgfGeometryContainerChunk,
-  /// The sliding windows of a progressive visual's fast geometry, absent for a static one.
+  /// Sliding windows of a progressive visual's fast geometry, absent for a static one.
   pub swi: Option<OgfSwiDataChunk>,
 }
 
 impl OgfFastpathChunk {
-  /// `OGF_FASTPATH` (`xray-16/src/xrCore/FMesh.hpp`).
+  /// `OGF_FASTPATH` (`xrCore/FMesh.hpp`).
   pub const CHUNK_ID: u32 = 22;
 }
 
@@ -22,8 +22,8 @@ impl ChunkReadWrite for OgfFastpathChunk {
   ///
   /// # Errors
   ///
-  /// Returns an error when the chunk holds no geometry container, which the engine opens unconditionally, or a chunk
-  /// it holds does not read whole.
+  /// Returns an error when a nested chunk does not read whole or the geometry container is missing, which the engine
+  /// requires.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
@@ -33,8 +33,8 @@ impl ChunkReadWrite for OgfFastpathChunk {
     })
   }
 
-  /// Writes the fast path's chunks as xrLC does (`write_ogf_fastpath`): its geometry container, then its windows where
-  /// it has them. The caller wraps them in the `OGF_FASTPATH` chunk.
+  /// Writes the fast path's chunks as xrLC does (`write_ogf_fastpath`): the geometry container, then any windows. The
+  /// caller wraps them in the `OGF_FASTPATH` chunk.
   ///
   /// # Errors
   ///

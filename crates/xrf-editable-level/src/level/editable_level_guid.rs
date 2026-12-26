@@ -4,8 +4,8 @@ use xrf_chunk::{XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 use xrf_ini::IniSection;
 
-/// A scene's identity, the editor's `xrGUID`: every part of a scene carries its scene's, and the editor skips a part
-/// whose GUID differs (`EScene::LoadLevelPartLTX`).
+/// Identity of a scene, `xrGUID`. Every part carries its scene's, and the editor skips a part whose GUID differs
+/// (`EScene::LoadLevelPartLTX`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct EditableLevelGuid {
   pub g0: u64,
@@ -13,7 +13,7 @@ pub struct EditableLevelGuid {
 }
 
 impl EditableLevelGuid {
-  /// The section `xrGUID::SaveLTX` writes a GUID under, in the `.level` and in every text part.
+  /// Section of the GUID in the `.level` and in every text part.
   pub const SECTION: &str = "guid";
 
   /// Reads the `guid_g0` and `guid_g1` fields of a section.
@@ -33,7 +33,7 @@ impl EditableLevelGuid {
     section.set("guid_g1", self.g1.to_string());
   }
 
-  /// Reads the two words a binary part stores.
+  /// Reads the two words of a binary part.
   ///
   /// # Errors
   ///

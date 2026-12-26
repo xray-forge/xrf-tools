@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// The kinds of value an editor action holds, in the order `EParticleAction::Save` writes them: each kind's values
-/// together, before the next kind's.
+/// Kinds of value an editor action holds, in the order `EParticleAction::Save` groups them.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ParticleEditorValueKind {

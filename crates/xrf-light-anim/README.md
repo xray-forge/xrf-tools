@@ -3,9 +3,6 @@
 Reads, writes, evaluates and edits light animation libraries (`lanims.xr` in the game): named colour animations that
 lamps and other lights use to pulse or flicker.
 
-`LightAnimFile` holds the library. [xrf-visual](../xrf-visual/README.md)'s light packer resolves level lights'
-animations against it, and the editor's level viewer and archive describer read it.
-
 ## Read and write a library
 
 ```rust
@@ -52,33 +49,23 @@ fn main() -> xrf_error::XrfResult {
 | `LightAnimItem` | `CLAItem`           | Name, its own frames per second, frame count, and keys |
 | `LightAnimKey`  | —                   | A signed frame and a stored `u32` colour               |
 
-Library:
-
-- A file with no version chunk reads as version 0, as `ELightAnimLibrary::Load` treats it.
-- Animations are children numbered from zero. They are read as the engine reads them, until the first missing number,
-  so one numbered past a gap is not read.
-- `find_item(name)` is `FindItem`: the first animation with exactly that name, case included; none for an empty name.
-- `get_keys_count` counts keys across every animation.
-
-Animations and keys:
-
-- An animation is a common chunk (1) and a keys chunk (2).
-- `get_duration_seconds` is frame count over rate, or `None` for a rate that is not positive.
-- Frames are the engine's `int`, and every shipped library keys some before zero: `svet_01` at `-1`, a modpack's
-  `koster_00_old` at `-2`.
+- As in `ELightAnimLibrary::Load`, a file with no version chunk reads as version 0, and one with no items chunk holds no
+  animations.
+- Animations are children numbered from zero, read up to the first missing number as the engine does. Each is a common
+  chunk (1) and a keys chunk (2).
+- Frames are signed, and every shipped library keys some before zero: `svet_01` at `-1`, a modpack's `koster_00_old` at
+  `-2`.
 - The engine keeps keys in a map. `to_loaded_keys(is_bgr)` returns them as it holds them after load: by frame, a frame
-  listed twice keeping the colour read last. `normalize_keys(is_bgr)` stores them that way.
+  listed twice keeping the colour read last.
 
-### Colours
+A version 0 library stores red and blue swapped; the engine fixes them on load and saves version 1. The crate keeps the
+stored colours and version:
 
-Channels are read as the engine has them after load, high byte down: `get_alpha`, `get_red`, `get_green`, `get_blue`.
-
-A version 0 library stores red and blue swapped; the engine fixes them on load and saves version 1.
-
-- `is_bgr` reports such a library. The crate keeps the stored colours and version.
-- `to_loaded_keys(file.is_bgr())`, or `LightAnimKey::to_swapped_red_blue`, gives the colours the engine uses.
+- `is_bgr` reports such a library, and `to_loaded_keys(file.is_bgr())` gives the colours the engine uses.
 - `LightAnimFile::normalize` converts the whole library to what `Load` holds and `Save` writes: version 1, RGB colours,
   keys by frame.
+
+`get_alpha`, `get_red`, `get_green` and `get_blue` read a colour as the engine has it after load, high byte down.
 
 ## Evaluate an animation
 
@@ -99,18 +86,15 @@ assert_eq!(item.get_length_ms(), Some(666));
 
 These port `CLAItem`'s own functions, in its `f32` arithmetic, over the keys as loaded:
 
-| Method                                    | Engine                         | Returns                                                        |
-| ----------------------------------------- | ------------------------------ | -------------------------------------------------------------- |
-| `interpolate_rgb(frame)`                  | `InterpolateRGB`               | The colour at a frame                                          |
-| `interpolate_bgr(frame)`                  | —                              | The same with red and blue exchanged, as lamps take it         |
-| `calculate_rgb(seconds)`, `calculate_bgr` | `CalculateRGB`, `CalculateBGR` | The frame `floor((seconds mod length) * fps)` and its colour   |
-| `get_length_ms`                           | `Length_ms`                    | What the script class `color_animator` answers from `length()` |
+| Method                                    | Engine                         | Returns                                                      |
+| ----------------------------------------- | ------------------------------ | ------------------------------------------------------------ |
+| `interpolate_rgb(frame)`                  | `InterpolateRGB`               | The colour at a frame                                        |
+| `interpolate_bgr(frame)`                  | `InterpolateBGR`               | The same with red and blue exchanged, as lamps take it       |
+| `calculate_rgb(seconds)`, `calculate_bgr` | `CalculateRGB`, `CalculateBGR` | The frame `floor((seconds mod length) * fps)` and its colour |
+| `get_length_ms`                           | `Length_ms`                    | The `length()` of the script class `color_animator`          |
 
-- On a key's frame the colour is the key's; past the last key it is the last key's.
-- Between two keys, every channel (alpha included) becomes `byte / 255`, is mixed linearly, and is floored back to a
-  byte.
-- `calculate_*` loops, and gives a negative frame for a negative time.
-- Where the engine asserts or reads past its keys, these answer `None`: a frame past the frame count, no keys, a frame
+- Between two keys every channel, alpha included, is mixed linearly and floored back to a byte.
+- Where the engine asserts or reads past its keys, these return `None`: a frame past the frame count, no keys, a frame
   before every key, or a rate that is not positive.
 - They read colours as stored, so normalize a version 0 library first.
 
@@ -118,30 +102,16 @@ The renderer draws lights with its own `f32` copy of this; its tests keep it wit
 
 ## Edit a library
 
-The editing operations match the SDK editor (`TfrmEditLightAnim` over `CLAItem` and `ELightAnimLibrary`). Each keeps
-keys as loaded: by frame, one per frame.
+The editing operations match the SDK editor (`TfrmEditLightAnim` over `CLAItem` and `ELightAnimLibrary`), and keep keys
+as loaded.
 
-Animations:
-
-- `LightAnimItem::new(name)` starts one as `AppendItem` does: 15 frames a second, one frame, and a transparent black key
-  at frame 0.
-- `resize(frame_count)` grows by moving the key at the old last frame to the new last frame, and shrinks by dropping
-  every key from the new count on. It refuses zero frames.
-
-Keys:
-
-- `insert_key(frame, color)` keys a frame, replacing a key already there.
-- `delete_key(frame)` removes one, never the key at frame 0.
-- `move_key(from, to)` moves one over whatever `to` held. Moving onto its own frame changes nothing (the engine would
-  erase the key).
-- All three refuse a frame past the frame count, which the engine asserts on.
+- `LightAnimItem::new` starts an animation of 15 frames a second and one frame, with a transparent black key at frame 0.
+  `resize` changes its frame count.
+- `insert_key`, `delete_key` and `move_key` refuse a frame past the frame count, which the engine asserts on. The key at
+  frame 0 cannot be deleted.
 - `get_previous_key_frame` and `get_next_key_frame` step between keys like the editor's buttons.
-
-Library:
-
-- `LightAnimFile::append_item(name)`, `clone_item(source, name)`, `rename_item(from, to)` and `remove_item(name)` keep
-  names unique, since `FindItem` only reaches the first animation with a name.
-- `find_item_mut` edits one in place.
+- `append_item`, `clone_item`, `rename_item` and `remove_item` keep names unique, since the engine only finds the first
+  animation with a name. `find_item_mut` edits one in place.
 
 `write` keeps the library's version. Call `normalize` first to save as the engine does.
 
@@ -150,7 +120,6 @@ Library:
 Reads reject:
 
 - a file that cannot be opened;
-- a missing items chunk;
 - an animation missing its common or keys chunk;
 - a key count the keys chunk cannot hold, or bytes left over in it.
 
@@ -162,7 +131,3 @@ keyed twice.
 ## Checks
 
 Run `cargo test --locked -p xrf-light-anim` from the repository root.
-
-Sources: the [library](src/light_anim_file.rs), [animation](src/light_anim_item.rs), [key](src/light_anim_key.rs), and
-the tests of the [format](src/tests/format.rs), [evaluation](src/tests/evaluation.rs) and
-[editing](src/tests/editing.rs).

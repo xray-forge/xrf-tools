@@ -1,9 +1,7 @@
-//! Expands uncompressed DDS surfaces that `image_dds` has no format for.
+//! Expansion of uncompressed DDS surfaces that `image_dds` has no format for.
 //!
-//! Every layout here is a packing of channels into 8, 16, 24 or 32 bits, described by the masks in the header rather
-//! than by a name, so one mask-driven expansion covers all of them - including the ones nobody has met yet. What X-Ray
-//! ships and `image_dds` refuses is `A8` alpha-only (274 files across the reference trees, which is every bitmap font
-//! atlas), `R5G6B5` (15), 16 bit alpha-luminance (9), `X8R8G8B8` (4) and `L8` (3).
+//! Each layout packs its channels into 8, 16, 24 or 32 bits, as the masks in the header describe. Shipped textures use
+//! `A8` alpha-only (the bitmap font atlases), `R5G6B5`, 16-bit alpha-luminance, `X8R8G8B8` and `L8`.
 
 use ddsfile::{Caps2, Dds, PixelFormatFlags};
 use image::RgbaImage;
@@ -13,7 +11,7 @@ use xrf_job::parallel::prelude::*;
 use crate::file::dds_block_layout::DdsBlockLayout;
 use crate::mip::dds_mip_chain::DdsMipChain;
 
-/// The decoder [`crate::DdsFile::decode_rgba`] falls back to for a packing `image_dds` refuses.
+/// Decoder [`crate::DdsFile::decode_rgba`] falls back to for a packing `image_dds` refuses.
 pub(crate) struct DdsUncompressedDecoder;
 
 impl DdsUncompressedDecoder {
@@ -21,11 +19,10 @@ impl DdsUncompressedDecoder {
   ///
   /// # Errors
   ///
-  /// Returns an error when the header declares a layout this cannot expand, when the file is a cubemap or volume, or
-  /// where [`DdsBlockLayout::get_level`] finds no such level.
+  /// Returns an error when the header declares a layout this cannot expand, the file is a cubemap or volume, or
+  /// [`DdsBlockLayout::get_level`] finds no such level.
   pub(crate) fn decode(dds: &Dds, mipmap_level: u32) -> XrfResult<RgbaImage> {
-    // A cubemap or volume stores faces or slices one after another, and expanding the first as if it were the whole
-    // image would show one face stretched over the surface rather than reporting that this is not a flat texture.
+    // A cubemap or volume stores faces or slices one after another, so expanding one would show only its first.
     if dds.header.caps2.intersects(Caps2::CUBEMAP | Caps2::VOLUME) {
       return Err(XrfError::invalid(
         "Cannot expand a cubemap or volume texture as a flat image",
@@ -35,13 +32,13 @@ impl DdsUncompressedDecoder {
     let layout: Layout = Layout::from_dds(dds)
       .ok_or_else(|| XrfError::invalid("DDS header declares no uncompressed layout that can be expanded"))?;
 
-    // Found before the image is made, so a header's sides never size it past four times the payload.
+    // Read before the image is made, so a header's sides never size it past four times the payload.
     let level: &[u8] = DdsBlockLayout::of_pixels(layout.bytes_per_pixel).get_level(dds, mipmap_level)?;
     let (width, height) = DdsMipChain::level_size(dds.get_width(), dds.get_height(), mipmap_level);
     let mut image: RgbaImage = RgbaImage::new(width, height);
     let pixels: &mut [u8] = &mut image;
 
-    // Rows on every worker, each pixel expanded on its own.
+    // Rows expand in parallel.
     pixels
       .par_chunks_mut(width as usize * 4)
       .zip(level.par_chunks(width as usize * layout.bytes_per_pixel))
@@ -52,7 +49,7 @@ impl DdsUncompressedDecoder {
           .iter_mut()
           .zip(packed_row.chunks_exact(layout.bytes_per_pixel))
         {
-          // Little endian, as every DDS payload is: the first byte is the least significant part of the pixel.
+          // DDS payloads are little endian: the first byte is the least significant part of the pixel.
           let packed: u32 = pixel
             .iter()
             .rev()
@@ -66,7 +63,7 @@ impl DdsUncompressedDecoder {
   }
 }
 
-/// One channel's place in a packed pixel: where its bits sit, and how wide they are.
+/// Position and width of one channel in a packed pixel.
 #[derive(Clone, Copy, Debug)]
 struct Channel {
   mask: u32,
@@ -75,7 +72,7 @@ struct Channel {
 }
 
 impl Channel {
-  /// The channel a mask describes, or `None` for a mask that selects no bits.
+  /// Creates the channel a mask describes, or returns `None` for a mask that selects no bits.
   fn from_mask(mask: Option<u32>) -> Option<Self> {
     let mask: u32 = mask.filter(|it| *it != 0)?;
 
@@ -86,11 +83,10 @@ impl Channel {
     })
   }
 
-  /// This channel's value in the pixel, widened to eight bits.
+  /// Returns this channel's value in the pixel, widened to eight bits.
   ///
-  /// Scaled rather than shifted: five bits of white are `31`, and shifting them left by three gives `248` - a grey
-  /// that makes every light surface slightly dirty. Rounding division spreads the range evenly instead, in `u64`, since
-  /// a channel may be all 32 bits of the pixel.
+  /// It is scaled with rounding rather than shifted, so five bits of white, `31`, become `255` and not `248`. The
+  /// product is `u64`, since a channel may take all 32 bits of the pixel.
   fn sample(&self, pixel: u32) -> u8 {
     let value: u64 = u64::from((pixel & self.mask) >> self.shift);
     let maximum: u64 = u64::from(self.maximum);
@@ -99,7 +95,7 @@ impl Channel {
   }
 }
 
-/// How one packed layout maps onto RGBA.
+/// Mapping of one packed layout to RGBA.
 #[derive(Clone, Copy, Debug)]
 struct Layout {
   bytes_per_pixel: usize,
@@ -107,17 +103,16 @@ struct Layout {
   green: Option<Channel>,
   blue: Option<Channel>,
   alpha: Option<Channel>,
-  /// Whether the red channel is a luminance the other two repeat.
+  /// Whether the red channel is a luminance that green and blue repeat.
   is_luminance: bool,
 }
 
 impl Layout {
-  /// Reads the layout a header declares, or `None` when it declares one this cannot expand.
+  /// Reads the layout a header declares, or returns `None` when this cannot expand it.
   ///
-  /// `ddsfile` hands back the channel masks only for a header flagged `RGB`, and the bit count only for `RGB` or
-  /// `LUMINANCE` - which is every layout this module exists for. What it withholds is recovered rather than guessed,
-  /// because the format fixes it: an alpha-only surface has one channel and the alpha mask covers the whole pixel, and
-  /// a luminance surface's luminance occupies whatever the alpha mask does not.
+  /// `ddsfile` returns the channel masks only for a header flagged `RGB`, and the bit count only for `RGB` or
+  /// `LUMINANCE`. The rest follows from the format: an alpha-only surface's mask covers the whole pixel, and luminance
+  /// takes the bits the alpha mask leaves.
   fn from_dds(dds: &Dds) -> Option<Self> {
     let format = &dds.header.spf;
 
@@ -131,7 +126,7 @@ impl Layout {
 
     let bits: u32 = match format.rgb_bit_count {
       Some(bits) => bits,
-      // Alpha-only: the pixel is the alpha channel, so its width is the mask's.
+      // Alpha-only: the pixel is the alpha channel, so it is as wide as the mask.
       None if is_alpha_only => alpha?.mask.ilog2() + 1,
       None => return None,
     };
@@ -141,8 +136,7 @@ impl Layout {
     }
 
     let luminance: Option<Channel> = if is_luminance {
-      // Everything the alpha mask leaves, within the width of the pixel: `L8` takes the whole byte, and `A8L8` takes
-      // the low one because alpha holds the high one.
+      // The bits the alpha mask leaves: `L8` takes the whole byte, `A8L8` the low one because alpha holds the high one.
       let covered: u32 = alpha.map_or(0, |channel| channel.mask);
 
       Channel::from_mask(Some(Self::pixel_mask(bits) & !covered))
@@ -165,7 +159,7 @@ impl Layout {
     let alpha: u8 = self.alpha.map_or(u8::MAX, |channel| channel.sample(pixel));
 
     let Some(red) = self.red else {
-      // No colour channel at all: an alpha-only surface, whose colour is white by the reasoning above.
+      // An alpha-only surface has no colour, and white shows its coverage.
       return [u8::MAX, u8::MAX, u8::MAX, alpha];
     };
 
@@ -183,7 +177,7 @@ impl Layout {
     ]
   }
 
-  /// Every bit a pixel of this width occupies.
+  /// Returns a mask of every bit in a pixel of this width.
   fn pixel_mask(bits: u32) -> u32 {
     if bits >= u32::BITS {
       u32::MAX
@@ -207,7 +201,6 @@ mod tests {
   const FLAG_CAPS_HEIGHT_WIDTH_PIXELFORMAT: u32 = 0x1 | 0x2 | 0x4 | 0x1000;
   const PIXEL_FORMAT_SIZE: u32 = 32;
 
-  /// Builds a two by two DDS out of a pixel format and its payload, the way the files in the trees are laid out.
   fn dds(flags: u32, bits: u32, masks: [u32; 4], payload: &[u8]) -> Dds {
     let mut bytes: Vec<u8> = Vec::new();
     let mut header: [u32; 31] = [0; 31];
@@ -242,8 +235,7 @@ mod tests {
 
   #[test]
   fn expands_alpha_only_as_coverage_over_white() {
-    // `A8` is every bitmap font atlas in the trees. The file states coverage and no colour, and white is the only
-    // reading that shows what it carries: black glyphs on a black field would be a picture of nothing.
+    // `A8` states coverage and no colour. Black would make font glyphs invisible on a black field.
     let image: RgbaImage = DdsUncompressedDecoder::decode(&dds(0x2, 8, [0, 0, 0, 0xff], &[0, 0x80, 0xff, 0x40]), 0)
       .expect("expect A8 to expand");
 
@@ -276,7 +268,7 @@ mod tests {
 
   #[test]
   fn widens_a_channel_as_wide_as_the_pixel() {
-    // A header may give one channel all 32 bits, and its widening to a byte must not overflow on the way.
+    // Widening a 32-bit channel must not overflow.
     let payload: Vec<u8> = [0_u32, u32::MAX, 0x8000_0000, 0x7fff_ffff]
       .iter()
       .flat_map(|value| value.to_le_bytes())
@@ -297,7 +289,7 @@ mod tests {
 
   #[test]
   fn expands_alpha_luminance_into_grey_with_coverage() {
-    // Sixteen bits, luminance in the low byte and alpha in the high one.
+    // Luminance is in the low byte and alpha in the high one.
     let payload: Vec<u8> = vec![0x00, 0xff, 0x80, 0x80, 0xff, 0x00, 0x40, 0xc0];
     let image: RgbaImage = DdsUncompressedDecoder::decode(&dds(0x20001, 16, [0x00ff, 0, 0, 0xff00], &payload), 0)
       .expect("expect alpha-luminance to expand");
@@ -315,8 +307,7 @@ mod tests {
 
   #[test]
   fn scales_five_and_six_bit_channels_across_the_whole_range() {
-    // The point of scaling rather than shifting: five bits of white are 31, and shifting them left by three gives 248,
-    // a grey that makes every light surface slightly dirty.
+    // Shifting would give 248 for five bits of white.
     let white: u16 = 0xffff;
     let red: u16 = 0xf800;
     let payload: Vec<u8> = [white, red, 0x07e0, 0x001f]
@@ -339,8 +330,7 @@ mod tests {
 
   #[test]
   fn reads_a_thirty_two_bit_layout_with_no_alpha_mask_as_opaque() {
-    // `X8R8G8B8` carries eight unused bits where alpha would be, and reading them as coverage would make every pixel
-    // of these files transparent.
+    // `X8R8G8B8` has eight unused bits where alpha would be; read as alpha, they would make every pixel transparent.
     let payload: Vec<u8> = vec![
       0x00, 0x00, 0xff, 0x7f, // blue, with rubbish in the unused byte
       0x00, 0xff, 0x00, 0x00, // green

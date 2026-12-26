@@ -11,22 +11,22 @@ use crate::rule::{AssetRefusal, AssetRule, AssetUnit};
 use crate::spawn::GameSpawnRecipe;
 use crate::tree::{AssetTree, AssetTreeWriter, AssetWrite};
 
-/// Puts decompiled units into a tree people may have edited since an earlier decompile wrote it.
+/// Writes decompiled units into a tree that may have been edited since an earlier decompile.
 pub(crate) struct GamedataSeeder<'a> {
   pub(crate) tree: &'a AssetTree,
   pub(crate) writer: &'a AssetTreeWriter<'a>,
-  /// What the earlier decompile wrote.
+  /// Record of the earlier decompile.
   pub(crate) previous: &'a RawdataRecord,
-  /// The files to write over whatever was made of them, each by its own path or by its unit's.
+  /// Files to overwrite even if edited, each by its own path or its unit's.
   pub(crate) forced: &'a [XrayLogicalPath],
 }
 
 impl GamedataSeeder<'_> {
-  /// As [`Self::seed`], or the refusal of what no rule made anything of.
+  /// Writes a unit by [`Self::seed`], or returns the refusal it came with.
   ///
   /// # Errors
   ///
-  /// As [`Self::seed`].
+  /// Returns the errors of [`Self::seed`].
   pub(crate) fn seed_any(&self, decompiled: Result<DecompiledUnit, AssetRefusal>) -> XrfResult<SeededUnit> {
     match decompiled {
       Ok(decompiled) => self.seed(decompiled),
@@ -34,11 +34,11 @@ impl GamedataSeeder<'_> {
     }
   }
 
-  /// As [`Self::seed`] for each unit of one level, none of them where the tree holds the level in its other form.
+  /// Writes each unit of one level by [`Self::seed`], or none when the tree has the level in its other form.
   ///
   /// # Errors
   ///
-  /// As [`Self::seed`].
+  /// Returns the errors of [`Self::seed`].
   pub(crate) fn seed_level(&self, units: Vec<DecompiledUnit>) -> XrfResult<Vec<SeededUnit>> {
     if let Some(refusal) = units.iter().find_map(|unit| self.refuse_other_form(unit)) {
       return Ok(vec![SeededUnit::refuse(vec![refusal])]);
@@ -47,12 +47,12 @@ impl GamedataSeeder<'_> {
     units.into_iter().map(|unit| self.seed(unit)).collect()
   }
 
-  /// Writes the files of `decompiled` where nobody touched one since it was last seeded, or it is forced. They are
-  /// written all or none, as a directory half of an edit and half of the gamedata is neither's.
+  /// Writes the files of `decompiled` when none was edited since it was last written, or when they are forced. They are
+  /// written all or none, so a directory never mixes an edit with the gamedata's version.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file there cannot be read, or a new one staged.
+  /// Returns an error when an existing file cannot be read, or a new one staged.
   pub(crate) fn seed(&self, decompiled: DecompiledUnit) -> XrfResult<SeededUnit> {
     if let Some(refusal) = self.refuse_other_form(&decompiled) {
       return Ok(SeededUnit::refuse(vec![refusal]));
@@ -118,8 +118,8 @@ impl GamedataSeeder<'_> {
     Ok(seeded)
   }
 
-  /// Refuses a unit the tree holds in another of its forms, the file as it is or its sources, as a compile could not
-  /// tell which is meant.
+  /// Returns a refusal when the tree has the unit in its other form, as it is or as sources, because a compile could
+  /// not tell which to use.
   fn refuse_other_form(&self, decompiled: &DecompiledUnit) -> Option<AssetRefusal> {
     let path: &XrayLogicalPath = &decompiled.unit.asset;
 
@@ -158,7 +158,8 @@ impl GamedataSeeder<'_> {
     }
   }
 
-  /// The first file the tree holds a game's spawn by in the form `unit` is not: its recipe, or its objects.
+  /// Finds the first file of a game spawn's other form in the tree: its recipe when `unit` is its objects, and the
+  /// reverse.
   fn find_other_spawn(&self, unit: &AssetUnit) -> Option<&XrayLogicalPath> {
     let is_recipe: bool = match unit.rule {
       AssetRule::GameSpawn => false,

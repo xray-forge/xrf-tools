@@ -2,13 +2,10 @@ use xrf_report::Finding;
 
 use crate::project::textures::texture_bump_verdict::TextureBumpVerdict;
 
-/// What one texture descriptor's bump declaration came to: which count it lands in, and the findings it produced.
-///
-/// A value per descriptor rather than a side effect on shared counters, because descriptors are judged in parallel and
-/// added up afterwards in path order.
+/// Verdict and findings of one texture descriptor. Descriptors are judged in parallel, then added up in path order.
 pub(crate) struct TextureBumpVerification {
   pub(crate) verdict: TextureBumpVerdict,
-  /// Whether the descriptor holds bytes past a chunk's fields.
+  /// Whether the descriptor has bytes past a chunk's fields.
   pub(crate) has_trailing_bytes: bool,
   pub(crate) findings: Vec<Finding>,
 }

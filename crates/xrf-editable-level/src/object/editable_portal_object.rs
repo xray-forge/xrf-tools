@@ -7,23 +7,23 @@ use crate::object::editable_custom_object::EditableCustomObject;
 use crate::object::editable_tool_object::EditableToolObject;
 use crate::part::editable_part_object::EditablePartObject;
 
-/// A portal between two sectors, `CPortal`: an object of `portal.part`, a polygon the renderer sees one sector through
-/// from the other.
+/// Portal between two sectors, `CPortal` in `portal.part`: a polygon through which the renderer sees one sector from
+/// the other.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditablePortalObject {
   pub object: EditableCustomObject,
-  /// The sector the portal faces, by its name in `sector.part`.
+  /// Name in `sector.part` of the sector the portal faces.
   pub sector_front: String,
   pub sector_back: String,
-  /// The polygon's corners in world space, in order.
+  /// Corners of the polygon in world space, in order.
   pub vertices: Vec<Vector3d>,
 }
 
 impl EditablePortalObject {
-  /// `PORTAL_VERSION`, the only one `CPortal::LoadLTX` reads.
+  /// `PORTAL_VERSION`, the only version `CPortal::LoadLTX` reads.
   pub const VERSION: u32 = 0x10;
 
-  /// The fewest corners `LoadLTX` takes for a portal.
+  /// Minimum number of corners `LoadLTX` accepts.
   pub const MIN_VERTICES: usize = 3;
 
   fn get_vertex_key(index: usize) -> String {
@@ -37,7 +37,8 @@ impl EditableToolObject for EditablePortalObject {
   const TOOL_NAME: &'static str = "portal";
   const KEEPS_FLAGS: bool = true;
 
-  /// As `CPortal::LoadLTX` reads it, refusing another version or fewer than [`Self::MIN_VERTICES`] corners.
+  /// Reads the object as `CPortal::LoadLTX` does, refusing another version or fewer than [`Self::MIN_VERTICES`]
+  /// corners.
   fn read_from_object(object: &EditablePartObject<'_>) -> XrfResult<Self> {
     let section: &IniSection = object.section;
     let version: u32 = section.get_parsed::<u32>("version")?;
@@ -70,7 +71,7 @@ impl EditableToolObject for EditablePortalObject {
     })
   }
 
-  /// As `CPortal::SaveLTX` writes it, at [`Self::VERSION`].
+  /// Writes the object as `CPortal::SaveLTX` does, at [`Self::VERSION`].
   fn write_to_ini(&self, ini: &mut IniFile, section: &str) {
     let section: &mut IniSection = ini.section_mut(section);
 

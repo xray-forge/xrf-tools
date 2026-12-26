@@ -24,7 +24,7 @@ impl ExplosionAction {
     self.center = matrix.transform_point3(self.center_local);
   }
 
-  /// `PlayEffect` starts the wave over.
+  /// Restarts the wave, as `PlayEffect` does.
   pub(crate) fn play(&mut self) {
     self.age = 0.0;
   }
@@ -97,7 +97,7 @@ mod tests {
     });
     action.execute(&mut pool, &ParticleActionStep::new(0.5, &profile));
 
-    // On the front (radius 2) the Gaussian is its peak 1 / sqrt(2 pi).
+    // On the front, at radius 2, the Gaussian has its peak, 1 / sqrt(2 pi).
     let expected: f32 = 2.0 * (ExplosionAction::ONE_OVER_SQRT_TWO_PI * 0.5 / ((2.0 + EPS) * 4.0));
 
     assert_eq!(pool.get_particles()[0].velocity.x, expected);

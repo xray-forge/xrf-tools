@@ -4,8 +4,7 @@ Reads, edits and writes `.omf` motion libraries: the shared animation banks a sk
 as a weapon's hand animations or a stalker's walk cycles.
 
 `OmfFile` holds one `SkeletonMotionBank`, which [xrf-skeleton](../xrf-skeleton/README.md) owns and a self-animated OGF
-also embeds. The CLI's `omf` commands, the weapon, HUD animation and mesh verifiers, and the editor's model viewer
-and archive describer read banks through it.
+also embeds.
 
 ## Read, edit and write a bank
 
@@ -71,8 +70,8 @@ fn main() -> xrf_error::XrfResult {
 - Write with `write_to_path`, which creates missing parent directories, or `write_to` for any writer.
 
 An `.omf` is exactly the bank's two top-level chunks, the motion payloads (ID 14) then the parameters (ID 15), and
-nothing else. How a bank pairs them, names its motions, lists its bones and edits its motions is
-[xrf-skeleton's](../xrf-skeleton/README.md#the-motion-bank).
+nothing else. [xrf-skeleton](../xrf-skeleton/README.md#the-motion-bank) describes how a bank pairs them, names its
+motions, lists its bones and edits its motions.
 
 ## Errors
 

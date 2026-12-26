@@ -1,10 +1,10 @@
 use ogg::writing::{PacketWriteEndInfo, PacketWriter};
 
-/// An Ogg/Vorbis sound of noise written without an encoder: a codebook of -1 and 1, a flat floor and one residue, then
-/// audio packets of random bits, so decoded frames do not repeat.
+/// Ogg/Vorbis noise written without an encoder: a codebook of -1 and 1, a flat floor and one residue, then audio
+/// packets of random bits, so decoded frames do not repeat.
 ///
-/// Packets mix short and long blocks, one to six a page; one runs over three pages, and the last page trims
-/// [`Self::TRIMMED_FRAMES`], so seeks meet every layout a decoder has to place.
+/// Packets mix short and long blocks, one to six a page. One packet runs over three pages, and the last page trims
+/// [`Self::TRIMMED_FRAMES`], so seeks meet every page layout a decoder has to place.
 pub struct VorbisNoiseFixture;
 
 impl VorbisNoiseFixture {
@@ -19,20 +19,20 @@ impl VorbisNoiseFixture {
 
   const LONG_BLOCK_EXPONENT: u8 = 11;
 
-  /// Residue coefficients each packet codes per channel: four partitions of 32.
+  /// Residue coefficients coded per channel of each packet: four partitions of 32.
   const CODED_COEFFICIENTS: u64 = 128;
 
   const PARTITION_SIZE: u64 = 32;
 
-  /// The length the packet in the middle is padded to, past two full pages.
+  /// Length the middle packet is padded to, over two full pages.
   const SPANNING_LENGTH: usize = 150_000;
 
-  /// `-1.0` and `2.0` in the packing of a Vorbis codebook's float.
+  /// `-1.0` and `2.0` as a Vorbis codebook packs floats.
   const MINIMUM_VALUE: u32 = 0xE010_0000;
 
   const DELTA_VALUE: u32 = 0x6030_0000;
 
-  /// A sound of `packets_count` audio packets in `channels` channels, the same bytes for the same arguments.
+  /// Returns a sound of `packets_count` audio packets in `channels` channels, the same bytes for the same arguments.
   ///
   /// # Panics
   ///
@@ -95,8 +95,8 @@ impl VorbisNoiseFixture {
     writer.into_inner()
   }
 
-  /// A sound whose pages claim the frames of `packets_count` short packets the codec refuses, as in a damaged file:
-  /// frames claimed, none rendered.
+  /// Returns a sound whose pages claim the frames of `packets_count` short packets that the codec refuses, as in a
+  /// damaged file.
   pub fn refused(channels: u16, packets_count: usize) -> Vec<u8> {
     let mut writer: PacketWriter<'_, Vec<u8>> = PacketWriter::new(Vec::new());
     let half_block: u64 = Self::get_block_size(false) / 2;
@@ -154,8 +154,8 @@ impl VorbisNoiseFixture {
     packet
   }
 
-  /// Codebooks of one-bit entries -1 and 1, a flat floor 1, a residue 1 over the first [`Self::CODED_COEFFICIENTS`],
-  /// one mapping, and a short and a long mode.
+  /// Returns the setup packet: codebooks of one-bit entries -1 and 1, a flat floor 1, a residue 1 over the first
+  /// [`Self::CODED_COEFFICIENTS`], one mapping, and a short and a long mode.
   fn setup() -> Vec<u8> {
     let mut bits: NoiseBits = NoiseBits::default();
 
@@ -163,8 +163,8 @@ impl VorbisNoiseFixture {
       bits.write(u64::from(byte), 8);
     }
 
-    // Two such codebooks, since symphonia takes no residue values from the first: each its sync, one dimension, two
-    // entries of one bit each, and a lookup of the values -1 and 1.
+    // Two equal codebooks, since symphonia takes no residue values from the first. Each has its sync, one dimension,
+    // two entries of one bit each, and a lookup of the values -1 and 1.
     bits.write(1, 8);
 
     for _ in 0..2 {
@@ -186,8 +186,8 @@ impl VorbisNoiseFixture {
     bits.write(0, 5 + 2);
     bits.write(8, 4);
 
-    // Residue 1 over the coded coefficients, classified by the first codebook into one class the second decodes in the
-    // first pass.
+    // Residue 1 over the coded coefficients. The first codebook classifies it into one class, which the second decodes
+    // in the first pass.
     bits.write(0, 6);
     bits.write(1, 16);
     bits.write(0, 24);
@@ -197,10 +197,10 @@ impl VorbisNoiseFixture {
     bits.write(1, 3 + 1);
     bits.write(1, 8);
 
-    // One mapping of one submap to the floor and the residue, no coupling.
+    // One mapping with one submap to the floor and the residue, no coupling.
     bits.write(0, 6 + 16 + 1 + 1 + 2 + 8 + 8 + 8);
 
-    // A short and a long mode, both of that mapping, then the framing bit.
+    // A short and a long mode, both using that mapping, then the framing bit.
     bits.write(1, 6);
     bits.write(0, 1 + 16 + 16 + 8);
     bits.write(1, 1);
@@ -210,7 +210,7 @@ impl VorbisNoiseFixture {
     bits.bytes
   }
 
-  /// A packet of `blocks`: each channel's floor at a random level, then random bits for every residue codeword.
+  /// Returns a packet of `blocks`: each channel's floor at a random level, then random bits for every residue codeword.
   fn audio(random: &mut NoiseRandom, channels: u16, blocks: AudioBlocks) -> Vec<u8> {
     let mut bits: NoiseBits = NoiseBits::default();
     let codewords: u64 =
@@ -244,14 +244,14 @@ impl VorbisNoiseFixture {
   }
 }
 
-/// The block sizes around one audio packet, which its window flags name.
+/// Block sizes of an audio packet and its neighbours, which its window flags encode.
 struct AudioBlocks {
   is_previous_long: bool,
   is_long: bool,
   is_next_long: bool,
 }
 
-/// A Vorbis bitstream being packed, least significant bit first.
+/// Packs a Vorbis bitstream, least significant bit first.
 #[derive(Default)]
 struct NoiseBits {
   bytes: Vec<u8>,
@@ -274,7 +274,7 @@ impl NoiseBits {
   }
 }
 
-/// A xorshift sequence, so a fixture is the same on every run.
+/// Xorshift sequence, so a fixture is the same on every run.
 struct NoiseRandom(u64);
 
 impl NoiseRandom {

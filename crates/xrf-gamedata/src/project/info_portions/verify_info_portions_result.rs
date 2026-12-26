@@ -5,27 +5,25 @@ use xrf_report::Finding;
 use crate::project::gamedata_check_result::GamedataCheckResult;
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 
-/// Counts, duration and findings reported by the info portions check.
+/// Result of the info portions check.
 #[derive(Default)]
 pub(crate) struct GamedataInfoPortionsVerificationResult {
   pub(crate) duration: Duration,
-  /// Info portions the tree names anywhere: declared, given, taken or read.
+  /// Info portions the tree declares, gives, takes or reads.
   pub(crate) checked_info_portions_count: u32,
-  /// Info portions something reads and nothing gives.
+  /// Info portions read but never given.
   pub(crate) read_only_count: u32,
-  /// Info portions something gives and nothing reads.
+  /// Info portions given but never read.
   pub(crate) unread_count: u32,
-  /// Info portions whose declaration does something, that nothing gives.
+  /// Info portions never given, whose declaration has an effect.
   pub(crate) unreachable_count: u32,
-  /// Configs that did not resolve, whose condlists went unread; the LTX check reports them.
+  /// Configs that did not resolve, so their condlists were not read; the LTX check reports them.
   pub(crate) unread_configs_count: u32,
-  /// Scripts that did not read or parse, whose names went unread; the scripts check reports them.
+  /// Scripts that did not read or parse, so their names are unknown; the scripts check reports them.
   pub(crate) unread_scripts_count: u32,
-  /// Whether the tree holds scripts; one without, such as a mod relying on the game's, leaves what scripts give unknown,
-  /// so nothing is judged.
+  /// Whether the tree has scripts. Without them, what scripts give is unknown and nothing is judged.
   pub(crate) has_scripts: bool,
-  /// Every finding is a warning: the engine tolerates any spelling, so a defect here stalls a quest without stopping
-  /// the game.
+  /// Warnings only: a defect here stalls a quest without stopping the game.
   pub(crate) findings: Vec<Finding>,
 }
 
@@ -59,12 +57,11 @@ impl GamedataCheckResult for GamedataInfoPortionsVerificationResult {
       self.checked_info_portions_count, self.read_only_count, self.unread_count
     );
 
-    // Only when there is something to say: most trees declare few portions that do something by being held.
     if self.unreachable_count > 0 {
       message.push_str(&format!(", {} declared to act but never given", self.unreachable_count));
     }
 
-    // Only when there is something to say: what went unread may hide a giver.
+    // Reported because an unread file may hide a giver.
     if self.unread_configs_count > 0 || self.unread_scripts_count > 0 {
       message.push_str(&format!(
         "; {} configs and {} scripts unread",

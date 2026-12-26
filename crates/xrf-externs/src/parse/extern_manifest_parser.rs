@@ -11,22 +11,20 @@ use crate::parse::declaration_tree::DeclarationTree;
 use crate::parse::parsed_extern::ParsedExtern;
 use crate::parse::parsed_extern_manifest::ParsedExternManifest;
 
-/// Parses TypeScript extern declarations into the canonical manifest model.
-///
-/// Source paths in the manifest are always relative to the declarations root.
+/// Parses TypeScript extern declarations into a manifest, with source paths relative to the declarations root.
 pub struct ExternManifestParser;
 
 impl ExternManifestParser {
-  /// Scan `declarations_root` and parse every eligible TypeScript declaration.
+  /// Scans `declarations_root` and parses every eligible TypeScript source.
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the root or a source cannot be read, and an invalid error when a source does not parse,
-  /// a declaration states no readable contract, or two declarations write over each other.
+  /// Returns an IO error when the root or a source cannot be read, and an invalid error when a source does not parse, a
+  /// declaration has no readable contract, or two declarations write over each other.
   pub fn parse_directory(declarations_root: &Path) -> XrfResult<ParsedExternManifest> {
     let files: Vec<DeclarationFile> = DeclarationTree::list_files(declarations_root)?;
     let mut statements: Vec<ExternStatement> = Vec::new();
-    // One per directory, since every source of a directory belongs to the same TypeScript project.
+    // One per directory, since its sources all belong to the same TypeScript project.
     let mut symbol_resolvers: BTreeMap<&Path, TypeScriptSymbolResolver> = BTreeMap::new();
 
     for file in &files {
@@ -71,7 +69,7 @@ impl ExternManifestParser {
     })
   }
 
-  /// Refuses a name declared twice, among declarations sorted by name.
+  /// Refuses a name declared twice; the declarations must be sorted by name.
   fn check_duplicates(parsed: &[ParsedExtern]) -> XrfResult {
     for pair in parsed.windows(2) {
       if pair[0].name == pair[1].name {
@@ -85,11 +83,9 @@ impl ExternManifestParser {
     Ok(())
   }
 
-  /// Refuses two calls of which the game would lose or fail one (`ExternStatement::writes_over`): the manifest would
-  /// list both, and at most one of them reaches the game.
+  /// Refuses two calls when the game would lose or fail one of them (`ExternStatement::writes_over`).
   ///
-  /// Statements arrive file by file in path order and in source order within a file, which is the order one module
-  /// runs them in.
+  /// Statements must be in path order and, within a file, in source order, which is the order a module runs them in.
   fn check_overlaps(statements: &[ExternStatement]) -> XrfResult {
     for (index, earlier) in statements.iter().enumerate() {
       for later in &statements[index + 1..] {

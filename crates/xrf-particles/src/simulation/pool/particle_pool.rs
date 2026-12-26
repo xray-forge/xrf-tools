@@ -2,7 +2,7 @@ use crate::simulation::domain::particle_random::ParticleRandom;
 use crate::simulation::pool::particle::Particle;
 use crate::simulation::pool::particle_event::ParticleEvent;
 
-/// `PAPI::ParticleEffect`: an effect's live particles, its random sequence and its birth rules.
+/// `PAPI::ParticleEffect`: an effect's live particles, random sequence and birth rules.
 #[derive(Clone, Debug)]
 pub struct ParticlePool {
   particles: Vec<Particle>,
@@ -12,12 +12,12 @@ pub struct ParticlePool {
   random_frames: Option<i32>,
   /// `dfAnimated` with `dfRandomPlayback`: half the particles play their frames backwards.
   is_random_playback: bool,
-  /// Births and deaths since last taken, kept only while the owner listens (`b_cb`, `d_cb`).
+  /// Births and deaths since last taken, kept only when the owner asks for them (`b_cb`, `d_cb`).
   events: Option<Vec<ParticleEvent>>,
 }
 
 impl ParticlePool {
-  /// A pool growing with what is born, up to `max_particles`, a count from the file that reserves nothing.
+  /// Creates an empty pool of up to `max_particles`. That count comes from the file, so nothing is reserved for it.
   pub(crate) fn new(max_particles: usize, seed: i32) -> Self {
     Self {
       particles: Vec::new(),
@@ -29,19 +29,19 @@ impl ParticlePool {
     }
   }
 
-  /// Starts each particle born on a random one of a number of frames.
+  /// Starts each new particle on a random frame of `frame_count`.
   pub(crate) fn with_random_frames(mut self, frame_count: i32) -> Self {
     self.random_frames = Some(frame_count);
     self
   }
 
-  /// Plays half the particles born backwards.
+  /// Plays the frames of half the new particles backwards.
   pub(crate) fn with_random_playback(mut self) -> Self {
     self.is_random_playback = true;
     self
   }
 
-  /// Keeps births and deaths for the owner to take.
+  /// Records births and deaths for the owner to take.
   pub(crate) fn with_events(mut self) -> Self {
     self.events = Some(Vec::new());
     self
@@ -71,13 +71,12 @@ impl ParticlePool {
     &mut self.random
   }
 
-  /// The particles and the random sequence at once, for an action drawing a number per particle.
+  /// Returns the particles and the random sequence together, for an action drawing a number per particle.
   pub(crate) fn split_mut(&mut self) -> (&mut [Particle], &mut ParticleRandom) {
     (&mut self.particles, &mut self.random)
   }
 
-  /// `Add`: appends a particle unless the effect is full, then applies the birth rules, which choose its frame and
-  /// its direction of play, and reports it.
+  /// Appends a particle unless the pool is full, choosing its frame and play direction, and records its birth: `Add`.
   pub(crate) fn add(&mut self, mut particle: Particle) -> bool {
     if self.particles.len() >= self.max_particles {
       return false;
@@ -100,7 +99,7 @@ impl ParticlePool {
     true
   }
 
-  /// `Remove`: reports the particle's death, then moves the last one into its place.
+  /// Records the particle's death, then moves the last one into its place: `Remove`.
   pub(crate) fn remove(&mut self, index: usize) {
     if self.particles.is_empty() {
       return;
@@ -116,12 +115,12 @@ impl ParticlePool {
     self.particles.swap_remove(index);
   }
 
-  /// `p_count = 0`: drops every particle at once, reporting none, as a stop without delay does.
+  /// Drops every particle without recording deaths, as an immediate stop does (`p_count = 0`).
   pub(crate) fn clear(&mut self) {
     self.particles.clear();
   }
 
-  /// The births and deaths since last taken, oldest first.
+  /// Takes the births and deaths recorded since the last call, oldest first.
   pub(crate) fn take_events(&mut self) -> Vec<ParticleEvent> {
     self.events.as_mut().map(std::mem::take).unwrap_or_default()
   }

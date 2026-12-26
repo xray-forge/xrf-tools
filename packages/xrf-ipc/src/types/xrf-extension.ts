@@ -1,15 +1,9 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
 /**
- * A file extension X-Ray game data or XRF tooling actually ships, as it is spelled on disk.
+ * File extension that X-Ray game data or XRF tooling ships, one variant per spelling on disk.
  *
- * One variant per real spelling, so `anm` and `anm1` are two members rather than one normalized to the other:
- * what a reader does with them is the reader's business, and two of them already disagree about it. Membership
- * is evidence — a tree that ships the spelling, or a reader that loads it — never a guess at what might exist.
- *
- * The serialized name is the spelling, written per variant rather than derived: a case convention would emit
- * `psStatic` for a file that is spelled `ps_static` on disk, and a consumer comparing against a name table would
- * then match nothing.
+ * Each serialized name is the exact spelling, such as `ps_static`, which a case convention would change.
  */
 export enum EXrayExtension {
   AI = "ai",
@@ -32,14 +26,14 @@ export enum EXrayExtension {
   GEOM_X = "geomx",
   GS = "gs",
   H = "h",
-  /** The D3D11 shader sources some trees ship loose in `shaders\d3d11\`, beside the older renderers' `.ps`/`.vs` pairs. */
+  /** D3D11 shader source, which some trees ship loose in `shaders\d3d11\` beside the older `.ps` and `.vs` pairs. */
   HLSL = "hlsl",
   HOM = "hom",
   HS = "hs",
   HTM = "htm",
   HTML = "html",
   INI = "ini",
-  /** Both spellings of one format, because both reach a reader: `image::open` picks its decoder off the path. */
+  /** Second spelling of `jpg`; both are read, since `image::open` picks its decoder by the path. */
   JPEG = "jpeg",
   JPG = "jpg",
   JSON = "json",
@@ -48,7 +42,7 @@ export enum EXrayExtension {
   LTX = "ltx",
   LUA = "lua",
   MD = "md",
-  /** The SDK's editable object, the Actor Editor's source of an OGF; `xrf-object-rawdata` compiles and decompiles it. */
+  /** Editable object of the SDK, the source of an OGF; `xrf-object-rawdata` compiles and decompiles it. */
   OBJECT = "object",
   OGF = "ogf",
   OGG = "ogg",
@@ -60,33 +54,30 @@ export enum EXrayExtension {
   PS_STATIC = "ps_static",
   PY = "py",
   S = "s",
-  /**
-   * The trailing underscore is the spelling, not a typo the vocabulary should tidy: `s_` sits beside `s` in a
-   * shaders tree and the engine's own readers treat it as another shader source.
-   */
+  /** Shader source beside `s` in a shaders tree; the trailing underscore is part of the spelling. */
   S_ = "s_",
   SCRIPT = "script",
   SEQ = "seq",
-  /** Named the way `s_` is, beside `seq` in the same trees. */
+  /** File beside `seq` in the same trees, with the trailing underscore of `s_`. */
   SEQ_ = "seq_",
   SND_STATIC = "snd_static",
-  /** A level's sound occlusion mesh, which sits beside `hom`. */
+  /** Sound occlusion mesh of a level, beside `hom`. */
   SOM = "som",
   SPAWN = "spawn",
   TGA = "tga",
   THM = "thm",
   /**
-   * XRF's own source spelling for a generated config, which `xrf-ltx` looks for beside an absent `.ltx` to tell a
-   * config that has not been built yet from one that is missing.
+   * XRF source of a generated config. `xrf-ltx` looks for it beside an absent `.ltx` to tell an unbuilt config from a
+   * missing one.
    */
   TS = "ts",
-  /** Plain notes, which vanilla `configs` ships beside the configs they describe. */
+  /** Plain notes, which vanilla ships beside its configs. */
   TXT = "txt",
   VS = "vs",
   WALLMARKS = "wallmarks",
   WAV = "wav",
   XML = "xml",
-  /** The shader library container, `shaders.xr`. Nothing else in a tree carries it. */
+  /** Shader library container, used only by `shaders.xr`. */
   XR = "xr",
 }
 

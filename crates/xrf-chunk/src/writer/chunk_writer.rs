@@ -9,9 +9,8 @@ use crate::chunk_constants::{CHUNK_HEADER_SIZE, CHUNK_ID_FIELD_SIZE};
 
 /// A chunk payload being built, framed with its header only when flushed.
 ///
-/// A child is built in its own writer and flushed into its parent ([`Self::flush_chunk_into`]); the root's bytes are
-/// taken with [`Self::into_bytes`]. Flushing leaves the buffer as it was; clear it or create another writer before
-/// building an unrelated payload.
+/// Build a child in its own writer and flush it into its parent ([`Self::flush_chunk_into`]); take the root's bytes
+/// with [`Self::into_bytes`]. Flushing does not clear the buffer, so use a new writer for an unrelated payload.
 #[derive(Default)]
 pub struct ChunkWriter {
   pub buffer: Vec<u8>,
@@ -23,11 +22,10 @@ impl ChunkWriter {
     Self::default()
   }
 
-  /// Writes `payload` to `destination` as an X-Ray chunk under `id`: the id and the payload length, little-endian, then
-  /// the payload. Returns the payload length.
+  /// Writes `payload` to `destination` as a chunk: `id` and the payload length, little-endian, then the payload.
+  /// Returns the payload length.
   ///
-  /// The one way a chunk is framed, for bytes already held as well as for a writer's buffer
-  /// ([`Self::flush_chunk_into`]), so a payload is never copied into a writer only to be framed.
+  /// Use it for bytes already held, without copying them into a writer first.
   ///
   /// # Errors
   ///
@@ -39,14 +37,14 @@ impl ChunkWriter {
     XrayBytes::write_u32(&mut header, id);
     XrayBytes::write_u32(&mut header[CHUNK_ID_FIELD_SIZE as usize..], payload_size);
 
-    // One write for the header: each write is a call through the destination's vtable.
+    // One write for the header, since each write is a virtual call.
     destination.write_all(&header)?;
     destination.write_all(payload)?;
 
     Ok(payload.len())
   }
 
-  /// Writes the buffered payload as an X-Ray chunk to `destination`, which is how a child is placed in its parent:
+  /// Writes the buffered payload as a chunk to `destination`, usually its parent:
   /// `child.flush_chunk_into(&mut parent, id)`. See [`Self::write_framed`].
   ///
   /// # Errors
@@ -61,14 +59,13 @@ impl ChunkWriter {
     Ok(destination.write_all(&self.buffer)?)
   }
 
-  /// The buffered payload, without a chunk header or a copy: the end of a writer whose bytes are the value wanted.
+  /// Returns the buffered payload, without a chunk header or a copy.
   pub fn into_bytes(self) -> Vec<u8> {
     self.buffer
   }
 
-  /// Returns the buffered payload framed as an X-Ray chunk, for a caller that wants the chunk as a value.
-  ///
-  /// Not how a child joins its parent: [`Self::flush_chunk_into`] writes it there without the intermediate copy.
+  /// Returns a copy of the buffered payload framed as a chunk. To place a child in its parent, use
+  /// [`Self::flush_chunk_into`], which avoids the copy.
   ///
   /// # Errors
   ///

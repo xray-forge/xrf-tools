@@ -154,7 +154,3 @@ between merged faces, a light's last step.
 
 Run `cargo test --locked -p xrf-level` from the repository root. The `fixtures` feature exports a generated floor,
 collision form and detail grid of any size, for the benches of this crate and its dependants.
-
-Sources: the [level bundle](src/level/level_file.rs), [render geometry](src/geom/level_geom_file.rs),
-[geometry ranges](src/geom/level_geom_source.rs), [detail library](src/details/level_details_file.rs), and
-[public exports](src/lib.rs).

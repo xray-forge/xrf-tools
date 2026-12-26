@@ -7,28 +7,19 @@ use xrf_fs::format_path;
 
 use crate::json::translation_source_name::TranslationSourceName;
 
-/// The sources a formatting run will read, from the paths it was given.
+/// Selection of the sources a format run reads.
 pub(crate) struct TranslationSourceSelection;
 
 impl TranslationSourceSelection {
-  /// Every source `paths` select.
+  /// Lists the sources `paths` select, sorted and without repeats.
   ///
-  /// A directory is walked and filtered to JSON sources. A file named explicitly is taken whatever its extension, so a
-  /// caller can format one file the walk would not have picked; it still has to parse, which is where a mistake
-  /// surfaces. This is `ltx format`'s rule rather than `verify_file`'s and `initialize_file`'s, which skip a name they do
-  /// not recognise with an info line — silently skipping a file somebody typed by hand is the failure `parse`'s
-  /// empty-scope refusal exists to stop.
-  ///
-  /// De-duplicated, because two paths may overlap, and sorted, because a walk order is not a name order and a run
-  /// should read the same on every machine.
+  /// A directory is walked for JSON sources. A file named explicitly is taken whatever its extension, and fails later
+  /// if it does not parse.
   ///
   /// # Errors
   ///
-  /// Returns a not-found error for a path that does not exist, an IO error when a directory cannot be walked, and an
-  /// invalid error when the paths together select nothing. The last one is intentional and differs from `ltx format`,
-  /// which formats an empty set successfully: a run that found nothing and a run that found everything already
-  /// canonical both exit 0 over an empty count, and the dangerous version of that is a renamed directory quietly making
-  /// a check gate vacuous.
+  /// Returns an error when a path does not exist, a directory cannot be walked, or the paths select nothing, since a
+  /// renamed directory would otherwise pass a check.
   pub(crate) fn select(paths: &[PathBuf]) -> XrfResult<Vec<PathBuf>> {
     let mut files: Vec<PathBuf> = Vec::new();
     let mut visited: HashSet<PathBuf> = HashSet::new();
@@ -49,11 +40,11 @@ impl TranslationSourceSelection {
     Ok(files)
   }
 
-  /// Expand one path: a directory walked for JSON sources, a file taken as given.
+  /// Adds the JSON sources of a directory, or a file as given.
   fn select_path(path: &Path, files: &mut Vec<PathBuf>, visited: &mut HashSet<PathBuf>) -> XrfResult<()> {
     if path.is_dir() {
       for entry in WalkDir::new(path) {
-        // A walk error without an io source — a filesystem loop — must fail cleanly rather than panic.
+        // A filesystem loop is a walk error without an IO source.
         let entry: DirEntry = entry.map_err(|error| {
           let message: String = error.to_string();
 
@@ -87,7 +78,7 @@ impl TranslationSourceSelection {
     Ok(())
   }
 
-  /// Name the paths a refusal is about, so the message says which ones found nothing.
+  /// Lists the paths for an error message.
   fn describe(paths: &[PathBuf]) -> String {
     paths
       .iter()

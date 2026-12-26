@@ -2,22 +2,19 @@ use std::borrow::Cow;
 
 use specta::datatype::{DataType, Field, Fields, NamedDataType, Struct, Variant};
 
-/// What a type's enum stands for, which is what decides where it is declared and what it may stand in for.
+/// Role of a type's enum, which decides how it is declared and used.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum EnumerationSubject {
-  /// The type is a closed set of identities. The enum *is* the type, and the union beside it derives from the enum.
+  /// Every variant is a bare name, so the enum replaces the type and the union derives from it.
   Identities,
-  /// The type is a union of shapes told apart by one field. The enum names that field's values and nothing else, so
-  /// it is declared before the union rather than in place of it.
+  /// Union of object shapes told apart by the field `tag`. The enum names only that field's values and is declared
+  /// before the union.
   Discriminant { tag: String },
 }
 
 impl EnumerationSubject {
-  /// What `named` declares an enum for, with the serialized spelling of each variant, or `None` for a type that
+  /// Returns the role of the enum `named` declares, with the serialized spelling of each variant, or `None` when it
   /// declares none.
-  ///
-  /// The two shapes are mutually exclusive: a variant carrying data disqualifies a set of identities, and a variant
-  /// carrying none cannot be internally tagged.
   pub(super) fn of(named: &NamedDataType) -> Option<(Self, Vec<&str>)> {
     if let Some(spellings) = Self::get_identity_spellings(named) {
       return Some((Self::Identities, spellings));
@@ -28,11 +25,10 @@ impl EnumerationSubject {
     Some((Self::Discriminant { tag: tag.to_owned() }, spellings))
   }
 
-  /// The serialized spelling of every variant of `named`, when each is a bare identity and nothing else.
+  /// Returns the serialized spelling of every variant when none carries data, or `None` otherwise.
   ///
-  /// A variant carrying data disqualifies its whole type, because the union Specta renders for it is a union of
-  /// object shapes rather than of strings, and an enum of member names describes none of them. Such a type is offered
-  /// to [`Self::get_tagged_spellings`] instead, which names its discriminants without claiming to name its values.
+  /// One variant with data makes Specta render the type as a union of object shapes, which
+  /// [`Self::get_tagged_spellings`] handles.
   fn get_identity_spellings(named: &NamedDataType) -> Option<Vec<&str>> {
     let Some(DataType::Enum(declared)) = named.ty.as_ref() else {
       return None;
@@ -47,19 +43,16 @@ impl EnumerationSubject {
       spellings.push(Self::get_identity_spelling(name, variant)?);
     }
 
-    // An enum with no variant left renders as `never`, which no member list describes.
+    // An enum without variants renders as `never` and has no members.
     (!spellings.is_empty()).then_some(spellings)
   }
 
-  /// The tag field of `named` and the serialized spelling of every variant, when it is an internally tagged union.
+  /// Returns the tag field and every variant's serialized spelling when `named` is an internally tagged union whose
+  /// variants all use one tag.
   ///
-  /// Read off the mapped shape rather than off Serde's container attributes, which `specta-serde` keeps to itself: an
-  /// internally tagged variant is rendered as named fields whose tag field is a one-member literal carrying the
-  /// variant's own spelling, or, for a newtype variant, as one field intersecting such named fields with its payload;
-  /// nothing else renders that way. Externally tagged, adjacently tagged and untagged unions therefore fall out on
-  /// their own, which matters because none of them has a discriminant to name.
-  ///
-  /// Every variant must agree on the tag field, since one enum is declared for the whole union.
+  /// Serde's container attributes are private to `specta-serde`, so the shape is read instead. An internally tagged
+  /// variant renders as named fields holding a one-member literal with the variant's spelling; a newtype variant
+  /// intersects such fields with its payload. No other tagging renders that way.
   fn get_tagged_spellings(named: &NamedDataType) -> Option<(&str, Vec<&str>)> {
     let Some(DataType::Enum(declared)) = named.ty.as_ref() else {
       return None;
@@ -86,7 +79,8 @@ impl EnumerationSubject {
     tag.filter(|_| !spellings.is_empty()).map(|tag| (tag, spellings))
   }
 
-  /// The named fields a variant's tag may stand among: its own, or those of each struct its one field intersects.
+  /// Returns the groups of named fields that may hold a variant's tag: its own, or those of each struct its one field
+  /// intersects.
   fn get_tag_fields(fields: &Fields) -> Vec<&[(Cow<'static, str>, Field)]> {
     match fields {
       Fields::Named(named) => vec![named.fields.as_slice()],
@@ -110,7 +104,7 @@ impl EnumerationSubject {
     }
   }
 
-  /// The field of one variant carrying that variant's own spelling as a one-member literal, which is the tag.
+  /// Finds the tag: the field holding the variant's spelling as a one-member literal.
   fn get_tag_field<'a>(fields: &'a [(Cow<'static, str>, Field)], variant: &str) -> Option<(&'a str, &'a str)> {
     fields
       .iter()
@@ -127,7 +121,7 @@ impl EnumerationSubject {
       .find(|(_, spelling)| *spelling == variant)
   }
 
-  /// The spelling one variant serializes as, or `None` where it carries data of its own.
+  /// Returns the serialized spelling of a variant, or `None` when it carries data.
   fn get_identity_spelling<'a>(name: &'a str, variant: &'a Variant) -> Option<&'a str> {
     match &variant.fields {
       Fields::Unit => Some(name),
@@ -158,7 +152,6 @@ mod tests {
   use super::EnumerationSubject;
   use crate::typescript::TypeScriptFormat;
 
-  /// One enum datatype holding exactly these variants.
   fn enumeration(variants: Vec<(Cow<'static, str>, Variant)>) -> DataType {
     let mut declared: Enum = Enum::default();
 
@@ -167,12 +160,10 @@ mod tests {
     DataType::Enum(declared)
   }
 
-  /// The shape the TypeScript format maps a tag field to: a one-member literal carrying the variant's spelling.
   fn tag_literal(spelling: &'static str) -> DataType {
     enumeration(vec![(Cow::Borrowed(spelling), Variant::unit())])
   }
 
-  /// A union as the mapped types hold one, built from `(spelling, tag field)` pairs.
   fn union(variants: Vec<(&'static str, Option<(&'static str, DataType)>)>) -> NamedDataType {
     let mut types: Types = Types::default();
 
@@ -182,8 +173,7 @@ mod tests {
           .into_iter()
           .map(|(spelling, tag)| {
             let variant: Variant = match tag {
-              // A payload beside the tag, because an internally tagged variant that carries nothing else would be
-              // a bare identity and belongs to the identities path instead.
+              // The payload keeps the variant from being a bare name.
               Some((field, literal)) => Variant::named()
                 .field(field, Field::new(literal))
                 .field("payload", Field::new(tag_literal("payload")))
@@ -216,14 +206,12 @@ mod tests {
     );
   }
 
-  /// Bounds a newtype variant carries beside its tag.
   #[derive(Serialize, specta::Type)]
   struct Bounds {
     min: f32,
     max: f32,
   }
 
-  /// A union of a bare, a newtype and a struct variant, internally tagged.
   #[derive(Serialize, specta::Type)]
   #[serde(tag = "kind", rename_all = "camelCase")]
   #[expect(dead_code, reason = "only its type is mapped")]
@@ -260,8 +248,8 @@ mod tests {
 
   #[test]
   fn a_variant_whose_tag_does_not_carry_its_own_spelling_is_not_a_discriminant() {
-    // An adjacently tagged union nests the payload under a second field, so the tag literal no longer sits beside
-    // the variant's own name. Naming its arms as discriminants would describe a shape the frontend never sees.
+    // An adjacently tagged union nests its payload under a second field, so its tag literal does not carry the
+    // variant's name.
     let named: NamedDataType = union(vec![("thm", Some(("kind", tag_literal("other"))))]);
 
     assert_eq!(EnumerationSubject::of(&named), None);
@@ -269,7 +257,7 @@ mod tests {
 
   #[test]
   fn variants_disagreeing_about_the_tag_field_name_no_enum() {
-    // One enum is declared for the whole union, so a union with two tags has no single discriminant to declare.
+    // A union with two tags has no single discriminant to declare.
     let named: NamedDataType = union(vec![
       ("thm", Some(("kind", tag_literal("thm")))),
       ("unsupported", Some(("type", tag_literal("unsupported")))),

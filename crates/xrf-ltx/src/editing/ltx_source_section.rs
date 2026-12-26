@@ -1,9 +1,9 @@
 use crate::editing::LtxSourceLine;
 
-/// The lines of a file from one header to the next, or those before the first header.
+/// Lines of a file from one header to the next, or those before the first header.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct LtxSourceSection {
-  /// The header first, for all but the lines before the first one.
+  /// Lines in order, the header first where there is one.
   lines: Vec<LtxSourceLine>,
   /// Whether the header names parents.
   is_inheriting: bool,
@@ -33,10 +33,10 @@ impl LtxSourceSection {
     self.lines.push(line);
   }
 
-  /// Writes `value` as the field `key`: in its line where the section has one, else in a line of its own after the last
-  /// field, or after the header where there is none. None, and nothing changed, where it would not read back so.
+  /// Sets the field `key` in its line, or in a new one after the last field, or after the header when there is none.
+  /// Returns `None`, and changes nothing, when it would not read back.
   pub(crate) fn set(&mut self, key: &str, value: &str, line_break: &str) -> Option<()> {
-    // The last of a key's lines is the one read.
+    // The last line of a repeated key is the one read.
     if let Some(line) = self.lines.iter_mut().rev().find(|line| line.get_key() == Some(key)) {
       return line.set_field(key, value);
     }
@@ -54,7 +54,7 @@ impl LtxSourceSection {
     Some(())
   }
 
-  /// Takes out the line of every field `is_kept` does not name.
+  /// Removes the line of every field whose name `is_kept` rejects.
   pub(crate) fn retain_fields(&mut self, is_kept: impl Fn(&str) -> bool) {
     self.lines.retain(|line| line.get_key().is_none_or(&is_kept));
   }

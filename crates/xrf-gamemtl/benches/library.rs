@@ -1,5 +1,4 @@
-//! What the game material library costs to read and write, once per tool run or level build that loads it, and to look
-//! up in, once per surface, bone or collision face a build, decompile or verifier names a material for.
+//! Cost of reading and writing the game material library, and of looking up its materials and pairs.
 
 use std::hint::black_box;
 
@@ -7,12 +6,12 @@ use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_chunk::ChunkWriter;
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial, GameMtlPair};
 
-/// Materials and pairs the shipped library holds: 63 materials and 1421 of their 2016 possible pairs.
+/// Materials of the shipped library, which holds 1421 of their 2016 possible pairs.
 const MATERIALS: u32 = 63;
 const PAIRS: usize = 1421;
 
-/// A library shaped as the shipped one is: every material described, and pairs whose lists of four sounds and an effect
-/// run about the shipped 166 bytes a pair.
+/// Creates a library shaped as the shipped one: every material described, and pairs of about 166 bytes, each list
+/// naming four sounds and an effect.
 fn library() -> GameMtlFile {
   let materials: Vec<GameMtlMaterial> = (0..MATERIALS)
     .map(|id| {
@@ -93,7 +92,7 @@ fn bench_lookup(criterion: &mut Criterion) {
   assert_eq!(library.find_pair(a, b).map(|pair| pair.id), Some(pair.id));
 
   group.throughput(Throughput::Elements(1));
-  // The last of each, which a linear search reaches after all the others.
+  // The last of each, which a linear search reaches last.
   group.bench_function("find_material/last", |bencher| {
     bencher.iter(|| black_box(black_box(&library).find_material(black_box(last))));
   });

@@ -5,11 +5,11 @@ Splits the extension off a file name and names the extensions X-Ray game data an
 It holds no policy. Which extensions a consumer reads as text, compresses or skips is that consumer's own list, and
 [xrf-vfs](../xrf-vfs/README.md)'s `XrayAssetType` decides what kind of asset an extension names.
 
-| Module              | Answers                                                      |
-| ------------------- | ------------------------------------------------------------ |
-| `xray_extension_of` | What a name's extension is: `XrayExtensionOf`                |
-| `xray_extension`    | Which extensions exist: `XrayExtension`, a closed vocabulary |
-| `file_extension`    | How an extension comes off a name, and how one is compared   |
+| Module              | Contents                                                   |
+| ------------------- | ---------------------------------------------------------- |
+| `xray_extension_of` | `XrayExtensionOf`, the extension of a name                 |
+| `xray_extension`    | `XrayExtension`, the closed vocabulary of extensions       |
+| `file_extension`    | Functions that split an extension off a name or compare it |
 
 ## Read the extension of a name
 
@@ -88,6 +88,3 @@ Comparison is without the dot and ignores ASCII case. For game data, use `matche
 ## Checks
 
 Run `cargo test --locked -p xrf-extension` from the repository root.
-
-Sources: the [vocabulary](src/xray_extension.rs), the [answer type](src/xray_extension_of.rs), and the
-[splitter](src/file_extension.rs).

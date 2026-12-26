@@ -1,4 +1,4 @@
-//! What a bone's physics costs to read and write, once per bone of a skinned OGF's IK data or an editable object.
+//! Cost of reading and writing a bone's physics, once per bone of a skinned OGF's IK data or an editable object.
 
 use std::hint::black_box;
 
@@ -6,10 +6,10 @@ use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointLimit};
 
-/// Bones of the bench skeleton, a stalker's.
+/// Number of bones, a stalker's.
 const BONES: usize = 45;
 
-/// `BONES` bone shapes, each a box with every float distinct, as an IK data chunk lists them.
+/// Writes `BONES` box shapes with distinct floats, as an IK data chunk lists them.
 fn shapes() -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 

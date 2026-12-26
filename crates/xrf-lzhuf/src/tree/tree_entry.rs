@@ -1,19 +1,18 @@
 use crate::lzhuf_constants::LEAF_COUNT;
 
-/// What a tree node holds, a coded value or a pair of children, as one number that also names its place in the tree's
-/// links.
+/// Entry of a tree node, a coded value or a pair of children, as one number that also indexes the tree's links.
 ///
-/// Children sit side by side, pair `p` at the odd index `2p - 1` and the even one after it, so a branch needs only the
-/// pair's number.
+/// Children sit side by side, pair `p` at the odd index `2p - 1` and the even index after it, so a branch stores only
+/// the pair's number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(transparent)]
 pub(crate) struct TreeEntry(u16);
 
 impl TreeEntry {
-  /// Every entry's number is below this, a power of two.
+  /// Upper bound of every entry's number, a power of two.
   pub(crate) const LIMIT: usize = 1024;
 
-  /// The number of the leaf of value nought; pairs are numbered below it, from one.
+  /// Number of the leaf of value 0; pairs are numbered below it, from 1.
   const LEAF_BASE: u16 = {
     assert!(
       LEAF_COUNT < 512 && 512 + LEAF_COUNT <= Self::LIMIT,
@@ -30,7 +29,7 @@ impl TreeEntry {
     Self(Self::LEAF_BASE + value)
   }
 
-  /// The branch over the children one of which is at `child_index`.
+  /// Returns the branch over the pair that includes the node at `child_index`.
   #[inline]
   pub(crate) fn branch_over(child_index: usize) -> Self {
     Self(child_index.div_ceil(2) as u16)
@@ -41,7 +40,7 @@ impl TreeEntry {
     self.0 >= Self::LEAF_BASE
   }
 
-  /// The value a leaf holds.
+  /// Returns the value of a leaf.
   #[inline]
   pub(crate) fn get_value(self) -> u16 {
     debug_assert!(self.is_leaf(), "a branch holds no value");
@@ -49,7 +48,7 @@ impl TreeEntry {
     self.0 - Self::LEAF_BASE
   }
 
-  /// Index of a branch's higher child, the one a nought bit leads to; the one before it is a one bit's.
+  /// Returns the index of a branch's higher child, which a 0 bit leads to; a 1 bit leads to the index before it.
   #[inline]
   pub(crate) fn get_higher_child(self) -> usize {
     usize::from(self.0) * 2

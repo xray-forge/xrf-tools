@@ -1,7 +1,8 @@
 use xrf_thm::ThmTextureFlag;
 
-/// A descriptor feature the SDK hands nvDXT, a closed library, whose effect no shipped texture shows, so the texture
-/// builder does not reproduce it.
+/// Descriptor feature the builder does not reproduce.
+///
+/// The SDK passes each of them to nvDXT, a closed library, and no shipped texture shows the effect.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuildTextureOmission {
   ColorBorder,
@@ -10,7 +11,7 @@ pub enum BuildTextureOmission {
 }
 
 impl BuildTextureOmission {
-  /// SDK field name associated with this omission.
+  /// Returns the SDK's name of the field.
   pub const fn field(self) -> &'static str {
     match self {
       Self::ColorBorder => ThmTextureFlag::ColorBorder.label(),
@@ -19,7 +20,7 @@ impl BuildTextureOmission {
     }
   }
 
-  /// User-facing explanation of the unsupported feature.
+  /// Returns the reason to show to a user.
   pub const fn reason(self) -> &'static str {
     match self {
       Self::ColorBorder => {

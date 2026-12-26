@@ -10,7 +10,7 @@ use crate::object::joint_limit_sense::JointLimitSense;
 #[test]
 fn maps_a_seam_corner_into_the_polygon_uv_map_and_shares_references() -> XrfResult {
   let [a, b, c, d] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 1.0]];
-  // The second triangle maps point `a` elsewhere on the texture: a UV seam through a welded point.
+  // The second triangle maps point `a` elsewhere, a UV seam through a welded point.
   let triangles: Vec<[OgfCorner; 3]> = vec![
     [corner(a, UP), corner(b, UP), corner(c, UP)],
     [with_uv(corner(a, UP), [0.5, 0.5]), corner(c, UP), corner(d, UP)],
@@ -31,7 +31,7 @@ fn maps_a_seam_corner_into_the_polygon_uv_map_and_shares_references() -> XrfResu
   assert_eq!(vmaps[1].values, vec![1.0; 4], "a point following one bone weighs fully");
   assert_eq!(vmaps[2].vertex_indices, [0], "the seam corner's point");
   assert_eq!(vmaps[2].polygon_indices, Some(vec![1]), "and its face");
-  // Five distinct corners, `c` shared by both triangles with one UV and one weight.
+  // Five distinct corners, `c` shared by both triangles.
   assert_eq!(assembled.mesh.vmap_references.len(), 5);
   assert_eq!(
     assembled.mesh.faces[0].corners[2].vmap_reference,
@@ -44,7 +44,7 @@ fn maps_a_seam_corner_into_the_polygon_uv_map_and_shares_references() -> XrfResu
 #[test]
 fn enters_a_blended_point_in_the_weight_map_of_each_bone_it_follows() -> XrfResult {
   let [a, b, c] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
-  // `a` follows the lid and the hinge, `b` the hinge alone, `c` the link; no point follows the lid alone.
+  // No point follows the lid alone.
   let triangles: Vec<[OgfCorner; 3]> = vec![[
     with_links(corner(a, UP), &[(2, 0.25), (1, 0.75)]),
     with_links(corner(b, UP), &[(2, 1.0)]),
@@ -60,7 +60,6 @@ fn enters_a_blended_point_in_the_weight_map_of_each_bone_it_follows() -> XrfResu
       .map(|vmap| (vmap.vertex_indices.clone(), vmap.values.clone()))
   };
 
-  // One weight map per bone some point follows, in bone order.
   assert_eq!(
     vmaps.iter().map(|it| it.name.as_str()).collect::<Vec<_>>(),
     ["texture", "link", "lid", "hinge"]
@@ -69,7 +68,6 @@ fn enters_a_blended_point_in_the_weight_map_of_each_bone_it_follows() -> XrfResu
   assert_eq!(weights("lid"), Some((vec![0], vec![0.75])));
   assert_eq!(weights("hinge"), Some((vec![0, 1], vec![0.25, 1.0])));
 
-  // The blended corner refers to its UV and to both of its weights, lid first by bone order.
   let reference: &EditableVMapReference =
     &assembled.mesh.vmap_references[assembled.mesh.faces[0].corners[0].vmap_reference as usize];
 
@@ -88,7 +86,6 @@ fn enters_a_blended_point_in_the_weight_map_of_each_bone_it_follows() -> XrfResu
 #[test]
 fn splits_a_child_of_plain_and_two_sided_faces_into_two_surfaces() -> XrfResult {
   let [a, b, c, d] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [2.0, 0.0, 0.0]];
-  // One plain face, and one written with its mirror, all in one exported child.
   let triangles: Vec<[OgfCorner; 3]> = vec![
     [corner(a, UP), corner(b, UP), corner(c, UP)],
     [corner(b, UP), corner(d, UP), corner(c, UP)],

@@ -1,13 +1,12 @@
 use std::fmt;
 
-/// The texture coordinate sets of one static vertex, held inline as [`super::OgfVertexLinks`] holds a skinned vertex's
-/// links: a static visual's vertices number in the thousands, and a set on the heap each would make the read 5 times as
-/// long.
+/// Texture coordinate sets of one static vertex: up to eight sets of one to four floats, the Direct3D flexible vertex
+/// format's limits.
 ///
-/// Room for what a Direct3D flexible vertex format can declare, eight sets of one to four floats.
+/// Stored inline, because a heap value per vertex makes reading a static visual take 5 times as long.
 #[derive(Clone, Copy, Default)]
 pub struct OgfTextureCoordinates {
-  /// Every set's floats back to back.
+  /// Floats of every set, back to back.
   values: [f32; Self::MAXIMUM_SETS * Self::MAXIMUM_SET_SIZE],
   sizes: [u8; Self::MAXIMUM_SETS],
   count: u8,
@@ -15,17 +14,17 @@ pub struct OgfTextureCoordinates {
 }
 
 impl OgfTextureCoordinates {
-  /// Sets a vertex can carry, `D3DFVF_TEX8`.
+  /// Most sets a vertex can carry, `D3DFVF_TEX8`.
   pub const MAXIMUM_SETS: usize = 8;
-  /// Floats one set can hold, `D3DFVF_TEXTURE_FORMAT4`.
+  /// Most floats one set can hold, `D3DFVF_TEXTURE_FORMAT4`.
   pub const MAXIMUM_SET_SIZE: usize = 4;
 
-  /// The sets of `sets`, in order.
+  /// Creates the coordinates from `sets`, in order.
   ///
   /// # Panics
   ///
-  /// When `sets` holds more than [`Self::MAXIMUM_SETS`] sets, or a set more than [`Self::MAXIMUM_SET_SIZE`] floats,
-  /// which no vertex format declares.
+  /// Panics when `sets` holds more than [`Self::MAXIMUM_SETS`] sets, or a set more than [`Self::MAXIMUM_SET_SIZE`]
+  /// floats.
   pub fn from_sets(sets: &[&[f32]]) -> Self {
     let mut coordinates: Self = Self::default();
 
@@ -36,11 +35,11 @@ impl OgfTextureCoordinates {
     coordinates
   }
 
-  /// Appends a set of `size` floats, zeroed, and returns it to fill.
+  /// Appends a zeroed set of `size` floats and returns it to fill.
   ///
   /// # Panics
   ///
-  /// When the vertex already carries [`Self::MAXIMUM_SETS`] sets, or `size` is over [`Self::MAXIMUM_SET_SIZE`].
+  /// Panics when the vertex already carries [`Self::MAXIMUM_SETS`] sets, or `size` is over [`Self::MAXIMUM_SET_SIZE`].
   pub fn push_set(&mut self, size: usize) -> &mut [f32] {
     assert!(
       usize::from(self.count) < Self::MAXIMUM_SETS,
@@ -62,12 +61,12 @@ impl OgfTextureCoordinates {
     &mut self.values[start..start + size]
   }
 
-  /// Every set's floats back to back, as a vertex stores them.
+  /// Returns the floats of every set back to back, as a vertex stores them.
   pub fn get_values(&self) -> &[f32] {
     &self.values[..usize::from(self.length)]
   }
 
-  /// Each set in order.
+  /// Returns each set in order.
   pub fn list_sets(&self) -> impl Iterator<Item = &[f32]> {
     let mut rest: &[f32] = self.get_values();
 
@@ -80,7 +79,7 @@ impl OgfTextureCoordinates {
     })
   }
 
-  /// Floats each set holds, in order.
+  /// Returns the number of floats in each set, in order.
   pub fn list_set_sizes(&self) -> impl Iterator<Item = usize> {
     self.sizes[..usize::from(self.count)]
       .iter()
@@ -88,7 +87,7 @@ impl OgfTextureCoordinates {
   }
 }
 
-/// Equal when the sets held are, whatever the unused room contains.
+/// Compares the sets held, ignoring unused room.
 impl PartialEq for OgfTextureCoordinates {
   fn eq(&self, other: &Self) -> bool {
     self.sizes[..usize::from(self.count)] == other.sizes[..usize::from(other.count)]
@@ -96,7 +95,7 @@ impl PartialEq for OgfTextureCoordinates {
   }
 }
 
-/// The sets held, as a list.
+/// Prints the sets held as a list.
 impl fmt::Debug for OgfTextureCoordinates {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     formatter.debug_list().entries(self.list_sets()).finish()

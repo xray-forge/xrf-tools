@@ -3,12 +3,10 @@ use xrf_error::XrfResult;
 
 use crate::albedo::{AlbedoVerdict, TextureAlbedo};
 
-/// The linear value the renderer lights an encoded byte as.
 fn linear(value: u8) -> f64 {
   f64::from(xrf_math::srgb_decoded(f32::from(value) / 255.0))
 }
 
-/// A flat grey texture `side` texels a side, its chain as `mipmaps` builds it.
 fn grey_texture(side: u32, mipmaps: DdsMipmaps) -> XrfResult<DdsFile> {
   DdsEncoding::new(ImageFormat::Rgba8Unorm, Quality::Fast).encode(&DdsMipChain::build(
     RgbaImage::from_pixel(side, side, grey(128, 255)),
@@ -81,7 +79,7 @@ fn a_cut_out_is_measured_over_the_texels_its_alpha_test_keeps() {
 fn large_scale_shade_widens_the_coarse_spread() {
   let lit_and_shaded: RgbaImage =
     RgbaImage::from_fn(64, 64, |_, y| if y < 32 { grey(200, 255) } else { grey(60, 255) });
-  // Fine grain of the same two values, every cell holding both alike.
+  // Fine grain of the same two values, so every cell holds both equally.
   let grained: RgbaImage = RgbaImage::from_fn(64, 64, |x, y| {
     if (x + y) % 2 == 0 {
       grey(200, 255)

@@ -1,4 +1,4 @@
-//! What an edit of a file's text changes, and that nothing else of it moves.
+//! Edits of a file's text, and the lines they leave unchanged.
 
 use std::path::PathBuf;
 
@@ -111,7 +111,7 @@ fn a_field_added_is_there_to_change_and_moves_no_other_section() {
   );
 }
 
-// The parser ends a statement at a lone `\r`, so what follows is a field of its own.
+// The parser ends a statement at a lone `\r`.
 #[test]
 fn a_lone_return_parts_two_fields() {
   assert_eq!(
@@ -145,7 +145,7 @@ fn a_line_that_would_read_as_another_statement_is_refused() {
 
   // Only the first `/` of a line can start a comment, so the one there would be read into the value.
   assert!(editor.set("a", "path", "y/z").is_err());
-  // The line deletes the field, and would delete it still.
+  // The line deletes the field, and would still delete it.
   assert!(editor.set("a", "gone", "1").is_err());
 
   for section in ["", "b]:a", "b\n[c", "b]"] {
@@ -204,7 +204,7 @@ fn a_field_is_removed_by_its_lines_alone() {
 #[test]
 fn a_file_is_written_back_in_the_bytes_it_was_read_from() -> XrfResult {
   let path: PathBuf = GeneratedResources::path("ltx_source_editor/encoded.ltx");
-  // `; \u{446}` in Windows-1251, which is no UTF-8.
+  // `; \u{446}` in Windows-1251, which is not valid UTF-8.
   let written: &[u8] = b"[a]\n; \xf6\nx = 1\n";
 
   xrf_fs::create_dir_all(path.parent().expect("a directory"))?;

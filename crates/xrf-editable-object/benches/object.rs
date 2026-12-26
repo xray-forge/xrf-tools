@@ -1,8 +1,8 @@
-//! What reading and writing an `.object` costs, over an object made here.
+//! Cost of reading and writing an `.object`.
 //!
-//! The object is one static mesh of 200² quads, 40,401 points and 80,000 faces: a large prop or a level chunk as the
-//! SDK exports one. Each point has its own UV entry and vertex map reference, every face a smoothing group and corner
-//! normals, and the points keep the faces around them, as an older editor saved them.
+//! The object is one static mesh of 200² quads, 40,401 points and 80,000 faces, the size of a large prop or a level
+//! chunk. Each point has its own UV entry and vertex map reference and lists the faces around it; each face has a
+//! smoothing group and corner normals.
 
 use std::hint::black_box;
 
@@ -14,7 +14,7 @@ use xrf_editable_object::{
 };
 use xrf_math::{Aabb, Vector3d};
 
-/// Quads a side of the mesh.
+/// Quads along one side of the mesh.
 const SIDE: u32 = 200;
 
 fn corner(point: u32) -> EditableFaceCorner {
@@ -117,7 +117,7 @@ fn bench_object(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("object");
 
   group.throughput(Throughput::Elements(mesh.faces.len() as u64));
-  // The bytes are cloned outside the measurement, since the read takes them by value as an open does.
+  // The read takes the bytes by value, so they are cloned outside the measurement.
   group.bench_function("read", |bencher| {
     bencher.iter_batched(
       || bytes.clone(),

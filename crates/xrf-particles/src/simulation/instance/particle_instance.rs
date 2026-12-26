@@ -5,7 +5,7 @@ use crate::simulation::instance::particle_group_instance::ParticleGroupInstance;
 use crate::simulation::particle_update_context::ParticleUpdateContext;
 use crate::simulation::pool::particle_bounds::ParticleBounds;
 
-/// `IParticleCustom`: a playing effect or group, whichever a name resolved to.
+/// `IParticleCustom`: a playing effect or group.
 pub enum ParticleInstance {
   Effect(ParticleEffectInstance),
   Group(ParticleGroupInstance),
@@ -33,7 +33,7 @@ impl ParticleInstance {
     }
   }
 
-  /// `OnFrame`.
+  /// Steps the effect or group, `OnFrame`.
   pub fn update(&mut self, frame_milliseconds: u32, context: &ParticleUpdateContext<'_>) {
     match self {
       Self::Effect(effect) => effect.update(frame_milliseconds, context),
@@ -48,7 +48,7 @@ impl ParticleInstance {
     }
   }
 
-  /// `GetTimeLimit`: an effect without a limit answers -1, as the engine's does.
+  /// Returns the time limit in seconds, `GetTimeLimit`: -1 for an effect without one, as in the engine.
   pub fn get_time_limit(&self) -> f32 {
     match self {
       Self::Effect(effect) => effect.get_time_limit().unwrap_or(-1.0),
@@ -63,7 +63,7 @@ impl ParticleInstance {
     }
   }
 
-  /// Every effect it draws, which for a group is each item's effect and children.
+  /// Returns every effect drawn, which for a group includes each item's children.
   pub fn get_effects(&self) -> Box<dyn Iterator<Item = &ParticleEffectInstance> + '_> {
     match self {
       Self::Effect(effect) => Box::new(std::iter::once(effect)),

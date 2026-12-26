@@ -1,7 +1,7 @@
 use crate::residue::OgfResidue;
 use crate::survey::ogf_chunk_entry::OgfChunkEntry;
 
-/// What a walk of an ogf file found, including what it could not walk.
+/// Chunks found in an ogf file, and any bytes the walk could not read as chunks.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OgfChunkSurvey {
   pub entries: Vec<OgfChunkEntry>,

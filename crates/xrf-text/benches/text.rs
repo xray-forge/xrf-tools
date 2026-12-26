@@ -1,4 +1,4 @@
-//! What reading and writing text costs: code pages, line endings, natural order, value lists and Base64.
+//! Cost of reading and writing text: code pages, line endings, natural order, value lists and Base64.
 
 use std::hint::black_box;
 
@@ -8,25 +8,25 @@ use xrf_text::{
   vector_to_string,
 };
 
-/// Bytes in a document-sized input, about a large config or a translation file.
+/// Size in bytes of a document input, about a large config or a translation file.
 const DOCUMENT_SIZE: usize = 1024 * 1024;
 
-/// Items per iteration in the per-call shapes.
+/// Items handled per iteration when one call is too short to time.
 const ITEMS: usize = 4096;
 
 const W1251: XrayEncoding = XrayEncoding::WINDOWS_1251;
 
-/// `line` repeated to about [`DOCUMENT_SIZE`] bytes.
+/// Repeats `line` to about [`DOCUMENT_SIZE`] bytes.
 fn document(line: &str) -> String {
   line.repeat(DOCUMENT_SIZE / line.len())
 }
 
-/// An LTX-shaped document in ASCII, the common case for configs.
+/// Returns an LTX-shaped document in ASCII, the common case for configs.
 fn ascii_document() -> String {
   document("[wpn_ak74]\r\ninv_weight = 3.2\r\nhit_power = 0.45, 0.47, 0.49, 0.51\r\n")
 }
 
-/// A document where every line carries Cyrillic text, as translation and dialog files do.
+/// Returns a document with Cyrillic text on every line, as translation and dialog files have.
 fn cyrillic_document() -> String {
   document("st_wpn_ak74 = Автомат Калашникова, калібр 5.45x39\r\n")
 }
@@ -61,7 +61,7 @@ fn bench_encoding(criterion: &mut Criterion) {
     });
   }
 
-  // Strings a binary format stores: section names, texture and bone names, read one field at a time.
+  // Names stored in binary formats, such as sections, textures and bones, read one field at a time.
   for (name, field) in [("ascii", "wpn_ak74_hud_body"), ("cyrillic", "Калашников")] {
     let fields: Vec<Vec<u8>> = (0..ITEMS)
       .map(|_| W1251.encode(field).expect("Windows-1251 text"))
@@ -108,7 +108,7 @@ fn bench_line_endings(criterion: &mut Criterion) {
 
 fn bench_natural_order(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("natural_order");
-  // Translation ids as the translation files spell them, numbered so digit runs decide most comparisons.
+  // Translation ids as translation files spell them, numbered so digit runs decide most comparisons.
   let ids: Vec<String> = (0..ITEMS)
     .map(|index| match index % 3 {
       0 => format!("st_thanks{}", ITEMS - index),
@@ -187,7 +187,7 @@ fn bench_values(criterion: &mut Criterion) {
 
 fn bench_base64(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("base64");
-  // A packed record's bytes as spawn and particle exports carry them.
+  // Bytes of a packed record, as spawn and particle exports carry them.
   let bytes: Vec<u8> = (0..64 * 1024).map(|index: u32| (index * 31 % 251) as u8).collect();
   let encoded: String = UrlBase64::encode(&bytes);
 

@@ -10,12 +10,12 @@ use crate::gamemtl_material::GameMtlMaterial;
 use crate::gamemtl_pair::GameMtlPair;
 use crate::gamemtl_version::GameMtlVersion;
 
-/// The game material library, `gamemtl.xr`.
+/// Game material library, `gamemtl.xr`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameMtlFile {
   pub version: u16,
-  /// The next number the editor would hand out, which is one past the highest ever used rather than a count.
+  /// Next number the editor would assign, one past the highest ever used, not a count.
   pub material_index: u32,
   pub material_pair_index: u32,
   pub materials: Vec<GameMtlMaterial>,
@@ -23,10 +23,10 @@ pub struct GameMtlFile {
 }
 
 impl GameMtlFile {
-  /// `GAMEMTL_FILENAME`, the library's path under `$game_data$`, which the engine reads and no other.
+  /// Path of the library under `$game_data$`, `GAMEMTL_FILENAME`.
   pub const FILE_NAME: &'static str = "gamemtl.xr";
 
-  /// `GAMEMTL_VERSION_COP`, the only version `CGameMtlLibrary::Load` accepts; it logs and gives up on any other.
+  /// Only version `CGameMtlLibrary::Load` accepts, `GAMEMTL_VERSION_COP`; it logs and gives up on any other.
   pub const CURRENT_VERSION: u16 = 1;
 
   pub const VERSION_CHUNK_ID: u32 = 0x1000;
@@ -34,7 +34,7 @@ impl GameMtlFile {
   pub const MATERIALS_CHUNK_ID: u32 = 0x1002;
   pub const PAIRS_CHUNK_ID: u32 = 0x1003;
 
-  /// A library of the given materials and pairs, numbering on from the highest number either holds as the editor would.
+  /// Creates a library whose next numbers continue from the highest material and pair numbers, as the editor's do.
   pub fn new(materials: Vec<GameMtlMaterial>, pairs: Vec<GameMtlPair>) -> Self {
     Self {
       version: Self::CURRENT_VERSION,
@@ -45,7 +45,7 @@ impl GameMtlFile {
     }
   }
 
-  /// One past the highest of the numbers, the first a library handing them out in order would give next.
+  /// Returns one past the highest of the numbers.
   fn get_next_number(numbers: impl Iterator<Item = u32>) -> u32 {
     numbers.max().map_or(0, |number| number.saturating_add(1))
   }
@@ -54,7 +54,7 @@ impl GameMtlFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened, or is not a material library this reads.
+  /// Returns an error when the file cannot be opened or is not a valid material library.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(open_file(path, "Game material library was not read")?)
   }
@@ -63,26 +63,26 @@ impl GameMtlFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, or is not a material library this reads.
+  /// Returns an error when the file cannot be read or is not a valid material library.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived library arrives.
+  /// Reads a material library from bytes, such as an archived entry's.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not a material library this reads.
+  /// Returns an error when the bytes are not a valid material library.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Reads from a chunk reader over any data source.
+  /// Reads a material library from a chunk reader.
   ///
   /// # Errors
   ///
-  /// Returns an error when a chunk is absent or holds more or less than it should, the version is one the engine
-  /// refuses, or a material or pair cannot be read.
+  /// Returns an error when the version or numbering chunk is absent or has the wrong size, the version is not one the
+  /// engine reads, or a material or pair cannot be read.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let version: u16 = ChunkReader::find_required_by_id(&chunks, Self::VERSION_CHUNK_ID)?.read_u16_payload()?;
@@ -111,11 +111,11 @@ impl GameMtlFile {
     })
   }
 
-  /// Writes the library back in the chunk order `CGameMtlLibrary::Load` reads it in.
+  /// Writes the library in the chunk order `CGameMtlLibrary::Load` reads.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes, or a list is too long to number its chunks.
+  /// Returns an error when the writer fails, or a list is too long to number its chunks.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut version: ChunkWriter = ChunkWriter::new();
 
@@ -153,7 +153,7 @@ impl GameMtlFile {
     Ok(())
   }
 
-  /// Reads every material, one per child chunk, in the order the library numbers them.
+  /// Reads every material, one per child chunk, in stored order.
   fn read_materials<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<GameMtlMaterial>> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let mut materials: Vec<GameMtlMaterial> = Vec::with_capacity(chunks.len());
@@ -179,13 +179,12 @@ impl GameMtlFile {
 }
 
 impl GameMtlFile {
-  /// The material a library number names, or `None` for a number nothing defines.
+  /// Returns the material with this library number, or `None`.
   pub fn find_material(&self, id: u32) -> Option<&GameMtlMaterial> {
     self.materials.iter().find(|material| material.id == id)
   }
 
-  /// The material a name names regardless of ASCII case, as `CGameMtlLibrary::GetMaterial` matches a bone's or a
-  /// section's material, or `None` for a name nothing defines.
+  /// Returns the material with this name, ignoring ASCII case as `CGameMtlLibrary::GetMaterial` does, or `None`.
   pub fn find_material_by_name(&self, name: &str) -> Option<&GameMtlMaterial> {
     self
       .materials
@@ -193,9 +192,9 @@ impl GameMtlFile {
       .find(|material| material.name.eq_ignore_ascii_case(name))
   }
 
-  /// The pair two materials make in either order, or `None` where they have none, as happens for two static materials.
-  /// Of two pairs of the same materials, the later: `CGameMtlLibrary::Load` files every pair under its materials in
-  /// order, so the game plays the last one listed.
+  /// Returns the pair of two materials in either order, or `None` where they have none, as two static materials do.
+  ///
+  /// Of two pairs of the same materials it returns the later, which is the one `CGameMtlLibrary::Load` leaves in place.
   pub fn find_pair(&self, material_a: u32, material_b: u32) -> Option<&GameMtlPair> {
     self
       .pairs
@@ -204,8 +203,8 @@ impl GameMtlFile {
       .find(|pair| pair.is_pair(material_a, material_b))
   }
 
-  /// A pair by its materials' names, `a - b` as `SGameMtlPair::dbg_Name` gives it, a number standing in for a material
-  /// the library does not define.
+  /// Returns the pair's material names as `a - b`, like `SGameMtlPair::dbg_Name`, with the number of a material the
+  /// library does not define.
   pub fn get_pair_label(&self, pair: &GameMtlPair) -> String {
     let name = |id: u32| {
       self
@@ -216,8 +215,8 @@ impl GameMtlFile {
     format!("{} - {}", name(pair.material_a), name(pair.material_b))
   }
 
-  /// Every entry one of the pairs' lists names, as the engine splits it, with how many pairs name it; empty entries are
-  /// left out.
+  /// Returns every non-empty entry of one of the pairs' lists, split as the engine does, with the number of pairs
+  /// naming it.
   pub fn get_list_entries<'a>(&'a self, list: impl Fn(&'a GameMtlPair) -> &'a str) -> BTreeMap<&'a str, usize> {
     let mut entries: BTreeMap<&str, usize> = BTreeMap::new();
 
@@ -232,17 +231,17 @@ impl GameMtlFile {
     entries
   }
 
-  /// Materials flagged dynamic, which moving objects and their bones are made of and pairs are made for.
+  /// Returns the number of materials flagged dynamic, which moving objects and their bones are made of.
   pub fn get_dynamic_materials_count(&self) -> usize {
     self.materials.iter().filter(|material| material.is_dynamic()).count()
   }
 
-  /// Pairs naming a parent pair the editor takes their unset properties from.
+  /// Returns the number of pairs with a parent, from which the editor takes their unset properties.
   pub fn get_inheriting_pairs_count(&self) -> usize {
     self.pairs.iter().filter(|pair| pair.has_parent()).count()
   }
 
-  /// The game `CGameMtlLibrary::Load` takes the library for, by its newest material; Shadow of Chernobyl when it has
+  /// Returns the game `CGameMtlLibrary::Load` takes the library for, by its newest material; Shadow of Chernobyl for
   /// none.
   pub fn get_game_version(&self) -> GameMtlVersion {
     self

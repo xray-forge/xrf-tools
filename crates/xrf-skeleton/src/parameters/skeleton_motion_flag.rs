@@ -1,8 +1,8 @@
-/// One bit of a motion definition's flag word, `ESMFlags` (`xrCore/Animation/Motion.hpp`).
+/// Bit of a motion definition's flags, `ESMFlags` (`xrCore/Animation/Motion.hpp`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum SkeletonMotionFlag {
-  /// Plays as an effect rather than a cycle, which is also what makes the definition's target a bone.
+  /// Plays as an effect rather than a cycle, and makes the definition's target a bone.
   Fx = 0,
   StopAtEnd = 1,
   NoMix = 2,
@@ -26,7 +26,7 @@ impl SkeletonMotionFlag {
     Self::UseWeaponBone,
   ];
 
-  /// Engine identifier, which is the name the SDK and the sources spell the bit with.
+  /// Returns the engine's identifier of the bit.
   pub const fn label(self) -> &'static str {
     match self {
       Self::Fx => "esmFX",
@@ -40,17 +40,17 @@ impl SkeletonMotionFlag {
     }
   }
 
-  /// The word this bit sits in.
+  /// Returns the bit as a mask.
   pub const fn mask(self) -> u32 {
     1 << (self as u32)
   }
 
-  /// Whether a definition's word carries this bit.
+  /// Whether `flags` has this bit set.
   pub const fn is_set_in(self, flags: u32) -> bool {
     flags & self.mask() != 0
   }
 
-  /// The named bits a word carries, in bit order.
+  /// Returns the names of the bits set in `flags`, in bit order.
   pub fn set_in(flags: u32) -> Vec<String> {
     Self::NAMED
       .into_iter()
@@ -59,8 +59,7 @@ impl SkeletonMotionFlag {
       .collect()
   }
 
-  /// Bits of a word that no name here claims, which is what keeps a bank written by another tool from reading as
-  /// though it set nothing.
+  /// Returns the set bits of `flags` that the engine does not name.
   pub const fn unnamed_in(flags: u32) -> u32 {
     let mut named: u32 = 0;
     let mut index: usize = 0;
@@ -87,7 +86,7 @@ mod tests {
 
   #[test]
   fn a_word_reports_the_bits_it_carries_in_bit_order() {
-    // The commonest word in vanilla after `esmStopAtEnd` alone: an idle that blends across the partition.
+    // The commonest vanilla value after `esmStopAtEnd` alone.
     assert_eq!(
       SkeletonMotionFlag::set_in(0b101_0010),
       vec![

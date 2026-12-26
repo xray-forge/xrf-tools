@@ -4,20 +4,21 @@ use image::{GenericImage, GenericImageView, Rgba, RgbaImage};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_math::Rect;
 
-/// One rectangle of a texture's base level painted anew, over what the patches before it painted. Every patch reads the
-/// level as it was before any of them, so a slot carried away and another carried into its place never read each other.
+/// Change to one rectangle of a texture's base level, painted over the patches before it.
+///
+/// Every patch reads the level as it was before any of them, so two slots can swap places.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DdsBasePatch {
-  /// Shows the pixels `from` held, from the column `x` and the row `y` on.
+  /// Copies the pixels of `from` to the column `x` and the row `y`.
   Moved { from: Rect<u32>, x: u32, y: u32 },
-  /// Leaves `rect` transparent.
+  /// Makes `rect` transparent.
   Cleared { rect: Rect<u32> },
-  /// Shows `image` in place of what lies under it, unblended, from the column `x` and the row `y` on.
+  /// Replaces the pixels at the column `x` and the row `y` with `image`, unblended.
   Painted { image: Arc<RgbaImage>, x: u32, y: u32 },
 }
 
 impl DdsBasePatch {
-  /// The pixels it paints.
+  /// Returns the rectangle it paints.
   pub fn get_target(&self) -> Rect<u32> {
     match *self {
       Self::Moved { from, x, y } => Rect::new(x, y, from.width, from.height),
@@ -26,7 +27,7 @@ impl DdsBasePatch {
     }
   }
 
-  /// `image` with every one of `patches` painted over it, in order.
+  /// Returns `image` with `patches` painted over it in order.
   ///
   /// # Errors
   ///
@@ -35,8 +36,9 @@ impl DdsBasePatch {
     Self::paint_sized(image, image.width(), image.height(), patches)
   }
 
-  /// `image` cut or extended to `width` by `height` pixels from its top left, what it gains transparent, with every one
-  /// of `patches` painted over it, in order. Each reads `image` as it was.
+  /// Returns `image` cut or extended from its top left to `width` by `height` pixels, with `patches` painted over it.
+  ///
+  /// Any new area is transparent, and each patch reads `image` as it was.
   ///
   /// # Errors
   ///
@@ -77,12 +79,12 @@ impl DdsBasePatch {
     Ok(painted)
   }
 
-  /// Requires what it reads to lie on a level `width` by `height` pixels, and what it paints on one `target_width` by
+  /// Requires the patch to read within a level of `width` by `height` pixels and to paint within `target_width` by
   /// `target_height`.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the rectangle that does not.
+  /// Returns an error naming the rectangle that lies outside.
   pub(crate) fn require_within(&self, width: u32, height: u32, target_width: u32, target_height: u32) -> XrfResult {
     let read: Option<Rect<u32>> = match *self {
       Self::Moved { from, .. } => Some(from),

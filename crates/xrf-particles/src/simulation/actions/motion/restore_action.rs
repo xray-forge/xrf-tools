@@ -4,7 +4,7 @@ use crate::data::actions::motion::particle_action_restore::ParticleActionRestore
 use crate::simulation::actions::particle_action_step::ParticleActionStep;
 use crate::simulation::pool::particle_pool::ParticlePool;
 
-/// `PARestore`: steers each particle back to its previous position over the time left, then pins it there.
+/// `PARestore`: steers each particle back to its previous position over the time left, then holds it there.
 pub(crate) struct RestoreAction {
   time_left: f32,
 }

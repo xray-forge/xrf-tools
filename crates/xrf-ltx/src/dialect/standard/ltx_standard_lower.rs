@@ -5,14 +5,7 @@ use crate::document::{LtxDocument, LtxParser};
 use crate::ltx::Ltx;
 
 impl LtxStandardDialect {
-  /// Lowers one document, sharing its text through an interner the caller owns.
-  ///
-  /// A rule, not a property of the document: the document accepts a duplicate section, a repeated include and DLTX
-  /// operations, and refusing them is this dialect's answer. DLTX refuses a different set, which is why the two live
-  /// beside each other as dialects rather than inside the document as one lowering.
-  ///
-  /// The door a whole-root resolution uses: one interner spans the root and every file it includes, so a key name
-  /// written in fifty of them is stored once.
+  /// Lowers one document, sharing its text through `interner`, which spans a root and every file it includes.
   ///
   /// # Errors
   ///
@@ -27,10 +20,10 @@ impl LtxStandardDialect {
     Ok(lowering.finish(document.skipped_checks.clone()))
   }
 
-  /// Parses and lowers one document on its own, each statement lowered as it is read and let go.
+  /// Parses and lowers one document statement by statement, without holding the parsed document.
   ///
-  /// Answers exactly as lowering the parsed document would: a parse error outranks any lowering refusal, wherever each
-  /// sits. Keys are shared, values are not (see [`LtxStandardLowering`]).
+  /// A parse error outranks any lowering refusal, wherever each occurs. Keys are shared, values are not (see
+  /// [`LtxStandardLowering`]).
   ///
   /// # Errors
   ///
@@ -42,7 +35,7 @@ impl LtxStandardDialect {
     let mut refusal: Option<XrfError> = None;
 
     while let Some(item) = parser.parse_next_item()? {
-      // After the first refusal the rest is only parsed, for a parse error that would outrank it.
+      // After the first refusal the rest is still parsed, since a parse error outranks it.
       if refusal.is_none()
         && let Err(error) = lowering.push(&item)
       {

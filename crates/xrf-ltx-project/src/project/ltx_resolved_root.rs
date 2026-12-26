@@ -3,29 +3,24 @@ use std::sync::{Arc, Mutex, OnceLock};
 use xrf_error::XrfResult;
 use xrf_ltx::LtxResolution;
 
-/// One root's resolved value, and the right to produce it.
+/// Cell of one root's resolution, produced once even when several threads ask for it together.
 ///
-/// A [`OnceLock`] alone deduplicates the value but not the work: every thread arriving before the cell is set runs the
-/// whole resolution and all but one throw the result away. For a config root that is its entire include graph read and
-/// lowered again per racing thread - a `gamedata verify` sweep over a vanilla tree made 374 extra document reads at 32
-/// workers against 1 - and it left the cache's own hit count depending on the schedule.
+/// A [`OnceLock`] alone would keep one value but let every racing thread read and lower the whole include graph.
 #[derive(Debug, Default)]
 pub(crate) struct LtxResolvedRoot {
   value: OnceLock<Arc<LtxResolution>>,
-  /// Held only while a value is being produced, so racing threads wait for the first rather than repeating it.
+  /// Lock held while a value is produced, so racing threads wait for the first.
   ///
-  /// Guards no state of its own, so a panic inside a resolution leaves nothing inconsistent and the poison is stepped
-  /// over rather than failing every later caller.
+  /// It guards no state, so its poison is ignored: a panic inside a resolution leaves nothing inconsistent.
   gate: Mutex<()>,
 }
 
 impl LtxResolvedRoot {
-  /// The resolved value, produced once however many threads ask at the same time.
+  /// Returns the resolved value, calling `produce` when there is none yet.
   ///
   /// # Errors
   ///
-  /// Whatever `produce` answers. A failure is not remembered: the next caller tries again, so a transient read error
-  /// does not poison a root for the life of the project.
+  /// Returns the error of `produce`, which is not remembered, so the next caller tries again.
   pub(crate) fn get_or_try_init<F>(&self, produce: F) -> XrfResult<Arc<LtxResolution>>
   where
     F: FnOnce() -> XrfResult<Arc<LtxResolution>>,
@@ -36,13 +31,12 @@ impl LtxResolvedRoot {
 
     let _guard = self.gate.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
 
-    // Whoever held the gate before this thread may have published, which is what makes this one flight rather than a
-    // queue of threads each repeating the same resolution.
+    // The thread that held the gate before may have produced the value.
     if let Some(resolved) = self.value.get() {
       return Ok(Arc::clone(resolved));
     }
 
-    // `?` before the cell is touched, so a failure stores nothing and the next caller is free to try again.
+    // A failure returns before the cell is set, so the next caller tries again.
     let resolved: Arc<LtxResolution> = produce()?;
 
     Ok(Arc::clone(self.value.get_or_init(|| resolved)))
@@ -64,8 +58,7 @@ mod test {
   fn produces_once_however_many_threads_ask_at_the_same_time() {
     let root: Arc<LtxResolvedRoot> = Arc::new(LtxResolvedRoot::default());
     let produced: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    // Every thread is inside `get_or_try_init` before any of them may finish, which is the race a `OnceLock` alone
-    // loses: without the gate each of them runs the whole resolution.
+    // Every thread is inside `get_or_try_init` before any may finish, the race a `OnceLock` alone loses.
     let barrier: Arc<Barrier> = Arc::new(Barrier::new(8));
 
     let workers: Vec<_> = (0..8)
@@ -112,7 +105,6 @@ mod test {
         .is_err()
     );
 
-    // The retry is the point: a read that failed once must not leave the root unresolvable for the whole project.
     let resolved: Arc<LtxResolution> = root.get_or_try_init(|| {
       Ok(Arc::new(LtxResolution::new_plain(Ltx::read_from_str(
         "[later]\nkey = ok\n",

@@ -4,11 +4,11 @@ use xrf_error::{XrfError, XrfResult};
 use crate::bank::{SkeletonMotion, SkeletonMotionBank};
 use crate::motions::SkeletonMotionPayload;
 
-/// The motions chunk, `OGF_S_MOTIONS`: a count child, then each motion's payload in a child numbered from one.
+/// Motions chunk, `OGF_S_MOTIONS`: a count child, then a child per payload, numbered from one.
 pub(crate) struct SkeletonMotionsChunk;
 
 impl SkeletonMotionsChunk {
-  /// The child holding the motion count, ahead of the payloads numbered from one.
+  /// Id of the child holding the motion count.
   const COUNT_CHUNK_ID: u32 = 0;
 
   fn ensure_count_fits(count: usize) -> XrfResult {
@@ -22,12 +22,12 @@ impl SkeletonMotionsChunk {
     Ok(())
   }
 
-  /// Reads the count, then each payload by its id, as `motions_value::load` finds them: child `n + 1` is motion `n`.
+  /// Reads the count, then each payload by id: child `n + 1` is motion `n`, as in `motions_value::load`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the count child is not one `u32`, the count is more than a motion id addresses or is not the
-  /// number of payload children, or a payload's child is absent or does not read.
+  /// Returns an error when the count child is not one `u32`, the count reaches [`SkeletonMotionBank::MAXIMUM_MOTIONS`]
+  /// or differs from the number of payload children, or a payload's child is absent or does not read.
   pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<SkeletonMotionPayload>> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let count: usize = ChunkReader::find_required_by_id(&chunks, Self::COUNT_CHUNK_ID)?.read_u32_payload()? as usize;
@@ -48,7 +48,7 @@ impl SkeletonMotionsChunk {
     Ok(payloads)
   }
 
-  /// Writes the count child, then each motion's payload in a child numbered from one.
+  /// Writes the count child, then a child per payload, numbered from one.
   pub(crate) fn write(writer: &mut ChunkWriter, motions: &[SkeletonMotion]) -> XrfResult {
     Self::ensure_count_fits(motions.len())?;
 
@@ -92,7 +92,6 @@ mod tests {
     }
   }
 
-  /// Reads a motions chunk whose children are laid out in the order given, each under its own id.
   fn read_children(children: Vec<(u32, ChunkWriter)>) -> XrfResult<Vec<SkeletonMotionPayload>> {
     let mut bytes: Vec<u8> = Vec::new();
 
@@ -121,8 +120,7 @@ mod tests {
 
   #[test]
   fn reads_each_payload_by_its_id_rather_than_its_position() -> XrfResult {
-    // `motions_value::load` finds chunk `n + 1` for motion `n`, so a bank storing them out of order still loads in
-    // id order.
+    // `motions_value::load` finds payloads by id, so their stored order does not matter.
     let payloads: Vec<SkeletonMotionPayload> = read_children(vec![
       (0, count_chunk(2)?),
       (2, payload_chunk("second")?),

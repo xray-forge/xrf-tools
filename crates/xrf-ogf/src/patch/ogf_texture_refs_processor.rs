@@ -15,11 +15,12 @@ use crate::patch::ogf_texture_rename::OgfTextureRename;
 use crate::residue::OgfNormalization;
 use crate::residue::ogf_root_chunks::OgfRootChunks;
 
-/// Editing operations over the texture refs of an ogf file.
+/// Edits the texture references of an ogf file's child visuals.
 pub struct OgfTextureRefsProcessor;
 
 impl OgfTextureRefsProcessor {
-  /// Rename a texture reference of an ogf file, verifying the result before letting it survive.
+  /// Renames a texture reference of an ogf file, checking the patched bytes before writing them. Refuses a rename that
+  /// matches nothing.
   pub fn patch_texture_refs_to_path(
     source: &Path,
     destination: &Path,
@@ -65,7 +66,7 @@ impl OgfTextureRefsProcessor {
     Ok(report)
   }
 
-  /// Rename texture references of the ogf file `reader` opens, copying every other chunk verbatim.
+  /// Renames texture references of the visual `reader` opens, copying every other chunk as is.
   pub(crate) fn write_texture_refs(
     mut reader: ChunkReader<InMemoryChunkDataSource>,
     from: &str,
@@ -90,7 +91,7 @@ impl OgfTextureRefsProcessor {
     Ok(OgfTextureRename { bytes, patched_count })
   }
 
-  /// Rebuild a children container payload, renaming texture references inside each nested object.
+  /// Rebuilds the children chunk's payload with the texture references of each child renamed.
   fn rename_children_texture_refs<D: ChunkDataSource>(
     chunk: &mut ChunkReader<D>,
     from: &str,
@@ -137,7 +138,7 @@ impl OgfTextureRefsProcessor {
     Ok(buffer)
   }
 
-  /// Guard that a rename which changes nothing reproduces the source file, normalized.
+  /// Checks that a rename which changes nothing reproduces the source file, normalized.
   fn ensure_chunk_copy_is_lossless(source: &Path, original: &Arc<Vec<u8>>, from: &str) -> XrfResult {
     let reverted: OgfTextureRename =
       Self::write_texture_refs(ChunkReader::from_shared(Arc::clone(original))?, from, from)?;
@@ -150,7 +151,7 @@ impl OgfTextureRefsProcessor {
     )
   }
 
-  /// Verify the patched bytes name the new reference and no longer name the old one.
+  /// Checks that the patched bytes name the new reference and no longer name the old one.
   fn ensure_patched_refs_match(source: &Path, patched: &Arc<Vec<u8>>, from: &str, to: &str) -> XrfResult {
     let patched_refs: Vec<String> = Self::read_texture_refs(patched)?;
 
@@ -175,8 +176,8 @@ impl OgfTextureRefsProcessor {
     Ok(())
   }
 
-  /// The texture of every nested child of the visual `bytes` hold, read whole so a visual that does not read is never
-  /// patched or left behind.
+  /// Returns the texture of every nested child of the visual in `bytes`. Reads the whole visual, so one that does not
+  /// read is never patched.
   fn read_texture_refs(bytes: &Arc<Vec<u8>>) -> XrfResult<Vec<String>> {
     let file: OgfFile = OgfFile::read_from_chunk(&mut ChunkReader::from_shared(Arc::clone(bytes))?)?;
 

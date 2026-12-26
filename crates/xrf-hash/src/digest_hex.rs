@@ -1,6 +1,6 @@
 use std::fmt::{Display, Formatter, Result, Write};
 
-/// A digest written as lowercase hexadecimal digits, two to a byte, as a cache entry, a record or a log names it by:
+/// Digest formatted as lowercase hexadecimal, two digits per byte:
 /// `format!("{}.bin", DigestHex(&ContentKey::of(bytes)))`.
 pub struct DigestHex<'a>(pub &'a [u8]);
 

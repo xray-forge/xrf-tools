@@ -1,23 +1,23 @@
 use xrf_editable_object::{EditableMesh, EditableSurface};
 use xrf_error::{XrfError, XrfResult};
 
-/// One surface's faces of a mesh, as an export walks them.
+/// Faces of one surface of a mesh, in export order.
 pub(crate) struct MeshSurfaceFaces<'a> {
-  /// The surface's place among the object's surfaces.
+  /// Index of the surface among the object's surfaces.
   pub(crate) index: usize,
   pub(crate) surface: &'a EditableSurface,
-  /// Its faces, by index into the mesh's.
+  /// Indices of the faces in the mesh.
   pub(crate) faces: &'a [u32],
 }
 
 impl<'a> MeshSurfaceFaces<'a> {
-  /// `mesh`'s face lists in the order an export walks them, the object's `surfaces`'
+  /// Returns the face lists of `mesh` in the order of the object's `surfaces`
   /// (`EditableMesh::get_surface_faces_in_surface_order`).
   ///
   /// # Errors
   ///
-  /// Returns an error where the export fails: a face list naming a surface the object does not have, a surface whose
-  /// vertex format names other than one texture coordinate set, or a face past the mesh's.
+  /// Returns an error for a face list naming a surface the object does not have, a surface whose vertex format names
+  /// other than one texture coordinate set, or a face past the mesh's.
   pub(crate) fn in_export_order(mesh: &'a EditableMesh, surfaces: &'a [EditableSurface]) -> XrfResult<Vec<Self>> {
     mesh
       .get_surface_faces_in_surface_order(surfaces)

@@ -3,34 +3,29 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::encode::dds_image_squares::DdsImageSquares;
 
-/// How far one image sits from another, measured rather than judged.
+/// Difference of one image from another.
 ///
-/// The point of comparing here is a re-encode: the candidate is the same picture through a lossy format, and what a
-/// person deciding whether to accept it wants is the size it saves against the error it costs. Both figures are
-/// relative to whatever was passed as the reference, which for a texture already stored in a lossy format is itself
-/// lossy - so this is additional loss on top of what the file had, never distance from an original nobody has.
+/// The figures are relative to the reference. When that was decoded from a lossy format, they show only the loss added
+/// on top of it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DdsImageDifference {
-  /// Root mean square error per channel, in the eight-bit units the pixels are stored in.
+  /// Root mean square error per channel, in eight-bit units.
   pub channel_rmse: [f64; Self::CHANNELS],
   /// Root mean square error over every channel at once.
   pub rmse: f64,
-  /// Peak signal-to-noise ratio in decibels, or `None` for two images that do not differ at all.
-  ///
-  /// Absent rather than infinite, because a report that prints `inf` invites a reader to treat it as a number.
+  /// Peak signal-to-noise ratio in decibels, or `None` for identical images, whose ratio is infinite.
   pub psnr: Option<f64>,
 }
 
 impl DdsImageDifference {
-  /// Channels a pixel holds, in the order the per-channel figures are reported in.
+  /// Channels of a pixel, in the order of the per-channel figures.
   pub const CHANNELS: usize = 4;
 
   /// Compares two images of the same size, pixel for pixel.
   ///
   /// # Errors
   ///
-  /// Returns an error when the images differ in size, which would make every figure meaningless, or when either has
-  /// no pixels to compare.
+  /// Returns an error when the images differ in size or have no pixels.
   pub fn between(reference: &RgbaImage, candidate: &RgbaImage) -> XrfResult<Self> {
     if reference.dimensions() != candidate.dimensions() {
       return Err(XrfError::invalid(format!(
@@ -59,8 +54,6 @@ mod tests {
 
   #[test]
   fn two_identical_images_differ_by_nothing_and_have_no_ratio() -> XrfResult {
-    // The one case a reader has to be able to tell from a very large number, which is why it is absent rather than
-    // infinite.
     let difference: DdsImageDifference =
       DdsImageDifference::between(&filled(4, 4, [10, 20, 30, 40]), &filled(4, 4, [10, 20, 30, 40]))?;
 
@@ -73,21 +66,20 @@ mod tests {
 
   #[test]
   fn reports_the_error_of_each_channel_apart() -> XrfResult {
-    // Every pixel differs by the same amount, so each channel's root mean square is that amount exactly: 3 in red,
-    // 4 in green, nothing in blue or alpha.
+    // Every pixel differs by 3 in red and 4 in green, so each channel's error is that amount exactly.
     let difference: DdsImageDifference =
       DdsImageDifference::between(&filled(8, 8, [10, 20, 30, 40]), &filled(8, 8, [13, 16, 30, 40]))?;
 
     assert_eq!(difference.channel_rmse, [3.0, 4.0, 0.0, 0.0]);
 
-    // Over all four channels at once: `sqrt((9 + 16 + 0 + 0) / 4)`.
+    // Over all four channels: `sqrt((9 + 16 + 0 + 0) / 4)`.
     assert!(
       (difference.rmse - 2.5).abs() < 1e-9,
       "unexpected rmse {}",
       difference.rmse
     );
 
-    // `20 log10(255 / 2.5)`, which is the ratio a lossy re-encode is judged by.
+    // `20 log10(255 / 2.5)`.
     let psnr: f64 = difference.psnr.expect("Expect a ratio where the images differ");
 
     assert!(

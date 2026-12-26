@@ -5,8 +5,8 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::form::source_form::SourceForm;
 
-/// A spawn as its objects, and a game spawn's patrols and graph. Which of the two formats named `.spawn` a directory
-/// holds is told by its files.
+/// Source form of a spawn: its objects, and for a game spawn also its patrols and graph. The files in the directory
+/// tell which of the two `.spawn` formats it is.
 pub(crate) struct SpawnForm;
 
 impl SourceForm for SpawnForm {

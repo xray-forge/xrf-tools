@@ -4,8 +4,7 @@ use log::Record;
 
 use crate::line::log_timestamp::LogTimestamp;
 
-/// Line layout of every log, the process's and its companions', which [`crate::LogRecords`] reads back: env_logger's
-/// default format, stamped to the millisecond so bursts stay ordered.
+/// Line layout of every log, read back by [`crate::LogRecords`]: env_logger's default format with millisecond stamps.
 pub struct LogLayout;
 
 impl LogLayout {
@@ -23,7 +22,7 @@ impl LogLayout {
   pub fn format_line(record: &Record<'_>, timestamp: &LogTimestamp) -> String {
     let mut line: String = String::with_capacity(Self::USUAL_LENGTH);
 
-    // Writing to a string fails only where a message's own formatting does, which ends the text there.
+    // Fails only when the message's own formatting does, which ends the text there.
     let _ = write!(line, "[{timestamp} {:<5} {}] ", record.level(), record.target());
     let text: usize = line.len();
     let _ = write!(line, "{}", record.args());

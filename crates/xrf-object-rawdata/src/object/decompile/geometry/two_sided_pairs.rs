@@ -1,11 +1,11 @@
 use crate::object::decompile::geometry::index_chains::IndexChains;
 use crate::object::decompile::geometry::welded_face::WeldedFace;
 
-/// Folds the mirrored copies a two-sided surface's export wrote back into single faces.
+/// Folds the mirrored copies of a two-sided surface back into single faces.
 ///
-/// The exports write each `sf2Sided` face twice, the second wound back with inverted normals; the pair is kept once,
-/// marked two-sided. Smoothing joins faces running a shared edge in opposite directions, and a progressive mesh
-/// reorders triangles, so the member kept is the one consistent with a single-sided neighbour, else with the pairs
+/// The exports write each `sf2Sided` face twice, the second wound back with inverted normals. The pair is kept once,
+/// marked two-sided. Smoothing joins faces that run a shared edge in opposite directions, and a progressive mesh
+/// reorders triangles, so the kept member is the one consistent with a single-sided neighbour, else with the pairs
 /// already chosen around it.
 pub(crate) struct TwoSidedPairs;
 
@@ -32,7 +32,7 @@ impl TwoSidedPairs {
       .collect()
   }
 
-  /// Each face and its mirror, the face written first leading.
+  /// Finds each face and its mirror, the face written first leading.
   fn find_pairs(faces: &[WeldedFace]) -> Vec<[usize; 2]> {
     let mut faces_by_points: IndexChains<[u32; 4]> = IndexChains::with_capacity(faces.len());
 
@@ -63,8 +63,7 @@ impl TwoSidedPairs {
     pairs
   }
 
-  /// Which member of each pair to keep, 0 or 1, so the kept faces run their shared edges in opposite directions with
-  /// their neighbours.
+  /// Returns the member of each pair to keep, 0 or 1, so kept faces run shared edges opposite to their neighbours.
   fn orient(faces: &[WeldedFace], pairs: &[[usize; 2]]) -> Vec<usize> {
     let mut pair_of_face: Vec<Option<usize>> = vec![None; faces.len()];
 
@@ -137,12 +136,12 @@ impl TwoSidedPairs {
     kept.into_iter().map(|member| member.unwrap_or(0)).collect()
   }
 
-  /// A face's index as the chains file it.
+  /// Returns a face index as filed in the chains.
   fn number(index: usize) -> u32 {
     u32::try_from(index).expect("fewer faces than a u32 numbers")
   }
 
-  /// The member of `members` that runs the edge from `start` to `end` opposite to `neighbour`, which shares it.
+  /// Finds the member that runs the edge from `start` to `end` opposite to `neighbour`.
   fn find_member_running(
     faces: &[WeldedFace],
     members: &[usize; 2],
@@ -164,19 +163,19 @@ impl TwoSidedPairs {
     (0..3).any(|edge| Self::get_edge(face, edge) == (start, end))
   }
 
-  /// Edge `edge` of `face`, from corner `edge` to corner `(edge + 1) % 3`.
+  /// Returns edge `edge` of `face`, from corner `edge` to corner `(edge + 1) % 3`.
   fn get_edge(face: &WeldedFace, edge: usize) -> (u32, u32) {
     (face.points[edge], face.points[(edge + 1) % 3])
   }
 
-  /// The edge's points regardless of direction.
+  /// Returns the points of the edge regardless of direction.
   fn get_edge_key(face: &WeldedFace, edge: usize) -> [u32; 2] {
     let (start, end) = Self::get_edge(face, edge);
 
     if start <= end { [start, end] } else { [end, start] }
   }
 
-  /// The surface and the points regardless of order, which a face and its mirror share.
+  /// Returns the surface and the points regardless of order, shared by a face and its mirror.
   fn get_bucket(face: &WeldedFace) -> [u32; 4] {
     let mut points: [u32; 3] = face.points;
 

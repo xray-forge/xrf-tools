@@ -18,7 +18,7 @@ pub enum ThmFormat {
   A8,
   L8,
   A8L8,
-  /// A value the SDK has no name for, kept as it was read so a descriptor written back says what it said.
+  /// Value the SDK has no name for, kept to write it back unchanged.
   Unknown(u32),
 }
 
@@ -41,7 +41,7 @@ impl ThmFormat {
     Self::A8L8,
   ];
 
-  /// The formats the SDK's own editor offers, in the order it lists them.
+  /// Formats the SDK's editor offers, in its order.
   pub const OFFERED: [Self; 10] = [
     Self::Dxt1,
     Self::Dxt1Alpha,
@@ -55,7 +55,7 @@ impl ThmFormat {
     Self::A8L8,
   ];
 
-  /// Whether the layout carries an alpha channel at all, `STextureParams::HasAlphaChannel` (`ETextureParams.h:124`).
+  /// Returns whether the layout has an alpha channel, `STextureParams::HasAlphaChannel` (`ETextureParams.h:124`).
   pub const fn has_alpha_channel(self) -> bool {
     matches!(
       self,
@@ -63,8 +63,9 @@ impl ThmFormat {
     )
   }
 
-  /// Editor token for the format, `tfmt_token` (`ETextureParams.cpp:38`), falling back to the enum identifier for a
-  /// member that table omits and to the number for a value the SDK has no name for.
+  /// Returns the editor's token for the format, `tfmt_token` (`ETextureParams.cpp:38`).
+  ///
+  /// It is the enum identifier for a member that table omits, and the number for a value the SDK has no name for.
   pub fn label(self) -> String {
     match self {
       Self::Dxt1 => String::from("DXT1"),
@@ -87,7 +88,7 @@ impl ThmFormat {
 }
 
 impl Default for ThmFormat {
-  /// `STextureParams::STextureParams` zeroes the struct, which is [`Self::Dxt1`] (`ETextureParams.h:114`).
+  /// Returns [`Self::Dxt1`], as `STextureParams::STextureParams` zeroes the struct (`ETextureParams.h:114`).
   fn default() -> Self {
     Self::Dxt1
   }

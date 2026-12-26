@@ -7,7 +7,7 @@ use xrf_error::{XrfError, XrfResult};
 use crate::renderer::dds_format_support::DdsFormatSupport;
 use crate::renderer::dds_renderer::DdsRenderer;
 
-/// A format a texture can be re-encoded into, of the five worth offering.
+/// Format offered for re-encoding a texture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DdsEncodeCandidate {
   Bc1,
@@ -20,7 +20,7 @@ pub enum DdsEncodeCandidate {
 impl DdsEncodeCandidate {
   pub const ALL: [Self; 5] = [Self::Bc1, Self::Bc2, Self::Bc3, Self::Rgba8, Self::Bc7];
 
-  /// Every candidate's [`Self::as_str`], in [`Self::ALL`] order, for a parser offering them.
+  /// [`Self::as_str`] of every candidate, in [`Self::ALL`] order.
   pub const NAMES: [&'static str; 5] = [
     Self::Bc1.as_str(),
     Self::Bc2.as_str(),
@@ -29,7 +29,7 @@ impl DdsEncodeCandidate {
     Self::Bc7.as_str(),
   ];
 
-  /// The short lowercase name a person types for the format.
+  /// Returns the short lowercase name a person types for the format.
   pub const fn as_str(self) -> &'static str {
     match self {
       Self::Bc1 => "bc1",
@@ -40,7 +40,7 @@ impl DdsEncodeCandidate {
     }
   }
 
-  /// Name of the format, with the DXT name the descriptor and the SDK use for it.
+  /// Returns the display name of the format, with the DXT name the descriptor and the SDK use.
   pub const fn label(self) -> &'static str {
     match self {
       Self::Bc1 => "BC1 (DXT1)",
@@ -51,7 +51,7 @@ impl DdsEncodeCandidate {
     }
   }
 
-  /// The encoder's name for the layout.
+  /// Returns the encoder's name for the layout.
   pub const fn to_image_format(self) -> ImageFormat {
     match self {
       Self::Bc1 => ImageFormat::BC1RgbaUnorm,
@@ -62,7 +62,7 @@ impl DdsEncodeCandidate {
     }
   }
 
-  /// The header's name for the layout.
+  /// Returns the DXGI name for the layout.
   pub const fn to_dxgi_format(self) -> DxgiFormat {
     match self {
       Self::Bc1 => DxgiFormat::BC1_UNorm,
@@ -73,9 +73,9 @@ impl DdsEncodeCandidate {
     }
   }
 
-  /// Bits one pixel costs on the GPU, before any mip chain.
+  /// Returns the bits one pixel takes on the GPU, without a mip chain.
   ///
-  /// A block format is priced by its block: BC1 spends 64 bits on sixteen pixels, the rest 128.
+  /// BC1 spends 64 bits on a block of sixteen pixels, the other block formats 128.
   pub const fn bits_per_pixel(self) -> u32 {
     match self {
       Self::Bc1 => 4,
@@ -84,30 +84,24 @@ impl DdsEncodeCandidate {
     }
   }
 
-  /// Whether the layout carries an alpha channel worth storing.
+  /// Returns whether the layout stores a full alpha channel.
   ///
-  /// BC1 has one bit of it, which is a cutout rather than a channel, so it answers `false`: a texture whose alpha
-  /// means something loses it here, and that is the point of saying so.
+  /// It is `false` for BC1, whose single bit is only a cutout.
   pub const fn has_alpha_channel(self) -> bool {
     matches!(self, Self::Bc2 | Self::Bc3 | Self::Rgba8 | Self::Bc7)
   }
 
-  /// Whether a renderer loads a texture written in this format.
+  /// Returns whether `renderer` loads a texture in this format.
   pub const fn support(self, renderer: DdsRenderer) -> DdsFormatSupport {
     renderer.supports(self.to_dxgi_format())
   }
 
-  /// Whether some renderer is known to refuse this format, which a caller says before writing it.
-  ///
-  /// A renderer nobody has checked does not count: unverified is not a refusal.
+  /// Returns whether some renderer is known to refuse this format; an unverified one does not count.
   pub fn is_refused_anywhere(self) -> bool {
     !Self::renderers_answering(self, DdsFormatSupport::Unsupported).is_empty()
   }
 
-  /// What the renderers together make of this format, as a sentence a surface can show beside it.
-  ///
-  /// Says the unverified path by name rather than folding it into the supported ones, because "we did not check GL"
-  /// and "GL loads it" are different claims and only one of them is true.
+  /// Returns a short text of the renderers' support for this format, naming those that refuse it and those unverified.
   pub fn support_summary(self) -> String {
     let unsupported: Vec<&'static str> = Self::renderers_answering(self, DdsFormatSupport::Unsupported);
     let unverified: Vec<&'static str> = Self::renderers_answering(self, DdsFormatSupport::Unverified);
@@ -136,7 +130,7 @@ impl DdsEncodeCandidate {
 impl FromStr for DdsEncodeCandidate {
   type Err = XrfError;
 
-  /// The candidate [`DdsEncodeCandidate::as_str`] spells `value`.
+  /// Parses the name [`DdsEncodeCandidate::as_str`] returns.
   ///
   /// # Errors
   ///
@@ -181,8 +175,6 @@ mod tests {
 
   #[test]
   fn the_legacy_families_load_everywhere_that_was_checked() {
-    // The three DXT families and uncompressed are what the engine's own textures are authored in, so every path that
-    // was read loads them. GL was not read, and says so rather than being counted as agreement.
     for candidate in [
       DdsEncodeCandidate::Bc1,
       DdsEncodeCandidate::Bc2,
@@ -199,7 +191,7 @@ mod tests {
 
   #[test]
   fn bc7_is_refused_by_the_d3d9_path() {
-    // D3DX9 predates BC7 entirely, so this is the one candidate that costs a renderer.
+    // D3DX9 predates BC7.
     assert_eq!(
       DdsEncodeCandidate::Bc7.support(DdsRenderer::Dx9),
       DdsFormatSupport::Unsupported
@@ -214,7 +206,6 @@ mod tests {
 
   #[test]
   fn bc1_reports_no_alpha_channel() {
-    // One bit of cutout is not a channel, and a texture whose alpha means something loses it here.
     assert!(!DdsEncodeCandidate::Bc1.has_alpha_channel());
     assert_eq!(
       DdsEncodeCandidate::ALL
@@ -227,7 +218,6 @@ mod tests {
 
   #[test]
   fn block_formats_are_priced_by_their_block() {
-    // BC1 spends 64 bits on sixteen pixels and the other block formats 128, against 32 bits a pixel uncompressed.
     assert_eq!(DdsEncodeCandidate::Bc1.bits_per_pixel(), 4);
     assert_eq!(DdsEncodeCandidate::Bc3.bits_per_pixel(), 8);
     assert_eq!(DdsEncodeCandidate::Bc7.bits_per_pixel(), 8);

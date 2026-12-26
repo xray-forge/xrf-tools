@@ -9,19 +9,18 @@ use crate::text::translation_json::TranslationJson;
 use crate::xml::translation_line_limit::TranslationLineLimit;
 use crate::xml::translation_table_entry::TranslationTableEntry;
 
-/// Renders one language's string table from a multi-language source, as the game will load it.
+/// Compiler of a multi-language source into one language's string table.
 pub(crate) struct TranslationTableCompiler;
 
 impl TranslationTableCompiler {
-  /// The table's bytes, in the language's code page, refusing one the game would mangle or refuse.
+  /// Returns the table's bytes in the language's code page.
   ///
-  /// A missing translation compiles to the id itself, which is what the engine falls back to anyway, so an
-  /// untranslated string shows its key in game rather than nothing at all.
+  /// A missing translation compiles to the id itself, which is also the engine's fallback.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming the entry when a value cannot be written in the language's code page, or when its
-  /// line is longer than the game's XML reader takes.
+  /// Returns an invalid error naming the entry when a value does not fit the language's code page, or its line is
+  /// longer than the game's XML reader takes.
   pub(crate) fn compile(
     subject: &str,
     source: &TranslationJson,
@@ -52,8 +51,7 @@ impl TranslationTableCompiler {
     Ok(bytes)
   }
 
-  /// Every reason the game would mangle or refuse this language's table, as findings rather than a refusal: what
-  /// [`Self::compile`] refuses on, all of it rather than the first.
+  /// Returns a finding for everything [`Self::compile`] refuses in this language's table, and not only the first.
   pub(crate) fn inspect(
     subject: &str,
     source: &TranslationJson,
@@ -76,7 +74,7 @@ impl TranslationTableCompiler {
     }
 
     let rendered: String = Self::render(source, language, false);
-    // Lossy, because an unencodable character is already reported above and still takes its bytes on the line.
+    // Lossy, because an unencodable character is already reported above and still takes bytes on its line.
     let bytes: Vec<u8> = language.get_encoding().encode_lossy(&rendered);
 
     for line in TranslationLineLimit::find_overlong(&bytes) {
@@ -94,12 +92,12 @@ impl TranslationTableCompiler {
     findings
   }
 
-  /// The table as text, before it is encoded: each entry a `<string id="…">` holding its `<text>`, indented by two
-  /// spaces a level and escaped as XRF writes XML by hand ([`XmlEscape`]).
+  /// Renders the table as text, one `<string id="…">` with its `<text>` per entry, indented by two spaces and escaped
+  /// by [`XmlEscape`].
   pub(crate) fn render(source: &TranslationJson, language: TranslationLanguage, is_sorted: bool) -> String {
     let mut entries: Vec<TranslationTableEntry> = Self::entries(source, language).collect();
 
-    // The canonical source order, so a sorted table lists its entries the way the source does once formatted.
+    // The order of a formatted source.
     if is_sorted {
       entries.sort_by(|first, second| natural_cmp(&first.id, &second.id));
     }
@@ -125,7 +123,7 @@ impl TranslationTableCompiler {
     rendered
   }
 
-  /// Every entry's id and the text this language's table holds for it.
+  /// Returns the id and text of every entry in this language's table.
   fn entries(source: &TranslationJson, language: TranslationLanguage) -> impl Iterator<Item = TranslationTableEntry> {
     let language_key: String = language.to_string();
 
@@ -139,7 +137,7 @@ impl TranslationTableCompiler {
     })
   }
 
-  /// The first character of an entry its language's code page cannot hold, and whether it is in the id or the text.
+  /// Finds the first character of an entry the language's code page cannot hold.
   fn find_unencodable(id: &str, text: &str, language: TranslationLanguage) -> Option<UnencodableField> {
     [("id", id), ("text", text)].into_iter().find_map(|(field, value)| {
       TranslationCodePage::find_unencodable(value, language.get_encoding())
@@ -147,9 +145,9 @@ impl TranslationTableCompiler {
     })
   }
 
-  /// The id of the entry one line of a rendered table belongs to: the nearest `<string id="…">` at or above it.
+  /// Finds the id of the entry on one line of a rendered table: the nearest `<string id="…">` at or above it.
   ///
-  /// Reliable because the table is one this rendered, where text is escaped and cannot open an element.
+  /// Works only on this compiler's own output, where text is escaped and cannot open an element.
   fn id_at_line(rendered: &str, number: usize) -> Option<String> {
     rendered
       .lines()
@@ -167,7 +165,7 @@ impl TranslationTableCompiler {
   }
 }
 
-/// The first character of an entry its language's code page cannot hold, and whether it sits in the `id` or the `text`.
+/// Character of an entry that its language's code page cannot hold, and the field it is in: `id` or `text`.
 struct UnencodableField {
   field: &'static str,
   character: char,

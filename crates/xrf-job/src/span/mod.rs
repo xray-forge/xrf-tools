@@ -1,4 +1,4 @@
-//! The named stretches of a job's work, timed by the job's clock and marked for a profiler while they run.
+//! Named, timed parts of a job's work, also marked for the profiler.
 
 mod job_span;
 mod recorded_span;

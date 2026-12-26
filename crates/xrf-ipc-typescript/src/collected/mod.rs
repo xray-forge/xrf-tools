@@ -1,5 +1,4 @@
-//! What the generator gathers before it renders anything: the commands every plugin exported and the constants marked
-//! for the bindings, with the types both carry.
+//! Commands and constants collected before rendering, with the types they carry.
 
 mod collected_commands;
 mod collected_constants;

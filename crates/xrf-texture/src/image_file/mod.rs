@@ -1,4 +1,4 @@
-//! An image on its way to or from a texture file: how it is read, how it is fitted, and how it is written.
+//! Reading, fitting and writing of images.
 
 mod image_alpha;
 mod image_file_reader;

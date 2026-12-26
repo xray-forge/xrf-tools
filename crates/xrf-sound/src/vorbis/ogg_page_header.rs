@@ -1,26 +1,26 @@
-/// An Ogg page's header, read without checking its body or checksum.
+/// Header of an Ogg page, read without checking the page's body or checksum.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct OggPageHeader {
-  /// Where the page starts in the bytes it was read from.
+  /// Offset of the page's first byte.
   pub(crate) start: usize,
-  /// Where the page ends, after its body.
+  /// Offset past the page's body.
   pub(crate) end: usize,
   pub(crate) serial: u32,
-  /// The granule position of the last packet ending on the page, or none where no packet ends.
+  /// Granule position of the last packet that ends on the page, or `None` when no packet ends there.
   pub(crate) granule: Option<u64>,
-  /// Whether a packet both starts and ends on the page, so a reader starting there is handed one.
+  /// Whether a packet both starts and ends on the page, so a reader starting there receives one.
   pub(crate) has_whole_packet: bool,
 }
 
 impl OggPageHeader {
-  /// The capture pattern every Ogg page, and so every Ogg stream, starts with.
+  /// Capture pattern at the start of every Ogg page.
   pub(crate) const CAPTURE: &'static [u8] = b"OggS";
 
   const FIXED_LENGTH: usize = 27;
 
   const CONTINUED_FLAG: u8 = 0x01;
 
-  /// The header of a version 0 page starting at `start` in `bytes`, when the whole page lies in them.
+  /// Reads the header of the version 0 page at `start`, or `None` when `bytes` do not hold the whole page.
   pub(crate) fn read(bytes: &[u8], start: usize) -> Option<Self> {
     let page: &[u8] = bytes.get(start..)?;
 
@@ -44,7 +44,7 @@ impl OggPageHeader {
     })
   }
 
-  /// The first page of stream `serial` starting at or after `offset` in `bytes`.
+  /// Finds the first page of stream `serial` at or after `offset`.
   pub(crate) fn find(bytes: &[u8], offset: usize, serial: u32) -> Option<Self> {
     let mut start: usize = offset;
 
@@ -53,8 +53,8 @@ impl OggPageHeader {
       .windows(Self::CAPTURE.len())
       .position(|window| window == Self::CAPTURE)
     {
-      // Another stream's page is stepped into rather than over: a capture pattern inside a page's audio could pass
-      // for a header claiming more bytes than the page holds.
+      // Another stream's page is searched rather than skipped: a capture pattern inside a page's audio could pass for a
+      // header that claims more bytes than the page holds.
       match Self::read(bytes, start + found) {
         Some(header) if header.serial == serial => return Some(header),
         _ => start += found + 1,

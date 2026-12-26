@@ -43,7 +43,6 @@ fn an_already_complete_file_is_left_untouched() -> XrfResult {
 
   let result = TranslationInitializer::initialize(&path)?;
 
-  // Nothing was added, so nothing is rewritten - a repeated run leaves the tree alone.
   assert_eq!(result.keys_added, 0);
   assert_eq!(result.files_initialized, 0);
   assert_eq!(xrf_fs::read(&path)?, before);

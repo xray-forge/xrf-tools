@@ -1,4 +1,4 @@
-//! Actions that push, pull or turn particles by where they are: a constant pull, or one about a centre or a line.
+//! Actions that push, pull or turn particles by position: a constant pull, or one about a centre or a line.
 
 pub(crate) mod particle_action_explosion;
 pub(crate) mod particle_action_gravity;

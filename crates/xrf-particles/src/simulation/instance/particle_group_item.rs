@@ -13,10 +13,10 @@ use crate::simulation::pool::particle_event::ParticleEvent;
 /// `CParticleGroup::SItem`: a group's effect, the children following its particles, and its free children.
 pub(crate) struct ParticleGroupItem {
   effect: Option<ParticleEffectInstance>,
-  /// `_children_related`: none where the named child is not in the library, so the indices still match.
+  /// `_children_related`, by particle index: `None` when the named child is not in the library.
   related: Vec<Option<ParticleEffectInstance>>,
   free: Vec<ParticleEffectInstance>,
-  /// Draws each child's seed.
+  /// Random sequence that seeds each child.
   seeds: ParticleRandom,
 }
 
@@ -40,7 +40,7 @@ impl ParticleGroupItem {
     }
   }
 
-  /// `Stop`: the effect and every child; without delay the children are dropped too.
+  /// Stops the effect and every child, `Stop`. When not deferred, the children are dropped too.
   pub(crate) fn stop(&mut self, is_deferred: bool) {
     if let Some(effect) = &mut self.effect {
       effect.stop(is_deferred);
@@ -62,7 +62,7 @@ impl ParticleGroupItem {
     }
   }
 
-  /// Every effect it draws: its own, then the related and free children.
+  /// Returns every effect drawn: its own, then the following and free children.
   pub(crate) fn get_effects(&self) -> impl Iterator<Item = &ParticleEffectInstance> {
     self
       .effect
@@ -71,7 +71,7 @@ impl ParticleGroupItem {
       .chain(self.free.iter())
   }
 
-  /// `SItem::OnFrame`: steps the effect, starts and stops children for its births and deaths, then steps them.
+  /// Steps the effect, starts and stops children for its births and deaths, then steps them: `SItem::OnFrame`.
   pub(crate) fn update(
     &mut self,
     frame_milliseconds: u32,
@@ -136,7 +136,7 @@ impl ParticleGroupItem {
     is_playing
   }
 
-  /// `OnGroupParticleBirth` and `OnGroupParticleDead`, in the order the effect reported them.
+  /// Starts and stops children for one birth or death, `OnGroupParticleBirth` and `OnGroupParticleDead`.
   fn replay(
     &mut self,
     event: ParticleEvent,
@@ -175,7 +175,7 @@ impl ParticleGroupItem {
     }
   }
 
-  /// `StartFreeChild`: only an effect that ends by itself, as the engine refuses a looped one.
+  /// Starts a free child, `StartFreeChild`. As in the engine, a looped effect is refused, since it never ends.
   fn start_free_child(&mut self, name: &str, particle: &Particle, library: &ParticleLibrary, step_seconds: f32) {
     if let Some(child) = self.start_child(name, particle, library, step_seconds) {
       if child.is_looped() {
@@ -186,7 +186,7 @@ impl ParticleGroupItem {
     }
   }
 
-  /// A named child played at the particle, moving at its velocity over the last step.
+  /// Plays a named child at the particle, with the particle's velocity over the last step.
   fn start_child(
     &mut self,
     name: &str,
@@ -206,8 +206,8 @@ impl ParticleGroupItem {
     Some(child)
   }
 
-  /// `(pos - posB) / fDT_STEP`: on the extended engine the child's own step, which is the same step for every effect
-  /// here.
+  /// Returns `(pos - posB) / fDT_STEP`. The extended engine uses the child's own step, which here is the same for every
+  /// effect.
   fn get_child_velocity(particle: &Particle, step_seconds: f32) -> Vec3 {
     (particle.position - particle.previous_position) / step_seconds
   }

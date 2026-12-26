@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// The curve a key's span is drawn along, `SHAPE_*` (`xrCore/Animation/Envelope.hpp`).
+/// Shape of the curve leading to a key, `SHAPE_*` (`xrCore/Animation/Envelope.hpp`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "u8", into = "u8")]
 pub enum AnimationShape {
@@ -10,26 +10,26 @@ pub enum AnimationShape {
   Hermite,
   /// `SHAPE_BEZI`: a Bezier spline with the key's own tangents.
   Bezier,
-  /// `SHAPE_LINE`: straight towards the key.
+  /// `SHAPE_LINE`: a straight line to the key.
   Linear,
-  /// `SHAPE_STEP`: held until the key, which then steps to its value rather than interpolating.
+  /// `SHAPE_STEP`: the previous value held until the key.
   Stepped,
   /// `SHAPE_BEZ2`: a Bezier spline whose handles are times and values.
   TimedBezier,
-  /// A value the engine has no name for, kept as it was read so an envelope written back says what it said.
+  /// Value the engine does not name, kept as read so it is written back unchanged.
   Unknown(u8),
 }
 
 impl AnimationShape {
-  /// Whether a key of this shape steps to its value, judged by the number it is stored as, which is how `st_Key::Save`
-  /// and `st_Key::Load_2` decide whether its curve parameters are stored at all.
+  /// Returns whether the stored number is the stepped shape's. `st_Key::Save` and `st_Key::Load_2` use the same test to
+  /// decide whether curve parameters are stored.
   pub fn is_stepped(self) -> bool {
     u8::from(self) == u8::from(Self::Stepped)
   }
 }
 
 impl Default for AnimationShape {
-  /// `st_Key::st_Key` zeroes the key, which is [`Self::Tcb`].
+  /// Returns [`Self::Tcb`], the zero that `st_Key::st_Key` leaves.
   fn default() -> Self {
     Self::Tcb
   }
@@ -93,7 +93,7 @@ mod tests {
   #[test]
   fn a_shape_is_stepped_by_the_number_it_is_stored_as() {
     assert!(AnimationShape::Stepped.is_stepped());
-    // Built by hand rather than read, but written as 4 all the same, so it must store no curve either.
+    // Not readable from a file, but written as 4, so it must store no curve parameters either.
     assert!(AnimationShape::Unknown(4).is_stepped());
     assert!(!AnimationShape::Tcb.is_stepped());
     assert!(!AnimationShape::Unknown(7).is_stepped());

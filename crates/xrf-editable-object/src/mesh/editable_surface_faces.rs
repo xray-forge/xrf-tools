@@ -1,17 +1,17 @@
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// The faces of a mesh one surface covers, one entry of `EMESH_CHUNK_SFACE`.
+/// Faces of a mesh covered by one surface, an entry of `EMESH_CHUNK_SFACE`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditableSurfaceFaces {
-  /// The object surface, by name.
+  /// Name of the object's surface.
   pub surface: String,
-  /// Indices into the mesh's faces, in the order stored; the SDK sorts them on load and writes them back sorted.
+  /// Indices into the mesh's faces, in stored order; the SDK sorts them on load.
   pub faces: Vec<u32>,
 }
 
 impl EditableSurfaceFaces {
-  /// An empty name and no faces.
+  /// Size of an entry with an empty name and no faces.
   pub const MIN_SERIALIZED_SIZE: u64 = 1 + 4;
 }
 

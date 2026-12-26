@@ -4,37 +4,37 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::form::source_match::SourceMatch;
 
-/// A file of the gamedata as the files rawdata holds it as, which stand together in one directory.
+/// Conversion between a gamedata file and the rawdata files that stand for it, all in one directory.
 pub(crate) trait SourceForm: Sync {
-  /// The directory of rawdata the files of `asset` stand in. A form holding a file as a directory names it as the file;
-  /// another shares one with the files of other assets.
+  /// Returns the rawdata directory of the files of `asset`. It is either named as the file, or shared with the files of
+  /// other assets.
   ///
   /// # Errors
   ///
-  /// Returns an error when the asset is none the form is of.
+  /// Returns an error when the asset is not of this form.
   fn get_directory(&self, asset: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
     Ok(asset.clone())
   }
 
-  /// Whether `name` is one of the files `asset` can be held as.
+  /// Returns whether `name` is one of the files that `asset` can be unpacked into.
   fn holds(&self, asset: &XrayLogicalPath, name: &str) -> bool;
 
   /// Unpacks the `bytes` of `asset` into `directory`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not of the form's format, or hold what its files cannot say.
+  /// Returns an error when the bytes are not of the form's format, or contain something its files cannot express.
   fn unpack(&self, asset: &XrayLogicalPath, bytes: Vec<u8>, directory: &mut UnpackedDirectory) -> XrfResult;
 
   /// Packs the files of `directory` into the bytes of `asset`.
   ///
   /// # Errors
   ///
-  /// Returns an error naming what does not read or is missing, or what the packed file cannot hold.
+  /// Returns an error naming the file that is missing or does not read, or the content that the packed file cannot
+  /// store.
   fn pack(&self, asset: &XrayLogicalPath, directory: &UnpackedDirectory) -> XrfResult<Vec<u8>>;
 
-  /// How `packed` stands in the game for the `original` bytes of `asset`. Only the same bytes do, unless the form knows
-  /// what the game makes of them.
+  /// Compares the `packed` bytes of `asset` with the `original` ones. By default only identical bytes match.
   ///
   /// # Errors
   ///

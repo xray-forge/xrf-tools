@@ -6,9 +6,9 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::description::TextureSpriteDescriptor;
 
-/// One sheet a texture description declares, and the sprites on it.
+/// Sheet a texture description declares, with its sprites.
 pub(crate) struct TextureFileDescriptor {
-  /// The sheet's X-Ray name, as spelled where it is first met.
+  /// X-Ray name of the sheet, as first spelled.
   pub(crate) name: String,
   pub(crate) sprites: Vec<TextureSpriteDescriptor>,
 }
@@ -21,7 +21,7 @@ impl TextureFileDescriptor {
     }
   }
 
-  /// Converts this description's X-Ray sheet name into a path below a host root.
+  /// Converts the sheet's X-Ray name into a path below a host root.
   ///
   /// # Errors
   ///
@@ -30,7 +30,7 @@ impl TextureFileDescriptor {
     HostRelativePath::new(XrayLogicalPath::new(&self.name)?.as_str(), "Texture sheet name")
   }
 
-  /// Where each sprite's own DDS sits below a host root, in sprite order: inside the sheet's directory.
+  /// Returns the path of each sprite's own DDS below a host root, inside the sheet's directory, in sprite order.
   ///
   /// # Errors
   ///
@@ -45,7 +45,7 @@ impl TextureFileDescriptor {
       .collect()
   }
 
-  /// Where each sprite sits on the sheet, in sprite order.
+  /// Returns each sprite's rectangle on the sheet, in sprite order.
   pub(crate) fn list_rects(&self) -> impl Iterator<Item = Rect<u32>> {
     self.sprites.iter().map(|sprite| sprite.rect)
   }

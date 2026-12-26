@@ -15,19 +15,18 @@ pub struct ParticleGroup {
   pub version: u16,
   pub name: String,
   pub flags: u32,
-  /// Seconds the group plays for as stored; the engine plays it to its latest effect's `time_1` where this is not
-  /// above zero ([`Self::get_time_limit`]).
+  /// Seconds the group plays, as stored; [`Self::get_time_limit`] gives the limit the engine uses.
   pub time_limit: f32,
   pub effects: Vec<ParticleGroupEffect>,
   pub description: Option<ParticleDescription>,
-  /// The effects in Shadow of Chernobyl's earlier layout, which the engine of that game reads where `effects` is absent.
+  /// Effects in the layout Shadow of Chernobyl reads when `effects` is absent.
   pub effects_old: Option<Vec<ParticleGroupEffectOld>>,
 }
 
 impl ParticleGroup {
   pub const META_TYPE: &'static str = "particle_group";
 
-  /// `PGD_VERSION`, the one version `CPGDef::Load` reads; any other fails the whole library's load.
+  /// `PGD_VERSION`, the only version `CPGDef::Load` reads; any other fails the whole library's load.
   pub const VERSION: u16 = 3;
 
   pub const VERSION_CHUNK_ID: u32 = 1;
@@ -42,8 +41,8 @@ impl ParticleGroup {
     format!("{section_name}.description")
   }
 
-  /// Seconds the group plays for, as `CPGDef::Load` settles them: the stored limit where it is above zero, otherwise
-  /// the latest `time_1` of its effects; zero or less loops.
+  /// Returns the seconds the group plays, as `CPGDef::Load` sets them: the stored limit when above zero, otherwise the
+  /// latest `time_1` of its effects. Zero or less loops.
   pub fn get_time_limit(&self) -> f32 {
     if self.time_limit > 0.0 {
       self.time_limit
@@ -57,11 +56,11 @@ impl ParticleGroup {
 }
 
 impl ChunkReadWrite for ParticleGroup {
-  /// Reads a group as `CPGDef::Load` does: its effects and time limit may be absent, which reads as none and zero.
+  /// Reads a group as `CPGDef::Load` does: missing effects read as none and a missing time limit as zero.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming the chunk when a required one is missing or any is malformed, and when the version
+  /// Returns an invalid error naming the chunk when a required one is missing or any is malformed, or when the version
   /// is not [`Self::VERSION`].
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
@@ -101,7 +100,7 @@ impl ChunkReadWrite for ParticleGroup {
     Ok(particle_group)
   }
 
-  /// Write particle group data into chunk writer.
+  /// Writes the group into the chunk writer.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut version_chunk_writer: ChunkWriter = ChunkWriter::new();
     version_chunk_writer.write_u16(self.version)?;
@@ -111,7 +110,7 @@ impl ChunkReadWrite for ParticleGroup {
     name_chunk_writer.write_w1251_string(&self.name)?;
     name_chunk_writer.flush_chunk_into(writer, Self::NAME_CHUNK_ID)?;
 
-    // The SDK's authorship record follows the name, as it does in an effect.
+    // The SDK writes the description after the name, as in an effect.
     if let Some(description) = &self.description {
       let mut description_chunk_writer: ChunkWriter = ChunkWriter::new();
       description.write(&mut description_chunk_writer)?;
@@ -143,7 +142,7 @@ impl ChunkReadWrite for ParticleGroup {
 }
 
 impl LtxImportExport for ParticleGroup {
-  /// Import particles group data from provided path.
+  /// Imports the group from its LTX sections.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -174,7 +173,7 @@ impl LtxImportExport for ParticleGroup {
     })
   }
 
-  /// Export particles group data into provided path.
+  /// Exports the group into LTX sections.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

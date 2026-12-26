@@ -6,32 +6,32 @@ use xrf_vfs::{XrayAsset, XrayCollisionSite, XrayLogicalPath, XrayPathCollision, 
 use crate::record::{BuildRecord, RawdataRecord};
 use crate::rule::AssetRefusal;
 
-/// Every file a search reaches that is to be accounted for: all but what stands beside a tree, which a repository, an
-/// editor or the host keeps there, and the pipeline's own records.
+/// Files of a search that the pipeline accounts for: all except its own records and the files that a repository, an
+/// editor or the host keeps beside a tree.
 #[derive(Default)]
 pub(crate) struct AssetListing {
-  /// In the order of their paths.
+  /// Files ordered by path.
   pub(crate) assets: Vec<XrayAsset>,
-  /// The assets another loose file answers to the path of: which of the two the tree means cannot be told. A shipped
-  /// volume holding such a pair is left be, as nobody edits it and the game reads the one.
+  /// Assets whose path another loose file also has, so the tree does not say which is meant. Such a pair inside a
+  /// shipped volume is not listed, since nobody edits it and the game reads only one.
   ambiguous: HashMap<XrayLogicalPath, AssetRefusal>,
 }
 
 impl AssetListing {
-  /// What git's own files and directories are named by.
+  /// Start of the names of git's own files and directories.
   const GIT_PREFIX: &'static str = ".git";
 
-  /// The names a Mac and an editor leave in the directories they show.
+  /// Names that macOS and editors leave in directories.
   const HOST_NAMES: [&'static str; 2] = [".ds_store", ".idea"];
 
-  /// What a repository describes itself with, at its root.
+  /// Files at the root that describe a repository.
   const REPOSITORY_FILES: [&'static str; 5] = ["license", "license.md", "license.txt", "readme.md", "readme.txt"];
 
-  /// The files `search` reaches.
+  /// Lists the files of `search`.
   ///
   /// # Errors
   ///
-  /// Returns an error when a source of the search did not open, as what it holds would silently be missing.
+  /// Returns an error when a source of the search did not open, since its files would be missing without a word.
   pub(crate) fn of(search: &XraySearch) -> XrfResult<Self> {
     if let Some(skipped) = search.list_skipped_sources().first() {
       let skipped: &XraySkippedMount = skipped;
@@ -58,12 +58,12 @@ impl AssetListing {
     })
   }
 
-  /// Why the listed file at `path` cannot be told from another, if it cannot.
+  /// Returns the refusal of the file at `path` when another file has the same path.
   pub(crate) fn find_ambiguity(&self, path: &XrayLogicalPath) -> Option<&AssetRefusal> {
     self.ambiguous.get(path)
   }
 
-  /// Whether the file at `path` stands beside a tree's files rather than among them.
+  /// Returns whether the file at `path` is kept beside a tree and is not one of its files.
   fn is_beside(path: &XrayLogicalPath) -> bool {
     let path: &str = path.as_str();
 

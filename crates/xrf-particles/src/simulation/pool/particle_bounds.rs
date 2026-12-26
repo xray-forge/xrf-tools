@@ -1,7 +1,7 @@
 use xrf_math::EPS_L;
 use xrf_math::glam::Vec3;
 
-/// `vis.box` and `vis.sphere`: what an effect's particles cover, grown by their largest size.
+/// `vis.box` and `vis.sphere`: the bounds of an effect's particles, grown by their largest size.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ParticleBounds {
   pub min: Vec3,
@@ -9,7 +9,7 @@ pub struct ParticleBounds {
 }
 
 impl ParticleBounds {
-  /// `box.set(p, p).grow(EPS_L)`: a point, as an effect not playing reports where it was placed.
+  /// Returns the bounds of a stopped effect, a point grown by `EPS_L`: `box.set(p, p).grow(EPS_L)`.
   pub fn around_point(point: Vec3) -> Self {
     Self {
       min: point - Vec3::splat(EPS_L),
@@ -17,7 +17,7 @@ impl ParticleBounds {
     }
   }
 
-  /// `Fbox::merge`.
+  /// Returns the bounds covering both, `Fbox::merge`.
   pub fn merge(&self, other: &Self) -> Self {
     Self {
       min: self.min.min(other.min),
@@ -25,7 +25,7 @@ impl ParticleBounds {
     }
   }
 
-  /// `Fbox::getsphere`: the box's centre and the distance to its corner.
+  /// Returns the box's centre and the distance to its corner, `Fbox::getsphere`.
   pub fn get_sphere(&self) -> (Vec3, f32) {
     let center: Vec3 = (self.min + self.max) / 2.0;
 

@@ -30,14 +30,12 @@ fn quad(first_normal: [f32; 3], second_normal: [f32; 3]) -> Vec<[OgfCorner; 3]> 
 
 #[test]
 fn welds_corners_split_from_one_point_and_keeps_points_of_two_bones_apart() -> XrfResult {
-  // The two triangles' shared corners carry different normals, as a hard edge's do, yet weld into shared points.
   let welded: WeldedMesh = WeldedMesh::weld(&[surface(quad(UP, OUT))])?;
 
   assert_eq!(welded.points.len(), 4);
   assert_eq!(welded.faces[0].points, [0, 1, 2]);
   assert_eq!(welded.faces[1].points, [0, 2, 3]);
 
-  // The same position following another bone, or another set of bones, is another point.
   let mut other_bone: Vec<[OgfCorner; 3]> = quad(UP, UP);
 
   other_bone[1][0] = with_links(other_bone[1][0], &[(1, 1.0)]);
@@ -59,8 +57,7 @@ fn undoes_the_padding_each_link_layout_writes() {
 
   // A one-bone vertex in a two-link child: the bone twice, the whole weight on the copy.
   assert_eq!(influences(&[link(4, 0.0), link(4, 1.0)]), vec![(4, 1.0)]);
-  // Two bones in a three-link child: the first repeated last with what rounding leaves, a sliver either side of
-  // nought, which joins the first bone's weight.
+  // Two bones in a three-link child: the first repeated last with a rounding sliver either side of nought.
   for sliver in [-1e-8, 3e-8] {
     let collapsed: Vec<(u16, f32)> = influences(&[link(7, 0.75), link(2, 0.25), link(7, sliver)]);
 
@@ -76,7 +73,7 @@ fn undoes_the_padding_each_link_layout_writes() {
 
 #[test]
 fn welds_one_point_exported_into_children_of_different_layouts() -> XrfResult {
-  // The same blended point, its weights rounded apart by two layouts, still welds into one.
+  // One blended point, its weights rounded apart by two layouts.
   let [a, b, c] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
   let in_two_links: OgfCorner = with_links(corner(a, UP), &[(0, 0.700_000_05), (1, 0.299_999_95)]);
   let in_three_links: OgfCorner = with_links(corner(a, UP), &[(0, 0.7), (1, 0.3), (0, 1e-8)]);
@@ -92,7 +89,7 @@ fn welds_one_point_exported_into_children_of_different_layouts() -> XrfResult {
 
 #[test]
 fn keeps_two_points_apart_where_the_export_moved_one_onto_the_other() -> XrfResult {
-  // `VPack` snapped a source point onto its neighbour: one position, the same bones, weights of their own.
+  // `VPack` moved a source point onto its neighbour: one position and the same bones, with other weights.
   let [a, b, c, d] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [-1.0, 0.0, 0.0]];
   let welded: WeldedMesh = WeldedMesh::weld(&[surface(vec![
     [
@@ -128,7 +125,6 @@ fn folds_a_mirrored_copy_into_one_two_sided_face_and_keeps_a_plain_duplicate() -
   assert!(folded[0].is_two_sided);
   assert_eq!(folded[0].points, [0, 1, 2], "the face written first is the one kept");
 
-  // The same face twice, wound alike, is no two-sided pair.
   let doubled: Vec<WeldedFace> = TwoSidedPairs::fold(WeldedMesh::weld(&[surface(vec![face, face])])?.faces);
 
   assert_eq!(doubled.len(), 2);
@@ -139,8 +135,7 @@ fn folds_a_mirrored_copy_into_one_two_sided_face_and_keeps_a_plain_duplicate() -
 
 #[test]
 fn drops_the_copies_a_second_walk_of_a_two_sided_surface_wrote() -> XrfResult {
-  // The static export's second walk writes the face and its mirror again, starting at another corner here, onto the
-  // vertices the first walk packed.
+  // The static export's second walk writes the face and its mirror again, here starting at another corner.
   let [a, b, c] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
   let face: [OgfCorner; 3] = [corner(a, UP), corner(b, UP), corner(c, UP)];
   let mirror: [OgfCorner; 3] = [corner(c, DOWN), corner(b, DOWN), corner(a, DOWN)];
@@ -151,7 +146,6 @@ fn drops_the_copies_a_second_walk_of_a_two_sided_surface_wrote() -> XrfResult {
   assert_eq!(folded.len(), 1);
   assert!(folded[0].is_two_sided);
 
-  // A face on the same points with another UV is no repeat.
   let mapped: [OgfCorner; 3] = [with_uv(corner(a, UP), [0.5, 0.5]), corner(b, UP), corner(c, UP)];
   let kept: Vec<WeldedFace> = RepeatedFaces::drop_repeats(WeldedMesh::weld(&[surface(vec![face, mapped])])?.faces);
 
@@ -162,12 +156,11 @@ fn drops_the_copies_a_second_walk_of_a_two_sided_surface_wrote() -> XrfResult {
 
 #[test]
 fn smooths_an_edge_whose_ends_carry_one_normal_and_leaves_the_rest_hard() -> XrfResult {
-  // One normal at the shared edge's ends: its edge 2 (`c a`) in the first face, edge 0 (`a c`) in the second, soft.
+  // The shared edge is edge 2 (`c a`) in the first face and edge 0 (`a c`) in the second.
   let smooth: WeldedMesh = WeldedMesh::weld(&[surface(quad(UP, UP))])?;
 
   assert_eq!(SmoothingInference::infer(&smooth.faces), vec![0b011, 0b110]);
 
-  // Normals that differ across it make it hard, and both faces flat.
   let hard: WeldedMesh = WeldedMesh::weld(&[surface(quad(UP, OUT))])?;
 
   assert_eq!(
@@ -202,8 +195,7 @@ fn keeps_a_back_mapped_otherwise_as_a_face_of_its_own() -> XrfResult {
     Ok(TwoSidedPairs::fold(WeldedMesh::weld(&[surface(vec![face, mirror])])?.faces).len())
   };
 
-  // Whole tiles over, the back draws what the face does; a quarter of one over, or over at one corner alone, it does
-  // not.
+  // Whole tiles over, the back draws what the face does. A quarter of one, or one corner alone, does not.
   assert_eq!(mapped([[0.0, 0.0]; 3])?, 1);
   assert_eq!(mapped([[2.0, -1.0]; 3])?, 1);
   assert_eq!(mapped([[0.25, 0.0]; 3])?, 2);

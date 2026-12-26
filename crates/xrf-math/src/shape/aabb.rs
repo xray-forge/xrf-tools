@@ -9,7 +9,7 @@ use crate::matrix_4x4::Matrix4x4;
 use crate::shape::sphere::Sphere;
 use crate::vector_3d::Vector3d;
 
-/// An axis-aligned box, the engine's `Fbox`: its lowest and highest corner.
+/// Axis-aligned box, the engine's `Fbox`: its lowest and highest corners.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,11 +19,10 @@ pub struct Aabb {
 }
 
 impl Aabb {
-  /// Two corners of three `f32`s.
+  /// Size of two corners of three `f32`s.
   pub const SERIALIZED_SIZE: u64 = 24;
 
-  /// The box holding every point, `Fbox::invalidate` then `modify` for each; `None` for no points, where the engine's
-  /// inverted box would stand for nothing.
+  /// Creates the box around the points, or returns `None` for no points, where the engine leaves an inverted box.
   pub fn from_points<P: Borrow<Vector3d>>(points: impl IntoIterator<Item = P>) -> Option<Self> {
     let mut points = points.into_iter();
     let mut bounds: Self = Self::of_point(points.next()?.borrow());
@@ -35,7 +34,7 @@ impl Aabb {
     Some(bounds)
   }
 
-  /// The box of one point, both corners at it.
+  /// Creates a box with both corners at `point`.
   pub fn of_point(point: &Vector3d) -> Self {
     Self {
       min: *point,
@@ -43,19 +42,21 @@ impl Aabb {
     }
   }
 
-  /// Grows to hold a point, `Fbox::modify`: a side moves only where the point lies strictly beyond it, so a zero of
-  /// the other sign leaves it as it was.
+  /// Grows the box to hold a point, as `Fbox::modify`.
+  ///
+  /// A side moves only when the point lies strictly beyond it, so a zero of the other sign leaves it unchanged.
   pub fn include_point(&mut self, point: &Vector3d) {
     self.include_box(&Self::of_point(point));
   }
 
-  /// Grows to hold another box, [`Self::merge`].
+  /// Grows the box to hold another, as [`Self::merge`].
   pub fn include_box(&mut self, other: &Self) {
     *self = self.merge(other);
   }
 
-  /// The box holding this one and `other`, `Fbox::merge`. Where two sides are equal this box's stays, as the engine's
-  /// `std::min` and `std::max` keep it.
+  /// Returns the box around this one and `other`, as `Fbox::merge`.
+  ///
+  /// Where two sides are equal this box's is kept, as with the engine's `std::min` and `std::max`.
   pub fn merge(&self, other: &Self) -> Self {
     let lower = |own: f32, other: f32| if other < own { other } else { own };
     let higher = |own: f32, other: f32| if own < other { other } else { own };
@@ -74,8 +75,10 @@ impl Aabb {
     }
   }
 
-  /// The box holding this one once `matrix` places it, `Fbox::xform`: the lowest corner placed, then each placed edge
-  /// added to the side its sign takes, a negative zero to the lowest.
+  /// Returns the box around this one placed by `matrix`, as `Fbox::xform`.
+  ///
+  /// It places the lowest corner, then adds each placed edge to the side its sign selects, a negative zero to the
+  /// lowest.
   pub fn transform(&self, matrix: &Matrix4x4) -> Self {
     let size: Vector3d = self.get_size();
     let affine: Affine3d = matrix.to_affine();
@@ -94,9 +97,9 @@ impl Aabb {
     placed
   }
 
-  /// Adds a placed edge's component to the side its sign takes, as `Fbox::xform` tests `negative()`. The other side
-  /// gets `-0.0`, which leaves any value as it was, a zero's sign included, so the sum matches the engine's branch
-  /// without taking one.
+  /// Adds a placed edge's component to the side its sign selects, as `Fbox::xform` tests `negative()`.
+  ///
+  /// The other side gets `-0.0`, which leaves any value unchanged, so the sum matches the engine's without a branch.
   #[inline]
   fn add_edge(min: &mut f32, max: &mut f32, value: f32) {
     let negative: bool = value.is_sign_negative();
@@ -105,17 +108,17 @@ impl Aabb {
     *max += if negative { -0.0 } else { value };
   }
 
-  /// How far the box reaches along each axis, `Fbox::getsize`.
+  /// Returns the size along each axis, as `Fbox::getsize`.
   pub fn get_size(&self) -> Vector3d {
     &self.max - &self.min
   }
 
-  /// Its middle, `Fbox::getcenter`.
+  /// Returns the centre, as `Fbox::getcenter`.
   pub fn get_center(&self) -> Vector3d {
     self.min.midpoint(&self.max)
   }
 
-  /// The sphere through its corners about its middle, `Fbox::getsphere`.
+  /// Returns the sphere through the corners about the centre, as `Fbox::getsphere`.
   pub fn get_bounding_sphere(&self) -> Sphere {
     let center: Vector3d = self.get_center();
 
@@ -126,7 +129,7 @@ impl Aabb {
   }
 }
 
-/// `Fbox`: the lowest corner, then the highest.
+/// Stored as the lowest corner, then the highest.
 impl ChunkFieldReadWrite for Aabb {
   #[inline]
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
@@ -184,7 +187,7 @@ mod tests {
     );
   }
 
-  // The inverted box `Fbox::invalidate` leaves.
+  // `Fbox::invalidate` leaves an inverted box.
   #[test]
   fn merges_an_inverted_box_as_nothing() {
     let bounds: Aabb = Aabb {

@@ -1,4 +1,4 @@
-//! How slots carried to other cells are checked and painted.
+//! Checks and patches of slots moved to other cells.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -14,7 +14,6 @@ use super::fixtures::read_ltx;
 use crate::composition::{EquipmentItemPicture, EquipmentSheet, EquipmentSheetMoves, EquipmentSheetSize};
 use crate::equipment::EquipmentSprite;
 
-/// Pixels a cell spans on the sheets painted here: one block.
 const DENSITY: u32 = 4;
 
 const RED: Rgba<u8> = Rgba([255, 0, 0, 255]);
@@ -22,7 +21,6 @@ const BLUE: Rgba<u8> = Rgba([0, 0, 255, 255]);
 const WHITE: Rgba<u8> = Rgba([255, 255, 255, 255]);
 const EMPTY: Rgba<u8> = Rgba([0; 4]);
 
-/// Two rifles sharing the first cell, and a pistol in the second, of a row of three.
 fn list_sprites() -> Vec<EquipmentSprite> {
   EquipmentSprite::new_list_from_ltx(&read_ltx(&[
     ("ak", "WP_AK74", 0, ""),
@@ -54,7 +52,7 @@ fn lets_items_of_a_slot_leave_it_together_or_apart() {
     refuse(&[change("pm", 1, 2), change("ak", 0, 1), change("ak_up", 0, 0)]),
     "accepted"
   );
-  // Laid where it is read, it stays with the rest.
+  // Moved to where it is read, it stays with the rest.
   assert_eq!(refuse(&[change("ak", 0, 0)]), "accepted");
 }
 
@@ -77,21 +75,19 @@ fn refuses_a_slot_off_the_sheet_or_over_another() {
   assert!(refuse(&[change("pm", 1, 3)]).contains("'pm' would lie off the sheet"));
   assert!(refuse(&[change("pm", 1, 0)]).contains("'pm' would lie over 'ak'"));
   assert!(refuse(&[change("pm", 2, 0)]).contains("does not lie where it was read"));
-  // Into the place another leaves at the same time.
+  // Into the cells another leaves at the same time.
   assert_eq!(
     refuse(&[change("pm", 1, 0), change("ak", 0, 2), change("ak_up", 0, 2)]),
     "accepted"
   );
-  // Over another leaving it for elsewhere.
+  // Both land on overlapping cells.
   assert!(refuse(&[change("pm", 1, 2), change("ak", 0, 2)]).contains("'pm' would lie over 'ak'"));
 }
 
-/// A row of four cells painted as `changes` move them, the rifles' cell red and the pistol's blue.
 fn paint(changes: &[ItemPlaceChange]) -> XrfResult<Vec<Rgba<u8>>> {
   paint_given(changes, Vec::new())
 }
 
-/// [`paint`] with `pictures` given to items.
 fn paint_given(changes: &[ItemPlaceChange], pictures: Vec<EquipmentItemPicture>) -> XrfResult<Vec<Rgba<u8>>> {
   let sprites: Vec<EquipmentSprite> = list_sprites();
   let moves: EquipmentSheetMoves<'_> =
@@ -105,7 +101,6 @@ fn paint_given(changes: &[ItemPlaceChange], pictures: Vec<EquipmentItemPicture>)
   Ok((0..moved.width()).map(|x| *moved.get_pixel(x, 0)).collect())
 }
 
-/// A row of four cells, `colours` across.
 fn row(colours: [Rgba<u8>; 4]) -> Vec<Rgba<u8>> {
   colours.iter().flat_map(|colour| [*colour; DENSITY as usize]).collect()
 }
@@ -123,7 +118,7 @@ fn paints_a_slot_where_it_goes_and_leaves_empty_sheet_where_it_was() -> XrfResul
 #[test]
 fn gives_an_item_leaving_a_slot_a_copy_of_its_picture_and_leaves_the_rest_as_it_was() -> XrfResult {
   assert_eq!(paint(&[change("ak", 0, 2)])?, row([RED, BLUE, RED, EMPTY]));
-  // The last to leave takes a copy too, and the slot is empty sheet.
+  // The last to leave takes a copy too, and the slot becomes empty.
   assert_eq!(
     paint(&[change("ak", 0, 2), change("ak_up", 0, 3)])?,
     row([EMPTY, BLUE, RED, RED])

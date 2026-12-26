@@ -8,7 +8,6 @@ use crate::text::translation_edit::TranslationEdit;
 use crate::text::translation_variant::TranslationVariant;
 use crate::xml::translation_xml_writer::TranslationXmlWriter;
 
-/// Shaped like shipped gamedata: CRLF, tabs, a section comment, and a duplicated id.
 const SOURCE: &str = concat!(
   "<?xml version=\"1.0\" encoding=\"windows-1251\" ?>\r\n",
   "<string_table>\r\n",
@@ -49,8 +48,7 @@ fn an_edit_changes_nothing_but_the_edited_value() {
   let edited: String = splice(&[set("st_first", "replaced")]);
 
   assert_eq!(edited, SOURCE.replace("<text>first</text>", "<text>replaced</text>"));
-  // Spelled out because it is the whole point: the comment, the blank lines, the tabs and the CRLF
-  // endings are all still there, and a re-serialize would have dropped every one of them.
+  // The comment, blank lines, tabs and CRLF endings stay.
   assert!(edited.contains("\t<!-- UI STRINGS -->\r\n"));
   assert!(edited.contains("<?xml version=\"1.0\" encoding=\"windows-1251\" ?>"));
 }
@@ -59,7 +57,7 @@ fn an_edit_changes_nothing_but_the_edited_value() {
 fn an_edit_lands_on_the_occurrence_the_engine_resolves() {
   let edited: String = splice(&[set("st_dup", "corrected")]);
 
-  // Last wins in CStringTable::Load, so editing the shadowed one would appear to do nothing in game.
+  // The last duplicate wins in `CStringTable::Load`, so only that one is edited.
   assert!(edited.contains("<text>shadowed</text>"));
   assert!(edited.contains("<text>corrected</text>"));
   assert!(!edited.contains("<text>winning</text>"));
@@ -73,7 +71,7 @@ fn removing_an_id_takes_its_shadowed_duplicates_with_it() {
 
   assert!(!edited.contains("st_dup"));
   assert!(!edited.contains("shadowed"));
-  // No indented blank left where the entries were.
+  // No blank line is left where the entries were.
   assert!(edited.contains("\t</string>\r\n</string_table>"));
 }
 
@@ -143,7 +141,6 @@ fn a_byte_order_mark_survives_a_rewrite() -> XrfResult {
 
   let written: Vec<u8> = xrf_fs::read(&path)?;
 
-  // Dropping it would change the first three bytes of a file the edit never asked to touch.
   assert!(written.starts_with(&[0xEF, 0xBB, 0xBF]));
   assert!(String::from_utf8_lossy(&written).contains("<text>B</text>"));
 
@@ -163,7 +160,7 @@ fn an_edit_that_would_leave_a_line_the_game_refuses_is_refused() {
 
 #[test]
 fn a_long_line_the_file_already_held_does_not_block_another_edit() -> XrfResult {
-  // The table never loaded with it, and a save that does not touch it makes nothing worse.
+  // The long line was already there, and this edit does not touch it.
   let source: String = SOURCE.replace("<text>winning</text>", &format!("<text>{}</text>", "w".repeat(5000)));
   let written: Vec<u8> = TranslationXmlWriter::render_edits(
     Path::new("st_test.xml"),

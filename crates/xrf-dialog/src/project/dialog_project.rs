@@ -22,10 +22,10 @@ use crate::project::dialog_project_mode::DialogProjectMode;
 use crate::project::text::dialog_text_index::DialogTextIndex;
 use crate::project::text::dialog_text_language::DialogTextLanguage;
 
-/// Filename prefix that marks a logical path as dialog data.
+/// File name prefix of dialog files.
 const DIALOG_FILE_PREFIX: &str = "dialog";
 
-/// An open dialog project: mounted roots, and every dialog file under its dialogs prefix.
+/// Open dialog project: the mounted roots and every dialog file under its dialogs prefix.
 pub struct DialogProject {
   roots: XrayRoots,
   mode: DialogProjectMode,
@@ -35,38 +35,37 @@ pub struct DialogProject {
   files: Vec<DialogProjectFile>,
   text: DialogTextIndex,
   findings: Vec<DialogFinding>,
-  /// The `system.ltx` lists the project was opened over, or `None` for one that read files by their names.
+  /// Lists of the `system.ltx` the project was opened over, or `None` when files were chosen by name.
   listed: Option<DialogListedFiles>,
 }
 
 impl DialogProject {
-  /// The finding a dialog file that does not read becomes, as the engine reads configs too: a parse error, or an
-  /// `#include` the tree does not hold, either of which `XMLDocument::ParseFile` asserts on.
+  /// Rule of the finding for a dialog file the engine cannot read either: a parse error, or an `#include` the tree does
+  /// not hold. `XMLDocument::ParseFile` asserts on both.
   pub const UNREADABLE_RULE: &'static str = "dialog.unreadable";
-  /// The finding a dialog file the engine reads but this reader's editable model does not becomes, such as one whose
-  /// dialogs an `#include` splices in.
+  /// Rule of the finding for a dialog file the engine reads but the editable model does not, such as one whose dialogs
+  /// come from an `#include`.
   pub const UNMODELLED_RULE: &'static str = "dialog.unmodelled";
-  /// How the engine's config reader splices one file into another.
+  /// Directive the engine's config reader replaces with another file.
   const INCLUDE_DIRECTIVE: &'static [u8] = b"#include";
-  /// The finding a listed dialog file the roots do not hold becomes.
+  /// Rule of the finding for a listed dialog file the roots do not hold.
   pub const MISSING_RULE: &'static str = "dialog.missing";
 
-  /// Open a project over roots, reading every dialog file it exposes under the layout prefix.
+  /// Opens a project over roots, reading every dialog file under the layout's dialogs prefix.
   ///
   /// # Errors
   ///
-  /// Returns an error when the roots cannot be mounted, and a not-found error when it exposes no
-  /// dialog files under the prefix. The second means the caller named the wrong place, and answering
-  /// with an empty project would hide that.
+  /// Returns an error when the roots cannot be mounted, or a not-found error when they hold no dialog file under the
+  /// prefix.
   pub fn open(roots: &XrayRoots, layout: &DialogProjectLayout) -> XrfResult<Self> {
     Self::from_search(roots.to_search_plan()?.open()?, roots, layout)
   }
 
-  /// Open a project over roots somebody else mounted.
+  /// Opens a project over roots that are already mounted.
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when the roots exposes no dialog files under the dialogs prefix.
+  /// Returns a not-found error when the roots hold no dialog file under the dialogs prefix.
   pub fn from_search(search: XraySearch, roots: &XrayRoots, layout: &DialogProjectLayout) -> XrfResult<Self> {
     let dialogs_prefix: String = layout.get_dialogs_prefix().to_owned();
     let dialogs: XraySearch = search.clone().with_prefix(&dialogs_prefix)?;
@@ -89,11 +88,11 @@ impl DialogProject {
     Ok(Self::assemble(search, roots, layout, files, findings))
   }
 
-  /// Open a project over exactly the dialog files `[dialogs] files` in `system.ltx` lists, in list order, as
-  /// `CPhraseDialog`'s id index reads them: each a name under the dialogs prefix without its `.xml`.
+  /// Opens a project over exactly the dialog files `[dialogs] files` in `system.ltx` lists, in list order, as
+  /// `CPhraseDialog`'s id index reads them. A list entry is a file name under the dialogs prefix without `.xml`.
   ///
-  /// A listed file the roots do not hold, or one that does not read, becomes a finding, as it does for
-  /// `DialogPartners::from_listed`, and a dialog file the list leaves out is not read, since the engine never loads it.
+  /// A listed file that is missing or unreadable becomes a finding. Dialog files outside the list are not read, since
+  /// the engine never loads them.
   pub fn from_listed(
     search: XraySearch,
     roots: &XrayRoots,
@@ -127,11 +126,10 @@ impl DialogProject {
     }
   }
 
-  /// Read one dialog file into the project's files, or record why it did not read.
+  /// Reads one dialog file into the project's files, or records why it failed.
   ///
-  /// The editable model reads a file as written, so one it refuses, and one holding an `#include` it does not follow,
-  /// is judged again as the engine reads configs, the include spliced in: what the engine refuses too does not read,
-  /// and what it reads is only not modelled.
+  /// The editable model does not follow an `#include`. A file it refuses, or one holding an `#include`, is read again
+  /// as the engine reads configs, with includes expanded: a second failure is unreadable, a success is only unmodelled.
   fn read_into(
     search: &XraySearch,
     asset: &XrayAsset,
@@ -200,7 +198,7 @@ impl DialogProject {
     }
   }
 
-  /// The project over files already read, with the text tree their lines resolve from.
+  /// Builds the project from files already read, with the text tree of their lines.
   fn assemble(
     search: XraySearch,
     roots: &XrayRoots,
@@ -229,7 +227,7 @@ impl DialogProject {
     }
   }
 
-  /// Read the text tree the dialogs resolve their lines from, over the roots already mounted.
+  /// Reads the text tree of the dialogs' lines from the mounted roots.
   fn read_text(
     search: &XraySearch,
     roots: &XrayRoots,
@@ -237,10 +235,9 @@ impl DialogProject {
     prefix: &str,
     findings: &mut Vec<DialogFinding>,
   ) -> DialogTextIndex {
-    // The dialog layout decides the translation layout, because they are the same distinction seen
-    // from two crates: XRF sources keep JSON beside the configs, shipped gamedata keeps per-language
-    // XML under `configs\text`. Matched rather than converted — the two mode enums default opposite
-    // ways on purpose, so a `From` between them that looked obvious would silently flip one.
+    // Both crates tell the same two layouts apart: XRF sources keep JSON beside the configs, and shipped gamedata keeps
+    // XML per language under `configs\text`. There is no `From` between the two mode enums, because their defaults
+    // differ.
     let read = match mode {
       DialogProjectMode::Source => TranslationSourceReader::read_in(search, roots, prefix),
       DialogProjectMode::Gamedata => TranslationGamedataReader::read_in(search, roots, prefix),
@@ -270,7 +267,7 @@ impl DialogProject {
     }
   }
 
-  /// Every dialog asset a search reaches, in logical-path order.
+  /// Lists every dialog asset a search reaches, in logical-path order.
   pub fn list_dialog_assets(search: &XraySearch) -> Vec<XrayAsset> {
     search
       .list_files()
@@ -279,7 +276,7 @@ impl DialogProject {
       .collect()
   }
 
-  /// Whether a logical path names dialog data, by its file name.
+  /// Returns whether the file name of a logical path marks it as dialog data.
   pub fn is_dialog_logical_path(logical_path: &XrayLogicalPath) -> bool {
     logical_path.has_extension(XrayExtension::Xml) && logical_path.file_name().starts_with(DIALOG_FILE_PREFIX)
   }
@@ -288,7 +285,7 @@ impl DialogProject {
     self.mode
   }
 
-  /// The roots this project was opened over, as the caller named them.
+  /// Returns the roots this project was opened over, as the caller named them.
   pub fn get_roots(&self) -> &XrayRoots {
     &self.roots
   }
@@ -301,7 +298,7 @@ impl DialogProject {
     &self.translations_prefix
   }
 
-  /// The search over the roots, for a caller that needs to read something beside the dialogs.
+  /// Returns the search over the roots, for reading files beside the dialogs.
   pub fn get_search(&self) -> &XraySearch {
     &self.search
   }
@@ -314,12 +311,12 @@ impl DialogProject {
     &self.findings
   }
 
-  /// The `system.ltx` lists the project was opened over, or `None` for one that read its files by their names.
+  /// Returns the `system.ltx` lists the project was opened over, or `None` when files were chosen by name.
   pub fn get_listed(&self) -> Option<&DialogListedFiles> {
     self.listed.as_ref()
   }
 
-  /// The file at a logical path.
+  /// Finds the file at a logical path.
   pub fn find_file(&self, logical_path: &str) -> Option<&DialogProjectFile> {
     self
       .files
@@ -327,12 +324,12 @@ impl DialogProject {
       .find(|file| file.get_logical_path().eq_ignore_ascii_case(logical_path))
   }
 
-  /// One dialog, addressed the way the project index lists it: by file, then by id, since one id may be in many files.
+  /// Finds a dialog by its file and id, since several files may declare one id.
   pub fn find_dialog(&self, logical_path: &str, id: &str) -> Option<&Dialog> {
     self.find_file(logical_path)?.get_file().find_dialog(id)
   }
 
-  /// Every file declaring a dialog id, in logical-path order.
+  /// Lists every file declaring a dialog id, in logical-path order.
   pub fn list_files_declaring(&self, id: &str) -> Vec<&DialogProjectFile> {
     self
       .files
@@ -341,18 +338,18 @@ impl DialogProject {
       .collect()
   }
 
-  /// The text tree this project resolves its phrase lines from.
+  /// Returns the text tree this project resolves its phrase lines from.
   pub fn get_text(&self) -> &DialogTextIndex {
     &self.text
   }
 
-  /// Languages the text tree offers, which is what a surface builds a language switcher from.
+  /// Lists the languages the text tree offers.
   pub fn list_languages(&self) -> &[String] {
     self.text.get_languages()
   }
 
-  /// Describe one dialog with every phrase it declares, its lines in `language`, the tree's first where none is named;
-  /// a language the tree does not hold resolves no line.
+  /// Describes one dialog with every phrase, its lines in `language`, or in the tree's first language when none is
+  /// given. A language the tree does not hold resolves no line.
   pub fn describe_dialog(&self, logical_path: &str, id: &str, language: Option<&str>) -> Option<DialogDescriptor> {
     let file: &DialogProjectFile = self.find_file(logical_path)?;
     let dialog: &Dialog = file.get_file().find_dialog(id)?;
@@ -360,12 +357,12 @@ impl DialogProject {
       .or_else(|| self.text.get_default_language())
       .and_then(|language| self.text.in_language(language));
 
-    // Keyed by the path the project holds, not the one the caller typed: lookup is case-insensitive,
-    // and echoing the caller's spelling back would hand out a key that does not match the index.
+    // The project's own path and not the caller's: lookup ignores case, and the caller's spelling may not match the
+    // index.
     Some(DialogDescriptor::new(file.get_logical_path(), dialog, text))
   }
 
-  /// Every dialog and phrase element a predicate accepts, in file, dialog and document order.
+  /// Lists every dialog and phrase element a predicate accepts, in file, dialog and document order.
   pub fn list_references(&self, accepts: impl Fn(&DialogElement) -> bool) -> Vec<DialogReferenceDescriptor> {
     let mut references: Vec<DialogReferenceDescriptor> = Vec::new();
 
@@ -402,17 +399,17 @@ impl DialogProject {
     references
   }
 
-  /// Total dialogs across every file the project read.
+  /// Counts the dialogs of every file.
   pub fn sum_dialogs(&self) -> usize {
     self.files.iter().map(|file| file.get_file().get_dialogs().len()).sum()
   }
 
-  /// Whether every file the project holds could be written back; a project of no files is not editable.
+  /// Returns whether every file can be written back, false for a project without files.
   pub fn is_editable(&self) -> bool {
     !self.files.is_empty() && self.files.iter().all(DialogProjectFile::is_editable)
   }
 
-  /// The project as it crosses the wire: the index, not the phrases.
+  /// Describes the project's index, without the phrases.
   pub fn describe(&self) -> DialogProjectDescriptor {
     let mut files: OrderedMap<String, DialogFileDescriptor> = OrderedMap::default();
 

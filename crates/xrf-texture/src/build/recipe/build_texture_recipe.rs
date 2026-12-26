@@ -8,32 +8,29 @@ use crate::build::recipe::build_texture_layout::BuildTextureLayout;
 use crate::build::recipe::build_texture_mipmaps::BuildTextureMipmaps;
 use crate::build::recipe::build_texture_omission::BuildTextureOmission;
 
-/// How a descriptor says its texture should be written, as far as this build can carry it out: the SDK's
-/// `DXTCompress` (`xray/trunk/xrDXT/DXT.cpp`) read as a recipe.
+/// Build settings read from a descriptor, as the SDK's `DXTCompress` reads them (`xray/trunk/xrDXT/DXT.cpp`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct BuildTextureRecipe {
   pub layout: BuildTextureLayout,
-  /// The layout to write, from the descriptor's own format.
+  /// Encoded format, from the descriptor's own.
   pub format: ImageFormat,
   /// Whether BC1 cuts out the transparent texels, `tfADXT1`; `tfDXT1` writes every block opaque.
   pub is_cut_out: bool,
   pub mipmaps: BuildTextureMipmaps,
-  /// Recipe fields this build does not honour, in the order the descriptor declares them.
+  /// Recipe fields this build does not apply, in the order the descriptor declares them.
   pub omissions: Vec<BuildTextureOmission>,
 }
 
 impl BuildTextureRecipe {
   /// Reads a descriptor as a build recipe.
   ///
-  /// A bump descriptor is `DXTCompressBump`'s, which ignores its format and mip settings for its own DXT5 with a box
-  /// chain, so it is read for its pair alone and leaves nothing out.
+  /// A bump descriptor's format and mip settings are ignored, as in `DXTCompressBump`, so it omits nothing. An
+  /// unsupported format is refused rather than replaced, since the result would load but not be the texture described.
   ///
   /// # Errors
   ///
-  /// Returns an error when the descriptor is of a type the SDK has no name for, or, unless it is a bump descriptor,
-  /// carries no texture params or names a format this build cannot write. A format is refused rather than
-  /// substituted: writing BC3 where the author asked for `A8` would produce a texture that loads and is not the one
-  /// they described.
+  /// Returns an error for a texture type the SDK does not name, and, unless it is a bump descriptor, when it has no
+  /// texture parameters or names a format this build cannot write.
   pub fn of(file: &ThmFile) -> XrfResult<Self> {
     // `STextureParams` starts zeroed, which is `ttImage`, so a descriptor without a type chunk is an image.
     let layout: BuildTextureLayout = match file.texture_type.unwrap_or_default() {
@@ -71,7 +68,7 @@ impl BuildTextureRecipe {
     })
   }
 
-  /// How the texture is encoded at `quality`, with BC1's cut-out where the descriptor asks.
+  /// Returns the encoding at `quality`, with BC1's cut-out where the descriptor asks for it.
   pub fn get_encoding(&self, quality: Quality) -> DdsEncoding {
     let encoding: DdsEncoding = DdsEncoding::new(self.format, quality);
 
@@ -82,11 +79,10 @@ impl BuildTextureRecipe {
     }
   }
 
-  /// The layout the descriptor's format names, for the five this build can write.
+  /// Returns the encoded format for a descriptor's, for the five this build can write.
   fn resolve_image_format(format: ThmFormat) -> XrfResult<ImageFormat> {
     match format {
-      // BC1 with no alpha, which is what `tfDXT1` asked for: the encoder discards the source's own. `tfADXT1` keeps
-      // its one bit, which the recipe's cut-out writes.
+      // `tfDXT1` discards the source's alpha; `tfADXT1` keeps one bit, which the recipe's cut-out writes.
       ThmFormat::Dxt1 | ThmFormat::Dxt1Alpha => Ok(ImageFormat::BC1RgbaUnorm),
       ThmFormat::Dxt3 => Ok(ImageFormat::BC2RgbaUnorm),
       ThmFormat::Dxt5 => Ok(ImageFormat::BC3RgbaUnorm),
@@ -98,11 +94,10 @@ impl BuildTextureRecipe {
     }
   }
 
-  /// Every recipe field the descriptor sets that this build does not carry out.
+  /// Lists every recipe field the descriptor sets that this build does not apply.
   ///
-  /// The dithering flags are not among them: nvDXT dithers only a conversion to 16 bits, none of the formats this
-  /// writes, and its header says even that is disabled (`xray/trunk/xrDXT/nvdxt_options.h`), so a dithered descriptor
-  /// was built undithered by the SDK as well. Nor is a fade, which every chain carries out.
+  /// Dithering is not listed: nvDXT dithers only conversions to 16 bits, none of which are written here, and its header
+  /// says even that is disabled (`xray/trunk/xrDXT/nvdxt_options.h`). Fades are applied to every chain.
   fn list_omissions(param: &ThmTextureParamChunk) -> Vec<BuildTextureOmission> {
     [
       (ThmTextureFlag::BinaryAlpha, BuildTextureOmission::BinaryAlpha),

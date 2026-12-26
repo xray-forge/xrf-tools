@@ -45,7 +45,7 @@ fn reads_back_the_sidecar_it_writes() -> XrfResult {
 
 #[test]
 fn compiles_with_the_tangent_method_a_sidecar_records_and_the_editors_without_one() -> XrfResult {
-  // A sidecar written before the tangent method was recorded.
+  // A sidecar without the tangent method.
   let object: PathBuf = directory("older").join("crate.object");
 
   xrf_fs::write(ObjectProvenance::sidecar_path(&object), r#"{"inferred":[]}"#).expect("sidecar is writable");
@@ -108,7 +108,6 @@ fn keeps_a_detail_models_parameters_and_none_for_an_ogf() -> XrfResult {
     Some(detail)
   );
 
-  // An OGF's sidecar writes no field for it, and reads back none.
   let ogf: ObjectProvenance = ObjectProvenance::new(Vec::new(), TangentMethod::ActorEditor);
 
   assert!(!ogf.to_json()?.contains("detail"));

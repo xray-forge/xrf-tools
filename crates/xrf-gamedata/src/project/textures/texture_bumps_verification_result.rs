@@ -3,32 +3,31 @@ use xrf_report::Finding;
 use crate::project::gamedata_check_result::GamedataCheckResult;
 use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 
-/// Aggregated outcome of resolving every `.thm` bump declaration the way the renderer would.
+/// Result of resolving the bump declaration of every `.thm` as the renderer does.
 #[derive(Default)]
 pub(crate) struct GamedataTextureBumpsVerificationResult {
-  /// A failure for a bump the engine binds a substitute for or a descriptor that does not read, and a warning for
-  /// what it tolerates: a missing companion, a declaration it never reads, bytes past a chunk's fields.
+  /// Failures for a substituted bump or a descriptor that does not read. Warnings for a missing companion, a
+  /// declaration the engine never reads, and bytes past a chunk's fields.
   pub(crate) findings: Vec<Finding>,
-  /// Texture descriptors whose declaration makes the renderer bind a bump pair.
+  /// Descriptors that make the renderer bind a bump pair.
   pub(crate) checked_bumps_count: u32,
-  /// Declared bumps whose own file is not the one the declaration names: the engine draws a dummy or the not-existing
-  /// texture, so the surface is flat while paying for the bump shader.
+  /// Declared bumps that do not resolve. The engine binds a dummy or the not-existing texture, so the surface is flat
+  /// at the cost of the bump shader.
   pub(crate) unresolved_bumps_count: u32,
-  /// Declared bumps that resolved but whose `#` companion is not the file the declaration names. The engine binds
-  /// `ed\ed_dummy_bump#`: parallax relief is lost and the DXT normal goes uncorrected, but the surface still reads as
-  /// bumped, and vanilla ships one such pair. A pair missing both halves counts once, above.
+  /// Declared bumps that resolve but whose `#` companion does not. The engine binds `ed\ed_dummy_bump#`, which loses
+  /// parallax and the correction of the DXT normal, but the surface is still bumped. Vanilla ships one such pair. A
+  /// pair missing both halves counts only as unresolved.
   pub(crate) missing_companions_count: u32,
-  /// Descriptors that ask for a bump the engine never binds: a texture type `LoadTHM` skips, or a used mode with no
-  /// name. Authoring that does nothing, harmless at runtime; vanilla ships two.
+  /// Descriptors asking for a bump the engine never binds: a texture type that `LoadTHM` skips, or a used mode without
+  /// a name. Harmless at run time; vanilla ships two.
   pub(crate) invalid_bump_declarations_count: u32,
-  /// Descriptors holding bytes past a chunk's fields, which no engine reads and some texture packs write. Harmless at
-  /// runtime.
+  /// Descriptors with bytes past a chunk's fields, which some texture packs write and no engine reads.
   pub(crate) trailing_descriptors_count: u32,
 }
 
 impl GamedataCheckResult for GamedataTextureBumpsVerificationResult {
   fn get_status(&self) -> GamedataVerificationStatus {
-    // What the engine reads and renders wrong fails; what it tolerates is a warning, which only a strict run fails on.
+    // Warnings mark what the engine tolerates, and only a strict run fails on them.
     GamedataVerificationStatus::from_findings(&self.findings)
   }
 
@@ -39,7 +38,6 @@ impl GamedataCheckResult for GamedataTextureBumpsVerificationResult {
       self.checked_bumps_count
     );
 
-    // Only when there is something to say: the common case reads as it always has.
     if self.missing_companions_count > 0 {
       message.push_str(&format!(
         ", {} bumps without a companion",
@@ -89,7 +87,6 @@ mod tests {
 
   #[test]
   fn a_missing_bump_fails() {
-    // The engine binds a substitute for a texture it does read: the surface is flat while paying for the bump shader.
     let result: GamedataTextureBumpsVerificationResult = GamedataTextureBumpsVerificationResult {
       checked_bumps_count: 2,
       unresolved_bumps_count: 1,
@@ -109,7 +106,6 @@ mod tests {
     assert_eq!(clean.get_summary(), "1/1 declared bumps resolved");
   }
 
-  /// The engine works around each of these, and vanilla ships some, so a default run passes with them as warnings.
   #[test]
   fn passes_with_what_the_engine_tolerates_and_names_it() {
     let result: GamedataTextureBumpsVerificationResult = GamedataTextureBumpsVerificationResult {

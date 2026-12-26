@@ -3,7 +3,7 @@ use xrf_text::XrayEncoding;
 
 use crate::xml::translation_identity::TranslationIdentity;
 
-/// A string table's bytes, decoded, with what is needed to write them back.
+/// Decoded text of a string table, with the encoding and byte order mark needed to write it back.
 pub(crate) struct DecodedTranslation {
   pub byte_order_mark: Vec<u8>,
   pub encoding: XrayEncoding,
@@ -11,7 +11,7 @@ pub(crate) struct DecodedTranslation {
 }
 
 impl DecodedTranslation {
-  /// Decode a string table already in hand, such as an entry read out of an archive.
+  /// Decodes the bytes of a string table.
   ///
   /// # Errors
   ///
@@ -19,9 +19,8 @@ impl DecodedTranslation {
   pub(crate) fn decode(identity: TranslationIdentity<'_>, data: &[u8]) -> XrfResult<Self> {
     let (mark, body) = Self::split_byte_order_mark(identity.file_name, data)?;
 
-    // A byte order mark decides the encoding and outranks everything else, because it is the one statement about the
-    // bytes no tool writes by accident. It is also kept out of the decoded text and put back verbatim, because the
-    // usual decode strips it and re-encoding would then drop it from a file that had one.
+    // A byte order mark outranks the language and the declaration. It is kept apart from the text, because decoding
+    // would drop it.
     let encoding: XrayEncoding = if mark.is_empty() {
       identity.resolve_encoding(body)?
     } else {
@@ -35,24 +34,21 @@ impl DecodedTranslation {
     })
   }
 
-  /// Read a string table off disk and decode it.
-  ///
-  /// For a caller that holds one file and no mounted roots; everything reading a tree goes through the VFS and calls
-  /// [`Self::decode`] with the bytes it already has.
+  /// Reads and decodes a string table from a host path; bytes read through the VFS go to [`Self::decode`].
   ///
   /// # Errors
   ///
-  /// Returns an IO error when the file cannot be read, and an invalid error when its bytes do not decode.
+  /// Returns an error when the file cannot be read or its bytes do not decode.
   #[cfg(test)]
   pub(crate) fn read(path: &std::path::Path) -> XrfResult<Self> {
     Self::decode(TranslationIdentity::from_path(path), &xrf_fs::read(path)?)
   }
 
-  /// The bytes `text` is written back as: this table's byte order mark, then `text` in this table's encoding.
+  /// Returns `text` in this table's encoding, after its byte order mark.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when `text` holds a character the encoding cannot.
+  /// Returns an invalid error when the encoding cannot hold a character of `text`.
   pub(crate) fn encode(&self, text: &str) -> XrfResult<Vec<u8>> {
     let mut written: Vec<u8> = self.byte_order_mark.clone();
 
@@ -61,12 +57,11 @@ impl DecodedTranslation {
     Ok(written)
   }
 
-  /// Split a leading byte order mark off the content, so it survives a rewrite untouched.
+  /// Splits a leading byte order mark off the content.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for UTF-16 content, which none of the string table encoders can hold and which decoding
-  /// as a code page would silently mangle.
+  /// Returns an invalid error for UTF-16, which would be mangled if decoded as a code page.
   fn split_byte_order_mark<'a>(subject: &str, data: &'a [u8]) -> XrfResult<(&'a [u8], &'a [u8])> {
     if data.starts_with(&[0xEF, 0xBB, 0xBF]) {
       return Ok(data.split_at(3));

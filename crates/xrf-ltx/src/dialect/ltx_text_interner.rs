@@ -2,19 +2,17 @@ use std::sync::Arc;
 
 use xrf_collections::HashSet;
 
-/// One allocation per distinct piece of text, for the span of resolving one root.
+/// Shares one allocation per distinct text while one root resolves.
 ///
-/// Inheritance already shares what it copies, because a resolved field is an [`Arc`] and a child clones its parent's
-/// handle. This closes the other half: the same key name written in two different sections, or in two files the same
-/// root includes, arrives as two separate reads and would otherwise be stored twice. On a vanilla tree that is 293,441
-/// resolved fields carrying 10,583 distinct key names.
+/// Inheritance already shares the fields it copies; this shares a key name written in two sections or two files. A
+/// vanilla tree resolves to 293,441 fields with 10,583 distinct key names.
 #[derive(Debug, Default)]
 pub struct LtxTextInterner {
   held: HashSet<Arc<str>>,
 }
 
 impl LtxTextInterner {
-  /// The shared handle for `text`, allocating only the first time it is seen.
+  /// Returns the shared handle for `text`, allocating only the first time it is seen.
   pub fn intern(&mut self, text: &str) -> Arc<str> {
     if let Some(held) = self.held.get(text) {
       return Arc::clone(held);

@@ -4,21 +4,20 @@ use crate::read_write::chunk_read_write::ChunkReadWrite;
 use crate::reader::chunk_reader::ChunkReader;
 use crate::source::chunk_data_source::ChunkDataSource;
 
-/// Finding a chunk among siblings by the id it stores, which [`ChunkReader::read_child_by_index`] does not: that
-/// selects an ordinal position.
+/// Finds a chunk among siblings by its stored id; [`ChunkReader::read_child_by_index`] selects by position instead.
 impl<T: ChunkDataSource> ChunkReader<T> {
-  /// The first chunk storing `id`, or `None` when no sibling does.
+  /// Returns the first chunk storing `id`, or `None` when no sibling does.
   pub fn find_optional_by_id(chunks: &[Self], id: u32) -> Option<Self> {
     chunks.iter().find(|chunk| chunk.id == id).cloned()
   }
 
-  /// What `read` makes of the first chunk storing `id`, or `None` when no sibling does.
+  /// Reads the first chunk storing `id` with `read`, or returns `None` when no sibling stores it.
   ///
-  /// It reads as much as `read` does: a chunk that must end where its record does is checked there.
+  /// Bytes `read` leaves over are not checked here.
   ///
   /// # Errors
   ///
-  /// Returns what `read` refuses: a chunk that is there and malformed is an error, never an absent one.
+  /// Returns `read`'s error: a chunk that is present but malformed is never treated as absent.
   pub fn read_optional_by_id<R>(
     chunks: &[Self],
     id: u32,
@@ -29,17 +28,16 @@ impl<T: ChunkDataSource> ChunkReader<T> {
       .transpose()
   }
 
-  /// The first chunk storing `id` read as `C`, or `None` when no sibling does: [`Self::read_optional_by_id`] for a
-  /// chunk that is one typed record.
+  /// Reads the first chunk storing `id` as `C`, or returns `None` when no sibling stores it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the chunk is there and does not read as `C`.
+  /// Returns an error when the chunk is present and does not read as `C`.
   pub fn read_optional_xr_by_id<C: ChunkReadWrite>(chunks: &[Self], id: u32) -> XrfResult<Option<C>> {
     Self::read_optional_by_id(chunks, id, Self::read_xr)
   }
 
-  /// The first chunk storing `id`.
+  /// Returns the first chunk storing `id`.
   ///
   /// # Errors
   ///
@@ -49,14 +47,15 @@ impl<T: ChunkDataSource> ChunkReader<T> {
       .ok_or_else(|| XrfError::not_found(format!("Chunk with ID {id} was not found")))
   }
 
-  /// The chunk storing the first of `ids` any sibling stores, its `id` the one that matched, or `None` when none does.
+  /// Returns the chunk storing the first of `ids` found among the siblings, or `None` when none is; its `id` tells
+  /// which matched.
   ///
   /// `ids` is a preference order: an earlier id wins even when a sibling storing a later one comes first.
   pub fn find_one_of_optional_by_id(chunks: &[Self], ids: &[u32]) -> Option<Self> {
     ids.iter().find_map(|&id| Self::find_optional_by_id(chunks, id))
   }
 
-  /// The chunk storing the first of `ids` any sibling stores, its `id` the one that matched.
+  /// Returns the chunk storing the first of `ids` found among the siblings; its `id` tells which matched.
   ///
   /// # Errors
   ///
@@ -78,7 +77,6 @@ mod tests {
   use crate::reader::chunk_reader::ChunkReader;
   use crate::source::chunk_memory_source::InMemoryChunkDataSource;
 
-  /// Siblings storing ids 3, then 5, then 3 again, each with a one-byte payload naming its place.
   fn siblings() -> XrfResult<Vec<ChunkReader<InMemoryChunkDataSource>>> {
     let bytes: Vec<u8> = [(3u32, 0u8), (5, 1), (3, 2)]
       .iter()

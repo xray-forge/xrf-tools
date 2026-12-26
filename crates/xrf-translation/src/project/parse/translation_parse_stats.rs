@@ -1,32 +1,30 @@
 use serde::{Deserialize, Serialize};
 
-/// How much one import run moved.
+/// Counts of one import run.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct TranslationParseStats {
-  /// String tables read out of the scope.
+  /// String tables read.
   pub files_read: u32,
-  /// JSON sources created because nothing was there yet.
+  /// JSON sources created.
   pub files_created: u32,
-  /// JSON sources rewritten because merging changed something in them.
+  /// JSON sources the merge changed.
   pub files_updated: u32,
-  /// JSON sources left alone because merging changed nothing.
+  /// JSON sources the merge did not change.
   pub files_unchanged: u32,
-  /// Files skipped without being read, because they are not string tables or hold no entries.
+  /// Files not imported, because they are unreadable, are not string tables, or hold no entries.
   pub files_skipped: u32,
-  /// Entries read out of the XML, before any merging.
+  /// Entries read from the XML, before merging.
   pub entries_read: u32,
-  /// Ids this run introduced to their file.
+  /// Ids that had neither text nor `null` in this language.
   pub entries_inserted: u32,
-  /// Placeholders this run replaced with text.
+  /// `null` entries replaced with text.
   pub entries_filled: u32,
-  /// Ids whose text already matched what was read.
+  /// Ids whose text already matched.
   pub entries_unchanged: u32,
-  /// Ids whose existing text differed from what was read.
-  ///
-  /// Kept unless the run was told to overwrite, in which case this counts what was replaced.
+  /// Ids whose existing text differed, kept unless the run overwrites.
   pub entries_conflicted: u32,
-  /// `null` placeholders added for languages a file carries but a record did not.
+  /// `null` entries added for languages a file carries and a record lacked.
   pub placeholders_added: u32,
 }

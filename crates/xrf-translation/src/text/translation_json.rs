@@ -2,5 +2,5 @@ use xrf_collections::OrderedMap;
 
 use crate::text::translation_entry::TranslationEntry;
 
-/// Every id in one source file.
+/// Entries of one source file by id.
 pub type TranslationJson = OrderedMap<String, TranslationEntry>;

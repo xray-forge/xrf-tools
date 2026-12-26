@@ -1,7 +1,4 @@
-//! String table XML: how one file is decoded, read, and edited in place.
-//!
-//! Reading and writing sit together because they share the encoding rules and the parser. Nothing in
-//! here knows about project layouts; it works on one file at a time.
+//! String table XML: decoding, reading and in-place editing of one file, without knowledge of project layouts.
 
 pub(crate) mod decoded_translation;
 pub(crate) mod translation_identity;

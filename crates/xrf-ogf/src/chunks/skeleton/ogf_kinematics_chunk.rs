@@ -7,7 +7,7 @@ use xrf_error::{XrfError, XrfResult};
 pub struct OgfKinematicsChunk {
   pub source_chunk_id: u32,
   pub motion_refs: Vec<String>,
-  /// Bytes the declared chunk size covers but the count never reaches.
+  /// Bytes inside the declared chunk size but past the counted references.
   pub trailing: Vec<u8>,
 }
 
@@ -15,27 +15,26 @@ impl OgfKinematicsChunk {
   pub const CHUNK_ID: u32 = 24;
   pub const CHUNK_ID_OLD: u32 = 19;
 
-  /// Both ids in the order `CKinematicsAnimated::Load` looks for them: the legacy chunk first, so a visual carrying
-  /// both plays the legacy one's references.
+  /// Both ids in the order `CKinematicsAnimated::Load` looks for them: a visual carrying both uses the legacy chunk.
   pub const CHUNK_IDS_BY_PRECEDENCE: [u32; 2] = [Self::CHUNK_ID_OLD, Self::CHUNK_ID];
 
-  /// Whether a chunk of `chunk_id` holds motion references, in either layout.
+  /// Returns whether a chunk of `chunk_id` holds motion references, in either layout.
   pub const fn is_chunk_id(chunk_id: u32) -> bool {
     chunk_id == Self::CHUNK_ID || chunk_id == Self::CHUNK_ID_OLD
   }
 }
 
 impl OgfKinematicsChunk {
-  /// What a legacy chunk's one string separates its references with.
+  /// Separator between references in a legacy chunk's single string.
   const LEGACY_SEPARATOR: char = ',';
 
-  /// The references a legacy chunk's string lists, as `CKinematicsAnimated::Load` takes them: `_GetItemCount` counts
-  /// one per separator, stopping at the first doubled one, and one more when text follows the last; `_GetItem` reads
-  /// each between separators and trims what is at or below a space from both ends.
+  /// Splits a legacy chunk's string into references as `CKinematicsAnimated::Load` does. `_GetItemCount` counts one per
+  /// separator, stopping at the first doubled one, and one more when text follows the last. `_GetItem` trims characters
+  /// at or below a space from both ends.
   fn split_legacy_refs(text: &str) -> Vec<String> {
     let items: Vec<&str> = text.split(Self::LEGACY_SEPARATOR).collect();
     let mut count: usize = 0;
-    // The item after the last separator counted, where the text `_GetItemCount` asks a length of starts.
+    // Index of the item after the last counted separator, whose text `_GetItemCount` checks.
     let mut rest: usize = 0;
 
     for (index, item) in items.iter().enumerate().skip(1) {
@@ -59,8 +58,7 @@ impl OgfKinematicsChunk {
   }
 }
 
-// Not `ChunkReadWrite`: the layout depends on which of the two ids the chunk was stored under, which a record read
-// cannot be told.
+// Not `ChunkReadWrite`: the layout depends on the id the chunk was stored under.
 impl OgfKinematicsChunk {
   pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>, chunk_id: u32) -> XrfResult<Self> {
     let mut motion_refs: Vec<String> = Vec::new();
@@ -73,8 +71,7 @@ impl OgfKinematicsChunk {
       motion_refs = Self::split_legacy_refs(&reader.read_w1251_string()?);
     }
 
-    // No `ensure_read` here, unlike every other payload parser: what the count does not reach is unread by the engine
-    // too, so it is captured rather than refused. See the `trailing` field.
+    // No `ensure_read` here: the engine does not read past the count either, so the rest is kept in `trailing`.
     let trailing: Vec<u8> = reader.read_remaining()?;
 
     Ok(Self {
@@ -84,8 +81,8 @@ impl OgfKinematicsChunk {
     })
   }
 
-  /// Writes the chunk back as read, trailing bytes included; a legacy chunk joins its references with commas, so one
-  /// whose list carried spaces around them writes without them.
+  /// Writes the chunk back as read, trailing bytes included. A legacy chunk joins its references with bare commas, so
+  /// spaces around them are lost.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     if self.source_chunk_id == Self::CHUNK_ID {
       writer.write_u32(u32::narrow(self.motion_refs.len(), "ogf motion refs")?)?;

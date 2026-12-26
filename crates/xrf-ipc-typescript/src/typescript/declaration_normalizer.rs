@@ -8,20 +8,20 @@ use xrf_typescript::swc_ecma_ast::{
 };
 use xrf_typescript::swc_ecma_visit::{VisitMut, VisitMutWith};
 
-/// Rewrites a declaration so only a change of shape can change how it renders: parentheses are dropped, `Array<T>`
-/// reads `T[]`, and members whose order says nothing are sorted.
+/// Rewrites a declaration so that only a change of shape changes its text: drops parentheses, writes `Array<T>` as
+/// `T[]`, and sorts members whose order has no meaning.
 pub(crate) struct DeclarationNormalizer<'a> {
   source_map: &'a Lrc<SourceMap>,
-  /// The first failure to render a type being ordered, which a visit has no way to answer.
+  /// First failure to render a type for sorting, kept because a visitor cannot return it.
   failure: XrfResult,
 }
 
 impl<'a> DeclarationNormalizer<'a> {
-  /// Normalizes `item`, parsed from the source `source_map` describes.
+  /// Normalizes `item`, parsed from the source in `source_map`.
   ///
   /// # Errors
   ///
-  /// When a member of a union or an intersection cannot be rendered to be ordered.
+  /// Returns an error when a member of a union or an intersection cannot be rendered for sorting.
   pub(crate) fn normalize(item: &mut ModuleItem, source_map: &'a Lrc<SourceMap>) -> XrfResult {
     let mut normalizer: Self = Self {
       source_map,
@@ -33,7 +33,7 @@ impl<'a> DeclarationNormalizer<'a> {
     normalizer.failure
   }
 
-  /// The order of one normalized member of a union or an intersection: its own canonical text.
+  /// Returns the sort key of a normalized union or intersection member: its canonical text.
   fn order_type(&mut self, member: &TsType) -> String {
     TypeScriptNodeRenderer::render(member, self.source_map).unwrap_or_else(|error| {
       self.failure = Err(error);
@@ -42,7 +42,7 @@ impl<'a> DeclarationNormalizer<'a> {
     })
   }
 
-  /// The element type of an `Array<T>` reference, which is the frontend's spelling of `T[]`.
+  /// Returns the element type of an `Array<T>` reference, or `None` for another type.
   fn get_array_element(ts_type: &TsType) -> Option<&TsType> {
     let TsType::TsTypeRef(reference) = ts_type else {
       return None;
@@ -57,7 +57,7 @@ impl<'a> DeclarationNormalizer<'a> {
     }
   }
 
-  /// Declared name of a type member, which is what a frontend property access resolves through.
+  /// Returns the declared name of a type member.
   fn get_element_name(member: &TsTypeElement) -> String {
     let TsTypeElement::TsPropertySignature(property) = member else {
       return String::new();
@@ -70,7 +70,7 @@ impl<'a> DeclarationNormalizer<'a> {
     }
   }
 
-  /// Name of an object literal's property.
+  /// Returns the name of an object literal's property.
   fn get_property_name(property: &PropOrSpread) -> String {
     let PropOrSpread::Prop(declared) = property else {
       return String::new();

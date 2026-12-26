@@ -1,5 +1,4 @@
-//! What the stored types cost to read and write through a chunk: vectors one at a time and as a record array, boxes,
-//! and both matrix forms.
+//! Read and write cost of the stored types: single vectors, a record array, boxes and both matrix forms.
 
 use std::hint::black_box;
 
@@ -20,7 +19,7 @@ fn vector(index: usize) -> Vector3d {
   Vector3d::new(value, value * 0.5, -value)
 }
 
-/// `count` values, each written with `write_xr`.
+/// Returns the bytes of `values`, each written with `write_xr`.
 fn written<T: ChunkReadWrite>(values: &[T]) -> Vec<u8> {
   let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -31,7 +30,7 @@ fn written<T: ChunkReadWrite>(values: &[T]) -> Vec<u8> {
   writer.buffer
 }
 
-/// Writes every value, then reads every one back, each benched apart.
+/// Benches writing every value and reading every value back, separately.
 fn bench_kind<T: ChunkReadWrite>(criterion: &mut Criterion, name: &str, values: &[T]) {
   let mut group = criterion.benchmark_group(format!("stored/{name}"));
   let bytes: Vec<u8> = written(values);

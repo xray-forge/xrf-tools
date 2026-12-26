@@ -4,7 +4,7 @@ use crate::data::actions::random::particle_action_random_velocity::ParticleActio
 use crate::simulation::domain::particle_volume::ParticleVolume;
 use crate::simulation::pool::particle_pool::ParticlePool;
 
-/// `PARandomVelocity`: gives each particle a random velocity from a volume every step, whatever the step's length.
+/// `PARandomVelocity`: gives each particle a random velocity from a volume every step, regardless of the step's length.
 pub(crate) struct RandomVelocityAction {
   velocity_local: ParticleVolume,
   velocity: ParticleVolume,

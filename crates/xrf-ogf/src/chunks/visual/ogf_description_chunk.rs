@@ -3,19 +3,19 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::chunks::visual::ogf_description_time_width::OgfDescriptionTimeWidth;
 
-/// Who built a visual and with what, `ogf_desc` (`xray-16/src/xrCore/FMesh.cpp`): three names, each followed by a time,
-/// after the source file.
+/// Source file, tools and authors of a visual, `ogf_desc` (`xrCore/FMesh.cpp`): the source file, then three names, each
+/// followed by a time.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OgfDescriptionChunk {
   pub source_file: String,
   pub convertor: String,
-  /// Unix seconds, as every time here.
+  /// Time in Unix seconds, as every time in this chunk.
   pub built_at: u64,
   pub creator: String,
   pub created_at: u64,
   pub editor: String,
   pub edited_at: u64,
-  /// How wide the file stores the times, which a write keeps.
+  /// Width of the stored times, kept on write.
   pub time_width: OgfDescriptionTimeWidth,
 }
 
@@ -47,11 +47,11 @@ impl OgfDescriptionChunk {
 }
 
 impl ChunkReadWrite for OgfDescriptionChunk {
-  /// Reads the description in whichever time width the chunk ends on exactly, narrow first.
+  /// Reads the description in the time width that ends exactly at the chunk's end, trying the narrow one first.
   ///
   /// # Errors
   ///
-  /// Returns an error when neither width reads the chunk whole, which no exporter's description does.
+  /// Returns an error when neither width reads the chunk whole.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     reader.reset_pos()?;
 

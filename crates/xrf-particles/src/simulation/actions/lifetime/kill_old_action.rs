@@ -2,7 +2,7 @@ use crate::data::actions::lifetime::particle_action_kill_old::ParticleActionKill
 use crate::simulation::actions::particle_action_step::ParticleActionStep;
 use crate::simulation::pool::particle_pool::ParticlePool;
 
-/// `PAKillOld`: removes particles at or past an age, or younger than it, and hands the age on as `kill_old_time`.
+/// `PAKillOld`: removes particles at or past an age, or younger than it, and sets `kill_old_time` to that age.
 pub(crate) struct KillOldAction {
   age_limit: f32,
   is_killing_younger: bool,
@@ -12,7 +12,7 @@ impl KillOldAction {
   pub(crate) fn execute(&self, pool: &mut ParticlePool, step: &mut ParticleActionStep<'_>) {
     step.kill_old_time = self.age_limit;
 
-    // Backwards, so the particle moved into a removed one's place has been tested already.
+    // Backwards, so the particle moved into a removed one's place has already been tested.
     for index in (0..pool.len()).rev() {
       if (pool.get_particles()[index].age < self.age_limit) == self.is_killing_younger {
         pool.remove(index);

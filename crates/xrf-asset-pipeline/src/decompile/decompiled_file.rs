@@ -1,6 +1,6 @@
 use xrf_vfs::XrayLogicalPath;
 
-/// One file of rawdata a unit of the gamedata gives.
+/// Rawdata file made from a unit of the gamedata.
 pub(crate) struct DecompiledFile {
   pub(crate) path: XrayLogicalPath,
   pub(crate) bytes: Vec<u8>,

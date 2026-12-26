@@ -12,27 +12,27 @@ use crate::reader::chunk_children::ChunkChildren;
 use crate::source::chunk_data_source::ChunkDataSource;
 use crate::source::chunk_memory_source::InMemoryChunkDataSource;
 
-/// One chunk: the id and payload size its header declared, where the payload starts, and a window over its bytes.
+/// One chunk: the id and payload size from its header, the payload's position, and a window over its bytes.
 ///
-/// A reader opened over a whole source has id 0 and spans the source; its children are cut from that window by
-/// [`ChunkIterator`].
+/// A reader opened over a whole source has id 0 and spans the source; [`ChunkIterator`] cuts its children from that
+/// window.
 #[derive(Clone)]
 pub struct ChunkReader<T: ChunkDataSource = FileSlice> {
   pub id: u32,
   /// Payload bytes, excluding the header.
   pub size: u64,
-  /// Where the payload starts, counted from the parent window's start; for a reader opened over a file slice, the
-  /// slice's offset in its file.
+  /// Payload start, counted from the parent window's start; for a reader opened over a file slice, the slice's offset
+  /// in its file.
   pub position: u64,
   pub data: T,
 }
 
 impl ChunkReader<FileSlice> {
-  /// Creates a reader over the supplied file-slice boundaries.
+  /// Creates a reader over a file slice.
   ///
   /// # Errors
   ///
-  /// Returns an error when the slice is empty; see [`Self::from_source`] for the rule.
+  /// Returns an error when the slice is empty; see [`Self::from_source`].
   pub fn from_slice(slice: FileSlice) -> XrfResult<Self> {
     if slice.is_empty() {
       return Err(Self::empty_source_error());
@@ -46,22 +46,22 @@ impl ChunkReader<FileSlice> {
     })
   }
 
-  /// Creates a reader over a file on disk, answering every read positionally rather than holding it.
+  /// Creates a reader over a file on disk that reads positionally instead of loading the file.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened, or is empty; see [`Self::from_source`] for the rule.
+  /// Returns an error when the file cannot be opened or is empty; see [`Self::from_source`].
   pub fn from_path(path: impl AsRef<Path>) -> XrfResult<Self> {
     Self::from_slice(FileSlice::new(open_file(&path, "Chunked file was not opened")?))
   }
 }
 
 impl ChunkReader<InMemoryChunkDataSource> {
-  /// Creates a reader spanning the whole file, held in memory.
+  /// Creates a reader over the whole file, loaded into memory.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, or is empty; see [`Self::from_source`] for the rule.
+  /// Returns an error when the file cannot be read or is empty; see [`Self::from_source`].
   pub fn from_file(file: File) -> XrfResult<Self> {
     let mut slice: FileSlice = FileSlice::new(file);
     let mut buffer: Vec<u8> = Vec::with_capacity(slice.len());
@@ -71,13 +71,11 @@ impl ChunkReader<InMemoryChunkDataSource> {
     Self::from_vec(buffer)
   }
 
-  /// Creates a reader over a copied in-memory byte buffer.
-  ///
-  /// Prefer [`Self::from_vec`] when the bytes are already owned — this copies them.
+  /// Creates a reader over a copy of `buf`. Prefer [`Self::from_vec`] when the bytes are already owned.
   ///
   /// # Errors
   ///
-  /// Returns an error when the buffer is empty; see [`Self::from_source`] for the rule.
+  /// Returns an error when the buffer is empty; see [`Self::from_source`].
   pub fn from_bytes(buf: &[u8]) -> XrfResult<Self> {
     Self::from_source(InMemoryChunkDataSource::from_buffer(buf))
   }
@@ -86,29 +84,28 @@ impl ChunkReader<InMemoryChunkDataSource> {
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are empty; see [`Self::from_source`] for the rule.
+  /// Returns an error when the bytes are empty; see [`Self::from_source`].
   pub fn from_vec(buf: Vec<u8>) -> XrfResult<Self> {
     Self::from_source(InMemoryChunkDataSource::from_vec(buf))
   }
 
-  /// Creates a reader over bytes the caller keeps holding, without copying them.
+  /// Creates a reader over shared bytes without copying them.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are empty; see [`Self::from_source`] for the rule.
+  /// Returns an error when the bytes are empty; see [`Self::from_source`].
   pub fn from_shared(buf: Arc<Vec<u8>>) -> XrfResult<Self> {
     Self::from_source(InMemoryChunkDataSource::from_shared(buf))
   }
 
   /// Creates a reader over an in-memory chunk data source.
   ///
+  /// Every constructor refuses an empty source, because the smallest chunked file is an eight-byte header. An empty
+  /// child chunk is valid: [`ChunkIterator`] cuts children without this check.
+  ///
   /// # Errors
   ///
-  /// Returns an error when the source is empty. Every constructor refuses one, whatever the source: the smallest
-  /// well-formed chunked asset is an eight-byte header, so zero bytes describe nothing a reader can be opened over, and
-  /// a rule that held only for the file-backed constructors would make the answer depend on whether the caller reached
-  /// the asset loose or through a `.db` volume. An empty *child* is unaffected — [`ChunkIterator`] cuts children
-  /// directly and a chunk declaring no payload is ordinary.
+  /// Returns an error when the source is empty.
   pub fn from_source(source: InMemoryChunkDataSource) -> XrfResult<Self> {
     if source.is_empty() {
       return Err(Self::empty_source_error());
@@ -124,12 +121,12 @@ impl ChunkReader<InMemoryChunkDataSource> {
 }
 
 impl<T: ChunkDataSource> ChunkReader<T> {
-  /// Returns the absolute cursor position within the underlying source.
+  /// Returns the cursor position in the source's own coordinates; see [`ChunkDataSource`].
   pub fn cursor_pos(&self) -> u64 {
     self.data.cursor_pos()
   }
 
-  /// Returns the absolute end position of the underlying source.
+  /// Returns the end position in the source's own coordinates; see [`ChunkDataSource`].
   pub fn end_pos(&self) -> u64 {
     self.data.end_pos()
   }
@@ -159,10 +156,10 @@ impl<T: ChunkDataSource> ChunkReader<T> {
     Ok(self.data.set_seek(SeekFrom::Start(0))?)
   }
 
-  /// Reads the child at zero-based position `index` after resetting and scanning this reader.
+  /// Reads the child at zero-based position `index`, scanning from the start of this chunk.
   ///
-  /// The position is an ordinal, not a stored id; [`Self::find_required_by_id`] matches ids. The parent cursor is left
-  /// after the last scanned child; the returned child owns a slice of the original source.
+  /// The position is an ordinal, not a stored id; [`Self::find_required_by_id`] matches ids. Leaves this reader's
+  /// cursor after the last scanned child.
   ///
   /// # Errors
   ///
@@ -187,17 +184,15 @@ impl<T: ChunkDataSource> ChunkReader<T> {
     ChunkIterator::from_start(&mut self.clone())?.collect()
   }
 
-  /// Returns all children, handing over a compressed one as the bytes it is stored as.
+  /// Returns all children, with a compressed one as its marked id and stored bytes.
   ///
-  /// [`Self::read_children`] refuses a chunk whose id carries `CFS_CompressMark`, because reading its payload as
-  /// though it were the data it stands for produces silence rather than an error. This door is for the format that
-  /// carries one and accounts for it without decompressing: the caller gets the marked id and the stored bytes, and
-  /// owes the reader an explanation of what it does with them.
+  /// [`Self::read_children`] refuses a chunk whose id carries `CFS_CompressMark`, because its payload would otherwise
+  /// be misread as plain data. The caller must handle the compressed bytes itself.
   pub fn read_children_including_compressed(&mut self) -> XrfResult<Vec<Self>> {
     ChunkIterator::from_start_including_compressed(self)?.collect()
   }
 
-  /// Returns all children and advances this reader through the child sequence.
+  /// Returns all children and moves this reader's cursor past them. Fails on the first malformed header.
   pub fn read_children(&mut self) -> XrfResult<Vec<Self>> {
     let children: ChunkChildren<T> = self.read_children_with_trailing()?;
 
@@ -207,14 +202,14 @@ impl<T: ChunkDataSource> ChunkReader<T> {
     }
   }
 
-  /// Returns all children, and on the first malformed header the bytes from the last good boundary rather than an
+  /// Returns all children and, on the first malformed header, the bytes from the last good boundary instead of an
   /// error.
   pub fn read_children_with_trailing(&mut self) -> XrfResult<ChunkChildren<T>> {
     ChunkIterator::from_start(self)?.collect_with_trailing()
   }
 
-  /// [`Self::read_children_with_trailing`], handing over a compressed chunk as the bytes it is stored as, which
-  /// [`Self::read_children_including_compressed`] explains.
+  /// Reads as [`Self::read_children_with_trailing`] does, but returns a compressed chunk as its stored bytes; see
+  /// [`Self::read_children_including_compressed`].
   pub fn read_children_with_trailing_including_compressed(&mut self) -> XrfResult<ChunkChildren<T>> {
     ChunkIterator::from_start_including_compressed(self)?.collect_with_trailing()
   }
@@ -236,7 +231,7 @@ impl<T: ChunkDataSource> ChunkReader<T> {
     }
   }
 
-  /// Every constructor refuses an empty source with this one error; see [`ChunkReader::from_source`] for why.
+  /// Returns the one error every constructor gives for an empty source.
   fn empty_source_error() -> XrfError {
     XrfError::invalid("Failed to create chunk from empty source")
   }
@@ -247,13 +242,13 @@ impl<T: ChunkDataSource> Read for ChunkReader<T> {
     self.data.read(buf)
   }
 
-  /// Defers to the source, which for bytes in memory reserves once instead of growing by probing reads.
+  /// Delegates to the source, which for bytes in memory reserves once instead of growing by probing reads.
   fn read_to_end(&mut self, buf: &mut Vec<u8>) -> std::io::Result<usize> {
     self.data.read_to_end(buf)
   }
 }
 
-/// The header and where it sits, without the payload bytes.
+/// Prints the header and position without the payload bytes.
 impl<T: ChunkDataSource> fmt::Debug for ChunkReader<T> {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     formatter
@@ -289,7 +284,7 @@ mod tests {
 
   #[test]
   fn rejects_an_empty_source() -> XrfResult {
-    // File-backed so the empty sources off a real handle, a file and a slice of it, stay covered.
+    // File-backed to cover the empty sources that come from a file and from a slice of it.
     let path: String = GeneratedResources::sample_name(file!(), "rejects_an_empty_source");
 
     GeneratedResources::write(&path, b"")?;
@@ -317,7 +312,7 @@ mod tests {
 
   #[test]
   fn rejects_an_empty_in_memory_source() -> XrfResult {
-    // An archived entry arrives as bytes, so a zero-length one must be refused as the same file read loose is.
+    // An archived entry arrives as bytes, so an empty one must be refused as an empty file is.
     for result in [
       ChunkReader::from_bytes(&[]),
       ChunkReader::from_vec(Vec::new()),
@@ -336,7 +331,7 @@ mod tests {
 
   #[test]
   fn accepts_a_child_that_declares_no_payload() -> XrfResult {
-    // The guard refuses an empty source, not an empty chunk, which is ordinary in the format.
+    // Only an empty source is refused; an empty chunk is valid.
     let reader: ChunkReader<InMemoryChunkDataSource> =
       ChunkReader::from_bytes(&new_chunk_bytes(0, &[]))?.read_child_by_index(0)?;
 
@@ -348,7 +343,7 @@ mod tests {
 
   #[test]
   fn reads_a_single_empty_child() -> XrfResult {
-    // File-backed so reading through a `FileSlice`, not only constructing one, stays covered.
+    // File-backed to cover reading through a `FileSlice`.
     let path: String = GeneratedResources::sample_name(file!(), "reads_a_single_empty_child.chunk");
 
     GeneratedResources::write(&path, new_chunk_bytes(0, &[]))?;

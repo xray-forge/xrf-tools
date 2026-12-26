@@ -1,10 +1,7 @@
-//! What a texture run calls the work it is doing.
-//!
-//! Beside each other rather than in each option module, because they are one vocabulary: whichever surface is watching
-//! sees the same words across the commands.
+//! Names of the job phases texture runs report.
 
-/// Phase a bump generation reports as it walks the steps `DXTCompressBump` walks.
+/// Phase of a bump generation, with the steps of `DXTCompressBump`.
 pub const TEXTURE_PHASE_GENERATE_BUMP: &str = "generate";
 
-/// Phase a texture build reports while it encodes the one image it was given.
+/// Phase of a texture build, encoding one image.
 pub const TEXTURE_PHASE_BUILD_TEXTURE: &str = "build";

@@ -13,7 +13,7 @@ fn reports_missing_translations_as_findings() {
 
   let report = result.to_report();
 
-  // The game shows a missing translation as its id, so it is a warning and only a strict run fails on it.
+  // The game shows a missing translation as its id, so only a strict run fails on it.
   assert_eq!(report.status(), Status::Passed);
   assert_eq!(report.clone().into_strict().status(), Status::Failed);
   assert_eq!(report.checks()[0].findings()[0].severity(), Severity::Warning);
@@ -56,8 +56,6 @@ fn merging_accumulates_counts_and_findings() {
 
 #[test]
 fn counting_without_detail_leaves_the_findings_out() {
-  // A desktop run wants the aggregate. Building 149,979 findings on the way to discarding them is the
-  // cost this switch exists to avoid, so the count has to move without them.
   let mut result: TranslationVerifyResult = TranslationVerifyResult::new();
 
   result.record_missing_translation(Path::new("a.json"), "st_a", "ukr", false);
@@ -68,8 +66,7 @@ fn counting_without_detail_leaves_the_findings_out() {
 
 #[test]
 fn a_language_summary_is_kept_for_a_complete_language_too() {
-  // "0 missing" is an answer. A table that only listed failures could not tell a finished language
-  // from one the project does not carry at all.
+  // A finished language has a row too, unlike one the project does not carry.
   let mut result: TranslationVerifyResult = TranslationVerifyResult::new();
 
   result.record_language_summary(TranslationVerifyLanguageSummary {

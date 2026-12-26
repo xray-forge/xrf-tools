@@ -2,15 +2,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::progress::{ProgressScope, ProgressUnit};
 
-/// One entered scope, while it is entered.
+/// State of one entered scope.
 ///
-/// Held by the code doing that scope's work, which is what lets `advance` reach its counter without consulting the
-/// stack: a parallel operation would otherwise take a shared lock once per entry to discover where it is.
+/// The code doing the work holds it directly, so counting a unit takes no lock on the stack.
 pub(crate) struct ScopeState {
   id: String,
   unit: ProgressUnit,
   total: Option<u64>,
-  /// Relaxed throughout: nothing is published through this counter, and a progress snapshot is not a checkpoint.
+  /// Units done. Accessed relaxed, as nothing is published through it.
   completed: AtomicU64,
 }
 
@@ -24,7 +23,7 @@ impl ScopeState {
     }
   }
 
-  /// Counts `units` more of this scope as done.
+  /// Counts `units` as done.
   pub(crate) fn advance_by(&self, units: u64) {
     self.completed.fetch_add(units, Ordering::Relaxed);
   }

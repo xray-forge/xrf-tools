@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// What an envelope does before its first key or after its last, `BEH_*` (`xrCore/Animation/Envelope.hpp`).
+/// Behaviour of an envelope before its first key or after its last, `BEH_*` (`xrCore/Animation/Envelope.hpp`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "u8", into = "u8")]
 pub enum AnimationBehavior {
@@ -8,30 +8,32 @@ pub enum AnimationBehavior {
   Reset,
   /// `BEH_CONSTANT`: the nearest end key's value.
   Constant,
-  /// `BEH_REPEAT`: the keyed span over again.
+  /// `BEH_REPEAT`: the keyed span repeated.
   Repeat,
-  /// `BEH_OSCILLATE`: the keyed span forwards and back.
+  /// `BEH_OSCILLATE`: the keyed span played forwards and back.
   Oscillate,
-  /// `BEH_OFFSET`: the keyed span over again, shifted by its rise each time.
+  /// `BEH_OFFSET`: the keyed span repeated, shifted by its rise each time.
   Offset,
-  /// `BEH_LINEAR`: on along the end key's tangent.
+  /// `BEH_LINEAR`: a line along the end key's tangent.
   Linear,
-  /// A value the engine has no name for, kept as it was read so an envelope written back says what it said. The engine
-  /// evaluates such an envelope as if the time fell inside its keys. A wide envelope's behaviour past a byte is kept by
-  /// its low byte, which is all `CEnvelope::Save` writes of it, even where that byte names a behaviour.
+  /// Value the engine does not name, kept as read so it is written back unchanged. The engine evaluates it as if the
+  /// time fell inside the keys.
+  ///
+  /// A wide envelope's value above a byte is kept as its low byte, which is all `CEnvelope::Save` writes, even when
+  /// that byte names a behaviour.
   Unknown(u8),
 }
 
 impl Default for AnimationBehavior {
-  /// `CEnvelope::CEnvelope` starts both ends at [`Self::Constant`].
+  /// Returns [`Self::Constant`], as `CEnvelope::CEnvelope` sets both ends.
   fn default() -> Self {
     Self::Constant
   }
 }
 
 impl AnimationBehavior {
-  /// A behaviour as the wide layout stores it, an `int` (`CEnvelope::Load_1`): the engine evaluates a value past a byte
-  /// as no behaviour it names, whatever its low byte.
+  /// Returns the behaviour of the wide layout's `int` (`CEnvelope::Load_1`). The engine treats a value above a byte as
+  /// unnamed, whatever its low byte.
   pub(crate) fn from_wide(raw: u32) -> Self {
     match u8::try_from(raw) {
       Ok(raw) => Self::from(raw),

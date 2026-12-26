@@ -1,4 +1,4 @@
-//! The static export, `CExportObjectOGF`: an object without bones into an `MT_NORMAL` or `MT_HIERRARHY` OGF.
+//! Static export of an object without bones into an `MT_NORMAL` or `MT_HIERRARHY` OGF (`CExportObjectOGF`).
 
 pub(crate) mod rigid_corner;
 pub(crate) mod rigid_geometry;

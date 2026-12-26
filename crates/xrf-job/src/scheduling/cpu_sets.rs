@@ -1,14 +1,14 @@
-/// The logical processors a thread asks to run on, by the operating system's ids: a soft placement the scheduler keeps
-/// where it can, never the hard limit of an affinity mask. None named is anywhere.
+/// Logical processors a thread asks to run on, by the operating system's ids; an empty list means anywhere.
 ///
-/// Applied on Windows (`SetThreadSelectedCpuSets`); elsewhere only anywhere is taken.
+/// It is a preference the scheduler follows where it can, not a hard affinity mask. It works on Windows
+/// (`SetThreadSelectedCpuSets`); elsewhere only an empty list is accepted.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct CpuSets {
   ids: Vec<u32>,
 }
 
 impl CpuSets {
-  /// Every processor: no placement.
+  /// Empty list, which places a thread on any processor.
   pub const ANYWHERE: Self = Self { ids: Vec::new() };
 
   pub fn new(ids: Vec<u32>) -> Self {
@@ -23,7 +23,7 @@ impl CpuSets {
     self.ids.is_empty()
   }
 
-  /// Asks the operating system to run the calling thread on these; whether it took them.
+  /// Asks the operating system to run the calling thread on these processors, and returns whether it accepted.
   pub fn select_for_current_thread(&self) -> bool {
     #[cfg(windows)]
     {

@@ -5,24 +5,24 @@ use crate::decode::{XmlEncoding, XmlIncludes};
 use crate::markup::XmlMarkup;
 use crate::source::XmlSourceDocument;
 
-/// A game tree's XML read the way the engine's loader reads it (`xrCore/XML/XMLDocument.cpp`): includes spliced in,
-/// decoded as gameplay configs are, and parsed past the comment banners and bare ampersands its reader accepts.
+/// XML of a game tree, read as the engine's loader does (`xrCore/XML/XMLDocument.cpp`): includes spliced in, decoded as
+/// gameplay configs are, and parsed past the comment banners and bare ampersands the engine accepts.
 pub struct XmlEngineSource;
 
 impl XmlEngineSource {
-  /// The logical directory the engine opens an include under, `$game_config$`.
+  /// Logical directory the engine opens includes under, `$game_config$`.
   const INCLUDES_DIRECTORY: &'static str = "configs";
 
   const UTF16_BYTE_ORDER_MARKS: [&'static [u8]; 2] = [&[0xFF, 0xFE], &[0xFE, 0xFF]];
 
-  /// The logical path the engine opens an include name at: `gameplay\x.xml` is `configs\gameplay\x.xml`.
+  /// Returns the logical path of an include name: `gameplay\x.xml` is `configs\gameplay\x.xml`.
   pub fn resolve_include(name: &str) -> String {
     format!("{}\\{name}", Self::INCLUDES_DIRECTORY)
   }
 
-  /// Every file the given documents include, as the logical path [`Self::resolve_include`] gives it.
+  /// Returns the logical path of every file the documents include, as [`Self::resolve_include`] gives it.
   ///
-  /// A document whose encoding [`Self::find_encoding`] refuses names nothing; [`Self::parse`] reports it.
+  /// Skips a document whose encoding [`Self::find_encoding`] refuses; [`Self::parse`] reports it.
   pub fn list_included<'a>(sources: impl IntoIterator<Item = &'a [u8]>) -> Vec<String> {
     sources
       .into_iter()
@@ -35,14 +35,14 @@ impl XmlEngineSource {
       .collect()
   }
 
-  /// Read one document: its includes spliced in through `read`, which maps a logical path to its bytes, their names
-  /// and the result decoded in the encoding [`Self::find_encoding`] finds, then parsed.
+  /// Reads one document, splicing in its includes through `read`, which maps a logical path to its bytes.
+  ///
+  /// Include names and the result are decoded in the encoding [`Self::find_encoding`] finds.
   ///
   /// # Errors
   ///
-  /// Returns what [`XmlIncludes::expand`] and `read` return for an include, an invalid error as
-  /// [`Self::find_encoding`] and [`Self::decode`] give one, and an invalid error when neither the document nor its
-  /// repaired copy is well-formed or it declares a DTD ([`XmlSourceDocument::parse`]).
+  /// Returns an error for what [`Self::find_encoding`], [`XmlIncludes::expand`], `read`, [`Self::decode`] or
+  /// [`XmlSourceDocument::parse`] refuse.
   pub fn parse(source: &[u8], read: &mut dyn FnMut(&str) -> XrfResult<Vec<u8>>) -> XrfResult<XmlSourceDocument> {
     let encoding: XrayEncoding = Self::find_encoding(source)?;
     let expanded: Vec<u8> = XmlIncludes::expand(source, encoding, &mut |name| read(&Self::resolve_include(name)))?;
@@ -50,16 +50,16 @@ impl XmlEngineSource {
     XmlSourceDocument::parse(Self::decode_as(&expanded, encoding)?)
   }
 
-  /// The encoding a config's bytes are written in.
+  /// Returns the encoding of a config's bytes: UTF-8 for its byte order mark, then the declared one, then Windows-1251,
+  /// which the engine assumes for gameplay configs.
   ///
-  /// A UTF-8 byte order mark decides it and outranks the declaration, since shipped files contradict themselves: a
-  /// UTF-8 marked file declaring windows-1251 exists in reference gamedata. Without one the declaration decides, and
-  /// without that windows-1251, which the engine assumes for gameplay configs.
+  /// The mark outranks the declaration because shipped files contradict themselves: some UTF-8 marked files declare
+  /// windows-1251.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for UTF-16, which no gameplay config encoder holds and which decoding as a code page
-  /// would silently mangle, and for a declaration naming a code page there is no encoder for.
+  /// Returns an invalid error for UTF-16, which decoding as a code page would silently mangle, and for a declaration
+  /// naming an unsupported encoding.
   pub fn find_encoding(data: &[u8]) -> XrfResult<XrayEncoding> {
     if Self::UTF16_BYTE_ORDER_MARKS.iter().any(|mark| data.starts_with(mark)) {
       return Err(XrfError::invalid(
@@ -74,7 +74,7 @@ impl XmlEngineSource {
     Ok(XmlEncoding::find_declared(data)?.unwrap_or(XrayEncoding::WINDOWS_1251))
   }
 
-  /// Split a leading UTF-8 byte order mark off a config's bytes, so a rewrite can put it back as it was.
+  /// Splits a leading UTF-8 byte order mark off a config's bytes, so a rewrite can put it back.
   pub fn split_byte_order_mark(data: &[u8]) -> (&[u8], &[u8]) {
     match data.strip_prefix(XmlMarkup::UTF8_BYTE_ORDER_MARK) {
       Some(body) => data.split_at(data.len() - body.len()),
@@ -82,21 +82,21 @@ impl XmlEngineSource {
     }
   }
 
-  /// A config's bytes as text, in the encoding [`Self::find_encoding`] finds, without its byte order mark.
+  /// Decodes a config's bytes in the encoding [`Self::find_encoding`] finds, without the byte order mark.
   ///
   /// # Errors
   ///
-  /// As [`Self::find_encoding`], and an invalid error for bytes that do not decode as it.
+  /// Returns an invalid error for what [`Self::find_encoding`] refuses, or for bytes that do not decode.
   pub fn decode(data: &[u8]) -> XrfResult<String> {
     Self::decode_as(data, Self::find_encoding(data)?)
   }
 
-  /// A config's bytes as text in `encoding`, without its byte order mark.
+  /// Decodes a config's bytes in `encoding`, without the byte order mark.
   fn decode_as(data: &[u8], encoding: XrayEncoding) -> XrfResult<String> {
     let (_, body) = Self::split_byte_order_mark(data);
 
-    // Mapped rather than converted: bytes that do not decode are the document's own defect, and `From<io::Error>` would
-    // report them as an IO failure, which a caller reads as the file never having been read.
+    // Not converted through `From<io::Error>`: that reports an IO failure, as if the file had not been read, while
+    // bytes that do not decode are a defect of the document.
     encoding
       .decode_field(body)
       .map_err(|error| XrfError::invalid(error.to_string()))

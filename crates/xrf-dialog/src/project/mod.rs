@@ -1,4 +1,4 @@
-//! Whole dialog trees: which layout roots have, where to look inside it, and what it holds.
+//! Whole dialog trees: their layout, their files, and the text their lines come from.
 
 pub(crate) mod descriptor;
 pub(crate) mod dialog_finding;

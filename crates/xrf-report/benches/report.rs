@@ -1,4 +1,4 @@
-//! What finalizing a check costs when a broken tree gives it thousands of findings, in the order its workers found them.
+//! Benchmarks finalizing a check with thousands of findings, in the order parallel workers found them.
 
 use std::hint::black_box;
 
@@ -8,7 +8,7 @@ use xrf_report::{CheckId, CheckReport, Finding, RuleId};
 /// Findings per iteration.
 const ITEMS: usize = 4096;
 
-/// Creates findings of four rules on files of one tree, no two neighbours in report order.
+/// Creates findings of four rules on files of one tree, with no two neighbours in report order.
 fn create_findings() -> Vec<Finding> {
   (0..ITEMS)
     .map(|index| {

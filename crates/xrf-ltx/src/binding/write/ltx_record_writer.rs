@@ -11,36 +11,36 @@ use xrf_text::XrayEncoding;
 use crate::binding::{LtxFieldIndex, LtxRecordSection, LtxWrite};
 use crate::syntax::{DEFAULT_KV_SEPARATOR, EMPTY_VALUE_KV_SEPARATOR, LTX_LINE_SEPARATOR, ROOT_SECTION};
 
-/// Writes a file of exported records as its text while they are exported, without building a config of them.
+/// Writes a file of exported records as text while they are exported, without building a config.
 #[derive(Default)]
 pub struct LtxRecordWriter {
   text: String,
-  /// Where each finished section's name lies in the text.
+  /// Name spans of the finished sections.
   finished: HashTable<TextSpan>,
-  /// Where the open section's name lies in the text, once a field opened one.
+  /// Name span of the open section, once a field opened one.
   open: Option<TextSpan>,
-  /// The open section's fields, in written order.
+  /// Fields of the open section, in written order.
   fields: Vec<FieldLine>,
-  /// The open section's fields by key.
+  /// Fields of the open section, by key.
   field_keys: LtxFieldIndex,
-  /// The first section written to again after another had started.
+  /// First section written to again after another had started.
   reopened: Option<String>,
-  /// Whether the root section was opened after another, where its headerless fields would read back as that one's.
+  /// Whether the root section was opened after another, where its headerless fields would read back as that section's.
   is_root_late: bool,
 }
 
-/// A run of the writer's text.
+/// Byte range of the writer's text.
 #[derive(Clone, Copy)]
 struct TextSpan {
   start: usize,
   end: usize,
 }
 
-/// A field's line in the writer's text.
+/// Line of a field in the writer's text.
 #[derive(Clone, Copy)]
 struct FieldLine {
   key: TextSpan,
-  /// Where the line ends, before its line break.
+  /// End of the line, before its line break.
   end: usize,
 }
 
@@ -55,7 +55,7 @@ impl LtxRecordWriter {
     Self::default()
   }
 
-  /// Writes the file through a staged file, creating its directories, as [`crate::Ltx::write_to_path`] does.
+  /// Writes the file through a staged file, creating its directories.
   ///
   /// # Errors
   ///
@@ -67,12 +67,12 @@ impl LtxRecordWriter {
     )?)
   }
 
-  /// The file's bytes, in the Windows-1251 encoding [`crate::Ltx::write_to_bytes`] writes.
+  /// Returns the file's bytes in Windows-1251, with values written as given.
   ///
   /// # Errors
   ///
   /// Returns an error when a section, the root included, was written to after another started, or a value has no
-  /// Windows-1251 encoding. Values are written as given, as [`crate::Ltx::write_to_bytes`] writes them.
+  /// Windows-1251 encoding.
   pub fn into_bytes(mut self) -> XrfResult<Vec<u8>> {
     self.finish_section();
 
@@ -91,7 +91,8 @@ impl LtxRecordWriter {
     Ok(XrayEncoding::WINDOWS_1251.encode_owned(self.text)?)
   }
 
-  /// Opens `name`, finishing the section before it; false when `name` was finished, or is a late root section.
+  /// Opens `name`, finishing the section before it; returns false when `name` was already finished or is a late root
+  /// section.
   pub(crate) fn open_section(&mut self, name: &str) -> bool {
     if self.open.is_some_and(|open| open.of(&self.text) == name) {
       return true;
@@ -123,7 +124,7 @@ impl LtxRecordWriter {
     }
 
     let open: TextSpan = if name == ROOT_SECTION {
-      // The root section's fields stand at the top with no header, so its name takes no text.
+      // The root section has no header, so its name takes no text.
       TextSpan {
         start: self.text.len(),
         end: self.text.len(),
@@ -199,7 +200,7 @@ impl LtxRecordWriter {
     self.field_keys.push(|index| fields[index].key.of(text));
   }
 
-  /// Overwrites a field's value in place, shifting the lines after it.
+  /// Replaces a field's value in place, shifting the lines after it.
   fn replace_value<V: Display>(&mut self, index: usize, value: V) {
     let mut written: String = String::new();
 
@@ -219,16 +220,16 @@ impl LtxRecordWriter {
     }
   }
 
-  /// The separator and the value, as a config writes them after a key.
+  /// Appends the separator and the value, as a config writes them after a key.
   fn push_value<V: Display>(text: &mut String, value: V) {
     text.push_str(DEFAULT_KV_SEPARATOR);
 
     let start: usize = text.len();
 
-    // Writing to memory fails only when the value's own `Display` reports an error, which `to_string` panics on.
+    // Fails only when the value's own `Display` returns an error, on which `to_string` panics too.
     write!(text, "{value}").expect("a Display implementation returned an error unexpectedly");
 
-    // The value is known only once written, so an empty one takes back the separator it followed.
+    // An empty value is known only once written, so its separator is replaced afterwards.
     if text.len() == start {
       text.truncate(start - DEFAULT_KV_SEPARATOR.len());
       text.push_str(EMPTY_VALUE_KV_SEPARATOR);
@@ -264,7 +265,7 @@ mod test {
       .set("level_vertex_id", 40_u32);
     writer.with_section("1").set("position", "4,5,6").set("empty", "");
 
-    // A nested export writing into the section its caller opened, and a key the caller wrote already.
+    // A nested export writes into the section its caller opened, repeating a key.
     writer.with_section("1").set("position", "7,8,9").set("tail", "x");
 
     writer
@@ -301,7 +302,7 @@ mod test {
       .set("spaced", "a  b");
   }
 
-  // A config writes root fields first wherever they were set; a record writer, writing as it goes, cannot.
+  // A config writes root fields first wherever they were set; a record writer cannot.
   #[test]
   fn keeps_root_fields_set_late_out_of_the_section_before_them() -> XrfResult {
     fn write_root_late<W: LtxWrite>(writer: &mut W) {

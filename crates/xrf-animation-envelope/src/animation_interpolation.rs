@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead};
 use xrf_error::XrfResult;
 
-/// The curve parameters every key carries, `st_Key`'s tension, continuity, bias and `param`. Zero by default, as
-/// `st_Key::st_Key` leaves them.
+/// Curve parameters of a key: `st_Key`'s tension, continuity, bias and `param`. Zero by default, as in
+/// `st_Key::st_Key`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AnimationInterpolation {
@@ -14,13 +14,13 @@ pub struct AnimationInterpolation {
 }
 
 impl AnimationInterpolation {
-  /// The low end of the range a key's curve parameters are quantised across, `st_Key::Load_2`'s `-32`.
+  /// Lower end of the quantisation range of curve parameters, `-32` in `st_Key::Load_2`.
   const PARAMETER_MINIMUM: f32 = -32.0;
 
-  /// The high end of the range a key's curve parameters are quantised across, `st_Key::Load_2`'s `32`.
+  /// Upper end of the quantisation range of curve parameters, `32` in `st_Key::Load_2`.
   const PARAMETER_MAXIMUM: f32 = 32.0;
 
-  /// Bytes the quantised form occupies: seven `u16`.
+  /// Bytes of the quantised form: seven `u16`.
   pub const SERIALIZED_SIZE: u64 = 7 * 2;
 
   pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {

@@ -3,25 +3,24 @@ use xrf_dds::DdsMipChain;
 use xrf_error::XrfResult;
 use xrf_thm::{ThmTextureFlag, ThmTextureParamChunk};
 
-/// How a descriptor fades its mip chain towards a colour, an alpha, or both, the further a level is from the base.
+/// Fade of a mip chain towards a colour, an alpha, or both, growing with the distance from the base.
 ///
-/// The SDK carries out a fade two ways. For the `Advanced` filter it fades the chain it reduces itself
-/// ([`crate::BuildTextureAdvancedChain`]); for every other filter it hands the same fields to nvDXT, whose fade
-/// [`Self::fade_chain`] reproduces.
+/// For the `Advanced` filter the SDK fades the chain it reduces itself ([`crate::BuildTextureAdvancedChain`]). For
+/// every other filter it passes the fields to nvDXT, whose fade [`Self::fade_chain`] reproduces.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BuildTextureFade {
-  /// `fade_color` as the descriptor stores it, `0xAARRGGBB`; its alpha is the target of an alpha fade.
+  /// `fade_color` as stored in the descriptor, `0xAARRGGBB`; its alpha is the target of an alpha fade.
   pub fade_color: u32,
-  /// Percent of the way each faded level moves towards the fade colour, `fade_amount`.
+  /// Percentage by which each faded level moves towards the fade colour, `fade_amount`.
   pub fade_amount: u32,
-  /// The first level below the base that fades, `fade_delay`; zero and one both fade from the first.
+  /// First level below the base that fades, `fade_delay`; zero and one both mean the first.
   pub fade_delay: u8,
   pub is_fading_color: bool,
   pub is_fading_alpha: bool,
 }
 
 impl BuildTextureFade {
-  /// No fade at all, which is what a bump pair's chain carries whatever its descriptor says.
+  /// No fade, as in every bump pair's chain.
   pub const NONE: Self = Self {
     fade_color: 0,
     fade_amount: 0,
@@ -30,7 +29,7 @@ impl BuildTextureFade {
     is_fading_alpha: false,
   };
 
-  /// The fade a descriptor asks for, from its texture parameters and the separate delay chunk.
+  /// Reads the fade of a descriptor from its texture parameters and the separate delay chunk.
   pub fn of(param: &ThmTextureParamChunk, fade_delay: Option<u8>) -> Self {
     Self {
       fade_color: param.fade_color,
@@ -46,8 +45,9 @@ impl BuildTextureFade {
     self.is_fading_color || self.is_fading_alpha
   }
 
-  /// How far one faded level moves towards the fade colour from the level it was reduced from, worked as
-  /// `DXTCompressImage` works it: the complement of a clamped complement, and nothing at all when nothing fades.
+  /// Returns the fraction by which one faded level moves towards the fade colour, or zero when nothing fades.
+  ///
+  /// It is the complement of a clamped complement, as in `DXTCompressImage`.
   pub fn get_step(&self) -> f32 {
     if self.is_fading() {
       1.0 - (1.0 - self.fade_amount as f32 / 100.0).clamp(0.0, 1.0)
@@ -56,28 +56,25 @@ impl BuildTextureFade {
     }
   }
 
-  /// Whether `level`, counted from the base, is one the fade reaches.
+  /// Returns whether the fade applies to `level`, counted from the base.
   pub fn is_reaching(&self, level: u32) -> bool {
     level >= 1 && level >= u32::from(self.fade_delay)
   }
 
-  /// Fades a chain reduced from its base the way nvDXT fades one, which `DXTCompressImage` leaves to it for every filter
-  /// but `Advanced`.
+  /// Fades a reduced chain as nvDXT does for every filter but `Advanced`.
   ///
-  /// nvDXT steps each faded level [`Self::get_step`] of the way towards the fade colour from the faded level above, so
-  /// a level `k` steps past the delay has moved `1 - (1 - step)^k` of the way. Since a filter leaves a flat colour
-  /// unchanged, that is the same as blending the unfaded level by that much, which is how it is worked here. Unlike
-  /// the `Advanced` chain, the colour is not crossed, since `DXTCompressImage` hands nvDXT its channels by name, and
-  /// alpha is not raised.
+  /// Each faded level moves [`Self::get_step`] of the way towards the fade colour from the faded level above, so after
+  /// `k` steps it has moved `1 - (1 - step)^k`. A filter leaves a flat colour unchanged, so blending the unfaded level
+  /// by that much gives the same result. Unlike in the `Advanced` chain, channels are not swapped and alpha is not
+  /// raised.
   ///
-  /// The closed library's arithmetic is inferred, not ported: rebuilt from their shipped base level, 109 vanilla
-  /// descriptors that fade over a Kaiser or box chain match their shipped levels within DXT noise this way and no other
-  /// schedule tried fits better.
+  /// The closed library's arithmetic is inferred. Rebuilt from their shipped base level, 109 vanilla descriptors that
+  /// fade over a Kaiser or box chain match their shipped levels within DXT noise.
   ///
   /// # Errors
   ///
-  /// Returns an error when the faded levels cannot be gathered back into a chain, which they always can, since a fade
-  /// changes no level's size.
+  /// Returns an error when the faded levels do not form a chain, which cannot happen because a fade changes no level's
+  /// size.
   pub fn fade_chain(&self, chain: DdsMipChain) -> XrfResult<DdsMipChain> {
     if !self.is_fading() {
       return Ok(chain);
@@ -128,7 +125,6 @@ mod tests {
 
   use super::BuildTextureFade;
 
-  /// A fade of both colour and alpha.
   fn fade(fade_amount: u32, fade_delay: u8) -> BuildTextureFade {
     BuildTextureFade {
       // Alpha 0x40, red 0xFF, green 0x80, blue 0x00.
@@ -153,8 +149,8 @@ mod tests {
 
   #[test]
   fn compounds_each_step_from_the_delayed_level_on() -> XrfResult {
-    // Half way from level 2: level 1 is untouched, level 2 half way, level 3 three quarters, all rounded, with the
-    // colour in its own channels.
+    // Level 1 is untouched, level 2 moves half the way and level 3 three quarters, all rounded and in their own
+    // channels.
     let colour: BuildTextureFade = BuildTextureFade {
       is_fading_alpha: false,
       ..fade(50, 2)

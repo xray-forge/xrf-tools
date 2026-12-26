@@ -8,14 +8,14 @@ use xrf_ltx::Ltx;
 use crate::report::SpriteListener;
 
 pub struct EquipmentSpriteUnpackOptions {
-  /// Where progress goes; a run over many files does not stop part way.
+  /// Receiver of progress; the run cannot be cancelled.
   pub job: xrf_job::JobHandle,
-  /// What hears the run's notices as it meets them, or nothing.
+  /// Receiver of the run's notices as they occur, if any.
   pub listener: Option<SpriteListener>,
   pub ltx: Ltx,
   pub source: RgbaImage,
   pub output_path: PathBuf,
   pub dds_compression_format: ImageFormat,
-  /// What to do with a link already below `output_path`.
+  /// Handling of a link already below `output_path`.
   pub link_policy: HostLinkPolicy,
 }
