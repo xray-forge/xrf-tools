@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_inventory::{HolderSearch, InventoryCommand, ItemDefinition, ItemDefinitions};
-use xrf_game_loop::{LoopState, LoopStepper, LoopTime};
+use xrf_game_loop::{LoopState, LoopTime};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectVisual};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformFace, LevelCformGeometry};
@@ -16,7 +16,8 @@ use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_spawn::ClsId;
 
-use crate::fixtures::fixture_states::{LEVEL, STEP, player_control, player_id, record, state_in, static_data_mut};
+use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, state_in, static_data_mut};
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::phase::simulate_system::SimulateSystem;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
@@ -138,11 +139,11 @@ fn looked_at(game: &GameState) -> Option<GameLookTarget> {
   game.find_looked_at(player_id(), &game.find_searchable_holders(player_id()))
 }
 
-/// Returns the digest `game` comes to stepped one tick taking `commands`.
-fn digest_stepped(game: GameState, commands: Vec<GameCommand>) -> GameStateDigest {
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+/// Returns the digest the game `create` makes comes to stepped one tick taking `command`.
+fn digest_stepped(create: impl Fn() -> GameState, command: Option<GameCommand>) -> GameStateDigest {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(create);
 
-  stepper.step(commands).expect("a step");
+  stepper.step(command);
 
   GameStateDigest::of(stepper.get_time().tick, stepper.get_state())
 }
@@ -222,15 +223,14 @@ fn searches_a_box_by_its_ball_before_an_item() {
 
 #[test]
 fn use_takes_the_item_looked_at_at_its_tick_as_a_take_of_it() {
-  let mut used: GameState = game();
-  let near: ObjectId = item(&mut used, Vec3::new(0.1, 0.0, 1.8));
-  let mut taken: GameState = game();
+  let (mut stepper, near): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let mut used: GameState = game();
+    let near: ObjectId = item(&mut used, Vec3::new(0.1, 0.0, 1.8));
 
-  item(&mut taken, Vec3::new(0.1, 0.0, 1.8));
+    (used, near)
+  });
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, used);
-
-  stepper.step([player_control(GameControl::Use)]).expect("a step");
+  stepper.step([player_control(GameControl::Use)]);
 
   assert_eq!(stepper.get_state().world.objects.get_parent(near), Some(player_id()));
   assert!(
@@ -240,10 +240,16 @@ fn use_takes_the_item_looked_at_at_its_tick_as_a_take_of_it() {
   assert_eq!(
     GameStateDigest::of(stepper.get_time().tick, stepper.get_state()),
     digest_stepped(
-      taken,
-      vec![player_control(GameControl::Inventory(InventoryCommand::Take {
-        item: near.get_raw()
-      }))]
+      || {
+        let mut taken: GameState = game();
+
+        item(&mut taken, Vec3::new(0.1, 0.0, 1.8));
+
+        taken
+      },
+      Some(player_control(GameControl::Inventory(InventoryCommand::Take {
+        item: near.get_raw(),
+      }))),
     ),
     "the use took it in the tick a take sent with it would"
   );
@@ -251,14 +257,15 @@ fn use_takes_the_item_looked_at_at_its_tick_as_a_take_of_it() {
 
 #[test]
 fn two_presses_in_one_tick_take_the_two_items_looked_at_in_turn() {
-  let mut game: GameState = game();
-  let near: ObjectId = item(&mut game, Vec3::new(0.1, 0.0, 1.8));
-  let next: ObjectId = item(&mut game, Vec3::new(0.3, 0.0, 1.8));
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+  let (mut stepper, (near, next)): (SyncTestStepper, (ObjectId, ObjectId)) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = game();
+    let near: ObjectId = item(&mut game, Vec3::new(0.1, 0.0, 1.8));
+    let next: ObjectId = item(&mut game, Vec3::new(0.3, 0.0, 1.8));
 
-  stepper
-    .step([player_control(GameControl::Use), player_control(GameControl::Use)])
-    .expect("a step");
+    (game, (near, next))
+  });
+
+  stepper.step([player_control(GameControl::Use), player_control(GameControl::Use)]);
 
   for taken in [near, next] {
     assert_eq!(stepper.get_state().world.objects.get_parent(taken), Some(player_id()));
@@ -267,27 +274,30 @@ fn two_presses_in_one_tick_take_the_two_items_looked_at_in_turn() {
 
 #[test]
 fn use_at_nothing_digests_as_no_command() {
-  let mut far: GameState = game();
+  let far = || {
+    let mut far: GameState = game();
 
-  item(&mut far, Vec3::new(0.0, 0.0, 2.5));
+    item(&mut far, Vec3::new(0.0, 0.0, 2.5));
 
-  let mut alone: GameState = game();
+    far
+  };
 
-  item(&mut alone, Vec3::new(0.0, 0.0, 2.5));
-
-  assert_eq!(looked_at(&far), None);
+  assert_eq!(looked_at(&far()), None);
   assert_eq!(
-    digest_stepped(far, vec![player_control(GameControl::Use)]),
-    digest_stepped(alone, Vec::new())
+    digest_stepped(far, Some(player_control(GameControl::Use))),
+    digest_stepped(far, None)
   );
 }
 
 #[test]
 fn use_on_a_body_tells_it_searched() {
-  let mut game: GameState = game();
-  let dead: ObjectId = stalker(&mut game, 0.0, Vec3::new(0.0, -1.0, 0.5));
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
-  let events: Vec<GameEvent> = stepper.step([player_control(GameControl::Use)]).expect("a step");
+  let (mut stepper, dead): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = game();
+    let dead: ObjectId = stalker(&mut game, 0.0, Vec3::new(0.0, -1.0, 0.5));
+
+    (game, dead)
+  });
+  let events: Vec<GameEvent> = stepper.step([player_control(GameControl::Use)]);
   let searches: Vec<HolderSearch> = events
     .into_iter()
     .filter_map(|event| match event {
@@ -306,7 +316,6 @@ fn use_on_a_body_tells_it_searched() {
   assert!(
     stepper
       .step(Vec::new())
-      .expect("a step")
       .iter()
       .all(|event| !matches!(event, GameEvent::Search(_))),
     "told once, for the tick it was used at"

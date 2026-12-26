@@ -1,10 +1,6 @@
-//! The checks of the state's digests with their fields: one pinned, and those of two runs of one game.
+//! The check of the state's digest with its fields against a pin.
 
-use xrf_game_loop::LoopStepper;
-
-use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::digest::game_state_digests::GameStateDigests;
-use crate::state::game_state::GameState;
 
 /// Returns the fields block a pin keeps of `digests`: a line a field, its path and value in eight hexadecimal digits,
 /// in the order the state writes them.
@@ -48,28 +44,4 @@ pub fn assert_pinned(digests: &GameStateDigests, name: &str, root: &str, fields:
     "the state's digest holds as `{name}`, but its fields moved: {}; set this block in `{name}_FIELDS`\n{block}",
     moved.join(", ")
   );
-}
-
-/// Returns the digests of `stepper`'s state when it stands at a tick of the digests' interval.
-pub fn take_digests(stepper: &LoopStepper<GameState>) -> Option<GameStateDigests> {
-  let tick: u64 = stepper.get_time().tick;
-
-  tick
-    .is_multiple_of(GameStateDigest::INTERVAL)
-    .then(|| GameStateDigests::of(tick, stepper.get_state()))
-}
-
-/// Checks that two runs of one game over `ticks` ticks took a digest each interval ([`take_digests`]) and met digest
-/// for digest; where they part, the failure lists the fields that moved.
-pub fn assert_same_digests(first: &[GameStateDigests], second: &[GameStateDigests], ticks: u64) {
-  assert_eq!(first.len() as u64, ticks / GameStateDigest::INTERVAL);
-  assert_eq!(first.len(), second.len());
-
-  for (index, (first, second)) in first.iter().zip(second).enumerate() {
-    assert!(
-      first.whole == second.whole,
-      "the runs part by digest {index}, in fields {}",
-      first.fields.find_differences(&second.fields).join(", ")
-    );
-  }
 }

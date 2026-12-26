@@ -6,11 +6,11 @@ use std::sync::Arc;
 
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::{ConfigIssues, ConfigSource};
-use xrf_game_loop::LoopStepper;
 use xrf_game_weapons::{HandsMotions, HudMotion, WeaponConfigs, WeaponDefinitions, WeaponHudConfig, WeaponState};
 
-use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, arm, armed_state, run};
-use crate::fixtures::fixture_states::{STEP, player_id, static_data_mut};
+use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, arm, armed_state};
+use crate::fixtures::fixture_states::{player_id, static_data_mut};
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
@@ -140,28 +140,30 @@ fn reads_each_hud_motion_by_the_length_rate_end_and_marks_of_the_hands_clip() {
 #[test]
 fn draws_a_rifle_for_as_long_as_the_hands_clip_plays() {
   let configs: TextConfigSource = configs(&format!("{RIFLE}{}", hands_section()));
-  let mut game: GameState = armed_state();
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = armed_state();
 
-  static_data_mut(&mut game).weapons = Arc::new(GameWeaponConfigs::read(
-    &configs,
-    &definitions(&configs),
-    &FixtureSkeletons::of_hands(),
-    &mut ConfigIssues::default(),
-  ));
-  arm(&mut game, (player_id(), 30));
+    static_data_mut(&mut game).weapons = Arc::new(GameWeaponConfigs::read(
+      &configs,
+      &definitions(&configs),
+      &FixtureSkeletons::of_hands(),
+      &mut ConfigIssues::default(),
+    ));
+    arm(&mut game, (player_id(), 30));
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
-  let find_state = |stepper: &LoopStepper<GameState>| -> Option<WeaponState> {
+    game
+  });
+  let find_state = |stepper: &SyncTestStepper| -> Option<WeaponState> {
     let holder = stepper.get_state().world.stores.weapons.holders.get(player_id())?;
 
     holder.hand.as_ref().map(|hand| hand.state)
   };
 
   // The first tick takes the rifle in hand; the draw then plays its 500 ms.
-  run(&mut stepper, Vec::new(), 1);
+  stepper.run([], 1);
   assert_eq!(find_state(&stepper), Some(WeaponState::Showing));
-  run(&mut stepper, Vec::new(), 49);
+  stepper.run([], 49);
   assert_eq!(find_state(&stepper), Some(WeaponState::Showing));
-  run(&mut stepper, Vec::new(), 2);
+  stepper.run([], 2);
   assert_eq!(find_state(&stepper), Some(WeaponState::Idle));
 }

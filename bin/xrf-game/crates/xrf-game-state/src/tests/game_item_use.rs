@@ -1,31 +1,29 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_archive::StateReadNote;
 use xrf_game_config::ConfigFile;
 use xrf_game_contract::{CreatureRequests, SoundCue, SoundKind, WeaponCommand};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryCommand, InventoryRefusal};
-use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
+use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_script::ScriptValue;
 use xrf_game_vitals::StaminaConfig;
 
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{STEP, edit_inventory, player_control, player_id, state, static_data_mut};
+use crate::fixtures::fixture_states::{edit_inventory, player_control, player_id, state, static_data_mut};
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::script::game_object_api::GameObjectApi;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::BinderUpdate;
 use crate::script::script_function::ScriptFunction;
 use crate::script::script_module::ScriptModule;
 use crate::spawn::game_definitions::GameDefinitions;
-use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
-use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 
@@ -101,9 +99,8 @@ fn use_command(item: ObjectId) -> GameCommand {
 
 #[test]
 fn the_player_uses_a_medkit_at_the_next_tick_healing_and_resting_and_spending_it() {
-  let (game, medkit) = holding_a_medkit();
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
-  let events: Vec<GameEvent> = stepper.step([use_command(medkit)]).expect("a step");
+  let (mut stepper, medkit): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(holding_a_medkit);
+  let events: Vec<GameEvent> = stepper.step([use_command(medkit)]);
   let game: &GameState = stepper.get_state();
   let health: f32 = game
     .world
@@ -159,13 +156,15 @@ fn a_use_is_refused_at_once_for_a_dead_owner_and_dropped_for_an_item_gone_by_its
   );
 
   // Queued, then released before its tick: the tick checks again and makes nothing.
-  let (mut game, medkit) = holding_a_medkit();
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let (mut game, medkit) = holding_a_medkit();
 
-  assert_eq!(game.apply(use_command(medkit)), LoopOutcome::Taken);
-  game.world.objects.release(medkit);
+    assert_eq!(game.apply(use_command(medkit)), LoopOutcome::Taken);
+    game.world.objects.release(medkit);
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
-  let events: Vec<GameEvent> = stepper.step([]).expect("a step");
+    game
+  });
+  let events: Vec<GameEvent> = stepper.step([]);
 
   assert!(!events.iter().any(|event| matches!(event, GameEvent::Use(_))));
   assert!(
@@ -185,26 +184,26 @@ fn a_use_is_refused_at_once_for_a_dead_owner_and_dropped_for_an_item_gone_by_its
 
 #[test]
 fn a_stalker_no_controller_drives_uses_an_item_too() {
-  let (mut game, _) = holding_a_medkit();
-  let stalker: ObjectId = ObjectId::of_index(0);
+  let (mut stepper, (stalker, medkit)): (SyncTestStepper, (ObjectId, ObjectId)) = SyncTestStepper::new_with(|| {
+    let (mut game, _) = holding_a_medkit();
+    let stalker: ObjectId = ObjectId::of_index(0);
 
-  game.world.objects.set_creature(stalker, ObjectCreature { health: 0.5 });
+    game.world.objects.set_creature(stalker, ObjectCreature { health: 0.5 });
 
-  let (mut inventory, objects) = edit_inventory(&mut game);
-  let medkit: ObjectId = inventory.give(objects, stalker, MEDKIT).expect("given");
+    let (mut inventory, objects) = edit_inventory(&mut game);
+    let medkit: ObjectId = inventory.give(objects, stalker, MEDKIT).expect("given");
 
-  assert!(
-    game.world.stores.intents.get(stalker).is_none(),
-    "no controller drives it"
-  );
+    assert!(
+      game.world.stores.intents.get(stalker).is_none(),
+      "no controller drives it"
+    );
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
-  let events: Vec<GameEvent> = stepper
-    .step([GameCommand::Control(GameControlCommand {
-      creature: stalker.get_raw(),
-      control: GameControl::Inventory(InventoryCommand::Use { item: medkit.get_raw() }),
-    })])
-    .expect("a step");
+    (game, (stalker, medkit))
+  });
+  let events: Vec<GameEvent> = stepper.step([GameCommand::Control(GameControlCommand {
+    creature: stalker.get_raw(),
+    control: GameControl::Inventory(InventoryCommand::Use { item: medkit.get_raw() }),
+  })]);
   let health: f32 = stepper
     .get_state()
     .world
@@ -227,101 +226,74 @@ fn a_stalker_no_controller_drives_uses_an_item_too() {
   assert!(stepper.get_state().world.stores.requests.is_empty());
 }
 
-/// A script asks after every system taking requests has stepped, so what it asks waits in the saved state: a game
-/// loaded from that save makes it at its next tick, as the game played on did.
+/// A script asks after every system taking requests has stepped, so what it asks waits in the saved state for the next
+/// tick.
 #[test]
-fn requests_a_script_makes_after_their_systems_stepped_are_made_next_tick_through_a_save() {
-  let (mut game, medkit) = holding_a_medkit();
-  let asked: CreatureRequests = CreatureRequests {
+fn requests_a_script_makes_after_their_systems_stepped_are_made_next_tick() {
+  let ask = |medkit: ObjectId| CreatureRequests {
     use_presses: 1,
     weapon: vec![WeaponCommand::Reload],
     items: vec![medkit],
     ..CreatureRequests::default()
   };
-  let asking: CreatureRequests = asked.clone();
-  let mut module: ScriptModule = ScriptModule::default();
+  let (mut stepper, medkit): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let (mut game, medkit) = holding_a_medkit();
+    let mut module: ScriptModule = ScriptModule::default();
 
-  module.set_function(
-    "asking_binder",
-    ScriptFunction::Binder(
-      Arc::new(move |api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
-        if api.get_value(object, "asked").is_none() {
-          let tick: u64 = api.get_tick();
+    module.set_function(
+      "asking_binder",
+      ScriptFunction::Binder(
+        Arc::new(move |api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
+          if api.get_value(object, "asked").is_none() {
+            let tick: u64 = api.get_tick();
 
-          api.set_value(object, "asked", ScriptValue::Bool(true));
-          *api.world.stores.requests.get_mut_or_default(object, tick) = asking.clone();
-        }
-      }) as Arc<BinderUpdate>,
-    ),
-  );
-  game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
-  game.world.objects.bring_online(player_id(), 0);
-  assert!(game.open_scripts(0).bind(player_id(), "asking_binder"));
+            api.set_value(object, "asked", ScriptValue::Bool(true));
+            *api.world.stores.requests.get_mut_or_default(object, tick) = ask(medkit);
+          }
+        }) as Arc<BinderUpdate>,
+      ),
+    );
+    game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
+    game.world.objects.bring_online(player_id(), 0);
+    assert!(game.open_scripts(0).bind(player_id(), "asking_binder"));
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+    (game, medkit)
+  });
   let is_used = |events: &[GameEvent]| {
     events
       .iter()
       .any(|event| matches!(event, GameEvent::Use(used) if used.item == medkit))
   };
 
-  assert!(
-    !is_used(&stepper.step([]).expect("a step")),
-    "its system stepped before"
-  );
-
-  let tick: u64 = stepper.get_time().tick;
-  let state: &GameState = stepper.get_state();
-  let body: Vec<u8> = state
-    .take_saved()
-    .encode(&state.static_data.get_state_keys())
-    .expect("a save");
-
-  assert_eq!(state.world.stores.requests.get(player_id()), Some(&asked));
-  assert!(is_used(&stepper.step([]).expect("a step")));
-  assert!(stepper.get_state().world.stores.requests.is_empty());
-
-  let played_on: GameStateDigest = GameStateDigest::of(stepper.get_time().tick, stepper.get_state());
-
-  stepper
-    .restore(tick, |state: &mut GameState| {
-      let (saved, notes): (GameSaved, Vec<StateReadNote>) = state.read_saved(&body)?;
-
-      assert!(notes.is_empty(), "{notes:?}");
-
-      state.load_saved(saved)
-    })
-    .expect("loaded");
-
-  assert_eq!(stepper.get_state().world.stores.requests.get(player_id()), Some(&asked));
-  assert!(is_used(&stepper.step([]).expect("a step")));
-  assert!(stepper.get_state().world.stores.requests.is_empty());
+  assert!(!is_used(&stepper.step([])), "its system stepped before");
   assert_eq!(
-    GameStateDigest::of(stepper.get_time().tick, stepper.get_state()),
-    played_on
+    stepper.get_state().world.stores.requests.get(player_id()),
+    Some(&ask(medkit))
   );
+  assert!(is_used(&stepper.step([])));
+  assert!(stepper.get_state().world.stores.requests.is_empty());
 }
 
 #[test]
-fn a_quick_slot_uses_the_medkit_it_names_at_the_next_tick_then_nothing_once_none_is_left() {
-  let (mut game, medkit) = holding_a_medkit();
-  // The fixture's player is offline, so its medkit stands nowhere until placed as coming online places it: a quick
-  // slot finds only what is on the belt or in the ruck.
-  let (mut inventory, objects) = edit_inventory(&mut game);
+fn a_quick_slot_uses_the_medkit_it_names_at_the_next_tick_and_is_refused_once_none_is_left() {
+  let (mut stepper, medkit): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let (mut game, medkit) = holding_a_medkit();
+    // The fixture's player is offline, so its medkit stands nowhere until placed as coming online places it: a quick
+    // slot finds only what is on the belt or in the ruck.
+    let (mut inventory, objects) = edit_inventory(&mut game);
 
-  assert_eq!(inventory.place_held(objects, player_id()), 1);
+    assert_eq!(inventory.place_held(objects, player_id()), 1);
+
+    (game, medkit)
+  });
   let use_quick = || player_control(GameControl::Inventory(InventoryCommand::UseQuick { slot: 1 }));
 
-  assert_eq!(
-    game.apply(player_control(GameControl::Inventory(InventoryCommand::SetQuick {
-      slot: 1,
-      section: Some(String::from(MEDKIT)),
-    }))),
-    LoopOutcome::Taken
-  );
+  stepper.step([player_control(GameControl::Inventory(InventoryCommand::SetQuick {
+    slot: 1,
+    section: Some(String::from(MEDKIT)),
+  }))]);
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
-  let events: Vec<GameEvent> = stepper.step([use_quick()]).expect("a step");
+  let events: Vec<GameEvent> = stepper.step([use_quick()]);
   let health: f32 = stepper
     .get_state()
     .world
@@ -336,12 +308,8 @@ fn a_quick_slot_uses_the_medkit_it_names_at_the_next_tick_then_nothing_once_none
     event,
     GameEvent::Use(used) if used.item == medkit && used.is_spent
   )));
-  assert!(
-    !stepper
-      .step([use_quick()])
-      .expect("a step")
-      .iter()
-      .any(|event| matches!(event, GameEvent::Use(_))),
-    "none is left, so the slot naming the medkit uses nothing"
+  assert_eq!(
+    stepper.step_refused(use_quick()),
+    GameError::Inventory(InventoryRefusal::NoneCarried)
   );
 }

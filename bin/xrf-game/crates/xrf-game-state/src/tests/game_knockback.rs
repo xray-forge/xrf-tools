@@ -5,7 +5,6 @@ use xrf_game_behaviour::{AttackJump, AttackOrder, MonsterAttackConfigs};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::CreatureShapes;
 use xrf_game_config::ConfigFile;
-use xrf_game_loop::LoopStepper;
 use xrf_game_movement::{
   Knockdown, MovementCamera, MovementEvent, MovementMode, Mover, MoverEvent, WalkMode, WalkStance,
 };
@@ -13,10 +12,8 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, Obje
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::fixtures::fixture_states::{
-  STEP, patrol_state, player_id, record, reload, static_data_mut, walker_id, walking_state,
-};
-use crate::state::digest::game_state_digest::GameStateDigest;
+use crate::fixtures::fixture_states::{patrol_state, player_id, record, static_data_mut, walker_id, walking_state};
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_blast_command::GameBlastCommand;
 use crate::state::game_blast_error::GameBlastError;
@@ -103,7 +100,7 @@ fn blast(position: Vec3) -> GameBlastCommand {
   }
 }
 
-fn feet(stepper: &LoopStepper<GameState>, id: ObjectId) -> Vec3 {
+fn feet(stepper: &SyncTestStepper, id: ObjectId) -> Vec3 {
   stepper
     .get_state()
     .world
@@ -113,25 +110,24 @@ fn feet(stepper: &LoopStepper<GameState>, id: ObjectId) -> Vec3 {
     .position
 }
 
-fn mode(stepper: &LoopStepper<GameState>, id: ObjectId) -> Option<MovementMode> {
+fn mode(stepper: &SyncTestStepper, id: ObjectId) -> Option<MovementMode> {
   stepper.get_state().world.stores.movers.get(id).map(Mover::get_mode)
 }
 
-fn leap(stepper: &LoopStepper<GameState>, id: ObjectId) -> Option<AttackJump> {
+fn leap(stepper: &SyncTestStepper, id: ObjectId) -> Option<AttackJump> {
   stepper.get_state().world.stores.attacks.get(id)?.jump
 }
 
 #[test]
 fn a_boar_shoves_the_player_off_its_feet_and_away() {
-  let (state, boar) = monster_state("boar", 1.5);
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
+  let (mut stepper, boar): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| monster_state("boar", 1.5));
   let mut highest: f32 = 0.0;
 
-  stepper.step([]).expect("a step");
-  stepper.step([attack(boar)]).expect("a step");
+  stepper.step([]);
+  stepper.step([attack(boar)]);
 
   for _ in 0..150 {
-    stepper.step([]).expect("a step");
+    stepper.step([]);
     highest = highest.max(feet(&stepper, player_id()).y);
   }
 
@@ -160,13 +156,12 @@ fn embodied_state(section: &str, distance: f32) -> (GameState, ObjectId) {
 
 #[test]
 fn a_boar_knocks_down_a_player_whose_body_falls_who_gets_up_away_from_it() {
-  let (state, boar) = embodied_state("boar", 1.5);
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
+  let (mut stepper, boar): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| embodied_state("boar", 1.5));
   let mut modes: Vec<Option<MovementMode>> = Vec::new();
 
-  stepper.step([]).expect("a step");
+  stepper.step([]);
   modes.push(mode(&stepper, player_id()));
-  stepper.step([attack(boar)]).expect("a step");
+  stepper.step([attack(boar)]);
 
   for _ in 0..1000 {
     let latest: Option<MovementMode> = mode(&stepper, player_id());
@@ -179,7 +174,7 @@ fn a_boar_knocks_down_a_player_whose_body_falls_who_gets_up_away_from_it() {
       break;
     }
 
-    stepper.step([]).expect("a step");
+    stepper.step([]);
   }
 
   assert_eq!(
@@ -191,15 +186,17 @@ fn a_boar_knocks_down_a_player_whose_body_falls_who_gets_up_away_from_it() {
 
 #[test]
 fn a_blast_throws_a_body_that_lies_dead_again() {
-  let (mut state, _) = embodied_state("boar", 20.0);
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let (mut state, _) = embodied_state("boar", 20.0);
 
-  state
-    .world
-    .objects
-    .set_creature(player_id(), ObjectCreature { health: 0.0 });
+    state
+      .world
+      .objects
+      .set_creature(player_id(), ObjectCreature { health: 0.0 });
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
-  let is_falling = |stepper: &LoopStepper<GameState>| {
+    state
+  });
+  let is_falling = |stepper: &SyncTestStepper| {
     stepper
       .get_state()
       .world
@@ -210,7 +207,7 @@ fn a_blast_throws_a_body_that_lies_dead_again() {
   };
 
   for _ in 0..1000 {
-    stepper.step([]).expect("a step");
+    stepper.step([]);
 
     if is_falling(&stepper) == Some(false) {
       break;
@@ -219,33 +216,28 @@ fn a_blast_throws_a_body_that_lies_dead_again() {
 
   let lay: Vec3 = feet(&stepper, player_id());
 
-  stepper
-    .step([GameCommand::World(GameWorldCommand::Blast(blast(lay + Vec3::Z * 1.5)))])
-    .expect("a step");
-  stepper.step([]).expect("a step");
+  stepper.step([GameCommand::World(GameWorldCommand::Blast(blast(lay + Vec3::Z * 1.5)))]);
+  stepper.step([]);
   assert_eq!(is_falling(&stepper), Some(true));
 
-  for _ in 0..200 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 200);
 
   assert!(feet(&stepper, player_id()).z < lay.z - 0.5);
 }
 
 #[test]
 fn a_dog_leaps_at_the_player_strikes_it_once_in_the_air_and_lands() {
-  let (state, dog) = monster_state("dog", 5.0);
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
+  let (mut stepper, dog): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| monster_state("dog", 5.0));
   let mut landed: usize = 0;
   let mut struck_at: Option<f32> = None;
 
-  stepper.step([]).expect("a step");
-  stepper.step([attack(dog)]).expect("a step");
+  stepper.step([]);
+  stepper.step([attack(dog)]);
   assert!(leap(&stepper, dog).is_some_and(|leap| !leap.is_over));
   assert_eq!(mode(&stepper, dog), Some(MovementMode::Falling));
 
   for _ in 0..200 {
-    let events: Vec<GameEvent> = stepper.step([]).expect("a step");
+    let events: Vec<GameEvent> = stepper.step([]);
 
     landed += events
       .iter()
@@ -274,45 +266,42 @@ fn a_dog_leaps_at_the_player_strikes_it_once_in_the_air_and_lands() {
 
 #[test]
 fn a_leap_that_struck_no_one_is_over_once_the_dog_is_down() {
-  let (mut state, dog) = monster_state("dog", 5.0);
+  let (mut stepper, dog): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let (mut state, dog) = monster_state("dog", 5.0);
 
-  state.world.stores.attacks.insert(
-    dog,
-    AttackOrder {
-      jump: Some(AttackJump {
-        tick: 0,
-        is_over: false,
-      }),
-      ..AttackOrder::new(player_id(), 0)
-    },
-    0,
-  );
+    state.world.stores.attacks.insert(
+      dog,
+      AttackOrder {
+        jump: Some(AttackJump {
+          tick: 0,
+          is_over: false,
+        }),
+        ..AttackOrder::new(player_id(), 0)
+      },
+      0,
+    );
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
+    (state, dog)
+  });
 
-  stepper.step([]).expect("a step");
-  stepper.step([]).expect("a step");
+  stepper.step([]);
+  stepper.step([]);
   assert_eq!(leap(&stepper, dog), Some(AttackJump { tick: 0, is_over: true }));
 }
 
 #[test]
 fn a_blast_throws_the_player_and_the_creatures_it_reaches_away_from_it() {
-  let (state, boar) = monster_state("boar", 5.0);
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
+  let (mut stepper, boar): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| monster_state("boar", 5.0));
   let far: Vec3 = feet(&stepper, walker_id());
 
-  stepper.step([]).expect("a step");
-  stepper
-    .step([GameCommand::World(GameWorldCommand::Blast(blast(
-      PLAYER + Vec3::Z * 2.0,
-    )))])
-    .expect("a step");
-  stepper.step([]).expect("a step");
+  stepper.step([]);
+  stepper.step([GameCommand::World(GameWorldCommand::Blast(blast(
+    PLAYER + Vec3::Z * 2.0,
+  )))]);
+  stepper.step([]);
   assert_eq!(mode(&stepper, boar), Some(MovementMode::Falling));
 
-  for _ in 0..200 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 200);
 
   assert!(feet(&stepper, player_id()).z < PLAYER.z - 1.0);
   assert!(feet(&stepper, boar).z > PLAYER.z + 5.1);
@@ -339,34 +328,18 @@ fn refuses_to_explode_what_does_not_and_where_no_body_can_be() {
   assert!(state.world.stores.blasts.is_empty());
 }
 
-/// Leaps, throws and blasts yet to go off are all the saved state's, so a game saved and loaded every tick plays on as
-/// one that never was.
 #[test]
-fn leaps_and_throws_the_same_saved_every_tick() {
-  let play = |is_reloaded: bool| {
-    let (state, dog) = monster_state("dog", 5.0);
-    let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
+fn a_blast_beside_a_leaping_dog_throws_it_and_the_player() {
+  let (mut stepper, dog): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| monster_state("dog", 5.0));
 
-    stepper.step([]).expect("a step");
-    stepper.step([attack(dog)]).expect("a step");
+  stepper.step([]);
+  stepper.run([attack(dog)], 10);
+  stepper.step([GameCommand::World(GameWorldCommand::Blast(blast(
+    PLAYER + Vec3::Z * 2.0,
+  )))]);
+  stepper.step([]);
 
-    (0..150)
-      .map(|tick| {
-        if is_reloaded {
-          reload(&mut stepper);
-        }
-
-        let commands: Vec<GameCommand> = match tick {
-          60 => vec![GameCommand::World(GameWorldCommand::Blast(blast(PLAYER)))],
-          _ => Vec::new(),
-        };
-
-        stepper.step(commands).expect("a step");
-
-        GameStateDigest::of(stepper.get_time().tick, stepper.get_state())
-      })
-      .collect::<Vec<GameStateDigest>>()
-  };
-
-  assert!(play(false) == play(true));
+  assert_eq!(mode(&stepper, dog), Some(MovementMode::Falling));
+  stepper.run([], 90);
+  assert!(feet(&stepper, player_id()).z < PLAYER.z - 0.5);
 }

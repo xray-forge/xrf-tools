@@ -1,13 +1,12 @@
-//! A game stepping on from fresh caches, as a load in a new process opens with, steps as the game keeping its caches:
-//! what play reads as it asks is read again when asked, a loaded creature's health visual among it. A game moving to
-//! another level reads its visuals through that level's and keeps how far its sounds carry.
+//! What play reads as it asks is read again from fresh caches, a loaded creature's health visual among it, as the test
+//! stepper's reloaded game steps from. A game moving to another level reads its visuals through that level's and keeps
+//! how far its sounds carry.
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
-use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
+use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectVisual};
 use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
@@ -15,10 +14,10 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 use xrf_visual::AnimatedSkeleton;
 
-use crate::fixtures::combat_fixtures::{ATTACK_TICKS, SHOT, add_shooter_at, arm, armed_state, run};
+use crate::fixtures::combat_fixtures::{ATTACK_TICKS, SHOT, add_shooter_at, arm, armed_state};
 use crate::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, STALKERS, next_level, record, static_data_mut, travel_state};
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::fixtures::text_config_source::TextConfigSource;
-use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
@@ -46,13 +45,10 @@ strike_immunity = 1
 explosion_immunity = 1
 ";
 
-/// Ticks stepped before the caches are made fresh: the target's body was given at the first.
-const BEFORE: u64 = 10;
-
 /// The armed game over configs holding [`SYSTEM`], with a stalker wearing [`VEST_VISUAL`] standing 10 m
 /// aside of the player as the player stands, and a shooter standing to shoot it; answers the game, the target and the
 /// shooter.
-fn vest_game() -> (GameState, ObjectId, ObjectId) {
+fn vest_game() -> (GameState, (ObjectId, ObjectId)) {
   let mut game: GameState = armed_state();
   let mut skeletons: FixtureSkeletons = FixtureSkeletons::of_fixture();
   let Ok(vest) = Arc::try_unwrap(FixtureSkeletons::skeleton()) else {
@@ -95,36 +91,20 @@ fn vest_game() -> (GameState, ObjectId, ObjectId) {
 
   arm(&mut game, (shooter, 30));
 
-  (game, target, shooter)
+  (game, (target, shooter))
 }
 
-/// Steps the vest game [`BEFORE`] ticks, makes its caches fresh where `is_cold`, then has the shooter attack the
-/// target; answers the digest at the end and the health each hit on the target took.
-fn attack_vest(is_cold: bool) -> (GameStateDigest, Vec<f32>) {
-  let (game, target, shooter) = vest_game();
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
-
-  run(&mut stepper, Vec::new(), BEFORE);
-
-  if is_cold {
-    stepper
-      .restore(BEFORE, |state| {
-        state.caches.clear();
-
-        Ok(())
-      })
-      .expect("the caches made fresh");
-  }
-
-  let events: Vec<GameEvent> = run(
-    &mut stepper,
-    vec![GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
-      attacker: shooter.get_raw(),
-      target: Some(target.get_raw()),
-    }))],
-    ATTACK_TICKS,
-  );
-  let lost: Vec<f32> = events
+#[test]
+fn a_hit_is_weighed_by_the_immunity_the_visual_worn_names() {
+  let (mut stepper, (target, shooter)): (SyncTestStepper, (ObjectId, ObjectId)) = SyncTestStepper::new_with(vest_game);
+  let lost: Vec<f32> = stepper
+    .run(
+      [GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
+        attacker: shooter.get_raw(),
+        target: Some(target.get_raw()),
+      }))],
+      ATTACK_TICKS,
+    )
     .iter()
     .filter_map(|event| match event {
       GameEvent::Damage(damage) if damage.hit.target == target => Some(damage.lost),
@@ -132,25 +112,9 @@ fn attack_vest(is_cold: bool) -> (GameStateDigest, Vec<f32>) {
     })
     .collect();
 
-  (GameStateDigest::of(stepper.get_time().tick, stepper.get_state()), lost)
-}
-
-#[test]
-fn a_game_stepping_on_from_fresh_caches_steps_as_the_game_keeping_them() {
-  let (warm, warm_lost): (GameStateDigest, Vec<f32>) = attack_vest(false);
-  let (cold, cold_lost): (GameStateDigest, Vec<f32>) = attack_vest(true);
-
-  assert!(
-    !warm_lost.is_empty(),
-    "the shooter hits the target after the caches are made fresh"
-  );
+  assert!(!lost.is_empty(), "the shooter hits the target");
   // A quarter of the near 0.6 a hit takes by the stalker section's immunity, less the bullet's fall over its flight.
-  assert!(
-    warm_lost.iter().all(|lost| (0.14..0.16).contains(lost)),
-    "each hit is weighed by the visual's immunity: {warm_lost:?}"
-  );
-  assert_eq!(cold_lost, warm_lost, "the fresh caches weigh the hits alike");
-  assert_eq!(cold, warm);
+  assert!(lost.iter().all(|lost| (0.14..0.16).contains(lost)), "{lost:?}");
 }
 
 #[test]

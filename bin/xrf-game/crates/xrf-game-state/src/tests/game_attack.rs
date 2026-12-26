@@ -1,12 +1,12 @@
 //! Holds that an attack ends whole: whatever ends it, its order goes and the trigger it held is let go, so an automatic
 //! rifle fires no shot after but the one its pull owes.
 
-use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_weapons::WeaponHand;
 
-use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, run};
-use crate::fixtures::fixture_states::{STEP, player_id};
+use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
+use crate::fixtures::fixture_states::player_id;
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
@@ -32,28 +32,24 @@ fn count_shots(events: &[GameEvent]) -> usize {
 }
 
 /// Kills creature `id` between ticks, as no shot of the attack does.
-fn kill(stepper: &mut LoopStepper<GameState>, id: ObjectId) {
-  let tick: u64 = stepper.get_time().tick;
-
-  stepper
-    .restore(tick, |state: &mut GameState| {
-      state.world.objects.set_creature(id, ObjectCreature { health: 0.0 });
-
-      Ok(())
-    })
-    .expect("changed");
+fn kill(stepper: &mut SyncTestStepper, id: ObjectId) {
+  stepper.edit(|state, _| {
+    state.world.objects.set_creature(id, ObjectCreature { health: 0.0 });
+  });
 }
 
 /// An armed stalker told to attack the player, stopped after the tick it pulls its trigger in, before the one it would
 /// let it go in.
-fn pull() -> (LoopStepper<GameState>, ObjectId) {
-  let mut game: GameState = armed_state();
-  let attacker: ObjectId = add_shooter(&mut game);
+fn pull() -> (SyncTestStepper, ObjectId) {
+  let (mut stepper, attacker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = armed_state();
+    let attacker: ObjectId = add_shooter(&mut game);
 
-  arm(&mut game, (attacker, 30));
+    arm(&mut game, (attacker, 30));
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
-  let is_held = |stepper: &LoopStepper<GameState>| {
+    (game, attacker)
+  });
+  let is_held = |stepper: &SyncTestStepper| {
     let hand: Option<&WeaponHand> = stepper
       .get_state()
       .world
@@ -66,14 +62,14 @@ fn pull() -> (LoopStepper<GameState>, ObjectId) {
     hand.is_some_and(|hand| hand.is_working)
   };
 
-  run(&mut stepper, vec![attack(attacker, true)], 1);
+  stepper.run([attack(attacker, true)], 1);
 
   for _ in 0..LEFT_HELD {
     if is_held(&stepper) {
       break;
     }
 
-    run(&mut stepper, Vec::new(), 1);
+    stepper.run([], 1);
   }
 
   assert!(is_held(&stepper), "it pulled its trigger");
@@ -83,8 +79,8 @@ fn pull() -> (LoopStepper<GameState>, ObjectId) {
 
 /// Runs `stepper` on after `commands` and checks that `attacker`'s attack is over: no order, and no shot but the one
 /// its pull owes.
-fn expect_over(mut stepper: LoopStepper<GameState>, attacker: ObjectId, commands: Vec<GameCommand>) {
-  let events: Vec<GameEvent> = run(&mut stepper, commands, LEFT_HELD);
+fn expect_over(mut stepper: SyncTestStepper, attacker: ObjectId, commands: Vec<GameCommand>) {
+  let events: Vec<GameEvent> = stepper.run(commands, LEFT_HELD);
 
   assert!(count_shots(&events) <= 1, "its trigger is let go");
   assert!(!stepper.get_state().world.stores.attacks.contains(attacker));
@@ -92,7 +88,7 @@ fn expect_over(mut stepper: LoopStepper<GameState>, attacker: ObjectId, commands
 
 #[test]
 fn an_attack_ends_as_its_target_dies() {
-  let (mut stepper, attacker): (LoopStepper<GameState>, ObjectId) = pull();
+  let (mut stepper, attacker): (SyncTestStepper, ObjectId) = pull();
 
   kill(&mut stepper, player_id());
   expect_over(stepper, attacker, Vec::new());
@@ -100,7 +96,7 @@ fn an_attack_ends_as_its_target_dies() {
 
 #[test]
 fn an_attack_ends_as_its_attacker_dies() {
-  let (mut stepper, attacker): (LoopStepper<GameState>, ObjectId) = pull();
+  let (mut stepper, attacker): (SyncTestStepper, ObjectId) = pull();
 
   kill(&mut stepper, attacker);
   expect_over(stepper, attacker, Vec::new());
@@ -108,7 +104,7 @@ fn an_attack_ends_as_its_attacker_dies() {
 
 #[test]
 fn an_attack_taken_back_lets_the_trigger_go() {
-  let (stepper, attacker): (LoopStepper<GameState>, ObjectId) = pull();
+  let (stepper, attacker): (SyncTestStepper, ObjectId) = pull();
 
   expect_over(stepper, attacker, vec![attack(attacker, false)]);
 }

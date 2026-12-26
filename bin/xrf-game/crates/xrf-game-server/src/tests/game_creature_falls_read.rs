@@ -5,6 +5,7 @@ use xrf_game_objects::ObjectCreature;
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_falls::{fall_state, fallen_stepper};
 use xrf_game_state::fixtures::fixture_states::{STEP, walker_id};
+use xrf_game_state::fixtures::sync_test_stepper::SyncTestStepper;
 
 use crate::read::falls::game_creature_fall::GameCreatureFall;
 use crate::read::falls::game_creature_fall_state::GameCreatureFallState;
@@ -13,7 +14,7 @@ use crate::read::falls::game_creature_falls_report::GameCreatureFallsReport;
 use crate::read::game_read::GameRead;
 
 /// Steps `stepper` until its walker is in `state`, ten seconds at most, and reads it there.
-fn read_when(stepper: &mut LoopStepper<GameState>, state: GameCreatureFallState) -> GameCreatureFall {
+fn read_when(stepper: &mut SyncTestStepper, state: GameCreatureFallState) -> GameCreatureFall {
   for _ in 0..(10.0 / STEP.as_secs_f32()) as usize {
     let report: GameCreatureFallsReport = GameCreatureFallsRead::PANEL.read(stepper);
 
@@ -21,7 +22,7 @@ fn read_when(stepper: &mut LoopStepper<GameState>, state: GameCreatureFallState)
       return fall.clone();
     }
 
-    stepper.step([]).expect("a step");
+    stepper.step([]);
   }
 
   panic!("the walker never was {}", state.get_name());
@@ -44,7 +45,7 @@ fn reads_nobody_while_all_stand() {
 
 #[test]
 fn reads_one_knocked_down_as_it_falls_lies_and_gets_up() {
-  let mut stepper: LoopStepper<GameState> = fallen_stepper();
+  let mut stepper: SyncTestStepper = fallen_stepper();
   let report: GameCreatureFallsReport = GameCreatureFallsRead::PANEL.read(&stepper);
   let falling: GameCreatureFall = read_when(&mut stepper, GameCreatureFallState::Falling);
 
@@ -72,18 +73,14 @@ fn reads_one_knocked_down_as_it_falls_lies_and_gets_up() {
 
 #[test]
 fn reads_one_dead_at_rest_as_dead() {
-  let mut stepper: LoopStepper<GameState> = fallen_stepper();
+  let mut stepper: SyncTestStepper = fallen_stepper();
 
-  stepper
-    .restore(stepper.get_time().tick, |state: &mut GameState| {
-      state
-        .world
-        .objects
-        .set_creature(walker_id(), ObjectCreature { health: 0.0 });
-
-      Ok(())
-    })
-    .expect("restored");
+  stepper.edit(|state, _| {
+    state
+      .world
+      .objects
+      .set_creature(walker_id(), ObjectCreature { health: 0.0 });
+  });
 
   let dead: GameCreatureFall = read_when(&mut stepper, GameCreatureFallState::Dead);
 

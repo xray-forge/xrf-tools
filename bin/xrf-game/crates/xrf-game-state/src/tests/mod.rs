@@ -37,3 +37,4 @@ mod game_unchanged_writes;
 mod game_walk_digest;
 mod game_weapon_configs;
 mod spawn_id_index;
+mod sync_test_stepper;

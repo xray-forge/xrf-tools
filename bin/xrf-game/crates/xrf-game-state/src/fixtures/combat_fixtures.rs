@@ -8,7 +8,6 @@ use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
-use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual, ObjectWeapon, TeleportCause,
 };
@@ -19,6 +18,7 @@ use xrf_spawn::ClsId;
 use crate::fixtures::fixture_states::{
   LEVEL, STALKERS, edit_inventory, fixture_visuals, player_id, record, state, static_data_mut, walking_state,
 };
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
@@ -210,17 +210,6 @@ pub fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
   }
 }
 
-/// Steps `stepper` `count` ticks taking `commands` at the first, answering every event told.
-pub(crate) fn run(stepper: &mut LoopStepper<GameState>, commands: Vec<GameCommand>, count: u64) -> Vec<GameEvent> {
-  let mut events: Vec<GameEvent> = stepper.step(commands).expect("a step");
-
-  for _ in 1..count {
-    events.extend(stepper.step([]).expect("a step"));
-  }
-
-  events
-}
-
 /// Stands an online stalker at full health where its eye looks at the player's chest through the fixture's spine box,
 /// which stands 1 m up and 1 m ahead of the player's feet, from 4 m off; answers its id.
 pub fn add_shooter(game: &mut GameState) -> ObjectId {
@@ -253,10 +242,9 @@ pub(crate) fn add_shooter_at(game: &mut GameState, aside: f32) -> ObjectId {
 }
 
 /// Orders `stalker` to attack the player and runs the attack's ticks, answering its events.
-pub fn attack(stepper: &mut LoopStepper<GameState>, stalker: ObjectId) -> Vec<GameEvent> {
-  run(
-    stepper,
-    vec![GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
+pub fn attack(stepper: &mut SyncTestStepper, stalker: ObjectId) -> Vec<GameEvent> {
+  stepper.run(
+    [GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
       attacker: stalker.get_raw(),
       target: Some(player_id().get_raw()),
     }))],

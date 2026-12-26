@@ -1,7 +1,7 @@
 //! Launches creatures and the player off their feet: they fall by the level's collision and go on from where they land.
 
 use xrf_game_contract::MoveInput;
-use xrf_game_loop::{LoopState, LoopStepper};
+use xrf_game_loop::LoopState;
 use xrf_game_movement::{MovementEvent, MovementLanding, MovementMode, Mover, MoverEvent};
 use xrf_game_objects::{ObjectId, ObjectPlace, TeleportCause};
 use xrf_game_world::GameWorld;
@@ -13,10 +13,9 @@ use xrf_physics::{ObstacleMotion, ObstaclePart, ObstaclePlace, ObstacleShape, Ph
 
 use crate::fixtures::fixture_falls::creature_shapes;
 use crate::fixtures::fixture_states::{
-  GRID_ROWS, STEP, follow_patrol, navigation_grid_over, patrol_state, player_id, reload, static_data_mut, walker_id,
-  walking_state,
+  GRID_ROWS, follow_patrol, navigation_grid_over, patrol_state, player_id, static_data_mut, walker_id, walking_state,
 };
-use crate::state::digest::game_state_digest::GameStateDigest;
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_launch_command::GameLaunchCommand;
@@ -132,11 +131,11 @@ fn launch(creature: ObjectId, forward: f32, up: f32) -> GameCommand {
   }))
 }
 
-fn mode(stepper: &LoopStepper<GameState>, id: ObjectId) -> Option<MovementMode> {
+fn mode(stepper: &SyncTestStepper, id: ObjectId) -> Option<MovementMode> {
   stepper.get_state().world.stores.movers.get(id).map(Mover::get_mode)
 }
 
-fn place(stepper: &LoopStepper<GameState>) -> ObjectPlace {
+fn place(stepper: &SyncTestStepper) -> ObjectPlace {
   stepper
     .get_state()
     .world
@@ -146,44 +145,38 @@ fn place(stepper: &LoopStepper<GameState>) -> ObjectPlace {
 }
 
 /// Whether the walker is still on its patrol, which ends as its way fails.
-fn is_patrolling(stepper: &LoopStepper<GameState>) -> bool {
+fn is_patrolling(stepper: &SyncTestStepper) -> bool {
   stepper.get_state().world.stores.navigation.routes.contains(walker_id())
 }
 
 /// Steps `stepper` with nothing sent until the walker lands, two seconds at most, and returns its landing.
-fn land(stepper: &mut LoopStepper<GameState>) -> Option<MovementLanding> {
+fn land(stepper: &mut SyncTestStepper) -> Option<MovementLanding> {
   (0..200).find_map(|_| {
-    stepper
-      .step([])
-      .expect("a step")
-      .into_iter()
-      .find_map(|event| match event {
-        GameEvent::Movement(MoverEvent {
-          mover,
-          event: MovementEvent::Landing(landing),
-        }) if mover == walker_id() => Some(landing),
-        _ => None,
-      })
+    stepper.step([]).into_iter().find_map(|event| match event {
+      GameEvent::Movement(MoverEvent {
+        mover,
+        event: MovementEvent::Landing(landing),
+      }) if mover == walker_id() => Some(landing),
+      _ => None,
+    })
   })
 }
 
-/// Starts the walker of `state` on its patrol and launches it over the ledge's end.
-fn jump(state: GameState) -> LoopStepper<GameState> {
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
+/// Starts the walker of the state `create` makes on its patrol and launches it over the ledge's end.
+fn jump(create: impl Fn() -> GameState) -> SyncTestStepper {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(create);
 
-  stepper
-    .step([
-      GameCommand::World(GameWorldCommand::Patrol(follow_patrol())),
-      launch(walker_id(), 5.0, 6.0),
-    ])
-    .expect("a step");
+  stepper.step([
+    GameCommand::World(GameWorldCommand::Patrol(follow_patrol())),
+    launch(walker_id(), 5.0, 6.0),
+  ]);
 
   stepper
 }
 
 #[test]
 fn lands_on_the_ground_under_a_ledge_and_walks_its_patrol_on() {
-  let mut stepper: LoopStepper<GameState> = jump(ledge_state(ledge(true), |_| false));
+  let mut stepper: SyncTestStepper = jump(|| ledge_state(ledge(true), |_| false));
 
   assert_eq!(mode(&stepper, walker_id()), Some(MovementMode::Falling));
 
@@ -200,9 +193,7 @@ fn lands_on_the_ground_under_a_ledge_and_walks_its_patrol_on() {
   );
   assert_eq!(mode(&stepper, walker_id()), Some(MovementMode::NavWalk));
 
-  for _ in 0..100 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 100);
 
   assert!(is_patrolling(&stepper));
   assert!(
@@ -214,7 +205,7 @@ fn lands_on_the_ground_under_a_ledge_and_walks_its_patrol_on() {
 
 #[test]
 fn hops_down_from_a_crate_it_lands_on_and_walks_its_patrol_on() {
-  let mut stepper: LoopStepper<GameState> = jump(crate_state(1.5, 1.8));
+  let mut stepper: SyncTestStepper = jump(|| crate_state(1.5, 1.8));
   let landing: MovementLanding = land(&mut stepper).expect("landed");
 
   assert!(
@@ -234,9 +225,7 @@ fn hops_down_from_a_crate_it_lands_on_and_walks_its_patrol_on() {
 
   let landed: ObjectPlace = place(&stepper);
 
-  for _ in 0..100 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 100);
 
   assert!(is_patrolling(&stepper));
   assert!(place(&stepper).position.distance(landed.position) > 0.8);
@@ -244,13 +233,11 @@ fn hops_down_from_a_crate_it_lands_on_and_walks_its_patrol_on() {
 
 #[test]
 fn steps_down_to_the_floor_where_there_is_no_room_to_hop() {
-  let mut stepper: LoopStepper<GameState> = jump(crate_state(12.0, 0.1));
+  let mut stepper: SyncTestStepper = jump(|| crate_state(12.0, 0.1));
 
   land(&mut stepper).expect("landed");
 
-  for _ in 0..50 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 50);
 
   assert_eq!(mode(&stepper, walker_id()), Some(MovementMode::NavWalk));
   assert!(place(&stepper).position.y.abs() < 0.05, "{:?}", place(&stepper));
@@ -259,9 +246,9 @@ fn steps_down_to_the_floor_where_there_is_no_room_to_hop() {
 
 #[test]
 fn keeps_its_path_and_asks_for_no_move_in_the_air() {
-  let mut stepper: LoopStepper<GameState> = jump(ledge_state(ledge(true), |_| false));
+  let mut stepper: SyncTestStepper = jump(|| ledge_state(ledge(true), |_| false));
 
-  stepper.step([]).expect("a step");
+  stepper.step([]);
 
   let world: &GameWorld<GameStores> = &stepper.get_state().world;
 
@@ -274,24 +261,21 @@ fn keeps_its_path_and_asks_for_no_move_in_the_air() {
 
 #[test]
 fn stands_a_creature_gone_offline_in_the_air_where_it_left_the_ground() {
-  let state: GameState = ledge_state(ledge(true), |_| false);
-  let stood: ObjectPlace = state.world.objects.get_place(walker_id()).expect("a place");
-  let mut stepper: LoopStepper<GameState> = jump(state);
+  let stood: ObjectPlace = ledge_state(ledge(true), |_| false)
+    .world
+    .objects
+    .get_place(walker_id())
+    .expect("a place");
+  let mut stepper: SyncTestStepper = jump(|| ledge_state(ledge(true), |_| false));
 
-  for _ in 0..50 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 50);
 
   assert!(place(&stepper).position.distance(stood.position) > 2.0, "in the air");
 
-  stepper
-    .restore(stepper.get_time().tick, |state: &mut GameState| {
-      state.world.objects.take_offline(walker_id());
-      state.apply_deferred();
-
-      Ok(())
-    })
-    .expect("offline");
+  stepper.edit(|state, _| {
+    state.world.objects.take_offline(walker_id());
+    state.apply_deferred();
+  });
 
   assert!(
     place(&stepper).position.distance(stood.position) < 0.1,
@@ -301,36 +285,9 @@ fn stands_a_creature_gone_offline_in_the_air_where_it_left_the_ground() {
 }
 
 #[test]
-fn falls_and_lands_the_same_saved_every_tick() {
-  let play = |is_saved: bool| -> Vec<GameStateDigest> {
-    // Onto the crate, a moment on it and off it again.
-    let mut stepper: LoopStepper<GameState> = jump(crate_state(1.5, 1.8));
-
-    (0..200)
-      .map(|_| {
-        if is_saved {
-          reload(&mut stepper);
-        }
-
-        stepper.step([]).expect("a step");
-
-        GameStateDigest::of(stepper.get_time().tick, stepper.get_state())
-      })
-      .collect()
-  };
-  let (kept, saved): (Vec<GameStateDigest>, Vec<GameStateDigest>) = (play(false), play(true));
-
-  assert_eq!(
-    kept.iter().zip(&saved).position(|(kept, saved)| kept != saved),
-    None,
-    "the first tick the saved run parts at"
-  );
-}
-
-#[test]
 fn stands_where_it_lands_off_the_map_and_ends_its_patrol() {
   // The map has no floor for seven metres past the ledge, further than it hops.
-  let mut stepper: LoopStepper<GameState> = jump(ledge_state(ledge(true), |row| row < LEDGE_ROWS + 7));
+  let mut stepper: SyncTestStepper = jump(|| ledge_state(ledge(true), |row| row < LEDGE_ROWS + 7));
 
   land(&mut stepper).expect("landed");
 
@@ -341,9 +298,7 @@ fn stands_where_it_lands_off_the_map_and_ends_its_patrol() {
     "{landed:?}"
   );
 
-  for _ in 0..50 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 50);
 
   assert!(!is_patrolling(&stepper), "no way leads on from there");
   assert_eq!(place(&stepper).position, landed.position);
@@ -351,7 +306,7 @@ fn stands_where_it_lands_off_the_map_and_ends_its_patrol() {
 
 #[test]
 fn stands_a_creature_fallen_out_of_the_level_back_on_the_node_it_left() {
-  let mut stepper: LoopStepper<GameState> = jump(ledge_state(ledge(false), |_| false));
+  let mut stepper: SyncTestStepper = jump(|| ledge_state(ledge(false), |_| false));
   let teleports: u64 = stepper.get_state().world.objects.get_teleports(walker_id()).count;
 
   for _ in 0..200 {
@@ -359,7 +314,7 @@ fn stands_a_creature_fallen_out_of_the_level_back_on_the_node_it_left() {
       break;
     }
 
-    stepper.step([]).expect("a step");
+    stepper.step([]);
   }
 
   let stood: ObjectPlace = place(&stepper);
@@ -376,8 +331,8 @@ fn stands_a_creature_fallen_out_of_the_level_back_on_the_node_it_left() {
 
 #[test]
 fn throws_a_walking_player_off_its_feet_as_its_own_jump_does() {
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, walking_state());
-  let feet = |stepper: &LoopStepper<GameState>| {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(walking_state);
+  let feet = |stepper: &SyncTestStepper| {
     stepper
       .get_state()
       .get_player_body()
@@ -386,13 +341,13 @@ fn throws_a_walking_player_off_its_feet_as_its_own_jump_does() {
   };
 
   // Stood on the floor before it is thrown.
-  stepper.step([]).expect("a step");
-  stepper.step([launch(player_id(), 0.0, 5.0)]).expect("a step");
+  stepper.step([]);
+  stepper.step([launch(player_id(), 0.0, 5.0)]);
 
   let mut highest: f32 = 0.0;
 
   for _ in 0..100 {
-    stepper.step([]).expect("a step");
+    stepper.step([]);
     highest = highest.max(feet(&stepper).y);
   }
 
@@ -405,14 +360,12 @@ fn throws_a_walking_player_off_its_feet_as_its_own_jump_does() {
 /// The air takes nothing from one who holds no key, so even a gentle throw carries as far as its time in the air.
 #[test]
 fn carries_a_thrown_player_at_the_speed_it_was_thrown_at() {
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, walking_state());
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(walking_state);
 
-  stepper.step([]).expect("a step");
-  stepper.step([launch(player_id(), 0.6, 3.0)]).expect("a step");
+  stepper.step([]);
+  stepper.step([launch(player_id(), 0.6, 3.0)]);
 
-  for _ in 0..100 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 100);
 
   let thrown: f32 = stepper
     .get_state()

@@ -2,11 +2,12 @@
 //! hands it, with the limp beside them, and what movement says the body did is spent by vitals.
 
 use xrf_game_contract::MovementAction;
-use xrf_game_loop::{LoopState, LoopStepper};
+use xrf_game_loop::LoopState;
 use xrf_game_movement::{MovementEvent, MoverEvent, WalkPace};
 use xrf_game_vitals::StaminaConfig;
 
-use crate::fixtures::fixture_states::{STEP, player_id, press, static_data_mut, walking_state};
+use crate::fixtures::fixture_states::{player_id, press, static_data_mut, walking_state};
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
@@ -23,27 +24,29 @@ struct Walked {
 /// Walks the player of the walking game `ticks` ticks at a time factor of 1 with `actions` held, its stamina at
 /// `stamina` spent by `config`.
 fn walk(config: StaminaConfig, stamina: f32, actions: &[MovementAction], ticks: usize) -> Walked {
-  let mut game: GameState = walking_state();
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = walking_state();
 
-  static_data_mut(&mut game).stamina = config;
-  game.progress.time = GameTime::new(GameClock {
-    factor: 1.0,
-    ..GameClock::default()
+    static_data_mut(&mut game).stamina = config;
+    game.progress.time = GameTime::new(GameClock {
+      factor: 1.0,
+      ..GameClock::default()
+    });
+    game
+      .world
+      .stores
+      .stamina
+      .get_mut(player_id(), 0)
+      .expect("the player's stamina")
+      .set_value(stamina, &config);
+
+    game
   });
-  game
-    .world
-    .stores
-    .stamina
-    .get_mut(player_id(), 0)
-    .expect("the player's stamina")
-    .set_value(stamina, &config);
-
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
   let pressed: Vec<GameCommand> = actions.iter().map(|action| press(*action, true)).collect();
-  let mut events: Vec<GameEvent> = stepper.step(pressed).expect("a step");
+  let mut events: Vec<GameEvent> = stepper.step(pressed);
 
   for _ in 1..ticks {
-    events.extend(stepper.step([]).expect("a step"));
+    events.extend(stepper.step([]));
   }
 
   let game: &GameState = stepper.get_state();
@@ -111,10 +114,10 @@ fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() 
   );
 }
 
-/// A limp begun walks on while the stamina stands between its thresholds, in the game that saved it and in one its save
-/// opened, where a game not limping at that stamina runs.
+/// A limp begun walks on while the stamina stands between its thresholds, where a game not limping at that stamina
+/// runs.
 #[test]
-fn a_limp_begun_stops_a_run_between_the_thresholds_and_a_save_keeps_it() {
+fn a_limp_begun_stops_a_run_between_the_thresholds() {
   let config: StaminaConfig = StaminaConfig {
     stand_power: 0.0,
     satiety_restore: 0.0,
@@ -135,21 +138,22 @@ fn a_limp_begun_stops_a_run_between_the_thresholds_and_a_save_keeps_it() {
 
     game
   };
-  let mut wounded: GameState = tired();
 
-  wounded.world.stores.health.limping.insert(player_id(), (), 0);
+  for is_limping in [false, true] {
+    let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+      let mut game: GameState = tired();
 
-  let mut loaded: GameState = tired();
+      if is_limping {
+        game.world.stores.health.limping.insert(player_id(), (), 0);
+      }
 
-  loaded.load_saved(wounded.take_saved()).expect("loaded");
+      game
+    });
 
-  for (game, is_limping) in [(tired(), false), (wounded, true), (loaded, true)] {
-    let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
-
-    stepper.step([press(MovementAction::Forward, true)]).expect("a step");
+    stepper.step([press(MovementAction::Forward, true)]);
 
     for _ in 1..200 {
-      stepper.step([]).expect("a step");
+      stepper.step([]);
     }
 
     let game: &GameState = stepper.get_state();

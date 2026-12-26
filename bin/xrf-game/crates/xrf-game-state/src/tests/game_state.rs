@@ -4,9 +4,7 @@ use std::time::{Duration, Instant};
 use xrf_collections::BTreeMap;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
 use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind};
-use xrf_game_loop::{
-  GameLoop, LoopClock, LoopFrame, LoopModelRead, LoopOutcome, LoopSession, LoopSpans, LoopState, LoopStepper,
-};
+use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopModelRead, LoopOutcome, LoopSession, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementError, MovementInput, WalkMode, WalkStance};
 use xrf_game_navigation::NavigationGrid;
 use xrf_game_objects::{
@@ -21,6 +19,7 @@ use crate::fixtures::fixture_states::{
   ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, holds_player, latest_frame, navigation_grid,
   next_level, player_control, player_id, press, record, state, static_data_mut, stepper, travel_state, walking_state,
 };
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::arrival::game_arrival_model::GameArrivalModel;
 use crate::model::arrival::game_arrival_model_read::GameArrivalModelRead;
 use crate::model::arrival::game_arrival_object::GameArrivalObject;
@@ -657,35 +656,21 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
 /// game steps on.
 #[test]
 fn refuses_a_pose_outside_the_physics_world_and_steps_on() {
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), walking_state());
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(walking_state);
 
-  stepper.step([]).expect("a step");
+  stepper.step([]);
 
   let before: LoopFrame<GameFrame> = stepper.get_frame();
   let eye: f32 = WalkMode::default().get_eye_height(WalkStance::Standing);
   let far: MovementCamera = MovementCamera::looking_at(Vec3::new(6000.0, eye, 0.0), Vec3::new(6000.0, eye, 1.0));
-  let mut outcomes: Vec<LoopOutcome<GameError>> = Vec::new();
-
-  stepper
-    .step_answered(
-      [GameCommand::World(GameWorldCommand::Pose(far))],
-      LoopSpans::untimed(),
-      |outcome| outcomes.push(outcome),
-    )
-    .expect("a step");
 
   assert_eq!(
-    outcomes,
-    [LoopOutcome::Refused(GameError::Movement(
-      MovementError::OutsidePhysics {
-        feet: Vec3::new(6000.0, 0.0, 0.0),
-      }
-    ))]
+    stepper.step_refused(GameCommand::World(GameWorldCommand::Pose(far))),
+    GameError::Movement(MovementError::OutsidePhysics {
+      feet: Vec3::new(6000.0, 0.0, 0.0),
+    })
   );
-
-  for _ in 0..10 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 10);
 
   let after: LoopFrame<GameFrame> = stepper.get_frame();
 

@@ -1,13 +1,13 @@
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::CreatureShapes;
 use xrf_game_config::ConfigFile;
-use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_states::{
-  STEP, patrol_state, player_id, stand_player, static_data_mut, walker_id, walking_state,
+  patrol_state, player_id, stand_player, static_data_mut, walker_id, walking_state,
 };
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
 use crate::state::game_knockdown_command::GameKnockdownCommand;
 use crate::state::game_state::GameState;
@@ -75,11 +75,11 @@ pub fn knock_down(id: ObjectId) -> GameCommand {
 }
 
 /// Creates a stepper of a [`fall_state`] whose walker began to fall on the last tick.
-pub fn fallen_stepper() -> LoopStepper<GameState> {
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, fall_state());
+pub fn fallen_stepper() -> SyncTestStepper {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(fall_state);
 
-  stepper.step([]).expect("a step");
-  stepper.step([knock_down(walker_id())]).expect("a step");
+  stepper.step([]);
+  stepper.step([knock_down(walker_id())]);
 
   stepper
 }

@@ -3,14 +3,13 @@
 use std::sync::Arc;
 
 use xrf_game_ballistics::{BodyRayHit, BulletTargets};
-use xrf_game_loop::LoopStepper;
 use xrf_game_movement::{Knockdown, MovementMode, Mover};
 use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_math::glam::{Mat4, Vec3};
 
 use crate::fixtures::fixture_falls::{PLAYER, WALKER, fall_state, fallen_stepper, knock_down};
-use crate::fixtures::fixture_states::{STEP, player_id, reload, walker_id};
-use crate::state::digest::game_state_digest::GameStateDigest;
+use crate::fixtures::fixture_states::{player_id, walker_id};
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
 use crate::state::game_launch_error::GameLaunchError;
 use crate::state::game_state::GameState;
@@ -19,11 +18,11 @@ use crate::state::game_world_command::GameWorldCommand;
 /// Ticks a creature is down for at most here: ten seconds.
 const MOST_TICKS: usize = 1000;
 
-fn mode(stepper: &LoopStepper<GameState>, id: ObjectId) -> Option<MovementMode> {
+fn mode(stepper: &SyncTestStepper, id: ObjectId) -> Option<MovementMode> {
   stepper.get_state().world.stores.movers.get(id).map(Mover::get_mode)
 }
 
-fn down(stepper: &LoopStepper<GameState>, id: ObjectId) -> Option<&Knockdown> {
+fn down(stepper: &SyncTestStepper, id: ObjectId) -> Option<&Knockdown> {
   stepper.get_state().world.stores.knockdowns.get(id)
 }
 
@@ -32,38 +31,25 @@ fn feet(state: &GameState, id: ObjectId) -> Vec3 {
 }
 
 /// Steps until `is_done`.
-fn step_until(stepper: &mut LoopStepper<GameState>, is_done: impl Fn(&LoopStepper<GameState>) -> bool) {
+fn step_until(stepper: &mut SyncTestStepper, is_done: impl Fn(&SyncTestStepper) -> bool) {
   for _ in 0..MOST_TICKS {
     if is_done(stepper) {
       return;
     }
 
-    stepper.step([]).expect("a step");
+    stepper.step([]);
   }
 
   panic!("not done in {MOST_TICKS} ticks");
 }
 
-/// Changes the state between two ticks.
-fn edit(stepper: &mut LoopStepper<GameState>, change: impl FnOnce(&mut GameState, u64)) {
-  let tick: u64 = stepper.get_time().tick;
-
-  stepper
-    .restore(tick, |state| {
-      change(state, tick);
-
-      Ok(())
-    })
-    .expect("changed");
-}
-
-fn is_lying(stepper: &LoopStepper<GameState>, id: ObjectId) -> bool {
+fn is_lying(stepper: &SyncTestStepper, id: ObjectId) -> bool {
   down(stepper, id).is_some_and(|down| !down.is_falling() && !down.is_rising())
 }
 
 #[test]
 fn a_creature_falls_lies_out_of_the_way_and_goes_on_from_where_it_got_up() {
-  let mut stepper: LoopStepper<GameState> = fallen_stepper();
+  let mut stepper: SyncTestStepper = fallen_stepper();
 
   assert_eq!(mode(&stepper, walker_id()), Some(MovementMode::Down));
   assert!(
@@ -78,7 +64,7 @@ fn a_creature_falls_lies_out_of_the_way_and_goes_on_from_where_it_got_up() {
   );
 
   step_until(&mut stepper, |stepper| is_lying(stepper, walker_id()));
-  stepper.step([]).expect("a step");
+  stepper.step([]);
 
   let state: &GameState = stepper.get_state();
 
@@ -92,7 +78,7 @@ fn a_creature_falls_lies_out_of_the_way_and_goes_on_from_where_it_got_up() {
   assert!(feet(state, walker_id()).distance(WALKER) > 0.3);
 
   step_until(&mut stepper, |stepper| down(stepper, walker_id()).is_none());
-  stepper.step([]).expect("a step");
+  stepper.step([]);
   assert_eq!(mode(&stepper, walker_id()), Some(MovementMode::NavWalk));
   assert!(
     stepper
@@ -106,8 +92,8 @@ fn a_creature_falls_lies_out_of_the_way_and_goes_on_from_where_it_got_up() {
 
 #[test]
 fn bullets_meet_a_body_where_it_lies() {
-  let mut stepper: LoopStepper<GameState> = fallen_stepper();
-  let bones = |stepper: &LoopStepper<GameState>| stepper.get_state().find_fallen_bones(walker_id()).expect("bones");
+  let mut stepper: SyncTestStepper = fallen_stepper();
+  let bones = |stepper: &SyncTestStepper| stepper.get_state().find_fallen_bones(walker_id()).expect("bones");
 
   step_until(&mut stepper, |stepper| is_lying(stepper, walker_id()));
 
@@ -124,8 +110,8 @@ fn bullets_meet_a_body_where_it_lies() {
 
 #[test]
 fn a_frame_carries_the_bones_of_those_down_alone_and_shares_those_that_lie() {
-  let mut stepper: LoopStepper<GameState> = fallen_stepper();
-  let bones = |stepper: &LoopStepper<GameState>, id: ObjectId| {
+  let mut stepper: SyncTestStepper = fallen_stepper();
+  let bones = |stepper: &SyncTestStepper, id: ObjectId| {
     stepper
       .get_frame()
       .state
@@ -140,22 +126,22 @@ fn a_frame_carries_the_bones_of_those_down_alone_and_shares_those_that_lie() {
 
   let lain = bones(&stepper, walker_id()).expect("bones");
 
-  stepper.step([]).expect("a step");
+  stepper.step([]);
   assert!(Arc::ptr_eq(&lain, &bones(&stepper, walker_id()).expect("bones")));
 }
 
 #[test]
 fn the_dead_fall_once_and_lie_as_they_fell_offline_and_back() {
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, fall_state());
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(fall_state);
 
-  stepper.step([]).expect("a step");
-  edit(&mut stepper, |state, _| {
+  stepper.step([]);
+  stepper.edit(|state, _| {
     state
       .world
       .objects
       .set_creature(walker_id(), ObjectCreature { health: 0.0 });
   });
-  stepper.step([]).expect("a step");
+  stepper.step([]);
   assert!(down(&stepper, walker_id()).is_some_and(Knockdown::is_falling));
   step_until(&mut stepper, |stepper| is_lying(stepper, walker_id()));
 
@@ -166,20 +152,18 @@ fn the_dead_fall_once_and_lie_as_they_fell_offline_and_back() {
     .expect("bones")
     .to_vec();
 
-  edit(&mut stepper, |state, _| {
+  stepper.edit(|state, _| {
     state.world.objects.take_offline(walker_id());
   });
-  stepper.step([]).expect("a step");
+  stepper.step([]);
   assert_eq!(down(&stepper, walker_id()), Some(&lain));
   assert_eq!(mode(&stepper, walker_id()), None);
 
-  edit(&mut stepper, |state, tick| {
+  stepper.edit(|state, tick| {
     state.world.objects.bring_online(walker_id(), tick);
   });
 
-  for _ in 0..200 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 200);
 
   assert_eq!(down(&stepper, walker_id()), Some(&lain));
   assert_eq!(mode(&stepper, walker_id()), Some(MovementMode::Down));
@@ -191,8 +175,8 @@ fn the_dead_fall_once_and_lie_as_they_fell_offline_and_back() {
 
 #[test]
 fn the_player_falls_with_its_eye_and_a_new_pose_or_flight_stands_it_at_once() {
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, fall_state());
-  let eye = |stepper: &LoopStepper<GameState>| {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(fall_state);
+  let eye = |stepper: &SyncTestStepper| {
     stepper
       .get_state()
       .world
@@ -204,16 +188,14 @@ fn the_player_falls_with_its_eye_and_a_new_pose_or_flight_stands_it_at_once() {
       .position
   };
 
-  stepper.step([]).expect("a step");
-  stepper.step([knock_down(player_id())]).expect("a step");
+  stepper.step([]);
+  stepper.step([knock_down(player_id())]);
   assert_eq!(mode(&stepper, player_id()), Some(MovementMode::Down));
   step_until(&mut stepper, |stepper| is_lying(stepper, player_id()));
   assert!(eye(&stepper).y < 0.9, "{}", eye(&stepper));
   assert!(eye(&stepper).distance(PLAYER) < 6.0);
 
-  stepper
-    .step([GameCommand::World(GameWorldCommand::Noclip)])
-    .expect("a step");
+  stepper.step([GameCommand::World(GameWorldCommand::Noclip)]);
   assert_eq!(mode(&stepper, player_id()), Some(MovementMode::Fly));
   assert!(down(&stepper, player_id()).is_none());
 }
@@ -233,28 +215,13 @@ fn refuses_to_knock_down_or_stagger_what_nothing_moves() {
   assert!(state.world.stores.requests.is_empty());
 }
 
-/// Where each part of a body is and how it moves is all the saved state's, so a game saved and loaded every tick falls,
-/// lies and gets up as one that never was.
 #[test]
-fn falls_and_gets_up_the_same_saved_every_tick() {
-  let play = |is_reloaded: bool| {
-    let mut stepper: LoopStepper<GameState> = fallen_stepper();
+fn two_fall_together_and_both_get_up() {
+  let mut stepper: SyncTestStepper = fallen_stepper();
 
-    stepper.step([knock_down(player_id())]).expect("a step");
-
-    (0..400)
-      .map(|_| {
-        if is_reloaded {
-          reload(&mut stepper);
-        }
-
-        stepper.step([]).expect("a step");
-
-        GameStateDigest::of(stepper.get_time().tick, stepper.get_state())
-      })
-      .collect::<Vec<GameStateDigest>>()
-  };
-  let played: Vec<GameStateDigest> = play(false);
-
-  assert!(played == play(true));
+  stepper.step([knock_down(player_id())]);
+  assert!([walker_id(), player_id()].map(|id| down(&stepper, id).is_some()) == [true; 2]);
+  step_until(&mut stepper, |stepper| {
+    [walker_id(), player_id()].map(|id| down(stepper, id).is_none()) == [true; 2]
+  });
 }

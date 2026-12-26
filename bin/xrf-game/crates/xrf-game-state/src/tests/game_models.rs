@@ -6,13 +6,14 @@ use std::fmt::Debug;
 
 use xrf_game_contract::WeaponCommand;
 use xrf_game_inventory::InventoryCommand;
-use xrf_game_loop::{LoopModelRead, LoopStepper};
+use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{ObjectBox, ObjectId, ObjectPlace, ObjectRecord};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
-use crate::fixtures::fixture_states::{LEVEL, STEP, player_control, player_id, record};
+use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record};
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::condition::game_condition_model_read::GameConditionModelRead;
 use crate::model::inventory::game_inventory_model_read::GameInventoryModelRead;
 use crate::model::search::game_search_model_read::GameSearchModelRead;
@@ -93,7 +94,7 @@ struct Models {
 
 impl Models {
   /// Follows the models of `stepper`'s game from where it stands, searching `holder`.
-  fn new(stepper: &LoopStepper<GameState>, holder: ObjectId) -> Self {
+  fn new(stepper: &SyncTestStepper, holder: ObjectId) -> Self {
     let mut models: Self = Self {
       weapon: Watch::new(GameWeaponModelRead),
       condition: Watch::new(GameConditionModelRead),
@@ -122,7 +123,7 @@ impl Models {
   /// moved on each tick whose events `told` picks.
   fn run(
     &mut self,
-    stepper: &mut LoopStepper<GameState>,
+    stepper: &mut SyncTestStepper,
     commands: Vec<GameCommand>,
     count: u64,
     told: impl Fn(&[GameEvent]) -> bool,
@@ -131,7 +132,7 @@ impl Models {
     let mut moved: Vec<Moved> = Vec::new();
 
     for _ in 0..count {
-      let events: Vec<GameEvent> = stepper.step(commands.take().unwrap_or_default()).expect("a step");
+      let events: Vec<GameEvent> = stepper.step(commands.take().unwrap_or_default());
       let now: Moved = self.check(stepper.get_state());
 
       if told(&events) {
@@ -164,13 +165,15 @@ fn create(game: &mut GameState, section: &str, class: ClsId, position: Vec3) -> 
 
 #[test]
 fn a_shot_and_a_hit_move_the_weapon_and_condition_keys_and_an_unmoved_key_builds_the_same_model() {
-  let mut game: GameState = armed_state();
-  let stalker: ObjectId = add_shooter(&mut game);
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = armed_state();
+    let stalker: ObjectId = add_shooter(&mut game);
 
-  arm(&mut game, (player_id(), 30));
-  arm(&mut game, (stalker, 30));
+    arm(&mut game, (player_id(), 30));
+    arm(&mut game, (stalker, 30));
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+    (game, stalker)
+  });
   let mut models: Models = Models::new(&stepper, stalker);
 
   // The rifle drawn, then held still, then a pull and its release.
@@ -223,15 +226,18 @@ fn a_shot_and_a_hit_move_the_weapon_and_condition_keys_and_an_unmoved_key_builds
 
 #[test]
 fn a_take_a_drop_and_a_search_move_the_inventory_and_search_keys_and_an_unmoved_key_builds_the_same_model() {
-  let mut game: GameState = armed_state();
-  let lying: ObjectId = create(&mut game, "wpn_ak74", ClsId::WpAk74, Vec3::new(0.0, 0.0, 1.0));
-  let holder: ObjectId = create(&mut game, "inventory_box", ClsId::SInvBox, Vec3::new(0.0, 0.0, 1.0));
-  let boxed: ObjectId = create(&mut game, "ammo_5.45x39_fmj", ClsId::AmmoS, Vec3::new(0.0, 0.0, 1.0));
+  let (mut stepper, (lying, holder, boxed)): (SyncTestStepper, (ObjectId, ObjectId, ObjectId)) =
+    SyncTestStepper::new_with(|| {
+      let mut game: GameState = armed_state();
+      let lying: ObjectId = create(&mut game, "wpn_ak74", ClsId::WpAk74, Vec3::new(0.0, 0.0, 1.0));
+      let holder: ObjectId = create(&mut game, "inventory_box", ClsId::SInvBox, Vec3::new(0.0, 0.0, 1.0));
+      let boxed: ObjectId = create(&mut game, "ammo_5.45x39_fmj", ClsId::AmmoS, Vec3::new(0.0, 0.0, 1.0));
 
-  game.world.objects.set_box(holder, ObjectBox::default());
-  game.world.objects.transfer(boxed, Some(holder), 0);
+      game.world.objects.set_box(holder, ObjectBox::default());
+      game.world.objects.transfer(boxed, Some(holder), 0);
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+      (game, (lying, holder, boxed))
+    });
   let mut models: Models = Models::new(&stepper, holder);
 
   models.run(&mut stepper, Vec::new(), 20, |_| false);

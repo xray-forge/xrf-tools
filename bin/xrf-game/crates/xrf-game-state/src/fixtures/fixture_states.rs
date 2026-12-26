@@ -751,22 +751,28 @@ pub fn play_on(state: &mut GameState, visuals: GameLevelVisuals, pool: Arc<Threa
   state.pool = Some(pool);
 }
 
-/// Puts `stepper`'s state through a save and back.
+/// Writes the body of a save of `state`.
+///
+/// # Errors
+///
+/// Returns an error when the state cannot be written.
+pub(crate) fn save_body(state: &GameState) -> XrfResult<Vec<u8>> {
+  state.take_saved().encode(&state.static_data.get_state_keys())
+}
+
+/// Puts the save `body` in place of `state`.
+///
+/// # Errors
+///
+/// Returns an error when the save does not read or load.
 ///
 /// # Panics
 ///
 /// Panics when the save does not read back whole.
-pub fn reload(stepper: &mut LoopStepper<GameState>) {
-  let tick: u64 = stepper.get_time().tick;
+pub(crate) fn load_body(state: &mut GameState, body: &[u8]) -> XrfResult<()> {
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) = state.read_saved(body)?;
 
-  stepper
-    .restore(tick, |state: &mut GameState| {
-      let body: Vec<u8> = state.take_saved().encode(&state.static_data.get_state_keys())?;
-      let (saved, notes): (GameSaved, Vec<StateReadNote>) = state.read_saved(&body)?;
+  assert!(notes.is_empty(), "{notes:?}");
 
-      assert!(notes.is_empty(), "{notes:?}");
-
-      state.load_saved(saved)
-    })
-    .expect("loaded");
+  state.load_saved(saved)
 }

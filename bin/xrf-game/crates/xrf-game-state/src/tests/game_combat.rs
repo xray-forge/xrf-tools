@@ -2,7 +2,7 @@
 //! health through the tick's phases, holders firing in one tick the same whatever order they step in, that a firearm's
 //! rounds load from and unload into the boxes the inventory places, and that a recoil's kick turns the player's aim as
 //! game state, the same on every run of the same commands with no presentation running, and that the tick's channels
-//! are handed out in the order its phases step and are empty between ticks.
+//! are handed out in the order its phases step.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,16 +12,15 @@ use xrf_game_ballistics::{Bullet, BulletHit};
 use xrf_game_behaviour::AttackOrder;
 use xrf_game_contract::{Hit, MovementAction, Shot, ShotAim, SoundKind, ViewState, WeaponCommand};
 use xrf_game_health::CreatureDeath;
-use xrf_game_loop::{LoopModelRead, LoopStepper};
+use xrf_game_loop::LoopModelRead;
 use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_sound::{MaterialSoundSet, MaterialSoundTable};
 use xrf_game_weapons::WeaponEventKind;
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::combat_fixtures::{
-  add_shooter, add_shooter_at, arm, armed_state, armed_walking_state, attack, run,
-};
+use crate::fixtures::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_state, armed_walking_state, attack};
 use crate::fixtures::fixture_states::{edit_inventory, player_control, player_id, press, static_data_mut};
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::model::weapon::game_weapon_model_read::GameWeaponModelRead;
 use crate::state::game_attack_command::GameAttackCommand;
@@ -33,12 +32,14 @@ use crate::state::game_world_command::GameWorldCommand;
 
 #[test]
 fn a_stalker_told_to_attack_shoots_the_player_and_takes_its_health() {
-  let mut game: GameState = armed_state();
-  let stalker: ObjectId = add_shooter(&mut game);
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = armed_state();
+    let stalker: ObjectId = add_shooter(&mut game);
 
-  arm(&mut game, (stalker, 30));
+    arm(&mut game, (stalker, 30));
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+    (game, stalker)
+  });
   let events: Vec<GameEvent> = attack(&mut stepper, stalker);
   let shots: usize = events
     .iter()
@@ -84,15 +85,17 @@ fn a_stalker_told_to_attack_shoots_the_player_and_takes_its_health() {
 
 #[test]
 fn a_stalker_whose_magazine_is_empty_reloads_from_what_it_carries_before_it_fires() {
-  let mut game: GameState = armed_state();
-  let stalker: ObjectId = add_shooter(&mut game);
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = armed_state();
+    let stalker: ObjectId = add_shooter(&mut game);
 
-  arm(&mut game, (stalker, 0));
-  let (mut inventory, objects) = edit_inventory(&mut game);
+    arm(&mut game, (stalker, 0));
+    let (mut inventory, objects) = edit_inventory(&mut game);
 
-  inventory.give(objects, stalker, "ammo_5.45x39_fmj").expect("given");
+    inventory.give(objects, stalker, "ammo_5.45x39_fmj").expect("given");
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+    (game, stalker)
+  });
   let events: Vec<GameEvent> = attack(&mut stepper, stalker);
   let told: Vec<&WeaponEventKind> = events
     .iter()
@@ -128,26 +131,24 @@ fn a_stalker_whose_magazine_is_empty_reloads_from_what_it_carries_before_it_fire
 
 #[test]
 fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries() {
-  let mut game: GameState = armed_state();
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = armed_state();
 
-  arm(&mut game, (player_id(), 30));
-  let (mut inventory, objects) = edit_inventory(&mut game);
+    arm(&mut game, (player_id(), 30));
+    let (mut inventory, objects) = edit_inventory(&mut game);
 
-  inventory.give(objects, player_id(), "ammo_5.45x39_fmj").expect("given");
-  inventory.give(objects, player_id(), "ammo_5.45x39_ap").expect("given");
+    inventory.give(objects, player_id(), "ammo_5.45x39_fmj").expect("given");
+    inventory.give(objects, player_id(), "ammo_5.45x39_ap").expect("given");
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
-  let switch = |stepper: &mut LoopStepper<GameState>| -> GameWeaponModel {
-    run(
-      stepper,
-      vec![player_control(GameControl::Weapon(WeaponCommand::NextAmmoType))],
-      150,
-    );
+    game
+  });
+  let switch = |stepper: &mut SyncTestStepper| -> GameWeaponModel {
+    stepper.run([player_control(GameControl::Weapon(WeaponCommand::NextAmmoType))], 150);
 
     GameWeaponModelRead.build(stepper.get_state()).expect("the rifle drawn")
   };
 
-  run(&mut stepper, Vec::new(), 60);
+  stepper.run([], 60);
 
   // The 30 rounds loaded go to a new box, the full one carried having no room, and the armour-piercing box loads.
   let piercing: GameWeaponModel = switch(&mut stepper);
@@ -170,7 +171,6 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries
 /// The creatures hit by another's bullet of no chance to hit the player from afar, fired at its chest from 20 m, the
 /// player at `health`.
 fn fire_without_chance(health: f32) -> Vec<ObjectId> {
-  let mut game: GameState = armed_state();
   // The fixture's spine box, 1 m up and 1 m ahead of the player's feet.
   let chest: Vec3 = Vec3::new(0.0, 1.0, 1.0);
   let shot: Shot = Shot {
@@ -192,16 +192,21 @@ fn fire_without_chance(health: f32) -> Vec<ObjectId> {
     is_ricochet_allowed: true,
   };
 
-  game.world.objects.set_creature(player_id(), ObjectCreature { health });
-  game.world.stores.bullets.push(Bullet::fire(&shot, shot.aim.direction));
+  SyncTestStepper::new(|| {
+    let mut game: GameState = armed_state();
 
-  run(&mut LoopStepper::new(Duration::from_millis(10), game), Vec::new(), 5)
-    .iter()
-    .filter_map(|event| match event {
-      GameEvent::Bullet(hit) => hit.target.map(|target| target.object),
-      _ => None,
-    })
-    .collect()
+    game.world.objects.set_creature(player_id(), ObjectCreature { health });
+    game.world.stores.bullets.push(Bullet::fire(&shot, shot.aim.direction));
+
+    game
+  })
+  .run([], 5)
+  .iter()
+  .filter_map(|event| match event {
+    GameEvent::Bullet(hit) => hit.target.map(|target| target.object),
+    _ => None,
+  })
+  .collect()
 }
 
 #[test]
@@ -217,14 +222,16 @@ type FirstPull = (Option<Shot>, Option<BulletHit>, Option<(Hit, f32, f32)>);
 /// first, 1 the second) in one tick; answers the shot, bullet and damage of each stalker's first pull, by stalker, a
 /// damage without the health its target stands at, which the other's hit also takes.
 fn fire_together(attackers: &[usize]) -> [FirstPull; 2] {
-  let mut game: GameState = armed_state();
-  let stalkers: [ObjectId; 2] = [add_shooter_at(&mut game, 0.0), add_shooter_at(&mut game, 0.1)];
+  let (mut stepper, stalkers): (SyncTestStepper, [ObjectId; 2]) = SyncTestStepper::new_in_any_order(|| {
+    let mut game: GameState = armed_state();
+    let stalkers: [ObjectId; 2] = [add_shooter_at(&mut game, 0.0), add_shooter_at(&mut game, 0.1)];
 
-  for stalker in stalkers {
-    arm(&mut game, (stalker, 30));
-  }
+    for stalker in stalkers {
+      arm(&mut game, (stalker, 30));
+    }
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+    (game, stalkers)
+  });
   let commands: Vec<GameCommand> = attackers
     .iter()
     .map(|index| {
@@ -234,7 +241,7 @@ fn fire_together(attackers: &[usize]) -> [FirstPull; 2] {
       }))
     })
     .collect();
-  let events: Vec<GameEvent> = run(&mut stepper, commands, 60 + 2 * AttackOrder::PERIOD);
+  let events: Vec<GameEvent> = stepper.run(commands, 60 + 2 * AttackOrder::PERIOD);
 
   stalkers.map(|stalker| {
     (
@@ -268,12 +275,6 @@ fn two_holders_firing_in_one_tick_shoot_hit_and_damage_the_same_in_any_order() {
     );
   }
 
-  assert_eq!(
-    fire_together(&[1, 0]),
-    together,
-    "the orders listed the other way round"
-  );
-
   // A wound's size draws from its target's stream by the target's count of hits in the tick, so a second hit on the
   // player in the same tick draws its next; the rest is each holder's own.
   let without_wound = |(shot, bullet, damage): &FirstPull| {
@@ -298,23 +299,23 @@ fn two_holders_firing_in_one_tick_shoot_hit_and_damage_the_same_in_any_order() {
 
 /// Fires the player's rifle twice, a second apart, from the same new game, answering the shots and the view after.
 fn fire_twice() -> (Vec<Shot>, ViewState) {
-  let mut game: GameState = armed_state();
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = armed_state();
 
-  arm(&mut game, (player_id(), 30));
+    arm(&mut game, (player_id(), 30));
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
-  let pull = |stepper: &mut LoopStepper<GameState>| {
+    game
+  });
+  let pull = |stepper: &mut SyncTestStepper| {
     [
-      run(
-        stepper,
-        vec![player_control(GameControl::Weapon(WeaponCommand::Fire {
+      stepper.run(
+        [player_control(GameControl::Weapon(WeaponCommand::Fire {
           is_down: true,
         }))],
         1,
       ),
-      run(
-        stepper,
-        vec![player_control(GameControl::Weapon(WeaponCommand::Fire {
+      stepper.run(
+        [player_control(GameControl::Weapon(WeaponCommand::Fire {
           is_down: false,
         }))],
         19,
@@ -323,7 +324,7 @@ fn fire_twice() -> (Vec<Shot>, ViewState) {
     .concat()
   };
 
-  run(&mut stepper, Vec::new(), 60);
+  stepper.run([], 60);
 
   let events: Vec<GameEvent> = [pull(&mut stepper), pull(&mut stepper)].concat();
   let shots: Vec<Shot> = events
@@ -355,24 +356,25 @@ fn a_kick_turns_the_players_aim_with_no_presentation_and_the_same_on_every_run()
     shots[1].aim.direction.y > shots[0].aim.direction.y,
     "the second shot leaves along the raised eye"
   );
-  assert_eq!(fire_twice(), (shots, view), "a run of the same commands kicks the same");
 }
 
 /// Each hit costs the player stamina in the tick it lands, its power by the condition's `power_hit_part`, as
 /// `CActorCondition::ConditionHit` takes power after the hit's armour.
 #[test]
 fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {
-  let mut game: GameState = armed_state();
-  let stalker: ObjectId = add_shooter(&mut game);
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = armed_state();
+    let stalker: ObjectId = add_shooter(&mut game);
 
-  arm(&mut game, (stalker, 30));
+    arm(&mut game, (stalker, 30));
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+    (game, stalker)
+  });
   let order: GameCommand = GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
     attacker: stalker.get_raw(),
     target: Some(player_id().get_raw()),
   }));
-  let mut events: Vec<GameEvent> = run(&mut stepper, vec![order], 1);
+  let mut events: Vec<GameEvent> = stepper.run([order], 1);
   let lost = |events: &[GameEvent]| -> Option<f32> {
     events.iter().find_map(|event| match event {
       GameEvent::Damage(damage) if damage.hit.target == player_id() => Some(damage.power_lost),
@@ -385,7 +387,7 @@ fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {
       break;
     }
 
-    events = run(&mut stepper, Vec::new(), 1);
+    events = stepper.run([], 1);
   }
 
   let stamina: f32 = stepper
@@ -401,43 +403,30 @@ fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {
   assert!(stamina < 1.0, "a hit took no stamina: {stamina}");
 }
 
-#[test]
-fn ticks_that_shoot_and_hit_leave_every_channel_empty_between_them() {
-  let mut game: GameState = armed_state();
-  let stalker: ObjectId = add_shooter(&mut game);
-
-  arm(&mut game, (stalker, 30));
-
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
-  let events: Vec<GameEvent> = attack(&mut stepper, stalker);
-
-  assert!(events.iter().any(|event| matches!(event, GameEvent::Damage(_))));
-  assert!(stepper.get_state().channels.is_empty());
-}
-
 /// The player shoots as it jumps, in the tick A-Life brings a creature near it online.
 #[test]
 fn a_tick_tells_its_shot_before_the_sound_of_a_jump_and_what_alife_switched() {
-  let mut game: GameState = armed_walking_state();
-  let nearby: ObjectId = ObjectId::of_index(1);
+  let (mut stepper, nearby): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = armed_walking_state();
+    let nearby: ObjectId = ObjectId::of_index(1);
 
-  static_data_mut(&mut game).sound_table = Arc::new(MaterialSoundTable::new(BTreeMap::from([(
-    0,
-    MaterialSoundSet {
-      steps: vec![String::from("floor_step")],
-      collides: Vec::new(),
-    },
-  )])));
-  arm(&mut game, (player_id(), 30));
+    static_data_mut(&mut game).sound_table = Arc::new(MaterialSoundTable::new(BTreeMap::from([(
+      0,
+      MaterialSoundSet {
+        steps: vec![String::from("floor_step")],
+        collides: Vec::new(),
+      },
+    )])));
+    arm(&mut game, (player_id(), 30));
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+    (game, nearby)
+  });
 
-  run(&mut stepper, Vec::new(), 60);
+  stepper.run([], 60);
 
   // A trigger pulled fires in the tick after.
-  let pulled: Vec<GameEvent> = run(
-    &mut stepper,
-    vec![player_control(GameControl::Weapon(WeaponCommand::Fire {
+  let pulled: Vec<GameEvent> = stepper.run(
+    [player_control(GameControl::Weapon(WeaponCommand::Fire {
       is_down: true,
     }))],
     1,
@@ -445,16 +434,12 @@ fn a_tick_tells_its_shot_before_the_sound_of_a_jump_and_what_alife_switched() {
 
   assert!(!pulled.iter().any(|event| matches!(event, GameEvent::Shot(_))));
 
-  stepper
-    .restore(61, |game: &mut GameState| {
-      game.world.objects.take_offline(nearby);
-      game.world.stores.alife.until_update = Duration::ZERO;
+  stepper.edit(|game, _| {
+    game.world.objects.take_offline(nearby);
+    game.world.stores.alife.until_update = Duration::ZERO;
+  });
 
-      Ok(())
-    })
-    .expect("the creature offline, A-Life due");
-
-  let events: Vec<GameEvent> = run(&mut stepper, vec![press(MovementAction::Up, true)], 1);
+  let events: Vec<GameEvent> = stepper.run([press(MovementAction::Up, true)], 1);
   let shot: Option<usize> = events.iter().position(|event| matches!(event, GameEvent::Shot(_)));
   let sound: Option<usize> = events
     .iter()

@@ -1,15 +1,13 @@
 use xrf_game_animation::{CreatureCycle, CreatureMotion};
-use xrf_game_loop::{LoopState, LoopStepper};
+use xrf_game_loop::LoopState;
 use xrf_game_navigation::{NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::ObjectPlace;
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::fixture_digests::{assert_same_digests, take_digests};
 use crate::fixtures::fixture_states::{
-  GRID_ROWS, PATROL, STEP, follow_patrol, navigation_grid, patrol_state, squad_id, squad_members, squad_state,
-  walker_id,
+  GRID_ROWS, PATROL, follow_patrol, navigation_grid, patrol_state, squad_id, squad_members, squad_state, walker_id,
 };
-use crate::state::digest::game_state_digests::GameStateDigests;
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
@@ -35,7 +33,7 @@ fn commands_at(tick: u64) -> Vec<GameCommand> {
 }
 
 /// Returns where the walker stands in `stepper`'s state.
-fn walker_at(stepper: &LoopStepper<GameState>) -> Vec3 {
+fn walker_at(stepper: &SyncTestStepper) -> Vec3 {
   stepper
     .get_state()
     .world
@@ -61,35 +59,27 @@ fn squad_commands_at(tick: u64) -> Vec<GameCommand> {
   }
 }
 
-/// A session stepped to its end, with its state's digests on the way.
-struct Session {
-  stepper: LoopStepper<GameState>,
-  digests: Vec<GameStateDigests>,
-}
-
-/// Steps `game` [`TICKS`] ticks taking the commands of `commands_at`, showing `observe` each step.
+/// Steps the game `create` makes [`TICKS`] ticks taking the commands of `commands_at`, showing `observe` each step.
 fn step_session(
-  game: GameState,
+  create: impl Fn() -> GameState,
   commands_at: fn(u64) -> Vec<GameCommand>,
-  mut observe: impl FnMut(u64, &LoopStepper<GameState>),
-) -> Session {
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
-  let mut digests: Vec<GameStateDigests> = Vec::new();
+  mut observe: impl FnMut(u64, &SyncTestStepper),
+) -> SyncTestStepper {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(create);
 
   for tick in 0..TICKS {
-    stepper.step(commands_at(tick)).expect("a step");
-    digests.extend(take_digests(&stepper));
+    stepper.step(commands_at(tick));
     observe(tick, &stepper);
   }
 
-  Session { stepper, digests }
+  stepper
 }
 
 #[test]
-fn walks_a_squads_follow_and_stop_to_the_same_digests_every_time() {
-  let start: Vec3 = walker_at(&LoopStepper::new(STEP, squad_state()));
+fn walks_a_squad_that_follows_a_patrol_until_it_stops() {
+  let start: Vec3 = walker_at(&SyncTestStepper::new(squad_state));
   let mut followers_walked: bool = false;
-  let walked: Session = step_session(squad_state(), squad_commands_at, |tick, stepper| {
+  let walked: SyncTestStepper = step_session(squad_state, squad_commands_at, |tick, stepper| {
     let state: &GameState = stepper.get_state();
 
     if tick == STOPPED - 1 {
@@ -130,42 +120,31 @@ fn walks_a_squads_follow_and_stop_to_the_same_digests_every_time() {
   });
 
   assert!(followers_walked, "the followers came up behind their commander");
-  assert!(walker_at(&walked.stepper).distance(start) > 3.0);
-  assert!(walked.stepper.get_state().world.stores.navigation.slots.is_empty());
-  assert!(walked.stepper.get_state().world.stores.navigation.paths.is_empty());
-
-  let again: Session = step_session(squad_state(), squad_commands_at, |_, _| {});
-
-  assert_same_digests(&walked.digests, &again.digests, TICKS);
-  assert_eq!(walker_at(&again.stepper), walker_at(&walked.stepper));
+  assert!(walker_at(&walked).distance(start) > 3.0);
+  assert!(walked.get_state().world.stores.navigation.slots.is_empty());
+  assert!(walked.get_state().world.stores.navigation.paths.is_empty());
 }
 
 #[test]
-fn walks_a_follow_and_a_stop_to_the_same_digests_every_time() {
-  let start: Vec3 = walker_at(&LoopStepper::new(STEP, patrol_state()));
+fn walks_a_creature_that_follows_a_patrol_until_it_stops() {
+  let start: Vec3 = walker_at(&SyncTestStepper::new(patrol_state));
   let mut stopped_at: Vec3 = start;
-  let walked: Session = step_session(patrol_state(), commands_at, |tick, stepper| {
+  let stepper: SyncTestStepper = step_session(patrol_state, commands_at, |tick, stepper| {
     if tick == STOPPED {
       stopped_at = walker_at(stepper);
     }
   });
-  let stepper: &LoopStepper<GameState> = &walked.stepper;
 
   // The walker walked several metres while it followed, and stood where the stop found it.
   assert!(stopped_at.distance(start) > 3.0, "{start} to {stopped_at}");
-  assert_eq!(walker_at(stepper), stopped_at);
+  assert_eq!(walker_at(&stepper), stopped_at);
   assert!(stepper.get_state().world.stores.navigation.routes.is_empty());
-
-  let again: Session = step_session(patrol_state(), commands_at, |_, _| {});
-
-  assert_same_digests(&walked.digests, &again.digests, TICKS);
-  assert_eq!(walker_at(&again.stepper), stopped_at);
 }
 
 #[test]
 fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, patrol_state());
-  let motion_at = |stepper: &LoopStepper<GameState>| -> CreatureMotion {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(patrol_state);
+  let motion_at = |stepper: &SyncTestStepper| -> CreatureMotion {
     stepper
       .get_state()
       .get_frame()
@@ -176,23 +155,17 @@ fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
       .expect("the walker's motion")
   };
 
-  stepper.step([]).expect("a step");
+  stepper.step([]);
 
   let standing: CreatureMotion = motion_at(&stepper);
 
-  stepper
-    .step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))])
-    .expect("a step");
+  stepper.step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))]);
 
-  for _ in 0..30 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 30);
 
   let walking: CreatureMotion = motion_at(&stepper);
 
-  for _ in 0..30 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 30);
 
   assert_eq!((standing.cycle, standing.started), (CreatureCycle::Idle, 0));
   assert_eq!(walking.cycle, CreatureCycle::Walk);
@@ -202,19 +175,17 @@ fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
 
 /// Follows the patrol for three seconds on a level of `navigation_grid`, answering where the walker then stands.
 fn follow_on(navigation_grid: Option<NavigationGrid>) -> ObjectPlace {
-  let mut state: GameState = patrol_state();
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut state: GameState = patrol_state();
 
-  state.level.navigation_grid = navigation_grid;
+    state.level.navigation_grid = navigation_grid.clone();
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
+    state
+  });
 
-  stepper
-    .step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))])
-    .expect("a step");
+  stepper.step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))]);
 
-  for _ in 0..300 {
-    stepper.step([]).expect("a step");
-  }
+  stepper.run([], 300);
 
   assert_eq!(
     stepper.get_state().world.stores.navigation.routes.contains(walker_id()),

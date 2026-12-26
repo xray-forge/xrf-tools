@@ -3,15 +3,16 @@ use std::sync::Arc;
 use xrf_game_inventory::{
   InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, ItemDefinition, ItemDefinitions, ItemPlace,
 };
-use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
+use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectId, ObjectRecord};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_states::{
-  SPAWN_LEVEL, STEP, geometry_of, navigation_grid, player_control, player_id, record, state, static_data_mut, world_of,
+  SPAWN_LEVEL, geometry_of, navigation_grid, player_control, player_id, record, state, static_data_mut, world_of,
 };
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_error::GameError;
@@ -120,7 +121,6 @@ fn a_dropped_item_lands_half_a_metre_ahead_of_the_player() {
 /// roof the map does not cover 10 m up, from z 27 to 33, and a wall across it at z 30. Returns where the rifle lies and
 /// the node of the map it lies on.
 fn drop_from(eye: Vec3) -> (Vec3, Option<u32>) {
-  let (mut game, item) = game_with_rifle_at(Vec3::new(0.0, 0.0, 1.0));
   let flat = |height: f32, near: f32, far: f32| {
     [
       Vec3::new(-5.0, height, near),
@@ -130,26 +130,30 @@ fn drop_from(eye: Vec3) -> (Vec3, Option<u32>) {
     ]
   };
 
-  game.level.navigation_grid = Some(navigation_grid(0));
-  game.level.physics = world_of(&geometry_of(&[
-    flat(0.0, 15.0, 65.0),
-    flat(10.0, 27.0, 33.0),
-    [
-      Vec3::new(-5.0, 10.0, 30.0),
-      Vec3::new(-5.0, 13.0, 30.0),
-      Vec3::new(5.0, 13.0, 30.0),
-      Vec3::new(5.0, 10.0, 30.0),
-    ],
-  ]));
+  let (mut stepper, item): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let (mut game, item) = game_with_rifle_at(Vec3::new(0.0, 0.0, 1.0));
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+    game.level.navigation_grid = Some(navigation_grid(0));
+    game.level.physics = world_of(&geometry_of(&[
+      flat(0.0, 15.0, 65.0),
+      flat(10.0, 27.0, 33.0),
+      [
+        Vec3::new(-5.0, 10.0, 30.0),
+        Vec3::new(-5.0, 13.0, 30.0),
+        Vec3::new(5.0, 13.0, 30.0),
+        Vec3::new(5.0, 10.0, 30.0),
+      ],
+    ]));
+
+    (game, item)
+  });
 
   for command in [
     command(InventoryCommand::Take { item: item.get_raw() }),
     GameCommand::World(GameWorldCommand::Pose(MovementCamera::looking_at(eye, eye + Vec3::Z))),
     command(InventoryCommand::Drop { item: item.get_raw() }),
   ] {
-    stepper.step([command]).expect("a step");
+    stepper.step([command]);
   }
 
   let lying: &ObjectRecord = stepper

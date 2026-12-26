@@ -6,19 +6,17 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_archive::StateReadNote;
 use xrf_game_contract::{Hit, MovementAction, MovementInputKind};
 use xrf_game_health::CreatureDeath;
-use xrf_game_loop::LoopStepper;
 use xrf_game_movement::{MovementEvent, MovementInput};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{CallbackKind, ScriptBinder, ScriptValue};
 use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::combat_fixtures::{ATTACK_TICKS, add_shooter, arm, armed_state, attack, run};
-use crate::fixtures::fixture_digests::{assert_same_digests, take_digests};
+use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
 use crate::fixtures::fixture_states::{player_control, player_id, walking_state};
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::script::before_hit_guards::BeforeHitGuard;
 use crate::script::game_object_api::GameObjectApi;
 use crate::script::movement_listeners::MovementListener;
@@ -28,14 +26,9 @@ use crate::script::script_event::ScriptEvent;
 use crate::script::script_function::ScriptFunction;
 use crate::script::script_module::ScriptModule;
 use crate::state::digest::game_state_digest::GameStateDigest;
-use crate::state::digest::game_state_digests::GameStateDigests;
-use crate::state::game_attack_command::GameAttackCommand;
-use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
-use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
-use crate::state::game_world_command::GameWorldCommand;
 
 /// Returns a module defining the actor's before-hit guard as `guard`.
 fn actor_guard(guard: Arc<BeforeHitGuard>) -> ScriptModule {
@@ -57,15 +50,9 @@ fn scripted(module: &ScriptModule) -> (GameState, ObjectId) {
   (game, stalker)
 }
 
-/// Steps `game`, ten milliseconds a tick.
-fn new_stepper(game: GameState) -> LoopStepper<GameState> {
-  LoopStepper::new(Duration::from_millis(10), game)
-}
-
 /// Runs the stalker's attack on the player under `module`, answering the stepped game and the attack's events.
-fn attacked(module: &ScriptModule) -> (LoopStepper<GameState>, Vec<GameEvent>) {
-  let (game, stalker): (GameState, ObjectId) = scripted(module);
-  let mut stepper: LoopStepper<GameState> = new_stepper(game);
+fn attacked(module: &ScriptModule) -> (SyncTestStepper, Vec<GameEvent>) {
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| scripted(module));
   let events: Vec<GameEvent> = attack(&mut stepper, stalker);
 
   (stepper, events)
@@ -104,7 +91,7 @@ fn health(game: &GameState, object: ObjectId) -> f32 {
 
 #[test]
 fn a_guard_vetoes_every_hit_so_the_player_takes_none() {
-  let (stepper, events): (LoopStepper<GameState>, Vec<GameEvent>) =
+  let (stepper, events): (SyncTestStepper, Vec<GameEvent>) =
     attacked(&actor_guard(Arc::new(|_: &mut GameObjectApi<'_>, _: &mut Hit| false)));
   let game: &GameState = stepper.get_state();
   let shots: usize = events
@@ -119,7 +106,7 @@ fn a_guard_vetoes_every_hit_so_the_player_takes_none() {
 
 #[test]
 fn a_guard_rewrites_a_hits_power_in_place() {
-  let (stepper, events): (LoopStepper<GameState>, Vec<GameEvent>) =
+  let (stepper, events): (SyncTestStepper, Vec<GameEvent>) =
     attacked(&actor_guard(Arc::new(|_: &mut GameObjectApi<'_>, hit: &mut Hit| {
       hit.power = 0.1;
 
@@ -139,7 +126,7 @@ fn a_guard_rewrites_a_hits_power_in_place() {
 
 #[test]
 fn a_guard_reads_the_health_it_set_in_the_same_call() {
-  let (stepper, events): (LoopStepper<GameState>, Vec<GameEvent>) =
+  let (stepper, events): (SyncTestStepper, Vec<GameEvent>) =
     attacked(&actor_guard(Arc::new(|api: &mut GameObjectApi<'_>, hit: &mut Hit| {
       let target: ObjectId = hit.target;
 
@@ -184,7 +171,7 @@ fn a_guard_reads_the_health_it_set_in_the_same_call() {
 
 #[test]
 fn a_guard_creates_a_weapon_and_reads_its_id_and_position_at_once() {
-  let (stepper, _): (LoopStepper<GameState>, Vec<GameEvent>) =
+  let (stepper, _): (SyncTestStepper, Vec<GameEvent>) =
     attacked(&actor_guard(Arc::new(|api: &mut GameObjectApi<'_>, hit: &mut Hit| {
       let target: ObjectId = hit.target;
 
@@ -253,8 +240,8 @@ fn binding() -> ScriptModule {
 
 #[test]
 fn a_guards_binder_bytes_and_named_values_move_the_digest_and_its_binder_updates() {
-  let (bound, _): (LoopStepper<GameState>, Vec<GameEvent>) = attacked(&binding());
-  let (passed, _): (LoopStepper<GameState>, Vec<GameEvent>) =
+  let (bound, _): (SyncTestStepper, Vec<GameEvent>) = attacked(&binding());
+  let (passed, _): (SyncTestStepper, Vec<GameEvent>) =
     attacked(&actor_guard(Arc::new(|_: &mut GameObjectApi<'_>, _: &mut Hit| true)));
   let (bound, passed): (&GameState, &GameState) = (bound.get_state(), passed.get_state());
   let binders: &Store<ScriptBinder, Persistent> = &bound.world.stores.scripts.binders;
@@ -285,70 +272,51 @@ fn count_updates(game: &GameState, object: ObjectId) -> f64 {
   }
 }
 
-/// Puts the save `body` in place of `stepper`'s state, as a load between ticks does, at the tick it was saved.
-fn load(stepper: &mut LoopStepper<GameState>, tick: u64, body: &[u8]) {
-  stepper
-    .restore(tick, |game: &mut GameState| {
-      let (saved, notes): (GameSaved, Vec<StateReadNote>) = game.read_saved(body)?;
-
-      assert!(notes.is_empty(), "{notes:?}");
-
-      game.load_saved(saved)
-    })
-    .expect("loaded");
-}
-
 /// A load updates the objects the save bound, in the game that saved it and in a new one, and none bound since; the
 /// callbacks set since are gone with their state, and a class no script defines leaves its object bound and not
 /// updated.
 #[test]
 fn a_load_updates_the_objects_the_save_bound_and_none_bound_since() {
-  let (mut game, stalker): (GameState, ObjectId) = scripted(&binding());
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let (mut game, stalker): (GameState, ObjectId) = scripted(&binding());
 
-  assert!(game.open_scripts(0).bind(player_id(), "actor_binder"));
+    assert!(game.open_scripts(0).bind(player_id(), "actor_binder"));
 
-  let mut stepper: LoopStepper<GameState> = new_stepper(game);
+    (game, stalker)
+  });
 
-  run(&mut stepper, Vec::new(), 2);
+  stepper.run([], 2);
 
   let tick: u64 = stepper.get_time().tick;
-  let state: &GameState = stepper.get_state();
-  let body: Vec<u8> = state
-    .take_saved()
-    .encode(&state.static_data.get_state_keys())
-    .expect("a save");
+  let body: Vec<u8> = stepper.save();
 
-  assert_eq!(count_updates(state, player_id()), 2.0);
+  assert_eq!(count_updates(stepper.get_state(), player_id()), 2.0);
 
-  stepper
-    .restore(tick, |game: &mut GameState| {
-      let mut api: GameObjectApi<'_> = game.open_scripts(tick);
+  stepper.edit(|game, tick| {
+    let mut api: GameObjectApi<'_> = game.open_scripts(tick);
 
-      assert!(api.bind(stalker, "actor_binder"));
-      assert!(api.set_callback(stalker, CallbackKind::Hit, Some(Arc::new(|_, _, _| {}))));
-
-      Ok(())
-    })
-    .expect("bound");
-  run(&mut stepper, Vec::new(), 1);
+    assert!(api.bind(stalker, "actor_binder"));
+    assert!(api.set_callback(stalker, CallbackKind::Hit, Some(Arc::new(|_, _, _| {}))));
+  });
+  stepper.run([], 1);
   assert_eq!(count_updates(stepper.get_state(), stalker), 1.0);
 
-  load(&mut stepper, tick, &body);
+  stepper.load(tick, &body);
   assert!(stepper.get_state().script_callbacks.is_empty());
-  run(&mut stepper, Vec::new(), 3);
+  stepper.run([], 3);
   assert_eq!(count_updates(stepper.get_state(), player_id()), 5.0, "in place");
   assert_eq!(count_updates(stepper.get_state(), stalker), 0.0, "bound only since");
 
-  let mut opened: LoopStepper<GameState> = new_stepper(scripted(&binding()).0);
+  let mut opened: SyncTestStepper = SyncTestStepper::new(|| scripted(&binding()).0);
 
-  load(&mut opened, tick, &body);
-  run(&mut opened, Vec::new(), 3);
+  opened.load(tick, &body);
+  opened.run([], 3);
   assert_eq!(count_updates(opened.get_state(), player_id()), 5.0, "in a new state");
 
-  let mut unscripted: LoopStepper<GameState> = new_stepper(scripted(&ScriptModule::default()).0);
+  let mut unscripted: SyncTestStepper = SyncTestStepper::new(|| scripted(&ScriptModule::default()).0);
 
-  load(&mut unscripted, tick, &body);
-  run(&mut unscripted, Vec::new(), 3);
+  unscripted.load(tick, &body);
+  unscripted.run([], 3);
   assert_eq!(count_updates(unscripted.get_state(), player_id()), 2.0, "no such class");
   assert!(
     unscripted
@@ -386,8 +354,7 @@ fn callbacks_fire_on_each_shot_hit_and_death() {
     }),
   );
 
-  let (game, stalker): (GameState, ObjectId) = scripted(&module);
-  let mut stepper: LoopStepper<GameState> = new_stepper(game);
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| scripted(&module));
 
   attack(&mut stepper, stalker);
 
@@ -401,22 +368,27 @@ fn callbacks_fire_on_each_shot_hit_and_death() {
 
 #[test]
 fn an_objects_own_callback_fires_on_its_hits_and_its_kind_is_saved() {
-  let (mut game, stalker): (GameState, ObjectId) = scripted(&ScriptModule::default());
-  let mut api: GameObjectApi<'_> = game.open_scripts(0);
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_unsaved(|| {
+    let (mut game, stalker): (GameState, ObjectId) = scripted(&ScriptModule::default());
+    let mut api: GameObjectApi<'_> = game.open_scripts(0);
 
-  api.set_callback(
-    player_id(),
-    CallbackKind::Hit,
-    Some(Arc::new(
-      |api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
-        api.set_health(object, 1.0);
-      },
-    )),
-  );
-  api.close();
+    api.set_callback(
+      player_id(),
+      CallbackKind::Hit,
+      Some(Arc::new(
+        |api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
+          api.set_health(object, 1.0);
+        },
+      )),
+    );
+    api.close();
+
+    (game, stalker)
+  });
 
   assert!(
-    game
+    stepper
+      .get_state()
       .world
       .stores
       .scripts
@@ -424,8 +396,6 @@ fn an_objects_own_callback_fires_on_its_hits_and_its_kind_is_saved() {
       .get(player_id())
       .is_some_and(|set| set.contains(CallbackKind::Hit))
   );
-
-  let mut stepper: LoopStepper<GameState> = new_stepper(game);
 
   attack(&mut stepper, stalker);
 
@@ -457,35 +427,6 @@ fn refuses_a_function_no_hook_of_its_shape_takes() {
   assert!(ResolvedHooks::resolve(&unknown_kind).is_err(), "no such callback kind");
 }
 
-/// The attack order the scripted sessions take at their first tick.
-fn attack_order(stalker: ObjectId) -> Vec<GameCommand> {
-  vec![GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
-    attacker: stalker.get_raw(),
-    target: Some(player_id().get_raw()),
-  }))]
-}
-
-/// Steps the stalker's attack under the binding module, returning its state's digests on the way.
-fn step_binding() -> Vec<GameStateDigests> {
-  let (game, stalker): (GameState, ObjectId) = scripted(&binding());
-  let mut stepper: LoopStepper<GameState> = new_stepper(game);
-  let mut digests: Vec<GameStateDigests> = Vec::new();
-
-  for tick in 0..ATTACK_TICKS {
-    let commands: Vec<GameCommand> = if tick == 0 { attack_order(stalker) } else { Vec::new() };
-
-    stepper.step(commands).expect("a step");
-    digests.extend(take_digests(&stepper));
-  }
-
-  digests
-}
-
-#[test]
-fn steps_a_session_with_script_data_to_the_same_digests_every_time() {
-  assert_same_digests(&step_binding(), &step_binding(), ATTACK_TICKS);
-}
-
 /// Counts each actor movement event a listener hears under `name` in the actor's script value `name`.
 fn counting_listener(module: &mut ScriptModule, name: &'static str) {
   let listener: Arc<MovementListener> = Arc::new(move |api: &mut GameObjectApi<'_>, _: &MovementEvent| {
@@ -509,11 +450,13 @@ fn tells_the_actors_jump_and_landing_to_their_listeners_with_the_world_open() {
   counting_listener(&mut module, "CActor_on_jump");
   counting_listener(&mut module, "CActor_on_land");
 
-  let mut game: GameState = walking_state();
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = walking_state();
 
-  game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
+    game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
 
-  let mut stepper: LoopStepper<GameState> = new_stepper(game);
+    game
+  });
   let jump = |is_pressed: bool| {
     player_control(GameControl::Input(MovementInput {
       at: Duration::ZERO,
@@ -524,9 +467,9 @@ fn tells_the_actors_jump_and_landing_to_their_listeners_with_the_world_open() {
     }))
   };
 
-  run(&mut stepper, Vec::new(), 20);
-  run(&mut stepper, vec![jump(true)], 1);
-  run(&mut stepper, vec![jump(false)], 200);
+  stepper.run([], 20);
+  stepper.run([jump(true)], 1);
+  stepper.run([jump(false)], 200);
 
   let heard = |name: &str| {
     stepper
