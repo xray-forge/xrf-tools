@@ -16,8 +16,9 @@ use crate::edit::{TextureSaveOutcome, TextureSaver, TextureWrite, TexturesSaveRe
 use crate::encoding::{TextureDocument, TextureDocuments};
 use crate::ipc::textures::TEXTURES_JOB_SAVE;
 
-/// Write one node's descriptor, and the base texture with it where what it holds changed: made of what the texture's
-/// document keeps and written over that texture, whose descriptor the request has to name. One commit, all or none.
+/// Saves a texture's descriptor and, when its content changed, the texture itself, in one commit.
+///
+/// The content comes from the texture's open document, which must belong to the descriptor in the request.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save")]
 #[expect(
@@ -45,7 +46,7 @@ pub(crate) async fn textures_save(
     .as_ref()
     .map(|save| documents.require(save.document_id))
     .transpose()?;
-  // Settled before the job starts, so a refused pairing never shows as a failed job.
+  // Checked before the job starts, so a refused pairing never shows as a failed job.
   let texture_path: Option<PathBuf> = match &document {
     Some(document) => Some(
       document
@@ -81,7 +82,7 @@ pub(crate) async fn textures_save(
     )
     .await?;
 
-  // Every viewport drawing what was written draws it as written.
+  // Reloads the written files in every viewport that draws them.
   reloads.reload_written(&outcome.written);
 
   Ok(outcome)

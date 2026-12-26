@@ -4,33 +4,33 @@ use xrf_collections::HashSet;
 use crate::describe::description::{ArchiveReference, ArchiveReferenceStatus};
 use crate::describe::level::bundle::{ArchiveLevelEntry, ArchiveLevelSurface};
 
-/// What the bundle holds, taken over the whole of it.
+/// Totals of a level bundle.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelBundle {
-  /// Compiler version the bundle was built by, `hdrLEVEL::XRLC_version`.
+  /// Version of the compiler that built the bundle, `hdrLEVEL::XRLC_version`.
   pub xrlc_version: u16,
-  /// Compiler quality the build ran at, `hdrLEVEL::XRLC_quality`.
+  /// Quality of the compiler run, `hdrLEVEL::XRLC_quality`.
   pub xrlc_quality: u16,
-  /// Rows of the shader table, which is what a face addresses by position.
+  /// Number of rows in the shader table, which faces refer to by position.
   pub surfaces: usize,
-  /// Distinct shader names the surfaces draw with.
+  /// Number of distinct shader names the surfaces use.
   pub shaders: usize,
-  /// Distinct shader names no open library defines. Zero while there is no library to ask.
+  /// Number of distinct shader names the library does not define; zero without a library.
   pub undefined_shaders: usize,
-  /// Distinct textures the surfaces bind.
+  /// Number of distinct textures the surfaces bind.
   pub textures: usize,
-  /// Distinct textures the subject being browsed does not hold.
+  /// Number of distinct textures missing from the browsed subject.
   pub absent_textures: usize,
-  /// The blender library the shader names were asked of, absent when the subject holds none.
+  /// Blender library the shader names were looked up in, absent when the subject has none.
   pub library: Option<ArchiveReference>,
-  /// Whether the file declares a shader table at all.
+  /// Whether the file has a shader table.
   pub has_shader_table: bool,
 }
 
 impl ArchiveLevelBundle {
-  /// The totals of a bundle, taken off the surfaces already described.
+  /// Sums up a bundle from its described surfaces.
   pub fn of(
     xrlc_version: u16,
     xrlc_quality: u16,

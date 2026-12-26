@@ -5,23 +5,23 @@ use xrf_vfs::XrayAssetType;
 use crate::describe::description::ArchiveReference;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// The bump declaration of a descriptor, `THM_CHUNK_BUMP`.
+/// Bump declaration of a texture descriptor, `THM_CHUNK_BUMP`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveThmBump {
   pub mode_label: String,
   pub mode: u32,
-  /// Height the generator builds the pair against, read at generation time and never at runtime.
+  /// Height the bump generator uses; never read at runtime.
   pub virtual_height: f32,
-  /// The bump texture named, absent when the chunk names none.
+  /// Bump texture, absent when the chunk names none.
   pub texture: Option<ArchiveReference>,
-  /// Whether the engine would try to resolve the name: a mode that uses one, and a name to use.
+  /// Whether the engine resolves the texture: the mode uses a bump and the name is not empty.
   pub is_used: bool,
 }
 
 impl ArchiveThmBump {
-  /// The bump chunk as the viewer reads it, with the texture it names resolved.
+  /// Describes the bump chunk and resolves its texture.
   pub fn of(source: &ArchiveDescribeSource<'_>, bump: &ThmBumpChunk) -> Self {
     Self {
       mode_label: bump.mode.label(),

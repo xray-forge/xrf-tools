@@ -13,7 +13,7 @@ use xrf_job::JobProgress;
 use crate::viewer::LevelViewerReport;
 use crate::viewer::export::map::{MapCaptureJob, MapCaptureRequest};
 
-/// Capture a level map in a viewport tile by tile and write it to a PNG file with its coverage in alpha.
+/// Captures a level map in a viewport tile by tile and writes it to a PNG file, with its coverage in alpha.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "capture_map")]
 pub(crate) async fn levels_capture_map(

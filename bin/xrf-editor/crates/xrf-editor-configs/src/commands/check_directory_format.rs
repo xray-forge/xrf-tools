@@ -13,8 +13,8 @@ use crate::format::ConfigsFormat;
 use crate::ipc::configs::{CONFIGS_JOB_CHECK_FORMAT, CONFIGS_JOB_FORMAT};
 use crate::request::ConfigsFormatRequest;
 
-/// Report which LTX configs roots exposes are misformatted, in the format's own lane so a check never reads half a
-/// rewrite.
+/// Reports which LTX configs of the roots are not formatted; never runs beside a format, so it reads no half-written
+/// file.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "check_directory_format")]
 pub(crate) async fn configs_check_directory_format(

@@ -81,7 +81,7 @@ impl GenericCommand for RenameMotionsCommand {
 }
 
 impl RenameMotionsCommand {
-  /// Rename motions of single omf file and write the result into destination.
+  /// Renames the motions of one OMF file and writes the result to `destination`.
   fn rename_file(
     context: &mut CommandContext,
     path: &Path,
@@ -96,8 +96,7 @@ impl RenameMotionsCommand {
     let mut omf_file: OmfFile = OmfFile::read_from_path(&path)?;
 
     if is_strict && let Err(error) = Self::ensure_map_covers_all_motions(path, &omf_file, &renames) {
-      // The guard refuses before anything is renamed, but the names the file holds are exactly what
-      // a caller reconciles its map against, so they are worth depositing on the way out.
+      // The refused run still reports the file's motion names, which the caller needs to complete the map.
       context.set_result(|| OmfRenameMotionsReport::new(path, destination, &omf_file, 0, is_dry_run))?;
 
       return Err(error.into());
@@ -105,8 +104,7 @@ impl RenameMotionsCommand {
 
     let renamed_count: usize = omf_file.bank.rename_motions(&renames)?;
 
-    // Deposited before the refusal below and before the dry run returns, so a run that wrote
-    // nothing still reports the names the map produced.
+    // Set before the refusal and the dry-run return, so a run that wrote nothing still reports the resulting names.
     context.set_result(|| OmfRenameMotionsReport::new(path, destination, &omf_file, renamed_count, is_dry_run))?;
 
     if renamed_count == 0 {
@@ -149,7 +147,7 @@ impl RenameMotionsCommand {
     Ok(())
   }
 
-  /// Read the old name to new name map from provided JSON file.
+  /// Reads the map of old to new names from a JSON file.
   fn read_map(map_path: &Path) -> XrfResult<HashMap<String, String>> {
     let content: Vec<u8> = read_file(map_path, "Motions rename map was not read")?;
 
@@ -161,7 +159,7 @@ impl RenameMotionsCommand {
     })
   }
 
-  /// Guard that every motion in the file has an entry in the map.
+  /// Fails unless the map has an entry for every motion of the file.
   fn ensure_map_covers_all_motions(path: &Path, omf_file: &OmfFile, renames: &HashMap<String, String>) -> XrfResult {
     let uncovered: Vec<&str> = omf_file
       .bank

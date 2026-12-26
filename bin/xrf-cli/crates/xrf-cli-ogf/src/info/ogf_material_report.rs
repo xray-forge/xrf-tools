@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_ogf::OgfTextureChunk;
 
-/// The texture and shader a visual or one of its children is dressed with.
+/// Texture and shader of a visual or of one of its children.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OgfMaterialReport {

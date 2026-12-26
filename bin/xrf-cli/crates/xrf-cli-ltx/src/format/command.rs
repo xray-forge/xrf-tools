@@ -11,7 +11,7 @@ use xrf_output::OutputOptions;
 use crate::format::ltx_format_selection::LtxFormatSelection;
 use crate::format::report::LtxFormatReport;
 
-/// Names this many declined configs before reporting the remainder count.
+/// Number of declined configs named before the rest are counted.
 const DECLINED_LIMIT: usize = 20;
 
 #[derive(Default)]
@@ -44,8 +44,7 @@ impl GenericCommand for FormatCommand {
 
     let output: OutputOptions = context.get_output().clone();
 
-    // Created before the files are discovered, because its clock is what the result reports as the total: selecting
-    // them over a large tree is part of the wait.
+    // Created before the files are discovered, so the reported total includes selecting them.
     let job: JobHandle = CliJob::for_output(&output);
 
     let selection: LtxFormatSelection = LtxFormatSelection::select(&paths)?;
@@ -63,7 +62,7 @@ impl GenericCommand for FormatCommand {
 
     LtxRunPrinter::print_format_result(&result, is_check, &output);
 
-    // Deposited in both modes, before a check's verdict becomes an outcome.
+    // Set in both modes, before a check's verdict becomes an outcome.
     context.set_result(|| LtxFormatReport::new(&result, &selection.declined))?;
 
     if is_check && result.invalid_files > 0 {
@@ -75,10 +74,9 @@ impl GenericCommand for FormatCommand {
 }
 
 impl FormatCommand {
-  /// Reports selected-file totals and archived configs that cannot be rewritten.
+  /// Prints the number of selected files and the archived configs that cannot be rewritten.
   ///
-  /// The first [`DECLINED_LIMIT`] declined configs are named so an installation-wide run does not look complete when
-  /// archived winners were skipped.
+  /// The first [`DECLINED_LIMIT`] declined configs are named, so a run over an installation does not look complete.
   fn report_selection(output: &OutputOptions, selection: &LtxFormatSelection, is_check: bool, paths: usize) {
     xrf_output::info!(
       output,

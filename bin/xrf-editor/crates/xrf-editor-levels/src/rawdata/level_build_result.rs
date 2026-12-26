@@ -3,8 +3,7 @@ use xrf_job::JobOutcome;
 use xrf_level_compiler::LevelCompileReport;
 use xrf_level_rawdata::LevelBuildReport;
 
-/// How a scene's build, and the compile after it, ended: the build's report once it finished, and the compile's once
-/// one was asked for and finished.
+/// Outcome of a scene's build and optional compile, with the report of each that finished.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

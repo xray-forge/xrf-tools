@@ -6,8 +6,6 @@ use xrf_testing::GeneratedResources;
 use crate::paths::description::PathKind;
 use crate::paths::{EditorStorageKind, EditorStorageUsage, PathDescription};
 
-/// A directory of this test's own among the generated test resources, emptied first so a re-run counts what this run
-/// created.
 fn root(name: &str) -> PathBuf {
   let path: PathBuf = GeneratedResources::path(&format!("describe-path/{name}"));
 
@@ -20,8 +18,6 @@ fn root(name: &str) -> PathBuf {
   path
 }
 
-/// Every file of the application's data directory is measured into its kind, by where it lies, the game's caches
-/// beside the application's among the other caches; only the renderer's cache may be cleared.
 #[test]
 fn the_application_storage_is_measured_by_kind() {
   let root: PathBuf = root("storage");

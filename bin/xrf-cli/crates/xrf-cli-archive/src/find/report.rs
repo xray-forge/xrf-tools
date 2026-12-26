@@ -4,11 +4,7 @@ use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 use crate::list::archive_entry_report::ArchiveEntryReport;
 use crate::list::archive_shared_payload_index::ArchiveSharedPayloadIndex;
 
-/// What `archive find` matched.
-///
-/// Matches carry the same entry shape a listing reports, since this command narrows a listing rather
-/// than answering a different question. The query is echoed back so a stored result says what
-/// produced it.
+/// Report of `archive find`: the query and the matching entries, in the shape `archive list` reports.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ArchiveFindReport {

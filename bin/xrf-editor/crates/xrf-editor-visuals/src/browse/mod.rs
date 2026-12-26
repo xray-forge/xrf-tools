@@ -1,4 +1,4 @@
-//! The roots each model browser lists, held apart from any model it opens.
+//! Roots each model browser lists, kept apart from the models it opens.
 
 mod visual_browses;
 

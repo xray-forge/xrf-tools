@@ -11,10 +11,11 @@ use xrf_world::{World, WorldLevelSource};
 use crate::level::SelectedLevels;
 use crate::render::ShownLevels;
 
-/// Moves the scene of each level shown along with its session through every commit, in the backend: a kept value's
-/// scene goes on from the next snapshot, reading again only what its stale parts fed; a value derived again streams
-/// afresh; one being derived, left stale or failed stays as it is drawn, since its session kept the snapshot it was
-/// drawn from.
+/// Moves each shown level's scene to its session's next snapshot after a commit.
+///
+/// - A kept level reloads only what its stale parts feed.
+/// - A level read again, or whose geometry or surfaces moved, is streamed again.
+/// - A level being read, left stale or failed stays as drawn, since its session kept that snapshot.
 pub(crate) struct LevelSceneSubscriber {
   pub levels: SelectedLevels,
   pub shown: ShownLevels,
@@ -22,12 +23,12 @@ pub(crate) struct LevelSceneSubscriber {
 }
 
 impl LevelSceneSubscriber {
-  /// Moves one session's scene as `change` says; nothing where nothing shows the session, or nothing about it moved.
+  /// Moves one session's scene as `change` requires; does nothing when no viewport shows it.
   fn follow(&self, assets: &AssetMountState, change: &SessionChange) {
     let Some(shown) = self.shown.find_source(change.session_id) else {
       return;
     };
-    // A kept level whose geometry or surfaces moved streams afresh as a derived one does: its sectors are packed anew.
+    // Moved geometry or surfaces require the sectors to be packed again, so the level is streamed from a new source.
     let step: SceneStep = match &change.root {
       SessionRootChange::Kept | SessionRootChange::Derived if change.is_view_renewed => SceneStep::Afresh,
       SessionRootChange::Kept | SessionRootChange::Derived => {
@@ -44,7 +45,7 @@ impl LevelSceneSubscriber {
         return;
       }
     };
-    // The snapshot the change left, or a later one where another commit moved the session on since.
+    // Another commit may already have moved the session past the snapshot of `change`.
     let Some(next) = self
       .levels
       .require(change.session_id)
@@ -67,7 +68,7 @@ impl LevelSceneSubscriber {
 
     drop(world);
 
-    // Only a scene holds the next source; one nothing took leaves the source drawn before in place.
+    // Without a scene to take the new source, the drawn one stays.
     if scene.is_some() {
       self.shown.set_source(&source);
     }
@@ -81,17 +82,17 @@ impl LevelSceneSubscriber {
   }
 }
 
-/// How a shown session's scene moves to its next snapshot.
+/// Way a shown session's scene moves to its next snapshot.
 #[derive(Clone, Copy)]
 enum SceneStep {
-  /// Streamed afresh from a new source, its sectors packed anew.
+  /// Streams the scene from a new source, with its sectors packed again.
   Afresh,
-  /// Gone on from the next snapshot, reading again these parts alone.
+  /// Continues with the next snapshot, reloading only these parts.
   Reload(LevelParts),
 }
 
 impl SceneStep {
-  /// The parts read again, none for a scene streamed afresh.
+  /// Returns the reloaded parts, or `None` for a scene streamed again.
   fn get_reload(self) -> Option<LevelParts> {
     match self {
       Self::Afresh => None,

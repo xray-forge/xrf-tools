@@ -1,4 +1,4 @@
-//! What `thm set-field` changes in a descriptor, what it leaves alone, and what it refuses.
+//! Tests what `thm set-field` changes, keeps and refuses.
 
 use std::path::{Path, PathBuf};
 
@@ -86,7 +86,7 @@ fn edits_every_texture_descriptor_below_a_directory_and_skips_every_other_kind()
     xrf_fs::write(directory.join("nested").join(name), bytes)?;
   }
 
-  // `b` already says what the run asks, so only `a` is rewritten.
+  // `b` already holds the given value, so only `a` is rewritten.
   run(
     &directory.join("nested").join("b.thm"),
     &["--detail-name", "detail\\stone"],
@@ -116,7 +116,7 @@ fn edits_every_texture_descriptor_below_a_directory_and_skips_every_other_kind()
 fn writes_nothing_when_one_descriptor_cannot_be_kept_byte_for_byte() -> CommandResult {
   let directory: PathBuf = case("unkept")?;
   let original: Vec<u8> = descriptor()?;
-  // An unknown chunk after the ten-byte version chunk, which the writer would move to the end of the file.
+  // The writer would move an unknown chunk after the ten-byte version chunk to the end of the file.
   let reordered: Vec<u8> = [&original[..10], &raw_chunk(0x0900, &[1, 2, 3]), &original[10..]].concat();
 
   xrf_fs::write(directory.join("a.thm"), &original)?;

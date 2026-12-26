@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_math::{Aabb, Sphere};
 
-/// A bounding volume, reported as the numbers the file carries rather than as debug text.
+/// Bounding volume, with the numbers the file stores.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OgfBoundsReport {

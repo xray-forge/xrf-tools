@@ -5,10 +5,10 @@ use xrf_dds::DdsEncodeAttempt;
 
 use crate::convert::dds_convert_candidate_report::DdsConvertCandidateReport;
 
-/// What `dds convert` wrote, and what the format it wrote in cost.
+/// Report of `dds convert`: the written file and the cost of its format.
 ///
-/// Every figure is relative to the source as decoded. For a texture already stored in a lossy format the source is
-/// itself lossy, so the error reported here is what this conversion adds on top - never distance from an original.
+/// Every figure is relative to the source as decoded. A source in a lossy format is itself lossy, so the error is the
+/// loss this conversion adds, not the distance from an original.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DdsConvertReport {
@@ -17,9 +17,9 @@ pub(crate) struct DdsConvertReport {
   width: u32,
   height: u32,
   mipmap_levels: u32,
-  /// The format that was written.
+  /// Cost of the written format.
   written: DdsConvertCandidateReport,
-  /// Every other candidate, weighed against the same levels. Empty unless `--compare` was given.
+  /// Cost of every other candidate, encoded from the same levels; empty without `--compare`.
   candidates: Vec<DdsConvertCandidateReport>,
 }
 

@@ -1,5 +1,4 @@
-//! The sheets made and not yet saved, each apart from the open sheet it was made for, their images in the content
-//! store.
+//! Composed sheets that are not saved yet, separate from their open sheet, with images in the content store.
 
 mod equipment_cached_entry;
 mod equipment_cached_slot;

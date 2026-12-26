@@ -1,2 +1,2 @@
-/// What a command answers: its value, or the reason it failed as the page shows it.
+/// Result of a command, with its error as the message the page shows.
 pub type TauriResult<T = ()> = Result<T, String>;

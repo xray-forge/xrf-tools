@@ -1,4 +1,4 @@
-//! A small gamedata tree the dialog commands' tests read.
+//! Small gamedata tree read by the tests of the dialog commands.
 
 use std::path::{Path, PathBuf};
 
@@ -27,7 +27,7 @@ const DIALOGS: &str = r#"<?xml version="1.0" encoding="windows-1251"?>
 </game_dialogs>
 "#;
 
-/// A later file declaring a dialog the first one already does, as a mod overlay would.
+/// Later file that declares a dialog the first one already does, as a mod overlay would.
 const OVERLAY: &str = r#"<game_dialogs><dialog id="actor_break_dialog"><phrase_list><phrase id="0"><text>overlay_0</text></phrase></phrase_list></dialog></game_dialogs>"#;
 
 const CHARACTERS: &str = r#"<xml>
@@ -56,7 +56,7 @@ const STRINGS: &str = r#"<string_table>
 </string_table>
 "#;
 
-/// Lay out the tree under a root of its own, since tests run in parallel.
+/// Writes the tree under its own root, since tests run in parallel.
 pub(crate) fn create_tree(name: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("dialog_commands/{name}"))?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
@@ -75,7 +75,7 @@ pub(crate) fn create_tree(name: &str) -> XrfResult<PathBuf> {
   Ok(root)
 }
 
-/// Run a dialog command over a tree, as the process would, and read back the result it deposited.
+/// Runs a dialog command over a tree and returns the result it set.
 pub(crate) fn run_for_result<T: GenericCommand>(command: &T, root: &Path, extra: &[&str]) -> CommandResult<Value> {
   let mut arguments: Vec<String> = vec![
     String::from(command.operation()),

@@ -6,19 +6,19 @@ use xrf_visual::VisualTransform;
 
 use crate::viewer::export::map::annotations::AnnotationPoint;
 
-/// A volume shape's footprint seen from above.
+/// Footprint of a volume's shape, seen from above.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum AnnotationOutline {
   Circle {
     center: AnnotationPoint,
     radius: f32,
   },
-  /// A box's footprint: the convex hull of its corners, counterclockwise.
+  /// Footprint of a box: the convex hull of its corners, counterclockwise.
   Polygon(Vec<AnnotationPoint>),
 }
 
 impl AnnotationOutline {
-  /// `shape` from above, placed by its object's `to_world`, both in renderer space.
+  /// Returns the footprint of `shape` placed by its object's `to_world`, both in renderer space.
   pub(crate) fn of(shape: &LevelObjectShape, to_world: &VisualTransform) -> Self {
     match shape {
       LevelObjectShape::Sphere { center, radius } => Self::Circle {
@@ -63,12 +63,12 @@ impl AnnotationOutline {
     }
   }
 
-  /// A renderer-space point from above, in engine space: `z` mirrored back.
+  /// Converts a renderer-space point to its engine-space position from above, mirroring `z` back.
   pub(crate) fn from_renderer_point(point: &Vector3d) -> AnnotationPoint {
     [point.x, -point.z]
   }
 
-  /// A circle's centre, or a polygon's mean corner.
+  /// Returns a circle's centre, or the mean of a polygon's corners.
   pub(crate) fn get_center(&self) -> AnnotationPoint {
     match self {
       Self::Circle { center, .. } => *center,

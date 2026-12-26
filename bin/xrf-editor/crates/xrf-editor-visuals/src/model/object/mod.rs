@@ -1,4 +1,4 @@
-//! An SDK `.object` opened in the viewer: compiled in memory and described for what only it holds.
+//! SDK `.object` opened in the viewer: compiled in memory, with a description of what only the object holds.
 
 mod selected_object;
 mod selected_object_bone;

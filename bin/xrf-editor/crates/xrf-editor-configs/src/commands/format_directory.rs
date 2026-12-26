@@ -14,7 +14,7 @@ use crate::format::ConfigsFormat;
 use crate::ipc::configs::CONFIGS_JOB_FORMAT;
 use crate::request::ConfigsFormatRequest;
 
-/// Rewrite the LTX configs roots exposes, as one commit, one format or format check at a time.
+/// Formats the LTX configs of the roots as one commit; only one format or format check runs at a time.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "format_directory")]
 pub(crate) async fn configs_format_directory(

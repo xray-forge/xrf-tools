@@ -1,40 +1,46 @@
 # xrf-editor
 
-XRF Editor: the Tauri binary that registers the plugin crates, opens the main window and runs until exit. Its crates
-live under `crates/`: shared infrastructure in `xrf-editor-core`, each domain in an `xrf-editor-<domain>` plugin crate.
-The page is the separate `@xrf/editor-ui` package in `packages/xrf-editor-ui`, which `tauri.conf.json` serves.
+XRF Editor: the Tauri application that registers the plugin crates, opens the main window and runs until exit. The page
+is the separate `@xrf/editor-ui` package in `packages/xrf-editor-ui`, which `tauri.conf.json` serves.
 
-## Layout
+The crates are under `crates/`: shared infrastructure in `xrf-editor-core`, and each domain in an `xrf-editor-<domain>`
+plugin crate.
 
-- `application`: the composition root. It starts the log and the startup log, builds the worker pool, manages core's
-  state, registers the plugins, then starts the transport server and builds the main window. A failure before the
-  window ends the process; a Windows release build, having no console, shows why in a message box.
-- `plugins`: the registered plugins in setup order: `render` first, since the domain plugins take its units, then
-  core's plugins and every domain.
-- `ipc`: the command surface joined from every plugin crate's `ipc/domains.rs`. `registry` joins their transport routes
-  and holds the declarations `build.rs` includes; `bindings` writes the frontend's TypeScript mirrors, only in a test
-  build with `typescript-bindings`.
-- `window`: building the main window, the geometry it reopens at, the reveal that shows it when the page does not, its
-  build kind and the browser extensions a debug build loads.
-- `preferences`: the backend's store file in the application's data, holding the main window's geometry. The page keeps
-  its own storage.
+## Startup
 
-Beside `src/`:
+1. The log starts, and the worker pool and core's state are created.
+2. The plugins are set up: `render` and `audio` first, since the domains use their state, then core's own plugins and
+   every domain.
+3. The transport server starts, and the main window is built at the geometry of the last run.
 
-- `build.rs` declares the inline plugins and their permissions from every `domains.rs`, records the build information
-  and sets the icon by build kind. A DLSS build also links what NGX's library needs and merges `tauri.dlss.conf.json`,
-  which adds the DLSS runtime to the renderer's bundle.
-- `tauri.conf.json` configures the application; `tauri.windows.conf.json` adds to it on Windows.
-- `capabilities/` holds the window's permissions, `icons/` each build kind's icons and `gen/` Tauri's generated schemas.
-- `extensions/README.md` covers loading browser extensions into a debug build.
+A failure before the window opens ends the process. A Windows release build has no console, so it shows the reason in a
+message box.
+
+The backend keeps its preferences, such as the window's geometry, in a store file in the application's data. The page has
+its own storage.
+
+## Commands
+
+Each plugin crate declares its commands, routes and jobs in `ipc/domains.rs`. `build.rs` includes those files to declare
+the inline plugins and their permissions, and the application joins the same lists at run time. A test build with
+`typescript-bindings` writes the frontend's TypeScript mirrors from them.
+
+## Build files
+
+- `build.rs` also records the build information and sets the executable's icon by build kind. A DLSS build links what
+  NGX's library needs and merges `tauri.dlss.conf.json`, which adds the DLSS runtime to the bundle.
+- `tauri.conf.json` configures the application, and `tauri.windows.conf.json` and `tauri.macos.conf.json` add each
+  system's libraries to the bundle.
+- `capabilities/` has the window's permissions, `icons/` the icons of each build kind and `gen/` Tauri's generated
+  schemas.
+- `extensions/README.md` describes loading browser extensions into a debug build.
 
 ## Features
 
 - `custom-protocol`: Tauri's feature for production builds, or when no dev server is set.
 - `tracy`: zones, GPU zones and frame marks for a Tracy capture, built with the `tracy` profile.
-- `dlss`: NVIDIA DLSS upscaling on Vulkan and D3D12, built against its SDK as `DEVELOPMENT.md` sets it up.
-- `typescript-bindings`: emits every plugin crate's TypeScript mirrors and command bindings. A normal build leaves it
-  off.
+- `dlss`: NVIDIA DLSS upscaling on Vulkan and D3D12, built against its SDK as `DEVELOPMENT.md` describes.
+- `typescript-bindings`: every plugin crate's TypeScript mirrors and command bindings. A normal build leaves it off.
 
 ## Checks
 

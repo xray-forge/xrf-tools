@@ -1,4 +1,4 @@
-//! What the gamedata commands taking more than a few arguments were asked to do.
+//! Requests of the gamedata commands.
 
 mod gamedata_compile_request;
 mod gamedata_decompile_request;

@@ -1,12 +1,12 @@
 use serde::Serialize;
 use xrf_thm::ThmThumbnailChunk;
 
-/// The preview picture a descriptor carries, `THM_CHUNK_DATA`.
+/// Preview picture of a texture descriptor, `THM_CHUNK_DATA`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveThmThumbnail {
-  /// Whether the payload is the engine's own compressed stream, which is the only form seen in the wild.
+  /// Whether the payload is the engine's own compressed stream, as in every known file.
   pub is_compressed: bool,
   pub size: u64,
 }

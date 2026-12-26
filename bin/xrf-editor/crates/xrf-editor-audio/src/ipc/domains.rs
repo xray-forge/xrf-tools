@@ -1,10 +1,10 @@
-// This crate's command domain, as a token list: the application's build script includes this file to declare the inline
-// plugin and its permissions, and `ipc` expands it into the runtime parts, so it holds the macro alone. Keep each
-// wire name beside its Rust command path; `xrf_editor_core::ipc` describes the sections.
+// Command domain of this crate as a token list. The application's build script includes this file to declare the inline
+// plugin and its permissions, and `ipc` expands it into the runtime parts, so the file holds only the macro. Keep each
+// wire name beside its Rust command path. `xrf-editor-core/src/ipc/domains.rs` describes the sections.
 macro_rules! for_each_audio_domain {
   ($consumer:ident) => {
     $consumer! {
-      // The application's sound: its settings and output device, and the previews a domain opens for the page.
+      // Audio settings, the output device and the previews domains open for the page.
       audio => "audio" {
         close_preview => crate::commands::preview::close_preview::audio_close_preview,
         describe_output => crate::commands::settings::describe_output::audio_describe_output,

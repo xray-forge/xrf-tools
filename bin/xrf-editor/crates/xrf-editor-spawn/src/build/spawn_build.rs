@@ -11,12 +11,14 @@ use crate::build::SpawnBuildResult;
 use crate::build::spawn_staged_writer::SpawnStagedWriter;
 use crate::ipc::spawn::SPAWN_JOB_BUILD;
 
-/// A game spawn build as a job, as `spawn build` runs it: one at a time, holding the spawn file it writes, cancellable
-/// between stages but not once it writes.
+/// Job that builds a game spawn as `xrf-cli spawn build` does.
+///
+/// One build runs at a time and holds the spawn file it writes. A build can be cancelled between stages until it
+/// writes.
 pub(crate) struct SpawnBuild;
 
 impl SpawnBuild {
-  /// The job's registry entry: its kind, run one at a time, and the spawn file it holds.
+  /// Returns the registry entry of the job: its kind, one run at a time, and the spawn file it holds.
   pub(crate) fn start(request: &GameSpawnRequest, job_id: Uuid, progress: Channel<JobProgress>) -> JobStart {
     JobStart::new(job_id, SPAWN_JOB_BUILD)
       .with_request(request)
@@ -25,13 +27,13 @@ impl SpawnBuild {
       .with_progress(progress)
   }
 
-  /// Builds the spawn on the job's thread, reading the game's configs under `dialect`, and publishes it through
-  /// `assets`, so an open level and the shared cache read the new file; a build that fails after a cancel ends as
-  /// cancelled, nothing written.
+  /// Builds the spawn, reading the game's configs under `dialect`, and publishes it through `assets`.
+  ///
+  /// A build that fails after a cancel ends as cancelled, with nothing written.
   ///
   /// # Errors
   ///
-  /// Returns the [`GameSpawnGamedata::build_into`] error where the job was not cancelled, or the publish's.
+  /// Returns the error of [`GameSpawnGamedata::build_into`] when the job was not cancelled, or that of the publish.
   pub(crate) fn build(
     request: &GameSpawnRequest,
     dialect: &dyn LtxDialect,

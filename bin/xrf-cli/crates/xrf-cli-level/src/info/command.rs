@@ -29,7 +29,7 @@ impl GenericCommand for InfoCommand {
     let selection: LevelSelection = LevelSelection::of(matches)?;
     let output: OutputOptions = context.get_output().clone();
 
-    // The mount outlives the assets that borrow from it, so it is taken before the level is opened.
+    // The assets borrow from the selection's mount, so it is opened first.
     let assets: LevelAssets = selection.open()?;
 
     xrf_output::info!(output, "Read compiled level {}", assets.describe());
@@ -41,7 +41,7 @@ impl GenericCommand for InfoCommand {
       ))
     })?;
 
-    // Split once and read twice: an archived bundle is the largest file a level ships.
+    // Split once and read twice, because an archived bundle is the largest file a level ships.
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_vec(bundle)?.read_children()?;
     let level: LevelFile = LevelFile::read_from_chunks(&chunks)?;
     let visuals: Option<LevelVisualsChunk> = LevelFile::read_visuals_from_chunks(&chunks)?;
@@ -71,7 +71,7 @@ impl GenericCommand for InfoCommand {
 
     match &level.shaders {
       Some(shaders) => xrf_output::info!(output, "Shader table entries: {}", shaders.entries.len()),
-      // The renderer asserts on this, so it is worth saying loudly rather than reporting a zero.
+      // The renderer asserts on a missing shader table, so it is a warning rather than a zero count.
       None => xrf_output::warning!(output, "Shader table is absent, the level is not built correctly"),
     }
 
@@ -118,7 +118,7 @@ impl GenericCommand for InfoCommand {
 }
 
 impl InfoCommand {
-  /// Read one render geometry file of a level, or `None` when the level ships without it.
+  /// Reads one render geometry file of a level, or returns `None` when the level ships without it.
   fn read_geometry(assets: &LevelAssets, name: &str, output: &OutputOptions) -> CommandResult<Option<LevelGeomFile>> {
     let Some(bytes) = assets.read(name)? else {
       xrf_output::verbose!(output, "No {} beside the level", name);

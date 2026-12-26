@@ -7,24 +7,21 @@ use xrf_job::{ExecutionPlan, ExecutionRequest};
 
 use crate::tauri_result::TauriResult;
 
-/// The one pool this application runs bounded work on, and the plan describing it.
+/// Worker pool all bounded work of the application runs on, with the plan that sized it.
 ///
-/// One pool for the process rather than one per job. A pool per job would multiply the plan by however many jobs happen
-/// to be running, so unpacking two archives at once would ask for twice the machine and three at once for three times
-/// it — a width nobody chose and nothing states. Rayon steals work across whatever is queued, so jobs sharing this pool
-/// interleave rather than queue behind each other, and the total stays what the plan says however many are alive.
+/// All jobs share the pool, so the total width stays within the plan regardless of the number of running jobs. Rayon
+/// interleaves their work instead of queueing whole jobs.
 pub struct ExecutionState {
   plan: ExecutionPlan,
   pool: Arc<ThreadPool>,
 }
 
 impl ExecutionState {
-  /// Resolves `request` against this host and starts the pool it describes.
+  /// Resolves `request` against this machine and starts the pool.
   ///
   /// # Errors
   ///
-  /// Returns an error when the threads cannot be started, which leaves the application with nothing to run bounded work
-  /// on and is therefore a startup failure rather than something to recover from per command.
+  /// Returns an error when the threads cannot be started, which the application treats as a failed startup.
   pub fn new(request: ExecutionRequest) -> XrfResult<Self> {
     let plan: ExecutionPlan = request.resolve();
 
@@ -34,16 +31,16 @@ impl ExecutionState {
     })
   }
 
-  /// The width every job on this pool shares.
+  /// Returns the plan that sized the pool.
   pub const fn get_plan(&self) -> &ExecutionPlan {
     &self.plan
   }
 
-  /// Runs synchronous work off the executor and inside this application's pool.
+  /// Runs synchronous work on the pool, off the async executor. `what` names the work in errors.
   ///
   /// # Errors
   ///
-  /// Returns an error when the blocking thread panics or is cancelled before answering.
+  /// Returns an error when the blocking thread panics or is cancelled before it finishes.
   pub async fn run_blocking<T, F>(&self, what: &str, work: F) -> TauriResult<T>
   where
     F: FnOnce() -> T + Send + 'static,
@@ -56,14 +53,15 @@ impl ExecutionState {
       .map_err(|error| format!("{what} did not finish: {error}"))
   }
 
-  /// Runs work that mostly waits on another thread, the render thread's answers say, off the executor and outside the
-  /// pool: that thread may need the pool's workers to answer. It has a worker of its own, so what it computes between
-  /// its waits adds one thread to the pool's, however wide that work would fan out.
+  /// Runs work that mostly waits on another thread, such as the render thread, off the executor and outside the pool,
+  /// whose workers that thread may need.
+  ///
+  /// The work gets one worker, so its own computation adds a single thread however wide it would fan out.
   ///
   /// # Errors
   ///
-  /// Returns an error when its worker cannot be started, or the blocking thread panics or is cancelled before
-  /// answering.
+  /// Returns an error when the worker cannot be started, or the blocking thread panics or is cancelled before it
+  /// finishes.
   pub async fn run_waiting<T, F>(&self, what: &str, work: F) -> TauriResult<T>
   where
     F: FnOnce() -> T + Send + 'static,
@@ -78,7 +76,7 @@ impl ExecutionState {
       .map_err(|error| format!("{what} did not finish: {error}"))
   }
 
-  /// A handle on the pool, for the callers that install into it or spawn on it themselves.
+  /// Returns the pool, for callers that install into it or spawn on it.
   pub fn get_pool(&self) -> Arc<ThreadPool> {
     Arc::clone(&self.pool)
   }

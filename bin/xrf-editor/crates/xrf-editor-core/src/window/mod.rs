@@ -1,5 +1,5 @@
-//! What plugins know of the application's windows: the one a command was invoked from, their native handles, which of
-//! them a close was approved for, and which still wait hidden for their page.
+//! Application windows as plugins see them: the invoking window, native handles, close approvals, and windows still
+//! hidden.
 
 mod held_window;
 mod invoking_window;

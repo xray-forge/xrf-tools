@@ -130,7 +130,7 @@ impl GenericCommand for BuildCommand {
 }
 
 impl BuildCommand {
-  /// What the build wrote, each file with what it replaced, what of its own it removed, and each part it refused.
+  /// Prints the written files with what they replaced, the removed files and the refused parts.
   fn print(output: &OutputOptions, report: &LevelBuildReport) {
     for finding in &report.findings {
       xrf_output::warning!(output, "{}: {}", finding.object, finding.reason);

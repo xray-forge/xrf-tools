@@ -12,16 +12,15 @@ use xrf_vfs::{XrayInputRecord, XrayRoots, XraySearch};
 
 use crate::project::{ConfigsProject, ConfigsProjectDescriptor};
 
-/// How a configs project is assembled over the shared asset roots and listed, with what it read: what an open commits,
-/// and what a commit's follow reads again.
+/// Reads a configs project over the shared asset roots and records its inputs, for an open and for a later commit.
 pub(crate) struct OpenedConfigsProject;
 
 impl OpenedConfigsProject {
-  /// Assembles the project over `search`, recording what it reads, and lists what it holds.
+  /// Assembles the project over `search`, recording what it reads, and lists its configs.
   ///
   /// # Errors
   ///
-  /// Returns an error when the project cannot be assembled, or a config it holds cannot be read.
+  /// Returns an error when the project cannot be assembled or a listed config cannot be read.
   pub(crate) fn read(
     search: &XraySearch,
     roots: XrayRoots,
@@ -62,11 +61,11 @@ impl OpenedConfigsProject {
     Ok(SessionDerived::new(ConfigsProject::new(project, descriptor), inputs))
   }
 
-  /// The open project read again over the roots it was opened over, once a commit moved a config it read.
+  /// Reads the open project again over its roots, after a commit changed a config it read.
   ///
   /// # Errors
   ///
-  /// As [`Self::read`], or when the roots cannot be searched.
+  /// Returns an error as [`Self::read`] does, or when the roots cannot be searched.
   pub(crate) fn derive(
     current: &SessionSnapshot<ConfigsProject>,
     assets: &AssetMountState,

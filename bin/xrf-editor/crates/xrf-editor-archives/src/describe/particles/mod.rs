@@ -1,4 +1,4 @@
-//! The particle library, said in words.
+//! Description of the particle library.
 
 mod archive_particles_description;
 mod archive_particles_effect;

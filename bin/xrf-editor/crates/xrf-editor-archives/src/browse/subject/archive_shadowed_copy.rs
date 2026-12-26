@@ -1,14 +1,14 @@
 use serde::Serialize;
 use xrf_vfs::{XrayAssetContainer, XrayShadowedCopy};
 
-/// One copy of an engine path no lookup reaches, as the explorer lists it.
+/// Copy of an engine path that no lookup reaches.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveShadowedCopy {
-  /// Where this copy physically sits — a file on disk, or an entry of a volume.
+  /// Location of this copy: a file on disk, or an entry of a volume.
   pub container: XrayAssetContainer,
-  /// Payload bytes once unpacked, as the mount holding this copy records or measures them.
+  /// Unpacked size in bytes, as recorded by the mount that holds this copy.
   pub size_real: u64,
 }
 

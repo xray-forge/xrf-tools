@@ -2,15 +2,15 @@ use std::sync::Arc;
 
 use crate::assets::change::AssetChangeOrder;
 
-/// An event's place in [`AssetChangeOrder`], given up where it is dropped undelivered, so a failed fan-out never holds
-/// back the ones after it.
+/// Place of an event in [`AssetChangeOrder`]. Dropping it undelivered gives the place up, so a failed fan-out never
+/// blocks later events.
 pub(crate) struct AssetChangeTicket {
   order: Arc<AssetChangeOrder>,
   number: Option<u64>,
 }
 
 impl AssetChangeTicket {
-  /// The place numbered `number` in `order`.
+  /// Creates the ticket numbered `number` in `order`.
   pub(crate) fn new(order: Arc<AssetChangeOrder>, number: u64) -> Self {
     Self {
       order,
@@ -18,7 +18,7 @@ impl AssetChangeTicket {
     }
   }
 
-  /// Runs `delivery` in this ticket's turn, here or on the thread delivering the turns before it.
+  /// Runs `delivery` in this ticket's turn, here or on the thread already delivering earlier ones.
   pub(crate) fn deliver(mut self, delivery: impl FnOnce() + Send + 'static) {
     if let Some(number) = self.number.take() {
       self.order.file(number, Some(Box::new(delivery)));

@@ -1,4 +1,4 @@
-//! What the explorer has open, and reading or extracting out of it.
+//! Subjects open in the explorer, with the commands that read and extract their files.
 
 pub(crate) mod commands;
 mod report;

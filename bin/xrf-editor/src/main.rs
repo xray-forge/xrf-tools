@@ -18,7 +18,7 @@ fn main() -> ExitCode {
   CpuCheck::report_to_dialog("XRF Editor").unwrap_or_else(run)
 }
 
-/// The program itself, kept out of `main` so nothing built for a newer processor runs before the check.
+/// Runs the application. It is separate from `main`, so no code built for a newer processor runs before the check.
 #[inline(never)]
 fn run() -> ExitCode {
   xrf_profiler::start();

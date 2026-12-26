@@ -4,12 +4,12 @@ use serde::Serialize;
 
 use crate::render_items::skipped_item::SkippedItem;
 
-/// What `icon render-items` drew into its directory, and what it could not.
+/// Report of `icon render-items`: the drawn and the skipped items.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct IconRenderItemsReport {
   destination: String,
-  /// The sections drawn, each into the file of its name.
+  /// Drawn sections, each written to the file of its name.
   rendered: Vec<String>,
   skipped: Vec<SkippedItem>,
 }

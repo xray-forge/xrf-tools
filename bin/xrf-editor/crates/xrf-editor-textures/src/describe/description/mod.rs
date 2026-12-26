@@ -1,4 +1,4 @@
-//! What reading one texture answers: its description, its two files, and how it is named.
+//! Description of one texture, its two files and its address.
 
 mod texture_description;
 mod texture_files;

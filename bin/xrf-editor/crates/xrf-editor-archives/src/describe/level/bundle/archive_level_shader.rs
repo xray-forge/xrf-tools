@@ -3,7 +3,7 @@ use xrf_shaders::ShaderLibraryFile;
 
 use crate::describe::description::ArchiveReferenceStatus;
 
-/// The blender a surface draws with, and whether the subject being browsed defines it.
+/// Blender a surface draws with, and whether the browsed subject defines it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,7 +13,7 @@ pub struct ArchiveLevelShader {
 }
 
 impl ArchiveLevelShader {
-  /// One shader name, asked of the library when the subject holds one.
+  /// Looks up one shader name in the library, or leaves its status unknown without one.
   pub fn of(name: &str, library: Option<&ShaderLibraryFile>) -> Self {
     Self {
       name: name.to_owned(),
@@ -35,7 +35,7 @@ mod tests {
 
   #[test]
   fn a_name_no_library_can_be_asked_about_is_unknown_rather_than_absent() {
-    // An absence nobody looked for must not read as one: a shader no library was asked about is not a missing shader.
+    // Without a library to search, a shader is unknown rather than missing.
     assert_eq!(
       ArchiveLevelShader::of("default", None).status,
       ArchiveReferenceStatus::Unknown

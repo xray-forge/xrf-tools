@@ -7,7 +7,7 @@ use crate::describe::chunks::ArchiveChunksDescription;
 use crate::describe::description::{ArchiveDescribeError, ArchiveDescribeScope, ArchiveFormatDescription};
 use crate::describe::source::{ArchiveDescribeSource, ArchiveDescribedFormat, ArchiveEntryReader};
 
-/// One described entry, and what the lookups behind it searched.
+/// Description of one entry, with the scope its references were looked up in.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,12 +17,14 @@ pub struct ArchiveFileDescription {
 }
 
 impl ArchiveFileDescription {
-  /// Describes one entry of the subject being browsed, holding no more of it than `policy` admits.
+  /// Describes one entry of the browsed subject, reading no more of it into memory than `policy` allows.
+  ///
+  /// An entry without a describer, or one too large to read whole, gives a refusal in the description rather than an
+  /// error.
   ///
   /// # Errors
   ///
-  /// Returns an error when the subject holds no such file, or when a describer that claimed the entry could not read
-  /// it. A format nothing describes, and an entry too large to read whole, are answers rather than failures.
+  /// Returns an error when the subject has no such file, or its describer cannot read it.
   pub fn of(source: &ArchiveDescribeSource<'_>, name: &str, policy: &ArchiveReadPolicy) -> XrfResult<Self> {
     let size: u64 = source
       .get_size_of(name)
@@ -30,17 +32,16 @@ impl ArchiveFileDescription {
 
     let format: ArchiveFormatDescription = match ArchiveDescribedFormat::of(name) {
       None => Self::describe_container(source, name, size, policy)?,
-      // The ceiling bounds what a describer holds, and one that seeks holds a chunk header at a time however large
-      // the entry is. Where the subject can only hand the entry over whole it is held after all, and the format is
-      // what says whether that is a size worth refusing - see `reads_by_seeking`.
+      // The size limit covers describers that hold the whole entry. One that seeks reads only chunk headers, so it has
+      // no limit, although an entry of a volume is still held whole. `reads_by_seeking` names those formats.
       Some(format) if !format.reads_by_seeking() && !policy.allows_describe_read(size) => {
         ArchiveFormatDescription::refuse(ArchiveDescribeError::TooLarge {
           size,
           maximum: policy.maximum_describe_size,
         })
       }
-      // A claim that did not hold is offered whatever the container walk can say, exactly as an unclaimed
-      // entry is: the file is still a file, and its shape is still readable.
+      // An entry that turns out to be another format falls back to the chunk tree, as an entry without a describer
+      // does.
       Some(format) => match format.describe(source, name, policy)? {
         Some(description) => description,
         None => Self::describe_container(source, name, size, policy)?,
@@ -53,12 +54,13 @@ impl ArchiveFileDescription {
     })
   }
 
-  /// What can be said about an entry no describer claimed, which is its container or nothing; weighed before it is
-  /// opened, since a volume hands an entry over whole.
+  /// Describes an entry without a describer by its chunk tree, or refuses it when it is no container.
+  ///
+  /// The size is checked before the entry is opened, because a volume returns an entry whole.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read.
+  /// Returns an error when the entry cannot be read.
   fn describe_container(
     source: &ArchiveDescribeSource<'_>,
     name: &str,
@@ -72,8 +74,8 @@ impl ArchiveFileDescription {
     Ok(Self::describe_container_of(&mut source.open_entry(name)?, name, policy))
   }
 
-  /// The same for an entry a describer already opened and found not to be its format, walked where it was opened
-  /// rather than read again.
+  /// Describes the chunk tree of an entry that a describer opened and found to be another format, without reading it
+  /// again.
   pub(crate) fn describe_container_of(
     entry: &mut ArchiveEntryReader,
     name: &str,
@@ -93,7 +95,7 @@ impl ArchiveFileDescription {
     }
   }
 
-  /// The refusal of a container walk over an entry past the ceiling a whole walk answers to.
+  /// Refuses an entry larger than the chunk tree limit.
   fn refuse_chunk_tree(size: u64, policy: &ArchiveReadPolicy) -> ArchiveFormatDescription {
     ArchiveFormatDescription::refuse(ArchiveDescribeError::TooLarge {
       size,

@@ -30,16 +30,15 @@ impl GenericCommand for AlbedoCommand {
     ))
   }
 
-  /// Measures every base texture the level's albedo-writing surfaces dress with, decoded as the renderer decodes it.
+  /// Measures every base texture of the level's albedo-writing surfaces, decoded as the renderer decodes it.
   ///
-  /// A report, not a check: a painted texture is the game's art as shipped, so outliers are counted, not failed.
+  /// Outliers are counted rather than failed, because a painted texture is the game's art as shipped.
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let selection: LevelSelection = LevelSelection::of(matches)?;
     let output: OutputOptions = context.get_output().clone();
     let assets: LevelAssets = selection.open()?;
 
-    // Textures are found as the engine finds them, beside the level and then in the shared tree, which only mounted
-    // roots hold.
+    // The engine looks for textures beside the level and then in the shared tree, which only mounted roots hold.
     let LevelAssets::Asset { search, .. } = &assets else {
       return Err(
         XrfError::invalid(

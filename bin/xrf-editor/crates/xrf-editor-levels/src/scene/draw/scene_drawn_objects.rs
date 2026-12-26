@@ -5,19 +5,20 @@ use crate::scene::{
   SceneDrawFinding, SceneDrawFindingKind, SceneDrawnObject, SceneObjectId, SceneToolKind, SelectedScene,
 };
 
-/// The scene objects whose library object was found in the objects roots, and a problem for each one whose was not.
+/// Scene objects whose library object was found in the objects roots, and a finding for each of the others.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct SceneDrawnObjects {
-  /// Every scene object whose `.object` was found, in the scene's order of its objects.
+  /// Scene objects whose `.object` was found, in the scene's object order.
   pub objects: Vec<SceneDrawnObject>,
-  /// Every scene object whose `.object` was not found, in the same order.
+  /// Scene objects whose `.object` was not found, in the same order.
   pub findings: Vec<SceneDrawFinding>,
 }
 
 impl SceneDrawnObjects {
-  /// Looks up each object of the scene object tool, as the editor loads them with group members first and indexed as
-  /// the scene's objects are, through `objects`. Empty where the groups' members do not read, the members alone where
-  /// the tool's own part does not; the scene's objects report either.
+  /// Looks up the `.object` of every scene object through `objects`, in editor load order with group members first.
+  ///
+  /// Empty when the group members do not read, and only the members when the tool's own part does not.
+  /// `SceneObjectsPart` reports both.
   pub(crate) fn read(scene: &SelectedScene, objects: &XraySearch) -> Self {
     let Ok(EditableToolObjectsRead { objects: read, .. }) =
       EditableToolObjects::<EditableSceneObject>::read_keeping_members(&scene.scene, scene.guid)
@@ -58,7 +59,7 @@ impl SceneDrawnObjects {
     drawn
   }
 
-  /// The first scene object placing the library object `reference`; every other placing it shares its model.
+  /// Returns the first scene object that places the library object `reference`; the others share its model.
   pub(crate) fn find(&self, reference: &str) -> Option<&SceneDrawnObject> {
     self.objects.iter().find(|object| object.reference == reference)
   }

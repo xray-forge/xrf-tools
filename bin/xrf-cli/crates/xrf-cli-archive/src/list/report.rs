@@ -4,10 +4,7 @@ use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 use crate::list::archive_entry_report::ArchiveEntryReport;
 use crate::list::archive_shared_payload_index::ArchiveSharedPayloadIndex;
 
-/// What `archive list` listed.
-///
-/// Every entry is reported whatever the verbosity: a machine consumer has no `--verbose` to raise,
-/// so detail a human would have asked for belongs here unconditionally.
+/// Report of `archive list`, with every selected entry regardless of verbosity.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ArchiveListReport {

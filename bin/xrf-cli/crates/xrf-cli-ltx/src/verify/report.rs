@@ -5,8 +5,8 @@ use xrf_job::JobOutcome;
 use xrf_ltx_project::{LtxFinding, LtxFindingKind, LtxProject, LtxProjectVerifyResult};
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 
-/// What an `ltx verify` run reports to a machine: how much of the project it judged, and the shared report whose one
-/// check carries every finding and the run's time.
+/// Report of `ltx verify`: counts of the judged project beside the shared report, whose one check carries every finding
+/// and the run's time.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LtxVerifyReport {
@@ -14,7 +14,7 @@ pub(crate) struct LtxVerifyReport {
   checked_sections: usize,
   invalid_sections: usize,
   skipped_sections: usize,
-  /// How much of the run had passed when the per-file work began: mounting, indexing and assembling the project.
+  /// Time before the per-file work began: mounting, indexing and assembling the project.
   #[serde(with = "xrf_units::duration_ms")]
   startup_duration: Duration,
   total_files: usize,
@@ -25,12 +25,12 @@ pub(crate) struct LtxVerifyReport {
 }
 
 impl LtxVerifyReport {
-  /// The one check this command runs.
+  /// Only check of this command.
   const CHECK: &'static str = "ltx";
 
-  /// `result` as the shared report, its findings named by the paths a person can act on in `project`.
+  /// Creates the report of `result`, naming files by the paths `project` reports.
   pub(crate) fn new(project: &LtxProject, result: &LtxProjectVerifyResult) -> Self {
-    // A stopped run judged only the files it reached, which is no verdict on the rest.
+    // A stopped run judged only the files it reached, so it is incomplete.
     let status: Status = match result.outcome {
       JobOutcome::Cancelled | JobOutcome::Failed => Status::Incomplete,
       JobOutcome::Completed => Status::from_is_valid(result.findings.is_empty()),
@@ -62,8 +62,7 @@ impl LtxVerifyReport {
     &self.report
   }
 
-  /// One finding as the shared report holds it: the config to open as its subject, the section and field it is about
-  /// leading its message.
+  /// Converts one finding: its subject is the config to open, and its message starts with the section and field.
   fn describe_finding(project: &LtxProject, finding: &LtxFinding) -> Finding {
     let reported: LtxFinding = project.with_reported_paths(finding);
 

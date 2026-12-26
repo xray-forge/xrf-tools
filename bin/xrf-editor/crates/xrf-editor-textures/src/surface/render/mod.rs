@@ -1,4 +1,4 @@
-//! The texture as the native renderer draws it.
+//! Texture on a body as a source of the native renderer.
 
 mod texture_render_source;
 

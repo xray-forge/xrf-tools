@@ -66,7 +66,7 @@ impl GenericCommand for InfoCommand {
 }
 
 impl InfoCommand {
-  /// Prints a texture descriptor field by field, each value by the name the SDK's editor shows it under.
+  /// Prints every field of a texture descriptor, with values named as in the SDK's editor.
   fn print_texture(output: &OutputOptions, file: &ThmFile) {
     let param: ThmTextureParamChunk = file.texture_param.unwrap_or_default();
     let detail: ThmDetailChunk = file.detail.clone().unwrap_or_default();
@@ -139,14 +139,14 @@ impl InfoCommand {
     }
   }
 
-  /// Prints an object's thumbnail: its size and how its preview is stored.
+  /// Prints an object's thumbnail: its face and vertex counts, and how its preview is stored.
   fn print_object(output: &OutputOptions, file: &ThmObjectFile) {
     xrf_output::info!(output, "Kind: object thumbnail");
     xrf_output::info!(output, "Faces: {}, vertices: {}", file.face_count, file.vertex_count);
     Self::print_preview(output, &file.thumbnail);
   }
 
-  /// Prints a group's thumbnail: the objects it gathers, one a line, and how its preview is stored.
+  /// Prints a group's thumbnail: its objects, one per line, and how its preview is stored.
   fn print_group(output: &OutputOptions, file: &ThmGroupFile) {
     xrf_output::info!(output, "Kind: group thumbnail");
     xrf_output::info!(output, "Objects: {}", file.objects.len());
@@ -158,7 +158,7 @@ impl InfoCommand {
     Self::print_preview(output, &file.thumbnail);
   }
 
-  /// Prints a sound's thumbnail: what the SDK encodes the game sound with, the fallbacks of an older thumbnail applied.
+  /// Prints a sound's thumbnail: the SDK's encoding settings, with the defaults an older thumbnail falls back to.
   fn print_sound(output: &OutputOptions, file: &ThmSoundFile) {
     xrf_output::info!(output, "Kind: sound thumbnail");
     xrf_output::info!(output, "Quality: {}", file.quality);
@@ -168,7 +168,7 @@ impl InfoCommand {
     xrf_output::info!(output, "Game type: {:#010x}", file.game_type);
   }
 
-  /// Prints how a preview is stored; its pixels are the report's to carry, not the console's.
+  /// Prints how a preview is stored; only the report carries its pixels.
   fn print_preview(output: &OutputOptions, thumbnail: &ThmThumbnailChunk) {
     xrf_output::info!(
       output,

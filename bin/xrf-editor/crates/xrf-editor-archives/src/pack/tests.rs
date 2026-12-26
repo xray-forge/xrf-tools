@@ -1,4 +1,4 @@
-//! Pins what the packing-configuration commands read and write, and that neither depends on which format a path names.
+//! Tests of reading and writing packing configurations in either file format.
 
 use std::path::PathBuf;
 
@@ -10,12 +10,10 @@ use xrf_testing::GeneratedResources;
 use crate::pack::commands::export_pack_config::archives_export_pack_config;
 use crate::pack::commands::import_pack_config::archives_import_pack_config;
 
-/// Drive one command to its answer.
 fn run<T>(command: impl Future<Output = TauriResult<T>>) -> TauriResult<T> {
   tauri::async_runtime::block_on(command)
 }
 
-/// An empty directory of one case's own, since these commands write files.
 fn test_directory(name: &str) -> PathBuf {
   let directory: PathBuf = GeneratedResources::path(&format!("archives/pack_config/{name}"));
 
@@ -26,7 +24,6 @@ fn test_directory(name: &str) -> PathBuf {
   directory
 }
 
-/// The configuration the editor would hold: per-run fields filled in, so a round trip can prove they stay the form's.
 fn open_form() -> ArchivePackConfig {
   let mut config: ArchivePackConfig = ArchivePackConfig::new("C:\\work\\gamedata", "C:\\work\\db", "my_mod");
 
@@ -49,7 +46,7 @@ fn writes_and_reads_back_either_format() {
 
     run(archives_export_pack_config(&path, open_form())).unwrap_or_else(|error| panic!("{name} is exported: {error}"));
 
-    // Imported over a blank form, the way the editor layers a file onto whatever it already holds.
+    // The editor imports a file over the configuration it already holds.
     let imported: ArchivePackConfig = run(archives_import_pack_config(&path, new_blank_form()))
       .unwrap_or_else(|error| panic!("{name} is imported: {error}"));
 
@@ -61,7 +58,7 @@ fn writes_and_reads_back_either_format() {
       "{name}"
     );
 
-    // The file carries the rules; the form keeps the paths and the volume name it was opened with.
+    // The file carries the rules only, so the form keeps its paths and volume name.
     assert_eq!(imported.source, PathBuf::from(""), "{name}");
     assert_eq!(imported.name, "gamedata", "{name}");
   }
@@ -97,7 +94,7 @@ fn refuses_a_path_whose_extension_names_no_format() {
   assert!(exported.contains(".ltx") && exported.contains(".json"), "{exported}");
   assert!(!PathBuf::from(&path).exists(), "a refused export writes nothing");
 
-  // The contents would parse as LTX; the name is what decides, so the reader is never guessed from bytes.
+  // The contents would parse as LTX, but the file name alone decides the format.
   xrf_fs::write(&path, "[include_files]\ngamemtl.xr\n").expect("a configuration is written under the wrong name");
 
   let imported: String =
@@ -115,7 +112,7 @@ fn keeps_the_previous_configuration_when_an_export_is_refused() {
 
     xrf_fs::write(&path, b"previous").expect("previous configuration is written");
 
-    // The write over the existing file fails as a full device would, in either format.
+    // The write over the existing file fails as on a full disk, in either format.
     StagingFaults::fail_next_write();
 
     assert!(

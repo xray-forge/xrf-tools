@@ -14,11 +14,11 @@ use crate::viewer::LevelViewerDirectory;
 use crate::viewer::recording::writer::MediaProbe;
 use crate::viewer::sequence::{SequenceCaptureRequest, SequenceOutcome, SequenceSound, SequenceVideo, SequenceWriter};
 
-/// Draw a sequence of consecutive frames in a viewport and write each with its G-buffer flags into a new sequences
-/// directory, plus the camera's sound and a video when asked; answers once the last is written.
+/// Draws a sequence of consecutive frames in a viewport and writes each, with its G-buffer flags, into a new sequences
+/// directory. Returns once the last is written.
 ///
-/// A sequence with sound is refused up front when the viewport's level plays none; a sequence that fails once its
-/// directory is made removes the directory.
+/// The camera's sound and a video are written on request. Sound is refused up front when the viewport's level plays
+/// none. A sequence that fails removes its directory.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save_sequence")]
 pub(crate) async fn levels_save_sequence(
@@ -50,7 +50,7 @@ pub(crate) async fn levels_save_sequence(
   execution
     .run_blocking("Saving a sequence", move || -> TauriResult<SequenceOutcome> {
       let directory: PathBuf = LevelViewerDirectory::find_new_sequence(&sequences, &name)?;
-      // Refused before anything draws when this system cannot write video.
+      // Refused before anything draws on a system that cannot write video.
       let mut video: Option<SequenceVideo> = has_video
         .then(|| SequenceVideo::new(&sequence, &MediaProbe::MEDIA_FOUNDATION, &directory))
         .transpose()?;

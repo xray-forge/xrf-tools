@@ -1,4 +1,4 @@
-//! Pins how a texture is named: the reference a file answers to, the two files it is, and which reader reaches it.
+//! Texture naming: the reference of a file, the two files of a texture, and the reader that reaches it.
 
 use std::path::{Path, PathBuf};
 
@@ -54,9 +54,7 @@ fn a_file_outside_any_root_or_outside_textures_names_no_reference() {
 
 #[test]
 fn a_source_naming_the_descriptor_still_answers_the_texture_beside_it() {
-  // A person opens a texture by picking either half of the pair, so the file named is not always the file the pixels
-  // are in. Anything decoding bytes has to ask for the texture rather than for what was named, or it reads a chunked
-  // descriptor as a dds and reports a bad magic number at a person who picked a perfectly ordinary file.
+  // The user may pick the descriptor, but decoding has to read the texture beside it.
   let root: PathBuf = loose_directory("named_descriptor");
   let texture: PathBuf = root.join("wall.dds");
   let descriptor: PathBuf = root.join("wall.thm");
@@ -72,7 +70,6 @@ fn a_source_naming_the_descriptor_still_answers_the_texture_beside_it() {
     "expect a texture to answer itself"
   );
 
-  // What was named is still what was named: the two questions have two answers.
   assert_eq!(
     file_source(descriptor.clone()).physical_path(),
     Some(descriptor.as_path()),
@@ -82,9 +79,6 @@ fn a_source_naming_the_descriptor_still_answers_the_texture_beside_it() {
 
 #[test]
 fn the_two_files_a_texture_is_are_named_from_either_half() {
-  // The rule the whole plugin rests on, pinned at its owner rather than at each surface that relies on it: a
-  // description reads both halves, a save writes both, a comparison decodes the texture, and a person opens whichever
-  // of the two they picked.
   let root: PathBuf = loose_directory("texture_files");
   let texture: PathBuf = root.join("wall.dds");
   let descriptor: PathBuf = root.join("wall.thm");
@@ -104,14 +98,13 @@ fn the_two_files_a_texture_is_are_named_from_either_half() {
     "expect a descriptor to name the same pair"
   );
 
-  // A name carrying dots keeps every one of them but the last: `wall.v2` is a stem, not an extension to preserve.
+  // Only the last dot starts the extension: `wall.v2` is a stem.
   assert_eq!(
     TextureFiles::of(&root.join("wall.v2.dds")).descriptor,
     root.join("wall.v2.thm"),
     "expect only the extension to be replaced"
   );
 
-  // The companion half of a bump pair is an ordinary texture with a `#` in its name, and it has a descriptor too.
   assert_eq!(
     TextureFiles::of(&root.join("wall_bump#.dds")).descriptor,
     root.join("wall_bump#.thm"),
@@ -121,10 +114,8 @@ fn the_two_files_a_texture_is_are_named_from_either_half() {
 
 #[test]
 fn a_texture_is_read_by_its_reference_and_not_by_its_reference_as_a_path() {
-  // The defect this pins broke weighing for every texture that has an engine reference, which is every texture in a
-  // game tree. A reference such as `ston\\ston_beton05` and the logical path `textures\\ston\\ston_beton05.dds` are
-  // different strings for the same file, and a reader given the wrong one resolves nothing at all - so a caller holding
-  // a reference resolves it by its kind before reading.
+  // A reference `ston\\ston_beton05` and the logical path `textures\\ston\\ston_beton05.dds` name one file, but a path
+  // reader given the reference finds nothing.
   let tree: FixtureTree = FixtureTree::new("textures_read_by_reference").with_texture(BASE);
   let (vfs, id) = mount(&tree);
   let search: XraySearch = search_over(vfs, id);
@@ -142,6 +133,5 @@ fn a_texture_is_read_by_its_reference_and_not_by_its_reference_as_a_path() {
     "expect a reference read as a logical path to resolve to nothing, which is what made this worth pinning"
   );
 
-  // And the logical path the listing reports is what the path reader wants.
   assert!(search.read("textures\\ston\\ston_beton05.dds").is_ok());
 }

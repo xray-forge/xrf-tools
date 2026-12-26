@@ -1,5 +1,4 @@
-//! The vocabulary every archives test is written in: the trees it writes, the searches and worlds it mounts over them,
-//! and the volume sets it packs out of them.
+//! Trees, searches, worlds and volume sets shared by the archives tests.
 
 use std::path::PathBuf;
 
@@ -9,12 +8,12 @@ use xrf_vfs::{XrayRoots, XraySearch, XraySearchPath, XrayVfs};
 
 use crate::browse::ArchiveWorld;
 
-/// A tree of its own holding `files`, emptied first so a re-run reads what this run wrote.
+/// Creates a fresh tree for `case` that holds `files`.
 pub(crate) fn tree(case: &str, files: &[(&str, &[u8])]) -> PathBuf {
   GeneratedTree::fill(&format!("archives/{case}"), files).expect("test tree is creatable")
 }
 
-/// A search over `roots`, mounted as an open mounts them.
+/// Mounts a search over `roots`, as an open does.
 pub(crate) fn search(roots: &XrayRoots) -> XraySearch {
   let mut vfs: XrayVfs = XrayVfs::new();
   let steps: Vec<XraySearchPath> = roots
@@ -26,14 +25,14 @@ pub(crate) fn search(roots: &XrayRoots) -> XraySearch {
   XraySearch::new(vfs).with_search_paths(steps)
 }
 
-/// The world a search over `roots` lists, read through the same snapshot.
+/// Lists the world of a search over `roots`.
 pub(crate) fn world(roots: &XrayRoots) -> ArchiveWorld {
   let search: XraySearch = search(roots);
 
   ArchiveWorld::list(&search, search.clone())
 }
 
-/// `files` packed whole into a volume set of their own, as the directory holding its volumes.
+/// Packs `files` into a volume set and returns the directory of its volumes.
 pub(crate) fn volumes(case: &str, files: &[(&str, &[u8])]) -> PathBuf {
   let source: PathBuf = tree(&format!("{case}/gamedata"), files);
   let destination: PathBuf = GeneratedResources::path(&format!("archives/{case}/db"));

@@ -13,9 +13,11 @@ pub(crate) struct TexturesReadTexelsRequest {
   source: AssetSource,
 }
 
-/// A texture's top level as plain texels, whatever its layout: its width and height as little-endian `u32`s, then four
-/// bytes a texel, row major, exactly as decoded - never a picture a webview would premultiply or convert. A standalone
-/// file is read from disk, with nothing mounted for it.
+/// Serves the top level of a texture as raw texels, regardless of its format.
+///
+/// The body is the width and height as little-endian `u32`s, then four bytes a texel in row order, exactly as decoded.
+/// An encoded picture would be premultiplied or converted by the webview. A standalone file is read from disk without
+/// mounting anything.
 pub(crate) async fn textures_read_texels(
   app: AppHandle,
   request: TexturesReadTexelsRequest,

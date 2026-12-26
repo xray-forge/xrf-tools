@@ -1,4 +1,4 @@
-//! What the dialogs commands taking more than a few arguments were asked to do.
+//! Requests of the dialogs commands.
 
 mod dialogs_open_request;
 mod dialogs_read_request;

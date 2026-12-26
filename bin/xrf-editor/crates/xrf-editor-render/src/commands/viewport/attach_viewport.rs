@@ -15,8 +15,9 @@ use xrf_renderer_host::WindowHostBuilder;
 
 use crate::viewport::{RenderViewports, ViewportEvent};
 
-/// Start drawing a native viewport into the calling window, telling the page what it costs and where its camera is
-/// through `events`.
+/// Starts drawing a native viewport into the calling window.
+///
+/// Its frame costs and camera position are reported through `events`.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "attach_viewport")]
 pub(crate) fn render_attach_viewport(

@@ -13,12 +13,14 @@ use crate::scene::{
   SceneDrawnObjectsPart, SelectedScene,
 };
 
-/// The change event name for a stale scene draw description.
+/// Change event name for a stale scene draw description.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const SCENE_DRAW_PART: &str = "sceneDraw";
 
-/// Where a scene's drawn objects stand and which it does not draw, read on first use. It records every `.object` it
-/// looked for and read, so one added, removed or changed in the objects roots moves this part and not the scene.
+/// Positions of a scene's drawn objects, and the objects not drawn, read on first use.
+///
+/// Every `.object` lookup and read is recorded, so an `.object` added, removed or changed makes this part stale and not
+/// the scene.
 pub(crate) struct SceneDrawPart;
 
 impl SessionPart for SceneDrawPart {
@@ -30,16 +32,17 @@ impl SessionPart for SceneDrawPart {
 }
 
 impl SceneDrawPart {
-  /// The open scene's draw, read on first use and kept, its library objects read through `objects`, a search of the
-  /// scene's objects roots.
+  /// Returns the open scene's draw, read on first use and kept. `objects` is a search of the scene's objects roots.
   pub(crate) fn get(current: &SessionSnapshot<SelectedScene>, objects: &XraySearch) -> Arc<SceneDraw> {
     current.parts.get_or_record::<Self>(objects, |objects| {
       Arc::new(Self::read(&SceneDrawnObjectsPart::get(current, objects), objects))
     })
   }
 
-  /// The extent and per-object spheres of the scene objects `drawn`, from each `.object`'s mesh boxes placed as
-  /// `CSceneObject::GetBox` places them, each library object read once without compiling it; and each object not drawn.
+  /// Measures the extent and the spheres of the `drawn` objects, and collects the objects not drawn.
+  ///
+  /// Mesh boxes are placed as `CSceneObject::GetBox` places them. Each library object is read once, without compiling
+  /// it.
   fn read(drawn: &SceneDrawnObjects, objects: &XraySearch) -> SceneDraw {
     xrf_profiler::scope!("scene draw");
 
@@ -88,7 +91,7 @@ impl SceneDrawPart {
     }
   }
 
-  /// The union of the placed library object's mesh boxes, in its own space; none for an object with no mesh.
+  /// Reads the union of a library object's mesh boxes, in its own space, or `None` for an object with no mesh.
   fn read_box(objects: &XraySearch, object: &SceneDrawnObject) -> XrfResult<Option<Aabb>> {
     let file: EditableObjectFile = objects
       .read(&object.logical_path)

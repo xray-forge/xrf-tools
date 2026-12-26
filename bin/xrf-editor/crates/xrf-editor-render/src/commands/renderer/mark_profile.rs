@@ -1,4 +1,4 @@
-/// Put a message on a Tracy capture's timeline, as a driver marks each measured scene; nothing in a build without Tracy.
+/// Puts a message on a Tracy capture's timeline; does nothing in a build without Tracy.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "mark_profile")]
 pub(crate) fn render_mark_profile(text: String) {

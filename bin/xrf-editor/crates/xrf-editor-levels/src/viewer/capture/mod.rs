@@ -1,5 +1,4 @@
-//! A screenshot asked of a viewport, the picture vocabulary a level map's export writes with, and what the viewer's
-//! captures and exports say to the log.
+//! Viewport screenshot requests, image operations of level map exports, and the viewer's log messages.
 
 mod level_viewer_report;
 mod screenshot_save_request;

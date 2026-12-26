@@ -4,22 +4,22 @@ use xrf_collections::HashSet;
 use crate::describe::description::ArchiveReferenceStatus;
 use crate::describe::shaders::archive_shaders_blender::ArchiveShadersBlender;
 
-/// What the library holds, taken over the whole of it.
+/// Totals of a blender library.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveShadersLibrary {
   pub blenders: usize,
-  /// Distinct class tags, of which the workspace libraries all use fifteen.
+  /// Number of distinct class tags, fifteen in every checked library.
   pub classes: usize,
-  /// Distinct textures the blenders bind by name, slots the renderer fills excluded.
+  /// Number of distinct textures the blenders name, without the slots the renderer fills.
   pub textures: usize,
-  /// Distinct named textures the subject being browsed does not hold.
+  /// Number of distinct named textures missing from the browsed subject.
   pub absent_textures: usize,
 }
 
 impl ArchiveShadersLibrary {
-  /// The totals of a library, taken off the blenders already described.
+  /// Sums up a library from its described blenders.
   pub fn of(blenders: &[ArchiveShadersBlender]) -> Self {
     let mut classes: HashSet<&str> = HashSet::new();
     let mut textures: HashSet<&str> = HashSet::new();

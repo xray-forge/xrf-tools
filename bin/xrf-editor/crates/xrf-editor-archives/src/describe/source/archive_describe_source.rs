@@ -8,7 +8,7 @@ use crate::browse::{ArchiveNameIndex, ArchiveWorld};
 use crate::describe::description::ArchiveDescribeScope;
 use crate::describe::source::ArchiveEntryReader;
 
-/// The subject a description is taken from, as a describer sees it.
+/// Open subject as the describers read it.
 pub enum ArchiveDescribeSource<'a> {
   Volumes {
     project: &'a ArchiveProject,
@@ -20,7 +20,7 @@ pub enum ArchiveDescribeSource<'a> {
 }
 
 impl ArchiveDescribeSource<'_> {
-  /// What this source's lookups search, for a surface wording an absence.
+  /// Returns the scope that lookups search, for the text about a missing file.
   pub fn get_scope(&self) -> ArchiveDescribeScope {
     match self {
       Self::Volumes { project, .. } => ArchiveDescribeScope::Volumes {
@@ -30,24 +30,20 @@ impl ArchiveDescribeSource<'_> {
     }
   }
 
-  /// Unpacked bytes of an entry this source lists, or `None` when it lists no file under that name.
+  /// Returns the unpacked size of an entry in bytes, or `None` when the source has no such file.
   pub fn get_size_of(&self, name: &str) -> Option<u64> {
     self.find_file(name).map(|(_, size)| size)
   }
 
-  /// The name this source lists an engine path under, ready to select in the tree.
+  /// Returns the name under which this source lists an engine path, ready to select in the tree.
   pub fn find_entry(&self, path: &str) -> Option<String> {
     self.find_file(path).map(|(name, _)| name.to_owned())
   }
 
-  /// The one file this source lists for an engine path, however it is spelled, as the name it is listed under and its
-  /// unpacked size: one lookup either way.
+  /// Finds the file at an engine path in any spelling, and returns its listed name and unpacked size.
   ///
-  /// Both public lookups answer from here, so describing an entry and resolving a reference to it can never disagree
-  /// about which file that is.
-  ///
-  /// A directory answers `None`: a volume records the directories it contains, and reading one as a file would
-  /// describe an empty payload as a malformed descriptor.
+  /// A directory gives `None`, because a volume records its directories, and one read as a file would look like a
+  /// malformed empty file.
   fn find_file(&self, path: &str) -> Option<(&str, u64)> {
     match self {
       Self::Volumes { project, names } => names
@@ -57,12 +53,11 @@ impl ArchiveDescribeSource<'_> {
     }
   }
 
-  /// Opens an entry for reading, positionally where this source can.
+  /// Opens an entry for reading: in place for a loose file, from memory for an entry of a volume.
   ///
   /// # Errors
   ///
-  /// Returns an error when the source holds no such entry, when the file cannot be opened, or when its bytes cannot
-  /// be read out of the container.
+  /// Returns an error when the source has no such entry, or it cannot be opened or read.
   pub fn open_entry(&self, name: &str) -> XrfResult<ArchiveEntryReader> {
     match self {
       Self::Volumes { .. } => Ok(ArchiveEntryReader::Held(ChunkReader::from_vec(self.read_bytes(name)?)?)),
@@ -79,11 +74,11 @@ impl ArchiveDescribeSource<'_> {
     }
   }
 
-  /// Bytes of an entry this source lists, however `name` spells it.
+  /// Reads the unpacked bytes of an entry, for `name` in any spelling.
   ///
   /// # Errors
   ///
-  /// Returns an error when the source holds no such entry, or its bytes cannot be read out of the container.
+  /// Returns an error when the source has no such entry, or its bytes cannot be read.
   pub fn read_bytes(&self, name: &str) -> XrfResult<Vec<u8>> {
     match self {
       Self::Volumes { project, names } => project.read_file_bytes(names.resolve(project, name)),
@@ -91,20 +86,18 @@ impl ArchiveDescribeSource<'_> {
     }
   }
 
-  /// The shape a texture this source lists declares in its header, or `None` when it holds no such texture or its
-  /// header will not parse.
+  /// Returns the shape a texture's header declares, or `None` when the texture is missing or its header does not parse.
   ///
-  /// A loose file costs only the header; an archived entry has no path to read a prefix of and so costs its payload,
-  /// which is the standing price of describing anything inside a volume.
+  /// A loose file costs only the read of its header, an entry of a volume its whole payload.
   pub fn get_texture_shape(&self, name: &str) -> Option<AssetTextureShape> {
     self.describe_texture(name).ok()?.shape
   }
 
-  /// What a texture this source lists is: its size, and its header's facts where the header parses.
+  /// Describes a texture by its size, and by its header when that parses.
   ///
   /// # Errors
   ///
-  /// Returns an error when the source holds no such entry, or its bytes cannot be reached at all.
+  /// Returns an error when the source has no such entry, or its bytes cannot be read.
   pub fn describe_texture(&self, name: &str) -> XrfResult<AssetTextureDescriptor> {
     match self {
       Self::Volumes { .. } => Ok(AssetTextureDescriptor::of_bytes(&self.read_bytes(name)?)),

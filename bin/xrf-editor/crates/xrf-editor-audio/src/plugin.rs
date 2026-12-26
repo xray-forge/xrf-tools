@@ -8,22 +8,21 @@ use crate::focus::AudioFocus;
 use crate::preview::{PreviewEvents, PreviewTransports};
 use crate::settings::AudioSettingsStore;
 
-/// The `audio` plugin: the application's one `xrf_audio::AudioServer` with its acoustics on the shipped Steam Audio,
-/// the kept settings (`AudioSettingsStore`), the focus the background share follows (`AudioFocus`) and the page's
-/// previews (`PreviewTransports`).
+/// The `audio` plugin: the application's one `xrf_audio::AudioServer` with Steam Audio acoustics, its settings, the
+/// window focus and the page's previews.
 ///
-/// It knows no domain: each plays its own sounds through these units. A window's previews close as its page reloads or
-/// the window goes, and the server shuts down as the application exits.
+/// Domains play their own sounds through the managed state. A window's previews close when its page reloads or the
+/// window closes, and the server shuts down when the application exits.
 pub struct AudioPlugin;
 
 impl AudioPlugin {
-  /// Builds the plugin; its state is managed at setup.
+  /// Builds the plugin. Its setup starts the server and manages the state.
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::audio::builder()
       .setup(|application, _| {
         let store: AudioSettingsStore = AudioSettingsStore::open(application);
         let events: PreviewEvents = PreviewEvents::default();
-        // Tauri resolves its resources to the install's root, the executable's directory on Windows.
+        // Tauri resolves its resources to the root of the install, which is the executable's directory on Windows.
         let acoustics: AudioAcoustics =
           AudioAcoustics::load_installed(application.path().resource_dir().ok().map(InstallLayout::new).as_ref());
         let server: AudioServer = AudioServer::start(
@@ -48,7 +47,7 @@ impl AudioPlugin {
       .build()
   }
 
-  /// Closes a window's previews as its page starts loading, since the page that opened them can no longer close them.
+  /// Closes a window's previews when its page starts loading, since the page that opened them can no longer do it.
   fn on_page_load<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<'_>) {
     if payload.event() == PageLoadEvent::Started
       && let Some(transports) = webview.try_state::<PreviewTransports>()
@@ -84,7 +83,7 @@ impl AudioPlugin {
     }
   }
 
-  /// Notes the window's focus, and moves the gains when the application went to or came back from the background.
+  /// Records the window's focus, and updates the gains when the application enters or leaves the background.
   fn follow_focus<R: Runtime>(application: &AppHandle<R>, label: &str, is_focused: bool) {
     let (Some(focus), Some(server), Some(store)) = (
       application.try_state::<AudioFocus>(),

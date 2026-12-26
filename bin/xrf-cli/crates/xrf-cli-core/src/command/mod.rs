@@ -1,5 +1,4 @@
-//! The contract every command is written against: what it declares and runs, what it is handed, how it fails, and the
-//! domain group it is registered in.
+//! Contract of every command: its input and arguments, its run context, its failures and its domain group.
 
 mod command_context;
 mod command_error;

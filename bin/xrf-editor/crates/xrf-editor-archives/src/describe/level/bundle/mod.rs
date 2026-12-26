@@ -1,4 +1,4 @@
-//! The compiled `level` bundle: its shader table and the surfaces each row draws.
+//! Description of the compiled `level` bundle: its totals and the rows of its shader table.
 
 mod archive_level_bundle;
 mod archive_level_description;

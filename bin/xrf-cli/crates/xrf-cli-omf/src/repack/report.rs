@@ -1,11 +1,11 @@
 use serde::Serialize;
 use xrf_report::Report;
 
-/// The verdict `omf repack --verify` reached over the round trips it ran.
+/// Report of `omf repack --verify`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OmfRepackVerifyReport {
-  /// Files whose round trip ran: the denominator of the findings, which name every file that did not come back.
+  /// Number of files checked; the findings name every one that did not come back identical.
   checked: u32,
   #[serde(flatten)]
   report: Report,

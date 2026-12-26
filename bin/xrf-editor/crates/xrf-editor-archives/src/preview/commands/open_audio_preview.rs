@@ -10,8 +10,8 @@ use xrf_editor_core::window::InvokingWindow;
 
 use crate::browse::{ArchiveSubject, ArchiveSubjects};
 
-/// Open a sound of the open subject as a preview the invoking window's page plays through the application's audio,
-/// stopped at its start.
+/// Opens a sound of the open subject as a preview, stopped at its start, that the calling window plays through the
+/// application's audio.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_audio_preview")]
 pub(crate) async fn archives_open_audio_preview(

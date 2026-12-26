@@ -13,8 +13,8 @@ use xrf_job::JobProgress;
 use crate::browse::{ArchiveSubject, ArchiveSubjects, ArchivesExtractRequest};
 use crate::ipc::archives::ARCHIVES_JOB_EXTRACT;
 
-/// Write every file the open subject holds under one directory into a destination root; refused before writing where
-/// a file it writes is already there, unless forced.
+/// Extracts every file under one directory of the open subject as a job. Refuses to overwrite existing files unless
+/// forced, before it writes anything.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "extract_directory")]
 pub(crate) async fn archives_extract_directory(
@@ -40,10 +40,10 @@ pub(crate) async fn archives_extract_directory(
 
   log::info!("Extracting directory '{prefix}' to '{}'", destination.display());
 
-  // Required before the job registers, so a closed subject never shows as a failed job.
+  // Before the job registers, so a closed subject never shows as a failed job.
   let subject: Arc<SessionSnapshot<ArchiveSubject>> = subjects.require(session_id)?;
 
-  // An empty prefix means the whole tree, so this is a full unpack in everything but name.
+  // An empty prefix extracts the whole tree.
   registry
     .run(
       &execution,

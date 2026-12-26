@@ -15,7 +15,7 @@ use crate::conversion::SpawnConversionResult;
 use crate::ipc::spawn::{SPAWN_JOB_PACK, SPAWN_JOB_UNPACK};
 use crate::request::SpawnConvertRequest;
 
-/// The conversion performed, retained with the result after a window reload.
+/// Direction of a spawn conversion, kept in the result so it survives a window reload.
 #[derive(Clone, Copy, Debug, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
@@ -25,15 +25,14 @@ pub enum SpawnConversion {
 }
 
 impl SpawnConversion {
-  /// The lane both conversions share, including across windows.
+  /// Exclusion group both conversions share across windows.
   const LANE: &'static str = "spawn.convert";
 
-  /// Runs the conversion as a job: registered before dispatch, holding its lane and destination until the blocking work
-  /// actually ends.
+  /// Runs the conversion as a job, which holds its lane and destination until the blocking work ends.
   ///
   /// # Errors
   ///
-  /// Returns why the job could not start, or why the conversion failed.
+  /// Returns an error when the job cannot start or the conversion fails.
   pub async fn run(
     self,
     execution: &ExecutionState,
@@ -55,7 +54,7 @@ impl SpawnConversion {
       .await
   }
 
-  /// The job's place in the registry: its kind, its lane, and the destination it writes.
+  /// Returns the registry entry of the job: its kind, its lane and the destination it writes.
   pub(crate) fn start(self, request: &SpawnConvertRequest, job_id: Uuid, progress: Channel<JobProgress>) -> JobStart {
     JobStart::new(job_id, self.get_job_kind())
       .with_request(request)
@@ -67,9 +66,10 @@ impl SpawnConversion {
       .with_progress(progress)
   }
 
-  /// Reads the source and writes the destination through `assets`, cancellable only before writing starts. Unforced, an
-  /// existing destination is refused before reading. Output is staged beside the destination and published whole, as a
-  /// commit when mounted.
+  /// Converts the source and publishes the destination whole through `assets`, as a commit when mounted.
+  ///
+  /// The conversion can be cancelled only before it starts writing. An existing destination is refused before the
+  /// source is read, unless forced.
   pub(crate) fn convert(
     self,
     request: &SpawnConvertRequest,

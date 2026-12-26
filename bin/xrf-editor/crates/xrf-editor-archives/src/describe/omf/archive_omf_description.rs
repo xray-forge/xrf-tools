@@ -8,24 +8,24 @@ use crate::describe::omf::archive_omf_motion::ArchiveOmfMotion;
 use crate::describe::omf::archive_omf_part::ArchiveOmfPart;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about one motion bank.
+/// Description of one motion bank.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveOmfDescription {
   pub bank: ArchiveOmfBank,
   pub parts: Vec<ArchiveOmfPart>,
-  /// Every motion, in the order the bank declares them, which is also the order the engine pairs them by.
+  /// Motions in file order, by which the engine pairs them too.
   pub motions: Vec<ArchiveOmfMotion>,
 }
 
 impl ArchiveOmfDescription {
-  /// Reads the bank an entry holds.
+  /// Reads the motion bank of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or when they are not a bank this reader can walk - a
-  /// version it does not implement, or two lists that disagree about how many motions there are.
+  /// Returns an error when the entry cannot be read, has an unsupported version, or its two motion lists differ in
+  /// length.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let bank: SkeletonMotionBank = OmfFile::read_from_bytes(source.read_bytes(name)?)?.bank;
 

@@ -1,5 +1,4 @@
-//! The world a viewport draws: its weather, played, sought and steered, its effects, what of it plays, and which
-//! viewport is heard.
+//! Commands of the world a viewport draws: weather, effects, toggles and the viewport whose sound plays.
 
 pub(crate) mod listen_viewport;
 pub(crate) mod play_ambient_effect;

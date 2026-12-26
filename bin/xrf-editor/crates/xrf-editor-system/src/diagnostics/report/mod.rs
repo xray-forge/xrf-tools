@@ -1,4 +1,4 @@
-//! What the diagnostics commands answer about the machine and what the application costs it.
+//! Reports of the machine and of the application's use of it.
 
 mod descendant_usage;
 mod host_info;

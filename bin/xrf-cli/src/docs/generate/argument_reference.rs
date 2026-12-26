@@ -1,6 +1,6 @@
 use clap::{Arg, ArgAction};
 
-/// Documentation model of one argument, as its reference table row shows it.
+/// Argument as a row of the reference table.
 pub(crate) struct ArgumentReference {
   pub display: String,
   pub help: Option<String>,
@@ -47,7 +47,7 @@ impl ArgumentReference {
       display,
       help: argument.get_help().map(|help| help.to_string()),
       is_required: argument.is_required_set(),
-      // Flag actions carry implicit "true"/"false" defaults that would only add table noise.
+      // Flags carry implicit "true"/"false" defaults, which would only add noise to the table.
       default_value: takes_value
         .then(|| {
           argument

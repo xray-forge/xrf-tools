@@ -6,7 +6,7 @@ use xrf_vfs::XrayRoots;
 
 use crate::browse::TextureMaterialSummary;
 
-/// Read every descriptor the roots hold and say what each makes of its texture.
+/// Reads every descriptor in the roots and summarizes each for the texture tree.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_catalog")]
 pub(crate) async fn textures_describe_catalog(

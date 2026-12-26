@@ -7,17 +7,17 @@ use crate::info::level_shaders_report::LevelShadersReport;
 use crate::info::level_structure_report::LevelStructureReport;
 use crate::info::level_visuals_report::LevelVisualsReport;
 
-/// What `level info` read out of a compiled level.
+/// Report of `level info`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelInfoReport {
   header: LevelHeaderReport,
   shaders: LevelShadersReport,
-  /// Absent for a level carrying no visuals chunk, which is a level that draws nothing.
+  /// Visual counts, absent for a level without a visuals chunk, which draws nothing.
   visuals: Option<LevelVisualsReport>,
-  /// `level.geom`, absent when the directory holds none.
+  /// Counts of `level.geom`, absent when the level holds none.
   geometry: Option<LevelGeomReport>,
-  /// `level.geomx`, the fast-path twin, absent when the directory holds none.
+  /// Counts of `level.geomx`, the fast-path geometry, absent when the level holds none.
   detail_geometry: Option<LevelGeomReport>,
   structure: LevelStructureReport,
 }

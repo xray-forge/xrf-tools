@@ -1,5 +1,4 @@
-//! Pins how an entry is routed to a describer: the ceiling a held read answers to, a claim that does not hold falling
-//! to the container walk, and a lookup and a read that find an entry however a reference spells it.
+//! Tests of the size limits, the fallback to a chunk tree, and lookups in any spelling.
 
 use xrf_archive::{ARCHIVE_READ_POLICY, ArchiveProject, ArchiveReadPolicy};
 use xrf_vfs::{XrayMountMode, XrayRoots};
@@ -9,10 +8,9 @@ use crate::describe::description::{ArchiveDescribeError, ArchiveFormatDescriptio
 use crate::describe::{ArchiveDescribeSource, ArchiveFileDescription};
 use crate::tests::fixtures;
 
-/// One chunk holding four bytes: a container, but no format any describer claims.
+/// One chunk of four bytes: a container, but no known format.
 const CONTAINER: &[u8] = &[7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4];
 
-/// A world over a tree of its own holding `files`.
 fn world(case: &str, files: &[(&str, &[u8])]) -> ArchiveWorld {
   fixtures::world(&XrayRoots::one(
     fixtures::tree(&format!("describe/{case}"), files),
@@ -30,7 +28,6 @@ fn describe_under(world: &ArchiveWorld, name: &str, policy: &ArchiveReadPolicy) 
     .format
 }
 
-/// The viewers' policy, with a describe ceiling small enough for a test entry to pass.
 const SMALL_CEILING: ArchiveReadPolicy = ArchiveReadPolicy {
   maximum_describe_size: 16,
   ..ARCHIVE_READ_POLICY
@@ -50,7 +47,7 @@ fn a_held_read_past_the_ceiling_is_refused_rather_than_read() {
 
 #[test]
 fn a_spawn_that_is_neither_format_falls_to_the_container_walk() {
-  // A container with no set header and no spawn packet in it.
+  // A container without the header of a game spawn or a spawn packet.
   let world: ArchiveWorld = world(
     "spawn_neither",
     &[
@@ -77,8 +74,7 @@ fn a_spawn_that_is_neither_format_falls_to_the_container_walk() {
 
 #[test]
 fn a_spawn_read_whole_as_a_level_list_answers_to_the_ceiling() {
-  // A set is read by seeking and answers to no ceiling, so a damaged one past it must not be held and parsed whole as
-  // a level's object list instead.
+  // A game spawn has no size limit, so a damaged one above it must not be parsed whole as a level's object list.
   let world: ArchiveWorld = world("spawn_oversized", &[("spawns\\all.spawn", &[0; 64])]);
 
   assert_eq!(
@@ -115,7 +111,7 @@ fn a_volume_set_describes_an_entry_however_a_reference_spells_it() {
     names: &names,
   };
 
-  // The lookup that weighs the entry and the read that walks it must name the same file, as they do in a world.
+  // The lookup that measures the entry and the read that walks it must find the same file.
   let ArchiveFormatDescription::Chunks { description } =
     ArchiveFileDescription::of(&source, "Meshes/Container.DAT", &ARCHIVE_READ_POLICY)
       .expect("the entry is described")

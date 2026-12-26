@@ -1,8 +1,6 @@
-//! Saying in words what an entry the viewer cannot draw contains.
+//! Text descriptions of entries the viewer cannot draw, with one describer per format.
 //!
-//! One describer per format, each answering with a shape built for reading rather than the shape the format has on
-//! disk. Everything a describer needs of the explorer arrives through [`ArchiveDescribeSource`], so a describer is
-//! written against its format and not against the two subjects the explorer browses.
+//! A describer reads through [`ArchiveDescribeSource`], so it does not depend on the kind of the open subject.
 
 mod animation;
 mod anm;

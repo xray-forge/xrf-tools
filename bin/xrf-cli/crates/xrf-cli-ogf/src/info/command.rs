@@ -33,7 +33,7 @@ impl GenericCommand for InfoCommand {
 
     xrf_output::info!(output, "Read ogf file {}", format_path(path));
 
-    // Read once: the visual and the survey of the chunks it does not understand are two passes of one reader.
+    // One reader serves two passes: the visual, and the survey of chunks it does not understand.
     let bytes: Vec<u8> = read_file(path, "OGF file was not read")?;
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_vec(bytes)?;
     let ogf_file: OgfFile = OgfFile::read_from_chunk(&mut reader)?;
@@ -124,8 +124,7 @@ impl GenericCommand for InfoCommand {
       }
     }
 
-    // Kept for the report: which chunks went unparsed is how an unsupported visual is told apart
-    // from an empty one, and a survey that could not run says nothing rather than "none".
+    // Unparsed chunks tell an unsupported visual from an empty one. A survey that could not run is absent, not empty.
     let unknown_chunks: Option<Vec<u32>> = match OgfChunksProcessor::find_unknown_chunk_ids(&mut reader) {
       Ok(unknown) if !unknown.is_empty() => {
         xrf_output::info!(

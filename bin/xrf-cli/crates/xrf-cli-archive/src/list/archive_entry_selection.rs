@@ -1,7 +1,7 @@
 use clap::ArgMatches;
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 
-/// The name-table records to include in a listing.
+/// Name-table records to include in a listing.
 #[derive(Clone, Copy)]
 pub(crate) enum ArchiveEntrySelection {
   All,
@@ -10,7 +10,7 @@ pub(crate) enum ArchiveEntrySelection {
 }
 
 impl ArchiveEntrySelection {
-  /// What `--files` and `--directories` asked for, as `list` and `find` declare them: every record when neither.
+  /// Returns the selection named by `--files` or `--directories`, or every record without either.
   pub(crate) fn of(matches: &ArgMatches) -> Self {
     if matches.get_flag("files") {
       Self::Files
@@ -21,7 +21,7 @@ impl ArchiveEntrySelection {
     }
   }
 
-  /// The records of `project` this selection keeps, ordered by name.
+  /// Returns the selected records of `project`, ordered by name.
   pub(crate) fn select(self, project: &ArchiveProject) -> Vec<&ArchiveFileDescriptor> {
     let mut entries: Vec<&ArchiveFileDescriptor> = project
       .list_files()

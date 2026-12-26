@@ -20,8 +20,10 @@ use crate::draft::{
   EquipmentCachedEntry, EquipmentDraftEntry, EquipmentDraftImages, EquipmentSheetDraftMetadata, EquipmentSlotCache,
 };
 
-/// A sheet made from its items and not yet saved. Its images are held in the content store by their bytes, so drafts
-/// share every image they have in common; the drafts redrawn from one made share the slots it and they composed.
+/// Sheet composed from its items and not yet saved.
+///
+/// Images are keyed by their bytes in the content store, so drafts share equal ones. A draft and every draft redrawn
+/// from it share one slot cache.
 pub struct EquipmentSheetDraft {
   pub metadata: EquipmentSheetDraftMetadata,
   sheet: EquipmentSheet,
@@ -30,16 +32,16 @@ pub struct EquipmentSheetDraft {
 }
 
 impl EquipmentSheetDraft {
-  /// Makes the sheet of the tree of `renders` for the open sheet `sheet_id`, as fine as they are drawn, as the game would
-  /// show its items: a picture of their own, else their model drawn as `renders` say; each slot where `edits` lay it,
-  /// showing the item picked where one is.
+  /// Composes the sheet for the open sheet `sheet_id`, at the density of `renders`, with the slots and picks of
+  /// `edits`.
   ///
-  /// Waits for `icons` to draw each model, so it runs off the application's pool. Its images are held in `store`.
+  /// An item shows its own picture when it has one, and otherwise its model rendered with its settings. The call waits
+  /// for `icons` to render each model, so it must not run on the application's pool.
   ///
   /// # Errors
   ///
-  /// Returns an error when the sheet would be too large, `edits` lay an item off it or over another slot, or the
-  /// renderer cannot draw; a cancelled one where `job` is stopped.
+  /// Returns an error when the sheet would be too large, `edits` place an item off the sheet or over another slot, the
+  /// renderer cannot draw, or `job` is cancelled.
   pub fn compose(
     store: &ContentStore,
     sheet_id: SessionId,
@@ -67,15 +69,15 @@ impl EquipmentSheetDraft {
     Ok(draft)
   }
 
-  /// This sheet with its slots laid and picked as `edits` say, from the tree of `renders` as its files now stand: a
-  /// slot keeping its items, its pick and how they are drawn is moved, one composed as it was before by this sheet or
-  /// one it was made of is taken from the content store, and every other is composed again. The items of `sections`
-  /// are drawn again as `renders` say, with every other item that follows how one of them is drawn or shares the
-  /// section drawing it. Its images are held in `store`, the one this sheet's are.
+  /// Composes a new draft from this one with the current files, `edits` and `renders`.
+  ///
+  /// The items of `sections` are rendered again, with every item that shares their render settings. A slot with
+  /// unchanged items, pick and settings is only moved, one composed before with the same inputs comes from the slot
+  /// cache, and the rest are composed. `store` must be the store of this draft.
   ///
   /// # Errors
   ///
-  /// As [`Self::compose`], and an error when the tree has no item of `sections`.
+  /// Returns the errors of [`Self::compose`], and an error when the tree lacks an item of `sections`.
   pub fn redraw(
     &self,
     store: &ContentStore,
@@ -115,7 +117,7 @@ impl EquipmentSheetDraft {
       Arc::new(composer.compose_ground(&slots)?)
     };
     let mut entries: Vec<EquipmentSheetEntry> = Vec::with_capacity(slots.len());
-    // The image each slot already has in the store, by its cells.
+    // Images already in the store, by the cells of their slot.
     let mut held_images: HashMap<Rect<u32>, ContentId> = HashMap::default();
 
     for slot in &slots {
@@ -175,12 +177,13 @@ impl EquipmentSheetDraft {
     Ok(draft)
   }
 
-  /// The draft of `sheet`, made for the open sheet `sheet_id` with its items as `edits` lay them, where the
-  /// configuration reads `cell_size` pixels a cell; its images are held in `store`, and it caches no slot yet.
+  /// Creates a draft of `sheet` with an empty slot cache, storing its images in `store`.
+  ///
+  /// The configuration's own cell size is `cell_size` pixels, which may differ from the density of `sheet`.
   ///
   /// # Errors
   ///
-  /// Returns an error when one of its images cannot be encoded.
+  /// Returns an error when an image cannot be encoded.
   pub(crate) fn new(
     store: &ContentStore,
     sheet_id: SessionId,
@@ -231,16 +234,16 @@ impl EquipmentSheetDraft {
     }
   }
 
-  /// The image `image_id` names, as a PNG.
+  /// Returns the image `image_id` as a PNG.
   ///
   /// # Errors
   ///
-  /// Returns an error when none of its images has that id.
+  /// Returns an error when the draft has no image with that id.
   pub fn read_image(&self, image_id: ContentId) -> XrfResult<Bytes> {
     self.images.read(&self.sheet, image_id)
   }
 
-  /// Caches each of `slots`, the slots this sheet was composed of in its order, with its items drawn as `renders` say.
+  /// Caches the composed slots of this sheet; `slots` must be in the order of its entries.
   fn cache_slots(&self, slots: &[EquipmentSheetSlot<'_>], renders: &ItemRenders<'_>) {
     for (slot, entry) in slots.iter().zip(&self.sheet.entries) {
       self
@@ -249,14 +252,14 @@ impl EquipmentSheetDraft {
     }
   }
 
-  /// The sheet as the file `path` names it, a `.dds` or a `.png`, where `edits` lay its items and its cells as it was
-  /// drawn, with `pictures` painted over the items given them; `sprites` are every item of the open sheet as its
-  /// configs lay them.
+  /// Encodes the sheet in the format of `path`, a `.dds` or a `.png`, with `pictures` painted over their items.
+  ///
+  /// All items of the open sheet are passed in `sprites`, in the cells their configs give them.
   ///
   /// # Errors
   ///
-  /// As [`EquipmentSheetMoves::new`] and [`EquipmentSheet::encode_painted`], and an error where it was drawn with its
-  /// items laid otherwise, as the configs would say one thing and the sheet another.
+  /// Returns the errors of [`EquipmentSheetMoves::new`] and [`EquipmentSheet::encode_painted`], and an error when the
+  /// draft was composed with other places than `edits`, since the sheet would contradict the configs.
   pub fn encode(
     &self,
     sprites: &[EquipmentSprite],
@@ -280,12 +283,11 @@ impl EquipmentSheetDraft {
     )
   }
 
-  /// Requires the edits of `metadata` to lay the items of `tree` on the sheet it describes and over no other slot, as a
-  /// save would.
+  /// Requires the edits to place every item on the sheet and over no other slot, as a save does.
   ///
   /// # Errors
   ///
-  /// As [`EquipmentSheetMoves::new`].
+  /// Returns the errors of [`EquipmentSheetMoves::new`].
   fn require_laid(tree: &ItemTree, metadata: &EquipmentSheetDraftMetadata) -> XrfResult {
     let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_list_from_ltx(&tree.configs.ltx);
 

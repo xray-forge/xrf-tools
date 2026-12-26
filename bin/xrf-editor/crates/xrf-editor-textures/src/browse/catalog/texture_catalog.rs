@@ -5,26 +5,26 @@ use xrf_vfs::{XrayAsset, XrayAssetType, XrayRoots, XraySearch};
 
 use crate::browse::{TextureCatalogMode, TextureEntry};
 
-/// Every texture the roots hold, once per reference, in reference order.
+/// Textures of a root set, one entry per reference, in reference order.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextureCatalog {
-  /// How this listing was made, which decides what its rows are addressed by and whether a sweep can badge them.
+  /// Addressing of the rows: by engine reference or by file path.
   pub mode: TextureCatalogMode,
-  /// The roots the catalog was listed from, so a later read searches what the listing searched.
+  /// Roots the catalog was listed from; later reads search the same ones.
   pub roots: XrayRoots,
-  /// A `textures.ltx` the roots hold, or `None`. Its declarations are not read, so a surface says where it matters.
+  /// `textures.ltx` of the roots, if any. Its declarations are not read.
   pub textures_ltx: Option<XrayAsset>,
   pub entries: Vec<TextureEntry>,
-  /// `.dds` files the roots hold outside `textures\`, which no engine reference names and this catalog leaves out.
+  /// Count of `.dds` files outside `textures\`, which have no engine reference and are not listed.
   pub outside_textures_count: u32,
-  /// Loose files whose path is not Unicode, which the page could not name back and this catalog leaves out.
+  /// Count of loose files whose path is not Unicode, which are not listed.
   pub unnamed_count: u32,
 }
 
 impl TextureCatalog {
-  /// Lists what a search reaches, the way this mode addresses it.
+  /// Lists the textures of a search in the given mode.
   pub fn list(search: &XraySearch, roots: XrayRoots, mode: TextureCatalogMode) -> Self {
     match mode {
       TextureCatalogMode::Roots => Self::list_roots(search, roots),
@@ -32,7 +32,7 @@ impl TextureCatalog {
     }
   }
 
-  /// Lists the textures and descriptors a search reaches, folded onto references.
+  /// Lists the textures and descriptors of a search, one entry per reference.
   fn list_roots(search: &XraySearch, roots: XrayRoots) -> Self {
     let mut entries: BTreeMap<String, TextureEntry> = BTreeMap::new();
     let mut outside_textures_count: u32 = 0;
@@ -68,8 +68,9 @@ impl TextureCatalog {
     }
   }
 
-  /// Lists every `.dds` of a plain directory, addressed by its own path; a file whose path is not Unicode is counted,
-  /// since a path the page cannot hold would name another file or none when sent back.
+  /// Lists the textures and descriptors of a plain directory, addressed by file path.
+  ///
+  /// A file whose path is not Unicode is only counted, since the page could not send its path back.
   fn list_loose(search: &XraySearch, roots: XrayRoots) -> Self {
     let mut entries: BTreeMap<String, TextureEntry> = BTreeMap::new();
     let mut unnamed_count: u32 = 0;

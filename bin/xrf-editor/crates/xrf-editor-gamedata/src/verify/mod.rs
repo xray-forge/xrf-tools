@@ -1,4 +1,4 @@
-//! What a gamedata verification reports: each check's outcome and the run's summary.
+//! Results of a gamedata verification, for each check and for the whole run.
 
 mod gamedata_check_summary;
 mod gamedata_verify_summary;

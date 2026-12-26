@@ -9,8 +9,9 @@ use xrf_vfs::XrayRoots;
 
 use crate::browse::{ArchiveSubject, ArchiveSubjects};
 
-/// Open a game directory as the engine mounts it: its archives and the loose tree standing in front of them. The world
-/// follows commits: one that moves what its listing read lists it again, at the revision a page then refreshes to.
+/// Opens a game directory as the engine mounts it, with its archives and the loose files that override them.
+///
+/// A commit that changes what the listing read lists the world again, at a new revision.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_world")]
 pub(crate) async fn archives_open_world(

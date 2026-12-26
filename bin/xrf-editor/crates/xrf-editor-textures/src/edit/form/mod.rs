@@ -1,4 +1,4 @@
-//! What a person edits, and where an edit lands with the stamp of what is there.
+//! Editable descriptor fields, and the files an edit writes with their stamps.
 
 mod texture_descriptor_form;
 mod texture_edit_targets;

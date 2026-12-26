@@ -4,11 +4,11 @@ use xrf_editor_core::session::SessionScopes;
 
 use crate::file::SpawnFiles;
 
-/// The `spawn` plugin: spawns opened in the editors, read chunk by chunk and saved, and conversions run as jobs.
+/// Plugin `spawn`: opens, reads and saves spawn files, and runs spawn builds and conversions as jobs.
 pub struct SpawnPlugin;
 
 impl SpawnPlugin {
-  /// The plugin, its spawn files managed as it sets up.
+  /// Creates the plugin, which manages [`SpawnFiles`].
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::spawn::builder()
       .setup(|application, _| {

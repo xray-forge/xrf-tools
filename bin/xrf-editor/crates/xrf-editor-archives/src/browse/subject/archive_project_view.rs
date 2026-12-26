@@ -7,41 +7,39 @@ use xrf_archive::{ArchiveDescriptor, ArchiveProject};
 #[cfg(feature = "typescript-bindings")]
 use xrf_collections::HashMap;
 
-/// One volume set at a caller-given path, merged into a single name table. Entries merge by their registered path, so
-/// the same authored name under two entry points stays two entries ([`ArchiveDescriptor::join_entry_name`]).
+/// Serialized view of an [`ArchiveProject`], a volume set merged into a single name table. It borrows the project, so
+/// sending the subject copies none of its rows.
 ///
-/// The page's view of an [`ArchiveProject`], borrowed from it, so sending the subject copies none of its rows.
+/// Entries merge by their registered path, so one authored name under two entry points stays two entries
+/// ([`ArchiveDescriptor::join_entry_name`]).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Serialize)]
 #[serde(rename = "ArchiveProject", rename_all = "camelCase")]
 pub(crate) struct ArchiveProjectView<'a> {
-  /// Volumes in merge order: a later one wins the name table, so a caller searching them as separate sources must
-  /// search them in reverse to resolve an entry to the bytes this project's table names.
+  /// Volumes in merge order. The later one wins, so searching them as separate sources needs the reverse order.
   archives: &'a [ArchiveDescriptor],
-  /// Entries keyed by their name within the project, which is the same allocation each descriptor carries as its
-  /// `name`.
+  /// Entries by their name within the project.
   #[serde(serialize_with = "ArchiveProjectView::serialize_files")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = HashMap<String, ArchiveFileDescriptor>))]
   files: &'a ArchiveProject,
-  /// Entries a later volume overwrote in the merge, in the order they were displaced.
+  /// Entries that a later volume overwrote in the merge, in the order they were displaced.
   #[serde(serialize_with = "ArchiveProjectView::serialize_shadowed")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = Vec<ArchiveFileDescriptor>))]
   shadowed: &'a ArchiveProject,
-  /// The tightest path holding exactly these volumes: the volume itself when one file was read, the volumes' common
-  /// parent when a directory was walked. Mounting it reaches this project's entries and no others, which is what a
-  /// caller reading an entry's bytes back out of the filesystem needs.
+  /// Path of the only volume when one file was read, or the common parent directory of the volumes. Mounting it reaches
+  /// exactly the entries of this project.
   root: &'a Path,
-  /// Bytes the merged name table's entries occupy once unpacked, summed when the set was read.
+  /// Total size of the merged entries unpacked, in bytes.
   size_real: u64,
 }
 
 impl ArchiveProjectView<'_> {
-  /// Writes `project` as its view, for a field holding the project itself.
+  /// Serializes `project` as its view, for a field that holds the project.
   pub(crate) fn serialize_project<S: Serializer>(project: &ArchiveProject, serializer: S) -> Result<S::Ok, S::Error> {
     ArchiveProjectView::from(project).serialize(serializer)
   }
 
-  /// The name table as a map from each name to the row it answers with.
+  /// Serializes the name table as a map from each name to its winning row.
   fn serialize_files<S: Serializer>(project: &&ArchiveProject, serializer: S) -> Result<S::Ok, S::Error> {
     serializer.collect_map(project.list_files().map(|file| (&file.name, file)))
   }

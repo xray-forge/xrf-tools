@@ -6,17 +6,17 @@ use xrf_renderer_contract::{RenderHelperIcon, RenderHelperShape};
 
 use crate::scene::SceneRenderSpace;
 
-/// What one scene object's helper draws and where it stands, in renderer space.
+/// Shapes and transform of one object's helper, in renderer space.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SceneHelperLook {
-  /// The transform placing its shapes at the object, sixteen column-major floats.
+  /// Transform placing the shapes at the object, as sixteen column-major floats.
   pub transform: [f32; 16],
-  /// Its shapes in its own renderer space, never empty.
+  /// Shapes in the object's own renderer space, never empty.
   pub shapes: Vec<RenderHelperShape>,
 }
 
 impl SceneHelperLook {
-  /// `icon` where `transform` places the object.
+  /// Creates an `icon` placed by `transform`.
   pub(crate) fn icon_at(transform: [f32; 16], icon: RenderHelperIcon) -> Self {
     Self {
       transform,
@@ -24,8 +24,8 @@ impl SceneHelperLook {
     }
   }
 
-  /// A shape's `elements`, in its object's own space, where `transform` places them, as `CEditShape` draws them; none
-  /// for a shape with no element.
+  /// Creates a shape's `elements`, given in the object's own space, placed by `transform` as `CEditShape` draws them;
+  /// `None` for a shape with no element.
   pub(crate) fn of_elements(transform: &EditableObjectTransform, elements: &[EditableShapeElement]) -> Option<Self> {
     (!elements.is_empty()).then(|| Self {
       transform: SceneRenderSpace::place(transform),
@@ -33,7 +33,7 @@ impl SceneHelperLook {
     })
   }
 
-  /// The unit box, `-0.5` to `0.5` on each axis, where `transform` places it.
+  /// Creates the unit box, `-0.5` to `0.5` on each axis, placed by `transform`.
   pub(crate) fn of_unit_box(transform: &EditableObjectTransform) -> Self {
     Self {
       transform: SceneRenderSpace::place(transform),
@@ -44,7 +44,8 @@ impl SceneHelperLook {
     }
   }
 
-  /// A sphere of `radius` metres about the engine space point `center`; none for a radius that is not positive.
+  /// Creates a sphere of `radius` metres around the engine space point `center`, or `None` for a radius that is not
+  /// positive.
   pub(crate) fn of_sphere(center: &Vector3d, radius: f32) -> Option<Self> {
     (radius > 0.0).then(|| Self {
       transform: SceneRenderSpace::place_at(center),
@@ -55,8 +56,9 @@ impl SceneHelperLook {
     })
   }
 
-  /// A way's engine space `points`, placed at the first: its links as arrowed lines, as the level viewer draws a patrol
-  /// path, and `icon` at each point; none for a way with no point.
+  /// Creates a way's helper from its engine space `points`, or returns `None` for a way without points.
+  ///
+  /// The helper is placed at the first point, with arrowed lines for the links and an `icon` at each point.
   pub(crate) fn of_path(points: &[EditableWayPoint], icon: RenderHelperIcon) -> Option<Self> {
     let origin: &Vector3d = &points.first()?.position;
     let start: Vec3 = SceneRenderSpace::convert_point(origin);
@@ -74,7 +76,7 @@ impl SceneHelperLook {
       }
     }
 
-    // A one-point way, as many look and camp paths are, links nothing.
+    // A one-point way, as many look and camp paths are, has no links.
     let mut shapes: Vec<RenderHelperShape> = if ends.is_empty() {
       Vec::new()
     } else {
@@ -92,7 +94,8 @@ impl SceneHelperLook {
     })
   }
 
-  /// The closed outline of engine space `corners`, placed at their mean; none for fewer than two corners.
+  /// Creates the closed outline of the engine space `corners`, placed at their mean, or `None` for fewer than two
+  /// corners.
   pub(crate) fn of_outline(corners: &[Vector3d]) -> Option<Self> {
     if corners.len() < 2 {
       return None;
@@ -112,8 +115,8 @@ impl SceneHelperLook {
     })
   }
 
-  /// A shape element from its object's engine space into its renderer space: every point and axis mirrored through `z`,
-  /// which the transform's mirroring on both sides places where the engine does.
+  /// Converts a shape element from the object's engine space into its renderer space, by mirroring every point and axis
+  /// through `z`.
   fn convert_element(element: &EditableShapeElement) -> RenderHelperShape {
     match element {
       EditableShapeElement::Sphere { center, radius } => RenderHelperShape::Sphere {

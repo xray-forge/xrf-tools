@@ -16,8 +16,7 @@ pub(crate) struct TexturesReadContentRequest {
   content: TextureContent,
 }
 
-/// What a document's texture would hold as a picture: a weighed encode or a reading as kept, so a choice is looked at
-/// rather than only read about.
+/// Serves the content a document could save, an encode or a kept reading, as a PNG.
 pub(crate) async fn textures_read_content(
   app: AppHandle,
   request: TexturesReadContentRequest,

@@ -7,31 +7,29 @@ use crate::edit::{
   TextureSaveAsRole, TextureSaveAsTarget,
 };
 
-/// What a Save as writes: the texture's files under the copy's name, and the copy's descriptor fields that change to
-/// name the copy's files.
+/// Files a Save as writes, and the descriptor fields it renames.
 ///
-/// Both the dialog and the save are built from this, so the person agrees to exactly what is written.
+/// The dialog and the save both build this plan, so the user confirms exactly what is written.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureSaveAsPlan {
-  /// The copy's texture name, normalized.
+  /// Normalized texture name of the copy.
   pub destination: String,
-  /// Whether the original has bump map files of its own, which is when the bump choice matters.
+  /// Whether the original has its own bump map files, so the bump choice matters.
   pub has_bump_pair: bool,
-  /// Every file written, in write order: the descriptor always, the bump map files only when they are copied.
+  /// Files to write, in write order: the texture and descriptor always, the bump map files only when copied.
   pub files: Vec<TextureSaveAsFile>,
-  /// The copy's fields that change from the original's file names to the copy's; none when the bump map is shared.
+  /// Descriptor fields changed to name the copy's files; empty when the bump map is shared.
   pub renames: Vec<TextureReferenceRename>,
 }
 
 impl TextureSaveAsPlan {
-  /// Plans a copy of the texture `target` names under its destination name, reading the roots through `search`.
+  /// Plans a copy of a texture of the roots under its destination name.
   ///
   /// # Errors
   ///
-  /// Returns an error when either name is not a valid texture name, the copy would take the original's name, no
-  /// texture has the original's name, or the texture is served out of an archive.
+  /// Returns an error when either name is invalid, both names are the same, or the texture is missing or archived.
   pub(crate) fn build(
     search: &XraySearch,
     target: &TextureSaveAsTarget,
@@ -67,7 +65,7 @@ impl TextureSaveAsPlan {
     })
   }
 
-  /// The texture's files that exist, plus its descriptor whether or not it exists; the bump map files only when owned.
+  /// Lists the existing files to copy, plus the descriptor even when missing; bump map files only when owned.
   fn plan_files(
     search: &XraySearch,
     reference: &str,
@@ -83,7 +81,7 @@ impl TextureSaveAsPlan {
 
       let from: Option<XrayAsset> = Self::find(search, role, reference)?;
 
-      // A missing descriptor is written new from the form; a missing bump file is not invented.
+      // A missing descriptor is created from the form; a missing bump file is skipped.
       if from.is_none() && role != TextureSaveAsRole::Descriptor {
         continue;
       }
@@ -101,7 +99,7 @@ impl TextureSaveAsPlan {
     Ok(files)
   }
 
-  /// The form's fields that name the original texture or its bump pair.
+  /// Lists the form's fields that name the original texture or its bump pair.
   fn plan_renames(form: &TextureDescriptorForm, reference: &str, destination: &str) -> Vec<TextureReferenceRename> {
     let owned: [(String, String); 3] = [
       TextureSaveAsRole::Texture,
@@ -116,7 +114,7 @@ impl TextureSaveAsPlan {
     ]
     .into_iter()
     .filter_map(|(field, value)| {
-      // An empty or invalid name cannot name one of the texture's files.
+      // An empty or invalid name matches none of the texture's files.
       let named: String = XrayLogicalPath::normalize(value).ok()?;
       let (_, to) = owned.iter().find(|(from, _)| *from == named)?;
 
@@ -129,7 +127,7 @@ impl TextureSaveAsPlan {
     .collect()
   }
 
-  /// A texture name lowercased with backslashes, and any `.dds` removed, as the engine reads it.
+  /// Normalizes a texture name as the engine reads it: lowercase, with backslashes and without `.dds`.
   fn normalize(reference: &str) -> TauriResult<String> {
     let rules: XrayAssetRules = Self::rules_of(XrayAssetType::Dds)?;
     let path: XrayLogicalPath = rules
@@ -141,12 +139,12 @@ impl TextureSaveAsPlan {
       .ok_or_else(|| format!("'{reference}' is not a valid texture name"))
   }
 
-  /// The file `role` names for the texture named `texture`, where the roots have one.
+  /// Finds the file of `role` for `texture` in the roots.
   fn find(search: &XraySearch, role: TextureSaveAsRole, texture: &str) -> TauriResult<Option<XrayAsset>> {
     search.find(&Self::logical_path(role, texture)?).map_err(String::from)
   }
 
-  /// The logical path of the file `role` names for the texture named `texture`.
+  /// Returns the logical path of the file of `role` for `texture`.
   fn logical_path(role: TextureSaveAsRole, texture: &str) -> TauriResult<String> {
     Ok(
       Self::rules_of(role.get_asset_type())?

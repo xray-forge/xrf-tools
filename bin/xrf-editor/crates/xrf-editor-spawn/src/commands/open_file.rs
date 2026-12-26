@@ -7,7 +7,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::file::{SpawnFiles, SpawnSession, SpawnSessionDescriptor};
 
-/// Open the packed spawn at `path`, read on the pool, answering what describes it without its large chunks.
+/// Opens the packed spawn at `path` and returns its description without the large chunks.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_file")]
 pub(crate) async fn spawn_open_file(

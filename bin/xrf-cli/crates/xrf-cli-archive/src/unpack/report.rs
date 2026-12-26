@@ -1,12 +1,6 @@
-//! What an `archive unpack --dry-run` run reports to a machine.
+//! Report of `archive unpack --dry-run`: what the run would have written.
 //!
-//! A completed run reports `xrf_archive_pack::ArchiveUnpackResult` directly: it is already this workspace's
-//! shape for what unpacking produced, shared with the editor over IPC, and a second CLI-only
-//! shape for the same operation is the drift the reporting contract exists to remove. Both branches
-//! render their paths through `xrf_fs::format_path`, so `destination` means one thing either way.
-//!
-//! A dry run produced no such result, so what it reports is what it would have written: the same
-//! summary it printed, saying plainly that nothing was.
+//! A completed run reports `xrf_archive_pack::ArchiveUnpackResult` instead, the shape shared with the editor.
 
 use serde::Serialize;
 use xrf_archive::ArchiveProject;

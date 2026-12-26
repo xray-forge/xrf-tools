@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_math::{Aabb, Vector3d};
 
-/// How much space something covers, as the extent of the box it declares rather than where that box sits.
+/// Extent of a bounding box along each axis, without its position.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -12,12 +12,12 @@ pub struct ArchiveBounds {
 }
 
 impl ArchiveBounds {
-  /// The box a run of points spans, or `None` where there are none to span one.
+  /// Returns the extent of the box around `points`, or `None` when there are none.
   pub fn of_points<'a>(points: impl Iterator<Item = &'a Vector3d>) -> Option<Self> {
     Aabb::from_points(points).map(|bounds: Aabb| Self::of(&bounds))
   }
 
-  /// The extent of a box.
+  /// Returns the extent of a box.
   pub fn of(bounds: &Aabb) -> Self {
     let size: Vector3d = bounds.get_size();
 

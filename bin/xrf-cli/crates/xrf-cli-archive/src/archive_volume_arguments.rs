@@ -6,15 +6,14 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::ArchiveVolumeRequest;
 
-/// The volume flags `archive pack` and `archive pack-patch` share, declared and read in one place so the two cannot
-/// drift: `--dest`, `--name`, `--header`, `--store`, `--max-size`, `--oversized-volumes`, `--xdb`, `--xrfdb` and
-/// `--force`.
+/// Volume flags shared by `archive pack` and `archive pack-patch`: `--dest`, `--name`, `--header`, `--store`,
+/// `--max-size`, `--oversized-volumes`, `--xdb`, `--xrfdb` and `--force`.
 pub(crate) struct ArchiveVolumeArguments;
 
 impl ArchiveVolumeArguments {
   const DEST: &'static str = "dest";
   const NAME: &'static str = "name";
-  /// A header entry, which a configuration file also carries.
+  /// Header entries, which a configuration file can also set.
   pub(crate) const HEADER: &'static str = "header";
   const STORE: &'static str = "store";
   const MAX_SIZE: &'static str = "max-size";
@@ -23,7 +22,7 @@ impl ArchiveVolumeArguments {
   const XRFDB: &'static str = "xrfdb";
   const FORCE: &'static str = "force";
 
-  /// Declares the flags on `command`, the volumes named `default_name` unless `--name` says otherwise.
+  /// Declares the flags on `command`, with `default_name` as the default of `--name`.
   pub(crate) fn declare(command: Command, default_name: &'static str) -> Command {
     command
       .arg(
@@ -96,7 +95,7 @@ impl ArchiveVolumeArguments {
       )
   }
 
-  /// The volumes the command was asked to write, its destination made absolute.
+  /// Reads the requested volumes, making their destination absolute.
   ///
   /// # Errors
   ///
@@ -130,8 +129,7 @@ impl ArchiveVolumeArguments {
             .collect::<XrfResult<Vec<_>>>()
         })
         .transpose()?
-        // Merged over the defaults: naming one key on a command line is adding it, and the two the engine reads
-        // unconditionally are the ones nobody retypes.
+        // Merged over the default header, so naming one key keeps the two the engine reads unconditionally.
         .map(|entries| ArchivePackHeader::default().with_overrides(&entries)),
       is_stored: matches.get_flag(Self::STORE),
       extension,
@@ -144,18 +142,16 @@ impl ArchiveVolumeArguments {
     })
   }
 
-  /// The volume cap asked for, in bytes; none where `--max-size` was not given. `is_unbounded` where the engine's own
-  /// maximum does not hold.
+  /// Returns the volume cap in bytes, or `None` without `--max-size`; `is_unbounded` lifts the engine's maximum.
   fn parse_volume_size(matches: &ArgMatches, is_unbounded: bool) -> XrfResult<Option<u64>> {
     let Some(megabytes) = matches.get_one::<u64>(Self::MAX_SIZE) else {
       return Ok(None);
     };
 
-    // In megabytes, matching the `-max_size` unit of xrCompress.
+    // In megabytes, like the `-max_size` option of xrCompress.
     let size: u64 = xrf_units::megabytes_to_bytes(*megabytes);
 
-    // Asked here as well as in the configuration, so the refusal can name the flag that lifts it. The configuration
-    // refuses the same size regardless; this is the surface's own wording, not its own rule.
+    // The configuration refuses this size too; checking here lets the error name the flag that lifts it.
     if size > ArchiveVolumeSettings::VOLUME_SIZE_MAX && !is_unbounded {
       return Err(XrfError::invalid(format!(
         "Volume size {} is past the {} MB the engine mounts. Pass --oversized-volumes to publish volumes only a fork \

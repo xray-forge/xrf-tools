@@ -4,22 +4,22 @@ use xrf_vfs::{XrayAsset, XrayAssetContainer, XrayShadowingEntry};
 
 use crate::browse::subject::ArchiveShadowedCopy;
 
-/// One file of a mounted world, as the explorer lists it.
+/// One file of a mounted world.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveWorldEntry {
-  /// Engine identity: lower-case and backslash separated, which is what every read of this world is addressed by.
+  /// Engine path, in lower case with backslashes. Every read of this world uses it.
   pub name: String,
-  /// Where the winning copy physically sits — a file on disk, or an entry of a volume.
+  /// Location of the winning copy: a file on disk, or an entry of a volume.
   pub container: XrayAssetContainer,
-  /// Payload bytes once unpacked.
+  /// Unpacked size in bytes.
   pub size_real: u64,
-  /// Copies of this engine path no lookup reaches, in mount priority order behind the winner.
+  /// Copies of this engine path that no lookup reaches, in mount priority order after the winner.
   pub shadowed: Vec<ArchiveShadowedCopy>,
 }
 
-/// Measured as it already sits, rather than converted into a shape a breakdown owns.
+/// Provides the statistics straight from the entry, without converting it first.
 impl ArchiveStatisticsEntry for ArchiveWorldEntry {
   fn get_name(&self) -> &str {
     &self.name

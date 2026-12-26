@@ -12,7 +12,8 @@ use xrf_vfs::XraySearchPlan;
 use crate::asset_pattern_argument::AssetPatternArgument;
 use crate::findings_printer::FindingsPrinter;
 
-/// Holds one gamedata to another: byte for byte, and what two compiles may write otherwise by what the engine reads.
+/// Compares two gamedata trees byte for byte, or by what the engine reads in files that two compiles may write
+/// differently.
 #[derive(Default)]
 pub(crate) struct CompareCommand;
 

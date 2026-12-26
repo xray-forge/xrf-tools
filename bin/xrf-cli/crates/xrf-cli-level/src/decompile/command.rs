@@ -157,8 +157,7 @@ impl GenericCommand for DecompileCommand {
 }
 
 impl DecompileCommand {
-  /// What the decompile wrote, a line per kind of it, what of its own it removed, warnings where it inferred or left
-  /// something out.
+  /// Prints the written files by kind, the removed files, and warnings about inferred or omitted parts.
   fn print(output: &OutputOptions, report: &LevelDecompileReport) {
     if !report.removed.is_empty() {
       xrf_output::info!(

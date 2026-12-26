@@ -5,17 +5,16 @@ use xrf_output::OutputOptions;
 
 use crate::terminal::TerminalOutput;
 
-/// Writes each progress snapshot as one line on stderr, for a person watching a long command.
+/// Progress sink that writes each snapshot as one line on stderr.
 ///
-/// Every line goes to stderr, whatever stdout carries, so progress never lands in what a caller piped or in a
-/// `--json` document; `--silent` mutes it like any other informational line. Renders the deepest level, since that is
-/// the one actually moving, prefixed by the phases above it.
+/// Progress never goes to stdout, so it does not mix with piped output or a `--json` document, and `--silent` mutes it.
+/// A line shows the deepest scope, prefixed by the scopes above it.
 pub(crate) struct TerminalProgressSink {
   output: OutputOptions,
 }
 
 impl TerminalProgressSink {
-  /// Reports at the verbosity of `output`, into stderr rather than wherever `output` writes.
+  /// Creates a sink with the verbosity of `output` that writes to stderr regardless of where `output` writes.
   pub(crate) fn new(output: &OutputOptions) -> Self {
     Self {
       output: output.with_output(Arc::new(TerminalOutput::new(false))),
@@ -38,7 +37,7 @@ impl ProgressSink for TerminalProgressSink {
 
     match deepest.total {
       Some(total) => xrf_output::info!(self.output, "{path}: {}/{}", deepest.completed, total),
-      // A count with nothing to compare it against, which is what an uncountable phase honestly has.
+      // A phase without a known total shows only its count.
       None => xrf_output::info!(self.output, "{path}: {}", deepest.completed),
     }
   }

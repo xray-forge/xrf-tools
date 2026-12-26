@@ -6,7 +6,7 @@ use crate::assets::AssetMountState;
 use crate::execution::ExecutionState;
 use crate::tauri_result::TauriResult;
 
-/// Detect which engine roots target, as an open left to detection would read them.
+/// Detects the engine the roots target, as an open with automatic detection does.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "detect_engine")]
 pub(crate) async fn assets_detect_engine(

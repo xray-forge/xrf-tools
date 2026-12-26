@@ -5,18 +5,17 @@ use tauri::Runtime;
 use tauri::webview::WebviewWindow;
 use xrf_collections::HashMap;
 
-/// The native handle of every window that can host a native viewport, by its label, recorded as each is built: its HWND
-/// on Windows, its `NSWindow` on macOS, which the render plugin's window hosts draw through.
+/// Native handles of the windows that can host a native viewport, by label: `HWND` on Windows, `NSWindow` on macOS.
 ///
-/// A command takes the window it was invoked from and finds its handle here by its label: the handle itself is read on
-/// the main thread as the window is built, which a command on an async worker is not.
+/// A handle must be read on the main thread, so it is recorded when the window is built and commands look it up by
+/// label.
 #[derive(Default)]
 pub struct WindowHandles {
   handles: RwLock<HashMap<String, NonZeroIsize>>,
 }
 
 impl WindowHandles {
-  /// Records a built window's native handle; nothing on a platform no window host draws on.
+  /// Records the native handle of a built window; does nothing on platforms without native viewports.
   pub fn register<R: Runtime>(&self, window: &WebviewWindow<R>) {
     let Some(read) = Self::read_native_handle(window) else {
       return;
@@ -33,17 +32,17 @@ impl WindowHandles {
     }
   }
 
-  /// Forgets a destroyed window, so no viewport is attached to a handle that names nothing.
+  /// Removes a destroyed window, so no viewport attaches to a dead handle.
   pub fn forget(&self, label: &str) {
     self.write().remove(label);
   }
 
-  /// The native handle of the window labelled `label`, none where no such window was built or it is gone.
+  /// Returns the native handle of the window `label`, or `None` when it was never built or is gone.
   pub fn get(&self, label: &str) -> Option<NonZeroIsize> {
     self.read().get(label).copied()
   }
 
-  /// The handles, whatever a panicking writer left: an entry is only ever added or removed whole.
+  /// Locks the handles for reading, ignoring poison: an entry is only added or removed whole.
   fn read(&self) -> RwLockReadGuard<'_, HashMap<String, NonZeroIsize>> {
     self.handles.read().unwrap_or_else(PoisonError::into_inner)
   }
@@ -57,7 +56,7 @@ impl WindowHandles {
     Some(window.hwnd().map(|hwnd| hwnd.0 as isize))
   }
 
-  /// The window itself, not its content view, which wry replaces with its own after the window is built.
+  /// Reads the handle of the window rather than its content view, which wry replaces after the window is built.
   #[cfg(target_os = "macos")]
   fn read_native_handle<R: Runtime>(window: &WebviewWindow<R>) -> Option<tauri::Result<isize>> {
     Some(window.ns_window().map(|ns_window| ns_window as isize))

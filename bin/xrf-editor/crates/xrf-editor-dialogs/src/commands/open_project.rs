@@ -10,7 +10,7 @@ use xrf_editor_core::session::SessionSnapshot;
 use crate::project::{DialogProjects, OpenedDialogProject};
 use crate::request::DialogsOpenRequest;
 
-/// Open a dialog tree, reading every dialog file and string table it holds on the pool.
+/// Opens a dialogs project, reading every dialog file and string table it holds.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_project")]
 pub(crate) async fn dialogs_open_project(
@@ -37,7 +37,7 @@ pub(crate) async fn dialogs_open_project(
   let assets: AssetMountState = AssetMountState::clone(&assets);
   let opened: Arc<SessionSnapshot<OpenedDialogProject>> = projects
     .open_on_pool(&execution, session_id, "Opening a dialogs project", move || {
-      // Through the shared mounts, read afresh, as every open a person makes is.
+      // Every open reads the shared mounts afresh.
       let project: DialogProject = DialogProject::from_search(assets.search_fresh(&roots)?, &roots, &layout)?;
 
       Ok(OpenedDialogProject::new(project))

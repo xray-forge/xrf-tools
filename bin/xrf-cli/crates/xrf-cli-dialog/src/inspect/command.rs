@@ -80,7 +80,7 @@ impl GenericCommand for InspectCommand {
 }
 
 impl InspectCommand {
-  /// The file to read a dialog from: the one `--file` names, or else the first declaring it.
+  /// Returns the file to read a dialog from: the one `--file` names, or else the first that declares the dialog.
   ///
   /// # Errors
   ///
@@ -92,7 +92,7 @@ impl InspectCommand {
     requested: Option<&String>,
   ) -> XrfResult<&'a DialogProjectFile> {
     let found: Option<&&DialogProjectFile> = match requested {
-      // Typed with either slash, as the other dialog and particle commands take a name.
+      // The name may use either slash, as in the other dialog and particle commands.
       Some(requested) => {
         let requested: String = requested.replace('/', "\\");
 
@@ -136,7 +136,7 @@ impl InspectCommand {
     xrf_output::success!(output, "Explained {} phrases", dialog.phrases.len());
   }
 
-  /// One phrase as a line: its id and line, then what follows it and what saying it does.
+  /// Formats one phrase as a line: its id and text, the phrases after it, and its effects.
   fn describe(phrase: &DialogPhraseDescriptor) -> String {
     let line: &str = phrase.text.as_deref().or(phrase.text_key.as_deref()).unwrap_or("-");
     let effects: Vec<String> = phrase

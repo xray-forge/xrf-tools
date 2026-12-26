@@ -4,15 +4,14 @@ use xrf_level::LevelGeomFile;
 
 use crate::info::level_vertex_layout_report::LevelVertexLayoutReport;
 
-/// One render geometry file, reported by the shape of its buffers.
+/// Counts of one render geometry file.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelGeomReport {
   index_buffers: usize,
   slide_windows: usize,
   indices: u64,
-  /// Distinct vertex declarations, each with what it is spelled as and how much of the level uses it; their buffers
-  /// and vertices add up to the file's.
+  /// Distinct vertex declarations with their buffers and vertices, which add up to the file's totals.
   layouts: Vec<LevelVertexLayoutReport>,
 }
 

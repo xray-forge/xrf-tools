@@ -3,18 +3,18 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use xrf_asset_pipeline::{GamedataProfile, GamedataTargets};
 
-/// What a compile was asked to do.
+/// Request to compile a rawdata tree into a gamedata.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GamedataCompileRequest {
-  /// The rawdata tree a decompile wrote.
+  /// Rawdata tree that a decompile wrote.
   pub(crate) rawdata: PathBuf,
-  /// The gamedata to write: a new directory, or one an earlier compile with the same profile wrote.
+  /// Gamedata to write: a new directory, or one an earlier compile with the same profile wrote.
   pub(crate) gamedata: PathBuf,
   pub(crate) profile: GamedataProfile,
-  /// The kinds and levels to build; every unit where they name none.
+  /// Kinds and levels to build; all of them when empty.
   pub(crate) targets: GamedataTargets,
-  /// Whether the files of the gamedata no file of the rawdata gives are deleted.
+  /// Whether to delete gamedata files that no rawdata file produces.
   pub(crate) is_clean: bool,
 }

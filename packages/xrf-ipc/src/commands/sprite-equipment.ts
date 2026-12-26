@@ -45,68 +45,70 @@ export enum ESpriteEquipmentCommand {
 
 /** Commands */
 export const spriteEquipmentCommands = {
-  /** Close the drafts `session_ids` name, made or being made, saved or not. */
+  /** Closes the drafts in `session_ids`, composed or still composing, saved or not. */
   closeDraft: (sessionIds: Array<SessionId>) =>
     __TAURI_INVOKE<void>(ESpriteEquipmentCommand.CLOSE_DRAFT, { sessionIds }),
-  /** Close the pasted pictures `session_ids` name, saved or not. */
+  /** Closes the pasted pictures in `session_ids`, saved or not. */
   closePictures: (sessionIds: Array<SessionId>) =>
     __TAURI_INVOKE<void>(ESpriteEquipmentCommand.CLOSE_PICTURES, { sessionIds }),
-  /** Close the sheets `session_ids` name, committed or opening; a closed one answers no read. */
+  /** Closes the sheets in `session_ids`, open or still opening. */
   closeSprite: (sessionIds: Array<SessionId>) =>
     __TAURI_INVOKE<void>(ESpriteEquipmentCommand.CLOSE_SPRITE, { sessionIds }),
   /**
-   * Make an open sheet anew from the items it shows, their models drawn, and hold it as a draft; nothing is written. A
-   * run stopped holds none.
+   * Composes a new sheet from the items of an open one, rendering their models, and holds it as a draft.
+   *
+   * Nothing is written, and a cancelled run leaves no draft.
    */
   composeSprite: (request: SpriteEquipmentComposeRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<EquipmentSheetDrafting>(ESpriteEquipmentCommand.COMPOSE_SPRITE, { request, jobId, progress }),
-  /** Put a picture a sheet shows on the clipboard, pixel for pixel. */
+  /** Copies a picture shown on a sheet to the clipboard, pixel for pixel. */
   copyPicture: (request: SpriteEquipmentCopyRequest) =>
     __TAURI_INVOKE<null>(ESpriteEquipmentCommand.COPY_PICTURE, { request }),
-  /** Open an equipment sheet with the configuration naming what sits on it, read on the pool. */
+  /** Opens an equipment sheet with the configuration that names its items. */
   openSprite: (request: SpriteEquipmentOpenRequest) =>
     __TAURI_INVOKE<SessionSnapshot<EquipmentSpriteMetadata>>(ESpriteEquipmentCommand.OPEN_SPRITE, { request }),
-  /** Draw every declared inventory icon into one equipment sprite sheet. */
+  /** Packs every declared inventory icon into one equipment sprite sheet. */
   packSprite: (request: SpriteEquipmentPackRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<EquipmentSpritePackResult>(ESpriteEquipmentCommand.PACK_SPRITE, { request, jobId, progress }),
-  /**
-   * Hold the clipboard's picture as one pasted over a slot of the request's pixels, fitted whole and centred where its
-   * size is another; answers the size it had.
-   */
+  /** Holds the clipboard's picture, fitted whole and centred in the requested slot size, and returns its original size. */
   pastePicture: (request: SpriteEquipmentPasteRequest) =>
     __TAURI_INVOKE<EquipmentPastedPictureMetadata>(ESpriteEquipmentCommand.PASTE_PICTURE, { request }),
-  /** How the configs of an open sheet's trees draw the items `sections`, as their files stand now, read on the pool. */
+  /** Reads the icon settings of the items `sections` from the current configs of an open sheet's roots. */
   readItems: (sheetId: SessionId, sections: Array<string>) =>
     __TAURI_INVOKE<EquipmentItemsRead>(ESpriteEquipmentCommand.READ_ITEMS, { sheetId, sections }),
   /**
-   * Draw items of a draft again as their configs now say or as they are not yet saved, and every other drawn with them,
-   * with every item laid and picked as the request says, held as a draft of its own; nothing is written. A slot composed
-   * before as it now would be is taken from the content store rather than drawn.
+   * Redraws items of a draft with their current or unsaved settings and the requested layout, as a new draft.
+   *
+   * Other items that share the render settings are redrawn too. Slots composed before with the same inputs come from the
+   * content store. Nothing is written.
    */
   redrawDraft: (request: SpriteEquipmentRedrawRequest) =>
     __TAURI_INVOKE<EquipmentSheetDraftMetadata>(ESpriteEquipmentCommand.REDRAW_DRAFT, { request }),
   /**
-   * Read the sheet `previous_id` holds again, as it was asked for, into the new handle `session_id`; the previous handle
-   * is left as it is, for the page to close once the reload is shown, and a failed reload leaves it untouched.
+   * Reads the sheet of `previous_id` again, with its original request, into the new handle `session_id`.
+   *
+   * The previous handle stays open and unchanged, also when the reload fails; the page closes it.
    */
   reloadSprite: (sessionId: SessionId, previousId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<EquipmentSpriteMetadata>>(ESpriteEquipmentCommand.RELOAD_SPRITE, {
       sessionId,
       previousId,
     }),
-  /** The sheet `tool` holds in the asking window, the newest it opened, for a page attaching to it after a reload. */
+  /** Returns the newest sheet `tool` has open in the calling window, for a page attaching to it after a reload. */
   restoreSprite: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<EquipmentSpriteMetadata>>(ESpriteEquipmentCommand.RESTORE_SPRITE, { tool }),
   /**
-   * Write an open sheet as it is edited, all or none: how its items are drawn and where they lie into the configs of
-   * its trees, and the sheet itself where its pictures or slots change. Answers the files written and the items asked
-   * for as the files say once they are.
+   * Saves the edits of an open sheet in one commit: item renders and places into the configs, and the sheet when its
+   * pictures or slots change.
+   *
+   * Returns the files written and the requested items, read again from the files.
    */
   saveItems: (request: SpriteEquipmentSaveRequest) =>
     __TAURI_INVOKE<EquipmentItemsSaved>(ESpriteEquipmentCommand.SAVE_ITEMS, { request }),
   /**
-   * Write an open sheet as it is edited to a file of its own, a texture or a PNG as it is named, in place of one that is
-   * there; the open sheet and the configs stay as they are.
+   * Writes an edited sheet to another file, a `.dds` or a `.png`, replacing an existing one.
+   *
+   * The open sheet and the configs stay unchanged.
    */
   saveSheetAs: (request: SpriteEquipmentSaveAsRequest) =>
     __TAURI_INVOKE<null>(ESpriteEquipmentCommand.SAVE_SHEET_AS, { request }),

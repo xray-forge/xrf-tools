@@ -9,7 +9,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::browse::{ArchiveSubject, ArchiveSubjects};
 
-/// Write one file of the open subject to a path the user chose.
+/// Writes one file of the open subject to a path the user chose.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "extract_file")]
 pub(crate) async fn archives_extract_file(
@@ -23,7 +23,7 @@ pub(crate) async fn archives_extract_file(
 
   let subject: Arc<SessionSnapshot<ArchiveSubject>> = subjects.require(session_id)?;
 
-  // Off the async worker: the entry is read whole, unpacked where its volume stores it compressed, and written out.
+  // On the pool, because the entry is read whole, decompressed and written out.
   execution
     .run_blocking("Extracting an archive file", move || {
       subject.extract_file(&name, &destination)

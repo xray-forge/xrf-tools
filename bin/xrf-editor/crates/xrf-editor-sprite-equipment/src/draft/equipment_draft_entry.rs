@@ -2,12 +2,12 @@ use serde::Serialize;
 use xrf_editor_core::content::ContentId;
 use xrf_sprite::EquipmentSheetPicture;
 
-/// One slot of a draft, and the image it shows.
+/// Slot of a draft and its image.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EquipmentDraftEntry {
-  /// What to ask its image by: its bytes' id, the same in every draft showing the same image.
+  /// Id of the image, derived from its bytes and so shared by drafts showing the same image.
   pub image_id: ContentId,
   pub picture: EquipmentSheetPicture,
 }

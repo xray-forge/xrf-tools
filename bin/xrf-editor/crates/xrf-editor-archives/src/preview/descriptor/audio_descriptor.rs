@@ -3,24 +3,24 @@ use xrf_sound::{SoundFile, SoundMetadata};
 
 use crate::preview::descriptor::AudioSourceParameters;
 
-/// What a sound is, once it has been located.
+/// Stream header and X-Ray parameters of a sound.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct AudioDescriptor {
-  /// Absent when the bytes carry no readable stream header.
+  /// Number of channels, absent when the bytes have no readable stream header.
   pub channels: Option<u16>,
-  /// Absent when the bytes carry no readable stream header.
+  /// Sample rate in hertz, absent when the bytes have no readable stream header.
   pub sample_rate: Option<u32>,
-  /// Absent for a sound carrying no recognized X-Ray comment, where the engine uses its own defaults.
+  /// Absent for a sound without a recognized X-Ray comment, for which the engine uses its defaults.
   pub parameters: Option<AudioSourceParameters>,
 }
 
 impl AudioDescriptor {
-  /// What the engine would read out of a sound's bytes.
+  /// Describes a sound from its bytes, leaving out the parts that cannot be parsed.
   pub(crate) fn of(name: &str, bytes: &[u8]) -> Self {
-    // A sound that cannot be parsed is still worth playing: plenty of ogg in a mod was not produced by the x-ray tools,
-    // and refusing to describe it would take its preview down with the description.
+    // A sound that cannot be parsed still gets a preview, because many mods ship ogg files the X-Ray tools did not
+    // write.
     let sound: Option<SoundFile> = match SoundFile::read_from_bytes(bytes) {
       Ok(sound) => Some(sound),
       Err(error) => {

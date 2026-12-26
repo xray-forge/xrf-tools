@@ -1,21 +1,21 @@
 use serde::{Deserialize, Serialize};
 use xrf_material::XraySurfaceDraw;
 
-/// Which of the engine's three readings of a texture's alpha the body is drawn with.
+/// Use of a texture's alpha, after the engine's three kinds of shader.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum TextureSurfaceAlpha {
-  /// Not read at all, which is what the plain deferred base shader does.
+  /// Alpha not read, as in the plain deferred base shader.
   Ignored,
-  /// Clipped against `def_aref`, which is what every `_aref` shader does.
+  /// Alpha clipped against `def_aref`, as in every `_aref` shader.
   CutOut,
-  /// Composited over what is behind it, which the deferred pass never does.
+  /// Alpha blended over the background, which the deferred pass never does.
   Blended,
 }
 
 impl TextureSurfaceAlpha {
-  /// How a surface reading its alpha this way is drawn.
+  /// Returns the draw mode for this use of alpha.
   pub(crate) fn to_draw(self) -> XraySurfaceDraw {
     match self {
       Self::Ignored => XraySurfaceDraw::Opaque,

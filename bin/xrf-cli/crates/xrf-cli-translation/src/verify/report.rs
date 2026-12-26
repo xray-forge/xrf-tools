@@ -3,24 +3,23 @@ use xrf_error::XrfError;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 use xrf_translation::{TranslationVerifyLanguageSummary, TranslationVerifyResult};
 
-/// What a `translation verify` run reports to a machine: the counts, the per-language table and the shared report, whose
-/// checks carry the run's duration.
+/// Report of `translation verify`: the counts, the per-language table and the shared report.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TranslationVerifyReport {
   checked_translations: u32,
-  /// One row per file and language, so "which languages are incomplete" is answerable without reading every finding:
-  /// there are 149,979 of them for a two-language mod checked against eight.
+  /// One row per file and language, so incomplete languages show without reading every finding. A two-language mod
+  /// checked against eight languages gives 149,979 findings.
   languages: Vec<TranslationVerifyLanguageSummary>,
   missing_translations: u32,
-  /// What the game would refuse or mangle, each one a finding of the engine check.
+  /// Number of texts the game would refuse or mangle, each one a finding of the engine check.
   engine_findings: u32,
   #[serde(flatten)]
   report: Report,
 }
 
 impl TranslationVerifyReport {
-  /// The run's counts beside the report it concluded on, lenient or strict.
+  /// Creates the report from the run's counts and its lenient or strict `report`.
   pub(crate) fn new(result: &TranslationVerifyResult, report: &Report) -> Self {
     Self {
       checked_translations: result.checked_translations_count,
@@ -31,7 +30,7 @@ impl TranslationVerifyReport {
     }
   }
 
-  /// A source that could not be read as translations, judged as one finding: nothing in it was checked.
+  /// Creates the report of a source that could not be read as translations, with one finding and nothing checked.
   pub(crate) fn malformed(error: &XrfError) -> Self {
     Self {
       checked_translations: 0,
@@ -123,7 +122,6 @@ mod tests {
     assert_eq!(json["checks"][1]["findings"][0]["ruleId"], "translations.unencodable");
   }
 
-  /// A malformed source is judged content, so it reaches the report as a finding rather than leaving none.
   #[test]
   fn reports_a_malformed_source_as_one_finding() {
     let json: serde_json::Value = serde_json::to_value(TranslationVerifyReport::malformed(&XrfError::invalid(

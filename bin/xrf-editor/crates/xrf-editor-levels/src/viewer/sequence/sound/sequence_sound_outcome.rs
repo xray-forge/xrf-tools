@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-/// A written sequence sound: its file, sample rate and channels, and the sound frame each sequence frame starts at, in
-/// write order.
+/// Summary of a sequence's written sound: its file, sample rate and channels, and the sound frame at which each
+/// sequence frame starts, in write order.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]

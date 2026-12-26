@@ -4,11 +4,11 @@ use xrf_editor_core::session::SessionScopes;
 
 use crate::project::DialogProjects;
 
-/// The `dialogs` plugin: the dialog trees a tool browses, each dialog read with its phrases.
+/// Plugin `dialogs`: opens dialogs projects and reads each dialog with its phrases.
 pub struct DialogsPlugin;
 
 impl DialogsPlugin {
-  /// The plugin, its projects managed as it sets up.
+  /// Creates the plugin, which manages [`DialogProjects`].
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::dialogs::builder()
       .setup(|application, _| {

@@ -13,7 +13,6 @@ use crate::verify::command::VerifyCommand;
 
 const CONFIG: &str = "[section]\nvalue = 1\n";
 
-/// A one-file set packed under its own case root with `flags`, as that root and the set's directory.
 fn packed_set(name: &str, flags: &[&str]) -> CommandResult<(PathBuf, PathBuf)> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("archive_verify/{name}"))?;
   let source: PathBuf = root.join("gamedata");
@@ -36,7 +35,6 @@ fn packed_set(name: &str, flags: &[&str]) -> CommandResult<(PathBuf, PathBuf)> {
   Ok((root, destination))
 }
 
-/// A packed set read, and then its volume removed, so the set no longer opens.
 fn vanished_set(name: &str) -> CommandResult<(PathBuf, ArchiveProject)> {
   let (root, destination) = packed_set(name, &[])?;
   let project: ArchiveProject = ArchiveProject::new(&destination)?;
@@ -76,7 +74,7 @@ fn fails_a_set_that_does_not_open_with_no_entries() -> CommandResult {
   Ok(())
 }
 
-/// A stored payload decompresses to itself whatever its bytes are, so only its checksum says it is damaged.
+/// A stored payload always decompresses, so only its checksum shows the damage.
 #[test]
 fn fails_a_damaged_payload_that_was_stored_as_it_is() -> CommandResult {
   for (name, flags) in [

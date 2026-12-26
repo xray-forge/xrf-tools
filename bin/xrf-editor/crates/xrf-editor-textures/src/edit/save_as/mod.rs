@@ -1,4 +1,4 @@
-//! Save as: planning a copy of a texture under a new name, and writing it whole or not at all.
+//! Copying a texture under a new name: the plan and its all-or-nothing write.
 
 mod texture_reference_field;
 mod texture_reference_rename;

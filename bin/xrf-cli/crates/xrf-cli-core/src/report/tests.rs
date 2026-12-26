@@ -12,12 +12,10 @@ use xrf_testing::GeneratedResources;
 use crate::command::{CommandError, CommandResult};
 use crate::report::{CommandEnvelope, ReportDestination};
 
-/// The plan a test envelope carries, where the width is not what the test is about.
 fn plan() -> ExecutionPlan {
   ExecutionRequest::Workers(NonZeroUsize::new(1).expect("one is not zero")).resolve()
 }
 
-/// A build that recorded nothing beyond its own version, so an expectation names only what it set.
 fn build() -> BuildInfo {
   BuildInfo {
     version: "1.2.3",
@@ -34,10 +32,6 @@ fn build() -> BuildInfo {
   }
 }
 
-/// The envelope as a document, less the two fields that describe the run rather than its outcome.
-///
-/// Removing them rather than restating them in every expectation keeps each test about the field it names, and each
-/// removal doubles as the assertion that every envelope carries one.
 fn envelope(outcome: CommandResult, result: Option<Value>) -> Value {
   let envelope: CommandEnvelope = CommandEnvelope::new(
     &build(),
@@ -91,7 +85,6 @@ fn records_a_successful_run() {
   );
 }
 
-/// A check that failed finished the run: its result says why, and an `error` beside it would only restate the exit code.
 #[test]
 fn records_a_check_failure_by_its_result_and_exit_code() {
   assert_eq!(
@@ -121,8 +114,6 @@ fn records_an_execution_failure_without_a_result() {
   );
 }
 
-/// The same argument as the build block: a report outlives its run, and comparing two of them means knowing how wide
-/// each one ran. Nothing else in the envelope, and nothing in the exit contract, can answer that afterwards.
 #[test]
 fn records_the_width_the_run_was_bounded_to() {
   let envelope: CommandEnvelope = CommandEnvelope::new(
@@ -135,12 +126,10 @@ fn records_the_width_the_run_was_bounded_to() {
   );
   let document: Value = serde_json::to_value(envelope).expect("envelope to serialize");
 
-  // Carried by every run, including the commands that declare no `--jobs` of their own, because every command runs
-  // inside a pool whether or not it offers a say in how wide that pool is.
+  // Every run has a width, since every command runs inside a pool even without `--jobs`.
   assert_eq!(document["execution"], json!({ "workers": 4 }));
 }
 
-/// A report outlives its run, and nothing else in the envelope says which binary wrote it.
 #[test]
 fn records_the_binary_that_produced_the_run() {
   let envelope: CommandEnvelope = CommandEnvelope::new(
@@ -153,7 +142,7 @@ fn records_the_binary_that_produced_the_run() {
   );
   let document: Value = serde_json::to_value(envelope).expect("envelope to serialize");
 
-  // Only what tells two runs' binaries apart; a build recording no commit, profile or CI run omits them.
+  // A build without a commit, profile or CI run omits those fields.
   assert_eq!(
     document["build"],
     json!({
@@ -171,7 +160,6 @@ fn publishes_nothing_when_no_report_was_asked_for() {
   assert!(envelope.publish(&ReportDestination::None).is_ok());
 }
 
-/// A destination of this test's own, since these cases are about what a file holds afterwards.
 fn report_path(name: &str) -> PathBuf {
   let directory: PathBuf = GeneratedResources::path(&format!("core/reporting/{name}"));
 
@@ -197,7 +185,6 @@ fn replaces_a_report_a_previous_run_wrote() {
   assert!(written.contains("\"exitCode\": 0"), "{written}");
 }
 
-/// The contract the staging exists for: a report that could not be delivered destroys nothing.
 #[test]
 fn keeps_the_previous_report_when_publication_fails() {
   let path: PathBuf = report_path("preserves");

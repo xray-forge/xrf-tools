@@ -17,17 +17,18 @@ use xrf_world::{WorldLevelSource, WorldLevelWeather};
 use crate::describe::TextureDescription;
 use crate::surface::{TextureSurfaceAlpha, TextureSurfaceShape, TexturesShowRequest};
 
-/// A texture laid on a body as the native renderer draws it: a scene of one object and no level, the texture and its
-/// bump pair read from the files its description located.
+/// Texture on a body as a renderer scene of one object and no level.
+///
+/// The texture and its bump pair are read from the files its description located.
 pub(crate) struct TextureRenderSource {
   assets: AssetMountState,
   roots: XrayRoots,
-  /// The texture's reference, which its face names.
+  /// Reference of the texture on the body's face.
   reference: String,
   material: Option<XrayMaterialDescriptor>,
-  /// Every texture the body samples, by its reference, as the file it was located at; `None` for one located nowhere.
+  /// Located file of every sampled texture, by reference; `None` for a missing one.
   files: HashMap<String, Option<XrayAsset>>,
-  /// The roots and what each file looked like when the body was asked for, so an edited file is read again.
+  /// Roots and file stamps at creation, so an edited file is read again.
   scope: String,
   shape: TextureSurfaceShape,
   tiling: f32,
@@ -36,19 +37,19 @@ pub(crate) struct TextureRenderSource {
 }
 
 impl TextureRenderSource {
-  /// The one object the body is: the texture's body at the origin.
+  /// Index of the body, the scene's only object.
   const BODY_OBJECT: u32 = 0;
 
-  /// How large each body is drawn, chosen so all three frame alike under one camera.
+  /// Extent of the bodies, chosen so all three frame alike under one camera.
   const SHAPE_EXTENT: f32 = 2.0;
 
-  /// How thick the flat body is, as a fraction of its extent: enough to see it turn, too little to read as a box.
+  /// Thickness of the plane as a fraction of its extent.
   const SLAB_THICKNESS: f32 = 0.02;
 
-  /// The box face the plane's texture is laid on: `+z`, the one facing the camera.
+  /// Box face that shows the plane's texture: `+z`, facing the camera.
   const PLANE_FACE: usize = 4;
 
-  /// The body `request` asks for, dressed in the texture `description` located, its files read through `assets`.
+  /// Creates the requested body with the texture `description` located, reading files through `assets`.
   pub(crate) fn new(description: &TextureDescription, request: &TexturesShowRequest, assets: AssetMountState) -> Self {
     let mut files: HashMap<String, Option<XrayAsset>> =
       HashMap::from([(description.reference.clone(), description.texture.clone())]);
@@ -91,7 +92,7 @@ impl TextureRenderSource {
     }
   }
 
-  /// The body's meshes, each beside the surface it draws with: the texture's face, or the plain edge of a slab.
+  /// Builds the body's meshes, each with its surface: the texture's face or the plain edge of the plane.
   fn build_meshes(&self) -> Vec<(VisualMesh, XraySurfaceDescriptor)> {
     let face = |mesh: VisualMesh| (self.dress(mesh), self.get_face_surface());
     let edge = |mesh: VisualMesh| {
@@ -132,7 +133,7 @@ impl TextureRenderSource {
     }
   }
 
-  /// A mesh naming the texture, repeated across it as many times as asked.
+  /// Assigns the texture to a mesh and repeats it `tiling` times.
   fn dress(&self, mut mesh: VisualMesh) -> VisualMesh {
     mesh.texture_name = Some(self.reference.clone());
     mesh.uvs = mesh
@@ -143,8 +144,7 @@ impl TextureRenderSource {
     mesh
   }
 
-  /// The surface the texture's face draws with: its alpha read as asked, its bump pair and lighting model as its
-  /// descriptor declares them.
+  /// Returns the surface of the texture's face: the requested alpha mode with the descriptor's bump pair and material.
   fn get_face_surface(&self) -> XraySurfaceDescriptor {
     XraySurfaceDescriptor {
       textures: vec![self.reference.clone()],
@@ -158,7 +158,7 @@ impl TextureRenderSource {
     }
   }
 
-  /// Where the body stands: at the origin, the plane stretched to the texture's proportions.
+  /// Returns the body's transform at the origin, with the plane scaled to the texture's proportions.
   fn get_transform(&self) -> [f32; 16] {
     let (width, height): (f32, f32) = match self.shape {
       TextureSurfaceShape::Plane if self.aspect >= 1.0 => (1.0, 1.0 / self.aspect),
@@ -171,7 +171,7 @@ impl TextureRenderSource {
     ]
   }
 
-  /// A located file's bytes: a loose one read off disk by its path, as a standalone texture is never mounted, and an
+  /// Reads a located file: a loose one from disk by its path, since a standalone texture is never mounted, and an
   /// archived one through the roots.
   fn read_located(&self, asset: &XrayAsset) -> XrfResult<Vec<u8>> {
     let path: Option<PathBuf> = asset.to_physical_path();
@@ -186,8 +186,8 @@ impl TextureRenderSource {
     }
   }
 
-  /// A texture file as a flat picture the body can be dressed in: as stored, or a cube's or a volume's faces unfolded
-  /// into one eight-bit picture, as the textures explorer shows them.
+  /// Converts a cube or volume texture to one flat RGBA8 picture of its unfolded faces; any other texture is returned
+  /// as stored.
   fn flatten(bytes: Vec<u8>) -> XrfResult<Vec<u8>> {
     let metadata: DdsMetadata = DdsFile::read_metadata_from_bytes(&bytes)?;
 
@@ -257,7 +257,7 @@ impl WorldLevelSource for TextureRenderSource {
     })
   }
 
-  /// Returns the surface's single body under each name, unposed.
+  /// Returns the body under each name, without a skeleton.
   fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
     let (meshes, surfaces): (Vec<VisualMesh>, Vec<XraySurfaceDescriptor>) = self.build_meshes().into_iter().unzip();
 
@@ -275,7 +275,7 @@ impl WorldLevelSource for TextureRenderSource {
     })
   }
 
-  /// Open sky on every side: no level stands about its objects to shade their hemispheres.
+  /// Returns open sky on every side, since no level shades the body.
   fn get_fallback_hemisphere(&self) -> Option<StaticObjectHemisphere> {
     Some(StaticObjectHemisphere::OPEN)
   }

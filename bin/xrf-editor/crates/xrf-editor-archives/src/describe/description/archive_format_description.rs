@@ -22,7 +22,7 @@ use crate::describe::sound::ArchiveSoundEnvironmentDescription;
 use crate::describe::spawn::{ArchiveLevelSpawnDescription, ArchiveSpawnDescription};
 use crate::describe::thm::ArchiveThmDescription;
 
-/// What the explorer can say about one entry it cannot draw.
+/// Description of an entry that the explorer cannot draw, by format.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -120,13 +120,13 @@ pub enum ArchiveFormatDescription {
 }
 
 impl ArchiveFormatDescription {
-  /// The description that says nothing was described, and why.
+  /// Returns the description that carries only the reason nothing was described.
   pub(crate) fn refuse(reason: ArchiveDescribeError) -> Self {
     Self::Unsupported { reason }
   }
 }
 
-/// Each describer's answer as the variant of the union it is, so a describer is named once beside its variant.
+/// Implements `From` for each describer's result, so every format is paired with its variant once.
 macro_rules! impl_format_description_from {
   ($($variant:ident => $description:ty),* $(,)?) => {
     $(

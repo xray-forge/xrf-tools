@@ -1,4 +1,4 @@
-//! Exercises the `ltx format` command end to end.
+//! Tests the `ltx format` command end to end.
 
 use std::path::PathBuf;
 
@@ -69,7 +69,6 @@ fn formatting_standalone_comment_is_idempotent() -> CommandResult {
 
 #[test]
 fn formats_the_loose_configs_of_an_installation() -> CommandResult {
-  // The user-facing shape of the write rule: point the command at an installation and only its loose files change.
   let root: PathBuf = create_root("installation-format")?;
   let config: PathBuf = root.join("gamedata/configs/system.ltx");
 

@@ -1,4 +1,4 @@
-//! Packs every visual under a path and accounts for what came out.
+//! Packs every visual under a path and reports its defects.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -17,21 +17,20 @@ use crate::verify::ogf_verification_result::OgfVerificationResult;
 use crate::verify::ogf_verification_stats::OgfVerificationStats;
 use crate::verify::texture_resolution::TextureResolution;
 
-/// Fraction of a declared bounding box's diagonal that geometry may exceed it by before it is worth
-/// reporting. Exporters pad declared bounds, and float error is unavoidable, so only a gross
-/// disagreement says anything.
+/// Share of the declared bounding box's summed side lengths that geometry may exceed before it is reported.
+///
+/// Exporters pad declared bounds and floats carry error, so only a gross disagreement is worth reporting.
 const BOUNDS_TOLERANCE_RATIO: f32 = 0.01;
 const BOUNDS_TOLERANCE_FLOOR: f32 = 0.001;
 
 pub(crate) struct OgfVerifier<'a> {
   root: &'a Path,
-  /// Roots layered behind each visual's own tree, so an overlay is measured the way the engine reads it.
+  /// Roots layered behind each visual's own tree, as the engine reads an overlay.
   roots: Vec<PathBuf>,
 }
 
 impl<'a> OgfVerifier<'a> {
-  /// How far a vertex's weights may sum from one before it is counted as astray, which is float noise rather than a
-  /// judgement about the file.
+  /// Largest deviation of a vertex's weight sum from one that counts as float error.
   const SKIN_WEIGHT_TOLERANCE: f32 = 1e-3;
 
   pub(crate) fn new(root: &'a Path, roots: Vec<PathBuf>) -> Self {
@@ -48,11 +47,11 @@ impl<'a> OgfVerifier<'a> {
     let mut texture_findings: Vec<Finding> = Vec::new();
     let mut textures: OgfTextureResolver = OgfTextureResolver::new(self.roots.clone());
 
-    // Files the sweep could not read at all, as opposed to files it read and judged malformed.
+    // Files and directories that could not be read at all, unlike files that were read and judged malformed.
     let mut io_failures: usize = 0;
 
     for path in HostWalk::files_with(self.root, XrayExtension::Ogf) {
-      // A directory the sweep could not walk is a read finding: its visuals were never judged, which is no pass.
+      // An unreadable directory is a read finding, because its visuals were never judged.
       let path: PathBuf = match path {
         Ok(path) => path,
         Err(error) => {
@@ -66,8 +65,8 @@ impl<'a> OgfVerifier<'a> {
 
       stats.files += 1;
 
-      // An invalid error is a value here, but a panic inside the reader is not: the release profile aborts,
-      // which is the right outcome because a panic is a defect rather than a property of the file.
+      // A file the reader refuses is an error value here. A panic in the reader is a defect of the tool and aborts the
+      // release build.
       let file: OgfFile = match OgfFile::read_from_path(&path) {
         Ok(file) => file,
         Err(error) => {
@@ -108,9 +107,8 @@ impl<'a> OgfVerifier<'a> {
       }
     }
 
-    // A rejected file is invalid input, which `Status::from_is_valid` grades as failed. A file or directory that could
-    // not be read at all is the run's own failure: `Status::Error` outranks every verdict, so the sweep answers an
-    // execution failure rather than a judgement on visuals it never saw.
+    // A refused file fails the check. A file or directory that could not be read makes it an error, which outranks
+    // every verdict, because its visuals were never judged.
     let read_status: Status = if io_failures > 0 {
       Status::Error
     } else {
@@ -131,8 +129,8 @@ impl<'a> OgfVerifier<'a> {
     let texture_status: Status = if stats.unreadable_textures > 0 {
       Status::Failed
     } else if stats.missing_texture_references > 0 || stats.visuals_without_root > 0 {
-      // A reference the engine would answer with its dummy, or a visual outside any root. Both are properties of the
-      // tree rather than of this tool, and both are the common case for an overlay tree.
+      // The engine would draw its dummy texture, or the visual sits outside any root. Both are common in an overlay
+      // tree, so the check is incomplete rather than failed.
       Status::Incomplete
     } else {
       Status::Passed
@@ -140,7 +138,7 @@ impl<'a> OgfVerifier<'a> {
 
     stats.distinct_textures = textures.distinct_textures();
 
-    // Nothing swept is not a pass: a path holding no visual judged nothing, which every check says.
+    // A path without visuals judged nothing, so every check is skipped rather than passed.
     let [read_status, geometry_status, bounds_status, texture_status]: [Status; 4] =
       if stats.files == 0 && read_findings.is_empty() {
         [Status::Skipped; 4]
@@ -182,7 +180,7 @@ impl<'a> OgfVerifier<'a> {
     }
   }
 
-  /// Count what the file declares, before packing has a chance to normalise any of it away.
+  /// Counts the formats the file declares, before packing normalizes them.
   fn count_source_formats(&self, stats: &mut OgfVerificationStats, file: &OgfFile) {
     *stats.versions.entry(file.header.version).or_default() += 1;
 
@@ -229,7 +227,7 @@ impl<'a> OgfVerifier<'a> {
     }
   }
 
-  /// Count skinned submeshes, and the vertices among them whose weights do not sum to one.
+  /// Counts skinned submeshes and their vertices whose weights do not sum to one.
   fn count_skin(stats: &mut OgfVerificationStats, package: &VisualPackage) {
     for submesh in &package.description.submeshes {
       let Some(skin) = submesh.geometry().and_then(|it| it.skin.as_ref()) else {
@@ -256,7 +254,7 @@ impl<'a> OgfVerifier<'a> {
     }
   }
 
-  /// Resolve every submesh's texture reference, counting formats and reporting what did not resolve.
+  /// Resolves every submesh's texture reference, counts the formats and returns a finding for each failure.
   fn texture_findings(
     &self,
     stats: &mut OgfVerificationStats,
@@ -292,13 +290,13 @@ impl<'a> OgfVerifier<'a> {
             format!("'{reference}' does not resolve under {}", sources.join(", ")),
           ));
         }
-        // Counted as resolved, and left out of the format stats: it is present, and what it is stays unread.
+        // Counted as resolved but left out of the format stats, because its header was not read.
         TextureResolution::Located { search_path, .. } => {
           stats.resolved_texture_references += 1;
           stats.located_texture_references += 1;
           OgfVerificationStats::count(&mut stats.texture_search_paths, search_path);
         }
-        // Counted as missing, which leaves the check incomplete: what the root holds was never looked at.
+        // Counted as missing, which leaves the check incomplete, because the root was never searched.
         TextureResolution::RootUnreadable { root, reason } => {
           stats.missing_texture_references += 1;
           findings.push(Finding::failure(
@@ -370,7 +368,7 @@ impl<'a> OgfVerifier<'a> {
       .collect()
   }
 
-  /// Report geometry that reaches outside the extent its header declares.
+  /// Returns a finding when the geometry exceeds its declared bounding box by more than the tolerance.
   fn bounds_finding(&self, path: &Path, description: &VisualDescription) -> Option<Finding> {
     let computed: &VisualBounds = description.computed_bounds.as_ref()?;
     let declared: &VisualBounds = &description.declared_bounds;
@@ -409,13 +407,13 @@ impl<'a> OgfVerifier<'a> {
     ))
   }
 
-  /// A corner as `ogf info` prints one.
+  /// Formats a corner as `ogf info` prints it.
   fn describe_point(point: &Vector3d) -> String {
     format!("[{}, {}, {}]", point.x, point.y, point.z)
   }
 
-  /// Subject of a finding: the path relative to the swept root, with forward slashes, matching how
-  /// gamedata verification names assets.
+  /// Returns the subject of a finding: the path relative to the swept root, with forward slashes, as `gamedata verify`
+  /// names assets.
   fn subject(&self, path: &Path) -> String {
     format_portable_path(path.strip_prefix(self.root).unwrap_or(path))
   }

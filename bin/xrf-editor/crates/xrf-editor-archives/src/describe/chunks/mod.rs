@@ -1,4 +1,4 @@
-//! The container of a file nothing else reads, said in words.
+//! Description of a chunked container whose format is unknown.
 
 mod archive_chunk_node;
 mod archive_chunks_description;

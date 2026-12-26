@@ -3,11 +3,11 @@ use xrf_cli_core::packed_file;
 
 use crate::particles_file_format::ParticlesFileFormat;
 
-/// The `particle` domain and the operations it exposes.
+/// Command group of the `particle` domain.
 pub struct ParticleGroup;
 
 impl ParticleGroup {
-  /// The group, as dispatch and `docs generate` register it.
+  /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
       slug: "particle",

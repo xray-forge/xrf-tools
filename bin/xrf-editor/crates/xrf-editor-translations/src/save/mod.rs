@@ -1,4 +1,4 @@
-//! Saving the changed files of an open translation project together: what the save began from, and how it ended.
+//! Saves of an open translation project: the planned commit and its outcome.
 
 mod translation_save_outcome;
 mod translation_save_plan;

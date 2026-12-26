@@ -1,4 +1,4 @@
-//! What a save, a Save as, a build or a bump generation came to.
+//! Results of a save, a Save as, a build and a bump generation.
 
 mod texture_build_omission_report;
 mod texture_build_outcome;

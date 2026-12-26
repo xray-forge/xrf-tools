@@ -3,42 +3,42 @@ use xrf_editable_level::EditableSpawnPointKind;
 
 use crate::scene::SceneSpawnField;
 
-/// What a spawn point places, with what its kind keeps.
+/// Kind of a spawn point, with its properties.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub(crate) enum SceneSpawnKind {
-  /// Where a multiplayer team, artefact or item respawns.
+  /// Respawn position of a multiplayer team, artefact or item.
   RespawnPoint {
     team: u8,
-    /// An actor, artefact or item spawn.
+    /// Type of the respawn point: actor, artefact or item.
     point_type: u8,
-    /// The game modes it answers to, one bit each.
+    /// Game modes it is used in, one bit each.
     game_types: u16,
-    /// The item preset an item spawn names.
+    /// Item preset named by an item spawn.
     profile: String,
   },
-  /// A local override of the weather.
+  /// Local override of the weather.
   EnvironmentModifier {
     radius: f32,
     power: f32,
     view_distance: f32,
-    /// Colours as packed `0xAARRGGBB` words.
+    /// Fog colour; every colour here is a packed `0xAARRGGBB` word.
     fog_color: u32,
     fog_density: f32,
     ambient_color: u32,
     sky_color: u32,
     hemi_color: u32,
-    /// Which values the engine mixes in, one bit each.
+    /// Values the engine mixes in, one bit each.
     flags: u16,
   },
-  /// A server entity.
+  /// Server entity.
   Entity {
-    /// The section the entity is created from.
+    /// Section the entity is created from.
     section: String,
     /// Whether the entity respawns in multiplayer, `fl`.
     flags: u8,
-    /// Its packet's fields in the order the scene saves them.
+    /// Fields of the entity's packet, in saved order.
     data: Vec<SceneSpawnField>,
   },
 }

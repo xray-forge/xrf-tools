@@ -12,15 +12,16 @@ use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy};
 
 use crate::renderer::RenderAnswer;
 
-/// A frame the renderer read back, written to a PNG file.
+/// Writes frames read back from the renderer as PNG files.
 pub struct CaptureFile;
 
 impl CaptureFile {
-  /// How long a capture waits for the next frame: a viewport minimised or hidden draws none.
+  /// Longest wait for the next frame; a minimised or hidden viewport draws none.
   const TIMEOUT: Duration = Duration::from_secs(5);
 
-  /// Waits for a frame the renderer was asked to read back (`answer`) and writes it to `path` as a PNG; `missing` says
-  /// what never came.
+  /// Waits for the read-back frame in `answer` and writes it to `path` as a PNG.
+  ///
+  /// `missing` is the error message when no frame comes back.
   ///
   /// # Errors
   ///
@@ -44,23 +45,25 @@ impl CaptureFile {
       .await?
   }
 
-  /// Writes `picture` to `path` as a PNG whatever the path is named, encoded whole first so a failed write leaves no
-  /// partial file; `name` says what it is in an error.
+  /// Writes `picture` to `path` as a PNG, regardless of the path's extension.
+  ///
+  /// The picture is encoded before the file is written, so a failure leaves no partial file. `name` names the picture
+  /// in errors.
   ///
   /// # Errors
   ///
-  /// Returns an error when it cannot be encoded or written.
+  /// Returns an error when the picture cannot be encoded or written.
   pub fn write_png(picture: &RgbaImage, path: &Path, name: &str) -> TauriResult {
     let png: Vec<u8> = Self::encode_png(picture, name)?;
 
     StagedFile::write(path, &png).map_err(|error| format!("Failed to write {name} '{}': {error}", path.display()))
   }
 
-  /// Encodes `picture` as a PNG; `name` says what it is in an error.
+  /// Encodes `picture` as a PNG; `name` names the picture in errors.
   ///
   /// # Errors
   ///
-  /// Returns an error when it cannot be encoded.
+  /// Returns an error when the picture cannot be encoded.
   pub fn encode_png(picture: &RgbaImage, name: &str) -> TauriResult<Vec<u8>> {
     let mut png: Vec<u8> = Vec::new();
 

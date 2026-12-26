@@ -72,11 +72,10 @@ impl GenericCommand for ParseCommand {
     LinkPolicyArgument::declare(command)
   }
 
-  /// Import one language's raw string tables into json sources.
+  /// Imports one language's raw string tables into JSON sources.
   ///
-  /// Reporting is the default and answers success, matching `dialog info`: a file this could not read
-  /// costs that file, and an import over somebody else's mod is expected to meet a few. `--strict` is
-  /// the mode that judges, and it is the one a build step uses.
+  /// A file that cannot be read is a warning, as an import of another mod is expected to meet a few. `--strict` fails
+  /// on warnings, for a build step.
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let output: OutputOptions = context.get_output().clone();
     let options: TranslationParseOptions = TranslationParseOptions {
@@ -84,7 +83,7 @@ impl GenericCommand for ParseCommand {
       listener: TranslationRunPrinter::new_listener(&output),
       roots: XrayRootsArguments::of(matches)?,
       prefix: XrayRootsArguments::prefix_of(matches).map(str::to_owned),
-      // Rejects `all`: a run files every entry it reads under one key, and there is no such key.
+      // Refuses `all`, because a run files every entry under one language key.
       language: TranslationLanguage::from_str_single(
         matches
           .get_one::<String>("language")
@@ -110,7 +109,7 @@ impl GenericCommand for ParseCommand {
 
     Self::print_stats(&output, &result);
 
-    // Deposited before the verdict becomes an outcome, so a failing check still reports the findings.
+    // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| &result)?;
 
     if result.report.status() == Status::Failed {
@@ -153,8 +152,7 @@ impl ParseCommand {
       stats.placeholders_added
     );
 
-    // Named rather than counted only, because the whole point of keeping existing text is that a
-    // caller can see what diverged and decide whether `--overwrite` was what they meant.
+    // Names the entries whose kept text differs from the import, so the caller can decide whether to pass `--force`.
     if stats.entries_conflicted > 0 {
       xrf_output::info!(
         output,

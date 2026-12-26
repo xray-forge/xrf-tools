@@ -7,14 +7,14 @@ use crate::content::ContentId;
 use crate::content::held_content::HeldContent;
 use crate::tauri_result::TauriResult;
 
-/// What the store holds: each content once, which holders hold it, and the bytes they come to.
+/// Stored content, its holders and its total size.
 pub(crate) struct ContentStoreState {
   budget: u64,
   contents: HashMap<ContentId, HeldContent>,
-  /// What each holder holds, by the number it was given.
+  /// Content ids of each holder, by holder number.
   holders: HashMap<u64, HashSet<ContentId>>,
   held_bytes: u64,
-  /// Counts puts and reads, which is how recently each content was reached.
+  /// Counter of puts and reads, which dates each content's last use.
   reached: u64,
   next_holder: u64,
 }
@@ -35,7 +35,7 @@ impl ContentStoreState {
     self.held_bytes
   }
 
-  /// A new holder's number, holding nothing yet.
+  /// Adds an empty holder and returns its number.
   pub(crate) fn add_holder(&mut self) -> u64 {
     self.next_holder += 1;
     self.holders.insert(self.next_holder, HashSet::default());
@@ -43,12 +43,12 @@ impl ContentStoreState {
     self.next_holder
   }
 
-  /// Holds `bytes` for `holder` under their `id` ([`ContentId::of`]), sharing what is held already under it, then lets
-  /// the least recently reached go while the budget is over.
+  /// Stores `bytes` under `id` for `holder`, sharing any stored copy, then drops the least recently used content while
+  /// the budget is exceeded.
   ///
   /// # Errors
   ///
-  /// Returns an error when other bytes are held under the same id: a key is no proof of what it names.
+  /// Returns an error when other bytes are already stored under the same id.
   pub(crate) fn put(&mut self, holder: u64, id: ContentId, bytes: Arc<[u8]>) -> TauriResult<()> {
     self.reached += 1;
 
@@ -75,7 +75,7 @@ impl ContentStoreState {
     Ok(())
   }
 
-  /// The bytes held under `id`, now the most recently reached, or `None` where they were let go.
+  /// Returns the bytes stored under `id` and marks them as just used, or `None` when they were dropped.
   pub(crate) fn get(&mut self, id: ContentId) -> Option<Arc<[u8]>> {
     let held: &mut HeldContent = self.contents.get_mut(&id)?;
 
@@ -89,7 +89,7 @@ impl ContentStoreState {
     self.contents.contains_key(&id)
   }
 
-  /// Lets `holder` hold only what of `kept` it holds, and lets go what no holder holds any more.
+  /// Releases everything `holder` has except `kept`, and drops the content no one holds any more.
   pub(crate) fn retain(&mut self, holder: u64, kept: &HashSet<ContentId>) {
     if let Some(held) = self.holders.get_mut(&holder) {
       held.retain(|id| kept.contains(id));
@@ -98,7 +98,7 @@ impl ContentStoreState {
     self.drop_unheld();
   }
 
-  /// Forgets `holder`, letting go what no other holder holds.
+  /// Removes `holder` and drops the content no one else holds.
   pub(crate) fn release(&mut self, holder: u64) {
     self.holders.remove(&holder);
     self.drop_unheld();
@@ -111,8 +111,8 @@ impl ContentStoreState {
     self.held_bytes = self.contents.values().map(|content| content.bytes.len() as u64).sum();
   }
 
-  /// Lets the least recently reached content go until what is held is within the budget, the content just put too where
-  /// it alone is over it. A step reaching what went fails as it reaches it, saying so.
+  /// Drops the least recently used content until the rest fits the budget, even content just stored when it alone
+  /// exceeds it. A step that needs dropped content fails with an error.
   fn fit(&mut self) {
     while self.held_bytes > self.budget {
       let Some(oldest) = self

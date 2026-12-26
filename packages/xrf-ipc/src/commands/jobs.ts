@@ -16,12 +16,16 @@ export enum EJobsCommand {
 
 /** Commands */
 export const jobsCommands = {
-  /** Watch a running job this window did not start. */
+  /** Sends a running job's progress to this page from now on, and returns whether the job is running. */
   attach: (id: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<boolean>(EJobsCommand.ATTACH, { id, progress }),
-  /** Ask a running job to stop at its next safe boundary. */
+  /**
+   * Cancels a job at its next safe boundary, and returns whether it was running.
+   *
+   * A cancellation for a job that has not started yet is kept and applied when it starts.
+   */
   cancel: (id: string) => __TAURI_INVOKE<boolean>(EJobsCommand.CANCEL, { id }),
-  /** Report every running job and the last few that finished. */
+  /** Lists every running job and the last few finished ones. */
   list: () => __TAURI_INVOKE<Array<JobDescription>>(EJobsCommand.LIST),
 };
 

@@ -10,7 +10,7 @@ use crate::list::asset_lister::AssetLister;
 use crate::list::asset_listing::AssetListing;
 use crate::list::report::GamedataListReport;
 
-/// Maximum entries printed per section before reporting the omitted count: the same as a set of sources' listings.
+/// Number of entries printed per section before the rest are counted.
 const PRINT_LIMIT: usize = SourceReachability::PRINT_LIMIT;
 
 #[derive(Default)]
@@ -93,8 +93,7 @@ impl GenericCommand for ListCommand {
       xrf_units::format_duration(listing.duration)
     );
 
-    // Every entry is reported, not the printed first [`PRINT_LIMIT`]: a machine consumer has no screen
-    // to spare and no chance to narrow the run with `--prefix` after the fact.
+    // The report carries every entry, not only the printed ones.
     context.set_result(|| GamedataListReport::new(&listing, is_shadowed_included))
   }
 }
@@ -120,10 +119,7 @@ impl ListCommand {
     }
   }
 
-  /// Warns about declared sources that could not be opened.
-  ///
-  /// Always reported: the count above is measured over what mounted, so an unopened source makes the listing quietly
-  /// incomplete rather than wrong in a way anyone would notice.
+  /// Warns about declared sources that could not be opened, since the listing does not cover them.
   fn print_skipped(output: &OutputOptions, listing: &AssetListing) {
     if listing.skipped.is_empty() {
       return;

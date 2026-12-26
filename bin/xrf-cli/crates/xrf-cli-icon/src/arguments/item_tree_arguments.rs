@@ -6,7 +6,7 @@ use xrf_error::XrfResult;
 use xrf_icon_renderer::{ItemTree, ModelFiles};
 use xrf_vfs::{XrayMountMode, XrayRoots, XrayVfsHost};
 
-/// The tree whose items a command draws: its roots, and the dialect its configs resolve under.
+/// Tree whose items a command draws: its roots, and the dialect of its configs.
 pub(crate) struct ItemTreeArguments;
 
 impl ItemTreeArguments {
@@ -17,7 +17,7 @@ impl ItemTreeArguments {
     ))
   }
 
-  /// Opens the roots given and reads the items they declare.
+  /// Opens the given roots and reads the items they declare.
   ///
   /// # Errors
   ///

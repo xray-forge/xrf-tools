@@ -10,8 +10,9 @@ use crate::model::VisualModels;
 use crate::pose::{PosedVisualMotion, VisualPoses};
 use crate::request::VisualsMeasureModelRequest;
 
-/// Measure the sphere the open model is drawn within as it stands, in renderer space, or none where every part of it is
-/// hidden; measured on the pool.
+/// Measures the bounding sphere of the open model as it stands, in renderer space; null when every part is hidden.
+///
+/// It is measured on the pool.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "measure_model")]
 pub(crate) async fn visuals_measure_model(

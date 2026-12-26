@@ -1,23 +1,23 @@
 use serde::Serialize;
 use xrf_skeleton::SkeletonMotionDefinition;
 
-/// How a motion blends in and out, in the values the engine blends with.
+/// Blending of a motion in and out, in the values the engine uses.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveOmfBlend {
-  /// What the engine blends in over, `1.5 × Dequantize(accrue)`.
+  /// Blend-in value of the engine, `1.5 × Dequantize(accrue)`.
   pub accrue: f32,
-  /// What the engine blends out over, after the rewrite.
+  /// Blend-out value of the engine, after it replaces the declared one if needed.
   pub falloff: f32,
   pub declared_accrue: f32,
   pub declared_falloff: f32,
-  /// Whether the engine replaced the declared falloff rather than reading it.
+  /// Whether the engine replaces the declared falloff.
   pub is_falloff_replaced: bool,
 }
 
 impl ArchiveOmfBlend {
-  /// The blend a definition produces, `CMotionDef::Load` (`xrCore/Animation/SkeletonMotions.cpp`).
+  /// Computes the blend of a definition as `CMotionDef::Load` does (`xrCore/Animation/SkeletonMotions.cpp`).
   pub fn of(definition: &SkeletonMotionDefinition) -> Self {
     Self {
       accrue: definition.get_engine_accrue(),
@@ -35,7 +35,6 @@ mod tests {
 
   use super::ArchiveOmfBlend;
 
-  /// Close enough for a value that has been through a 1/655.35 quantizer twice.
   fn assert_near(value: f32, expected: f32) {
     assert!((value - expected).abs() < 0.01, "{value} is not near {expected}");
   }
@@ -56,7 +55,7 @@ mod tests {
 
   #[test]
   fn the_engine_blends_over_half_again_what_the_file_declares() {
-    // The commonest pair in vanilla by a wide margin: accrue and falloff both 2.
+    // The most common pair in vanilla by far: accrue and falloff both 2.
     let blend: ArchiveOmfBlend = blend(2.0, 2.0, false);
 
     assert_near(blend.accrue, 3.0);
@@ -83,7 +82,7 @@ mod tests {
 
   #[test]
   fn a_cycle_declaring_no_accrue_blends_out_over_the_quantizers_ceiling() {
-    // 417 motions across the workspace trees, every one of them a cycle: `u16(0 - 1)` is 65535, not 0.
+    // True of 417 motions in the checked trees, all of them cycles: `u16(0 - 1)` is 65535, not 0.
     let blend: ArchiveOmfBlend = blend(0.0, 0.0, false);
 
     assert!(blend.is_falloff_replaced);

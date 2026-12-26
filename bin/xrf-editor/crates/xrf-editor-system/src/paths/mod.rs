@@ -1,5 +1,4 @@
-//! Filesystem paths as this desktop application addresses them: what one currently holds, where it can be shown,
-//! where tools write when nobody named a destination, and what the application keeps of its own.
+//! Filesystem paths: describing and revealing them, default tool output, and the application's stored files.
 
 pub(crate) mod commands;
 mod description;

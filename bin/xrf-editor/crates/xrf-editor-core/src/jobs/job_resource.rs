@@ -3,7 +3,7 @@ use std::path::{Component, Path, PathBuf};
 
 use crate::tauri_result::TauriResult;
 
-/// A write destination, independent of the command that writes it.
+/// Destination a job writes to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum JobResource {
   File(PathBuf),
@@ -11,28 +11,29 @@ pub enum JobResource {
 }
 
 impl JobResource {
-  /// One file the job writes, which no other job may write meanwhile.
+  /// Creates a claim on one file, which no other job may write meanwhile.
   pub fn file(path: impl Into<PathBuf>) -> Self {
     Self::File(path.into())
   }
 
-  /// A directory the job writes into, which no other job may write in or around meanwhile.
+  /// Creates a claim on a directory. No other job may write inside it, or to a directory that contains it, meanwhile.
   pub fn tree(path: impl Into<PathBuf>) -> Self {
     Self::Tree(path.into())
   }
 
-  /// The key `path` is compared by: its existing ancestors resolved, its missing components appended, so a destination
-  /// created later keeps its identity. Authored paths still address I/O; changes to links or mounts during a job are
-  /// outside the registry's exclusion.
+  /// Returns the key `path` is compared by: its existing ancestors resolved and its missing components appended, so a
+  /// destination keeps its key once created.
+  ///
+  /// Jobs still write to the path as authored. Changes to links or mounts during a job are not detected.
   ///
   /// # Errors
   ///
-  /// Returns an error where the path cannot be resolved, or cannot be compared on a platform comparing without case.
+  /// Returns an error when the path cannot be resolved, or on Windows when it is not Unicode.
   pub fn resolve_path(path: &Path) -> TauriResult<PathBuf> {
     let resolved: PathBuf = Self::resolve_host_path(path)
       .map_err(|error| format!("Cannot resolve write destination '{}': {error}", path.display()))?;
 
-    // Windows paths compare without case; Unix paths retain both case and non-Unicode bytes.
+    // Windows paths compare without case; Unix paths keep their case and non-Unicode bytes.
     #[cfg(windows)]
     let resolved: PathBuf = PathBuf::from(
       resolved
@@ -44,7 +45,7 @@ impl JobResource {
     Ok(resolved)
   }
 
-  /// Resolve before registration takes the lock; filesystem failures refuse the start.
+  /// Returns the claim with its path resolved. Call it before taking the registry lock, as it reads the filesystem.
   pub(super) fn resolve(&self) -> TauriResult<Self> {
     let path: PathBuf = Self::resolve_path(self.path())?;
 
@@ -54,7 +55,7 @@ impl JobResource {
     })
   }
 
-  /// Compare resolved paths on component boundaries, including containment in either direction.
+  /// Returns whether two resolved claims overlap: the same file, or a directory that contains the other path.
   pub(super) fn overlaps(&self, other: &Self) -> bool {
     match (self, other) {
       (Self::File(left), Self::File(right)) => left == right,
@@ -95,7 +96,7 @@ impl JobResource {
         Component::Prefix(_) => resolved.push(component),
         Component::RootDir => {
           resolved.push(component);
-          // Canonicalize roots too: Windows returns verbatim paths for children, and their roots must match.
+          // Roots are canonicalized too: Windows returns verbatim paths for children, and their roots must match.
           resolved = resolved.canonicalize()?;
         }
       }
@@ -104,7 +105,8 @@ impl JobResource {
     Ok(resolved)
   }
 
-  /// Leave only an absent path unresolved. A dangling link, unreadable path or file used as a directory is refused.
+  /// Canonicalizes `path`, or returns it unchanged when it does not exist. A dangling link, an unreadable path or a
+  /// file used as a directory is refused.
   fn resolve_existing_prefix(path: &Path) -> io::Result<PathBuf> {
     match path.canonicalize() {
       Ok(canonical) => return Ok(canonical),
@@ -116,7 +118,7 @@ impl JobResource {
       Ok(metadata) if metadata.file_type().is_symlink() => {
         return Err(io::Error::new(ErrorKind::NotFound, "destination cannot be resolved"));
       }
-      // Created after the failed resolution, by another job or another process: it resolves now.
+      // Created by another job or process after the failed resolution, so it resolves now.
       Ok(_) => return path.canonicalize(),
       Err(error) if error.kind() == ErrorKind::NotFound => {}
       Err(error) => return Err(error),

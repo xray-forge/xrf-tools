@@ -1,4 +1,4 @@
-//! What a writing `externs export` leaves behind when publication succeeds and when it fails.
+//! Tests what `externs export` leaves behind when publication succeeds or fails.
 
 use std::path::{Path, PathBuf};
 
@@ -12,7 +12,6 @@ use crate::export::command::ExportCommand;
 
 const PREVIOUS: &str = "{\n  \"exports\": { \"sentinel\": true }\n}\n";
 
-/// A declarations root beside an artifact a previous run already published.
 fn create_root(name: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("externs-export-publication/{name}"))?;
 
@@ -60,7 +59,7 @@ fn keeps_the_previous_artifact_when_publication_fails() -> XrfResult {
 
   StagingFaults::fail_next_write();
 
-  // A failed publication is the command's own failure, not a verdict on the declarations.
+  // A failed publication is the command's failure, not a verdict on the declarations.
   match export(&root) {
     Err(error @ CommandError::Execution(_)) => {
       assert_eq!(error.exit_code(), 1);
@@ -71,7 +70,7 @@ fn keeps_the_previous_artifact_when_publication_fails() -> XrfResult {
 
   assert_eq!(xrf_fs::read_to_string(root.join("externs.json"))?, PREVIOUS);
 
-  // Only the artifact and the declarations remain; nothing staged was left in the way.
+  // No staged file remains.
   let mut names: Vec<String> = xrf_fs::read_dir(&root)?
     .filter_map(Result::ok)
     .map(|entry| entry.file_name().to_string_lossy().to_string())

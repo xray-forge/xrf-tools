@@ -2,17 +2,17 @@ use serde::Serialize;
 use xrf_collections::BTreeSet;
 use xrf_texture::TextureAlbedo;
 
-/// One base texture the level's albedo-writing surfaces dress with, and how its colours sit as albedo.
+/// Base texture of the level's albedo-writing surfaces, with its measured albedo.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct AlbedoTexture {
-  /// The texture as the shader table names it.
+  /// Name in the shader table.
   pub reference: String,
-  /// The file it resolved to, beside the level or in the shared tree.
+  /// Logical path of the file it resolved to, beside the level or in the shared tree.
   pub file: Option<String>,
-  /// The shaders drawing it.
+  /// Shaders that draw it.
   pub shaders: BTreeSet<String>,
-  /// The alpha test its surfaces cut it out by, `None` for an opaque one.
+  /// Alpha test of its surfaces, or `None` for opaque ones.
   pub alpha_reference: Option<u8>,
   /// Whether a terrain class lays detail textures over it, which makes it a colour map rather than one material.
   pub is_terrain: bool,
@@ -20,24 +20,24 @@ pub(crate) struct AlbedoTexture {
   pub outcome: AlbedoOutcome,
 }
 
-/// What reading one texture's albedo came to.
+/// Outcome of measuring one texture's albedo.
 #[derive(Debug, Serialize)]
 #[serde(tag = "status", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub(crate) enum AlbedoOutcome {
   Measured {
     albedo: TextureAlbedo,
   },
-  /// No root holds it: the renderer binds its stand-in.
+  /// Texture held by no root, so the renderer binds its replacement.
   Missing,
   Unread {
     reason: String,
   },
-  /// The alpha test kills every texel.
+  /// Texture whose every texel fails the alpha test.
   Empty,
 }
 
 impl AlbedoTexture {
-  /// Its measure, where it was measured.
+  /// Returns the measured albedo, if the texture was measured.
   pub(crate) fn get_albedo(&self) -> Option<&TextureAlbedo> {
     match &self.outcome {
       AlbedoOutcome::Measured { albedo } => Some(albedo),

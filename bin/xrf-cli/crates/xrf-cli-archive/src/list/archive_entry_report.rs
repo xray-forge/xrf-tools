@@ -3,26 +3,21 @@ use xrf_archive::{ArchiveEntryCoding, ArchiveFileDescriptor, ArchiveProject};
 
 use crate::list::archive_shared_payload_index::ArchiveSharedPayloadIndex;
 
-/// One name-table entry, as a machine reads it.
+/// One name-table entry in a report.
 ///
-/// `name` stays as the name table authored it, `\`-separated: that is an engine identity rather than
-/// a host path. `source` is a portable display string, because serializing a `PathBuf` fails outright
-/// on a host name that is not valid Unicode and a report describes a run rather than addressing one.
-///
-/// Lives here rather than beside `find` because listing is the command whose whole answer is entries;
-/// `find` reports the same shape, as it already borrows this command's selection rules.
+/// `name` is the `\`-separated engine name as authored. `source` is the volume's path as a portable display string,
+/// because serializing a `PathBuf` fails on a name that is not valid Unicode.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ArchiveEntryReport {
-  /// How the payload is stored, raw for a directory, which has none.
+  /// Storage of the payload; raw for a directory, which has none.
   coding: ArchiveEntryCoding,
   is_directory: bool,
   name: String,
-  /// Other entries a reader locates at the same stored bytes, by authored name.
+  /// Names of other entries located at the same stored bytes, empty when the payload is not shared.
   ///
-  /// Derived from equal volume, offset, sizes and checksum rather than recorded by whatever packed the set: the format
-  /// keeps no alias field, so this says what reads alike and never which entry was written first. Empty for an entry
-  /// with a payload of its own.
+  /// Found by equal volume, offset, sizes and checksum, because the format keeps no alias field. They do not say which
+  /// entry was written first.
   shared_with: Vec<String>,
   size_compressed: u64,
   size_real: u64,
@@ -42,9 +37,8 @@ impl ArchiveEntryReport {
       shared_with: shared.list_others_of(entry),
       size_compressed: entry.size_compressed,
       size_real: entry.size_real,
-      // An entry names its volume by position, so the set it belongs to is what turns that back into a path a reader
-      // of the report can act on. An entry whose volume the project does not hold reports no source rather than
-      // failing a listing over a diagnostic field.
+      // An entry holds its volume by position, so the path comes from the project. A volume the project does not hold
+      // leaves the path empty rather than failing the listing.
       source: project
         .get_volume_of(entry)
         .map(|volume| xrf_fs::format_portable_path(&volume.path))

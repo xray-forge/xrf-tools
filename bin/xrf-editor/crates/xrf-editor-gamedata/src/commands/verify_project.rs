@@ -13,7 +13,7 @@ use crate::ipc::gamedata::GAMEDATA_JOB_VERIFY;
 use crate::request::GamedataVerifyRequest;
 use crate::verify::GamedataVerifySummary;
 
-/// Run the selected checks over a gamedata project, one verification at a time.
+/// Runs the selected checks over a gamedata project, one verification at a time.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "verify_project")]
 pub(crate) async fn gamedata_verify_project(

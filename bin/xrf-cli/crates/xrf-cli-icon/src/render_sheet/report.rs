@@ -3,14 +3,14 @@ use std::path::Path;
 use serde::Serialize;
 use xrf_sprite::{EquipmentSheet, EquipmentSheetPicture};
 
-/// The sheet `icon render-sheet` wrote, and where what each of its slots shows came from.
+/// Report of `icon render-sheet`: the written sheet and the source of each slot's picture.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct IconRenderSheetReport {
   destination: String,
   width: u32,
   height: u32,
-  /// Pixels a cell spans on it.
+  /// Pixels per cell of the sheet.
   density: u32,
   slots: Vec<EquipmentSheetPicture>,
 }

@@ -1,12 +1,12 @@
 use serde::Serialize;
 use xrf_object_rawdata::{ObjectInference, ObjectProvenance};
 
-/// What a decompiled object's sidecar says of it, so it is never taken for an authored one.
+/// Provenance of a decompiled object, read from its sidecar.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SelectedObjectProvenance {
-  /// What the decompiler inferred or defaulted rather than read.
+  /// Values the decompiler inferred or defaulted instead of reading.
   pub inferred: Vec<ObjectInference>,
 }
 

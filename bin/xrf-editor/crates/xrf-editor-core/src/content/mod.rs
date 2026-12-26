@@ -1,6 +1,4 @@
-//! Bulk content the open documents' steps reach, such as a texture as read or an encode of it: held once by its bytes'
-//! key under one budget for the application, the least recently reached let go first, and let go as soon as no
-//! document holds it.
+//! Bulk content of open documents, stored once under one budget and dropped when no document holds it.
 
 mod content_hold;
 mod content_id;

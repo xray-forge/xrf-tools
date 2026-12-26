@@ -1,4 +1,4 @@
-//! How a batch of the webview's records is taken and written.
+//! Batches of webview records.
 
 mod ui_log_batch;
 

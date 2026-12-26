@@ -3,17 +3,16 @@ use xrf_visual::VisualBounds;
 
 use crate::scene::{SceneHelperToolCount, SceneSpawnModelDescription};
 
-/// What the page needs of a scene's helpers beside their picture: their extent, to frame a scene that draws only
-/// helpers, each helped tool's count, and the spawn points drawn as models in place of an icon.
+/// Extent and counts of a scene's helpers, and the spawn points drawn as models.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SceneHelpersDescription {
-  /// The extent of every helper's shapes and icons and of each spawn model's position, in renderer space; none where
-  /// the scene draws no helper.
+  /// Extent of every helper's shapes and icons and of each spawn model's position, in renderer space; absent when the
+  /// scene draws no helper and no spawn model.
   pub bounds: Option<VisualBounds>,
-  /// Each helped tool helping at least one object, in the editor's tool order; spawn points drawn as models count.
+  /// Tools helping at least one object, in the editor's tool order; spawn points drawn as models count.
   pub tools: Vec<SceneHelperToolCount>,
-  /// Each spawn point drawn as its entity's model, in spawn point order.
+  /// Spawn points whose entity's model was found, in spawn point order.
   pub spawn_models: Vec<SceneSpawnModelDescription>,
 }

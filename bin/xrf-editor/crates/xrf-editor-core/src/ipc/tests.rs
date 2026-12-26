@@ -8,7 +8,7 @@ use tauri::{App, AppHandle, WebviewWindow, WebviewWindowBuilder};
 use crate::tauri_result::TauriResult;
 use crate::transport::{TransportResponse, TransportRoutes};
 
-/// A domain declaring every kind of entry, since no real domain declares a raw command today.
+/// Domain with every kind of entry, since no real domain declares a raw command.
 #[expect(
   dead_code,
   unreachable_pub,
@@ -51,7 +51,6 @@ async fn fixture_read_route(_app: AppHandle, request: FixtureReadRouteRequest) -
   Ok(TransportResponse::octets(vec![7; request.length]))
 }
 
-/// Invokes `command` on a window of an application dispatching through the fixture domain's handler alone.
 fn invoke_fixture(command: &str, body: InvokeBody) -> Result<InvokeResponseBody, serde_json::Value> {
   let app: App<MockRuntime> = mock_builder()
     .invoke_handler(fixture::handler())
@@ -67,7 +66,7 @@ fn invoke_fixture(command: &str, body: InvokeBody) -> Result<InvokeResponseBody,
       cmd: command.to_string(),
       callback: CallbackFn(0),
       error: CallbackFn(1),
-      // The editor's own origin, which Tauri's access control requires: wry serves it over http on Windows alone.
+      // Tauri's access control requires the editor's origin, which wry serves over http only on Windows.
       url: if cfg!(windows) {
         "http://tauri.localhost"
       } else {

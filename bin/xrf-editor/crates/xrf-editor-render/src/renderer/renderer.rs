@@ -20,22 +20,22 @@ use xrf_vfs::XraySearch;
 use crate::renderer::{RenderAnswer, RenderPickRequest};
 use crate::world::WorldState;
 
-/// The renderer as the application calls it: each call a command on the render thread's queue, numbering the
-/// viewports it attaches and answering a question through a channel of its own, a viewport's waited on for
-/// `RenderAnswer::TIMEOUT`. A clone calls the same renderer.
+/// Handle to the renderer that sends each call as a command to the render thread's queue.
+///
+/// A query about a viewport waits up to `RenderAnswer::TIMEOUT`. A clone addresses the same renderer.
 #[derive(Clone)]
 pub struct Renderer {
   queue: RenderQueue,
-  /// The number the last viewport was attached under, none before the first.
+  /// Number of the last attached viewport, 0 before the first.
   last_id: Arc<AtomicU32>,
-  /// The number the last retain was taken under, none before the first.
+  /// Number of the last retain, 0 before the first.
   last_retain: Arc<AtomicU32>,
-  /// Whose turn it is to draw an icon, over everything `attach_icons` opened.
+  /// Lock that lets the icon renderers from `attach_icons` draw one icon at a time.
   icon_turn: Arc<Mutex<()>>,
 }
 
 impl Renderer {
-  /// The renderer whose render thread `queue` feeds, no viewport attached yet.
+  /// Creates a renderer over the render thread fed by `queue`, with no viewport attached.
   pub fn new(queue: RenderQueue) -> Self {
     Self {
       queue,
@@ -45,8 +45,9 @@ impl Renderer {
     }
   }
 
-  /// Starts the GPU and keeps it, answering the number that releases the retain; `None` once every number was handed.
-  /// `RenderViewports` retains it for a window.
+  /// Starts the GPU and keeps it running until the returned retain is released.
+  ///
+  /// Returns `None` once the retain numbers run out. `RenderViewports` retains on behalf of a window.
   pub(crate) fn retain(&self) -> Option<RenderRetainId> {
     let last: u32 = self
       .last_retain
@@ -59,13 +60,14 @@ impl Renderer {
     Some(id)
   }
 
-  /// Releases a retain; the GPU stops a few seconds after the last retain and viewport go.
+  /// Releases a retain; the GPU stops a few seconds after the last retain and viewport are gone.
   pub(crate) fn release_retain(&self, id: RenderRetainId) {
     self.queue.send(RenderCommand::Release { id });
   }
 
-  /// Starts drawing a viewport into a window, answering the number every later call names it by; none once every
-  /// number was handed, since a number is never handed twice. `RenderViewports` attaches the world with it.
+  /// Starts drawing a viewport into a window and returns its number, or `None` once the viewport numbers run out.
+  ///
+  /// A number is never reused. `RenderViewports` attaches the world alongside.
   pub(crate) fn attach_viewport(
     &self,
     host: Arc<dyn RenderWindowHost>,
@@ -78,13 +80,15 @@ impl Renderer {
     Some(id)
   }
 
-  /// Opens what draws icons one after another in `world` with the shaders of `search`, the tree their models are of, in
-  /// a viewport of its own no window shows, let go as it is dropped. Any open side by side take turns, an icon each.
-  /// Each icon is waited for, so it is asked off the application's pool (`ExecutionState::run_waiting`).
+  /// Attaches a viewport without a window that draws icons in `world`, using the shader overrides of `search`.
+  ///
+  /// The viewport is detached when the returned renderer is dropped. Icon renderers open at the same time take turns,
+  /// one icon each. Drawing blocks until each icon is done, so call it off the application's pool
+  /// (`ExecutionState::run_waiting`).
   ///
   /// # Errors
   ///
-  /// Returns an error once every viewport number was handed.
+  /// Returns an error once the viewport numbers run out.
   pub fn attach_icons(&self, world: &WorldState, search: &XraySearch) -> XrfResult<IconRenderer> {
     let viewport: RenderViewportId = self
       .number_viewport()
@@ -96,33 +100,35 @@ impl Renderer {
     Ok(IconRenderer::attach(self.get_queue(), world.share(), viewport).with_turn(Arc::clone(&self.icon_turn)))
   }
 
-  /// Stops drawing a viewport, letting go of its swapchain on the render thread. `RenderViewports` detaches the world
-  /// and its shows with it.
+  /// Stops drawing a viewport and releases its swapchain on the render thread.
+  ///
+  /// `RenderViewports` detaches the world and the viewport's shows alongside.
   pub(crate) fn detach_viewport(&self, id: RenderViewportId) {
     self.queue.send(RenderCommand::Detach { id });
   }
 
-  /// Waits up to `wait` until the render thread handled every command sent before.
+  /// Waits up to `wait` for the render thread to handle every command sent before.
   pub(crate) fn wait_handled(&self, wait: Duration) -> RenderWait {
     self.queue.wait_handled(wait)
   }
 
-  /// Detaches every viewport and stops the render thread, waiting up to `wait` until it let the GPU go.
+  /// Detaches every viewport and stops the render thread, waiting up to `wait` for the GPU to be released.
   pub fn stop(&self, wait: Duration) -> RenderWait {
     self.queue.stop(wait)
   }
 
-  /// Places a viewport within its window and sizes it.
+  /// Sets a viewport's position and size within its window.
   pub fn set_viewport_layout(&self, id: RenderViewportId, layout: RenderViewportLayout) {
     self.queue.send(RenderCommand::Layout { id, layout });
   }
 
-  /// What a viewport's level draws under the point `request` names, answered after its next frame; a viewport the
-  /// renderer does not draw, or one showing nothing, answers no hit at once.
+  /// Returns what a viewport's level draws under the point of `request`, after the viewport's next frame.
+  ///
+  /// A viewport that is not drawn or shows nothing returns no hit at once.
   ///
   /// # Errors
   ///
-  /// Returns an error when the viewport answers no pick in time, or the pick failed.
+  /// Returns an error when no answer comes in time or the pick fails.
   pub async fn pick(&self, id: RenderViewportId, request: RenderPickRequest) -> TauriResult<Option<RenderLevelHit>> {
     let RenderPickRequest { x, y, is_through } = request;
     let answer: Receiver<XrfResult<RenderPick>> = self.ask(|reply| RenderCommand::Pick {
@@ -139,78 +145,80 @@ impl Renderer {
       .map_err(|error| error.to_string())
   }
 
-  /// What became of every texture a viewport's level samples, answered at once.
+  /// Returns the load result of every texture a viewport's level samples.
   ///
   /// # Errors
   ///
-  /// Returns an error when the viewport answers nothing in time.
+  /// Returns an error when no answer comes in time.
   pub async fn describe_texture_loads(&self, id: RenderViewportId) -> TauriResult<Vec<RenderTextureReport>> {
     let answer: Receiver<Vec<RenderTextureReport>> = self.ask(|reply| RenderCommand::DescribeTextures { id, reply });
 
     RenderAnswer::await_viewport(answer, id, "texture loads").await
   }
 
-  /// How far the level a viewport was last asked to show has loaded, answered at once, for a caller polling rather than
-  /// listening: its `Load` events report the level drawn, which is still the one before while another loads. None
-  /// before that level's view is made, or where it shows no level.
+  /// Returns the load progress of the level a viewport was last asked to show.
+  ///
+  /// The viewport's `Load` events report the drawn level instead, which is the previous one while another loads.
+  /// Returns `None` before the requested level's view is made, or when the viewport shows no level.
   ///
   /// # Errors
   ///
-  /// Returns an error when the viewport answers nothing in time.
+  /// Returns an error when no answer comes in time.
   pub async fn describe_load(&self, id: RenderViewportId) -> TauriResult<Option<RenderLoadReport>> {
     let answer: Receiver<Option<RenderLoadReport>> = self.ask(|reply| RenderCommand::DescribeLoad { id, reply });
 
     RenderAnswer::await_viewport(answer, id, "load").await
   }
 
-  /// What a viewport's frames cost when it last reported them, answered at once: what its `Frame` events report, for a
-  /// caller polling rather than listening. None before its first report.
+  /// Returns the frame costs a viewport last reported in a `Frame` event, or `None` before its first report.
   ///
   /// # Errors
   ///
-  /// Returns an error when the viewport answers nothing in time.
+  /// Returns an error when no answer comes in time.
   pub async fn describe_frame(&self, id: RenderViewportId) -> TauriResult<Option<RenderFrameReport>> {
     let answer: Receiver<Option<RenderFrameReport>> = self.ask(|reply| RenderCommand::DescribeFrame { id, reply });
 
     RenderAnswer::await_viewport(answer, id, "frame").await
   }
 
-  /// What the renderer holds on the GPU and what the GPU's own memory holds of the process, read to `detail` and
-  /// answered at once; the reply is let go unanswered while no render thread runs, and none while it runs without a GPU.
+  /// Requests the renderer's GPU memory and the process's share of the GPU's own memory, read to `detail`.
+  ///
+  /// The reply is dropped while no render thread runs, and is `None` while the thread runs without a GPU.
   pub fn describe_memory(&self, detail: RenderMemoryDetail) -> Receiver<Option<RenderMemoryReport>> {
     self.ask(|reply| RenderCommand::DescribeMemory { detail, reply })
   }
 
-  /// The graphics libraries the renderer ships with.
+  /// Returns the graphics libraries shipped with the renderer.
   pub fn describe_libraries(&self) -> RenderLibraries {
     self.queue.describe_libraries()
   }
 
-  /// The GPU every viewport is drawn on now and what it can do; none while no GPU is started.
+  /// Returns the GPU every viewport is drawn on and its capabilities, or `None` while no GPU is started.
   pub fn describe_device(&self) -> Option<RenderDeviceReport> {
     self.queue.describe_device()
   }
 
-  /// A spawned object's bounding sphere in renderer space, centre then radius, answered at once; none until its model
-  /// is in the scene.
+  /// Returns a spawned object's bounding sphere in renderer space: centre, then radius.
+  ///
+  /// Returns `None` until the object's model is in the scene.
   ///
   /// # Errors
   ///
-  /// Returns an error when the viewport answers nothing in time.
+  /// Returns an error when no answer comes in time.
   pub async fn locate_spawn_object(&self, id: RenderViewportId, object: u32) -> TauriResult<Option<[f32; 4]>> {
     let answer: Receiver<Option<[f32; 4]>> = self.ask(|reply| RenderCommand::LocateSpawnObject { id, object, reply });
 
     RenderAnswer::await_viewport(answer, id, "location").await
   }
 
-  /// A viewport's next presented frame, read back; the reply is let go unanswered for a viewport the renderer does not
-  /// draw.
+  /// Requests a copy of a viewport's next presented frame; the reply is dropped for a viewport that is not drawn.
   pub fn capture_viewport(&self, id: RenderViewportId) -> Receiver<XrfResult<RenderCaptureCopy>> {
     self.ask(|reply| RenderCommand::Capture { id, reply })
   }
 
-  /// A viewport's next finished frame whole, drawn as `screenshot` asks, read back; the reply is let go unanswered for a
-  /// viewport the renderer does not draw.
+  /// Requests a copy of a viewport's next finished frame, drawn as `screenshot` describes.
+  ///
+  /// The reply is dropped for a viewport that is not drawn.
   pub fn screenshot_viewport(
     &self,
     id: RenderViewportId,
@@ -219,40 +227,40 @@ impl Renderer {
     self.ask(|reply| RenderCommand::Screenshot { id, screenshot, reply })
   }
 
-  /// Captures a level map in a viewport, answering what it tells as it goes; dropping the answer stops it.
+  /// Captures a level map in a viewport, sending its progress and result; dropping the receiver stops the capture.
   pub fn capture_map(&self, id: RenderViewportId, capture: RenderMapCapture) -> Receiver<CaptureEvent> {
     self.ask(|events| RenderCommand::CaptureMap { id, capture, events })
   }
 
-  /// Captures the one object a viewport's scene holds, answering what it tells as it goes; dropping the answer stops it.
+  /// Captures the single object of a viewport's scene, sending its progress and result; dropping the receiver stops it.
   pub fn capture_object(&self, id: RenderViewportId, capture: RenderObjectCapture) -> Receiver<CaptureEvent> {
     self.ask(|events| RenderCommand::CaptureObject { id, capture, events })
   }
 
-  /// Draws a sequence of frames in a viewport through its own view, answering each frame as it comes back; dropping the
-  /// answer stops it.
+  /// Draws a sequence of frames through a viewport's own view, sending each one; dropping the receiver stops it.
   pub fn capture_sequence(&self, id: RenderViewportId, sequence: RenderSequenceCapture) -> Receiver<SequenceEvent> {
     self.ask(|events| RenderCommand::CaptureSequence { id, sequence, events })
   }
 
-  /// Records a viewport's presented frames at `size`, at most one per sixtieth of a second, answering each for the
-  /// caller to read. A frame due while the caller holds every buffer is dropped and counted; dropping the answer stops
-  /// the recording.
+  /// Records a viewport's presented frames at `size`, at most 60 per second, sending each one.
+  ///
+  /// A frame due while the receiver holds every buffer is dropped and counted. Dropping the receiver stops the
+  /// recording.
   pub fn record(&self, id: RenderViewportId, size: (u32, u32)) -> Receiver<RecordEvent> {
     self.ask(|events| RenderCommand::Record { id, size, events })
   }
 
-  /// Stops a viewport's recording at once, as its recorder goes, whether or not the viewport draws.
+  /// Stops a viewport's recording at once, even when the viewport draws no frames.
   pub fn stop_record(&self, id: RenderViewportId) {
     self.queue.send(RenderCommand::StopRecord { id });
   }
 
-  /// Draws every scene's frames `step` apart on its clock from the next on; none at the time each is drawn.
+  /// Advances every scene's clock by `step` per frame from the next frame on, or by real time for `None`.
   pub fn step_clock(&self, step: Option<Duration>) {
     self.queue.send(RenderCommand::StepClock { step });
   }
 
-  /// Sets how a viewport draws what it shows: its mode, its passes and what it overlays.
+  /// Sets a viewport's view options: its mode, passes and overlays.
   pub fn set_view_options(&self, id: RenderViewportId, options: RenderViewOptions) {
     self.queue.send(RenderCommand::Options {
       id,
@@ -260,7 +268,7 @@ impl Renderer {
     });
   }
 
-  /// Replaces what a viewport draws over its frame: at once, or from the frame it shows the scene `scene` names.
+  /// Replaces the overlays drawn over a viewport's frame, at once or from the first frame that shows `scene`.
   pub fn set_overlays(&self, id: RenderViewportId, overlays: Vec<RenderOverlay>, scene: Option<u32>) {
     self.queue.send(RenderCommand::Overlays {
       id,
@@ -269,22 +277,22 @@ impl Renderer {
     });
   }
 
-  /// Marks what of a viewport's level is selected, or nothing for `None`.
+  /// Marks the selected part of a viewport's level; `None` clears the selection.
   pub fn set_selection(&self, id: RenderViewportId, selection: Option<RenderSelection>) {
     self.queue.send(RenderCommand::Selection { id, selection });
   }
 
-  /// Loads again every texture of these file names (lowercase, without directory or extension) wherever it is drawn:
-  /// their files changed.
+  /// Reloads every drawn texture with one of these names: lowercase, without directory or extension.
   pub fn reload_textures(&self, names: Vec<String>) {
     if !names.is_empty() {
       self.queue.send(RenderCommand::ReloadTextures { names });
     }
   }
 
-  /// Draws with the shader sources the tree `search` reads holds under `shaders\xrf` in place of the embedded modules
-  /// (`ShaderOverrides`), replacing the overrides of the tree shown before: every viewport draws with those of the
-  /// tree shown last. Overrides that do not read leave the embedded modules drawing, warned of.
+  /// Replaces the embedded shaders of every viewport with the sources under `shaders\xrf` in the tree of `search`.
+  ///
+  /// The overrides of the tree shown before are dropped. Overrides that cannot be read are logged, and the embedded
+  /// shaders draw instead.
   pub fn override_shaders(&self, search: &XraySearch) {
     let modules: BTreeMap<String, String> = ShaderOverrides::read(search, EmbeddedShaders::list_names())
       .unwrap_or_else(|error| {
@@ -295,17 +303,17 @@ impl Renderer {
     self.queue.send(RenderCommand::ShaderOverrides { modules });
   }
 
-  /// The way to the render thread, for what tells it things from a thread of its own.
+  /// Returns the render thread's queue.
   pub(crate) fn get_queue(&self) -> RenderQueue {
     self.queue.clone()
   }
 
-  /// Applies settings to every viewport, now and in every thread started later.
+  /// Applies settings to every viewport, now and in every render thread started later.
   pub fn configure(&self, settings: RenderSettings) {
     self.queue.send(RenderCommand::Settings { settings });
   }
 
-  /// The number the next viewport is attached under; none once every number was handed.
+  /// Returns the next viewport number, or `None` once the numbers run out.
   fn number_viewport(&self) -> Option<RenderViewportId> {
     self
       .last_id
@@ -314,7 +322,7 @@ impl Renderer {
       .map(|last| RenderViewportId(last + 1))
   }
 
-  /// Sends the command `ask` makes around a reply channel, answering the channel's other end.
+  /// Sends the command `ask` builds around a reply channel, and returns the receiving end.
   fn ask<T>(&self, ask: impl FnOnce(Sender<T>) -> RenderCommand) -> Receiver<T> {
     let (reply, answer) = channel();
 

@@ -5,25 +5,24 @@ use xrf_vfs::XrayAssetType;
 use crate::describe::description::ArchiveReference;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// One volumetric fog body of a level, as the viewer reads it.
+/// One volumetric fog volume of a level.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelFogVolume {
-  /// The config its simulation settings come from, which is an LTX under `$game_config$` rather than anything the
-  /// file itself holds. Absent where the body names none.
+  /// Config with the simulation settings, an LTX under `$game_config$`; absent when the volume names none.
   pub profile: Option<ArchiveReference>,
-  /// Bodies the simulation flows around.
+  /// Number of obstacles the simulation flows around.
   pub obstacles: usize,
 }
 
 impl ArchiveLevelFogVolume {
-  /// Every body of a level, with the config each names resolved.
+  /// Describes every fog volume of a level and resolves its profile.
   pub fn of_all(source: &ArchiveDescribeSource<'_>, volumes: &[LevelFogVolume]) -> Vec<Self> {
     volumes.iter().map(|volume| Self::of(source, volume)).collect()
   }
 
-  /// One body, taken over what it names and what it avoids.
+  /// Describes one fog volume.
   fn of(source: &ArchiveDescribeSource<'_>, volume: &LevelFogVolume) -> Self {
     Self {
       profile: (!volume.profile.is_empty())

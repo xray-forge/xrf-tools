@@ -15,40 +15,39 @@ use crate::browse::report::{ArchiveOverrideReport, ArchiveResolution};
 use crate::browse::subject::{ArchiveNameIndex, ArchiveProjectView, ArchiveWorld, ArchiveWorldEntry};
 use crate::describe::{ArchiveDescribeSource, ArchiveFileDescription};
 
-/// What the explorer has open: a set of `.db` volumes, or a whole mounted world.
+/// Subject open in the explorer: a set of volumes, or a whole mounted world.
 ///
-/// Each carries the roots it reads through, so a reader that needs a whole search rather than this subject's own reads
-/// (the visuals viewer, resolving a model's textures and shaders) mounts the same arrangement without the page knowing
-/// which kind is open.
+/// Each variant keeps the roots it reads through, so a reader that needs a whole search, such as the visuals viewer,
+/// can mount the same arrangement for either kind.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ArchiveSubject {
-  /// The volumes at one path, merged into a single name table.
+  /// Volumes at one path, merged into a single name table.
   Volumes {
     #[serde(serialize_with = "ArchiveProjectView::serialize_project")]
     #[cfg_attr(feature = "typescript-bindings", specta(type = ArchiveProjectView<'static>))]
     project: ArchiveProject,
-    /// Every volume beneath the project's root, as the project was read.
-    // todo: Serve a volume set's search from the volumes this subject already read, so the first model preview does not
-    //  index the set's name tables a second time in the asset mounts.
+    /// Every volume under the project's root.
     roots: XrayRoots,
-    /// The name table by engine identity, for references spelled otherwise than the volume lists them.
+    /// Index of the name table, for references spelled differently from the volume.
     #[serde(skip)]
     #[cfg_attr(feature = "typescript-bindings", specta(skip))]
     names: ArchiveNameIndex,
   },
-  /// A game directory read as the engine mounts it, archives and loose tree together.
+  /// Game directory read as the engine mounts it, with its archives and loose files together.
   World {
     world: ArchiveWorld,
-    /// How the world was opened, so a commit's follow lists it again over the same mounts.
+    /// Roots the world was opened over, used to list it again after a commit.
     roots: XrayRoots,
   },
 }
 
 impl ArchiveSubject {
-  /// The volume set at `project`, its name table indexed on first need.
+  /// Creates the subject of the volume set `project`. Its name table is indexed on first need.
   pub fn of_volumes(project: ArchiveProject) -> Self {
+    // todo: Serve a volume set's search from the volumes this subject already read, so the first model preview does not
+    //  index the set's name tables a second time in the asset mounts.
     Self::Volumes {
       roots: XrayRoots::one(project.get_root().to_path_buf(), XrayMountMode::Volumes),
       project,
@@ -56,7 +55,7 @@ impl ArchiveSubject {
     }
   }
 
-  /// The world `search` reaches over `roots`, listed while recording what the listing read, so a commit to any of it
+  /// Lists the world `search` reaches over `roots`, recording what the listing read, so that a commit to any of it
   /// lists the world again.
   pub fn read_world(search: XraySearch, roots: XrayRoots) -> SessionDerived<Self> {
     let inputs: XrayInputRecord = XrayInputRecord::new();
@@ -65,12 +64,13 @@ impl ArchiveSubject {
     SessionDerived::new(Self::World { world, roots }, inputs)
   }
 
-  /// The open world listed again over the roots it was opened over, once a commit moved what its listing read. A
-  /// volume set records nothing it read, so nothing moves it.
+  /// Lists the open world again over its roots, after a commit changed what its listing read.
+  ///
+  /// A volume set records nothing it read, so no commit moves it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the roots cannot be searched, or when asked of a volume set.
+  /// Returns an error when the roots cannot be searched, or for a volume set.
   pub fn derive(current: &SessionSnapshot<Self>, assets: &AssetMountState) -> TauriResult<SessionDerived<Self>> {
     match &**current {
       Self::World { roots, .. } => Ok(Self::read_world(assets.search(roots)?, roots.clone())),
@@ -78,7 +78,7 @@ impl ArchiveSubject {
     }
   }
 
-  /// What a describer reads this subject through.
+  /// Returns the source a describer reads this subject through.
   pub fn to_describe_source(&self) -> ArchiveDescribeSource<'_> {
     match self {
       Self::Volumes { project, names, .. } => ArchiveDescribeSource::Volumes { project, names },
@@ -86,11 +86,11 @@ impl ArchiveSubject {
     }
   }
 
-  /// The volume set this subject is, or a refusal naming what it is instead.
+  /// Returns the open volume set.
   ///
   /// # Errors
   ///
-  /// Returns a message naming the requirement when a world is open.
+  /// Returns an error when a world is open instead.
   pub fn require_volumes(&self) -> TauriResult<&ArchiveProject> {
     match self {
       Self::Volumes { project, .. } => Ok(project),
@@ -100,7 +100,7 @@ impl ArchiveSubject {
     }
   }
 
-  /// What this subject holds, broken down the ways a person asks about it.
+  /// Breaks down the files of this subject by extension, directory, size and source.
   pub fn describe_statistics(&self) -> ArchiveStatistics {
     match self {
       Self::Volumes { project, .. } => ArchiveStatistics::of_volumes(project),
@@ -108,7 +108,7 @@ impl ArchiveSubject {
     }
   }
 
-  /// What this subject's fold onto engine identities found, in one pass.
+  /// Lists the overridden and unreachable copies of this subject's engine paths.
   pub fn describe_overrides(&self) -> ArchiveOverrideReport {
     match self {
       Self::Volumes { project, .. } => {
@@ -131,7 +131,7 @@ impl ArchiveSubject {
     }
   }
 
-  /// Every source this subject searches, in the order it searches them.
+  /// Lists the sources this subject searches, in search order.
   pub fn describe_resolution(&self) -> ArchiveResolution {
     match self {
       Self::Volumes { project, .. } => ArchiveResolution::of_volumes(project),
@@ -139,13 +139,13 @@ impl ArchiveSubject {
     }
   }
 
-  /// Reads one file as text, if the viewers' read policy admits it. Every read of a subject takes an engine path
-  /// however it is spelled, a volume set's as much as a world's.
+  /// Reads one file as text, when the viewers' read policy allows it.
+  ///
+  /// Every read of a subject accepts an engine path in any spelling, for a volume set and a world alike.
   ///
   /// # Errors
   ///
-  /// Returns a message when the subject does not hold the name, the policy refuses it, or the bytes cannot be read or
-  /// decoded.
+  /// Returns an error when the subject has no such file, the policy refuses it, or its bytes cannot be read or decoded.
   pub fn read_text(&self, name: &str) -> TauriResult<ArchiveReadResult> {
     match self {
       Self::Volumes { project, names, .. } => {
@@ -156,11 +156,11 @@ impl ArchiveSubject {
     .map_err(|error| format!("Failed to read '{name}': {error}"))
   }
 
-  /// The stored bytes of one file.
+  /// Returns the unpacked bytes of one file.
   ///
   /// # Errors
   ///
-  /// Returns a message when the subject does not hold the name, or its bytes cannot be read out of the container.
+  /// Returns an error when the subject has no such file, or its bytes cannot be read.
   pub fn read_bytes(&self, name: &str) -> TauriResult<Vec<u8>> {
     self
       .to_describe_source()
@@ -168,22 +168,21 @@ impl ArchiveSubject {
       .map_err(|error| format!("Failed to read '{name}': {error}"))
   }
 
-  /// Describes one file in words, for a format the viewer cannot draw.
+  /// Describes one file as text, for a format the viewer cannot draw. A format without a describer is not an error.
   ///
   /// # Errors
   ///
-  /// Returns a message when the subject does not hold the name, or a describer that claimed the entry could not read
-  /// it. A format nothing describes is an answer rather than a failure.
+  /// Returns an error when the subject has no such file, or its describer cannot read it.
   pub fn describe_file(&self, name: &str) -> TauriResult<ArchiveFileDescription> {
     ArchiveFileDescription::of(&self.to_describe_source(), name, &ARCHIVE_READ_POLICY)
       .map_err(|error| format!("Failed to describe '{name}': {error}"))
   }
 
-  /// Describes the shape of one texture without decoding it into a picture.
+  /// Describes one texture without decoding it into a picture.
   ///
   /// # Errors
   ///
-  /// Returns a message when the subject does not hold the name, or its bytes cannot be read at all.
+  /// Returns an error when the subject has no such file, or its bytes cannot be read.
   pub fn describe_texture(&self, name: &str) -> TauriResult<AssetTextureDescriptor> {
     self
       .to_describe_source()
@@ -191,11 +190,11 @@ impl ArchiveSubject {
       .map_err(|error| format!("Failed to describe texture '{name}': {error}"))
   }
 
-  /// Writes one file to a path the caller chose.
+  /// Writes one file to `destination`.
   ///
   /// # Errors
   ///
-  /// Returns a message when the subject does not hold the name, or the bytes cannot be read or written.
+  /// Returns an error when the subject has no such file, or its bytes cannot be read or written.
   pub fn extract_file(&self, name: &str, destination: &Path) -> TauriResult<ArchiveExtractResult> {
     match self {
       Self::Volumes { project, names, .. } => {
@@ -206,13 +205,12 @@ impl ArchiveSubject {
     .map_err(String::from)
   }
 
-  /// Writes everything under one directory into a destination root, as `options` asks.
-  ///
-  /// An empty prefix means the whole tree, so this is a full unpack in everything but name.
+  /// Writes everything under one directory into `destination`, as `options` say. An empty prefix extracts the whole
+  /// tree.
   ///
   /// # Errors
   ///
-  /// Returns a message when nothing lies under the prefix, or an entry cannot be read or written.
+  /// Returns an error when nothing lies under the prefix, or an entry cannot be read or written.
   pub fn extract_directory(
     &self,
     prefix: &str,

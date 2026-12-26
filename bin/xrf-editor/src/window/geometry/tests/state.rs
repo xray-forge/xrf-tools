@@ -26,7 +26,6 @@ fn a_move_after_one_settled_waits_again() {
   assert!(state.begin_settling());
 }
 
-/// Only where a drag comes to rest is worth a preference, so what settles is the last position and not the first.
 #[test]
 fn writes_where_a_drag_came_to_rest_and_not_where_it_passed() {
   let mut state: WindowGeometryState = WindowGeometryState::new(geometry(100, 80, 1280, 800));
@@ -38,7 +37,6 @@ fn writes_where_a_drag_came_to_rest_and_not_where_it_passed() {
   assert_eq!(state.take_unwritten(), Some(geometry(400, 300, 1280, 800)));
 }
 
-/// A first run that never moved must not overwrite the rectangle a previous one left.
 #[test]
 fn never_writes_a_window_nobody_measured() {
   let mut state: WindowGeometryState = WindowGeometryState::new(WindowGeometry::default());

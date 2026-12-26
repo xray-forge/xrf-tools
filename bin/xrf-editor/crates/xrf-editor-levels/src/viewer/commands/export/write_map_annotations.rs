@@ -9,7 +9,7 @@ use crate::level::{LevelAnswer, SelectedLevels};
 use crate::viewer::LevelViewerDirectory;
 use crate::viewer::export::map::annotations::{AnnotationCanvas, LevelAnnotations, MapAnnotationsWriteRequest};
 
-/// Draw the open level's annotations over one of its level maps and write them beside it as an SVG; answers the SVG.
+/// Draws the open level's annotations over one of its level maps, writes them beside it as an SVG, and returns the SVG.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "write_map_annotations")]
 pub(crate) async fn levels_write_map_annotations(

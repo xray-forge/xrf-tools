@@ -1,4 +1,4 @@
-//! Building a game spawn from a game's levels as a job, and how the build ended.
+//! Job that builds a game spawn from a game's levels.
 
 mod spawn_build;
 mod spawn_build_result;

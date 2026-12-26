@@ -95,10 +95,10 @@ impl GenericCommand for MakeBumpCommand {
       )
   }
 
-  /// Generate the pair and say what it came to.
+  /// Generates the bump pair and reports the result.
   ///
-  /// A gloss too dark to show a specular response is reported rather than refused, exactly as the SDK reports it and
-  /// keeps the files: a matte surface is a thing somebody may have meant.
+  /// A gloss too dark to show a specular response gives a warning and keeps the files, as in the SDK, because a matte
+  /// surface may be intended.
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let height: &PathBuf = InputArgument::of(matches);
     let destination: &PathBuf = matches.get_one("dest").expect("Expected valid destination path");
@@ -107,7 +107,7 @@ impl GenericCommand for MakeBumpCommand {
       .get_one::<GenerateBumpFormat>("format")
       .expect("Expected the format to have a default");
 
-    // Said before anything is written, so a pair the target renderer cannot load is never a surprise found in game.
+    // Printed before anything is written, so the user knows which renderers cannot load the pair.
     if format.to_candidate().is_refused_anywhere() {
       xrf_output::warning!(
         output,
@@ -160,8 +160,7 @@ impl GenericCommand for MakeBumpCommand {
 }
 
 impl MakeBumpCommand {
-  /// The gloss the pair carries: the height's own alpha, a mask, one level everywhere, or the default where none was
-  /// given.
+  /// Reads the gloss of the pair: the height's alpha, a mask, or one constant level.
   fn get_gloss(matches: &ArgMatches) -> XrfResult<GenerateBumpGloss> {
     if matches.get_flag("gloss-alpha") {
       return Ok(GenerateBumpGloss::HeightAlpha);

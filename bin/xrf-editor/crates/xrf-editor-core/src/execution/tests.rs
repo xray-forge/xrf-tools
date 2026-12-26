@@ -22,7 +22,6 @@ fn resolves_the_plan_it_was_asked_for() {
   assert_eq!(execution.get_plan().get_origin(), ExecutionOrigin::Requested);
 }
 
-/// The guarantee the shared pool exists for: concurrent jobs share one budget rather than each taking a whole one.
 #[test]
 fn bounds_every_concurrent_job_to_one_shared_budget() {
   const WORKERS: usize = 3;
@@ -41,8 +40,7 @@ fn bounds_every_concurrent_job_to_one_shared_budget() {
             .expect("widths are not poisoned")
             .push(parallel::current_num_threads());
 
-          // Named on every worker the pool actually used for this job, so the set below is the real thread population
-          // rather than whichever one happened to answer first.
+          // Recorded on every worker of the pool, so the set holds the real threads rather than the first to finish.
           execution.get_pool().broadcast(|_| {
             workers
               .lock()
@@ -72,7 +70,6 @@ fn bounds_every_concurrent_job_to_one_shared_budget() {
   );
 }
 
-/// A run that waits neither holds a worker of the shared pool nor fans out on a pool the plan knows nothing of.
 #[test]
 fn gives_work_that_waits_one_worker_of_its_own() {
   let execution: ExecutionState = new_state_bounded_to(3);

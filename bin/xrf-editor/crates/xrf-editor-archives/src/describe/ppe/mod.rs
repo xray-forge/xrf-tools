@@ -1,4 +1,4 @@
-//! Post-process effects, said in words.
+//! Description of a post-process effect.
 
 mod archive_ppe_color;
 mod archive_ppe_color_map;

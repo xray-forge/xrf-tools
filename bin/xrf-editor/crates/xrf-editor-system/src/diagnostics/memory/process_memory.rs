@@ -5,7 +5,7 @@
 
 use serde::Serialize;
 
-/// What one process holds in memory.
+/// Memory of one process, in bytes.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,13 +14,13 @@ pub(crate) struct ProcessMemory {
   pub committed: u64,
   /// Working set: physical memory the process occupies, shared pages included.
   pub working_set: u64,
-  /// Private working set: resident pages no other process shares, which Task Manager's Memory column shows.
-  /// Absent before Windows 10 1809.
+  /// Private working set: resident pages no other process shares, as Task Manager's Memory column shows. Absent before
+  /// Windows 10 1809.
   pub private_working_set: Option<u64>,
 }
 
 impl ProcessMemory {
-  /// Read one process's memory, or nothing for a process that has exited or cannot be opened.
+  /// Reads one process's memory, or returns `None` when it has exited or cannot be opened.
   #[cfg(windows)]
   pub(crate) fn read(pid: u32) -> Option<Self> {
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
@@ -31,7 +31,7 @@ impl ProcessMemory {
     let handle: HANDLE = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
     let mut counters: PROCESS_MEMORY_COUNTERS_EX2 = PROCESS_MEMORY_COUNTERS_EX2::default();
 
-    // A system older than the extended layout may refuse its size; the layout before it still answers the rest.
+    // An older system may refuse the size of the extended layout, so the previous layout is tried next.
     let read: windows::core::Result<()> =
       Self::read_counters(handle, &mut counters, size_of::<PROCESS_MEMORY_COUNTERS_EX2>())
         .or_else(|_| Self::read_counters(handle, &mut counters, size_of::<PROCESS_MEMORY_COUNTERS_EX>()));
@@ -46,13 +46,13 @@ impl ProcessMemory {
     Some(Self::from_counters(&counters))
   }
 
-  /// Read nothing, on the platforms whose webview is not WebView2 and whose figures would not be these.
+  /// Returns `None`: only Windows reports these figures.
   #[cfg(not(windows))]
   pub(crate) fn read(_pid: u32) -> Option<Self> {
     None
   }
 
-  /// The figures of one set of counters; a zero private working set is a system that did not fill it in.
+  /// Converts the counters. A zero private working set means the system did not fill it in.
   #[cfg(windows)]
   pub(super) fn from_counters(counters: &windows::Win32::System::ProcessStatus::PROCESS_MEMORY_COUNTERS_EX2) -> Self {
     Self {
@@ -62,7 +62,7 @@ impl ProcessMemory {
     }
   }
 
-  /// Fill `counters` through the leading `size` bytes of its layout, which is how a layout is asked for.
+  /// Fills the leading `size` bytes of `counters`; the size selects the layout.
   #[cfg(windows)]
   fn read_counters(
     handle: windows::Win32::Foundation::HANDLE,

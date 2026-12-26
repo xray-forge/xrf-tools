@@ -11,37 +11,33 @@ use xrf_texture::{
 
 use crate::edit::request::TextureBumpGloss;
 
-/// What a bump pair generation was asked to do.
-///
-/// The height source is required and everything else refines it, so a caller with only a height map still gets a
-/// pair. The SDK's generator reads the gloss from that one source's alpha; a constant or a mask stands in for a source
-/// without one.
+/// Request to generate a bump pair from a height map.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TexturesMakeBumpRequest {
   /// Path of the texture the pair belongs to, without the `_bump` suffix or an extension.
   pub destination: String,
-  /// Path of the image the relief is read from, averaged across its colour channels.
+  /// Path of the height map, averaged across its colour channels.
   pub height: String,
   pub gloss: TextureBumpGloss,
-  /// Path of a normal map to use instead of deriving one from the height, of the same size.
+  /// Path of a normal map of the same size, used instead of deriving normals from the height.
   pub normal_map: Option<String>,
-  /// `bump_virtual_height` of the descriptor, read here and nowhere at runtime; the SDK's default when absent.
+  /// Descriptor's `bump_virtual_height`; the SDK's default when absent.
   pub virtual_height: Option<f32>,
-  /// Kernel the pair's chain is reduced with, by its SDK name.
+  /// SDK name of the mip filter kernel; a box filter when absent.
   pub mip_filter: Option<String>,
-  /// What both halves are written in, which the error plane is measured against.
+  /// Format of both halves. The error plane is measured against it.
   pub format: GenerateBumpFormat,
   pub quality: TextureEncodingQuality,
 }
 
 impl TexturesMakeBumpRequest {
-  /// The kernel the pair's chain is reduced with, a box where none is named.
+  /// Returns the mip filter kernel, a box when none is named.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the kernel when it is not one of the fourteen.
+  /// Returns an error when the name is not one of the fourteen kernels.
   pub(crate) fn to_mip_filter(&self) -> TauriResult<DdsMipFilter> {
     match self.mip_filter.as_deref() {
       None => Ok(DdsMipFilter::Box),
@@ -49,13 +45,12 @@ impl TexturesMakeBumpRequest {
     }
   }
 
-  /// The bump the pair is written as, the `_bump` of the destination texture.
+  /// Returns the path of the `_bump` file of the destination texture.
   pub(crate) fn to_bump(&self) -> PathBuf {
     GenerateBumpProcessor::bump_of(Path::new(&self.destination))
   }
 
-  /// Both files the pair is written as, following the generator's naming rule without decoding any image, as write
-  /// claims.
+  /// Returns both files of the pair as write claims, without reading any image.
   pub(crate) fn to_resources(&self) -> Vec<JobResource> {
     GenerateBumpProcessor::pair_paths(&self.to_bump())
       .iter()
@@ -63,12 +58,11 @@ impl TexturesMakeBumpRequest {
       .collect()
   }
 
-  /// The generation `job` runs: every image the request names read, and the gloss it asks for settled.
+  /// Reads the images of the request and builds the options of the generation `job` runs.
   ///
   /// # Errors
   ///
-  /// Returns an error when an image cannot be read or decoded, or the gloss is one [`TextureBumpGloss::to_gloss`]
-  /// refuses.
+  /// Returns an error when an image cannot be read, or [`TextureBumpGloss::to_gloss`] refuses the gloss.
   pub(crate) fn to_options(&self, job: JobHandle, mip_filter: DdsMipFilter) -> TauriResult<GenerateBumpOptions> {
     Ok(GenerateBumpOptions {
       job,

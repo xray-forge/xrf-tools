@@ -6,7 +6,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::browse::ArchiveSubjects;
 
-/// Payloads that several entries of the open volume set locate at once.
+/// Lists the payloads that several entries of the open volume set share.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "list_shared_payloads")]
 pub(crate) async fn archives_list_shared_payloads(
@@ -16,7 +16,7 @@ pub(crate) async fn archives_list_shared_payloads(
 ) -> TauriResult<SessionSnapshot<Vec<ArchiveSharedPayload>>> {
   log::info!("Listing archive shared payloads");
 
-  // Off the async worker: one pass over the merged name table, which an installation sizes rather than a gesture.
+  // On the pool, because the pass covers the whole name table of an installation.
   let payloads: SessionSnapshot<Vec<ArchiveSharedPayload>> = subjects
     .read_on_pool(
       &execution,

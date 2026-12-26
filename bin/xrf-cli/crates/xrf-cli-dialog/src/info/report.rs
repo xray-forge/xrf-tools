@@ -3,7 +3,7 @@ use xrf_report::Report;
 
 use crate::info::dialog_sweep_stats::DialogSweepStats;
 
-/// What `dialog info` found and counted: its checks as every verify command reports them, beside its stats.
+/// Report of `dialog info`: its checks beside its stats.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DialogInfoReport<'a> {
@@ -13,7 +13,7 @@ pub(crate) struct DialogInfoReport<'a> {
 }
 
 impl<'a> DialogInfoReport<'a> {
-  /// The report of a sweep that counted `stats` and found `report`.
+  /// Creates the report of a sweep from its `stats` and `report`.
   pub(crate) fn new(stats: &'a DialogSweepStats, report: &'a Report) -> Self {
     Self { stats, report }
   }

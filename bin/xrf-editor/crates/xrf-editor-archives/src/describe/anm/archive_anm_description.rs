@@ -5,41 +5,41 @@ use xrf_error::XrfResult;
 use crate::describe::animation::ArchiveAnimationChannel;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about one object motion.
+/// Description of one object motion.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveAnmDescription {
-  /// The name the editor saved it under, absent for the 1,051 of 1,221 shipped animations carrying none.
+  /// Name the editor saved the motion under, absent for 1,051 of the 1,221 shipped animations.
   pub name: Option<String>,
   pub version: u16,
   pub frame_start: i32,
   pub frame_end: i32,
-  /// Frames the range spans, counting both ends, which is the engine's `Length`.
+  /// Number of frames in the range, both ends included, as the engine's `Length` counts them.
   pub frames: u32,
   pub fps: f32,
-  /// Seconds the engine plays it for, which is what a camera effect's lifetime is taken from.
+  /// Duration the engine plays the motion for, in seconds. A camera effect takes its lifetime from it.
   pub duration_seconds: f32,
-  /// Keys across every channel.
+  /// Number of keys in all channels.
   pub keys: usize,
-  /// Seconds the last key of any channel sits at, absent when nothing is keyed.
+  /// Time of the last key of any channel in seconds, absent when nothing is keyed.
   pub keyed_seconds: Option<f32>,
-  /// One entry per channel, in the engine's channel order whatever order the file's version stores them in.
+  /// One entry per channel, in the engine's channel order for every version of the file.
   pub channels: Vec<ArchiveAnimationChannel>,
 }
 
 impl ArchiveAnmDescription {
-  /// Reads the object motion an entry holds.
+  /// Reads the object motion of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or when they are not an object motion this reader can
-  /// walk - a version it does not implement, or a payload not accounting for six envelopes.
+  /// Returns an error when the entry cannot be read, has an unsupported version, or does not hold exactly six
+  /// envelopes.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     Ok(Self::of(&AnmFile::read_from_bytes(source.read_bytes(name)?)?))
   }
 
-  /// What an animation already in hand says about itself.
+  /// Describes a parsed object motion.
   pub fn of(file: &AnmFile) -> Self {
     let channels: Vec<ArchiveAnimationChannel> = ArchiveAnimationChannel::of_all(file.get_channels());
 
@@ -117,7 +117,7 @@ mod tests {
 
   #[test]
   fn the_keyed_reach_is_the_furthest_key_of_any_channel() {
-    // `camera_effects\earthquake_00.anm`: keys running to 9.967 s inside a range declaring 4.
+    // `camera_effects\earthquake_00.anm`: its keys run to 9.967 s, but its range declares 4.
     let described: ArchiveAnmDescription =
       ArchiveAnmDescription::of(&animation(0, 119, vec![key(0.0, 0.0), key(1.0, 9.967)]));
 

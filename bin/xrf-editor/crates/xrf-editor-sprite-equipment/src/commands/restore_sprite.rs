@@ -5,7 +5,7 @@ use xrf_editor_core::window::InvokingWindow;
 
 use crate::sprite::{EquipmentSpriteDocuments, EquipmentSpriteMetadata};
 
-/// The sheet `tool` holds in the asking window, the newest it opened, for a page attaching to it after a reload.
+/// Returns the newest sheet `tool` has open in the calling window, for a page attaching to it after a reload.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "restore_sprite")]
 pub(crate) async fn sprite_equipment_restore_sprite(

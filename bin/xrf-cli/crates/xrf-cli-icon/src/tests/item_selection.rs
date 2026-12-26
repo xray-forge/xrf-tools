@@ -3,7 +3,6 @@ use xrf_ltx::Ltx;
 
 use crate::arguments::ItemSelection;
 
-/// A rifle and a medkit with models, and bread without one.
 fn items() -> Vec<Item> {
   let cells: &str = "inv_grid_x = 0\ninv_grid_y = 0\ninv_grid_width = 1\ninv_grid_height = 1\n";
   let ltx: Ltx = Ltx::read_from_str(&format!(

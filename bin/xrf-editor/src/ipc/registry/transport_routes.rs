@@ -1,7 +1,7 @@
 use tauri::AppHandle;
 use xrf_editor_core::transport::TransportRoutes;
 
-/// Every route each plugin crate's domains serve, as the transport serves them.
+/// Returns the transport routes of every plugin crate's domains.
 pub(crate) fn transport_routes() -> TransportRoutes<AppHandle> {
   macro_rules! collect_routes {
     ($($krate:ident),*) => {

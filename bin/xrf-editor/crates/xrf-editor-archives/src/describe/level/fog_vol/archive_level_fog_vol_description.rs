@@ -5,23 +5,23 @@ use xrf_level::LevelFogVolFile;
 use crate::describe::level::fog_vol::ArchiveLevelFogVolume;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about a level's volumetric fog.
+/// Description of a level's volumetric fog.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelFogVolDescription {
   pub version: u16,
   pub volumes: Vec<ArchiveLevelFogVolume>,
-  /// Obstacles across every body.
+  /// Number of obstacles in all fog volumes.
   pub obstacles: usize,
 }
 
 impl ArchiveLevelFogVolDescription {
-  /// Reads the fog bodies an entry holds and resolves what they name.
+  /// Reads the fog volumes of an entry and resolves their profiles.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or are not a fog body list this reader can walk.
+  /// Returns an error when the entry cannot be read or is not a list of fog volumes.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: LevelFogVolFile = LevelFogVolFile::read_from_bytes(source.read_bytes(name)?)?;
 

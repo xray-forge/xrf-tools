@@ -1,4 +1,4 @@
-//! The files a compiled level is, said in words, grouped by the file each type describes.
+//! Descriptions of the files of a compiled level.
 
 mod archive_level_ai_description;
 mod archive_level_collision_description;

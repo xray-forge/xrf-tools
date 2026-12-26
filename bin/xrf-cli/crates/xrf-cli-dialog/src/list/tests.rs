@@ -28,7 +28,7 @@ fn lists_every_dialog_with_its_caption_and_conditions() -> CommandResult {
   );
   assert_eq!(dialogs[0]["offers"], json!([]));
   assert_eq!(dialogs[1]["priority"], 5);
-  // Untranslated keys stay keys, and the overlay's copy of a dialog is listed as the file it is in.
+  // An untranslated caption stays a key, and the overlay's copy is listed under its own file.
   assert_eq!(dialogs[2]["caption"], Value::Null);
   assert_eq!(dialogs[3]["logicalPath"], r"configs\gameplay\dialogs_overlay.xml");
 
@@ -54,7 +54,7 @@ fn lists_the_dialogs_reaching_the_actor_from_a_profile_with_each_way_they_do() -
     dialogs[2]["offers"],
     json!([{ "kind": "info", "info": "global_dialogs" }])
   );
-  // The engine reads the first declaration of an id, which is not the overlay's.
+  // The engine reads the first declaration of an id, not the overlay's.
   assert_eq!(dialogs[2]["logicalPath"], r"configs\gameplay\dialogs.xml");
 
   let findings: &Vec<Value> = result["findings"].as_array().unwrap();
@@ -82,7 +82,6 @@ fn refuses_a_profile_the_tree_does_not_declare() -> CommandResult {
   Ok(())
 }
 
-/// The engine asserts spawning an NPC whose profile picks by a class no `team_default` character has.
 #[test]
 fn refuses_a_class_profile_without_a_team_default_character() -> CommandResult {
   let root: PathBuf = create_tree("list_no_team_default")?;

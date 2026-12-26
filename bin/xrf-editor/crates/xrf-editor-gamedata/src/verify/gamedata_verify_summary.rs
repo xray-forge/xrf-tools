@@ -14,14 +14,14 @@ use xrf_report::Status;
 use crate::request::GamedataVerifyRequest;
 use crate::verify::GamedataCheckSummary;
 
-/// What a whole verification reports back to the desktop surface.
+/// Result of a gamedata verification.
 #[derive(Clone, Debug, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct GamedataVerifySummary {
-  /// Whether every selected check finished, or the run stopped before or inside a check.
+  /// Whether every selected check finished, or the run was cancelled.
   pub outcome: JobOutcome,
-  /// The aggregate verdict over the checks that ran.
+  /// Combined verdict of the checks that ran.
   pub status: Status,
   pub checks: Vec<GamedataCheckSummary>,
   #[serde(with = "xrf_units::duration_ms")]
@@ -30,12 +30,12 @@ pub struct GamedataVerifySummary {
 }
 
 impl GamedataVerifySummary {
-  /// Opens the project `request` names and runs its checks, every one this build knows where it names none, under
-  /// `job`: a cancel taken before or inside a check answers a stopped run rather than an error.
+  /// Opens the project of `request` and runs its checks under `job`. A cancel returns a cancelled summary rather than
+  /// an error.
   ///
   /// # Errors
   ///
-  /// Returns why the project could not be opened or verified.
+  /// Returns an error when the project cannot be opened or verified.
   pub fn run(request: GamedataVerifyRequest, job: &JobHandle) -> TauriResult<Self> {
     // todo: Return each check's findings (rule, subject, message), capped per check, so the verifier page can list
     //  them rather than their count alone.
@@ -46,7 +46,7 @@ impl GamedataVerifySummary {
     }
   }
 
-  /// What a finished report says, as the desktop surface reads it.
+  /// Creates the summary of a finished report.
   pub fn of(report: &GamedataVerificationReport, elapsed: Duration) -> Self {
     Self {
       outcome: report.get_outcome(),
@@ -56,7 +56,7 @@ impl GamedataVerifySummary {
     }
   }
 
-  /// A run stopped before it reported anything.
+  /// Creates the summary of a run cancelled before it reported anything.
   pub fn cancelled(elapsed: Duration) -> Self {
     Self {
       outcome: JobOutcome::Cancelled,
@@ -175,7 +175,7 @@ mod tests {
       phase: "checks",
       completed: Some(1),
     });
-    // Only phase transitions report: the final snapshot comes as the completed check scope is dropped.
+    // The sink receives only phase changes. The last snapshot arrives when the completed check scope drops.
     let job = JobHandle::with_interval(Arc::<CancelAtPhase>::clone(&sink), Duration::MAX);
     *sink.job.lock().expect("test job lock") = Some(job.clone());
 
@@ -183,7 +183,7 @@ mod tests {
 
     assert!(job.is_cancelled());
     assert_eq!(summary.outcome, JobOutcome::Completed);
-    // Coverage and collisions always run first; the selected check finished after them.
+    // Coverage and collisions always run first, before the selected check.
     assert!(
       summary
         .checks

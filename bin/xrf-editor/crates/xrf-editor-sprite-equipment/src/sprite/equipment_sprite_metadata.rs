@@ -3,23 +3,23 @@ use xrf_sprite::{EquipmentSheetSize, EquipmentSprite};
 
 use crate::sprite::{EquipmentSheetLocation, EquipmentSpriteOpen};
 
-/// Everything the editor is told about one opened sheet.
+/// Description of an opened sheet for the page.
 #[derive(Clone, Debug, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct EquipmentSpriteMetadata {
-  /// What this open was asked to read, so a reload repeats the request rather than a reconstruction of it.
+  /// Inputs of the opening, repeated by a reload.
   pub open: EquipmentSpriteOpen,
-  /// Which copy of the sheet this is, and whether anything can write to it.
+  /// Location of the sheet and its write target.
   pub location: EquipmentSheetLocation,
-  /// Why the configuration was not read, when it was asked for and could not be.
+  /// Error of the configuration, when it was requested and could not be read.
   pub config_error: Option<String>,
-  /// Every section occupying a slot on the sheet, in the order the configuration declares them.
+  /// Sections with a slot on the sheet, in the order the configuration declares them.
   pub sprites: Vec<EquipmentSprite>,
-  /// Pixels a grid cell spans on the sheet, as the configuration declares it or as every X-Ray engine reads it.
+  /// Pixels per grid cell, from the configuration or the engine's default.
   pub cell_size: u32,
-  /// The sheet file's whole cells.
+  /// Size of the sheet in whole cells.
   pub size: EquipmentSheetSize,
-  /// Whether a new sheet can be made from the items it shows.
+  /// Whether a new sheet can be composed from the items.
   pub can_compose: bool,
 }

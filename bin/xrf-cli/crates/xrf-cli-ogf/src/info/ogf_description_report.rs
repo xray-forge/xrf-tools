@@ -1,8 +1,7 @@
 use serde::Serialize;
 use xrf_ogf::OgfDescriptionChunk;
 
-/// Who built a visual and with what, as its description chunk records it; the times are the Unix seconds the file
-/// stores.
+/// Authors and tools of a visual, from its description chunk; times are Unix seconds.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OgfDescriptionReport {

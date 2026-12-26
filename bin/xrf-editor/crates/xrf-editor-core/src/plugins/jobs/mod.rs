@@ -1,4 +1,4 @@
-//! Running work over IPC, whatever domain it belongs to: what is going on, and asking it to stop.
+//! Jobs of every domain over IPC: listing, watching and cancelling them.
 
 pub(crate) mod commands;
 mod plugin;

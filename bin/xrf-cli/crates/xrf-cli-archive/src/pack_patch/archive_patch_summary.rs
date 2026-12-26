@@ -2,7 +2,7 @@ use xrf_archive_pack::{ArchivePatchConfig, ArchivePatchPublication, ArchivePatch
 use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 
-/// What `archive pack-patch` tells a person about its run: what it compares, and what came of it.
+/// Printer of what `archive pack-patch` compares and publishes.
 pub(crate) struct ArchivePatchSummary;
 
 impl ArchivePatchSummary {
@@ -40,9 +40,8 @@ impl ArchivePatchSummary {
       result.payloads_read,
     );
 
-    // Always said, including on a comparison: the carried bytes are known before anything is written, and "how big is
-    // this patch going to be" is the question a preview exists to answer. What the volumes weigh is only added once
-    // they exist, because compression and payload sharing decide it.
+    // The carried size is known before anything is written, so a comparison prints it too. The written size exists only
+    // after packing, because compression and payload sharing decide it.
     match result.publication.get_published() {
       Some(published) => {
         let (size_carried, size_written): (String, String) =

@@ -1,4 +1,4 @@
-//! The commands of a shown level's sound: what it plays, and its music played by hand.
+//! Commands describing a shown level's sound and controlling its music.
 
 pub(crate) mod command_music;
 pub(crate) mod describe_sound;

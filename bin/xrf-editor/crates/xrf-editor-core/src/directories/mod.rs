@@ -1,5 +1,4 @@
-//! Where the application writes: its own data, its preferences and caches, and the output tools write by default; and
-//! the libraries of its install its compilers are handed.
+//! Directories the application writes to, and the compiler libraries of its install.
 
 mod compiler_libraries;
 mod editor_directories;

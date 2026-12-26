@@ -1,4 +1,4 @@
-//! A browsed root set: the catalog it listed, held while the browse is open.
+//! Catalog of a browsed root set, held while the browse is open.
 
 mod texture_browses;
 mod texture_catalog;

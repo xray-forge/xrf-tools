@@ -1,4 +1,4 @@
-//! Exercises how `archive pack` reads `--config`: which codec it selects, and what an explicit option still wins over.
+//! Tests how `archive pack` reads `--config` and which options override it.
 
 use std::path::{Path, PathBuf};
 
@@ -9,7 +9,6 @@ use xrf_testing::GeneratedResources;
 
 use crate::pack::command::PackCommand;
 
-/// A source tree of two directories, so a configuration that selects one proves it selected.
 fn create_roots(name: &str) -> CommandResult<(PathBuf, PathBuf)> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("archive_pack_config/{name}"))?;
 
@@ -37,7 +36,6 @@ fn pack_arguments(source: &Path, destination: &Path, name: &str) -> Vec<String> 
   ]
 }
 
-/// Pack through a configuration file and answer how many files it selected.
 fn pack_with_config(source: &Path, destination: &Path, config: &Path) -> CommandResult<u64> {
   let mut arguments: Vec<String> = pack_arguments(source, destination, "cfg");
 
@@ -59,7 +57,7 @@ fn reads_both_serializations_of_one_configuration() -> CommandResult {
   let (source, destination) = create_roots("equivalent")?;
   let root: &Path = source.parent().expect("a parent");
 
-  // Both select the configs directory alone, so both must pack one file out of the two on disk.
+  // Both select the configs directory alone, one file of the two on disk.
   let ltx: PathBuf = root.join("pack.ltx");
   let json: PathBuf = root.join("pack.json");
 
@@ -83,8 +81,7 @@ fn refuses_a_configuration_whose_extension_names_no_format() -> CommandResult {
   let (source, destination) = create_roots("unsupported")?;
   let config: PathBuf = source.parent().expect("a parent").join("pack.txt");
 
-  // The contents are a perfectly good LTX; the name is what is refused, because guessing would let a mistyped path
-  // succeed against the wrong reader.
+  // Valid LTX under a name no reader claims, which is refused rather than guessed.
   xrf_fs::write(&config, "[include_folders]\nconfigs = true\n")?;
 
   let mut arguments: Vec<String> = pack_arguments(&source, &destination, "cfg");
@@ -107,12 +104,10 @@ fn keeps_an_explicit_option_winning_over_an_imported_one() -> CommandResult {
   let (source, destination) = create_roots("precedence")?;
   let config: PathBuf = source.parent().expect("a parent").join("pack.json");
 
-  // The file owns selection rules and the header; the volume name and the extension are the invocation's, and a
-  // configuration file carries neither, so naming them on the command line is the only thing that decides them.
+  // A configuration file carries no volume name or extension, so the command line alone decides them.
   xrf_fs::write(
     &config,
-    // A file's `[header]` is the whole section, so it names both keys the engine reads unconditionally. Naming only
-    // one would be refused before precedence ever came up.
+    // A file's `[header]` is the whole header, so it names both keys the engine reads unconditionally.
     r#"{
       "includeDirectories": [{ "path": "configs", "isRecursive": true }],
       "header": [
@@ -185,7 +180,6 @@ fn refuses_a_configuration_file_beside_a_direct_selection() -> CommandResult {
   arguments.push(String::from("--include-directory"));
   arguments.push(String::from("configs"));
 
-  // Two sources for one selection would need a precedence rule; clap refuses instead of inventing one.
   let error: String = run_command(&PackCommand, &arguments)
     .expect_err("a file beside a direct selection is refused")
     .to_string();
@@ -202,7 +196,7 @@ fn writes_the_header_entries_named_on_the_command_line() -> CommandResult {
 
   let mut arguments: Vec<String> = pack_arguments(&source, &destination, "cfg");
 
-  // A value may hold its own `=` and its own quotes, which the engine's own header does.
+  // A value may hold `=` and quotes, as the engine's own header does.
   for entry in [
     "auto_load=true",
     "entry_point=$fs_root$\\gamedata\\",
@@ -217,7 +211,6 @@ fn writes_the_header_entries_named_on_the_command_line() -> CommandResult {
 
   run_command(&PackCommand, &arguments)?;
 
-  // Read back out of the volume the run published, which is where the header actually has to land.
   let volume: Vec<u8> = xrf_fs::read(destination.join("cfg.db"))?;
   let text: String = String::from_utf8_lossy(&volume).into_owned();
 
@@ -257,7 +250,7 @@ fn refuses_a_header_value_the_engine_would_read_differently() -> CommandResult {
   let (source, destination) = create_roots("header-unquoted")?;
   let mut arguments: Vec<String> = pack_arguments(&source, &destination, "cfg");
 
-  // `CInifile` drops whitespace outside quotes, so the volume would say `MyMod` where the author wrote `My Mod`.
+  // `CInifile` drops whitespace outside quotes, so the volume would say `MyMod` for `My Mod`.
   arguments.push(String::from("--header"));
   arguments.push(String::from("creator=My Mod"));
 
@@ -275,8 +268,7 @@ fn refuses_a_header_value_the_engine_would_read_differently() -> CommandResult {
 fn packs_the_whole_tree_when_nothing_is_selected() -> CommandResult {
   let (source, destination) = create_roots("bare")?;
 
-  // Only a source: no configuration file and no selection option. Naming nothing means everything, as it does when
-  // xrCompress is handed a directory and no LTX, so both files on disk are packed.
+  // No selection packs everything, as xrCompress does for a directory without an LTX.
   let result: Value = run_command_for_result(&PackCommand, &pack_arguments(&source, &destination, "cfg"))?
     .expect("pack reports a result");
 
@@ -286,7 +278,6 @@ fn packs_the_whole_tree_when_nothing_is_selected() -> CommandResult {
     "an unnarrowed run takes the whole source tree"
   );
 
-  // The mountable default header survives a run that named no header of its own.
   let volume: Vec<u8> = xrf_fs::read(destination.join("cfg.db"))?;
 
   assert!(

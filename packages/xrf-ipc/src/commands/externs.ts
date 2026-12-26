@@ -17,24 +17,18 @@ export enum EExternsCommand {
 
 /** Commands */
 export const externsCommands = {
-  /** Close the externs projects `session_ids` name, committed or opening; a closed one answers no read. */
+  /** Closes the externs projects of `session_ids`, opened or still opening. */
   closeProject: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(EExternsCommand.CLOSE_PROJECT, { sessionIds }),
-  /** Write the manifest of every extern the project `session_id` holds to `path`, in the format its extension names. */
+  /** Writes the manifest of every extern of the project `session_id` holds to `path`, in the format of its extension. */
   exportManifest: (sessionId: SessionId, path: string) =>
     __TAURI_INVOKE<null>(EExternsCommand.EXPORT_MANIFEST, { sessionId, path }),
-  /** Read the source the extern `name` is declared in, from the project `session_id` holds. */
+  /** Reads the source that declares the extern `name`, from the project `session_id` holds. */
   getSource: (sessionId: SessionId, name: string) =>
     __TAURI_INVOKE<ExternSourceContent>(EExternsCommand.GET_SOURCE, { sessionId, name }),
-  /**
-   * Open the scripts project at `project_path` and parse every extern it declares, answering the whole project, which
-   * the page lists in full.
-   */
+  /** Opens the scripts project at `project_path` and returns it whole, with every extern it declares. */
   openProject: (sessionId: SessionId, projectPath: string) =>
     __TAURI_INVOKE<SessionSnapshot<ExternsProject>>(EExternsCommand.OPEN_PROJECT, { sessionId, projectPath }),
-  /**
-   * The externs project `tool` holds in the asking window, the newest it opened, for a page attaching to it after a
-   * reload.
-   */
+  /** Returns the newest externs project `tool` opened in the calling window, so a reloaded page can attach to it. */
   restoreProject: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<ExternsProject>>(EExternsCommand.RESTORE_PROJECT, { tool }),
 };

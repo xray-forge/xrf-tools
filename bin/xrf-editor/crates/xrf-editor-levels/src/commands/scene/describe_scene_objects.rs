@@ -8,8 +8,8 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::scene::{SceneObjectsDescription, SceneObjectsOutline, SceneObjectsPart, SelectedScenes};
 
-/// Outline the objects of the open scene's object tools, as the outliner lists them, resolving each library object in
-/// the scene's objects roots; `describe_scene_object` describes one object whole.
+/// Lists the objects of the open scene's object tools for the outliner; `describe_scene_object` describes one with all
+/// its properties.
 ///
 /// Call again after a commit that invalidates them.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]

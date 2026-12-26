@@ -1,12 +1,12 @@
 use serde::Serialize;
 use xrf_editable_level::EditableWayLink;
 
-/// A link from one way point to another of its way.
+/// Link from one point of a way to another.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SceneWayLink {
-  /// The point it leads to, by its place in the way's points.
+  /// Index of the target in the way's points.
   pub to: u32,
   pub probability: f32,
 }

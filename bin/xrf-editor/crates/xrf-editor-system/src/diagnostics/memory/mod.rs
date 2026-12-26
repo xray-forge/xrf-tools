@@ -1,9 +1,7 @@
-//! What the application and its webview hold in memory, per process, at the instant it is asked.
+//! Current memory of the application, each of its webview processes and its GPU use.
 //!
-//! Read by process id from the operating system, because the webview's processes are separate processes: WebView2
-//! names them and their kinds, and each one's memory is the kernel's answer. Only Windows answers, where the webview is
-//! WebView2; elsewhere the reading is absent rather than a guess. The GPU's figures are the renderer's own reading,
-//! asked of its thread.
+//! Process figures come from Windows, for the processes WebView2 lists. They are absent on other platforms. GPU figures
+//! come from the renderer's thread.
 
 mod gpu_memory_usage;
 mod memory_usage;

@@ -6,9 +6,10 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_render::CaptureFile;
 use xrf_job::parallel;
 
-/// Writes a sequence's pictures as PNG on the worker pool, a few at once, so frames keep coming meanwhile: a fullscreen
-/// frame's PNG takes about 200 ms to encode and its flags' 90 ms, longer than the next frame takes to draw. A failed
-/// write is reported by a later call.
+/// Writes a sequence's pictures as PNG on the worker pool, a few at a time, while more frames arrive.
+///
+/// A fullscreen frame takes about 200 ms to encode and its flags 90 ms, longer than the next frame takes to draw. A
+/// failed write is reported by a later call.
 pub(crate) struct SequenceFiles {
   sender: Sender<TauriResult>,
   written: Receiver<TauriResult>,
@@ -16,7 +17,7 @@ pub(crate) struct SequenceFiles {
 }
 
 impl SequenceFiles {
-  /// Pictures encoding at once: four frames and their flags, about 230 MB at 3730×1930.
+  /// Highest number of pictures encoded at once: four frames and their flags, about 230 MB at 3730×1930.
   const MOST_PENDING: usize = 8;
 
   pub(crate) fn new() -> Self {
@@ -29,7 +30,8 @@ impl SequenceFiles {
     }
   }
 
-  /// Write `picture` to `path` on the pool, named `name` in errors; waits while [`Self::MOST_PENDING`] are under way.
+  /// Writes `picture` to `path` on the pool, waiting while [`Self::MOST_PENDING`] writes are in progress. `name` is
+  /// used in errors.
   ///
   /// # Errors
   ///
@@ -49,7 +51,7 @@ impl SequenceFiles {
     Ok(())
   }
 
-  /// Wait for every picture under way.
+  /// Waits for every picture in progress.
   ///
   /// # Errors
   ///

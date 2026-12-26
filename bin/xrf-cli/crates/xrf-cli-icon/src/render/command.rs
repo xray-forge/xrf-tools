@@ -25,7 +25,7 @@ use crate::render::report::IconRenderReport;
 pub(crate) struct RenderCommand;
 
 impl RenderCommand {
-  /// The most cells an icon takes each way: past any item, and short of what a texture can be.
+  /// Largest icon side in cells: larger than any item, and within the size of a texture.
   const MOST_CELLS: i64 = 16;
 
   fn create_cells(name: &'static str, help: &'static str) -> Arg {

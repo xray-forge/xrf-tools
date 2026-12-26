@@ -3,29 +3,29 @@ use xrf_ppe::PpeNamedColor;
 
 use crate::describe::animation::ArchiveAnimationChannel;
 
-/// One colour parameter of an effect, and the three channels it is assembled from.
+/// One colour parameter of an effect, with its three channels.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchivePpeColor {
   pub name: String,
-  /// `m_fBase`, stored ahead of the envelopes and never read at runtime - `update` assembles the colour from the
-  /// three channels alone.
+  /// `m_fBase`, stored before the envelopes and never read at runtime: `update` builds the colour from the channels
+  /// alone.
   pub base: f32,
-  /// Keys across all three channels.
+  /// Number of keys in all three channels.
   pub keys: usize,
-  /// Seconds the longest of the three spans, which is what this parameter contributes to the effect's own length.
+  /// Duration of the longest channel in seconds, which counts towards the effect's length.
   pub length_seconds: f32,
   pub channels: Vec<ArchiveAnimationChannel>,
 }
 
 impl ArchivePpeColor {
-  /// Every colour of an effect, each under the name the format gives it.
+  /// Describes every colour of an effect under the name the format gives it.
   pub fn of_all<'a>(colors: impl IntoIterator<Item = PpeNamedColor<'a>>) -> Vec<Self> {
     colors.into_iter().map(Self::of).collect()
   }
 
-  /// One colour, taken over the three channels it holds.
+  /// Describes one colour.
   fn of(PpeNamedColor { name, color }: PpeNamedColor<'_>) -> Self {
     Self {
       name: name.to_owned(),
@@ -88,7 +88,7 @@ mod tests {
 
   #[test]
   fn a_colour_is_as_long_as_its_longest_channel_and_counts_every_key() {
-    // The engine's own `get_keys_count` answers with red alone, which would say 2 here rather than 4.
+    // The engine's `get_keys_count` counts red alone, which would give 2 here rather than 4.
     let colors: Vec<ArchivePpeColor> = ArchivePpeColor::of_all([PpeNamedColor {
       name: "base color",
       color: &color(0.5),
@@ -100,7 +100,7 @@ mod tests {
 
   #[test]
   fn the_unread_base_is_carried_rather_than_dropped() {
-    // Stored by every effect and read by none of them, which is a thing about the file worth being able to see.
+    // Every effect stores the base, although the engine never reads it.
     let colors: Vec<ArchivePpeColor> = ArchivePpeColor::of_all([PpeNamedColor {
       name: "base color",
       color: &color(0.25),

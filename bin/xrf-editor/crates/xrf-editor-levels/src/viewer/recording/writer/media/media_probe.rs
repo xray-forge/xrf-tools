@@ -6,28 +6,30 @@
   )
 )]
 
-/// The delay-loaded libraries video is written through. Loading each from System32 first fixes what later calls bind
-/// to, and lets a Windows without them (an N edition lacking the Media Feature Pack) say why instead of faulting on the
-/// first call. Nothing writes video off Windows.
+/// Delay-loaded libraries used to write video.
+///
+/// Loading each from System32 first fixes the library later calls bind to. A Windows without them, such as an N edition
+/// lacking the Media Feature Pack, then reports an error instead of faulting on the first call. Outside Windows no
+/// video is written.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct MediaProbe {
   libraries: &'static [&'static str],
 }
 
 impl MediaProbe {
-  /// Media Foundation's platform, Sink Writer and media sinks.
+  /// Libraries of Media Foundation's platform, Sink Writer and media sinks.
   pub(crate) const MEDIA_FOUNDATION: Self = Self::new(&["mfplat.dll", "mfreadwrite.dll", "mf.dll"]);
 
-  /// A probe of `libraries`, loaded from System32.
+  /// Creates a probe of `libraries`, loaded from System32.
   pub(crate) const fn new(libraries: &'static [&'static str]) -> Self {
     Self { libraries }
   }
 
-  /// Load the libraries so their calls bind.
+  /// Loads the libraries so later calls bind to them.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the first library that does not load, or off Windows, that only Windows writes video.
+  /// Returns an error naming the first library that does not load, or always outside Windows.
   pub(crate) fn load(&self) -> Result<(), String> {
     self
       .libraries

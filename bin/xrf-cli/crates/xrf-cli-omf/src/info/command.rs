@@ -40,13 +40,12 @@ impl GenericCommand for InfoCommand {
 
     let motion_names: Vec<&str> = omf_file.bank.list_motion_names().collect();
 
-    // Names come from the motion definitions; a payload's leading label is not what the engine resolves.
+    // Names come from the motion definitions, because the engine does not resolve a payload's own label.
     xrf_output::info!(output, "Motions: {} {}", motion_names.len(), motion_names.join(","));
 
     let diverging_labels_count: usize = omf_file.bank.count_diverging_labels();
 
-    // Worth saying and not worth printing: release playback ignores the label, and on the banks that have this the
-    // stored bytes are not text at all.
+    // Only counted: release playback ignores the label, and in the banks that differ its bytes are not text.
     if diverging_labels_count > 0 {
       xrf_output::info!(
         output,

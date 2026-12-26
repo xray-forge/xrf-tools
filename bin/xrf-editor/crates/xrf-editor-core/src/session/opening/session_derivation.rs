@@ -4,12 +4,12 @@ use xrf_job::parallel::ThreadPool;
 
 use crate::session::opening::SessionDerive;
 
-/// Where a session's derivation runs once a commit moved what its value was read from.
+/// Derivation of a session's value after a commit changed its inputs, by where it runs.
 pub(crate) enum SessionDerivation<T> {
-  /// Inside the commit, on the committing thread, which a reader of the session after the commit relies on.
+  /// Runs inside the commit, on the committing thread, so a read after the commit returns the new value.
   Inline(Arc<SessionDerive<T>>),
-  /// On `pool`, the commit reporting the session `Deriving` at once and the derived snapshot announced through the asset
-  /// state's fan-out once it lands: for a derivation too slow to hold a save for.
+  /// Runs on `pool`, for a derivation too slow to delay a save. The commit reports the session `Deriving`, and the
+  /// derived snapshot is announced later.
   Deferred {
     derive: Arc<SessionDerive<T>>,
     pool: Arc<ThreadPool>,

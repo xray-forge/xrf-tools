@@ -3,12 +3,12 @@ use xrf_collections::BTreeSet;
 use xrf_output::OutputOptions;
 use xrf_units::format_duration;
 
-/// Prints where a compile's time went: a line for each rule's units, and one for each level's part it settled, then
-/// why any of its rays were traced on the CPU in a GPU's place.
+/// Printer of compile timings: a line per rule, a line per level part, and the reasons any rays were traced on the CPU
+/// instead of a GPU.
 pub(crate) struct TimingsPrinter;
 
 impl TimingsPrinter {
-  /// Prints `timings`, or nothing where nothing settled.
+  /// Prints `timings`, or nothing when no unit was timed.
   pub(crate) fn print(output: &OutputOptions, timings: &GamedataCompileTimings) {
     for (rule, timing) in &timings.rules {
       if let Some(slowest) = &timing.slowest {
@@ -39,7 +39,7 @@ impl TimingsPrinter {
     }
   }
 
-  /// A level's part: when it started, how long it took, and each step with where its rays were traced.
+  /// Formats a level part: its start, its duration, and each step with the device that traced its rays.
   fn describe(part: &LevelPartTiming) -> String {
     let head: String = format!(
       "{} {} at {}: {}",

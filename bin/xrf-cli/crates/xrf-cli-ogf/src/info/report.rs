@@ -7,7 +7,7 @@ use crate::info::ogf_description_report::OgfDescriptionReport;
 use crate::info::ogf_material_report::OgfMaterialReport;
 use crate::info::ogf_residue_report::OgfResidueReport;
 
-/// What `ogf info` read out of a visual.
+/// Report of `ogf info`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OgfInfoReport {

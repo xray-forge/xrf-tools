@@ -7,7 +7,7 @@ use xrf_editor_core::execution::ExecutionState;
 
 use crate::paths::EditorStorageUsage;
 
-/// What the application keeps in its own data directory, the one its caches go to, by kind.
+/// Measures the files in the application's data directory, by kind.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "get_editor_storage")]
 pub(crate) async fn system_get_editor_storage(
@@ -20,7 +20,7 @@ pub(crate) async fn system_get_editor_storage(
     .next()
     .ok_or_else(|| String::from("The application has no data directory"))?;
 
-  // Every file is measured, which grows with the caches.
+  // On the pool, because every file is measured.
   execution
     .run_blocking("Measuring the application's storage", move || {
       EditorStorageUsage::measure(&root)

@@ -1,32 +1,26 @@
 # xrf-editor-audio
 
-Sound in XRF Editor: one `xrf_audio::AudioServer` on the output device with Steam Audio acoustics, its
-settings, and the previews a domain opens for the page to play. Playback, decoding, the device and the control thread
-are `xrf-audio`. This crate knows no domain: the archives plugin, for one, opens an archived sound as a preview here.
+Sound in XRF Editor: one `xrf_audio::AudioServer` on the output device with Steam Audio acoustics, the audio settings,
+and previews of sounds for the page to play.
 
-## Layout
+[`xrf-audio`](../../../../crates/xrf-audio/README.md) owns playback, decoding, the device and the control thread. Domains
+play their own sounds through this crate: the archives plugin, for one, opens an archived sound as a preview.
 
-- `focus/`: `AudioFocus`, the focused windows. It sets the server's gains from the settings' volumes, and scales the
-  master by the settings' background share while no window has the focus.
-- `settings/`: `AudioSettings` (device, `xrf-audio-scene`'s `AudioVolumes`, background share and the resulting gains)
-  and `AudioSettingsStore`, which keeps them in the backend's preferences under `audio.settings`, so they apply before
-  any page loads.
-- `preview/`: `PreviewTransports`, the previews open on the server's Previews bus by `xrf_audio::AudioTransportId`, each
-  with its window, bytes and page channel; and `PreviewEvents`, the server's event sink, forwarding a preview's state
-  changes to that channel (its position every 50 ms while playing).
-- `commands/settings/`: the settings, the output device and why none plays, and the system's devices.
-- `commands/preview/`: playing, pausing, stopping, seeking, looping, watching and closing a preview, and its waveform.
-- `plugin` and `ipc`: `AudioPlugin` and its command domain.
+## Behaviour
+
+- The settings are the output device, the volumes, the background share and the placement of spatial sounds. They are
+  stored in the backend's preferences under `audio.settings`, so they apply before any page loads.
+- While no window has the focus, the master volume is scaled by the background share, which is silent by default.
+- A preview can be played, paused, stopped, moved, looped and watched, and its waveform read. A watching page receives
+  every state change, and the position every 50 ms while the preview plays.
+- A window's previews close when its page reloads or the window closes.
+- Steam Audio loads from `bin/` in the application's resources, which Tauri's resource maps also fill in a development
+  build.
 
 ## In the application
 
-`AudioPlugin` manages the `AudioServer`, `AudioFocus`, `AudioSettingsStore` and `PreviewTransports`, and answers the
-`audio` domain. It runs no jobs.
-
-- A window's previews close when its page reloads or the window closes.
-- While no window has the focus, the master plays at the settings' background share, which is silent by default.
-- Steam Audio loads from the resources' `bin/`, which the Tauri maps fill in a development build too.
-- The server shuts down when the application exits.
+`AudioPlugin` serves the `audio` domain. It manages the `AudioServer`, `AudioFocus`, `AudioSettingsStore` and
+`PreviewTransports`, and runs no jobs. The server shuts down when the application exits.
 
 ## Checks
 

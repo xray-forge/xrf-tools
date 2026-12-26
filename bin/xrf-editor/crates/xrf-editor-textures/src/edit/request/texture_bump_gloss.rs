@@ -2,25 +2,25 @@ use serde::{Deserialize, Serialize};
 use xrf_editor_core::TauriResult;
 use xrf_texture::{GenerateBumpGloss, ImageFileReader};
 
-/// Where a generated bump pair takes its gloss from.
+/// Gloss source of a generated bump pair.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub(crate) enum TextureBumpGloss {
-  /// The height map's own alpha, where the SDK's bump source carries its gloss.
+  /// Alpha of the height map, as in the SDK's bump source.
   HeightAlpha,
-  /// One level for the whole surface, from 0 to 1, for a surface authored without a gloss.
+  /// One level for the whole surface, from 0 to 1.
   Constant { level: f32 },
   /// Path of a gloss mask, averaged across its colour channels.
   Mask { path: String },
 }
 
 impl TextureBumpGloss {
-  /// The gloss the generator takes, a mask read from disk.
+  /// Resolves the gloss for the generator, reading a mask from disk.
   ///
   /// # Errors
   ///
-  /// Returns an error for a constant outside the 0 to 1 range a gloss is measured in, or a mask that cannot be read.
+  /// Returns an error for a constant outside 0 to 1, or a mask that cannot be read.
   pub(crate) fn to_gloss(&self) -> TauriResult<GenerateBumpGloss> {
     match self {
       Self::HeightAlpha => Ok(GenerateBumpGloss::HeightAlpha),

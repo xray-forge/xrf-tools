@@ -1,5 +1,4 @@
-//! Reading one texture: how it is named, the two files it is, everything the panels say about it, and the names the
-//! SDK gives the numbers its descriptor stores.
+//! Reading one texture: its address, its two files, its description, and the SDK's names for descriptor values.
 
 pub(crate) mod commands;
 mod description;

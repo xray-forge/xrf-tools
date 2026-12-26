@@ -1,4 +1,4 @@
-//! How a viewport draws what it shows: its options, what it overlays and what it marks selected.
+//! Commands of a viewport's drawing: view options, overlays and selection.
 
 pub(crate) mod set_overlays;
 pub(crate) mod set_selection;

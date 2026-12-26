@@ -7,7 +7,7 @@ use xrf_cli_core::command::command_testing::run_command_for_result;
 use crate::find::command::FindCommand;
 use crate::fixtures::{create_tree, run_for_result};
 
-/// A dialog whose entry phrase carries a condition nothing ever gives, as Cardan's first drink does.
+/// The entry phrase carries a condition nothing ever gives, as Cardan's first drink does.
 const DRINKS: &str = r#"<game_dialogs>
   <dialog id="tech_drink_dialog">
     <precondition>dialogs.if_actor_has_vodka</precondition>
@@ -27,7 +27,7 @@ fn create_drinks_tree(name: &str) -> CommandResult<PathBuf> {
   Ok(root)
 }
 
-/// Each reference as `(dialog, phrase, element, value, ignored)`, which is what a search is judged on.
+/// Fields: `(dialog, phrase, element, value, ignored)`.
 fn summarise(result: &Value) -> Vec<(String, Value, String, String, bool)> {
   result["references"]
     .as_array()

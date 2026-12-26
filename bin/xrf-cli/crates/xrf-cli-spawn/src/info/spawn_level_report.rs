@@ -3,8 +3,7 @@ use xrf_spawn::LevelSpawnFile;
 
 use crate::info::spawn_level_section_report::SpawnLevelSectionReport;
 
-/// What `spawn info` read out of a level's spawn list: the objects counted by the section each is built from, which
-/// sum to the list's object count.
+/// Report of `spawn info` for a level's spawn list, with its objects counted by section.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SpawnLevelReport {

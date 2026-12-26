@@ -17,26 +17,24 @@ use crate::texture::TextureReloads;
 use crate::viewport::{RenderViewports, ViewportShows};
 use crate::world::WorldState;
 
-/// The `render` plugin: the native renderer (`Renderer`, its loaders on the application's pool, its native libraries
-/// and the driver's pipeline cache on disk) and the units its commands and every domain's show take what they touch
-/// from: the world it draws (`WorldState`), the shows asked of each viewport (`ViewportShows`), the viewports in each
-/// window (`RenderViewports`), the pages watching the GPU it draws on (`RenderDeviceWatchers`) and the drawn textures
-/// kept current with their files (`TextureReloads`). It knows no domain: each shows its own documents through these units.
-/// Its hooks detach a window's viewports and its device watch as a page starts loading over them or the window closes,
-/// and stop the renderer as the application exits.
+/// The `render` plugin: the native renderer, the world it draws, and the viewports in each window.
+///
+/// It manages the units its own commands and the domain plugins use: `Renderer`, `WorldState`, `ViewportShows`,
+/// `RenderViewports`, `RenderDeviceWatchers` and `TextureReloads`. A window's viewports and device watch end when a
+/// page starts loading over them or the window closes, and the renderer stops when the application exits.
 pub struct RenderPlugin;
 
 impl RenderPlugin {
-  /// The plugin, its state managed as it sets up.
+  /// Builds the plugin, which manages its state during setup.
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::render::builder()
       .setup(|application, _| {
-        // The renderer's loaders run on the application's one pool, beside every other job.
+        // Loaders run on the application's shared pool.
         let workers: LoadWorkers = LoadWorkers::new(application.state::<ExecutionState>().get_pool());
-        // Tauri resolves its resources to the install's root, the executable's directory on Windows.
+        // Resource directory: the install's root, which is the executable's directory on Windows.
         let libraries: RendererLibraries =
           RendererLibraries::new(application.path().resource_dir().ok().map(InstallLayout::new));
-        // What the renderer derives, kept between runs: the driver's compiled pipelines and the terrain heights.
+        // Derived data kept between runs: the driver's compiled pipelines and the terrain heights.
         let derived_data: Option<Arc<dyn DerivedDataCache>> = application
           .try_state::<AppCache>()
           .map(|cache| cache.open_derived_data(RENDERER_CACHE_CLIENT));
@@ -65,8 +63,9 @@ impl RenderPlugin {
       .build()
   }
 
-  /// Detaches a window's viewports and lets its device watch go as a page starts loading over it, since their channels
-  /// never learn it went.
+  /// Detaches a window's viewports and drops its device watch when a page starts loading over it.
+  ///
+  /// Their channels never learn that the old page is gone.
   fn on_page_load<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<'_>) {
     if payload.event() != PageLoadEvent::Started {
       return;
@@ -81,9 +80,10 @@ impl RenderPlugin {
     }
   }
 
-  /// Detaches a closing window's viewports, whose page goes with it before it can let them go, holding the window open
-  /// until the renderer let go of it and destroying it then; forgets a destroyed window; stops the renderer as the
-  /// application exits. A close the page has not approved is the page's to decide, so it is left alone.
+  /// Handles window closes, window destruction and the application's exit.
+  ///
+  /// A close the page has not approved is left for the page to decide. An approved one detaches the window's viewports,
+  /// holds the window open until the renderer releases it, then destroys it.
   fn on_event<R: Runtime>(application: &AppHandle<R>, event: &RunEvent) {
     let Some(viewports) = application.try_state::<RenderViewports>() else {
       return;
@@ -101,8 +101,7 @@ impl RenderPlugin {
 
         let is_closing: bool = viewports.is_closing(label);
 
-        // Asked behind the page's prompt: the page answers, and asks again once it agrees. A window already held stays
-        // held whoever asks.
+        // The page is prompting the user, and requests the close again once approved. A window already held stays held.
         if !is_approved && !is_closing {
           log::info!("Window '{label}' asked to close without its page's approval, which the page answers first");
 
@@ -115,7 +114,7 @@ impl RenderPlugin {
           log::info!("Window '{label}' closing, as its page approved");
         }
 
-        // A window on its way out hosts no viewport attached from now on.
+        // A closing window accepts no new viewport.
         if let Some(handles) = application.try_state::<WindowHandles>() {
           handles.forget(label);
         }
@@ -126,8 +125,8 @@ impl RenderPlugin {
           Self::destroy(released.as_ref(), "once the renderer let go of it");
         });
 
-        // An approved window goes by its destroy alone, never by the close Tauri would finish: the page that approved may
-        // still be heard listening for close requests, and Tauri holds every close while it is.
+        // An approved window is closed only by its destroy: Tauri holds every close while the page still listens for
+        // close requests, which it may do after approving.
         api.prevent_close();
 
         if is_held {
@@ -158,7 +157,7 @@ impl RenderPlugin {
     }
   }
 
-  /// Destroys a closing window, which Tauri does after the current event rather than inside it, saying why it went.
+  /// Destroys a closing window, logging `reason`; Tauri does it after the current event.
   fn destroy<R: Runtime>(window: Option<&WebviewWindow<R>>, reason: &str) {
     if let Some(window) = window {
       match window.destroy() {

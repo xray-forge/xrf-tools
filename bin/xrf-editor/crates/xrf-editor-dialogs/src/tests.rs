@@ -1,5 +1,4 @@
-//! Pins what `open_project` does with a tree: the description a readable one answers, and the handle a tree with no
-//! dialogs leaves behind, which is none.
+//! Tests of opening a tree with dialogs, and of a failed open leaving no handle bound.
 
 use std::path::{Path, PathBuf};
 
@@ -26,7 +25,6 @@ const DIALOG: &str = r#"<game_dialogs>
   </dialog>
 </game_dialogs>"#;
 
-/// The application as far as the plugin needs it, set up by the plugin itself.
 fn application() -> App<MockRuntime> {
   mock_builder()
     .manage(SessionScopes::default())
@@ -37,12 +35,10 @@ fn application() -> App<MockRuntime> {
     .expect("the plugin sets up")
 }
 
-/// An empty tree of one case's own, with `files` written into it.
 fn tree(case: &str, files: &[(&str, &str)]) -> PathBuf {
   GeneratedTree::fill(&format!("dialogs/open/{case}"), files).expect("test tree is creatable")
 }
 
-/// Opens `root` as the dialogs tool would, under a handle bound to the tool's scope.
 fn open(application: &App<MockRuntime>, tool: &SessionScope, root: &Path) -> (SessionId, Result<(), String>) {
   let session_id: SessionId = SessionId::generate();
 

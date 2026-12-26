@@ -1,4 +1,4 @@
-//! The conversion parameters a descriptor carries and the flags among them.
+//! Description of a descriptor's conversion parameters and flags.
 
 mod archive_thm_flag;
 mod archive_thm_parameters;

@@ -5,16 +5,15 @@ use xrf_editor_core::jobs::JobResource;
 
 use crate::project::TranslationProjects;
 
-/// What keeps a formatting run off the files an open editor holds: the editor's in-memory buffers are not covered by
-/// any lease, and a save after the format would put the pre-format content back.
+/// Keeps a format off files an open editor holds, since a later save would write its old content back.
 pub struct TranslationFormatGuard;
 
 impl TranslationFormatGuard {
-  /// Refuses `directory` while any open project overlaps it.
+  /// Refuses `directory` while an open project overlaps it.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the open project's root, or why a path cannot be resolved.
+  /// Returns an error naming the open project's root, or one saying why a path cannot be resolved.
   pub fn require_none_over(projects: &TranslationProjects, directory: &Path) -> TauriResult<()> {
     let target: PathBuf = JobResource::resolve_path(directory)?;
 

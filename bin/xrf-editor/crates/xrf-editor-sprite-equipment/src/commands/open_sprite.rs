@@ -7,7 +7,7 @@ use xrf_editor_core::session::SessionSnapshot;
 use crate::request::SpriteEquipmentOpenRequest;
 use crate::sprite::{EquipmentSpriteDocument, EquipmentSpriteDocuments, EquipmentSpriteMetadata};
 
-/// Open an equipment sheet with the configuration naming what sits on it, read on the pool.
+/// Opens an equipment sheet with the configuration that names its items.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_sprite")]
 pub(crate) async fn sprite_equipment_open_sprite(

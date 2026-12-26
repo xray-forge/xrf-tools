@@ -7,8 +7,6 @@ use xrf_vfs::{XrayInputRecord, XrayMountMode, XrayRevision, XrayRoots, XraySearc
 use crate::assets::change::{AssetChangeOrder, AssetChangeTicket};
 use crate::assets::{AssetMountState, AssetWrites, FileStamp};
 
-/// A ticket dropped undelivered, as a fan-out that failed drops its own, gives its turn up: the events issued after it
-/// are heard all the same, in their order.
 #[test]
 fn a_ticket_given_up_lets_later_changes_be_heard() {
   let order: Arc<AssetChangeOrder> = Arc::new(AssetChangeOrder::default());
@@ -54,7 +52,6 @@ fn a_stamp_tells_a_missing_file_from_an_unreadable_one() {
   );
 }
 
-/// Creates a tree of `files` holding `payload`, mounted in a new state, with a search and its root.
 fn mounted_tree(name: &str, files: &[&str]) -> (AssetMountState, PathBuf, XraySearch) {
   let root: PathBuf =
     GeneratedTree::fill_with(&format!("core/assets/{name}"), files, "payload").expect("the tree is written");
@@ -67,7 +64,6 @@ fn mounted_tree(name: &str, files: &[&str]) -> (AssetMountState, PathBuf, XraySe
   (assets, root, search)
 }
 
-/// Stages one file for `target` as a run's only write.
 fn stage(target: &Path, contents: &str) -> AssetWrites {
   let mut writes: AssetWrites = AssetWrites::default();
 
@@ -78,7 +74,6 @@ fn stage(target: &Path, contents: &str) -> AssetWrites {
   writes
 }
 
-/// Lists every file in a directory, staged leftovers included.
 fn list_names(directory: &Path) -> Vec<String> {
   let mut names: Vec<String> = xrf_fs::read_dir(directory)
     .expect("the directory lists")
@@ -163,7 +158,7 @@ fn refuses_inside_the_commit_a_mounted_file_changed_since_it_was_read() {
   writes.stage_bytes(&target, b"the author").expect("the file is staged");
   writes.expect_unchanged(&target, read);
 
-  // Another writer, after the author read the file and before it publishes.
+  // Another writer changes the file between the read and the publish.
   xrf_fs::write(&target, b"someone else, and longer").expect("another writer");
 
   let error: String = writes.publish(&assets, None).expect_err("the file moved");
@@ -276,7 +271,7 @@ fn writes_dropped_unpublished_leave_nothing_staged() {
 
 #[test]
 fn a_stamp_is_the_size_and_the_modification_time_together() {
-  // Both, because a rewrite that happens to land on the same length is exactly the change a size alone would miss.
+  // Both fields, because a rewrite of the same length is invisible to the size alone.
   let stamp: FileStamp = FileStamp {
     size: 12,
     modified_ms: 1_700_000_000_000,

@@ -4,31 +4,31 @@ use xrf_error::XrfResult;
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
 use xrf_visual::VisualDescription;
 
-/// How a scene draws an occluder object, as the Level Editor does (`CEditableObject::Render`): every face one
-/// translucent fill of the occluder's colour in place of its surfaces, which the game never draws.
-// todo: Draw an occluder's edges over its fill in the editor's edge colour (`0x40B64646` for sight, `0xFF000000` for
-// sound); the renderer has no wire draw for one model alone.
+/// Look of an occluder object, which the game never draws: every face in one translucent colour, as
+/// `CEditableObject::Render` draws it in the Level Editor.
 pub(crate) struct SceneOccluderLook;
 
 impl SceneOccluderLook {
-  /// The texture a sight occluder's fill is drawn with, a reference no game data spells.
+  /// Texture name of a sight occluder's fill, which matches no game texture.
   pub(crate) const HOM_TEXTURE: &'static str = "$editor\\occluder_hom";
 
-  /// The texture a sound occluder's fill is drawn with, a reference no game data spells.
+  /// Texture name of a sound occluder's fill, which matches no game texture.
   pub(crate) const SOUND_TEXTURE: &'static str = "$editor\\occluder_sound";
 
-  /// The editor's fill of a sight occluder, `0xA0FFFFFF`, as RGBA.
+  /// Fill colour of a sight occluder in the editor, `0xA0FFFFFF`, as RGBA.
   pub(crate) const HOM_FILL: [u8; 4] = [0xff, 0xff, 0xff, 0xa0];
 
-  /// The editor's fill of a sound occluder, `0xA00000FF`, as RGBA.
+  /// Fill colour of a sound occluder in the editor, `0xA00000FF`, as RGBA.
   pub(crate) const SOUND_FILL: [u8; 4] = [0x00, 0x00, 0xff, 0xa0];
 
-  /// Texels along a fill texture's edge: one block, the least a block-compressed texture holds.
+  /// Edge length of a fill texture, in texels: one block, the minimum of a block-compressed texture.
   const FILL_SIZE: u32 = DdsEncoding::BLOCK_SIZE;
 
-  /// Dresses every submesh of `description` in the `occluder`'s fill texture and returns each one's surface: blended,
-  /// every texel kept.
+  /// Sets the `occluder`'s fill texture on every submesh of `description` and returns their surfaces, blended without
+  /// an alpha test.
   pub(crate) fn dress(occluder: EditableOccluder, description: &mut VisualDescription) -> Vec<XraySurfaceDescriptor> {
+    // todo: Draw an occluder's edges over its fill in the editor's edge colour (`0x40B64646` for sight, `0xFF000000`
+    // for sound); the renderer has no wire draw for one model alone.
     let texture: String = String::from(Self::get_texture(occluder));
     let fill: XraySurfaceDescriptor = XraySurfaceDescriptor {
       draw: XraySurfaceDraw::Blended { reference: 0 },
@@ -43,8 +43,8 @@ impl SceneOccluderLook {
     vec![fill; description.submeshes.len()]
   }
 
-  /// The DDS bytes of the fill texture `reference`, one flat block of its occluder's colour; none for any other
-  /// reference, which the game data answers.
+  /// Returns the DDS bytes of the fill texture `reference`, one flat block of colour, or `None` for any other
+  /// reference.
   ///
   /// # Errors
   ///
@@ -63,7 +63,7 @@ impl SceneOccluderLook {
       .map(Some)
   }
 
-  /// The texture an `occluder`'s fill is drawn with.
+  /// Returns the texture name of an `occluder`'s fill.
   const fn get_texture(occluder: EditableOccluder) -> &'static str {
     match occluder {
       EditableOccluder::Hom => Self::HOM_TEXTURE,

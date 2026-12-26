@@ -4,7 +4,7 @@ use xrf_texture::{AlbedoVerdict, TextureAlbedo};
 use crate::albedo::albedo_texture::AlbedoTexture;
 use crate::albedo::level_albedo_survey::LevelAlbedoSurvey;
 
-/// What `level albedo` measured: the level's albedo at a glance, then every texture.
+/// Report of `level albedo`: a summary, then every texture.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelAlbedoReport<'a> {
@@ -13,11 +13,11 @@ pub(crate) struct LevelAlbedoReport<'a> {
   textures: &'a [AlbedoTexture],
 }
 
-/// The level's textures taken together, each counted once whatever area it covers.
+/// Summary of the level's textures, each counted once regardless of the area it covers.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelAlbedoSummary {
-  /// The range the verdicts judge by, linear luminance.
+  /// Linear luminance range the verdicts judge by.
   pub floor: f64,
   pub ceiling: f64,
   pub surfaces: usize,
@@ -27,12 +27,12 @@ pub(crate) struct LevelAlbedoSummary {
   pub dark: usize,
   pub within: usize,
   pub bright: usize,
-  /// The median of the measured textures' medians.
+  /// Median of the measured textures' medians.
   pub median_albedo: f64,
-  /// The mean over the measured textures of their texels' share past each bound.
+  /// Mean share of texels past each bound, over the measured textures.
   pub dark_share: f64,
   pub bright_share: f64,
-  /// The median of the measured textures' coarse spreads, in stops.
+  /// Median of the measured textures' coarse spreads, in stops.
   pub median_coarse_spread: f64,
 }
 

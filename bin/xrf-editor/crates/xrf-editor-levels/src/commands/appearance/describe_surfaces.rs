@@ -10,8 +10,10 @@ use xrf_material::XraySurfaceDescriptor;
 
 use crate::level::{LevelAnswer, SelectedLevels};
 
-/// Describe how the renderer draws each entry of the open level's shader table, in its order, so the page names a
-/// surface by the shader id a packed surface carries; resolved again where a commit let it go.
+/// Describes how the renderer draws each entry of the open level's shader table, in order, so the shader id of a packed
+/// surface indexes the list.
+///
+/// Call again after a commit that invalidates them.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_surfaces")]
 pub(crate) async fn levels_describe_surfaces(

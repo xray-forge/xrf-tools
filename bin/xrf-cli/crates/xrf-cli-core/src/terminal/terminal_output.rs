@@ -5,27 +5,23 @@ use xrf_output::{Output, OutputKind};
 
 use crate::terminal::terminal_stream::TerminalStream;
 
-/// Terminal renderer for live workflow output.
+/// Terminal sink of the CLI's output, which chooses each message's stream and colour.
 ///
-/// Verbosity is not a sink's concern - [`xrf_output::OutputOptions`] has already decided a message
-/// is visible. All this decides is which stream carries it, and in which colour.
+/// [`xrf_output::OutputOptions`] decides whether a message is visible.
 pub(crate) struct TerminalOutput {
   is_stdout_available: bool,
 }
 
 impl TerminalOutput {
-  /// Renders to a terminal whose stdout is free for results, or holds every kind back to stderr
-  /// when stdout carries the machine-readable document instead.
+  /// Creates a sink that writes everything to stderr unless `is_stdout_available`.
   pub(crate) const fn new(is_stdout_available: bool) -> Self {
     Self { is_stdout_available }
   }
 
-  /// Which stream a kind reaches, which is the whole of the terminal's contract.
+  /// Returns the stream of a message kind.
   ///
-  /// Results go to stdout so they can be piped, and anything about the run itself goes to stderr so
-  /// it does not land in what was piped. When a caller asked for JSON on stdout there is no result
-  /// stream left to lend: one human byte there would corrupt the document, so results join the rest
-  /// of the run's account of itself on stderr rather than being dropped.
+  /// Results go to stdout so they can be piped, and messages about the run go to stderr. When a JSON report takes
+  /// stdout, results go to stderr too, since any other byte would corrupt the document.
   const fn stream_of(&self, kind: OutputKind) -> TerminalStream {
     match kind {
       OutputKind::Heading | OutputKind::Success | OutputKind::Info | OutputKind::Verbose => {

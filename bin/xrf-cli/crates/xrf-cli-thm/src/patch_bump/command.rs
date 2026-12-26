@@ -115,17 +115,17 @@ impl GenericCommand for PatchBumpCommand {
 }
 
 impl PatchBumpCommand {
-  /// The bump declaration the descriptor `original` holds, which a descriptor without one cannot be patched to.
+  /// Reads the bump declaration of the descriptor `original`, failing when it has none to patch.
   fn read_bump(path: &Path, original: &[u8]) -> XrfResult<ThmBumpChunk> {
     ThmFile::read_from_bytes(original.to_vec())?
       .bump
       .ok_or_else(|| XrfError::not_found(format!("THM file declares no bump chunk: {}", format_path(path))))
   }
 
-  /// The edit `--to` or `--off` asks for.
+  /// Returns the edit that `--to` or `--off` describes.
   ///
-  /// `--to` repoints the name and keeps the mode, so a declaration the SDK reads as off stays off; `--off` clears the
-  /// name and sets the mode to none, the form `STextureParams` writes for a texture without a bump.
+  /// `--to` changes the name and keeps the mode, so a declaration the SDK reads as off stays off. `--off` clears the
+  /// name and sets the mode to none, as `STextureParams` writes a texture without a bump.
   fn edit_of(to: Option<&str>) -> ThmTextureEdit {
     match to {
       Some(to) => ThmTextureEdit {

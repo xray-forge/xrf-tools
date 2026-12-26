@@ -16,7 +16,6 @@ use crate::request::ConfigsFindDeclarationsRequest;
 const SYSTEM_LTX: &str = "configs\\system.ltx";
 const GAME_LTX: &str = "configs\\game.ltx";
 
-/// Reads a config through `search`, counting the parses that ran.
 fn read(search: &XraySearch, logical_path: &str, parses: &AtomicU32) -> Arc<Vec<u8>> {
   let asset: XrayAsset = search
     .find(logical_path)
@@ -98,7 +97,7 @@ fn an_open_project_lists_a_config_committed_beside_it_once_read_again() {
 
   let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);
   let assets: AssetMountState = AssetMountState::new();
-  // Derived inline rather than on a pool, so the commit below has read the project again by the time it returns.
+  // The project is derived inline rather than on a pool, so it is read again by the time the commit returns.
   let projects: ConfigsProjects = ConfigsProjects::new("configs project", &SessionScopes::default())
     .with_derivation(&assets, OpenedConfigsProject::derive);
   let search: XraySearch = assets.search(&roots).expect("the tree mounts");
@@ -134,7 +133,7 @@ fn a_declaration_search_compares_sections_as_the_dialect_does_and_caps_its_answe
 
   xrf_fs::create_dir_all(root.join("configs")).expect("the tree is creatable");
 
-  // More statements writing `cost` than one answer carries, so the cut and the count both show.
+  // More declarations than one result holds, so the cut and the full count both show.
   let many: String = (0..ConfigsDeclarationSearch::MAXIMUM_DECLARATIONS + 20)
     .map(|index| format!("[wpn_{index}]\ncost = {index}\n"))
     .collect();

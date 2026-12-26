@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// An item left without a picture, and why.
+/// Item left without a picture, and the reason.
 #[derive(Clone, Debug, Serialize)]
 pub(crate) struct SkippedItem {
   pub section: String,

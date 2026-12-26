@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_gamemtl::{GameMtlFile, GameMtlVersion};
 
-/// What `gamemtl info` read out of a game material library.
+/// Report of `gamemtl info`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameMtlInfoReport {

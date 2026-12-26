@@ -9,15 +9,13 @@ use xrf_output::OutputOptions;
 
 use crate::ltx_installation::LtxInstallation;
 
-/// Opens the LTX project a command was pointed at, directory or installation.
+/// Opens the LTX project of a command, from a directory or an installation.
 ///
-/// Shared so the reading commands cannot drift from `ltx verify` about what a tree contains: an installation keeps
-/// nearly every config in an archive volume, and a command that only walked the filesystem would answer about a
-/// different set of files than the one that checks them.
+/// Shared by the reading commands and `ltx verify`, so they agree on the files of a tree, archived configs included.
 pub(crate) struct LtxProjectOpening;
 
 impl LtxProjectOpening {
-  /// The project at `path`, read with the dialect the command was asked for.
+  /// Opens the project at `path` with the dialect the arguments select.
   ///
   /// # Errors
   ///
@@ -29,7 +27,7 @@ impl LtxProjectOpening {
     }
 
     let options: LtxProjectOptions = LtxProjectOptions {
-      // A command reads each root once and exits, so nothing is worth holding for a second ask.
+      // A command reads each root once and exits, so caching would only hold memory.
       is_caching_resolutions: false,
       dialect: LtxDialectArgument::of(matches),
       is_with_schemes_check: true,
@@ -48,10 +46,7 @@ impl LtxProjectOpening {
     }
   }
 
-  /// Reports the sources an installation-backed project reads through.
-  ///
-  /// An installation keeps nearly every config in an archive volume, so naming only the game directory would leave the
-  /// answer silent about where thousands of configs came from.
+  /// Prints the sources of an installation, since most of its configs come from archive volumes.
   fn report_sources(project: &LtxProject, output: &OutputOptions) {
     for mount in project.search().get_vfs().get_mounts() {
       xrf_output::info!(output, "Source: {}", MountDescription::describe(mount));

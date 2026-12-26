@@ -3,23 +3,23 @@ use std::path::PathBuf;
 use serde::Serialize;
 use xrf_archive::{ArchiveDescriptor, ArchiveVolumeFormat};
 
-/// One volume of a set, in the order a lookup reaches it.
+/// One volume of a set, listed in lookup order.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveResolutionVolume {
-  /// The volume file itself.
+  /// Path of the volume file.
   pub path: PathBuf,
-  /// How the volume file is laid out.
+  /// Layout of the volume file.
   pub format: ArchiveVolumeFormat,
-  /// Entries its name table holds, before the merge shadows one of them.
+  /// Number of entries in the volume's name table, before the merge overrides any.
   pub entries: usize,
-  /// Bytes its entries occupy as stored.
+  /// Total size of the entries as stored, in bytes.
   pub size_compressed: u64,
-  /// Bytes its entries occupy once unpacked.
+  /// Total size of the entries unpacked, in bytes.
   pub size_real: u64,
-  /// Root the volume unpacks under: a `.db` volume's `[header] entry_point` with its alias stripped, an `.xrfdb`
-  /// volume's mount prefix.
+  /// Root the volume unpacks under: the `[header] entry_point` of a `.db` volume without its alias, or the mount prefix
+  /// of an `.xrfdb` volume.
   pub output_root_path: PathBuf,
 }
 

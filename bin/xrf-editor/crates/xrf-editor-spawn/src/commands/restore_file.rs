@@ -5,7 +5,7 @@ use xrf_editor_core::window::InvokingWindow;
 
 use crate::file::{SpawnFiles, SpawnSession, SpawnSessionDescriptor};
 
-/// The spawn `tool` holds in the asking window, the newest it opened, described without its large chunks.
+/// Returns the newest spawn `tool` opened in the calling window, described without its large chunks.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "restore_file")]
 pub(crate) async fn spawn_restore_file(

@@ -13,8 +13,7 @@ fn parse_reporting(arguments: &[&str]) -> Result<ArgMatches, clap::Error> {
   ReportingArguments::declare(Command::new("xrf-cli").no_binary_name(true)).try_get_matches_from(arguments)
 }
 
-/// The operation's own matches, from a root that carries the globals - the shape `application.rs` dispatches on, and
-/// the only place a pair written at two levels meets.
+/// Parses root and operation flags separately, since only a pair split over the two levels escapes clap's check.
 fn parse_nested(root: &[&str], operation: &[&str]) -> ArgMatches {
   let matches: ArgMatches = ReportingArguments::declare(Command::new("xrf-cli").no_binary_name(true))
     .subcommand(Command::new("info"))
@@ -49,8 +48,6 @@ fn refuses_incompatible_output_selections() {
   assert!(parse_reporting(&["--silent", "--verbose"]).is_err());
 }
 
-/// What clap refuses on its own never reaches here; this is the same rule for the pair it cannot see, because
-/// `conflicts_with` holds within one parse level only.
 #[test]
 fn names_a_conflicting_pair_however_it_was_written() {
   let find = ReportingArguments::find_conflicting_selection;
@@ -113,7 +110,6 @@ fn reads_both_spellings_of_the_jobs_flag() {
   );
 }
 
-/// A command that never declared the flag is not eligible, and says so rather than pretending to a default.
 #[test]
 fn answers_for_a_command_that_offers_no_say() {
   let matches: ArgMatches = Command::new("info")
@@ -124,7 +120,6 @@ fn answers_for_a_command_that_offers_no_say() {
   assert_eq!(JobsArgument::of(&matches), None);
 }
 
-/// Rejection is clap's, so an unreadable value ends the run the way every other bad argument does.
 #[test]
 fn refuses_an_unreadable_jobs_value_before_the_command_runs() {
   let rejected: clap::Error = parse_jobs(&["-j", "sequential"]).expect_err("the value is refused");
@@ -181,7 +176,6 @@ fn reads_the_input_from_its_positional_slot() {
   assert_eq!(InputArgument::of(&matches), &PathBuf::from("archive.db"));
 }
 
-/// Both refusals are clap's, so they end the run with the usage exit every other bad argument has.
 #[test]
 fn refuses_a_missing_input_and_the_flag_it_replaced() {
   assert_eq!(
@@ -205,7 +199,6 @@ fn parse_roots(arguments: &[&str]) -> Result<ArgMatches, clap::Error> {
   .try_get_matches_from(arguments)
 }
 
-/// The roots keep the order they were given in, which is their layering: the first is searched first.
 #[test]
 fn layers_every_path_as_one_source_and_reads_the_prefix() {
   let matches: ArgMatches =

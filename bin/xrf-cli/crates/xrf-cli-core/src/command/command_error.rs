@@ -4,17 +4,17 @@ use std::io::Error as IoError;
 
 use xrf_error::XrfError;
 
-/// What a command answers: nothing, or what it is, on success; why it failed otherwise.
+/// Result of a command: nothing or `T` on success, or its failure.
 pub type CommandResult<T = ()> = Result<T, CommandError>;
 
-/// Failure of a CLI command, classified for the process exit contract.
+/// Failure of a CLI command, classified for the process exit code.
 ///
-/// Exit codes are the CLI's machine contract: 0 success, 1 execution failure, 2 clap usage error,
-/// 3 check failure. `Execution` means the tool could not do its job (IO, environment, internal).
-/// `CheckFailed` means a verify/check command ran and judged its input invalid; only check-type
-/// commands may produce it, and IO-level failures inside them stay `Execution` so scripts can tell
-/// "fix your data" from "fix your environment". Commands never exit themselves: the command prints
-/// finding details, the exit point in `application.rs` prints the single final line via [`Display`].
+/// - `Execution` (exit code 1): the tool could not do its work, such as an IO or internal error.
+/// - `CheckFailed` (exit code 3): a check judged its input invalid. Only checks return it, and an IO failure inside one
+///   stays `Execution`, so a script can tell bad data from a bad environment.
+///
+/// Success is 0 and a clap usage error is 2. Commands never exit themselves: a command prints its findings, and the
+/// application prints the single final line via [`Display`].
 #[derive(Debug)]
 pub enum CommandError {
   Execution(XrfError),
@@ -22,12 +22,12 @@ pub enum CommandError {
 }
 
 impl CommandError {
-  /// A check that judged its input invalid, with `findings` defects.
+  /// Creates the failure of a check that found `findings` defects.
   pub fn new_check_failed(findings: usize) -> Self {
     Self::CheckFailed { findings }
   }
 
-  /// The process exit code the failure ends the run with.
+  /// Returns the process exit code of the failure.
   pub const fn exit_code(&self) -> u8 {
     match self {
       Self::Execution(_) => 1,
@@ -35,10 +35,7 @@ impl CommandError {
     }
   }
 
-  /// The failure itself, without the label the terminal puts in front of it.
-  ///
-  /// This is what a machine-readable report carries: `Error:` is how a terminal line announces a
-  /// failure, not part of what failed.
+  /// Returns the failure without the terminal's `Error:` label, as a report carries it.
   pub fn message(&self) -> String {
     match self {
       Self::Execution(error) => error.to_string(),
@@ -50,7 +47,7 @@ impl CommandError {
 impl Display for CommandError {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
     match self {
-      // A check verdict already reads as one; an execution failure needs saying.
+      // A check verdict reads as a failure by itself; an execution failure needs the label.
       Self::Execution(_) => write!(formatter, "Error: {}", self.message()),
       Self::CheckFailed { .. } => formatter.write_str(&self.message()),
     }
@@ -84,8 +81,7 @@ impl From<serde_json::Error> for CommandError {
   }
 }
 
-// In-process argument parsing (`try_get_matches_from`) is exercised by command tests; production
-// parsing exits through clap itself before a command runs.
+// Only command tests parse in-process (`try_get_matches_from`); a real run exits through clap before its command runs.
 impl From<clap::Error> for CommandError {
   fn from(value: clap::Error) -> Self {
     Self::Execution(XrfError::invalid(value.to_string()))

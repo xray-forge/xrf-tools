@@ -2,5 +2,5 @@ use xrf_editor_core::session::Sessions;
 
 use crate::pose::PosedVisualMotion;
 
-/// The motions viewers pose their models by, each an opening of the viewer's own rather than a part of the model.
+/// Motions that viewers pose their models by, each under its own session.
 pub type VisualPoses = Sessions<PosedVisualMotion>;

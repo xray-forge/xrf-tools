@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use xrf_dds::DdsMetadata;
 
-/// What `sprite unpack-equipment` sliced apart, and out of which sheet.
+/// Report of `sprite unpack-equipment`: the sliced icons and their sheet.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SpriteEquipmentUnpackReport {

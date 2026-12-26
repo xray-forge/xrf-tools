@@ -14,24 +14,22 @@ export enum ESessionsCommand {
 /** Commands */
 export const sessionsCommands = {
   /**
-   * Bind an opening to the tool that asks for it, in the window it asks from, before its open, so whatever releases the
-   * tool's scope closes it; an opening not bound is refused.
+   * Binds a session id to a tool of the invoking window, so the session closes with the tool. Bind it before opening it,
+   * because an unbound id is refused.
    */
   bind: (sessionId: SessionId, tool: string) => __TAURI_INVOKE<void>(ESessionsCommand.BIND, { sessionId, tool }),
   /**
-   * Close every opening a tool of the asking window held, in every domain, as the tool is left; answers how many there
-   * were.
+   * Closes every session a tool of the invoking window holds, in every domain, and returns their number.
    *
-   * Synchronous, so the tool's bindings go in the order the page sent its calls: an opening bound after it, by the tool
-   * entered again, is not one it closes. What the openings held is dropped on the pool.
+   * The command is synchronous, so it runs in the order the page sent its calls: a session bound after it, by the tool
+   * opened again, stays open.
    */
   releaseScope: (tool: string) => __TAURI_INVOKE<number>(ESessionsCommand.RELEASE_SCOPE, { tool }),
   /**
-   * Keep only the openings of the asking window's live tools, closing what any other tool of it left, as a page starts
-   * and knows which tools it runs: a page that reloaded could not release what it was leaving. Answers how many were
-   * closed.
+   * Closes every session of the invoking window that none of `tools` holds, and returns their number.
    *
-   * Synchronous, as `release_scope` is, so it unbinds in the order the page sent its calls.
+   * A page calls it as it starts, because a reloaded page could not release the sessions it left. The command is
+   * synchronous, so it runs in the order the page sent its calls.
    */
   retainScopes: (tools: Array<string>) => __TAURI_INVOKE<number>(ESessionsCommand.RETAIN_SCOPES, { tools }),
 };

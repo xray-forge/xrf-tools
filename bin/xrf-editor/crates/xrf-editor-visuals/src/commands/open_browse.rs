@@ -7,7 +7,7 @@ use xrf_vfs::XrayRoots;
 
 use crate::browse::VisualBrowses;
 
-/// Remember the browsed roots under an identity independent from the selected model.
+/// Opens a browse of the given roots, under a session independent of the opened models.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_browse")]
 pub(crate) async fn visuals_open_browse(

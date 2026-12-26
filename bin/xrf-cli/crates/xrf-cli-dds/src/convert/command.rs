@@ -58,10 +58,10 @@ impl GenericCommand for ConvertCommand {
       )
   }
 
-  /// Re-encode one texture, and say what the choice cost.
+  /// Re-encodes one texture and reports the cost of the format.
   ///
-  /// The source is decoded once and reduced once; every candidate is then encoded from those same levels, so a
-  /// comparison weighs formats rather than weighing one format against a differently built chain.
+  /// The source is decoded and reduced once, and every candidate is encoded from the same levels, so a comparison
+  /// differs only by format.
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let source: &PathBuf = InputArgument::of(matches);
     let destination: &PathBuf = matches.get_one("dest").expect("Expected valid destination path");
@@ -78,7 +78,7 @@ impl GenericCommand for ConvertCommand {
 
       written.file.write_to_path(destination)?;
 
-      // The other four are measured against the same levels and thrown away; nothing but their figures is kept.
+      // The other candidates are encoded only for their figures.
       let compared: Vec<DdsEncodeAttempt> = DdsEncodeCandidate::ALL
         .into_iter()
         .filter(|it| *it != candidate)

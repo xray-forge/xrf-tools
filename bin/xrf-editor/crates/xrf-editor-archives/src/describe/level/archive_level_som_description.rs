@@ -5,30 +5,30 @@ use xrf_level::LevelSomFile;
 use crate::describe::description::ArchiveBounds;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about a level's sound occlusion mesh.
+/// Description of a level's sound occlusion mesh.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelSomDescription {
   pub version: u32,
   pub triangles: usize,
-  /// Triangles that occlude from both sides, which the loader turns into a second, reversed face each.
+  /// Number of triangles that occlude from both sides, for each of which the loader adds a second, reversed face.
   pub two_sided: usize,
-  /// Faces the sound renderer ends up with, which is more than the triangle count wherever one is two-sided.
+  /// Number of faces the sound renderer uses, reversed ones included.
   pub faces: usize,
-  /// How much sound the quietest and loudest faces let through, absent for a mesh carrying none.
+  /// Smallest and largest share of sound a face lets through, absent for an empty mesh.
   pub minimum_occlusion: Option<f32>,
   pub maximum_occlusion: Option<f32>,
-  /// How much world the occluders span, absent for a mesh carrying none.
+  /// Extent of the occluders, absent for an empty mesh.
   pub bounds: Option<ArchiveBounds>,
 }
 
 impl ArchiveLevelSomDescription {
-  /// Reads the sound occlusion mesh an entry holds.
+  /// Reads the sound occlusion mesh of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or are not a sound occlusion mesh this reader can walk.
+  /// Returns an error when the entry cannot be read or is not a sound occlusion mesh.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: LevelSomFile = LevelSomFile::read_from_bytes(source.read_bytes(name)?)?;
 

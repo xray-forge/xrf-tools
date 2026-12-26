@@ -5,30 +5,29 @@ use xrf_sprite::{EquipmentSheetSize, EquipmentSlotEdits};
 
 use crate::draft::EquipmentDraftEntry;
 
-/// Everything the editor is told about one draft.
+/// Description of a draft for the page.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EquipmentSheetDraftMetadata {
-  /// The open sheet it was made for.
+  /// Open sheet the draft was composed for.
   pub sheet_id: SessionId,
-  /// Pixels a grid cell spans on it.
+  /// Pixels per grid cell in the draft.
   pub density: u32,
-  /// Pixels a grid cell spans as the configuration declares it: where `density` is another, the configuration has to
-  /// change with the sheet.
+  /// Pixels per grid cell in the configuration. When `density` differs, the configuration must change with the sheet.
   pub cell_size: u32,
   pub width: u32,
   pub height: u32,
-  /// What to ask the image lying under every slot by, as large as the sheet.
+  /// Id of the image under every slot, as large as the sheet.
   pub ground_id: ContentId,
-  /// Every slot, from the lowest to the topmost where they lie over each other.
+  /// Slots from the lowest to the topmost, where they overlap.
   pub entries: Vec<EquipmentDraftEntry>,
-  /// Where its items lie, which each shared slot shows and its cells, as it was drawn.
+  /// Item places, picks and size the draft was composed with.
   pub edits: EquipmentSlotEdits,
 }
 
 impl EquipmentSheetDraftMetadata {
-  /// Its whole cells.
+  /// Returns the size in whole cells.
   pub fn get_size(&self) -> EquipmentSheetSize {
     EquipmentSheetSize::of_pixels(self.width, self.height, self.density)
   }

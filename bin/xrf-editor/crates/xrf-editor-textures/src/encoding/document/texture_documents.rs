@@ -2,5 +2,5 @@ use xrf_editor_core::session::Sessions;
 
 use crate::encoding::TextureDocument;
 
-/// The textures each tool has open, each closed with the tool or when the tool lets it go.
+/// Open texture documents of every tool, closed with the tool or on its request.
 pub type TextureDocuments = Sessions<TextureDocument>;

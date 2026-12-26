@@ -9,17 +9,17 @@ use xrf_level_rawdata::{LevelBuild, LevelBuildExport, LevelBuildExporter, LevelB
 
 use crate::rawdata::level_build_result::LevelBuildResult;
 
-/// A build and an optional compile of its output, run as one job.
+/// Build of a scene and an optional compile of its output, run as one job.
 #[derive(Debug)]
 pub(crate) struct LevelBuildRun {
   pub(crate) build: LevelBuildRequest,
-  /// None to build alone.
+  /// Compile of the built level; `None` to build only.
   pub(crate) compile: Option<LevelCompileRequest>,
 }
 
 impl LevelBuildRun {
-  /// The run of `build` and `compile`, the compile pointed at the build's directory, forced when the build is, and
-  /// tracing on D3D12 with `dxc` when given. Unset defaults resolve as the CLI's do.
+  /// Creates a run whose compile, when given, reads the build's directory, is forced when the build is, and traces on
+  /// D3D12 with `dxc` when given. Unset defaults resolve as the CLI's do.
   pub(crate) fn new(build: LevelBuildRequest, compile: Option<LevelCompileRequest>, dxc: Option<PathBuf>) -> Self {
     let compile: Option<LevelCompileRequest> = compile.map(|compile| LevelCompileRequest {
       level: build.destination.clone(),
@@ -31,14 +31,16 @@ impl LevelBuildRun {
     Self { build, compile }
   }
 
-  /// Run the build, then the compile, on the job's thread, both in memory: the directory is written once the compile
-  /// has run. The compile's quick checks run before the scene is read, the rest on the build made, so a refusal writes
-  /// nothing. A compile that fails or is cancelled once running leaves the build written, its report kept on a cancel.
+  /// Runs the build and then the compile on the job's thread, both in memory, and writes the directory afterwards.
+  ///
+  /// The compile's quick checks run before the scene is read and the rest after the build, so a refusal writes nothing.
+  /// A compile that fails or is cancelled while running still leaves the build written; a cancel also returns the
+  /// build's report.
   ///
   /// # Errors
   ///
-  /// Returns an error when a compile is asked of a build naming no game materials (it writes no build project), or
-  /// when the build or the compile refuses or fails, or a file does not write.
+  /// Returns an error when a compile is requested without game materials (the build then writes no build project), when
+  /// the build or the compile fails, or when a file cannot be written.
   pub(crate) fn run(&self, job: &JobHandle) -> XrfResult<LevelBuildResult> {
     if let Some(compile) = &self.compile {
       if self.build.game_materials.is_none() {

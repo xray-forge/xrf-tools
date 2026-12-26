@@ -17,7 +17,7 @@ pub struct ArchiveLevelSurface {
 }
 
 impl ArchiveLevelSurface {
-  /// Every row of a shader table, with its textures resolved and its shader asked of the library.
+  /// Describes every row of a shader table, with its textures and its shader looked up.
   pub fn of_all(
     source: &ArchiveDescribeSource<'_>,
     entries: &[LevelShaderEntry],

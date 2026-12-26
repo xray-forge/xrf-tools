@@ -1,4 +1,4 @@
-//! Commands for an open Level Editor scene: its lifecycle, descriptions of its parts, and drawing it in a viewport.
+//! Commands opening, restoring, closing, describing and showing Level Editor scenes.
 
 pub(crate) mod close_scene;
 pub(crate) mod describe_scene_binary_tools;

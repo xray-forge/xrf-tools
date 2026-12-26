@@ -5,34 +5,34 @@ use xrf_level::LevelGeomFile;
 use crate::describe::level::geom::ArchiveLevelGeomLayout;
 use crate::describe::source::{ArchiveDescribeSource, ArchiveEntryReader};
 
-/// Everything the viewer says about a level's render geometry.
+/// Description of a level's render geometry.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelGeomDescription {
-  /// Whether this is the detail twin, `level.geomX`, which the renderer draws distant geometry from.
+  /// Whether this is `level.geomX`, the geometry the renderer draws at a distance.
   pub is_detail: bool,
   pub vertex_buffers: usize,
   pub index_buffers: usize,
   pub vertices: u64,
   pub indices: u64,
-  /// Triangles the indices draw, taking them as triangle lists.
+  /// Number of triangles in the index buffers, read as triangle lists.
   pub triangles: u64,
-  /// Meshes that drop detail with distance, which `level.geomX` carries none of.
+  /// Number of progressive meshes, which lose detail with distance; `level.geomX` has none.
   pub progressive_meshes: usize,
-  /// Detail levels across every progressive mesh.
+  /// Number of detail levels of all progressive meshes.
   pub detail_levels: usize,
-  /// The vertex layouts the buffers are built from, grouped.
+  /// Vertex layouts of the buffers, grouped.
   pub layouts: Vec<ArchiveLevelGeomLayout>,
   pub size: u64,
 }
 
 impl ArchiveLevelGeomDescription {
-  /// Reads the render geometry an entry holds.
+  /// Reads the render geometry of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry cannot be opened, or is not render geometry this reader can walk.
+  /// Returns an error when the entry cannot be opened or is not render geometry.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str, is_detail: bool) -> XrfResult<Self> {
     let mut reader: ArchiveEntryReader = source.open_entry(name)?;
     let size: u64 = reader.size();

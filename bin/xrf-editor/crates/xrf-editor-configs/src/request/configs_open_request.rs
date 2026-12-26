@@ -2,16 +2,16 @@ use serde::{Deserialize, Serialize};
 use xrf_editor_core::session::SessionId;
 use xrf_vfs::XrayRoots;
 
-/// What opening a configs project for browsing was asked to do.
+/// Request to open a configs project.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ConfigsOpenRequest {
   pub session_id: SessionId,
-  /// Trees to search, and how each is read.
+  /// Trees to search, each with its mount mode.
   pub roots: XrayRoots,
-  /// Scope inside those trees, or nothing for all of them.
+  /// Scope inside those trees, or null for all of them.
   pub prefix: Option<String>,
-  /// Whether to resolve with the extended engine's DLTX patch dialect.
+  /// Whether to resolve configs with the DLTX patch dialect.
   pub is_dltx: bool,
 }

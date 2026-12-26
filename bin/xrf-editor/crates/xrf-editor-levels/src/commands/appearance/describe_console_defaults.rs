@@ -9,8 +9,10 @@ use xrf_level_source::{LevelConsoleDefaults, LevelConsolePart};
 
 use crate::level::{LevelAnswer, SelectedLevels};
 
-/// Describe what the open level's game runs its console with of how levels are lit and exposed: its `user.ltx` over
-/// its shipped defaults; read again where a commit let the shipped ones go.
+/// Describes the console settings that light and expose the open level: its game's `user.ltx` over the shipped
+/// defaults.
+///
+/// Call again after a commit that invalidates them.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_console_defaults")]
 pub(crate) async fn levels_describe_console_defaults(

@@ -3,8 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use xrf_externs::ExternFormat;
 
-/// What `externs export` rendered: how many externs, from which declarations into which artifact, and in which format,
-/// which the artifact's extension may have decided rather than an argument.
+/// Report of `externs export`: the number of externs, the declarations root, the artifact and its format.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ExternsExportReport {

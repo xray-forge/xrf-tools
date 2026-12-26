@@ -16,11 +16,11 @@ export enum EItemsCommand {
 
 /** Commands */
 export const itemsCommands = {
-  /** Every item the configs of `roots` declare, read afresh from disk on the pool. */
+  /** Lists every item the configs of `roots` declare, read afresh from disk. */
   listItems: (roots: XrayRoots) => __TAURI_INVOKE<ItemList>(EItemsCommand.LIST_ITEMS, { roots }),
-  /** An item and how its icon is drawn from a model, read afresh from disk on the pool. */
+  /** Reads an item and its icon render settings afresh from disk. */
   readIcon: (item: ItemRequest) => __TAURI_INVOKE<ItemIconSettings>(EItemsCommand.READ_ICON, { item }),
-  /** The section `name` an item's configs draw its icon by as `config` says, for an item to name (`inv_icon_render`). */
+  /** Formats `config` as the config section `name`, which an item refers to by `inv_icon_render`. */
   writeIconSection: (name: string, config: IconRenderConfig) =>
     __TAURI_INVOKE<string>(EItemsCommand.WRITE_ICON_SECTION, { name, config }),
 };

@@ -11,80 +11,77 @@ import { GamedataVerificationType } from "#/types/xrf-gamedata";
 import { JobOutcome } from "#/types/xrf-job";
 import { Status } from "#/types/xrf-report";
 
-/** Compiling a rawdata tree into a gamedata. */
+/** Job that compiles a rawdata tree into a gamedata. */
 export const GAMEDATA_JOB_COMPILE = "gamedata.compile" as const;
 
-/** Decompiling a gamedata into a rawdata tree. */
+/** Job that decompiles a gamedata into a rawdata tree. */
 export const GAMEDATA_JOB_DECOMPILE = "gamedata.decompile" as const;
 
-/** Verifying a gamedata project. */
+/** Job that verifies a gamedata project. */
 export const GAMEDATA_JOB_VERIFY = "gamedata.verify" as const;
 
-/** One check's verdict, as the desktop surface shows it. */
+/** Verdict of one check. */
 export type GamedataCheckSummary = {
-  /** The check that ran. */
+  /** Check that ran. */
   check: GamedataVerificationType;
   status: Status;
-  /** The check's own one-line verdict. */
+  /** One-line verdict of the check. */
   summary: string;
   findings: number;
-  /** How long this check took, where it measured itself. */
+  /** Duration of the check, when it measured itself. */
   duration: number | null;
 };
 
-/** What a compile was asked to do. */
+/** Request to compile a rawdata tree into a gamedata. */
 export type GamedataCompileRequest = {
-  /** The rawdata tree a decompile wrote. */
+  /** Rawdata tree that a decompile wrote. */
   rawdata: string;
-  /** The gamedata to write: a new directory, or one an earlier compile with the same profile wrote. */
+  /** Gamedata to write: a new directory, or one an earlier compile with the same profile wrote. */
   gamedata: string;
   profile: GamedataProfile;
-  /** The kinds and levels to build; every unit where they name none. */
+  /** Kinds and levels to build; all of them when empty. */
   targets: GamedataTargets;
-  /** Whether the files of the gamedata no file of the rawdata gives are deleted. */
+  /** Whether to delete gamedata files that no rawdata file produces. */
   isClean: boolean;
 };
 
-/**
- * How a compile ended: what it wrote where it finished, nothing where it was stopped first, the gamedata left as it
- * was.
- */
+/** Outcome of a compile, with its result when it completed. A cancelled compile leaves the gamedata unchanged. */
 export type GamedataCompileSummary = {
   outcome: JobOutcome;
   result: GamedataCompileResult | null;
 };
 
-/** What a decompile was asked to do. */
+/** Request to decompile a gamedata into a rawdata tree. */
 export type GamedataDecompileRequest = {
-  /** The gamedata to decompile, read as its own root. */
+  /** Gamedata to decompile, read as a complete root. */
   gamedata: string;
-  /** The rawdata tree to write: a new directory, or one an earlier decompile wrote. */
+  /** Rawdata tree to write: a new directory, or one an earlier decompile wrote. */
   rawdata: string;
 };
 
-/** How a decompile ended: what it wrote where it finished, nothing where it was stopped first. */
+/** Outcome of a decompile, with its result when it completed. */
 export type GamedataDecompileSummary = {
   outcome: JobOutcome;
   result: GamedataDecompileResult | null;
 };
 
-/** What a verification was asked to do. */
+/** Request to verify a gamedata project. */
 export type GamedataVerifyRequest = {
   /** Gamedata root to verify. */
   root: string;
-  /** Checks to run, or nothing for every one this build knows. */
+  /** Checks to run, or `None` for every check. */
   checks: Array<GamedataVerificationType> | null;
-  /** Whether a check that would warn should fail instead. */
+  /** Whether a check that would warn fails instead. */
   isStrict: boolean;
-  /** The engine the tree is meant for, which configs the engines read differently are read as; detected on `auto`. */
+  /** Engine the tree is made for, which decides how engine-specific configs are read; `auto` detects it. */
   engine: XrayEngineChoice;
 };
 
-/** What a whole verification reports back to the desktop surface. */
+/** Result of a gamedata verification. */
 export type GamedataVerifySummary = {
-  /** Whether every selected check finished, or the run stopped before or inside a check. */
+  /** Whether every selected check finished, or the run was cancelled. */
   outcome: JobOutcome;
-  /** The aggregate verdict over the checks that ran. */
+  /** Combined verdict of the checks that ran. */
   status: Status;
   checks: Array<GamedataCheckSummary>;
   duration: number;

@@ -1,5 +1,5 @@
-//! Shared test builders: Level Editor scenes on disk, a silent audio server, a log of session changes and a viewport
-//! that hears nothing. Level builders are `xrf_level_source::fixtures`.
+//! Shared test builders: Level Editor scenes on disk, a silent audio server, a log of session changes and a silent
+//! viewport sink. Level builders are in `xrf_level_source::fixtures`.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -24,24 +24,24 @@ use xrf_world::{WorldEventSink, WorldViewportEvent};
 
 use crate::scene::{OpenedScene, SceneGameData, SceneSource, SelectedScene, SelectedScenes};
 
-/// The GUID of every test scene and its parts (`labx8`'s).
+/// GUID of every test scene and its parts (`labx8`'s).
 pub(super) const SCENE_GUID: EditableLevelGuid = EditableLevelGuid {
   g0: 5065284203709945560,
   g1: 13177767572218497455,
 };
 
-/// The name of every test scene and its part directory.
+/// Name of every test scene and its part directory.
 pub(super) const SCENE_NAME: &str = "labx8";
 
-/// An audio server with no device, as the audio plugin starts on a machine without one.
+/// Starts an audio server without a device, as the audio plugin does on a machine without one.
 pub(super) fn silent_server() -> AudioServer {
   let AudioEngineParts { engine, .. } = AudioEngineParts::new(AudioEngineSettings::default());
 
   AudioServer::start_on(engine, None, |_: AudioEvent| {}).expect("the audio control starts")
 }
 
-/// A fresh rawdata tree under `resource` holding scene `labx8` with only its `.level`, as the CoP SDK editor saves a
-/// new scene.
+/// Creates a rawdata tree under `resource` with a scene `labx8` that has only its `.level`, as the CoP SDK editor saves
+/// a new scene.
 pub(super) fn write_scene(resource: &str) -> SceneSource {
   let levels: PathBuf = GeneratedResources::create_dir(resource)
     .expect("the tree is made")
@@ -65,14 +65,14 @@ pub(super) fn write_scene(resource: &str) -> SceneSource {
   }
 }
 
-/// Write `bytes` as the scene's part file `file`.
+/// Writes `bytes` as the scene's part file `file`.
 pub(super) fn write_scene_part(source: &SceneSource, file: &str, bytes: impl AsRef<[u8]>) {
   let parts: PathBuf = Path::new(&source.path).with_extension("");
 
   xrf_fs::write(parts.join(file), bytes).expect("the part is written");
 }
 
-/// Write a placeholder library object at `reference` into the tree's `objects` directory.
+/// Writes a placeholder library object at `reference` into the tree's `objects` directory.
 pub(super) fn write_scene_library_object(source: &SceneSource, reference: &str) {
   let path: PathBuf = scene_object_path(source, reference);
 
@@ -81,7 +81,7 @@ pub(super) fn write_scene_library_object(source: &SceneSource, reference: &str) 
   xrf_fs::write(path, "object").expect("the object is written");
 }
 
-/// Write `object` as the library object at `reference` into the tree's `objects` directory.
+/// Writes `object` as the library object at `reference` into the tree's `objects` directory.
 pub(super) fn write_scene_object_file(source: &SceneSource, reference: &str, object: &EditableObjectFile) {
   let path: PathBuf = scene_object_path(source, reference);
 
@@ -90,8 +90,8 @@ pub(super) fn write_scene_object_file(source: &SceneSource, reference: &str, obj
   object.write_to_path(&path).expect("the object is written");
 }
 
-/// Where library object `reference`, a `\`-separated X-Ray path, lies in the tree's `objects` directory, a directory
-/// per component on every system.
+/// Returns the path of the library object `reference`, a `\`-separated X-Ray path, in the tree's `objects` directory,
+/// with a directory per component on every system.
 fn scene_object_path(source: &SceneSource, reference: &str) -> PathBuf {
   let mut path: PathBuf = Path::new(&source.path)
     .parent()
@@ -105,7 +105,7 @@ fn scene_object_path(source: &SceneSource, reference: &str) -> PathBuf {
   path
 }
 
-/// A static library object of one `models\model` wood surface of `triangles` and game material
+/// Creates a static library object of `triangles`, with one `models\model` wood surface of game material
 /// [`SCENE_GAME_MATERIAL`], as level visuals decompile.
 pub(super) fn scene_library_object(triangles: &[[Vector3d; 3]]) -> EditableObjectFile {
   let vertices: Vec<LevelVertex> = triangles
@@ -143,10 +143,10 @@ pub(super) fn scene_library_object(triangles: &[[Vector3d; 3]]) -> EditableObjec
 
 pub(super) const SCENE_GAME_MATERIAL: &str = "materials\\stone";
 
-/// A tree collision hull's compiler shader: collides, not drawn.
+/// Compiler shader of a tree's collision hull, which collides but is not drawn.
 pub(super) const COLLISION_COMPILER_SHADER: &str = "flora\\flora_collision";
 
-/// A compiler shader library of `default` (drawn and colliding) and [`COLLISION_COMPILER_SHADER`].
+/// Creates a compiler shader library of `default`, drawn and colliding, and [`COLLISION_COMPILER_SHADER`].
 pub(super) fn compiler_library() -> ShaderCompilerFile {
   let shader = |name: &str, flags: u32| ShaderCompilerShader {
     name: String::from(name),
@@ -168,7 +168,7 @@ pub(super) fn compiler_library() -> ShaderCompilerFile {
   }
 }
 
-/// A ground unit square from [`scene_library_object`] with its second triangle on a `hull` surface of
+/// Creates a ground unit square from [`scene_library_object`], with its second triangle on a `hull` surface of
 /// `compiler_shader`.
 pub(super) fn scene_parted_object(compiler_shader: &str) -> EditableObjectFile {
   let [a, b, c, d] = [
@@ -201,7 +201,7 @@ pub(super) fn scene_parted_object(compiler_shader: &str) -> EditableObjectFile {
   object
 }
 
-/// Tool `T`'s text part holding `objects`, with the test scene GUID.
+/// Creates the text part of tool `T` with `objects` and the test scene's GUID.
 pub(super) fn scene_part<T: EditableToolObject>(objects: Vec<T>) -> Vec<u8> {
   EditableObjectPart::new(SCENE_GUID, objects)
     .to_text_part()
@@ -209,7 +209,7 @@ pub(super) fn scene_part<T: EditableToolObject>(objects: Vec<T>) -> Vec<u8> {
     .expect("the part writes")
 }
 
-/// An object named `name` at `x` along the first axis.
+/// Creates an object named `name` at `x` along the first axis.
 pub(super) fn scene_custom_object(name: &str, x: f32) -> EditableCustomObject {
   EditableCustomObject::new(
     name,
@@ -220,12 +220,12 @@ pub(super) fn scene_custom_object(name: &str, x: f32) -> EditableCustomObject {
   )
 }
 
-/// The plugin's scenes, derived again inside the commit itself, so a test sees a commit's effect as soon as it returns.
+/// Creates the plugin's scenes, read again inside the commit itself, so a commit's effect is visible once it returns.
 pub(super) fn new_scenes(assets: &AssetMountState) -> SelectedScenes {
   SelectedScenes::new("scene", &SessionScopes::default()).with_derivation(assets, OpenedScene::derive)
 }
 
-/// Read the scene at `source` as an open does without opening it: what [`open_scene`] commits, or why it refuses.
+/// Reads the scene at `source` as an open does, without opening it.
 pub(super) fn read_scene(assets: &AssetMountState, source: &SceneSource) -> TauriResult<SessionDerived<SelectedScene>> {
   let roots: XrayRoots = source.get_roots().expect("the scene lies in a directory");
   let search: XraySearch = assets.search(&roots).expect("the scene's directory mounts");
@@ -242,8 +242,8 @@ pub(super) fn read_scene(assets: &AssetMountState, source: &SceneSource) -> Taur
   .read(search)
 }
 
-/// Open the scene at `source` as one more handle of `scenes`, as `levels|open_scene` does, with the default objects and
-/// game data roots.
+/// Opens the scene at `source` as one more handle of `scenes`, as `levels|open_scene` does, with the default objects
+/// and game data roots.
 pub(super) fn open_scene(
   scenes: &SelectedScenes,
   assets: &AssetMountState,
@@ -264,7 +264,7 @@ pub(super) fn open_scene(
     .unwrap()
 }
 
-/// Every session change a subscriber took, in order.
+/// Log of the session changes a subscriber received, in order.
 #[derive(Clone, Default)]
 pub(super) struct ChangeLog {
   taken: Arc<Mutex<Vec<SessionChange>>>,
@@ -286,7 +286,7 @@ impl AssetChangeSubscriber for ChangeLog {
   }
 }
 
-/// A viewport's world events sent nowhere.
+/// World event sink of a viewport that ignores every event.
 pub(super) struct Silence;
 
 impl WorldEventSink for Silence {

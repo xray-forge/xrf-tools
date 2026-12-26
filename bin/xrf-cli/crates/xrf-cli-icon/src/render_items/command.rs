@@ -23,7 +23,7 @@ use crate::render_items::skipped_item::SkippedItem;
 pub(crate) struct RenderItemsCommand;
 
 impl RenderItemsCommand {
-  /// Encodes `icon` as the file `path` names and stages it among `icons`.
+  /// Encodes `icon` in the format `path` names and stages it in `icons`.
   fn stage(icons: &StagedBatch, path: &Path, icon: &RgbaImage) -> XrfResult {
     icons.stage(path, &IconPicture::encode(icon, path)?)?;
 
@@ -91,7 +91,7 @@ impl GenericCommand for RenderItemsCommand {
     let selected: Vec<&Item> =
       ItemSelection::of(matches).select(&tree.list.items, |item| ItemRenderArguments::has_model(matches, item))?;
 
-    // Read before anything is drawn, so a section that is wrong stops the run at once.
+    // Read before anything is drawn, so an invalid section stops the run at once.
     let renders: Vec<(&Item, IconRenderConfig)> = selected
       .iter()
       .filter_map(|item| {
@@ -132,7 +132,7 @@ impl GenericCommand for RenderItemsCommand {
     let working: JobScope = CliJob::for_output(&output).enter("Drawing icons", Some(renders.len() as u64));
     let mut rendered: Vec<String> = Vec::new();
     let mut skipped: Vec<SkippedItem> = Vec::new();
-    // The last icon drawn, staged while the next one is, so the renderer never waits for an encode.
+    // The last icon is encoded while the next one is drawn, so the renderer never waits for an encode.
     let mut last: Option<(PathBuf, RgbaImage)> = None;
 
     create_dir_all(destination)?;
@@ -152,7 +152,7 @@ impl GenericCommand for RenderItemsCommand {
           last = Some((destination.join(name), icon));
           rendered.push(item.section.clone());
         }
-        // The renderer failing is no item's fault: every other would wait on it in turn.
+        // A renderer failure is not the item's fault and would fail every other item too.
         Err(error @ XrfError::Internal { .. }) => return Err(error.into()),
         Err(error) => skipped.push(SkippedItem {
           section: item.section.clone(),

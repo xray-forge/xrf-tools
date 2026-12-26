@@ -1,4 +1,4 @@
-//! Exercises the `translation format` command end to end.
+//! Tests the `translation format` command end to end.
 
 use std::path::{Path, PathBuf};
 
@@ -65,7 +65,7 @@ fn a_check_fails_without_writing() -> CommandResult {
 
   let (verdict, result) = run_command_with_result(&FormatCommand, &arguments(&root, &["--check", "--json"]));
 
-  // Judged content, so exit 3 rather than an execution failure.
+  // Judged content gives exit 3, not an execution failure.
   assert_eq!(
     verdict
       .expect_err("Expected an unformatted source to fail the check")
@@ -110,7 +110,6 @@ fn formatting_is_idempotent() -> CommandResult {
   run_command(&FormatCommand, &arguments(&root, &[]))?;
 
   assert_eq!(xrf_fs::read_to_string(&file)?, once);
-  // And the second run has nothing left to do, which is what makes it safe as a gate.
   run_command(&FormatCommand, &arguments(&root, &["--check"]))?;
 
   xrf_fs::remove_dir_all(root)?;
@@ -125,10 +124,9 @@ fn an_asserted_line_ending_is_written_and_judged() -> CommandResult {
 
   xrf_fs::write(&file, CANONICAL)?;
 
-  // Without the flag the file is already formatted, endings unjudged.
+  // Without the flag, line endings are not judged.
   run_command(&FormatCommand, &arguments(&root, &["--check"]))?;
 
-  // With it, the same file is not.
   assert_eq!(
     run_command(
       &FormatCommand,
@@ -155,9 +153,8 @@ fn an_unusable_line_ending_is_refused_before_anything_is_written() -> CommandRes
 
   xrf_fs::write(&file, UNSORTED)?;
 
-  // Clap rejects the value against its list, so nothing reaches the formatter. The exit code is not asserted here:
-  // `CommandError` carries only execution and check failures, and the usage exit is `application.rs`'s to produce, so
-  // this harness renders a clap refusal as exit 1 where the process renders it as exit 2.
+  // clap refuses the value. This harness shows the refusal as exit 1, where the process exits with 2, so the code is
+  // not asserted.
   run_command(&FormatCommand, &arguments(&root, &["--line-endings", "cr"]))
     .expect_err("Expected an unsupported line ending to be refused");
 
@@ -174,7 +171,7 @@ fn a_malformed_source_is_an_execution_failure() -> CommandResult {
 
   xrf_fs::write(root.join("st_a.json"), "{ not json")?;
 
-  // Exit 1, not a finding: a formatter has nothing to write except what it read.
+  // A source that does not parse gives exit 1, not a finding, because there is nothing to rewrite.
   assert_eq!(
     run_command(&FormatCommand, &arguments(&root, &["--check"]))
       .expect_err("Expected a malformed source to stop the run")
@@ -193,8 +190,7 @@ fn a_tree_holding_no_sources_is_an_execution_failure() -> CommandResult {
 
   xrf_fs::write(root.join("notes.txt"), "ignored")?;
 
-  // Unlike `ltx format`, which formats an empty set successfully. A renamed directory would otherwise make this gate
-  // pass over nothing at all.
+  // `ltx format` accepts an empty set; here a renamed directory must not pass the check.
   assert_eq!(
     run_command(&FormatCommand, &arguments(&root, &["--check"]))
       .expect_err("Expected an empty selection to be refused")

@@ -5,12 +5,12 @@ use xrf_editor_core::session::SessionScopes;
 use crate::browse::TextureBrowses;
 use crate::encoding::TextureDocuments;
 
-/// The `textures` plugin: root sets browsed for their textures, one texture described and edited, its formats weighed
-/// in the document it is opened as, and a texture laid on a body in a viewport.
+/// The `textures` plugin: browsing, describing, editing and re-encoding textures, and showing one on a body in a
+/// viewport.
 pub struct TexturesPlugin;
 
 impl TexturesPlugin {
-  /// The plugin, its browses and documents managed as it sets up, each closed with the scope that holds it.
+  /// Builds the plugin. Its setup manages the browses and documents, each closed with its owner scope.
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::textures::builder()
       .setup(|application, _| {

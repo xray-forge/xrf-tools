@@ -1,6 +1,6 @@
-// This crate's command domain, as a token list: the application's build script includes this file to declare the inline
-// plugin and its permissions, and `ipc` expands it into the runtime parts, so it holds the macro alone. Keep each
-// wire name beside its Rust command path; `xrf_editor_core::ipc` describes the sections.
+// Command domain of this crate as a token list. The application's build script includes this file to declare the inline
+// plugin and its permissions, and `ipc` expands it into the runtime parts, so the file holds only the macro. Keep each
+// wire name beside its Rust command path. `xrf-editor-core/src/ipc/domains.rs` describes the sections.
 macro_rules! for_each_textures_domain {
   ($consumer:ident) => {
     $consumer! {
@@ -22,14 +22,13 @@ macro_rules! for_each_textures_domain {
         save_as => crate::edit::commands::save_as::textures_save_as,
         show_texture => crate::surface::commands::show_texture::textures_show_texture,
       }
-      // Pictures the page shows that only textures makes: what a document's texture would hold as png, and texels; a texture as png is
-      // `assets/read_texture`, and stored bytes are `assets/read_asset`.
+      // A texture as PNG is served by `assets/read_texture`, and stored bytes by `assets/read_asset`.
       @bulk {
         read_content(documentId: "SessionId", content: "TextureContent") => crate::encoding::routes::read_content::textures_read_content,
         read_texels(roots: "XrayRoots", source: "AssetSource") => crate::describe::routes::read_texels::textures_read_texels,
       }
       @jobs {
-        /// Rebuilding a texture from a source image, as its descriptor says to.
+        /// Rebuilding a texture from a source image.
         TEXTURES_JOB_BUILD => "build",
         /// Weighing every candidate format against one texture.
         TEXTURES_JOB_COMPARE_ENCODINGS => "compare-encodings",

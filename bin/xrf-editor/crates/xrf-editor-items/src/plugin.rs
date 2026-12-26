@@ -1,11 +1,11 @@
 use tauri::Runtime;
 use tauri::plugin::TauriPlugin;
 
-/// The `items` plugin: the inventory items a tree's configs declare.
+/// Plugin `items`: reads the inventory items a tree's configs declare and draws their icons.
 pub struct ItemsPlugin;
 
 impl ItemsPlugin {
-  /// The plugin, which holds no state of its own.
+  /// Creates the plugin, which holds no state.
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::items::builder().build()
   }

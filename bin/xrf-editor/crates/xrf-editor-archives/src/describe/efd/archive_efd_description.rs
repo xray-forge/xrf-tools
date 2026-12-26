@@ -5,32 +5,32 @@ use xrf_error::XrfResult;
 use crate::describe::efd::archive_efd_pattern::ArchiveEfdPattern;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about one trained evaluation function.
+/// Description of one trained evaluation function.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveEfdDescription {
   pub builder_version: u32,
   pub data_format: u32,
-  /// Which base function this one registers itself as.
+  /// Slot of the base function table that this function registers in.
   pub function_type: u32,
   pub minimum_result: f64,
   pub maximum_result: f64,
-  /// Discrete buckets each input is divided into, in the order the function declares them.
+  /// Number of discrete buckets of each input, in file order.
   pub variable_ranges: Vec<u32>,
-  /// The base function each input reads its value from.
+  /// Base function each input reads its value from.
   pub variable_kinds: Vec<u32>,
   pub patterns: Vec<ArchiveEfdPattern>,
-  /// Weights the table holds, which the file never stores and the patterns alone decide.
+  /// Number of weights. The file stores no count, because the patterns determine it.
   pub weights: usize,
 }
 
 impl ArchiveEfdDescription {
-  /// Reads the evaluation function an entry holds.
+  /// Reads the evaluation function of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or are not an evaluation function this reader can walk.
+  /// Returns an error when the entry cannot be read or is not an evaluation function.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: EfdFile = EfdFile::read_from_bytes(source.read_bytes(name)?)?;
 

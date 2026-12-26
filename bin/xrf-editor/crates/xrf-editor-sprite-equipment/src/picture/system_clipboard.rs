@@ -4,11 +4,11 @@ use arboard::{Clipboard, ImageData};
 use image::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
 
-/// The system clipboard's pictures, read and written as RGBA pixels, so a copy pasted back is the same picture.
+/// System clipboard's pictures as RGBA pixels, so a copy pasted back is identical.
 pub(crate) struct SystemClipboard;
 
 impl SystemClipboard {
-  /// The picture on the clipboard.
+  /// Reads the picture on the clipboard.
   ///
   /// # Errors
   ///
@@ -26,7 +26,7 @@ impl SystemClipboard {
       .ok_or_else(|| XrfError::invalid("The clipboard's picture has fewer pixels than its size"))
   }
 
-  /// Puts `image` on the clipboard in place of what it holds.
+  /// Replaces the clipboard's content with `image`.
   ///
   /// # Errors
   ///

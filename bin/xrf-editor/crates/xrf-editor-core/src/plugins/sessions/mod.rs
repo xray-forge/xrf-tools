@@ -1,5 +1,4 @@
-//! Which tool in which window holds each opening, so the openings a tool, a page or a window leaves are closed in
-//! every domain at once: the page's side of `crate::session`'s scopes.
+//! Session scopes over IPC: sessions are bound to a tool in a window and close with it.
 
 pub(crate) mod commands;
 mod plugin;

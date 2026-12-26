@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 
-/// What reading one representation and writing another produced.
+/// Report of a conversion that read one file or directory and wrote another.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FileConversionReport {

@@ -1,7 +1,7 @@
 use crate::session::SessionId;
 
-/// What holds openings a released scope closes: a domain's sessions.
+/// Sessions of a domain that a released scope closes.
 pub(crate) trait SessionRelease: Send + Sync {
-  /// Closes whichever of `ids` it holds, committed or pending; one it never held is no concern of it.
+  /// Closes the openings of `ids` it holds, committed or pending, and ignores the others.
   fn release(&self, ids: &[SessionId]);
 }

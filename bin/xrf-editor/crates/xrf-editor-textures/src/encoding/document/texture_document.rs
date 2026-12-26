@@ -17,32 +17,32 @@ use crate::encoding::{
   TextureComparison, TextureContent, TextureEncodingComparison, TexturesCompareRequest, TexturesOpenDocumentRequest,
 };
 
-/// One texture the editor has open, held until the editor lets it go: the stored bytes of each reading of its file that
-/// was weighed, so a save can write them back after another save replaced them, and the encodes the last weighing
-/// made. The page names what it holds by [`TextureContent`], which is how an undo past a save that re-encoded writes
-/// the pixels it replaced rather than encoding the encoded ones again. The bytes are in the content store, which the
-/// page tells what its steps still reach ([`TextureDocument::retain`]).
+/// Open texture with the stored bytes of each compared reading of its file and the encodes of the last comparison.
+///
+/// The page names what it needs by `TextureContent`, so an undo past a save that encoded the texture writes back the
+/// replaced pixels, without encoding again. The bytes are in the content store until `TextureDocument::retain` releases
+/// them or the store's budget does.
 pub struct TextureDocument {
-  /// What to call the texture in a message.
+  /// Display name for messages.
   pub(crate) label: String,
   pub(crate) source: TextureSource,
   pub(crate) roots: XrayRoots,
-  /// The texture's two files on disk, or none for one served out of an archive, which has nowhere to be written.
+  /// Texture's two files on disk, or `None` for an archived texture, which cannot be written.
   pub(crate) files: Option<TextureFiles>,
   store: ContentStore,
-  /// The readings' bytes; each comparison holds its encodes itself.
+  /// Bytes of the readings; each comparison holds its own encodes.
   contents: ContentHold,
   held: Mutex<TextureDocumentHeld>,
 }
 
-/// What a document names, which weighing changes.
+/// Readings and comparison of a document, guarded by its lock.
 #[derive(Default)]
 struct TextureDocumentHeld {
   readings: Vec<TextureReading>,
   comparison: Option<Arc<TextureComparison>>,
 }
 
-/// One reading of the texture's file: its stamp, and the id its stored bytes are held under.
+/// Reading of the texture's file: its stamp and the id of its stored bytes.
 #[derive(Clone, Copy)]
 struct TextureReading {
   stamp: Option<FileStamp>,
@@ -50,20 +50,20 @@ struct TextureReading {
 }
 
 impl TextureDocument {
-  /// The document of the texture `request` names, its files located as `describe` locates them, holding its bytes in
-  /// `store`. Nothing is read until it is weighed.
+  /// Opens a document of the requested texture, with its files located as a description locates them.
+  ///
+  /// The texture is not read until it is compared.
   ///
   /// # Errors
   ///
-  /// Returns an error when the roots cannot be mounted or the texture resolves to nothing.
+  /// Returns an error when the roots cannot be mounted or the texture is not found.
   pub(crate) fn open(
     request: &TexturesOpenDocumentRequest,
     assets: &AssetMountState,
     store: &ContentStore,
   ) -> TauriResult<Self> {
     let files: Option<TextureFiles> = match &request.source {
-      // The texture beside what was named rather than the named file itself: a person opens a texture by picking
-      // either half of the pair, and weighing the descriptor's own bytes reads a chunked file as a dds.
+      // The user may pick either file of the texture, so use the `.dds` even when the descriptor was named.
       TextureSource::File { .. } => {
         Some(TextureFiles::of(&request.source.to_texture_path().ok_or_else(
           || String::from("A texture outside every root has to be named by a file path"),
@@ -91,12 +91,13 @@ impl TextureDocument {
     })
   }
 
-  /// Weighs every candidate against the reading `request.read` names, as kept or as the file holds it now, holding that
-  /// reading's bytes and the encodes in the content store; the encodes of the weighing before are let go.
+  /// Compares every candidate format with the reading `request.read`, from its kept bytes or from the file.
+  ///
+  /// The bytes of the reading and the new encodes are kept, and the previous comparison is released.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file is no longer that reading, cannot be read, or is no texture.
+  /// Returns an error when the file has changed since that reading, cannot be read, or is not a texture.
   pub(crate) fn weigh(
     &self,
     job: &JobHandle,
@@ -110,8 +111,8 @@ impl TextureDocument {
     };
     let comparison: TextureComparison =
       TextureComparison::measure(job, request.read, &bytes, mipmaps, request.quality, &self.store)?;
-    // Held after the encodes, so the store lets them go before the pixels a save writes back; which encodes it kept is
-    // asked after.
+    // Stored after the encodes, so the store releases them before the pixels a save writes back. The reports read
+    // `is_kept` after this.
     let is_kept: bool = self.keep(request.read, bytes)?;
     let answer: TextureEncodingComparison = TextureEncodingComparison {
       document_id: request.document_id,
@@ -130,14 +131,13 @@ impl TextureDocument {
       );
     }
 
-    // The comparison before goes with its encodes once no save or draw still reads it.
+    // The previous comparison releases its encodes once no save or draw reads it.
     self.lock().comparison = Some(Arc::new(comparison));
 
     Ok(answer)
   }
 
-  /// Lets go of the readings no content in `reached` is made of, and of their bytes: what the page's steps, its edits
-  /// and what the files say still reach. The last weighing's encodes stay, as the page shows them.
+  /// Releases the readings that no content in `reached` uses. The encodes of the last comparison stay.
   pub(crate) fn retain(&self, reached: &[TextureContent]) {
     let mut held: MutexGuard<'_, TextureDocumentHeld> = self.lock();
 
@@ -149,13 +149,12 @@ impl TextureDocument {
       .retain(held.readings.iter().map(|reading| reading.content));
   }
 
-  /// What a save writes over the texture to make it hold `save.content`: a weighed encode of that reading, or the
-  /// reading's own bytes as kept, with the format the descriptor beside them names.
+  /// Returns the bytes a save writes for `save.content`, an encode or the kept original, with the format for the
+  /// descriptor.
   ///
   /// # Errors
   ///
-  /// Returns an error when the texture has no file on disk, or the document no longer holds what the content is made
-  /// of.
+  /// Returns an error when the texture has no file on disk, or the content is no longer held.
   pub(crate) fn require_write(&self, save: &TextureContentSave, has_alpha: bool) -> TauriResult<TextureWrite> {
     let path: PathBuf = self.require_files()?.texture.clone();
 
@@ -182,11 +181,11 @@ impl TextureDocument {
     }
   }
 
-  /// `content` as a picture, so the page shows what a save would write.
+  /// Returns `content` as a PNG, showing what a save would write.
   ///
   /// # Errors
   ///
-  /// Returns an error when the document no longer holds what the content is made of, or it does not decode.
+  /// Returns an error when the content is no longer held or does not decode.
   pub(crate) fn draw(&self, content: &TextureContent) -> TauriResult<Vec<u8>> {
     let bytes: Arc<[u8]> = match content.format {
       Some(format) => self.require_comparison(content.read)?.require(format)?,
@@ -196,12 +195,11 @@ impl TextureDocument {
     Ok(DdsFile::read_from_bytes(&bytes)?.to_png()?.bytes)
   }
 
-  /// The files a save writes, given the descriptor the save names.
+  /// Returns the files a save writes, requiring `descriptor` to be the one of this texture.
   ///
   /// # Errors
   ///
-  /// Returns an error when the texture has no file on disk, or `descriptor` is not the one beside it: a save must not
-  /// write one texture's pixels beside another's descriptor.
+  /// Returns an error when the texture has no file on disk, or `descriptor` belongs to another texture.
   pub(crate) fn require_paired(&self, descriptor: &Path) -> TauriResult<&TextureFiles> {
     let files: &TextureFiles = self.require_files()?;
 
@@ -246,7 +244,7 @@ impl TextureDocument {
     })
   }
 
-  /// The stored bytes of the reading `read`, where the store still holds them.
+  /// Returns the bytes of the reading `read` when the store still holds them.
   fn find_reading(&self, read: Option<FileStamp>) -> Option<Arc<[u8]>> {
     let reading: TextureReading = self
       .lock()
@@ -258,14 +256,15 @@ impl TextureDocument {
     self.contents.get(reading.content)
   }
 
-  /// Holds the `bytes` of the reading `read` of a texture on disk, answering whether the store kept them; one out of an
-  /// archive is never written back, so its pixels are not held.
+  /// Stores the bytes of the reading `read` and returns whether the store kept them.
+  ///
+  /// An archived texture is never written back, so its bytes are not stored.
   fn keep(&self, read: Option<FileStamp>, bytes: Arc<[u8]>) -> TauriResult<bool> {
     if self.files.is_none() {
       return Ok(false);
     }
 
-    // Put under the document's lock, so a retain cannot let the reading go before the document names it.
+    // Stored under the document's lock, so a concurrent `retain` cannot release the reading before it is listed.
     let mut held: MutexGuard<'_, TextureDocumentHeld> = self.lock();
     let content: ContentId = self.contents.put(bytes)?;
 
@@ -285,7 +284,7 @@ impl TextureDocument {
     Ok(is_kept)
   }
 
-  /// The texture as its file holds it now, which must be the reading `read`.
+  /// Reads the texture from its file, which must still be the reading `read`.
   fn read_file(&self, assets: &AssetMountState, read: Option<FileStamp>) -> TauriResult<Arc<[u8]>> {
     let Some(files) = &self.files else {
       let search: XraySearch = assets.search(&self.roots)?;
@@ -311,8 +310,7 @@ impl TextureDocument {
     Ok(Arc::from(bytes))
   }
 
-  /// The `ETFormat` a descriptor names a texture stored as `metadata` says by, BC1 as `tfADXT1` where the descriptor
-  /// `has_alpha`, as a written encode is named.
+  /// Returns the `ETFormat` for a stored texture, with BC1 as `tfADXT1` when the descriptor `has_alpha`.
   fn name_format(metadata: &DdsMetadata, has_alpha: bool) -> Option<ThmFormat> {
     TextureEncodedDescriptor::format_of(metadata.format).map(|format| match format {
       ThmFormat::Dxt1 if has_alpha => ThmFormat::Dxt1Alpha,
@@ -329,8 +327,7 @@ impl TextureDocument {
       .ok_or_else(|| format!("Texture '{reference}' resolves to no file"))
   }
 
-  /// What the document holds, whose every change replaces or adds one value whole, so a holder's panic leaves nothing
-  /// half-written to recover from.
+  /// Locks the document's state. Every change replaces or adds one whole value, so a poisoned lock is safe to recover.
   fn lock(&self) -> MutexGuard<'_, TextureDocumentHeld> {
     self.held.lock().unwrap_or_else(PoisonError::into_inner)
   }

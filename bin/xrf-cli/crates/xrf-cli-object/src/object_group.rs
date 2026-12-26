@@ -1,10 +1,10 @@
 use xrf_cli_core::command::{CommandGroup, GenericCommand};
 
-/// The `object` domain, the SDK's editable objects, and the operations it exposes.
+/// Command group of the `object` domain, the SDK's editable objects.
 pub struct ObjectGroup;
 
 impl ObjectGroup {
-  /// The group, as dispatch and `docs generate` register it.
+  /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
       slug: "object",

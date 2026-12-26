@@ -26,8 +26,8 @@ const TOLERANCE: f32 = 1e-4;
 #[test]
 fn a_scene_object_stands_where_the_level_build_places_its_points() {
   let source: SceneSource = write_scene("scene_render/placement");
-  // Turned about every axis and scaled unevenly, so a row-major basis, a flipped angle sign or a one-sided mirror
-  // shows.
+  // Turned about every axis and scaled unevenly, to reveal a row-major basis, a flipped angle sign or a one-sided
+  // mirror.
   let transform: EditableObjectTransform = EditableObjectTransform {
     position: Vector3d::new(12.5, -3.0, 7.25),
     rotation: Vector3d::new(0.4, -1.1, 0.7),

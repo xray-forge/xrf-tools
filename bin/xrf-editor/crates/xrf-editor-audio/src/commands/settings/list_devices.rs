@@ -1,7 +1,7 @@
 use xrf_audio::{AudioDeviceDescription, AudioDevices};
 use xrf_editor_core::TauriResult;
 
-/// Name the output devices the system offers now, the default one marked, for the settings to offer.
+/// Lists the system's current output devices, with the default one marked.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "list_devices")]
 pub(crate) async fn audio_list_devices() -> TauriResult<Vec<AudioDeviceDescription>> {

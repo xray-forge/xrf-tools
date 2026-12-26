@@ -2,20 +2,20 @@ use std::fmt::Write;
 
 use hyper::header::HeaderValue;
 
-/// The secret a launch's requests carry, so nothing else on the machine can read through the transport.
+/// Secret every request of this launch carries, so no other program can read through the transport.
 #[derive(Clone, Debug)]
 pub(crate) struct TransportToken {
-  /// Hex, as it is sent.
+  /// Token as sent, in hexadecimal.
   value: String,
 }
 
 impl TransportToken {
-  /// Random bytes a token is made of.
+  /// Number of random bytes in a token.
   const LENGTH: usize = 32;
 
   const SCHEME: &'static [u8] = b"Bearer ";
 
-  /// A token of fresh random bytes.
+  /// Generates a random token.
   pub(crate) fn generate() -> Result<Self, getrandom::Error> {
     let mut bytes: [u8; Self::LENGTH] = [0; Self::LENGTH];
 
@@ -37,7 +37,7 @@ impl TransportToken {
     &self.value
   }
 
-  /// Whether an `Authorization` header carries this token, compared in time independent of where they differ.
+  /// Returns whether an `Authorization` header carries this token, comparing in constant time.
   pub(crate) fn is_authorizing(&self, header: Option<&HeaderValue>) -> bool {
     header
       .and_then(|value| value.as_bytes().strip_prefix(Self::SCHEME))
@@ -45,7 +45,7 @@ impl TransportToken {
   }
 
   fn is_same(left: &[u8], right: &[u8]) -> bool {
-    // The length is not the secret: every token is as long as every other.
+    // The length is no secret, as every token has the same one.
     left.len() == right.len()
       && left
         .iter()

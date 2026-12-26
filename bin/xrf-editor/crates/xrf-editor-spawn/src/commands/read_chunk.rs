@@ -5,7 +5,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::file::{SpawnChunk, SpawnChunkKind, SpawnFiles};
 
-/// One large chunk of the spawn `session_id` holds, copied on the pool.
+/// Returns a copy of one large chunk of the spawn `session_id` holds.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "read_chunk")]
 pub(crate) async fn spawn_read_chunk(

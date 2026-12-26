@@ -152,7 +152,7 @@ fn lists_each_scene_object_found_by_its_place_its_reference_and_where_it_stands(
     "each named by its tool's place above its place among the scene's objects, the one not found left out, its \
      collision surfaces in a group of their own under its id with the top bit set, its editor-only ones with the next"
   );
-  // Standing at `x, 2, 3` unturned, which renderer space mirrors through `z`.
+  // At `x, 2, 3` unturned, mirrored through `z` in renderer space.
   assert_eq!(
     spawn.objects[3].transform,
     [
@@ -434,7 +434,7 @@ fn bounds_the_objects_drawn_by_their_placed_boxes_in_renderer_space() {
     Arc::clone(&SceneDrawPart::get(&opened, &assets.search(&opened.objects_roots).unwrap()).description);
   let bounds: &VisualBounds = described.bounds.as_ref().expect("the tables are drawn");
 
-  // The unit square at `0, 2, 3` and `10, 2, 3`, `z` mirrored.
+  // The unit square at `0, 2, 3` and `10, 2, 3`, with `z` mirrored.
   assert_eq!(
     bounds.bounding_box,
     Aabb {
@@ -450,7 +450,7 @@ fn locates_a_drawn_object_by_its_placed_box_in_renderer_space_and_nothing_for_on
   let (assets, opened, _) = show(&source);
   let locate = |index: u32| SceneObjectSphere::locate(&opened, &assets, &scene_object(index)).expect("it searches");
 
-  // The unit square at `10, 2, 3`, `z` mirrored.
+  // The unit square at `10, 2, 3`, with `z` mirrored.
   assert_eq!(
     locate(2),
     Some(

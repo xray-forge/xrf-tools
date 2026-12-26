@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_object_rawdata::ObjectGeometryStats;
 use xrf_report::Report;
 
-/// What `object verify` found: its checks beside its geometry stats.
+/// Report of `object verify`: its checks beside its geometry stats.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ObjectVerifyReport<'a> {
@@ -12,7 +12,7 @@ pub(crate) struct ObjectVerifyReport<'a> {
 }
 
 impl<'a> ObjectVerifyReport<'a> {
-  /// The report of a verification that counted `stats` and found `report`.
+  /// Creates the report of a verification from its `stats` and `report`.
   pub(crate) fn new(stats: &'a ObjectGeometryStats, report: &'a Report) -> Self {
     Self { stats, report }
   }

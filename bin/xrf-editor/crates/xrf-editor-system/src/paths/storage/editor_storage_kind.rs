@@ -6,28 +6,28 @@ use xrf_directories::DataCache;
 use xrf_editor_core::directories::EditorDirectories;
 use xrf_renderer_host::RENDERER_CACHE_CLIENT;
 
-/// What a file the application keeps of its own is for, by where it lies in its data directory.
+/// Purpose of a file in the application's data directory, decided by its location.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum EditorStorageKind {
-  /// What the renderer rebuilds when it is gone: the driver's compiled pipelines.
+  /// Renderer's compiled pipelines, which it rebuilds when missing.
   RendererCache,
-  /// Every other cache rebuilt from nothing.
+  /// Every other cache that can be rebuilt.
   OtherCaches,
-  /// This run's log and the last run's.
+  /// Logs of the last runs.
   Logs,
-  /// The backend's preferences.
+  /// Backend's preferences.
   Preferences,
-  /// What a tool keeps for its user in a directory of its own (the level viewer's screenshots, sequences and views),
-  /// which the application never removes.
+  /// Files a tool saves for the user in a separate directory, such as the level viewer's screenshots, sequences and
+  /// views. The application never removes them.
   SavedFiles,
-  /// Anything else kept there.
+  /// Any other file.
   Other,
 }
 
 impl EditorStorageKind {
-  /// Every kind, in the order a listing shows them.
+  /// Every kind, in listing order.
   pub(crate) const ALL: [Self; 6] = [
     Self::RendererCache,
     Self::OtherCaches,
@@ -37,9 +37,10 @@ impl EditorStorageKind {
     Self::Other,
   ];
 
-  /// The kind of a file at `relative` within the application's data directory; none for the caches' own bookkeeping
-  /// (`AppCache::is_own_file`), which holds nothing and would read as their last use. The game's caches, which share
-  /// the directory, are among the other caches.
+  /// Returns the kind of the file at `relative` within the application's data directory.
+  ///
+  /// The caches' bookkeeping files (`AppCache::is_own_file`) return `None`, because they would count as the caches'
+  /// last use. The game's caches share the directory and count as other caches.
   pub(crate) fn of(relative: &Path) -> Option<Self> {
     if let Some((cache, within)) = DataCache::find(relative) {
       return match (cache, Self::split(within).as_slice()) {
@@ -57,8 +58,8 @@ impl EditorStorageKind {
     })
   }
 
-  /// The directory within the application's data directory a kind may be cleared by removing, where it may be: only the
-  /// renderer's cache, which it rebuilds as it starts.
+  /// Returns the directory to delete to clear this kind, relative to the application's data directory. Only the
+  /// renderer's cache has one.
   pub(crate) fn get_clearable_directory(self) -> Option<PathBuf> {
     match self {
       Self::RendererCache => Some(DataCache::Editor.get_path().join(RENDERER_CACHE_CLIENT)),
@@ -66,7 +67,7 @@ impl EditorStorageKind {
     }
   }
 
-  /// Splits `path` into its named parts.
+  /// Splits `path` into its named parts, skipping any that are not Unicode.
   fn split(path: &Path) -> Vec<&str> {
     path
       .components()

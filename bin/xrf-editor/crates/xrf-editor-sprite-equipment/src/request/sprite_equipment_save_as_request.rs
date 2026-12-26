@@ -6,19 +6,19 @@ use xrf_sprite::EquipmentSlotEdits;
 
 use crate::picture::EquipmentItemPaste;
 
-/// A sheet written to a file of its own as an open one would be saved, leaving that one and the configs as they are.
+/// Request to write an edited sheet to another file, leaving the open sheet and the configs unchanged.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SpriteEquipmentSaveAsRequest {
-  /// The open sheet whose slots it lays out.
+  /// Open sheet whose slots are laid out.
   pub sheet_id: SessionId,
-  /// The new sheet whose pictures it shows, or none for the open sheet's own.
+  /// Draft whose pictures are written, or `None` for the open sheet's own.
   pub draft_id: Option<SessionId>,
-  /// Where items lie on it, and its cells where its grid changes.
+  /// Item places, and the sheet size when it changes.
   pub edits: EquipmentSlotEdits,
-  /// Pictures pasted over items' slots, painted wherever the items lie.
+  /// Pictures pasted over items, painted wherever the items lie.
   pub pastes: Vec<EquipmentItemPaste>,
-  /// The file written, a `.dds` or a `.png`, in place of one that is there.
+  /// Path of the `.dds` or `.png` to write, replacing an existing file.
   pub path: PathBuf,
 }

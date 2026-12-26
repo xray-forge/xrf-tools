@@ -4,7 +4,7 @@ use xrf_world::WorldCameraCommand;
 
 use crate::world::WorldState;
 
-/// Ask a viewport's camera to reset or dolly.
+/// Resets or dollies a viewport's camera.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "command_camera")]
 pub(crate) fn render_command_camera(

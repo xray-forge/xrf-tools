@@ -77,10 +77,9 @@ impl GenericCommand for PatchTextureRefsCommand {
 }
 
 impl PatchTextureRefsCommand {
-  /// Rename a texture reference of single ogf file, preserving all other chunks byte for byte.
+  /// Renames a texture reference of one OGF file, preserving all other chunks byte for byte.
   ///
-  /// The rename itself and every guard around it live in [`OgfTextureRefsProcessor`], so this only
-  /// reports what it did.
+  /// The rename and its guards are in [`OgfTextureRefsProcessor`].
   fn patch_file(
     output: &OutputOptions,
     path: &Path,

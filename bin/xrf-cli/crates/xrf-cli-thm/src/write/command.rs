@@ -95,7 +95,7 @@ impl GenericCommand for WriteCommand {
 }
 
 impl WriteCommand {
-  /// The descriptor the texture at `source` is given, with the fields `edit` names set over it.
+  /// Creates the descriptor of the texture at `source`, with the fields of `edit` set over it.
   fn describe(source: &Path, edit: &ThmTextureEdit) -> CommandResult<ThmFile> {
     let metadata: DdsMetadata = DdsFile::read_from_path(source)?.metadata();
     let mut descriptor: ThmFile = TextureEncodedDescriptor::of(&metadata, edit.format)?;

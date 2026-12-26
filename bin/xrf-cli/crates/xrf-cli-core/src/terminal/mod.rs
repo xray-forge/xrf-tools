@@ -1,6 +1,5 @@
-//! What reaches a person at the terminal: the streams and colours lines go out in, the job a long command reports
-//! through, how a mount reads, what a set of sources holds twice or cannot reach, and how a printed command line
-//! quotes its arguments.
+//! Output at the terminal: streams and colours, job progress, mounts, unreachable and duplicated source files, and
+//! quoted command lines.
 
 mod cli_job;
 mod mount_description;

@@ -1,8 +1,8 @@
-//! The loopback HTTP server bulk bytes cross by, so a response is never answered on the window's thread.
+//! Loopback HTTP server for bulk bytes, so a large response never blocks the window's thread.
 //!
-//! Tauri answers every IPC call on the thread pumping the window's messages, and an archive's file or a texture's texels
-//! can be hundreds of megabytes: the window would stop answering Windows while they cross. What returns bytes is a
-//! route here instead, fetched by the page with the token `transport|get_endpoint` hands out.
+//! Tauri answers IPC calls on the thread that pumps the window's messages, and an archive or texture can be hundreds of
+//! megabytes. Commands that return bytes are therefore routes here, which the page fetches with the token from
+//! `transport|get_endpoint`.
 
 mod transport_endpoint;
 mod transport_error;

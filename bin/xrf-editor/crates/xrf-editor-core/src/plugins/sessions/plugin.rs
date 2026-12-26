@@ -1,11 +1,11 @@
 use tauri::Runtime;
 use tauri::plugin::TauriPlugin;
 
-/// The scopes surface: binding an opening to the tool that asked for it, and releasing what a tool or a page left.
+/// Plugin that binds sessions to tools and releases what a tool or page left open.
 pub struct SessionsPlugin;
 
 impl SessionsPlugin {
-  /// The plugin, binding and releasing the scopes sessions are held by.
+  /// Creates the plugin.
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::sessions::builder().build()
   }

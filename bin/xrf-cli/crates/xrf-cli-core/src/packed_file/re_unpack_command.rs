@@ -12,7 +12,7 @@ use crate::command::{CommandContext, CommandInput, CommandResult, GenericCommand
 use crate::packed_file::{PackedFileArguments, PackedFileDestination, PackedFileFormat, PackedFileUnpackReport};
 use crate::reports::FileConversionReport;
 
-/// Reads one unpacked directory and writes it unpacked again, which proves the text round trip.
+/// Reads an unpacked directory and writes it unpacked again, to check the text round trip.
 pub struct ReUnpackCommand<F>(PhantomData<F>);
 
 impl<F> Default for ReUnpackCommand<F> {
@@ -54,8 +54,7 @@ impl<F: PackedFileFormat> GenericCommand for ReUnpackCommand<F> {
     let file: F::File = F::import(path)?;
     let read_duration: Duration = started_at.elapsed();
 
-    // Replaced whole, as unpack replaces it: exporting into the old directory would leave its stale files beside the
-    // new.
+    // The old directory is replaced whole, as in unpack, so no stale file stays beside the new ones.
     let unpacked: F::Unpacked = PackedFileDestination::write_directory(dest, |directory| F::export(&file, directory))?;
     let write_duration: Duration = started_at.elapsed() - read_duration;
 

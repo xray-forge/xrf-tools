@@ -109,8 +109,7 @@ impl GenericCommand for CropCommand {
       fit_width: matches.get_one::<u32>("fit-width").copied(),
       fit_height: matches.get_one::<u32>("fit-height").copied(),
       dds_compression_format: ImageFormat::BC3RgbaUnorm,
-      // A cropped region is packing input read at its base level, so a mip chain would only cost
-      // space.
+      // A cropped region is packed from its base level, so a mip chain would only cost space.
       dds_mipmaps: DdsMipmaps::Disabled,
     };
 

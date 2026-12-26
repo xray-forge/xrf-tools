@@ -11,7 +11,7 @@ use crate::picture::{CopiedPicture, EquipmentPastedPictures, EquipmentPictureSou
 use crate::request::SpriteEquipmentCopyRequest;
 use crate::sprite::{EquipmentSpriteDocument, EquipmentSpriteDocuments};
 
-/// Put a picture a sheet shows on the clipboard, pixel for pixel.
+/// Copies a picture shown on a sheet to the clipboard, pixel for pixel.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "copy_picture")]
 pub(crate) async fn sprite_equipment_copy_picture(

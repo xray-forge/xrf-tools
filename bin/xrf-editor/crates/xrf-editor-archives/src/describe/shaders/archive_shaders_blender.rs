@@ -4,26 +4,26 @@ use xrf_shaders::ShaderBlender;
 use crate::describe::shaders::archive_shaders_property::ArchiveShadersProperty;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// One definition of the library: what a shader name resolves to.
+/// One blender of the library, the definition behind a shader name.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveShadersBlender {
-  /// The shader name a mesh, a level surface or a config declares to reach this definition.
+  /// Shader name that meshes, level surfaces and configs refer to.
   pub name: String,
-  /// The class tag, which decides which passes are compiled and how its properties are read.
+  /// Class tag, which decides the compiled passes and the meaning of the properties.
   pub class: String,
-  /// The class's own format version, which decides the order its `Load` reads properties in.
+  /// Format version of the class, which decides the order in which its `Load` reads the properties.
   pub version: u16,
-  /// Machine the SDK last saved it on, the file's only provenance; empty where it carries none.
+  /// Name of the machine the SDK last saved the blender on, empty when none is stored.
   pub computer: String,
-  /// Save time as the SDK stored it, which is a `u32` of its own and not an instant this can date.
+  /// Save time as the SDK stored it: a `u32` in an SDK format, not a known date.
   pub time: u32,
   pub properties: Vec<ArchiveShadersProperty>,
 }
 
 impl ArchiveShadersBlender {
-  /// Every blender of a library, in name order.
+  /// Describes every blender of a library, in name order.
   pub fn of_all<'a>(
     source: &ArchiveDescribeSource<'_>,
     blenders: impl Iterator<Item = &'a ShaderBlender>,

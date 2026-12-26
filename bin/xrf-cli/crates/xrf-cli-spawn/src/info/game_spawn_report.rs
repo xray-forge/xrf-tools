@@ -3,7 +3,7 @@ use xrf_spawn::SpawnFile;
 
 use crate::info::spawn_graph_report::SpawnGraphReport;
 
-/// What `spawn info` read out of a game spawn.
+/// Report of `spawn info` for a game spawn.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameSpawnReport {

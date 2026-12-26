@@ -7,7 +7,7 @@ use xrf_level_presentation::LevelObjectsDescription;
 
 use crate::level::{LevelAnswer, SelectedLevels};
 
-/// Describe the open level's objects and the visuals they are drawn as, reading no visual; an error where the spawn
+/// Describes the open level's objects and the names of their visuals, without reading a visual. Fails when the spawn
 /// cannot be read.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_objects")]

@@ -53,8 +53,8 @@ impl GenericCommand for FixCommand {
 
     Self::report_summary(&output, &report);
 
-    // Deposited before the failure becomes an outcome, so a run that could not fix every visual still reports the ones
-    // it did fix and the findings explaining the rest.
+    // Set before the failure becomes an outcome, so a partly failed run still reports what it fixed and why the rest
+    // failed.
     context.set_result(|| &report)?;
 
     if !report.findings.is_empty() {

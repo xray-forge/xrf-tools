@@ -2,7 +2,7 @@ use xrf_report::Status;
 
 use crate::repack::OmfRepackOutcome;
 
-/// How the round trips of many omf files came out, counted.
+/// Counts of round-trip outcomes.
 #[derive(Default)]
 pub(crate) struct OmfRepackStatistics {
   checked: u32,
@@ -12,7 +12,7 @@ pub(crate) struct OmfRepackStatistics {
 }
 
 impl OmfRepackStatistics {
-  /// Counts one file's round trip.
+  /// Counts one round trip.
   pub(crate) fn register(&mut self, outcome: OmfRepackOutcome) {
     self.checked += 1;
 
@@ -24,33 +24,33 @@ impl OmfRepackStatistics {
     }
   }
 
-  /// Count of files verified so far.
+  /// Returns the number of files checked so far.
   pub(crate) fn checked(&self) -> u32 {
     self.checked
   }
 
-  /// Count of files that were read but would not parse.
+  /// Returns the number of files that were read but did not parse.
   pub(crate) fn malformed(&self) -> u32 {
     self.malformed
   }
 
-  /// Count of files that could not be read or written.
+  /// Returns the number of files and directories that could not be read.
   pub(crate) fn failed(&self) -> u32 {
     self.failed
   }
 
-  /// Count of files judged defective: read, and either malformed or mismatched.
+  /// Returns the number of files judged defective, malformed or mismatched.
   pub(crate) fn judged_defective(&self) -> u32 {
     self.malformed + self.mismatched
   }
 
-  /// Count of files that serialized back into identical bytes.
+  /// Returns the number of files that serialized back into identical bytes.
   pub(crate) fn identical(&self) -> u32 {
     self.checked - self.judged_defective() - self.failed
   }
 
-  /// What the round trips came to: skipped where nothing was checked, an error where a file could not be read, failed
-  /// where one was judged defective.
+  /// Returns the status of the check: skipped when nothing was checked, an error when a file could not be read, failed
+  /// when one was judged defective.
   pub(crate) fn status(&self) -> Status {
     if self.checked == 0 {
       Status::Skipped
@@ -68,7 +68,6 @@ mod tests {
 
   use crate::repack::{OmfRepackOutcome, OmfRepackStatistics};
 
-  /// Nothing checked is not a pass.
   #[test]
   fn empty_statistics_are_skipped() {
     let statistics: OmfRepackStatistics = OmfRepackStatistics::default();
@@ -103,7 +102,6 @@ mod tests {
     assert_eq!(statistics.status(), Status::Failed);
   }
 
-  /// A file that could not be read outranks every verdict: the run did not judge it.
   #[test]
   fn statistics_answer_an_error_where_a_file_was_not_read() {
     let mut statistics: OmfRepackStatistics = OmfRepackStatistics::default();

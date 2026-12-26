@@ -163,7 +163,7 @@ fn dropping_the_awaiting_future_keeps_running_work_registered() {
 
   finish.send(()).expect("finish worker");
 
-  // One worker: this cannot run until the blocked job has recorded its result and released registration.
+  // The pool has one worker, so this runs only after the blocked job recorded its result and released its registration.
   tauri::async_runtime::block_on(execution.run_blocking("drain", || ())).expect("pool drained");
 
   let listed = registry.list();

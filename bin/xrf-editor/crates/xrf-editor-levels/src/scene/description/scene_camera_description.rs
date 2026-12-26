@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_editable_level::EditableLevelCamera;
 use xrf_math::Vector3d;
 
-/// Where the Level Editor's camera stood when the scene was saved, in the scene's own space.
+/// Level Editor camera saved with the scene, in the scene's own space.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

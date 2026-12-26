@@ -1,5 +1,5 @@
-//! The texture the editor has open: the pixels its readings found and the encodes weighed of them, held in the content
-//! store while the page's steps reach them, and what the page names a file's content by.
+//! Open texture document: the pixels it has read and their encodes, held in the content store while the page can reach
+//! them.
 
 mod texture_comparison;
 mod texture_content;

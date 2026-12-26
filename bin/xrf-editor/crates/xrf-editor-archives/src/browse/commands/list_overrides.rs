@@ -5,7 +5,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::browse::{ArchiveOverrideReport, ArchiveSubjects};
 
-/// What the open subject answers with more than one copy, and what it cannot reach at all.
+/// Lists the engine paths the open subject holds in several copies, and the copies no lookup reaches.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "list_overrides")]
 pub(crate) async fn archives_list_overrides(

@@ -7,7 +7,6 @@ use xrf_job::testing::create_test_pool;
 
 use crate::session::{SessionId, SessionScope, SessionScopes, SessionSnapshot, Sessions};
 
-/// Opens `value` as one more handle bound to `bound`, as a tool's open does.
 fn open(
   sessions: &Sessions<&'static str>,
   scopes: &SessionScopes,
@@ -81,8 +80,6 @@ fn an_open_given_up_leaves_no_handle_and_no_binding() {
   assert_eq!(sessions.list_opened().len(), 1);
 }
 
-/// Giving up a second open of a committed handle forgets only that open: the handle keeps what it holds, its binding,
-/// and the next open of it publishes.
 #[test]
 fn a_reopen_given_up_keeps_the_committed_handle() {
   let scopes: SessionScopes = SessionScopes::default();
@@ -101,7 +98,6 @@ fn a_reopen_given_up_keeps_the_committed_handle() {
   assert_eq!(**sessions.require(id).unwrap(), "reopened");
 }
 
-/// An open given up releases only its own reservation, never one begun after it.
 #[test]
 fn a_reopen_given_up_leaves_a_later_one_to_publish() {
   let scopes: SessionScopes = SessionScopes::default();
@@ -198,7 +194,7 @@ fn a_closed_document_is_dropped_on_the_scopes_pool() {
 
   let held: Weak<SessionSnapshot<Vec<u8>>> = Arc::downgrade(&sessions.require(id).unwrap());
 
-  // The pool's one worker waits, so the document can only be dropped once it is let go.
+  // The pool's only worker waits here, so the document is dropped only after the release.
   pool.spawn(move || parked.recv().unwrap());
   sessions.close(&[id]);
 

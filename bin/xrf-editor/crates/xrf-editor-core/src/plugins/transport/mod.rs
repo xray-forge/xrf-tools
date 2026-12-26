@@ -1,4 +1,4 @@
-//! Where the loopback transport listens, for the frontend to fetch bulk bytes from.
+//! Endpoint of the loopback transport, from which the frontend fetches bulk bytes.
 
 pub(crate) mod commands;
 mod plugin;

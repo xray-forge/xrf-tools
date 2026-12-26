@@ -78,7 +78,7 @@ impl FindCommand {
       .unwrap_or_default()
   }
 
-  /// The searched info portion an element names, if it names one.
+  /// Returns the searched info portion that `element` names, if any.
   fn find_info<'a>(infos: &'a [String], element: &DialogElement) -> Option<&'a String> {
     if !element.get_kind().is_info_portion() {
       return None;
@@ -87,7 +87,7 @@ impl FindCommand {
     infos.iter().find(|info| *info == element.get_value().trim())
   }
 
-  /// The searched function an element calls, if it calls one.
+  /// Returns the searched function that `element` calls, if any.
   fn find_functor<'a>(functors: &'a [String], element: &DialogElement) -> Option<&'a String> {
     if !element.get_kind().is_script_call() {
       return None;
@@ -98,7 +98,7 @@ impl FindCommand {
     functors.iter().find(|functor| Self::is_functor_match(functor, value))
   }
 
-  /// Whether a query names a call: exactly with a module, or by its function part without one.
+  /// Returns whether `query` names the call `value`: whole when it has a module, or by the function part alone.
   fn is_functor_match(query: &str, value: &str) -> bool {
     value == query || (!query.contains('.') && value.rsplit_once('.').is_some_and(|(_, function)| function == query))
   }

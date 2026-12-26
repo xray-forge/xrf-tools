@@ -6,26 +6,26 @@ use crate::describe::description::ArchiveBounds;
 use crate::describe::level::lights::ArchiveLevelLightsGroup;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about a level's compiled lights.
+/// Description of a level's compiled lights.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelLightsDescription {
   pub lights: usize,
-  /// Lights the runtime turns into light sources, which are the point ones of the chunk it opens.
+  /// Number of lights the runtime turns into light sources: the point lights of the chunk it reads.
   pub used: usize,
-  /// Every chunk, including any the compiler wrote that is not a run of lights.
+  /// Every chunk of the file, including those that hold no lights.
   pub groups: Vec<ArchiveLevelLightsGroup>,
-  /// How much world the lights stand in, absent for a file carrying none.
+  /// Extent of the light positions, absent for a file without lights.
   pub bounds: Option<ArchiveBounds>,
 }
 
 impl ArchiveLevelLightsDescription {
-  /// Reads the compiled lights an entry holds.
+  /// Reads the compiled lights of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or are not a light list this reader can walk.
+  /// Returns an error when the entry cannot be read or is not a light list.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: LevelLightsFile = LevelLightsFile::read_from_bytes(source.read_bytes(name)?)?;
 

@@ -1,4 +1,4 @@
-//! What each scene object's kind keeps beyond its name and transform, as the page is shown it.
+//! Properties of each kind of scene object, beyond its name and transform.
 
 mod scene_light_type;
 mod scene_object_properties;

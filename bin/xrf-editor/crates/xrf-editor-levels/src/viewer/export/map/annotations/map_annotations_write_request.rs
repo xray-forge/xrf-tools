@@ -4,8 +4,9 @@ use serde::Deserialize;
 use xrf_level_presentation::LevelObjectKind;
 use xrf_level_source::LevelMapArea;
 
-/// Annotations asked of a level map: `path` is its PNG in the screenshots directory, the SVG is written beside it,
-/// `area` is the ground it covers, `kinds` the object kinds drawn, and `is_labelled` names every object.
+/// Request to draw annotations over a level map's PNG at `path` and write them beside it as an SVG.
+///
+/// `area` is the ground the map covers, `kinds` the object kinds drawn, and `is_labelled` names every object.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]

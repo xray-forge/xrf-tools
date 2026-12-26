@@ -13,8 +13,8 @@ use xrf_level_compiler::{
 };
 use xrf_output::OutputOptions;
 
-/// Compiles a level directory `level build` wrote, step by step, each by our own compiler: the geometry, its light
-/// (vertices, lightmaps and terrain), the details' light and the AI map.
+/// Compiles a level directory written by `level build` in steps: the geometry, its light (vertices, lightmaps and
+/// terrain), the details' light and the AI map.
 #[derive(Default)]
 pub(crate) struct CompileCommand;
 
@@ -162,7 +162,8 @@ impl GenericCommand for CompileCommand {
 }
 
 impl CompileCommand {
-  /// The `gamedata` directory holding `levels\<level>`, named by the level path's parents where it has them.
+  /// Returns the `gamedata` directory that holds `levels\<level>`, taken from the level path's parents when it has
+  /// them.
   fn get_gamedata(level: &Path) -> PathBuf {
     match level.parent().and_then(Path::parent) {
       Some(gamedata) if !gamedata.as_os_str().is_empty() => gamedata.to_path_buf(),

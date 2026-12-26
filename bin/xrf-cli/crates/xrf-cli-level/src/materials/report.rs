@@ -3,7 +3,7 @@ use xrf_collections::BTreeSet;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelShaderEntry, LevelShadersChunk, LevelSurfaceMaterial, LevelSurfaceMaterials};
 
-/// What `level materials` found: the level at a glance, then each shader table entry and what it lies on.
+/// Report of `level materials`: a summary, then each shader table entry with the materials beneath it.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelMaterialsReport {
@@ -12,51 +12,51 @@ pub(crate) struct LevelMaterialsReport {
   pub surfaces: Vec<LevelMaterialsSurface>,
 }
 
-/// The level's drawn area taken together.
+/// Summary of the level's drawn area.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelMaterialsSummary {
-  /// Shader table entries some drawable visual draws with.
+  /// Number of shader table entries that drawable visuals use.
   pub surfaces: usize,
-  /// Square metres every drawable visual covers.
+  /// Area of every drawable visual, in square metres.
   pub area: f64,
-  /// The share of it lying on some collision face.
+  /// Share of the area that lies on a collision face.
   pub covered_share: f64,
-  /// Game materials some surface lies on.
+  /// Number of game materials that surfaces lie on.
   pub materials: usize,
-  /// Visuals whose geometry could not be read.
+  /// Number of visuals whose geometry could not be read.
   pub unread_visuals: usize,
 }
 
-/// One shader table entry and the game materials beneath it.
+/// Shader table entry and the game materials beneath it.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelMaterialsSurface {
-  /// Its index in the shader table, which visuals name it by.
+  /// Index in the shader table.
   pub index: u16,
   pub shader: Option<String>,
   pub textures: Vec<String>,
-  /// Square metres its triangles cover.
+  /// Area of the entry's triangles, in square metres.
   pub area: f64,
-  /// The share of that area lying on no collision face.
+  /// Share of the area that lies on no collision face.
   pub uncovered_share: f64,
-  /// The materials beneath it, the most covered first, each with its share of the covered area.
+  /// Materials beneath the entry, the most covered first.
   pub materials: Vec<LevelMaterialsShare>,
 }
 
-/// A game material's share of a surface's covered area.
+/// Game material and its share of a surface's covered area.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelMaterialsShare {
-  /// Its id in `gamemtl.xr`, as the collision form names it.
+  /// Material id in `gamemtl.xr`, as the collision form stores it.
   pub id: u16,
-  /// Its name, where the roots hold a library naming it.
+  /// Material name, if the roots hold a library that names it.
   pub name: Option<String>,
   pub share: f64,
 }
 
 impl LevelMaterialsReport {
-  /// The report of `survey`, its entries named from the level's shader table and its materials from `library`.
+  /// Creates the report of `survey`, naming entries from the level's shader table and materials from `library`.
   pub(crate) fn new(
     level: String,
     survey: &LevelSurfaceMaterials,

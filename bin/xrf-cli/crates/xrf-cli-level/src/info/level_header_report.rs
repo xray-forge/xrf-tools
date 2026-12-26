@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_level::LevelFile;
 
-/// What the compiler stamped the level with.
+/// Compiler version and quality stamped into the level.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelHeaderReport {

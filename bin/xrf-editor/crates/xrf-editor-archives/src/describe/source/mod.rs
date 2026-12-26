@@ -1,4 +1,4 @@
-//! What a describer reads an entry through, whichever subject holds it, and which describer reads it.
+//! Access of the describers to entries of either subject, and the choice of describer by entry name.
 
 mod archive_describe_source;
 mod archive_described_format;

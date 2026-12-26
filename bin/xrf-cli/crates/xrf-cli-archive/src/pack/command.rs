@@ -14,7 +14,7 @@ use xrf_output::OutputOptions;
 
 use crate::{ArchiveVolumeArguments, ArchiveVolumeRequest};
 
-/// The options that name the selection rules directly, which a configuration file also carries.
+/// Options a configuration file also sets, so clap refuses them beside `--config`.
 const SELECTION_ARGUMENTS: [&str; 7] = [
   "include-file",
   "include-directory",
@@ -115,8 +115,8 @@ impl GenericCommand for PackCommand {
 
     let mut config: ArchivePackConfig = ArchivePackConfig::new(&path, destination, &volumes.name);
 
-    // One selection source or the other, never both: clap refuses `--config` beside a selection option, so whichever
-    // is present supplies the whole selection. The run options below still layer over either.
+    // clap refuses `--config` beside a selection option, so only one of them supplies the selection. The run options
+    // below apply over either.
     if let Some(path) = matches.get_one::<PathBuf>("config") {
       xrf_output::info!(output, "Pack config: {}", format_path(path));
 
@@ -149,8 +149,8 @@ impl GenericCommand for PackCommand {
       );
     }
 
-    // A headerless archive is not neutral to the engine: unless it is named `xdb`, the loader assumes it
-    // is an encrypted Shadow of Chernobyl archive and decrypts it into nonsense.
+    // The engine takes a headerless volume not named `xdb` for an encrypted Shadow of Chernobyl archive and decrypts it
+    // into garbage.
     if settings.header.is_none() && settings.volume_extension == ArchiveVolumeExtension::Db {
       xrf_output::warning!(
         output,
@@ -163,8 +163,7 @@ impl GenericCommand for PackCommand {
 
     let is_forced: bool = volumes.is_forced;
 
-    // Asked here as well as inside the pack, so the refusal can name the flag that lifts it. Packing refuses the same
-    // destination regardless; this is the surface's own wording, not its own rule.
+    // The pack refuses the same destination; checking here lets the error name the flag that allows it.
     if !is_forced {
       let published: Vec<PathBuf> = ArchivePacker::list_published_volumes(&config)?;
 
@@ -182,8 +181,8 @@ impl GenericCommand for PackCommand {
       }
     }
 
-    // Each decision is printed at verbose level as the packer makes it: a log of a run that stops is then already
-    // naming the volume and the last entry it reached.
+    // Decisions are printed at verbose level as they are made, so the log of a run that stops names the volume and the
+    // last entry it reached.
     let result: ArchivePackResult = ArchivePacker::pack_opt(
       &config,
       ArchivePackOptions::default()
@@ -225,7 +224,7 @@ impl GenericCommand for PackCommand {
 
     xrf_output::info!(output, "Size: {size_source} source, {size_written} written");
 
-    // Read off the result rather than divided here, so the terminal and the report cannot disagree on it.
+    // Taken from the result, so the terminal and the report agree.
     xrf_output::info!(output, "Speed: {}/s", xrf_units::format_bytes(result.speed));
 
     context.set_result(|| &result)?;
@@ -235,15 +234,10 @@ impl GenericCommand for PackCommand {
 }
 
 impl PackCommand {
-  /// Apply the selection rules named on the command line.
+  /// Applies the selection options of the command line to `config`.
   ///
-  /// The direct half of what a configuration file carries, for a caller that already holds the values and has no use
-  /// for a file between them. `--config` refuses to appear beside these, so whichever mode is in play supplies the
-  /// whole selection rather than layering over the other.
-  ///
-  /// Recursive and shallow entries of one kind arrive as two lists rather than interleaved, which the archive cannot
-  /// tell apart: registration keys every row by engine name and sorts it, so the volume a run writes does not depend
-  /// on the order its directories were named in.
+  /// Recursive and shallow directories arrive as two lists, which loses their relative order. The written volume does
+  /// not depend on it, because registration sorts every row by engine name.
   fn with_selection_arguments(mut config: ArchivePackConfig, matches: &ArgMatches) -> ArchivePackConfig {
     if let Some(files) = matches.get_many::<String>("include-file") {
       config.include_files = files.cloned().collect();
@@ -264,15 +258,10 @@ impl PackCommand {
     config
   }
 
-  /// Read one kind of directory rule from its recursive and shallow options, or nothing when neither was given.
+  /// Reads one kind of directory rule from its recursive and shallow options, or returns `None` without either.
   ///
-  /// Answers `None` rather than an empty list so a run that names no directories leaves the configuration's own alone,
-  /// the way every other field here does. The two are the same today, since a fresh configuration selects nothing, and
-  /// would stop being the same the moment a default did.
-  ///
-  /// The flag stores `is_recursive`, which the packer reads differently on each side: an included directory takes
-  /// everything below it, while an excluded one covers everything below it rather than only the name it gives. The
-  /// two options exist so neither meaning has to be spelled into a value.
+  /// `is_recursive` makes an included directory take everything below it, and an excluded one cover everything below it
+  /// rather than its own name alone.
   fn collect_directories(matches: &ArgMatches, recursive: &str, shallow: &str) -> Option<Vec<ArchivePackDirectory>> {
     let sources: [(&str, bool); 2] = [(recursive, true), (shallow, false)];
 

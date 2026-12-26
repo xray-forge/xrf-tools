@@ -7,7 +7,6 @@ use xrf_cli_core::command::command_testing::run_command_for_result;
 use crate::find::command::FindCommand;
 use crate::fixtures::{create_library, run_for_result};
 
-/// Each match's name and reasons, in order.
 fn list_found(result: &Value) -> Vec<(String, Value)> {
   result["matches"]
     .as_array()
@@ -40,7 +39,6 @@ fn finds_effects_by_texture_in_any_case_and_extension_and_by_shader() -> Command
       ),
     ]
   );
-  // A match carries its entry as `particle list` describes it.
   assert_eq!(result["matches"][0]["kind"], "effect");
   assert_eq!(result["matches"][0]["maxParticles"], 8);
 

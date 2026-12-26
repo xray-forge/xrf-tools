@@ -1,4 +1,4 @@
-//! The level viewer's commands: viewport captures and their exports, recordings, screenshots and views.
+//! Commands of the level viewer: viewport captures and their exports, recordings, screenshots and views.
 
 pub(crate) mod capture;
 pub(crate) mod export;

@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use xrf_editor_core::session::SessionId;
 
-/// Which held sheet to read the picture of.
+/// Request for the picture of an open sheet.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SpriteEquipmentReadPreviewRequest {

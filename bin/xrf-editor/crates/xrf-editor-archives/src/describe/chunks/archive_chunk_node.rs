@@ -1,24 +1,24 @@
 use serde::Serialize;
 use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, ChunkDataSource, ChunkReader};
 
-/// How deep the walk descends before it stops calling a payload a container.
+/// Maximum depth of the listed tree; chunks at the last level are not opened.
 const MAXIMUM_DEPTH: usize = 8;
 
-/// How many nodes one description carries at most.
+/// Maximum number of nodes in one description.
 const MAXIMUM_NODES: usize = 4096;
 
-/// One chunk of a container, and whatever its payload turned out to hold.
+/// One chunk of a container, with the chunks nested in its payload.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveChunkNode {
-  /// Chunk id with the compression flag masked off, which is what a format's own constants compare against.
+  /// Chunk id without the compression flag, as a format's constants write it.
   pub id: u32,
-  /// Bytes of payload, which the children below account for in full when there are any.
+  /// Size of the payload in bytes. Children, when present, fill it completely.
   pub size: u64,
-  /// Whether the id carried `CFS_CompressMark`, in which case the payload stands for data it is not and is not walked.
+  /// Whether the id has `CFS_CompressMark`. The payload is then compressed data and is not walked.
   pub is_compressed: bool,
-  /// Chunks the payload is made of, empty for one holding data rather than a container.
+  /// Chunks nested in the payload, empty when it holds data.
   #[expect(
     clippy::use_self,
     reason = "Specta's derive copies the type where `Self` names another"
@@ -27,19 +27,19 @@ pub struct ArchiveChunkNode {
 }
 
 impl ArchiveChunkNode {
-  /// The container a file is, or nothing for bytes that are not one.
+  /// Lists the chunk tree of a file, or returns an empty list when the file is not a container.
   pub fn of_reader<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> Vec<Self> {
     let mut budget: usize = MAXIMUM_NODES;
 
     Self::walk(reader, &mut budget, 0)
   }
 
-  /// Every node of a tree, the nested ones included.
+  /// Returns the number of nodes in a tree, nested ones included.
   pub fn count(nodes: &[Self]) -> usize {
     nodes.iter().map(|node| 1 + Self::count(&node.children)).sum()
   }
 
-  /// How far the deepest branch descends, counting a flat list as one.
+  /// Returns the depth of the deepest branch, where a flat list has depth 1.
   pub fn depth(nodes: &[Self]) -> usize {
     nodes
       .iter()
@@ -48,7 +48,7 @@ impl ArchiveChunkNode {
       .unwrap_or_default()
   }
 
-  /// Walks one reader's children, descending into a payload only where it is a container in its own right.
+  /// Lists the chunks of one reader, opening a payload only when it is a complete container too.
   fn walk<D: ChunkDataSource>(reader: &mut ChunkReader<D>, budget: &mut usize, depth: usize) -> Vec<Self> {
     let Ok(chunks) = reader.read_children_including_compressed() else {
       return Vec::new();
@@ -91,12 +91,10 @@ mod tests {
 
   use super::ArchiveChunkNode;
 
-  /// The tree `bytes` hold, walked as an archived entry is, out of memory.
   fn of_bytes(bytes: Vec<u8>) -> Vec<ArchiveChunkNode> {
     ArchiveChunkNode::of_reader(&mut ChunkReader::from_vec(bytes).expect("bytes in memory open"))
   }
 
-  /// One chunk as a container frames it: the id, the payload length, then the payload.
   fn chunk(id: u32, payload: &[u8]) -> Vec<u8> {
     let mut bytes: Vec<u8> = Vec::new();
 
@@ -132,8 +130,8 @@ mod tests {
 
   #[test]
   fn a_payload_its_children_do_not_account_for_is_left_as_data() {
-    // A header-shaped prefix followed by bytes nothing claims. Drawing two children here would be inventing
-    // structure, which is the one thing a description of an unknown format must not do.
+    // A chunk header followed by bytes that no chunk covers. Two children here would be a structure the file does not
+    // have.
     let mut payload: Vec<u8> = chunk(10, b"a");
 
     payload.extend_from_slice(b"trailing");
@@ -151,7 +149,7 @@ mod tests {
 
   #[test]
   fn a_compressed_chunk_is_reported_by_its_unmasked_id_and_not_walked() {
-    // `gamemtl.xr` carries one, and a walk that refused it would report nothing for the richest container there is.
+    // `gamemtl.xr` holds a compressed chunk, so a walk that refused one would report nothing for it.
     let nested: Vec<u8> = chunk(10, b"a");
     let nodes: Vec<ArchiveChunkNode> = of_bytes(chunk(7 | CHUNK_ID_COMPRESSED_MASK, &nested));
 

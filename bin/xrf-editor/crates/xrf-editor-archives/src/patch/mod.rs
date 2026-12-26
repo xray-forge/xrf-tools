@@ -1,4 +1,4 @@
-//! Comparing two trees and publishing the difference as a patch volume.
+//! Comparison of two trees, and publication of the difference as patch volumes.
 
 pub(crate) mod commands;
 mod request;

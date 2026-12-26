@@ -7,7 +7,7 @@ use xrf_ltx_inspect::LtxDeclarationQuery;
 use crate::project::{ConfigsDeclarationSearch, ConfigsProjects};
 use crate::request::ConfigsFindDeclarationsRequest;
 
-/// Where the open project writes a section, a field or a value: declarations and patches alike, archived configs too.
+/// Finds where the open project writes a section, field or value, patches and archived configs included.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "find_declarations")]
 pub(crate) async fn configs_find_declarations(

@@ -4,11 +4,11 @@ use xrf_cli_core::command::CommandInput;
 use xrf_error::XrfResult;
 use xrf_vfs::{XrayCachePolicy, XrayMountMode, XraySearch, XraySearchPlan, XrayVfs};
 
-/// How every LTX command tells a game installation from a directory of configs, and mounts one.
+/// Detection and mounting of a game installation, shared by every LTX command.
 pub(crate) struct LtxInstallation;
 
 impl LtxInstallation {
-  /// The input every LTX command reading an installation states.
+  /// Returns the input shared by the LTX commands that read an installation.
   pub(crate) fn input() -> CommandInput {
     CommandInput::path(concat!(
       "Path to a directory with ltx files, or to a game installation root holding fsgame.ltx ",
@@ -16,11 +16,10 @@ impl LtxInstallation {
     ))
   }
 
-  /// A search over a game installation's declared sources, or `None` when `path` is not one.
+  /// Mounts the installation's declared sources, or returns `None` when `path` is not an installation.
   ///
-  /// The LTX commands treat only a path directly holding an fsgame file as an installation, and share the rule from
-  /// here so they cannot drift. A named directory stays a directory: widening `<install>\gamedata\configs` to the
-  /// whole game would read or rewrite thousands of configs nobody asked about.
+  /// Only a path directly holding an fsgame file is an installation. A directory inside one, such as
+  /// `<install>\gamedata\configs`, stays a directory, so a command never reads or rewrites the whole game by accident.
   ///
   /// # Errors
   ///

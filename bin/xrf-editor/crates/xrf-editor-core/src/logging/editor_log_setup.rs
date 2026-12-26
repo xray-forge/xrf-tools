@@ -6,7 +6,7 @@ use xrf_logging::{LogFile, LogFilter, LogLevels, LogRun, LogSetup};
 use crate::directories::EditorDirectories;
 use crate::logging::ui::UiLog;
 
-/// Application logging setup: the process logger under the editor's name and the run's UI log beside it.
+/// Application logging setup: the process logger and the run's UI log.
 pub struct EditorLogSetup;
 
 impl EditorLogSetup {
@@ -16,15 +16,17 @@ impl EditorLogSetup {
   /// UI log suffix: `xrf-editor.<UTC start>.<process>.ui.log`.
   const UI_LOG_SUFFIX: &'static str = ".ui.log";
 
-  /// Installs the process logger and returns this run's UI log. Records pass `RUST_LOG` or the build default and go to
-  /// the console and the run's log in `appdata/logs` beside the executable, else the local data directory of bundle
-  /// `identifier`. The UI log is closed when its file or the run log failed to open.
+  /// Installs the process logger and returns this run's UI log.
+  ///
+  /// Records that pass `RUST_LOG` or the build default go to the console and the run's log file. The file is in
+  /// `appdata/logs` beside the executable, else in the local data directory of the bundle `identifier`. The UI log is
+  /// closed when its file or the run log failed to open.
   ///
   /// # Panics
   ///
-  /// Panics when the process already has a logger; call it once before anything logs.
+  /// Panics when the process already has a logger; call it once, before anything logs.
   pub fn install(identifier: &str, version: &str) -> UiLog {
-    // Nothing in the application sets a level while it runs, so the logger alone holds them.
+    // The application never changes levels while it runs, so only the logger keeps them.
     let levels: Arc<LogLevels> = Arc::new(LogLevels::new(LogFilter::from_environment()));
     let setup: LogSetup = LogSetup {
       application: Self::LOG_NAME,
@@ -41,7 +43,7 @@ impl EditorLogSetup {
     }
   }
 
-  /// Opens `run`'s UI log filtered by `filter`, logging the opening; closed when its file failed to open.
+  /// Opens the UI log of `run`, filtered by `filter`, or a closed one when its file fails to open. Both are logged.
   fn open_ui_log(run: &LogRun, version: &str, filter: &LogFilter) -> UiLog {
     let file: io::Result<LogFile> = run.create_companion(Self::UI_LOG_SUFFIX);
 

@@ -6,7 +6,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::browse::ArchiveSubjects;
 
-/// Read one file of the open subject as text, subject to the viewer's read policy, whose ceiling keeps it a short read.
+/// Reads one file of the open subject as text, within the size limit of the viewer's read policy.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "read_file")]
 pub(crate) async fn archives_read_file(

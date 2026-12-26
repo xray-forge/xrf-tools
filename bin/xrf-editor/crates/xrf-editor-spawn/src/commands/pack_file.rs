@@ -12,8 +12,8 @@ use xrf_job::JobProgress;
 use crate::conversion::{SpawnConversion, SpawnConversionResult};
 use crate::request::SpawnConvertRequest;
 
-/// Pack a directory of spawn chunks into one file, as a tracked job sharing one lane with unpacking; refused where the
-/// file is already there, unless forced.
+/// Packs a directory of spawn chunks into one file as a job, on the lane shared with unpacking. Refuses an existing
+/// file unless forced.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "pack_file")]
 pub(crate) async fn spawn_pack_file(

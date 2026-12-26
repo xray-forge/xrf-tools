@@ -18,7 +18,7 @@ use crate::build::SpawnBuild;
 use crate::build::spawn_staged_writer::SpawnStagedWriter;
 use crate::tests::synthetic_spawn;
 
-// Lists `labx8` alone and its built files are empty, so a build reads the list and refuses the level's files.
+// The game lists `labx8` alone and its built files are empty, so a build reads the list and refuses the files.
 fn request(case: &str) -> GameSpawnRequest {
   let root: PathBuf = GeneratedResources::create_dir(&format!("spawn/build/{case}")).expect("scratch directory");
   let (gamedata, levels) = (root.join("gamedata"), root.join("levels"));
@@ -115,7 +115,7 @@ fn a_refused_build_fails_with_its_reason_and_releases_its_spawn() {
 
   assert_eq!(serde_json::to_value(listed.outcome).unwrap(), json!("failed"));
 
-  // A level the game does not list is refused by name, and the lease of the first run is gone.
+  // An unlisted level is refused by name, and the lease of the first run is free again.
   let unlisted: GameSpawnRequest = GameSpawnRequest {
     levels: Some(vec![String::from("jupiter")]),
     ..request("unlisted")

@@ -91,7 +91,6 @@ fn write_model(source: &SceneSource, visual: &str, bytes: &[u8]) {
   xrf_fs::write(path, bytes).expect("the model is written");
 }
 
-/// The unit square as a skinned visual, one piece of one link a vertex, as a dynamic object's export lays it out.
 fn skinned_square_model() -> Vec<u8> {
   let corner = |x: f32, z: f32| OgfVertex {
     position: Vector3d::new(x, 0.0, z),
@@ -143,7 +142,7 @@ fn skinned_square_model() -> Vec<u8> {
   file.into_bytes()
 }
 
-/// The unit square compiled as a rigid object is, of static vertices, which pack to no geometry.
+/// A rigid object's static vertices pack to no geometry.
 fn square_model() -> Vec<u8> {
   let [a, b, c, d] = [
     Vector3d::new(0.0, 0.0, 0.0),
@@ -248,7 +247,7 @@ fn stands_each_spawn_point_whose_visual_is_found_as_its_model_in_a_group_of_its_
     ],
     "named by the spawn tool's place above their index, the visual not found and the unread packet left out"
   );
-  // At `10, 2, 3` unturned, `z` mirrored into renderer space.
+  // At `10, 2, 3` unturned, with `z` mirrored into renderer space.
   assert_eq!(
     spawn.objects[1].transform,
     [
@@ -388,7 +387,7 @@ fn a_model_found_that_does_not_read_is_a_load_failure_named_by_its_file() {
     "{}",
     models.failures[0].reason
   );
-  // At `0, 2, 3`, `z` mirrored.
+  // At `0, 2, 3`, with `z` mirrored.
   assert_eq!(
     SceneObjectSphere::locate(&opened, &assets, &spawn_point_id(0)).expect("the scene is searched"),
     Some(Sphere {
@@ -399,8 +398,8 @@ fn a_model_found_that_does_not_read_is_a_load_failure_named_by_its_file() {
   );
 }
 
-// A rigid object's visual is read and found, but its pieces pack to nothing: standing as it, the spawn point would
-// show nothing at all.
+// A rigid object's visual is found and reads, but its pieces pack to nothing, so a spawn point drawn as it would show
+// nothing.
 #[test]
 fn a_model_of_static_vertices_is_a_load_failure_and_leaves_the_spawn_point_its_icon() {
   let (assets, opened, drawn) = show(&write_spawn_scene("scene_spawn_models/static", Some(&square_model())));
@@ -455,7 +454,7 @@ fn locates_a_spawn_point_drawn_as_its_model_by_its_models_placed_bounds() {
   let locate =
     |index: u32| SceneObjectSphere::locate(&opened, &assets, &spawn_point_id(index)).expect("the scene is searched");
 
-  // The unit square at `10, 2, 3`, `z` mirrored.
+  // The unit square at `10, 2, 3`, with `z` mirrored.
   assert_eq!(
     locate(1),
     Some(
@@ -466,7 +465,7 @@ fn locates_a_spawn_point_drawn_as_its_model_by_its_models_placed_bounds() {
       .get_bounding_sphere()
     )
   );
-  // An icon at `20, 2, 3`: a point.
+  // The icon at `20, 2, 3` is a point.
   assert_eq!(
     locate(2),
     Some(Sphere {

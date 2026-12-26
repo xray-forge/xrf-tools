@@ -10,11 +10,11 @@ use xrf_vfs::XraySearch;
 
 use crate::level::SelectedLevels;
 
-/// Answers open level queries on the application pool, searching the level's roots at its snapshot revision.
+/// Runs queries of an open level on the application pool, with a search of the level's roots.
 pub(crate) struct LevelAnswer;
 
 impl LevelAnswer {
-  /// Returns what `read` answers for the level `session_id` holds, with failures formatted for the page.
+  /// Returns the result of `read` for the level of `session_id`, with failures formatted for the page.
   ///
   /// # Errors
   ///
@@ -36,7 +36,7 @@ impl LevelAnswer {
       .await
   }
 
-  /// Returns what infallible `get` answers for the level `session_id` holds.
+  /// Returns the result of the infallible `get` for the level of `session_id`.
   ///
   /// # Errors
   ///

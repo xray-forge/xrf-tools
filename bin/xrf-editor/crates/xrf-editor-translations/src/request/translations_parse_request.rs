@@ -4,23 +4,23 @@ use serde::{Deserialize, Serialize};
 use xrf_translation::TranslationLanguage;
 use xrf_vfs::XrayRoots;
 
-/// What an import was asked to do.
+/// Request to import XML string tables.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TranslationsParseRequest {
-  /// Roots holding the raw XML, read through the VFS so an installation imports like a loose tree.
+  /// Trees holding the XML tables, loose or archived.
   pub roots: XrayRoots,
-  /// The language every entry this run reads is filed under. Never `all`.
+  /// Language of every imported entry; `all` is refused.
   pub language: TranslationLanguage,
-  /// Where inside those roots to look, or nothing to let the run resolve it.
+  /// Scope inside those trees, or null to detect it.
   pub prefix: Option<String>,
-  /// Directory the JSON sources are written to, which may already hold some.
+  /// Directory the JSON sources are written to; existing ones are merged.
   pub output_directory: PathBuf,
-  /// Restrict the run to one table, by the file name it has in the scope.
+  /// File name of the only table to import, or null for every table in the scope.
   pub file: Option<String>,
-  /// Let incoming text replace existing text that differs, instead of keeping what is there.
+  /// Whether imported text replaces existing text that differs.
   pub is_overwrite: bool,
-  /// Do everything except write, so a caller can see what a run would change.
+  /// Whether to report the changes without writing them.
   pub is_dry_run: bool,
 }

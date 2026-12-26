@@ -10,12 +10,12 @@ use crate::viewer::export::map::annotations::AnnotationCanvas;
 use crate::viewer::export::map::{MapExportAnnotations, MapExportFormat, MapExportOutcome, MapExportRequest};
 use crate::viewer::{LevelViewerDirectory, ViewerImage};
 
-/// Re-exports a level map capture, resized and optionally flattened, as a PNG, uncompressed TGA or DDS, or its
-/// annotations alone as SVG.
+/// Exports a level map capture, resized and optionally flattened, as a PNG, an uncompressed TGA or a DDS, or its
+/// annotations alone as an SVG.
 pub(crate) struct MapExporter;
 
 impl MapExporter {
-  /// Write the export `request` asks for, answering its size.
+  /// Writes the export described by `request` and returns its size.
   ///
   /// # Errors
   ///
@@ -38,7 +38,7 @@ impl MapExporter {
       })
       .transpose()?;
 
-    // The annotations alone, copied as drawn: a vector needs no resize.
+    // The annotations are copied as drawn, since a vector needs no resize.
     if let MapExportFormat::Svg = format {
       let (Some(MapExportAnnotations::Alone), Some(svg)) = (annotations, &svg) else {
         return Err(Self::refuse_svg());
@@ -61,7 +61,7 @@ impl MapExporter {
     let mut image: RgbaImage = if (width, height) == capture.dimensions() {
       capture
     } else {
-      // Lanczos, as `CDemoRecord`'s level map resamples its frame.
+      // Lanczos, as `CDemoRecord` resamples its level map.
       imageops::resize(&capture, width, height, FilterType::Lanczos3)
     };
 
@@ -93,7 +93,7 @@ impl MapExporter {
       }
     };
 
-    // Encoded whole first, so a failed write leaves no partial file.
+    // Encoded in full first, so a failed write leaves no partial file.
     StagedFile::write(target, &encoded)
       .map_err(|error| format!("Failed to write map '{}': {error}", target.display()))?;
 

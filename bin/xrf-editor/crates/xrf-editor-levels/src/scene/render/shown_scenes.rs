@@ -6,17 +6,18 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use crate::render::ShownSources;
 use crate::scene::{SceneRenderSource, SelectedScene};
 
-/// The source each scene session is drawn from while anything draws it (`ShownSources`), so what one viewport
-/// compiled the others draw. A clone holds the same sources.
+/// Render sources of the scene sessions being drawn (`ShownSources`), so viewports share compiled models. A clone
+/// shares the same sources.
 #[derive(Clone, Default)]
 pub struct ShownScenes {
   sources: ShownSources<SceneRenderSource>,
 }
 
 impl ShownScenes {
-  /// The source drawing `scene`: the one drawing it already, else one following the session's source onto it, keeping
-  /// the textures that one resolved, else a new one that reads nothing until the renderer asks
-  /// (`ShownSources::get_source`).
+  /// Returns the source drawing `scene`: the current one, one following the session's source with its resolved
+  /// textures, or a new one.
+  ///
+  /// A new source reads nothing until the renderer requests it (`ShownSources::get_source`).
   pub fn get_source(
     &self,
     scene: Arc<SessionSnapshot<SelectedScene>>,
@@ -27,12 +28,12 @@ impl ShownScenes {
     })
   }
 
-  /// The source a session is drawn from now, none where nothing draws it.
+  /// Returns the source a session is drawn from, or `None` when nothing draws it.
   pub fn find_source(&self, session_id: SessionId) -> Option<Arc<SceneRenderSource>> {
     self.sources.find_source(session_id)
   }
 
-  /// Takes `source` as the one its session is drawn from from now on.
+  /// Sets `source` as the one its session is drawn from.
   pub fn set_source(&self, source: &Arc<SceneRenderSource>) {
     self.sources.set_source(source);
   }

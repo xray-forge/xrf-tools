@@ -1,14 +1,14 @@
-/// How the particle commands compare names a person types with names a library holds, alike in every command.
+/// Comparison of typed names with a library's names, shared by the particle commands.
 pub(crate) struct ParticleNames;
 
 impl ParticleNames {
-  /// A name as the engine compares it: in any case, with either slash.
+  /// Returns the key of a name as the engine compares it: in any case, with either slash.
   pub(crate) fn name_key(name: &str) -> String {
     name.trim().replace('/', "\\").to_lowercase()
   }
 
-  /// A texture as the engine finds it: a name compared as [`Self::name_key`] does, with any extension dropped, as the
-  /// texture loader drops one a sprite names (`pfx\pfx_ani-fire01.bmp`).
+  /// Returns the key of a texture: a name keyed by [`Self::name_key`] without its extension, which the engine's texture
+  /// loader drops too (`pfx\pfx_ani-fire01.bmp`).
   pub(crate) fn texture_key(texture: &str) -> String {
     let key: String = Self::name_key(texture);
 

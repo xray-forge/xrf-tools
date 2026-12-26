@@ -1,10 +1,10 @@
-//! A thumbnail of each kind the `thm` commands meet, written through `xrf-thm` in the order the SDK writes them.
+//! Thumbnails of each kind the `thm` commands read, written through `xrf-thm` in the SDK's order.
 
 use xrf_dds::{Rgba, RgbaImage};
 use xrf_error::XrfResult;
 use xrf_thm::{ThmBumpChunk, ThmBumpMode, ThmFile, ThmGroupFile, ThmObjectFile, ThmSoundFile, ThmThumbnailChunk};
 
-/// A compressed preview, as the SDK draws one for an object or a group.
+/// Creates a compressed preview, as the SDK draws one for an object or a group.
 pub(crate) fn preview() -> XrfResult<ThmThumbnailChunk> {
   ThmThumbnailChunk::encode(&RgbaImage::from_fn(
     ThmThumbnailChunk::SIZE,
@@ -13,7 +13,7 @@ pub(crate) fn preview() -> XrfResult<ThmThumbnailChunk> {
   ))
 }
 
-/// A texture descriptor declaring a used bump, as most corpus descriptors do.
+/// Creates a texture descriptor that declares a used bump, as most shipped descriptors do.
 pub(crate) fn texture_descriptor() -> ThmFile {
   ThmFile {
     bump: Some(ThmBumpChunk {
@@ -25,7 +25,7 @@ pub(crate) fn texture_descriptor() -> ThmFile {
   }
 }
 
-/// An object's thumbnail, its preview and size.
+/// Creates an object's thumbnail with its preview and size.
 pub(crate) fn object_thumbnail() -> XrfResult<ThmObjectFile> {
   Ok(ThmObjectFile {
     thumbnail: preview()?,
@@ -36,7 +36,7 @@ pub(crate) fn object_thumbnail() -> XrfResult<ThmObjectFile> {
   })
 }
 
-/// A group's thumbnail, which the SDK stamps with the object type, its preview and the objects it gathers.
+/// Creates a group's thumbnail with its preview and objects, stamped with the object type as the SDK does.
 pub(crate) fn group_thumbnail() -> XrfResult<ThmGroupFile> {
   Ok(ThmGroupFile {
     thumbnail: preview()?,
@@ -46,7 +46,7 @@ pub(crate) fn group_thumbnail() -> XrfResult<ThmGroupFile> {
   })
 }
 
-/// A sound's thumbnail, quieter and nearer than the constructor's.
+/// Creates a sound's thumbnail, quieter and nearer than the constructor's defaults.
 pub(crate) fn sound_thumbnail() -> ThmSoundFile {
   ThmSoundFile {
     quality: 0.4,
@@ -56,7 +56,7 @@ pub(crate) fn sound_thumbnail() -> ThmSoundFile {
   }
 }
 
-/// One chunk laid out the way the format does: id, payload length, then the payload.
+/// Builds one chunk as the format lays it out: id, payload length, then the payload.
 pub(crate) fn raw_chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   [&id.to_le_bytes()[..], &(payload.len() as u32).to_le_bytes(), payload].concat()
 }

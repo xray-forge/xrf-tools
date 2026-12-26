@@ -1,10 +1,10 @@
 use xrf_cli_core::command::{CommandGroup, GenericCommand};
 
-/// The `gamedata` domain and the operations it exposes.
+/// Command group of the `gamedata` domain.
 pub struct GamedataGroup;
 
 impl GamedataGroup {
-  /// The group, as dispatch and `docs generate` register it.
+  /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
       slug: "gamedata",

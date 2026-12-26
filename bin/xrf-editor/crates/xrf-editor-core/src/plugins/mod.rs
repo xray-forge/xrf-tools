@@ -1,4 +1,4 @@
-//! Core's own plugins: the asset roots, running jobs, owner scopes and the transport's endpoint over IPC.
+//! Plugins of this crate: asset roots, jobs, session scopes and the transport endpoint.
 
 pub(crate) mod assets;
 pub(crate) mod jobs;

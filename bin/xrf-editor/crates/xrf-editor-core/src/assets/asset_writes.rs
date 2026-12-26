@@ -9,21 +9,23 @@ use xrf_vfs::XrayInputRecord;
 use crate::assets::{AssetMountState, FileStamp};
 use crate::tauri_result::TauriResult;
 
-/// Files a run writes, staged beside their targets and published together; the only way the application writes into a
-/// game tree. Files in a writable loose mount land as one all-or-nothing commit; others are moved into place
-/// individually. Dropping it unpublished removes everything staged.
+/// Files written by one run, staged beside their targets and published together. The application writes into a game
+/// tree only through this.
+///
+/// Files in a writable loose mount are written as one all-or-nothing commit; others are moved into place one by one.
+/// Dropping it unpublished removes everything staged.
 #[derive(Debug, Default)]
 pub struct AssetWrites {
   staged: Vec<StagedFile>,
-  /// Files read under a stamp, which must still carry it when published; in path order, so a refusal names the same
-  /// file first every time.
+  /// Stamps the files must still carry when published, in path order so a refusal always names the same file first.
   unchanged: BTreeMap<PathBuf, Option<FileStamp>>,
 }
 
 impl AssetWrites {
-  /// Refuses the publish unless the file at `path` still carries `expected`, the stamp it was read under, or is still
-  /// absent where that is `None`. Checked inside the commit for a file in a writable loose mount, and just before its
-  /// move for one outside every mount.
+  /// Refuses the publish unless the file at `path` still carries `expected`, or is still absent when that is `None`.
+  ///
+  /// The check runs inside the commit when any staged file is in a writable loose mount, and just before the moves
+  /// otherwise.
   pub fn expect_unchanged(&mut self, path: &Path, expected: Option<FileStamp>) {
     self.unchanged.insert(path.to_path_buf(), expected);
   }
@@ -37,7 +39,8 @@ impl AssetWrites {
     self.stage_with(path, |file| file.write_all(bytes))
   }
 
-  /// Stages a file `write` streams for `path`, creating missing directories, for content too large to hold in memory.
+  /// Stages a file for `path` by streaming it through `write`, for content too large to hold in memory. Missing
+  /// directories are created.
   ///
   /// # Errors
   ///
@@ -58,13 +61,13 @@ impl AssetWrites {
     Ok(())
   }
 
-  /// Stages the file or directory `write` produces for `destination`, for writers that write by path. `write` gets a
-  /// hidden sibling of `destination`; its files are staged beside their places afterwards, and the sibling is always
-  /// removed.
+  /// Stages the file or directory `write` produces for `destination`, for writers that write by path.
+  ///
+  /// `write` receives a hidden sibling path of `destination`, which is always removed afterwards.
   ///
   /// # Errors
   ///
-  /// Returns `write`'s error, or an error naming `destination` when the output cannot be staged.
+  /// Returns the error of `write`, or an error naming `destination` when the output cannot be staged.
   pub fn stage_written(&mut self, destination: &Path, write: impl FnOnce(&Path) -> XrfResult) -> TauriResult {
     let staging: PathBuf = StagedFile::name_sibling(destination, "staged")
       .map_err(|error| format!("Cannot stage '{}': {error}", format_path(destination)))?;
@@ -73,7 +76,7 @@ impl AssetWrites {
         .map_err(|error| format!("Cannot stage '{}': {error}", format_path(destination)))
     });
 
-    // What the writer left that was not adopted: its directories, or everything after a failure.
+    // Removes what was not adopted: the writer's directories, or everything after a failure.
     let removed: IoResult<()> = if staging.is_dir() {
       xrf_fs::remove_dir_all(&staging)
     } else {
@@ -91,19 +94,19 @@ impl AssetWrites {
     Ok(())
   }
 
-  /// Publishes everything staged through `assets`, refused when `expected` inputs changed since read. Returns every
-  /// written file, mounted ones first.
+  /// Publishes everything staged and returns every written file, mounted ones first. The publish is refused when
+  /// `expected` inputs changed since they were read.
   ///
   /// # Errors
   ///
-  /// Returns an error, writing no mounted file, when the commit is refused or fails; an unmovable file outside the
-  /// mounts is reported and stops the remaining ones.
+  /// Returns an error, writing no mounted file, when the commit is refused or fails; a file outside the mounts that
+  /// cannot be moved is reported and stops the remaining ones.
   pub fn publish(self, assets: &AssetMountState, expected: Option<&XrayInputRecord>) -> TauriResult<Vec<PathBuf>> {
     assets.write_files(self.staged, expected, &self.unchanged)
   }
 
-  /// Stages every file a writer left in `staging` beside its place under `destination`, in path order; `staging` itself
-  /// when it is one file, nothing when empty.
+  /// Stages every file left in `staging` beside its place under `destination`, in path order. `staging` may also be a
+  /// single file, or absent.
   fn adopt(staging: &Path, destination: &Path) -> IoResult<Vec<StagedFile>> {
     if !staging.exists() {
       return Ok(Vec::new());

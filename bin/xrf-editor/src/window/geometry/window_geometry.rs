@@ -4,7 +4,7 @@ use tauri::{Manager, PhysicalPosition, PhysicalSize, Runtime};
 
 use crate::window::geometry::monitor_work_area::MonitorWorkArea;
 
-/// Where the main window was last left, in the physical pixels the desktop addresses its monitors with.
+/// Last rectangle of the main window, in the desktop's physical pixels.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct WindowGeometry {
@@ -12,13 +12,13 @@ pub(crate) struct WindowGeometry {
   pub y: i32,
   pub width: u32,
   pub height: u32,
-  /// Scale factor of the monitor the rectangle was measured on, which decides how it is read on a different one.
+  /// Scale factor of the monitor the rectangle was measured on, used to convert it for another one.
   pub scale: f64,
   pub maximized: bool,
 }
 
 impl Default for WindowGeometry {
-  /// The rectangle no window has: every field a partial file leaves out reads as unmeasured.
+  /// Returns an unmeasured rectangle, so any field missing from a partial file reads as unmeasured.
   fn default() -> Self {
     Self {
       x: 0,
@@ -32,13 +32,15 @@ impl Default for WindowGeometry {
 }
 
 impl WindowGeometry {
-  /// Whether the rectangle describes a window at all, which a hand-edited or truncated file need not.
+  /// Returns whether the rectangle has a size and a valid scale, which an edited or truncated file may lack.
   pub(crate) fn is_measured(&self) -> bool {
     self.width > 0 && self.height > 0 && self.scale.is_finite() && self.scale > 0.0
   }
 
-  /// Read the rectangle against the monitors attached now, as a window no smaller than `min_width` by `min_height`
-  /// logical pixels.
+  /// Fits the rectangle to the attached monitor it overlaps most, at no less than `min_width` by `min_height` logical
+  /// pixels.
+  ///
+  /// Returns `None` when the rectangle is unmeasured or overlaps no monitor.
   pub(crate) fn fit(self, monitors: &[MonitorWorkArea], min_width: f64, min_height: f64) -> Option<Self> {
     if !self.is_measured() {
       return None;
@@ -52,7 +54,7 @@ impl WindowGeometry {
       .max_by_key(|(overlap, _)| *overlap)
       .map(|(_, area)| area)?;
 
-    // A monitor scaled differently from the one the rectangle was measured on shows the same window at another size.
+    // A monitor with another scale shows the same window at another size.
     let ratio: f64 = target.scale / self.scale;
 
     let width: u32 = Self::fit_length(
@@ -76,7 +78,7 @@ impl WindowGeometry {
     })
   }
 
-  /// Build the window at this rectangle, a fitted one, and in its state.
+  /// Sets the builder to open the window at this rectangle, which must be fitted, and maximized when it was.
   pub(crate) fn open<'a, R: Runtime, M: Manager<R>>(
     &self,
     builder: WebviewWindowBuilder<'a, R, M>,
@@ -87,9 +89,10 @@ impl WindowGeometry {
       .maximized(self.maximized)
   }
 
-  /// Move a window [`Self::open`] built onto this rectangle when it was built elsewhere. The builder's logical position
-  /// is placed on the first monitor that reads it as one of its own pixels, so a monitor scaled otherwise than the one
-  /// the rectangle was fitted to can claim it, and only such a monitor, which the window's own scale then tells.
+  /// Moves a window built by [`Self::open`] to this rectangle when it opened on another monitor.
+  ///
+  /// The builder's logical position goes to the first monitor that contains it in its own pixels. That can only be the
+  /// wrong monitor when its scale differs from the fitted one, so a different window scale shows the mistake.
   pub(crate) fn confirm<R: Runtime>(&self, window: &WebviewWindow<R>) {
     let scale: f64 = match window.scale_factor() {
       Ok(scale) => scale,
@@ -109,7 +112,7 @@ impl WindowGeometry {
       self.scale
     );
 
-    // A move restores a maximized window down first, so it is maximized again on the monitor it moved to.
+    // The move restores a maximized window, so it is maximized again on the new monitor.
     if let Err(error) = window.set_position(PhysicalPosition::new(self.x, self.y)) {
       log::error!("Failed to move the main window to its saved position: {error}");
     } else if self.maximized
@@ -119,11 +122,11 @@ impl WindowGeometry {
     }
   }
 
-  /// Read the window's own rectangle, keeping `previous` for what a window in that state cannot report.
+  /// Measures the window's rectangle, keeping `previous` when it is maximized, minimized or unreadable.
   pub(crate) fn measure<R: Runtime>(window: &WebviewWindow<R>, previous: Self) -> Self {
     let is_maximized: bool = Self::read_window_state(window.is_maximized(), "maximized");
 
-    // A maximized or minimized window occupies a rectangle nobody chose; the one it restores down to is already held.
+    // A maximized or minimized window has a rectangle the user did not choose; `previous` holds the one it restores to.
     if is_maximized || Self::read_window_state(window.is_minimized(), "minimized") {
       return Self {
         maximized: is_maximized,
@@ -150,7 +153,7 @@ impl WindowGeometry {
     }
   }
 
-  /// The three measurements together, so one unreadable window is one failure rather than three.
+  /// Reads the three measurements together, so an unreadable window is reported once.
   fn measure_rectangle<R: Runtime>(
     window: &WebviewWindow<R>,
   ) -> tauri::Result<(PhysicalPosition<i32>, PhysicalSize<u32>, f64)> {
@@ -165,7 +168,7 @@ impl WindowGeometry {
     })
   }
 
-  /// Physical length of a size the window configuration states in logical pixels.
+  /// Converts a length of the window configuration from logical to physical pixels.
   fn get_physical(length: f64, scale: f64) -> u32 {
     let physical: f64 = (length * scale).round();
 
@@ -180,12 +183,12 @@ impl WindowGeometry {
     (f64::from(length) * ratio).round().clamp(1.0, f64::from(u32::MAX)) as u32
   }
 
-  /// Clamps a side between the size the window refuses to go below and the work area that has to hold it.
+  /// Clamps a side between the window's minimum size and the work area.
   fn fit_length(length: u32, minimum: u32, available: u32) -> u32 {
     length.clamp(minimum.min(available), available)
   }
 
-  /// Slides a side back inside the work area, keeping its origin when the window is as wide as the area itself.
+  /// Moves a side back inside the work area, to its origin when the window fills it.
   fn fit_position(position: i32, length: u32, origin: i32, available: u32) -> i32 {
     let remainder: i32 = i32::try_from(available.saturating_sub(length)).unwrap_or(i32::MAX);
     let last: i32 = origin.saturating_add(remainder);

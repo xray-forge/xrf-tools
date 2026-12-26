@@ -102,7 +102,7 @@ fn sound_of(index: u32) -> SequenceSoundChunk {
   }
 }
 
-// The sound trails the frames by two, as a sequence's does, and the rest comes after the last frame.
+// The sound trails the frames by two, as a sequence's does, and the rest arrives after the last frame.
 fn write_and_read(name: &str, width: u32, height: u32) {
   let directory: PathBuf = directory(name);
   let mut video: SequenceVideo =
@@ -160,13 +160,13 @@ fn writes_a_small_sequences_frames_and_sound_as_one_video() {
   write_and_read("small", 129, 73);
 }
 
-// Through the GPU's encoder where it has one.
+// This uses the GPU's encoder when it has one.
 #[test]
 fn writes_a_sequences_frames_and_sound_as_one_video() {
   write_and_read("larger", 321, 181);
 }
 
-// Past H.264 level 5.2's throughput, so the stream must name a higher level.
+// Above the throughput of H.264 level 5.2, so the stream must declare a higher level.
 #[test]
 fn writes_the_viewers_widest_sequence_at_its_default_step() {
   let file: PathBuf = directory("widest").join("sequence.mp4");
@@ -222,7 +222,7 @@ fn writes_sound_from_a_rate_aac_does_not_take() {
   .expect("the writer to take the sound's rate");
 
   for index in 0..30u32 {
-    // 96 kHz in 256-frame blocks, one skipped as a full tap drops it.
+    // Blocks of 256 frames at 96 kHz, one skipped as when a full tap drops it.
     for block in (index * 1600 / 256)..((index + 1) * 1600 / 256) {
       if block != 40 {
         writer

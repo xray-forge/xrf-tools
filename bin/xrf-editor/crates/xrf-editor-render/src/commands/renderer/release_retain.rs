@@ -4,8 +4,9 @@ use xrf_renderer_contract::RenderRetainId;
 
 use crate::viewport::RenderViewports;
 
-/// Release a retain the calling window's page took; another window's retain is left alone. The GPU stops a few seconds
-/// after the last retain and viewport go.
+/// Releases a retain taken by the calling window's page; another window's retain is left alone.
+///
+/// The GPU stops a few seconds after the last retain and viewport are gone.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "release_retain")]
 pub(crate) fn render_release_retain(

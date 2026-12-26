@@ -1,25 +1,25 @@
 use serde::Serialize;
 use xrf_material::{XrayBumpOutcome, XrayMaterialDescriptor};
 
-/// What a tree shows on a texture before anyone opens it, read from its descriptor alone.
+/// Badges of a texture in the tree, read from its descriptor alone.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureBadges {
-  /// Both halves of the declared pair resolved to the files the declaration names.
+  /// Whether both halves of the declared bump pair resolve to the declared files.
   pub is_bumped: bool,
-  /// The bump shader path is taken but a half is a dummy or absent, so the surface is not what was authored.
+  /// Whether the bump shader runs with a dummy or missing half, so the surface differs from the authored one.
   pub is_degraded: bool,
-  /// The descriptor's texture type makes `LoadTHM` skip it whole, bump declaration included.
+  /// Whether `LoadTHM` skips the whole descriptor, bump declaration included, because of its texture type.
   pub is_engine_skipped: bool,
-  /// A detail texture is named and one of the two flags that switch it on is set.
+  /// Whether a detail texture is named and at least one of the two flags enabling it is set.
   pub is_detail_associated: bool,
-  /// A `.thm` sits there and does not parse as one.
+  /// Whether the `.thm` exists but does not parse.
   pub is_unreadable: bool,
 }
 
 impl TextureBadges {
-  /// The badges a material's descriptor earns.
+  /// Reads the badges from a material.
   pub(crate) fn of(material: &XrayMaterialDescriptor) -> Self {
     Self {
       is_bumped: material.outcome == XrayBumpOutcome::Bumped,

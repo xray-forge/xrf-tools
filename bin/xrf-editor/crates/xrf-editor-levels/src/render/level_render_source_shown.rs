@@ -6,7 +6,7 @@ use xrf_level_source::SelectedLevel;
 
 use crate::render::ShownSource;
 
-/// A level's source follows its session keeping the textures it resolved.
+/// Keeps the resolved textures when the source follows its session.
 impl ShownSource for LevelRenderSource {
   type Value = SelectedLevel;
 

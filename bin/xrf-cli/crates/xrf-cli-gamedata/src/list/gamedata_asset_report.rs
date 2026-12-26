@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use xrf_vfs::{XrayAsset, XrayAssetContainer};
 
-/// One asset a mount resolved: its engine identity and the container that answered for it.
+/// One resolved asset: its engine identity and the container that holds it.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GamedataAssetReport {

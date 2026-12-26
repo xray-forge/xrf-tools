@@ -5,8 +5,9 @@ use crate::assets::AssetMountState;
 use crate::execution::ExecutionState;
 use crate::tauri_result::TauriResult;
 
-/// Commit one text file as roots read it, the way an editor's save commits, answering the project revision it left: a
-/// development build's way for a driver to change a file no editor writes yet. A release build refuses.
+/// Commits one text file of the roots as an editor's save does, and returns the new project revision.
+///
+/// It lets a development driver change files no editor writes yet; a release build refuses it.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "commit_text")]
 pub(crate) async fn assets_commit_text(

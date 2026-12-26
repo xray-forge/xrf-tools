@@ -7,7 +7,7 @@ use xrf_editor_core::session::SessionOpening;
 
 use crate::encoding::{TextureDocument, TextureDocumentOpened, TextureDocuments, TexturesOpenDocumentRequest};
 
-/// Open a document of one texture, which keeps what is weighed of it until the editor lets it go.
+/// Opens a document of one texture, which keeps its comparison results until the editor closes it.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_document")]
 pub(crate) async fn textures_open_document(

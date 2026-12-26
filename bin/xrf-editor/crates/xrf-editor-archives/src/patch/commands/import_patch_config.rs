@@ -1,7 +1,7 @@
 use xrf_archive_pack::ArchivePatchConfig;
 use xrf_editor_core::TauriResult;
 
-/// Read a patching configuration file over the configuration the caller holds.
+/// Reads a patching configuration file over the caller's configuration.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "import_patch_config")]
 pub(crate) async fn archives_import_patch_config(

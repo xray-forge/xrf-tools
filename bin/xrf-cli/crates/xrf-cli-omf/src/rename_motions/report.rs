@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use xrf_omf::OmfFile;
 
-/// What `omf rename-motions` renamed.
+/// Report of `omf rename-motions`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OmfRenameMotionsReport {

@@ -66,7 +66,7 @@ fn reports_a_level_spawn_list_by_section() -> CommandResult {
 fn refuses_a_file_of_neither_kind_naming_both() -> CommandResult {
   let path: PathBuf = GeneratedResources::create_dir("spawn_info/neither")?.join("container.spawn");
 
-  // One chunk holding four bytes: a container, but neither a game spawn's header nor a spawn packet.
+  // One chunk of four bytes: a container, but neither a game spawn's header nor a spawn packet.
   xrf_fs::write(&path, [7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4])?;
 
   let error: CommandError = run(&path).expect_err("a file of neither kind is refused");

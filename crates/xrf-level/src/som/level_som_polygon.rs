@@ -10,7 +10,7 @@ pub struct LevelSomPolygon {
   pub vertices: [Vector3d<f32>; 3],
   /// Whether the triangle occludes from both sides; the loader adds a second, reversed face for it.
   pub is_two_sided: u32,
-  /// Sound the face absorbs, passed to the collision collector as its face flags.
+  /// Share of sound the face lets through, where 1 is fully heard, passed to the collision collector as its face flags.
   pub occlusion: f32,
 }
 

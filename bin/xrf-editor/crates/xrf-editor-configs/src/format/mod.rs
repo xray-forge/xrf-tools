@@ -1,4 +1,4 @@
-//! Formatting the configs a set of roots holds, or checking that they are formatted.
+//! Formatting of the configs of a set of roots, and the check for it.
 
 mod configs_format;
 

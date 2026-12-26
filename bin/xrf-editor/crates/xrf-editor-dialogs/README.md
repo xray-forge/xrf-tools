@@ -1,22 +1,17 @@
 # xrf-editor-dialogs
 
-Dialog projects in XRF Editor: the dialogs a project's roots hold, each read with its phrases in a
-chosen language. The dialog format is `xrf-dialog`; this crate opens a project as a session and answers the page.
+Dialog projects in XRF Editor. The plugin opens the dialogs under a set of roots as a session and reads each one with
+its phrases in a chosen language. `xrf-dialog` reads the format.
 
-## Layout
+## Behaviour
 
-- `project/`: the opened project.
-  - `DialogProjects`: the open dialogs projects, each held by the tool that opened it.
-  - `OpenedDialogProject`: a project as an open read it, with its description made once at the open, so a restore
-    does not describe every dialog again.
-- `request/`: the commands' requests, one to a file.
-- `commands/`: opening, restoring and closing a project; reporting which layout a set of roots looks like, for the open
-  form to preselect; and reading one dialog with every phrase it declares.
-- `plugin` and `ipc`: `DialogsPlugin` and its command domain.
+- Opening a project reads and describes every dialog once, so restoring it is cheap.
+- `detect_mode` finds the layout of a set of roots, which the open form preselects.
+- `get_dialog` returns one dialog with every phrase it declares.
 
 ## In the application
 
-`DialogsPlugin` manages `DialogProjects` and answers the `dialogs` domain. It runs no jobs.
+`DialogsPlugin` manages `DialogProjects` and serves the `dialogs` domain. It runs no jobs.
 
 ## Checks
 

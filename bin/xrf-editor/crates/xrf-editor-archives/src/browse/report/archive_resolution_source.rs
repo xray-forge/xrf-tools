@@ -5,27 +5,27 @@ use xrf_vfs::{XrayAssetSource, XraySearchedSource, XraySourceKind};
 
 use crate::browse::report::ArchiveResolutionVolume;
 
-/// One source the open subject searches, and everything that says why it is searched where it is.
+/// One source the open subject searches.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveResolutionSource {
-  /// Where the source lives: a loose tree's root, or the directory holding a volume set.
+  /// Root of a loose tree, or the directory that holds a volume set.
   pub path: PathBuf,
-  /// Short name for the source — the directory or volume-set name.
+  /// Name of the directory or volume set.
   pub label: String,
   /// Whether the source is a loose tree or a set of volumes.
   pub kind: XraySourceKind,
-  /// How the mount plan described it: an `fsgame.ltx` alias such as `$game_data$`, or `root` or `volumes` for a path
-  /// named directly. Absent for a source no plan named.
+  /// Origin in the mount plan: an `fsgame.ltx` alias such as `$game_data$`, or `root` or `volumes` for a path named
+  /// directly. Absent when no plan named the source.
   pub origin: Option<String>,
-  /// The root whose declaration reached this source, as the open named it.
+  /// Opened root that led to this source.
   pub search_path: String,
-  /// Logical base the source mounts at; empty for a complete root.
+  /// Logical path the source mounts at; empty for a complete root.
   pub base: String,
-  /// Engine identities the source answers for, before anything searched ahead of it shadows one.
+  /// Number of engine paths in the source, before a source ahead of it overrides any.
   pub entries: usize,
-  /// Volumes merged behind this source, in the order a lookup reaches them. Empty for a loose tree.
+  /// Volumes merged into this source, in lookup order; empty for a loose tree.
   pub volumes: Vec<ArchiveResolutionVolume>,
 }
 
@@ -41,8 +41,7 @@ impl From<XraySearchedSource<'_>> for ArchiveResolutionSource {
       origin: source.mount.get_origin().map(str::to_string),
       path: mounted.get_root_path().to_path_buf(),
       search_path: source.search_path.to_string(),
-      // Reversed for the same reason a set's own report is: the later volume of a merge is the one a lookup answers
-      // out of, so the volume listed first is the one asked first.
+      // Reversed, because the later volume of a merge wins a lookup and is listed first.
       volumes: mounted.list_volumes().iter().rev().map(Into::into).collect(),
     }
   }

@@ -78,11 +78,11 @@ impl GenericCommand for GenerateCommand {
 }
 
 impl GenerateCommand {
-  /// Replaces generated Markdown pages, removing those left over after a group rename.
+  /// Writes the generated pages and removes the stale ones left by a renamed group.
   ///
-  /// A page is this command's when it opens with the generated header. Any other Markdown page in the directory is
-  /// someone else's: unforced, one refuses the run before anything is written; forced, one of a generated page's name is
-  /// replaced and the rest are left where they are.
+  /// A page belongs to this command when it starts with the generated header. Without `--force`, any other Markdown
+  /// page refuses the run before anything is written; with it, such a page is replaced only when it has a generated
+  /// page's name.
   fn write_pages(
     context: &mut CommandContext,
     directory: &Path,
@@ -131,7 +131,7 @@ impl GenerateCommand {
 
     for (name, content) in pages {
       match xrf_fs::read_to_string(directory.join(name)) {
-        // Windows checkouts may materialize committed pages with CRLF endings.
+        // A Windows checkout may have CRLF line endings.
         Ok(existing) if existing.replace("\r\n", "\n") == *content => {}
         Ok(_) => stale.push(format!("outdated: {name}")),
         Err(_) => stale.push(format!("missing: {name}")),
@@ -163,7 +163,7 @@ impl GenerateCommand {
 
     let drifted: usize = stale.len();
 
-    // Deposited before the verdict becomes an outcome, so a failing check still reports the drift that explains it.
+    // Deposited before the verdict is returned, so a failed check still reports its drift.
     context.set_result(|| DocsGenerateReport::checked(directory, pages.len(), stale))?;
 
     if drifted == 0 {
@@ -173,8 +173,8 @@ impl GenerateCommand {
     }
   }
 
-  /// The directory's Markdown pages that need a decision before a write: stale ones the command generated and no longer
-  /// does, then those it did not generate, whatever their name; each sorted by name.
+  /// Returns the directory's stale pages, which the command generated and no longer does, then the pages it did not
+  /// generate; each list is sorted by name.
   fn sort_existing_pages(directory: &Path, pages: &[(String, String)]) -> CommandResult<(Vec<String>, Vec<String>)> {
     let mut stale: Vec<String> = Vec::new();
     let mut foreign: Vec<String> = Vec::new();
@@ -205,7 +205,7 @@ impl GenerateCommand {
     Ok((stale, foreign))
   }
 
-  /// Refuses, unless forced, a directory holding Markdown pages this command did not generate.
+  /// Refuses a directory with Markdown pages this command did not generate, unless forced.
   fn ensure_no_foreign_pages(directory: &Path, foreign: &[String], is_forced: bool) -> CommandResult {
     if foreign.is_empty() || is_forced {
       return Ok(());
@@ -225,7 +225,7 @@ impl GenerateCommand {
     )
   }
 
-  /// Whether a file name is one of the generated pages, compared without case as the file systems it lands on compare.
+  /// Returns whether `name` is one of the generated pages, ignoring case as Windows and macOS file systems do.
   fn is_page(pages: &[(String, String)], name: &str) -> bool {
     pages.iter().any(|(page, _)| page.eq_ignore_ascii_case(name))
   }

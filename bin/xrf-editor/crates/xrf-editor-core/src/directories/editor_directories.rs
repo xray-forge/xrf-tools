@@ -3,43 +3,43 @@ use std::path::PathBuf;
 use xrf_cache::AppCache;
 use xrf_directories::{DataCache, DataDirectories};
 
-/// Application write locations from `xrf-directories` (`appdata` beside the executable when writable, else local data)
-/// and what it keeps there. Each kind is a list of candidates, best first.
+/// Directories the application writes to, each as a list of candidates, best first.
+///
+/// Application data goes to `appdata` beside the executable when that is writable, else to the local data directory.
 pub struct EditorDirectories {
   data: DataDirectories,
 }
 
 impl EditorDirectories {
-  /// Directory beside the executable for what the application keeps of its own, as X-Ray keeps its `appdata`: logs,
-  /// preferences, caches, and files a tool keeps for its user.
+  /// Name of the directory for application data: logs, preferences, caches, and files tools keep for the user.
   pub const APP_DATA_DIRECTORY: &'static str = DataDirectories::APP_DATA_DIRECTORY;
 
-  /// Directory, beside the executable or in the local data directory, for everything tools write.
+  /// Name of the directory for tool output, beside the executable or in the local data directory.
   pub const OUTPUT_DIRECTORY: &'static str = "target";
 
-  /// Directory within the application's own data the logs are kept in.
+  /// Name of the logs directory within the application data.
   pub const LOGS_DIRECTORY: &'static str = DataDirectories::LOGS_DIRECTORY;
 
-  /// File within the application's own data the backend keeps its preferences in.
+  /// Name of the backend's preferences file within the application data.
   pub const PREFERENCES_FILE: &'static str = "preferences.json";
 
-  /// Directories over `local_data`, the application's local data directory where it has one.
+  /// Creates the directories over `local_data`, the application's local data directory, if it has one.
   pub fn new(local_data: Option<PathBuf>) -> Self {
     Self {
       data: DataDirectories::new(local_data),
     }
   }
 
-  /// Directories of the application whose bundle is `identifier`, its local data directory resolved as Tauri resolves
-  /// it, so they are known before Tauri runs.
+  /// Creates the directories of the bundle `identifier`. The local data directory is resolved as Tauri resolves it, so
+  /// this works before Tauri runs.
   pub fn for_identifier(identifier: &str) -> Self {
     Self {
       data: DataDirectories::for_identifier(identifier),
     }
   }
 
-  /// Where the application keeps its own files, best first: `appdata` beside the executable where that accepts files,
-  /// then its local data directory.
+  /// Returns the application data directories, best first: `appdata` beside the executable when writable, then the
+  /// local data directory.
   pub fn get_app_data_directories(&self) -> Vec<PathBuf> {
     self.data.get_app_data_directories()
   }
@@ -49,8 +49,8 @@ impl EditorDirectories {
     self.data.get_logs_directories()
   }
 
-  /// Where tools write when no output directory is configured, best first: `target` beside the executable where that
-  /// accepts files, then in the local data directory.
+  /// Returns the default tool output directories, best first: `target` beside the executable when writable, then in the
+  /// local data directory.
   pub fn get_output_directories(&self) -> Vec<PathBuf> {
     Self::order_output_directories(
       DataDirectories::get_writable_executable_directory(),
@@ -58,17 +58,17 @@ impl EditorDirectories {
     )
   }
 
-  /// The application's own data directory as the page addresses it, the first of them with a Unicode path.
+  /// Returns the first application data directory with a Unicode path, which a page can address.
   pub fn get_app_data_root(&self) -> Option<String> {
     Self::find_first_unicode_path(self.get_app_data_directories())
   }
 
-  /// The directory tools write to by default as the page addresses it, the first of them with a Unicode path.
+  /// Returns the first default output directory with a Unicode path, which a page can address.
   pub fn get_output_root(&self) -> Option<String> {
     Self::find_first_unicode_path(self.get_output_directories())
   }
 
-  /// The file the backend's preferences are kept in, in the best of the application's own data directories.
+  /// Returns the preferences file in the best application data directory.
   pub fn get_preferences_file(&self) -> Option<PathBuf> {
     self
       .get_app_data_directories()
@@ -77,8 +77,7 @@ impl EditorDirectories {
       .map(|directory| directory.join(Self::PREFERENCES_FILE))
   }
 
-  /// The directory the caches are kept in (`AppCache`), `cache/editor` in the best of the application's own data
-  /// directories.
+  /// Returns the cache directory, `cache/editor` in the best application data directory.
   pub fn get_cache_root(&self) -> Option<PathBuf> {
     self
       .get_app_data_directories()
@@ -87,13 +86,13 @@ impl EditorDirectories {
       .map(|directory| directory.join(DataCache::Editor.get_path()))
   }
 
-  /// Returns the caches over the cache directory only, so prunes never touch saved files, logs or exports; `None`
-  /// without a data directory.
+  /// Returns the caches over the cache directory only, so pruning never touches saved files, logs or exports. It is
+  /// `None` without a data directory.
   pub fn get_cache(&self) -> Option<AppCache> {
     self.get_cache_root().map(AppCache::new)
   }
 
-  /// The first of `directories` the page can address without changing it: one with a Unicode path.
+  /// Returns the first of `directories` with a Unicode path, which a page can address unchanged.
   pub(super) fn find_first_unicode_path(directories: Vec<PathBuf>) -> Option<String> {
     directories
       .into_iter()

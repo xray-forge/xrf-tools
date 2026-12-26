@@ -5,7 +5,7 @@ use xrf_editor_core::TauriResult;
 use crate::project::DialogProjects;
 use crate::request::DialogsReadRequest;
 
-/// One dialog, with every phrase it declares.
+/// Returns one dialog with every phrase it declares.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "get_dialog")]
 pub(crate) async fn dialogs_get_dialog(

@@ -14,7 +14,7 @@ pub(crate) struct AssetsReadAssetRequest {
   logical_path: String,
 }
 
-/// Returns the untouched bytes of one asset of mounted roots.
+/// Returns the unchanged bytes of one asset of the roots.
 pub(crate) async fn assets_read_asset(
   app: AppHandle,
   request: AssetsReadAssetRequest,
@@ -25,7 +25,7 @@ pub(crate) async fn assets_read_asset(
 
   let described: String = logical_path.clone();
   let assets: AssetMountState = AssetMountState::clone(&app.state::<AssetMountState>());
-  // Off the async workers, which serve every transport connection: a read inline stalls the others' answers.
+  // Off the async workers, which serve every transport connection: a read there would stall the others.
   let bytes: Vec<u8> = app
     .state::<ExecutionState>()
     .run_blocking("Reading asset", move || {

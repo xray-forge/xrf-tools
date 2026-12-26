@@ -11,15 +11,15 @@ use crate::scene::{
   SceneSpawnVisualsPart, SceneToolKind, SelectedScene,
 };
 
-/// Where a scene object stands for a camera to frame it, answered from the scene session's parts.
+/// Finds the sphere a camera frames a scene object by, from the parts of the scene session.
 pub(crate) struct SceneObjectSphere;
 
 impl SceneObjectSphere {
-  /// The sphere about `object` as drawn, in renderer space: a scene object's placed box; a spawn model's declared box,
-  /// placed; or a helped object's helper extent. None for an object not drawn, such as a sector or a group.
+  /// Returns the sphere around `object` as drawn, in renderer space, or `None` for one not drawn, such as a sector or a
+  /// group.
   ///
-  /// A spawn model is read through the scene's kept visuals, which it shares with the renderer either way; one that
-  /// does not read is located by its helper.
+  /// It surrounds a scene object's placed box, a spawn model's placed declared box, or the extent of a helper. A spawn
+  /// point whose model does not read is located by its helper.
   ///
   /// # Errors
   ///
@@ -44,7 +44,7 @@ impl SceneObjectSphere {
     Ok(SceneHelpersPart::get(current, &game).find_sphere(object))
   }
 
-  /// The sphere about the placed model of the spawn point at `index`; none for one not drawn as a model, or whose
+  /// Returns the sphere around the placed model of the spawn point at `index`, or `None` when it has no model or the
   /// model does not read.
   fn locate_model(current: &SessionSnapshot<SelectedScene>, game: &XraySearch, index: u32) -> Option<Sphere> {
     let models: Arc<SceneSpawnModels> = SceneSpawnModelsPart::get(current, game);

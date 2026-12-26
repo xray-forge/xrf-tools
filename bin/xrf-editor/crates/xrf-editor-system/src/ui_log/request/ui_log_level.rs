@@ -1,7 +1,7 @@
 use log::Level;
 use serde::{Deserialize, Serialize};
 
-/// A level the webview logs at, its most verbose being debug.
+/// Level of a webview record; debug is the most verbose.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,7 +23,7 @@ impl From<UiLogLevel> for Level {
   }
 }
 
-/// Trace, which the webview does not log at, reads as debug: a filter letting trace through lets debug through.
+/// Converts trace to debug, because the webview has no trace level and a filter that passes trace also passes debug.
 impl From<Level> for UiLogLevel {
   fn from(level: Level) -> Self {
     match level {

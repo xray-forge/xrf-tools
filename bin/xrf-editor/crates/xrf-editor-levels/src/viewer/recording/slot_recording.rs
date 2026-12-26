@@ -2,19 +2,18 @@ use xrf_editor_core::TauriResult;
 
 use crate::viewer::recording::RecordingOutcome;
 
-/// A recording a [`RecordingSlot`](crate::viewer::recording::RecordingSlot) holds: the page that started it, whether it
-/// ended by itself, and how it finishes. The slot's protocol reads nothing else of it, so it is tried with a stand-in.
+/// Recording a [`RecordingSlot`](crate::viewer::recording::RecordingSlot) can hold; tests implement it with a fake.
 pub(crate) trait SlotRecording: Send + 'static {
-  /// The label of the window whose page started it; the recording ends with that page.
+  /// Returns the label of the window whose page started the recording and ends it by closing.
   fn get_window(&self) -> &str;
 
-  /// Whether it ended by itself and only awaits collection.
+  /// Returns whether the recording ended by itself and is waiting to be stopped.
   fn is_ended(&self) -> bool;
 
-  /// Stops it and finishes its file, answering what was written.
+  /// Stops the recording, finishes its file and returns a summary.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file could not be finished.
+  /// Returns an error when the file cannot be finished.
   fn stop(self) -> TauriResult<RecordingOutcome>;
 }

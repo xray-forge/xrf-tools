@@ -2,5 +2,5 @@ use xrf_editor_core::session::Sessions;
 
 use crate::browse::TextureCatalog;
 
-/// The listing each tool's tree holds open, restored whole after a frontend reload.
+/// Open browses of every tool, each restored whole after a page reload.
 pub type TextureBrowses = Sessions<TextureCatalog>;

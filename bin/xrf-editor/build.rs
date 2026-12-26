@@ -6,8 +6,8 @@
 use std::path::{Path, PathBuf};
 use std::{env, fs, io};
 
-// Each plugin crate's command domains, which the inline plugins and their permissions are declared from: the macro
-// alone, as the build script compiles none of the crates.
+// Command domains of each plugin crate, for declaring the inline plugins and their permissions. Only the macros are
+// included, since the build script compiles none of the crates.
 #[macro_use]
 #[path = "crates/xrf-editor-core/src/ipc/domains.rs"]
 mod core_domains;
@@ -81,9 +81,10 @@ fn main() {
   .expect("failed to run tauri-build");
 }
 
-/// What the editor is built from in its package, without `gen`, which Tauri writes as it builds, and, for a build that
-/// embeds the page rather than load it from the dev server, the page's packages without what an install or a build of
-/// theirs writes.
+/// Lists the sources the editor is built from.
+///
+/// `gen` is left out, since Tauri writes it during the build. A build that embeds the page also lists the page's
+/// packages, without the files their install or build writes; a development build loads the page from the dev server.
 fn list_sources() -> Vec<PathBuf> {
   let mut sources: Vec<PathBuf> = [
     "Cargo.toml",
@@ -107,7 +108,7 @@ fn list_sources() -> Vec<PathBuf> {
 
   sources.push(PathBuf::from("../../pnpm-lock.yaml"));
 
-  // A file beside the packages, such as one a file manager leaves, is none of them.
+  // A file beside the packages, such as one left by a file manager, is not a package.
   for package in list_directory("../../packages")
     .into_iter()
     .filter(|path| path.is_dir())
@@ -128,7 +129,8 @@ fn list_directory(directory: impl AsRef<Path>) -> Vec<PathBuf> {
     .expect("the page's packages are readable")
 }
 
-/// The executable's own icon, which Explorer and shortcuts show, carries the build kind in its core colour.
+/// Returns the attributes with the executable's icon, shown by Explorer and shortcuts, whose core colour marks the
+/// build kind.
 fn resolve_windows_attributes() -> WindowsAttributes {
   let attributes: WindowsAttributes = WindowsAttributes::new();
 
@@ -139,8 +141,10 @@ fn resolve_windows_attributes() -> WindowsAttributes {
   }
 }
 
-/// Adds whichever delay-loads of `.cargo/config.toml` the build flags lack, so the editor starts without Steam Audio or
-/// Media Foundation: Cargo drops that table's flags whenever `RUSTFLAGS` is set.
+/// Adds the delay-loads of `.cargo/config.toml` that the build flags lack, so the editor starts without Steam Audio or
+/// Media Foundation.
+///
+/// Cargo drops that table's flags whenever `RUSTFLAGS` is set.
 fn keep_delay_loads() {
   const DELAY_LOADS: [&str; 4] = ["phonon.dll", "mfplat.dll", "mfreadwrite.dll", "mf.dll"];
 
@@ -169,17 +173,20 @@ fn keep_delay_loads() {
   println!("cargo::rustc-link-arg-bins=/IGNORE:4199");
 }
 
-/// Links Steam Audio weakly on macOS, so the editor starts and plays dry without it. Only this link carries the
-/// library's search path, which the linker needs even for weak libraries.
+/// Links Steam Audio weakly on macOS, so the editor starts without it and plays sound without acoustics.
+///
+/// Only this link has the library's search path, which the linker needs even for weak libraries.
 fn link_steam_audio_weakly() {
   if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
     println!("cargo::rustc-link-arg=-Wl,-weak-lphonon");
   }
 }
 
-/// Tauri links the C runtime's vcruntime statically, and NGX's library imports `wcsstr` from the DLL one: the linker
-/// binds an import only to a definition already in the link, so libvcruntime's is pulled in, and the notes that each of
-/// its imports is bound to a static definition are expected.
+/// Links `wcsstr` from the static C runtime for NGX in a DLSS build.
+///
+/// Tauri links vcruntime statically, while NGX's library imports `wcsstr` from the DLL. The linker binds an import only
+/// to a definition already in the link, so libvcruntime's is included by force. The linker's notes about imports bound
+/// to static definitions are expected and silenced.
 fn link_dlss_runtime() {
   let is_msvc: bool = env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
 
@@ -189,8 +196,9 @@ fn link_dlss_runtime() {
   }
 }
 
-/// Adds DLSS runtime libraries to the install's `bin/` on Windows DLSS builds, merging `tauri.dlss.conf.json` unless
-/// the Tauri CLI already merged a configuration. Other targets skip it: they ship no DLSS.
+/// Adds the DLSS runtime libraries to the install's `bin/` in a Windows DLSS build; other targets ship no DLSS.
+///
+/// This merges `tauri.dlss.conf.json`, unless the Tauri CLI already merged a configuration.
 fn add_dlss_resources() {
   let is_windows: bool = env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows");
 
@@ -204,7 +212,7 @@ fn add_dlss_resources() {
   unsafe { env::set_var("TAURI_CONFIG", config) };
 }
 
-// Tauri overwrites current command permissions but does not remove files for commands deleted from inline plugins.
+// Tauri overwrites the permissions of current commands, but keeps the files of commands deleted from inline plugins.
 fn clear_stale_inline_plugin_permissions() -> io::Result<()> {
   let out_dir: PathBuf = env::var_os("OUT_DIR")
     .map(PathBuf::from)

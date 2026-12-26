@@ -1,5 +1,4 @@
-//! Formatting a translation project, or checking that it is formatted, and what an open project refuses to let a run
-//! rewrite underneath it.
+//! Formatting of translation projects, and the guard that keeps it off open ones.
 
 mod translation_format_guard;
 mod translations_format_run;

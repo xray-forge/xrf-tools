@@ -12,7 +12,7 @@ use crate::describe::thm::file::ArchiveThmFile;
 use crate::describe::thm::parameters::ArchiveThmParameters;
 use crate::describe::thm::texture::{ArchiveThmTexture, ArchiveThmTextureType};
 
-/// Everything the viewer says about one texture descriptor.
+/// Description of one texture descriptor.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,7 +21,7 @@ pub struct ArchiveThmDescription {
   pub texture_type: ArchiveThmTextureType,
   pub bump: Option<ArchiveThmBump>,
   pub detail: Option<ArchiveThmDetail>,
-  /// The normal map replacing the one the generator would derive, when the file names one.
+  /// Normal map that the bump generator uses instead of deriving one, absent when the file names none.
   pub external_normal_map: Option<ArchiveReference>,
   pub material: Option<ArchiveThmMaterial>,
   pub parameters: Option<ArchiveThmParameters>,
@@ -31,12 +31,13 @@ pub struct ArchiveThmDescription {
 }
 
 impl ArchiveThmDescription {
-  /// Reads the descriptor an entry holds and resolves what it names against the subject being browsed.
+  /// Reads the texture descriptor of an entry and resolves the files it names.
+  ///
+  /// Unknown chunks are listed as extra chunks and do not fail the read.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or when they are not a descriptor this reader can walk.
-  /// A chunk it does not recognise is not a failure: [`ThmFile`] keeps it, and it is reported as an extra chunk.
+  /// Returns an error when the entry cannot be read or is not a texture descriptor.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     // todo: Describe the SDK's object, group and sound thumbnails as their own kinds through `ThmKind::detect` and
     //  their readers, rather than as a texture descriptor whose chunk ids they reuse.

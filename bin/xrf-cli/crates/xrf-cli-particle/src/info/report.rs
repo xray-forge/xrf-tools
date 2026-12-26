@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_particles::ParticlesFile;
 
-/// What `particle info` read out of a particle library.
+/// Report of `particle info`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ParticleInfoReport {

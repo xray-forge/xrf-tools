@@ -1,4 +1,4 @@
-//! Commands for an open compiled level: finding it, its lifecycle, and drawing it in a viewport.
+//! Commands listing, opening, restoring, closing and showing compiled levels.
 
 pub(crate) mod close_level;
 pub(crate) mod list_levels;

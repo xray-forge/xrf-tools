@@ -4,19 +4,19 @@ use xrf_particles::ParticleGroup;
 
 use crate::describe::particles::archive_particles_group_effect::ArchiveParticlesGroupEffect;
 
-/// One sequence of the library: the effects it plays and what each one starts alongside itself.
+/// One particle group of the library, with the effects it plays.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveParticlesGroup {
   pub name: String,
-  /// Seconds the group runs for; zero where it declares no limit.
+  /// Duration of the group in seconds; zero without a limit.
   pub time_limit: f32,
   pub effects: Vec<ArchiveParticlesGroupEffect>,
 }
 
 impl ArchiveParticlesGroup {
-  /// Every group of a library, each naming its effects against the ones the library defines.
+  /// Describes every group of a library and looks up its effect names in `effects`.
   pub fn of_all(groups: &[ParticleGroup], effects: &HashSet<&str>) -> Vec<Self> {
     groups
       .iter()

@@ -9,20 +9,22 @@ use xrf_vfs::{XrayAsset, XrayAssetType, XrayResolution, XraySearch};
 
 use crate::bump_alignment::bump_alignment_set::{BumpAlignmentOutcome, BumpAlignmentSet};
 
-/// Every texture set a root's descriptors declare a bump for, each compared with its diffuse.
+/// Survey of every texture set whose descriptor declares a bump, each compared with its diffuse.
 pub(crate) struct BumpAlignmentSurvey {
-  /// Descriptors read.
+  /// Number of descriptors read.
   pub descriptors: usize,
-  /// One a descriptor declaring a bump the engine reads, in path order.
+  /// One set per descriptor that declares a bump the engine reads, in path order.
   pub sets: Vec<BumpAlignmentSet>,
 }
 
 impl BumpAlignmentSurvey {
-  /// Surveys the descriptors `listed` holds, resolving what they name through `search` as the renderer does outside
-  /// any level, so a set narrowed to a subtree still finds a bump kept outside it.
+  /// Surveys the descriptors of `listed`, resolving the files they name through `search`.
+  ///
+  /// Files resolve as the renderer finds them outside any level. A survey of a subtree still finds a bump kept outside
+  /// it.
   pub(crate) fn run(search: &XraySearch, listed: &XraySearch) -> Self {
     let descriptors: Vec<XrayAsset> = listed.list_assets(XrayAssetType::Thm);
-    // Decoding is the survey's whole cost, and each set's is its own; the order is the listing's.
+    // Decoding is the survey's whole cost, and each set decodes independently. The result keeps the listing's order.
     let sets: Vec<BumpAlignmentSet> = descriptors
       .par_iter()
       .filter_map(|descriptor| Self::survey(search, descriptor))
@@ -34,7 +36,7 @@ impl BumpAlignmentSurvey {
     }
   }
 
-  /// The set one descriptor declares, `None` for one declaring no bump the engine reads.
+  /// Compares the set of one descriptor, or returns `None` when it declares no bump the engine reads.
   fn survey(search: &XraySearch, descriptor: &XrayAsset) -> Option<BumpAlignmentSet> {
     let material: XrayMaterialDescriptor = XrayMaterialResolver::describe_descriptor(search, descriptor);
     let (XrayMaterialDeclaration::Declared { name, .. }, Some(bump)) = (&material.declaration, &material.bump) else {
@@ -70,7 +72,7 @@ impl BumpAlignmentSurvey {
     })
   }
 
-  /// The bump file the declaration named, not a stand-in the renderer binds in its place.
+  /// Returns the file the declaration names, never the replacement the renderer binds for a missing one.
   fn declared_file(bump: &XrayMaterialBump) -> Option<&XrayAsset> {
     bump
       .bump
@@ -79,8 +81,10 @@ impl BumpAlignmentSurvey {
       .flatten()
   }
 
-  /// Each file is held only while its level decodes, not through the comparison, the longest step: whole files held
-  /// through it on every worker at once would be most of the survey's memory.
+  /// Reads and compares one set.
+  ///
+  /// Each file is dropped once its level is decoded, because holding whole files through the comparison on every worker
+  /// would take most of the survey's memory.
   fn read(search: &XraySearch, diffuse: &XrayAsset, bump: &XrayAsset) -> XrfResult<BumpAlignment> {
     let diffuse: BumpAlignmentLevel = Self::read_level(search, diffuse)?;
     let bump: BumpAlignmentLevel = Self::read_level(search, bump)?;

@@ -2,13 +2,13 @@ use serde::Serialize;
 use xrf_fs::format_portable_path;
 use xrf_vfs::{XrayMount, XraySourceKind};
 
-/// One mount a `gamedata list` searched, in search order.
+/// One searched mount.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GamedataMountReport {
   kind: XraySourceKind,
   label: String,
-  /// The directory, or the directory holding the archive volumes.
+  /// Mounted directory, or the directory that holds the archive volumes.
   root: String,
 }
 

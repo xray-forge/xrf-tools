@@ -12,20 +12,19 @@ use crate::edit::{
   TexturesSaveAsRequest,
 };
 
-/// Writes a Save as copy of a texture in one commit.
+/// Writes a copy of a texture in one commit.
 pub(crate) struct TextureSaveAsWriter;
 
 impl TextureSaveAsWriter {
-  /// Writes the copy `request` asks for, with `texture` as its pixels where the original's content was changed.
+  /// Writes the requested copy, with `texture` as its pixels when the original's content was changed.
   ///
-  /// All files go in one transaction through the texture's roots, so either the whole copy is written or nothing is.
-  /// The commit never writes into an archive and refuses to replace a file that appeared on disk after the roots
-  /// were read.
+  /// All files go in one transaction, so the copy is written whole or not at all. The commit never writes into an
+  /// archive and refuses to replace a file that appeared after the roots were read.
   ///
   /// # Errors
   ///
-  /// Returns an error when the plan is refused, either original file changed since the editor read it, a file
-  /// already has a copy's name and the save is not forced, or a file cannot be read or written.
+  /// Returns an error when the plan is refused, an original file changed since the editor read it, a name is taken and
+  /// the save is not forced, or a file cannot be read or written.
   pub(crate) fn write(
     assets: &AssetMountState,
     job: &JobHandle,
@@ -35,7 +34,7 @@ impl TextureSaveAsWriter {
     let search: XraySearch = assets.search(&request.target.roots)?;
     let plan: TextureSaveAsPlan = TextureSaveAsPlan::build(&search, &request.target, &request.form, request.bump)?;
 
-    // The copy must be of what the editor showed, so an original changed since then is refused.
+    // An original changed since the editor showed it is refused.
     for source in [&request.sources.texture, &request.sources.descriptor] {
       FileStamp::check_unchanged(Path::new(&source.path), source.expected)?;
     }
@@ -65,7 +64,7 @@ impl TextureSaveAsWriter {
       transaction = transaction.with_write(&file.to, bytes)?;
     }
 
-    // Stopping is checked once, after everything is read and built and before the commit writes anything.
+    // Cancellation is checked once, after everything is built and before the commit.
     if job.is_cancelled() {
       return Ok(TextureSaveAsOutcome {
         outcome: JobOutcome::Cancelled,
@@ -83,8 +82,10 @@ impl TextureSaveAsWriter {
     })
   }
 
-  /// Refuses to copy any file but the one the editor read. A texture opened from outside every root is known only by
-  /// its file name, and the roots may hold a different file with that name.
+  /// Refuses to copy a file other than the one the editor read.
+  ///
+  /// A texture opened from outside every root is known only by its file name, and the roots may hold a different file
+  /// with that name.
   fn ensure_same_texture(search: &XraySearch, plan: &TextureSaveAsPlan, read: &Path) -> TauriResult {
     let planned: Option<PathBuf> = plan
       .files
@@ -111,7 +112,7 @@ impl TextureSaveAsWriter {
     ))
   }
 
-  /// Refuses a copy whose names are already taken, worded as the replace prompt expects.
+  /// Refuses a copy whose names are taken, with the wording the replace prompt expects.
   fn ensure_free(plan: &TextureSaveAsPlan) -> TauriResult {
     let taken: Vec<String> = plan
       .files
@@ -127,7 +128,7 @@ impl TextureSaveAsWriter {
     Err(WrittenFiles::new_replace_refusal("Game data", &taken).to_string())
   }
 
-  /// The original's bytes for one file of the copy.
+  /// Reads the original's bytes for one file of the copy.
   fn read_original(search: &XraySearch, file: &TextureSaveAsFile) -> TauriResult<Vec<u8>> {
     let from: &str = file
       .from
@@ -137,7 +138,7 @@ impl TextureSaveAsWriter {
     search.read(from).map_err(String::from)
   }
 
-  /// The original's descriptor, if it has one. The copy's is built on it so chunks the form does not edit are kept.
+  /// Reads the original's descriptor, if any. The copy is built on it to keep chunks the form does not edit.
   fn read_descriptor(search: &XraySearch, file: &TextureSaveAsFile) -> TauriResult<Option<ThmFile>> {
     if file.from.is_none() {
       return Ok(None);
@@ -146,7 +147,7 @@ impl TextureSaveAsWriter {
     Ok(Some(ThmFile::read_from_bytes(Self::read_original(search, file)?)?))
   }
 
-  /// Where each file of the copy was written on disk.
+  /// Returns the disk path of each written file.
   fn locate_written(
     assets: &AssetMountState,
     request: &TexturesSaveAsRequest,

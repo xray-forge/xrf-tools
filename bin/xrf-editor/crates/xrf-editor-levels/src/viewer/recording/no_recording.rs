@@ -2,7 +2,7 @@ use xrf_editor_core::TauriResult;
 
 use crate::viewer::recording::{RecordingOutcome, SlotRecording};
 
-/// No recording at all: nothing records off Windows, so the slot stays empty there.
+/// Recorder of the platforms other than Windows, which has no values, so the slot stays empty.
 pub(crate) enum NoRecording {}
 
 impl SlotRecording for NoRecording {

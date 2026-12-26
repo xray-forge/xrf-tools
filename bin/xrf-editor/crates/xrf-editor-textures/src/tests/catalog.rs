@@ -1,5 +1,4 @@
-//! Pins what a listing holds - the fold onto references, the loose directory's own addressing - and what the sweep
-//! makes of each descriptor it reads.
+//! Texture listings by reference and by path, and the sweep's descriptor summaries.
 
 use std::path::PathBuf;
 
@@ -46,7 +45,6 @@ fn bump_halves_are_listed_with_their_roles_and_the_declared_name_folds_them() {
   assert_eq!(entry(&catalog, BUMP).role, TextureRole::Bump);
   assert_eq!(entry(&catalog, COMPANION).role, TextureRole::BumpCompanion);
 
-  // The sweep names the bump the base declares, which is what folds the two halves under it in a tree.
   let summaries: Vec<TextureMaterialSummary> = sweep(&tree);
 
   assert_eq!(
@@ -99,8 +97,7 @@ fn entries_come_back_in_reference_order() {
 
 #[test]
 fn a_plain_directory_lists_every_texture_it_holds_rather_than_none() {
-  // The case the loose mode exists for: a directory somebody is authoring in yields no engine reference for anything,
-  // so listed as a game tree it is an empty tree with a count beside it. Listed as itself, every file is the point.
+  // A plain directory gives no file an engine reference, so listed as a game tree it would be empty.
   let root: PathBuf = loose_directory("loose_listing");
 
   xrf_fs::create_dir_all(root.join("wall")).expect("nested directory");
@@ -143,10 +140,9 @@ fn a_plain_directory_lists_every_texture_it_holds_rather_than_none() {
     "expect the .thm beside a texture to fold onto it"
   );
 
-  // Keyed by the path below the root rather than by the stem, or these two would have folded into one row.
+  // Keyed by the path below the root; keyed by the stem, these two would share a row.
   assert_ne!(beside.reference, nested.reference);
 
-  // The same directory listed as a game tree, which is what the mode is choosing between.
   let as_tree: TextureCatalog = TextureCatalog::list(&search, roots, TextureCatalogMode::Roots);
 
   assert!(as_tree.entries.is_empty());
@@ -252,6 +248,6 @@ fn the_sweep_describes_every_descriptor_and_only_descriptors() {
 
   references.sort();
 
-  // Two descriptors, three textures without one: a texture with no descriptor has nothing to sweep.
+  // A texture without a descriptor has nothing to sweep.
   assert_eq!(references, vec![String::from("act\\act_stalker"), String::from(BASE)]);
 }

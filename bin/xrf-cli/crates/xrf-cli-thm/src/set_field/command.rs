@@ -16,13 +16,13 @@ use crate::thm_field_arguments::ThmFieldArguments;
 #[derive(Default)]
 pub(crate) struct SetFieldCommand;
 
-/// One descriptor's new bytes, held until every descriptor of the run has been read and edited.
+/// New bytes of one descriptor, held until the whole run has been read and edited.
 struct ThmSetFieldChange {
   path: PathBuf,
   bytes: Vec<u8>,
 }
 
-/// What reading and editing one descriptor came to.
+/// Outcome of editing one descriptor.
 enum ThmSetFieldOutcome {
   Changed(ThmSetFieldChange),
   Unchanged,
@@ -68,8 +68,7 @@ impl GenericCommand for SetFieldCommand {
     };
     let mut changes: Vec<ThmSetFieldChange> = Vec::new();
 
-    // Every descriptor is read and edited before any is written, so one the run cannot read leaves all of them as
-    // they were.
+    // Every descriptor is read and edited before any is written, so an unreadable one leaves all of them unchanged.
     for path in HostWalk::files_with(root, XrayExtension::Thm) {
       let path: PathBuf = path?;
 
@@ -79,7 +78,7 @@ impl GenericCommand for SetFieldCommand {
           changes.push(change);
         }
         ThmSetFieldOutcome::Unchanged => report.unchanged += 1,
-        // A directory holds thumbnails of every kind, but a file named on its own was meant to be a descriptor.
+        // A directory may hold thumbnails of every kind, but a file named directly must be a texture descriptor.
         ThmSetFieldOutcome::Skipped if root.is_file() => {
           return Err(XrfError::invalid(format!("{} is not a texture descriptor", format_path(&path))).into());
         }
@@ -118,8 +117,9 @@ impl GenericCommand for SetFieldCommand {
 }
 
 impl SetFieldCommand {
-  /// Reads the descriptor at `path` and sets the fields `edit` names on it, skipping a thumbnail that is not a texture
-  /// descriptor and refusing one [`ThmTextureEdit::rewrite`] refuses.
+  /// Sets the fields of `edit` on the descriptor at `path`, skipping a thumbnail that is not a texture descriptor.
+  ///
+  /// A descriptor that [`ThmTextureEdit::rewrite`] refuses is an error.
   fn edit(path: &Path, edit: &ThmTextureEdit) -> XrfResult<ThmSetFieldOutcome> {
     let original: Vec<u8> = xrf_fs::read(path)?;
 

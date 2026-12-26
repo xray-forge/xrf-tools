@@ -5,7 +5,7 @@ use xrf_editor_core::TauriResult;
 use crate::focus::AudioFocus;
 use crate::settings::{AudioSettings, AudioSettingsStore};
 
-/// Apply `settings` and keep them for the next run; answers them as kept, every volume clamped to range.
+/// Applies `settings`, stores them for the next run and returns them as stored, with every volume clamped to its range.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "set_settings")]
 pub(crate) fn audio_set_settings(
@@ -15,7 +15,7 @@ pub(crate) fn audio_set_settings(
   settings: AudioSettings,
 ) -> TauriResult<AudioSettings> {
   let previous: AudioSettings = store.get();
-  // A preference the disk refused still holds for this run.
+  // Settings the disk refused still apply for this run.
   let kept: TauriResult<AudioSettings> = store.set(&settings);
   let current: AudioSettings = store.get();
 

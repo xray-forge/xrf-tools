@@ -3,20 +3,20 @@ use xrf_editor_core::logging::UiLog;
 
 use crate::ui_log::UiLogRecord;
 
-/// A batch of the webview's records in the order it logged them, never more than [`Self::MAX_RECORDS`].
+/// Webview records in the order they were logged, at most [`Self::MAX_RECORDS`].
 pub(crate) struct UiLogBatch {
   records: Vec<UiLogRecord>,
 }
 
 impl UiLogBatch {
-  /// The most records one call carries: the webview batches its log so a burst costs a few calls, not one a line.
+  /// Largest number of records in one call. The webview batches its log, so a burst costs only a few calls.
   pub(crate) const MAX_RECORDS: usize = 512;
 
-  /// The batch of `records`.
+  /// Creates a batch of `records`.
   ///
   /// # Errors
   ///
-  /// Refuses a batch over [`Self::MAX_RECORDS`] whole.
+  /// Returns an error for more than [`Self::MAX_RECORDS`] records.
   pub(crate) fn new(records: Vec<UiLogRecord>) -> TauriResult<Self> {
     match records.len() > Self::MAX_RECORDS {
       true => Err(format!(
@@ -28,12 +28,11 @@ impl UiLogBatch {
     }
   }
 
-  /// Writes the records to `log` in their order, each filtered again as it is written: the webview's own filtering
-  /// only saves the call.
+  /// Writes the records to `log` in order, filtering each one again.
   ///
   /// # Errors
   ///
-  /// Returns the file's error where it refuses a line, the records before it written.
+  /// Returns an error when the file cannot be written; the records before the failed one stay written.
   pub(crate) fn write_to(&self, log: &UiLog) -> TauriResult {
     for record in &self.records {
       log

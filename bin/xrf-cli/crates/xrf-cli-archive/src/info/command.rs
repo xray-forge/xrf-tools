@@ -36,7 +36,7 @@ impl GenericCommand for InfoCommand {
       xrf_units::format_bytes_pair(project.sum_compressed_size(), project.get_real_size());
 
     xrf_output::info!(output, "Archive root: {}", format_path(project.get_root()));
-    // One format for all of them, since a set of two is refused when it is opened.
+    // All volumes share one format: a set that mixes two is refused when it is opened.
     xrf_output::info!(
       output,
       "Volumes: {}{}",

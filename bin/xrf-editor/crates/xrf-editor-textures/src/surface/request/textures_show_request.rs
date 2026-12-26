@@ -4,18 +4,18 @@ use xrf_vfs::XrayRoots;
 use crate::describe::TextureSource;
 use crate::surface::{TextureSurfaceAlpha, TextureSurfaceShape};
 
-/// A texture laid on a body, and how it is laid there.
+/// Request to show a texture on a body.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TexturesShowRequest {
   pub source: TextureSource,
-  /// The roots the texture is resolved in, as its description was.
+  /// Roots the texture is resolved in.
   pub roots: XrayRoots,
   pub shape: TextureSurfaceShape,
-  /// How many times the texture repeats across the body, which is how a tiling seam becomes visible.
+  /// Number of times the texture repeats across the body, to reveal tiling seams.
   pub tiling: f32,
   pub alpha: TextureSurfaceAlpha,
-  /// Width over height of the texture, which the plane is stretched to.
+  /// Width of the texture divided by its height, applied to the plane.
   pub aspect: f32,
 }

@@ -18,31 +18,31 @@ use crate::sprite::{
   EquipmentSheetLocation, EquipmentSheetSource, EquipmentSpriteDocuments, EquipmentSpriteMetadata, EquipmentSpriteOpen,
 };
 
-/// What a configuration says of a sheet.
+/// Layout and items a configuration declares for a sheet.
 #[derive(Default)]
 struct EquipmentSheetContent {
   layout: ItemIconSheet,
   sprites: Vec<EquipmentSprite>,
 }
 
-/// One opened sheet: what the editor is told about it, and the picture it is drawn from.
+/// Opened sheet with its metadata and picture.
 pub struct EquipmentSpriteDocument {
   pub metadata: EquipmentSpriteMetadata,
-  /// The sheet as a PNG, served to the page as it is held.
+  /// The sheet as a PNG for the page.
   pub preview: Bytes,
-  /// What finding and reading the sheet in its roots answered, which a write over it expects still to hold: empty for a
-  /// file opened by its path.
+  /// Record of the files read to find and load the sheet, which a write checks for changes; empty for a file opened by
+  /// its path.
   pub record: XrayInputRecord,
 }
 
 impl EquipmentSpriteDocument {
-  /// Reads every part before any of it can become the opened sprite, the sheet and its configuration through one fresh
-  /// search of the roots where either lies in them.
+  /// Reads the sheet and its configuration through one fresh search of the roots, when either lies in them.
+  ///
+  /// A configuration that cannot be read is reported in `config_error` and does not fail the opening.
   ///
   /// # Errors
   ///
-  /// Returns an error where the roots cannot be searched or the sheet cannot be read or decoded; a configuration that
-  /// cannot be read is kept as the document's `config_error` instead.
+  /// Returns an error when the roots cannot be searched, or the sheet cannot be read or decoded.
   pub fn read(assets: &AssetMountState, open: EquipmentSpriteOpen) -> TauriResult<Self> {
     let search: Option<XraySearch> = open
       .reads_roots()
@@ -74,12 +74,13 @@ impl EquipmentSpriteDocument {
     })
   }
 
-  /// Reads the sheet `previous` holds again, as it was asked for, into the new handle `id` on the pool; a read that
-  /// fails gives the new handle up and leaves `previous` as it was.
+  /// Reads the sheet of `previous` again on the pool, with its original request, into the new handle `id`.
+  ///
+  /// A failed read releases `id` and leaves `previous` unchanged.
   ///
   /// # Errors
   ///
-  /// Returns an error where `previous` holds nothing, `id` cannot be reserved, or the sheet cannot be read again.
+  /// Returns an error when `previous` is not open, `id` cannot be reserved, or the sheet cannot be read.
   pub async fn reload(
     documents: &EquipmentSpriteDocuments,
     execution: &ExecutionState,
@@ -98,7 +99,7 @@ impl EquipmentSpriteDocument {
       .await
   }
 
-  /// Decodes the sheet and works out where it came from.
+  /// Decodes the sheet and locates it.
   fn read_sheet(
     search: Option<&XraySearch>,
     source: &EquipmentSheetSource,
@@ -112,7 +113,7 @@ impl EquipmentSpriteDocument {
     }
   }
 
-  /// Decodes the sheet a reference resolves to in the mounted roots.
+  /// Finds a sheet by its reference in the roots and decodes it.
   fn read_located_sheet(search: &XraySearch, reference: &str) -> TauriResult<(DdsPng, EquipmentSheetLocation)> {
     let asset: XrayAsset = Self::locate_sheet(search, reference)?;
     let preview: DdsPng = Self::decode_preview(search.read_asset(&asset).and_then(DdsFile::read_from_vec))?;
@@ -120,11 +121,11 @@ impl EquipmentSpriteDocument {
     Ok((preview, EquipmentSheetLocation::of_asset(asset)))
   }
 
-  /// The sheet a reference resolves to in the roots `search` reads.
+  /// Finds a sheet by its reference in the roots.
   ///
   /// # Errors
   ///
-  /// Returns an error when it resolves to nothing there.
+  /// Returns an error when the reference is invalid or no root has the sheet.
   pub(crate) fn locate_sheet(search: &XraySearch, reference: &str) -> TauriResult<XrayAsset> {
     search
       .resolve(XrayAssetType::Dds, reference)
@@ -134,12 +135,12 @@ impl EquipmentSpriteDocument {
       .ok_or_else(|| format!("Equipment sheet '{reference}' resolves to nothing in the mounted roots"))
   }
 
-  /// Decodes whatever the sheet turned out to be.
+  /// Converts the read sheet to a PNG.
   fn decode_preview(read: XrfResult<DdsFile>) -> TauriResult<DdsPng> {
     read.and_then(|dds| dds.to_png()).map_err(String::from)
   }
 
-  /// Reads the configuration: how it lays the sheet out, and what it puts there.
+  /// Reads the sheet's layout and items from the configuration.
   fn read_content(search: Option<&XraySearch>, open: &EquipmentSpriteOpen) -> Result<EquipmentSheetContent, String> {
     let Some(config) = open.config.as_ref() else {
       return Ok(EquipmentSheetContent::default());
@@ -155,8 +156,7 @@ impl EquipmentSpriteDocument {
       .map_err(|error| format!("Could not read '{}': {error}", config.label()))
   }
 
-  /// Resolves one configuration: a file from its own directory, an entry point through the roots' search, so it reads
-  /// the same snapshot as the sheet.
+  /// Resolves a configuration: a file from its own directory, or an entry point through the search that read the sheet.
   fn read_config(search: Option<&XraySearch>, open: &EquipmentSpriteOpen, config: &AssetSource) -> TauriResult<Ltx> {
     match config {
       AssetSource::File { path } => {

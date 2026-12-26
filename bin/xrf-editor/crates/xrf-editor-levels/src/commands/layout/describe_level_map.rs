@@ -7,8 +7,9 @@ use xrf_level_source::{LevelMapDescription, LevelMapPart};
 
 use crate::level::{LevelAnswer, SelectedLevels};
 
-/// Describe where the open level's map lies over it, as its `level.ltx` places it, or none where it places none; read
-/// again where a commit let it go.
+/// Describes the area the open level's map covers, from its `level.ltx`, or none when it sets no map.
+///
+/// Call again after a commit that invalidates it.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_level_map")]
 pub(crate) async fn levels_describe_level_map(

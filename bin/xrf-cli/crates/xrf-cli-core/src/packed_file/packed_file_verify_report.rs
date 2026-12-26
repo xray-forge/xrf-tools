@@ -3,10 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use xrf_report::Report;
 
-/// The verdict a packed-file `verify` reached, beside the file or directory it read.
-///
-/// The path is carried because the envelope names only the command: without it a saved report of a passing run would
-/// not say what passed.
+/// Report of a packed-file `verify`, with the path it read, which the envelope does not carry.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PackedFileVerifyReport {

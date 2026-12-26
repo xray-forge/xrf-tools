@@ -1,21 +1,21 @@
 use serde::Serialize;
 use xrf_skeleton::SkeletonMotionDefinition;
 
-/// A playback value as the engine reads it, beside the one the file stores.
+/// Playback value of a motion, as the engine reads it and as the file stores it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveOmfQuantized {
-  /// What the engine reads, after the quantizer.
+  /// Value the engine reads, after quantization.
   pub value: f32,
-  /// The float the file stores.
+  /// Value the file stores.
   pub declared: f32,
-  /// Whether the quantizer's range refused the declared value.
+  /// Whether the declared value is outside the quantizer's range.
   pub is_clamped: bool,
 }
 
 impl ArchiveOmfQuantized {
-  /// The value a stored float becomes on the way into `CMotionDef`.
+  /// Quantizes a stored value as `CMotionDef` does on load.
   pub fn of(declared: f32) -> Self {
     Self {
       value: SkeletonMotionDefinition::dequantize(SkeletonMotionDefinition::quantize(declared)),
@@ -31,13 +31,13 @@ mod tests {
 
   use super::ArchiveOmfQuantized;
 
-  /// What the quantizer's own step is worth, which is the most a round trip may lose.
+  /// One quantizer step, the most a round trip may lose.
   const STEP: f32 = 1.0 / 655.35;
 
   #[test]
   fn an_ordinary_value_survives_the_round_trip_within_one_step() {
-    // 1.0 is the speed 4,757 of vanilla's 5,410 motions declare, and it does not survive exactly: the engine plays
-    // them at 0.99947.
+    // The speed 1.0, which 4,757 of vanilla's 5,410 motions declare, does not survive exactly: the engine plays them at
+    // 0.99947.
     let speed: ArchiveOmfQuantized = ArchiveOmfQuantized::of(1.0);
 
     assert!((speed.value - 1.0).abs() < STEP, "{} is not within a step", speed.value);

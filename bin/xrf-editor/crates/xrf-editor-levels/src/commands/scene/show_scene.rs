@@ -12,12 +12,11 @@ use xrf_world::WorldLevelSource;
 use crate::report::SceneReport;
 use crate::scene::{SceneRenderSource, SelectedScene, SelectedScenes, ShownScenes};
 
-/// Draw the open scene in a viewport, or nothing without a session; answers the drawn scene's id, which the viewport's
-/// load reports carry, or none.
+/// Draws the open scene in a viewport, or nothing without a session, and returns the drawn scene's id, which the
+/// viewport's load reports carry, or none.
 ///
 /// Each object's model is compiled from its `.object` on demand, with textures and shader overrides from the scene's
-/// game data. A later show
-/// on the same viewport wins over this one.
+/// game data. A later show on the same viewport wins over this one.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "show_scene")]
 #[expect(

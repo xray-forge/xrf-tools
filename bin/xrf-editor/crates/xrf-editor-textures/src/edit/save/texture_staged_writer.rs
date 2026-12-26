@@ -7,8 +7,9 @@ use xrf_editor_core::assets::{AssetMountState, AssetWrites, FileStamp};
 use xrf_error::{XrfError, XrfResult};
 use xrf_texture::TextureFileWriter;
 
-/// Textures plugin [`AssetWrites`] for texture processor output: bump pairs and node file pairs publish together, all
-/// or nothing. Dropping it unpublished removes what it staged.
+/// Writer that stages the output of the texture processors and publishes it together through [`AssetWrites`].
+///
+/// Dropping it unpublished removes the staged files.
 #[derive(Debug, Default)]
 pub(crate) struct TextureStagedWriter {
   writes: AssetWrites,

@@ -69,7 +69,7 @@ impl GenericCommand for VerifyCommand {
       is_strict,
       listener: TranslationRunPrinter::new_listener(&output),
       language: TranslationLanguage::from_str(language).map_err(XrfError::invalid)?,
-      // The command reports every missing translation by name, which is what its report is for.
+      // The report names every missing translation.
       is_detailed: true,
     };
 
@@ -111,16 +111,15 @@ impl GenericCommand for VerifyCommand {
       }
     };
 
-    // Missing translations are warnings, as a project mid-translation always has some and the game shows each one as
-    // its id, so `--strict` is the mode that judges them. What the game would refuse or mangle fails either way.
+    // Missing translations are warnings, because a project in progress always has some and the game shows the id
+    // instead. `--strict` fails on them. Text the game would refuse or mangle fails either way.
     let report: Report = if options.is_strict {
       result.to_report().into_strict()
     } else {
       result.to_report()
     };
 
-    // Deposited before the verdict becomes an outcome, so a failing check still reports the findings
-    // that explain it.
+    // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| TranslationVerifyReport::new(&result, &report))?;
 
     xrf_output::info!(

@@ -5,14 +5,14 @@ use xrf_cli_core::command::{CommandError, CommandResult};
 use xrf_cli_core::terminal::SourceReachability;
 use xrf_output::OutputOptions;
 
-/// Prints the files a run leaves somebody to look at, each kind of them under what it means.
+/// Printer of the files a run leaves for review, grouped by kind.
 pub(crate) struct FindingsPrinter;
 
 impl FindingsPrinter {
-  /// The most files of one kind printed before the rest are counted: the report names them all.
+  /// Number of files of one kind printed before the rest are counted; the report names them all.
   const PRINT_LIMIT: usize = SourceReachability::PRINT_LIMIT;
 
-  /// Prints `files` under `what` they are, or nothing where there are none.
+  /// Prints `files` under the heading `what`, or nothing when there are none.
   pub(crate) fn print<T: Display>(output: &OutputOptions, what: &str, files: &[T]) {
     if files.is_empty() {
       return;
@@ -29,11 +29,11 @@ impl FindingsPrinter {
     }
   }
 
-  /// The outcome of a run that left `findings` files to look at.
+  /// Returns the outcome of a run that left `findings` files for review.
   ///
   /// # Errors
   ///
-  /// Returns a check failure counting them, where there are any.
+  /// Returns a check failure with their count when there are any.
   pub(crate) fn conclude(findings: usize) -> CommandResult {
     match findings {
       0 => Ok(()),

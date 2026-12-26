@@ -3,12 +3,13 @@ use std::path::{Path, PathBuf};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, format_path};
 
-/// Where a packed-file command writes: refused while it is there unless the caller forced it, and replaced only once
-/// the new one is complete, so a source that cannot be read leaves the old output standing.
+/// Destination of a packed-file command, refused when it exists unless forced.
+///
+/// An existing one is replaced only once the new one is complete, so a failed read leaves it in place.
 pub(crate) struct PackedFileDestination;
 
 impl PackedFileDestination {
-  /// Refuses `dest` when it is already there and the caller did not force replacing it.
+  /// Refuses an existing `dest` unless the caller forced its replacement.
   ///
   /// # Errors
   ///
@@ -24,12 +25,13 @@ impl PackedFileDestination {
     Ok(())
   }
 
-  /// Writes a directory at `dest` through `export`: straight into it where nothing is there, else into a staged sibling
-  /// that replaces the old directory once complete. Answers what `export` answered.
+  /// Writes a directory at `dest` through `export` and returns the result of `export`.
+  ///
+  /// An existing `dest` is replaced by a staged sibling once that is complete.
   ///
   /// # Errors
   ///
-  /// Returns an error when the export fails, or the old directory cannot be replaced.
+  /// Returns an error when the export fails or the old directory cannot be replaced.
   pub(crate) fn write_directory<R>(dest: &Path, export: impl FnOnce(&Path) -> XrfResult<R>) -> XrfResult<R> {
     if !dest.exists() {
       return export(dest);

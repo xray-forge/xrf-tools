@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use xrf_report::Report;
 
-/// What `sprite verify-equipment` found in the icon grid, beside the system ltx it read the grid from.
+/// Report of `sprite verify-equipment`, with the system LTX the grid was read from.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SpriteVerifyEquipmentReport {

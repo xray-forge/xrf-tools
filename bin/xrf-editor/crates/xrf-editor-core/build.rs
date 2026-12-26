@@ -4,8 +4,8 @@ fn main() {
   // The plugin crates share this script (`build = "../xrf-editor-core/build.rs"`); this path reaches it from each.
   println!("cargo::rerun-if-changed=../xrf-editor-core/build.rs");
 
-  // Tauri's Windows runtime imports from version 6 of the common controls, which only a manifest asking for it loads:
-  // the application gets one from tauri-build, and this crate's test binary, the one thing it links, would fail to start.
+  // Tauri's Windows runtime needs version 6 of the common controls, which loads only with a manifest that requests it.
+  // The application gets one from tauri-build; without this one, the crate's test binary would fail to start.
   if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
     println!("cargo::rustc-link-arg=/MANIFEST:EMBED");
     println!(

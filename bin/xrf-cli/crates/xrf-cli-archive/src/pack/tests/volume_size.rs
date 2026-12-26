@@ -1,4 +1,4 @@
-//! Exercises how `archive pack` reads a volume-size request, which is the one place the engine's cap can be lifted.
+//! Tests how `archive pack` reads a volume-size request.
 
 use std::path::{Path, PathBuf};
 
@@ -10,7 +10,6 @@ use xrf_testing::GeneratedResources;
 
 use crate::pack::command::PackCommand;
 
-/// A source tree holding one small file, and a destination beside it that packing creates, both under one case root.
 fn create_roots(name: &str) -> XrfResult<(PathBuf, PathBuf)> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("archive_pack/{name}"))?;
   let source: PathBuf = root.join("gamedata");
@@ -26,7 +25,6 @@ value = 1
   Ok((source, root.join("packed")))
 }
 
-/// Remove a case's roots, which share the parent [`create_roots`] made.
 fn remove_roots(source: &Path) -> CommandResult {
   xrf_fs::remove_dir_all(source.parent().expect("case root"))?;
 
@@ -51,7 +49,6 @@ fn pack(source: &Path, destination: &Path, megabytes: u64, is_oversized_allowed:
   run_command(&PackCommand, &arguments)
 }
 
-/// Megabytes just past a byte bound, which is the unit the flag is entered in.
 fn megabytes_past(bytes: u64) -> u64 {
   bytes / xrf_units::BYTES_PER_MEGABYTE + 1
 }
@@ -74,8 +71,6 @@ fn refuses_a_cap_past_what_the_engine_mounts() -> CommandResult {
   remove_roots(&source)
 }
 
-/// The flag is read before the size, so lifting the cap and naming the size in one invocation works whatever order
-/// clap reports them in.
 #[test]
 fn packs_past_that_cap_when_the_flag_lifts_it() -> CommandResult {
   let (source, destination) = create_roots("oversized-allowed")?;
@@ -92,7 +87,6 @@ fn packs_past_that_cap_when_the_flag_lifts_it() -> CommandResult {
   remove_roots(&source)
 }
 
-/// The typo guard is not what the flag lifts: a stray digit is refused with the flag on.
 #[test]
 fn refuses_a_mistyped_cap_even_with_the_flag() -> CommandResult {
   let (source, destination) = create_roots("mistyped-refused")?;
@@ -111,8 +105,6 @@ fn refuses_a_mistyped_cap_even_with_the_flag() -> CommandResult {
   remove_roots(&source)
 }
 
-/// The engine's maximum is not this format's, so no flag is needed to pass it, and none that speaks of the engine may
-/// stand beside it.
 #[test]
 fn an_xrfdb_set_takes_any_size_and_no_engine_flag() -> CommandResult {
   let (source, destination) = create_roots("xrfdb-any-size")?;

@@ -6,27 +6,27 @@ use crate::describe::gamemtl::archive_game_mtl_material::ArchiveGameMtlMaterial;
 use crate::describe::gamemtl::archive_game_mtl_property::ArchiveGameMtlProperty;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about the game material library.
+/// Description of the game material library.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveGameMtlDescription {
   pub version: u16,
   pub materials: Vec<ArchiveGameMtlMaterial>,
-  /// Pairings of two materials, which decide what is heard and seen where they meet.
+  /// Number of material pairs, which decide the sounds and effects where two materials meet.
   pub pairs: usize,
-  /// Pairings naming a parent pairing the editor takes their unset properties from.
+  /// Number of pairs with a parent pair, from which the editor takes their unset properties.
   pub inheriting_pairs: usize,
-  /// What the pairings declare, counted per property rather than listed.
+  /// Properties the pairs declare, with the number of pairs that declare each.
   pub properties: Vec<ArchiveGameMtlProperty>,
 }
 
 impl ArchiveGameMtlDescription {
-  /// Reads the material library an entry holds.
+  /// Reads the material library of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or are not a material library this reader can walk.
+  /// Returns an error when the entry cannot be read or is not a material library.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: GameMtlFile = GameMtlFile::read_from_bytes(source.read_bytes(name)?)?;
 

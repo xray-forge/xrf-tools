@@ -1,6 +1,6 @@
-// This crate's command domain, as a token list: the application's build script includes this file to declare the inline
-// plugin and its permissions, and `ipc` expands it into the runtime parts, so it holds the macro alone. Keep each
-// wire name beside its Rust command path; `xrf_editor_core::ipc` describes the sections.
+// Command domain of this crate as a token list. The application's build script includes this file to declare the inline
+// plugin and its permissions, and `ipc` expands it into the runtime parts, so the file holds only the macro. Keep each
+// wire name beside its Rust command path. `xrf-editor-core/src/ipc/domains.rs` describes the sections.
 macro_rules! for_each_sprite_equipment_domain {
   ($consumer:ident) => {
     $consumer! {
@@ -26,7 +26,7 @@ macro_rules! for_each_sprite_equipment_domain {
         read_preview(sessionId: "SessionId") => crate::routes::read_preview::sprite_equipment_read_preview,
       }
       @jobs {
-        /// Making an equipment sprite sheet from its items, their models drawn.
+        /// Composing an equipment sprite sheet from its items, with their models rendered.
         SPRITE_EQUIPMENT_JOB_COMPOSE => "compose",
         /// Packing loose inventory icons into an equipment sprite sheet.
         SPRITE_EQUIPMENT_JOB_PACK => "pack",

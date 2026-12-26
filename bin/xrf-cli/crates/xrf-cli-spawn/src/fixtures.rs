@@ -10,7 +10,7 @@ use xrf_spawn::{
   SpawnPatrolsChunk,
 };
 
-/// A game spawn holding nothing: no objects, levels, artefact points, patrols or graph vertices.
+/// Creates an empty game spawn: no objects, levels, artefact points, patrols or graph vertices.
 pub(crate) fn new_game_spawn() -> SpawnFile {
   let guid: Uuid = uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7");
 
@@ -43,11 +43,11 @@ pub(crate) fn new_game_spawn() -> SpawnFile {
   }
 }
 
-/// An object of a level's spawn list, its class-dependent rest left opaque.
+/// Creates an object of a level's spawn list, with its class-dependent data left opaque.
 pub(crate) fn new_level_object(id: u32, section: &str, name: &str) -> LevelSpawnObject {
   LevelSpawnObject {
     id,
-    // `M_SPAWN`, which every packet of a list opens with.
+    // `M_SPAWN`, which opens every packet of a list.
     net_action: 1,
     section: String::from(section),
     name: String::from(name),
@@ -59,7 +59,7 @@ pub(crate) fn new_level_object(id: u32, section: &str, name: &str) -> LevelSpawn
   }
 }
 
-/// A graph point of Call of Pripyat's spawn version, which the typed read accepts, listed under chunk `id`.
+/// Creates a graph point of Call of Pripyat's spawn version under chunk `id`, which the typed read accepts.
 pub(crate) fn new_typed_level_object(id: u32, name: &str) -> XrfResult<LevelSpawnObject> {
   LevelSpawnObject::from_alife_object(
     id,
@@ -96,7 +96,7 @@ pub(crate) fn new_typed_level_object(id: u32, name: &str) -> XrfResult<LevelSpaw
   )
 }
 
-/// Writes `objects` to `path` as a level's spawn list, answering the bytes written.
+/// Writes `objects` to `path` as a level's spawn list and returns the written bytes.
 pub(crate) fn write_level_spawn_list(path: &Path, objects: Vec<LevelSpawnObject>) -> XrfResult<Vec<u8>> {
   let mut writer: ChunkWriter = ChunkWriter::new();
 

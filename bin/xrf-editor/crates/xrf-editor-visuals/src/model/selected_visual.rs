@@ -13,15 +13,16 @@ use xrf_visual::{VisualDependencies, VisualRestPose};
 use crate::model::{SelectedObject, SelectedObjectDescription, SelectedVisualDescription};
 use crate::pose::PosedVisualMotion;
 
-/// One opened model: what a scene draws it by, and its description, made once at the open and shared by every answer.
+/// Opened model and its description, both made once at the open and shared.
 pub struct SelectedVisual {
   pub description: Arc<SelectedVisualDescription>,
   pub model: Arc<SceneModel>,
 }
 
 impl SelectedVisual {
-  /// Reads the visual `source` names, through a fresh search of `roots` centred on it where it is a file, and resolves
-  /// every reference it declares; an SDK `.object` is compiled first.
+  /// Reads the visual `source` names and resolves every reference it declares; an SDK `.object` is compiled first.
+  ///
+  /// It searches `roots` afresh, centred on the visual when the source is a file.
   ///
   /// # Errors
   ///
@@ -59,13 +60,14 @@ impl SelectedVisual {
     })
   }
 
-  /// What the page shows of the model.
+  /// Returns the description the page shows.
   pub fn describe(&self) -> Arc<SelectedVisualDescription> {
     Arc::clone(&self.description)
   }
 
-  /// The sphere the model is drawn within, in renderer space, standing in the `(motion, frame)` posed or as bound
-  /// without one, less what hangs from `hidden_bones`; none where nothing of it is drawn.
+  /// Returns the model's bounding sphere in renderer space, or `None` when nothing of it is drawn.
+  ///
+  /// The model stands in the `(motion, frame)` of `posed`, or in its bind pose, without the parts of `hidden_bones`.
   pub fn measure(&self, posed: Option<(&PosedVisualMotion, u32)>, hidden_bones: &[u32]) -> Option<Sphere> {
     let pose: Option<VisualRestPose> = posed.and_then(|(motion, frame)| {
       let names: Vec<String> = self
@@ -83,8 +85,7 @@ impl SelectedVisual {
     self.model.measure(pose.as_ref(), hidden_bones)
   }
 
-  /// Reads a visual, whichever way its source names it: a file from disk, an asset served as it was parsed where the
-  /// search's snapshot retains models.
+  /// Reads a visual from a file on disk, or as an asset the search may already hold parsed.
   fn read_file(source: &AssetSource, search: &XraySearch) -> TauriResult<Arc<OgfFile>> {
     match source {
       AssetSource::File { path } => OgfFile::read_from_path(path)
@@ -107,7 +108,7 @@ impl SelectedVisual {
     }
   }
 
-  /// Describes the file behind every located texture reference, once per file.
+  /// Describes the file of every located texture reference, once per file.
   fn describe_textures(
     search: &XraySearch,
     dependencies: &VisualDependencies,

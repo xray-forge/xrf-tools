@@ -13,20 +13,19 @@ use crate::preferences::preference_key::PreferenceKey;
 use crate::preferences::preference_store::PreferenceStore;
 use crate::tauri_result::TauriResult;
 
-/// What the backend remembers between runs, unlike the page's local storage; kept in the application's data, beside
-/// the executable for a portable install.
+/// Preferences the backend keeps between runs in the application data, separate from the page's local storage.
 ///
-/// Every opener shares one store instance per file, so the window and each plugin never overwrite another's writes.
+/// Every opener shares one store per file, so the window and the plugins never overwrite each other's writes.
 #[derive(Clone)]
 pub struct Preferences {
   store: Arc<dyn PreferenceStore>,
 }
 
 impl Preferences {
-  /// How long a write waits for a quieter moment before it reaches the disk.
+  /// Time without writes before the store is saved to disk.
   const AUTO_SAVE_DEBOUNCE: Duration = Duration::from_secs(1);
 
-  /// Open the preference file, which is created by its first write.
+  /// Opens the preferences file, which its first write creates.
   pub fn open<R: Runtime>(application: &AppHandle<R>) -> TauriResult<Self> {
     let path: PathBuf = application
       .state::<EditorDirectories>()
@@ -41,7 +40,7 @@ impl Preferences {
     Ok(Self { store })
   }
 
-  /// Read one preference, treating one that does not read as its type as one that was never written.
+  /// Reads one preference. A value that does not parse as `T` is logged and treated as missing.
   pub fn read<T: DeserializeOwned>(&self, key: PreferenceKey) -> Option<T> {
     let value: Value = self.store.get(key.as_str())?;
 
@@ -58,7 +57,7 @@ impl Preferences {
     }
   }
 
-  /// Write one preference, leaving the store to carry it to the disk.
+  /// Writes one preference; the store saves it to disk after a short delay.
   pub fn write<T: Serialize>(&self, key: PreferenceKey, value: &T) -> TauriResult<()> {
     let value: Value = serde_json::to_value(value)
       .map_err(|error| format!("Failed to write the '{}' preference: {error}", key.as_str()))?;
@@ -68,7 +67,7 @@ impl Preferences {
     Ok(())
   }
 
-  /// Put what is written on the disk now, for a caller that cannot wait for the debounce.
+  /// Saves the preferences to disk now.
   pub fn flush(&self) -> TauriResult<()> {
     self
       .store

@@ -5,17 +5,19 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::render::ShownSource;
 
-/// The source each session is drawn from, while anything draws it: every viewport showing a snapshot shares one, and a
-/// commit moving the session moves its scene onto the next. A clone holds the same sources.
+/// Render source of each session being drawn, shared by every viewport showing it. A clone shares the same sources.
+///
+/// Sources are held weakly, so one is dropped when nothing draws it.
 pub(crate) struct ShownSources<S> {
   sources: Arc<Mutex<HashMap<SessionId, Weak<S>>>>,
 }
 
 impl<S: ShownSource> ShownSources<S> {
-  /// The source drawing `snapshot`: the one drawing it already, else one following the session's source onto it,
-  /// else a new one `build` makes. A new source may read much of the session, so it is built outside the lock, which a
-  /// commit's follow waits on; where another show placed one for the same snapshot meanwhile, that one is answered, so
-  /// viewports still share one source.
+  /// Returns the source drawing `snapshot`: the current one, one following the session's source, or a new one from
+  /// `build`.
+  ///
+  /// A new source may read much of the session, so it is built outside the lock, which commits also take. When another
+  /// show has set a source for the snapshot meanwhile, that one is returned, so viewports still share one.
   pub(crate) fn get_source(
     &self,
     snapshot: Arc<SessionSnapshot<S::Value>>,
@@ -50,24 +52,24 @@ impl<S: ShownSource> ShownSources<S> {
     built
   }
 
-  /// The source a session is drawn from now, none where nothing draws it.
+  /// Returns the source a session is drawn from, or `None` when nothing draws it.
   pub(crate) fn find_source(&self, session_id: SessionId) -> Option<Arc<S>> {
     self.lock().get(&session_id).and_then(Weak::upgrade)
   }
 
-  /// Takes `source` as the one its session is drawn from from now on.
+  /// Sets `source` as the one its session is drawn from.
   pub(crate) fn set_source(&self, source: &Arc<S>) {
     self
       .lock()
       .insert(source.get_snapshot().session_id, Arc::downgrade(source));
   }
 
-  /// Whether `source` draws `snapshot`, or a snapshot of its session published after it.
+  /// Returns whether `source` draws `snapshot` or a later snapshot of the same session.
   fn is_drawing(source: &S, snapshot: &SessionSnapshot<S::Value>) -> bool {
     source.get_snapshot().revision >= snapshot.revision
   }
 
-  // Entries change whole, so one a panic left behind is still whole.
+  // Every change replaces a whole entry, so the map is valid after a panic.
   fn lock(&self) -> MutexGuard<'_, HashMap<SessionId, Weak<S>>> {
     self.sources.lock().unwrap_or_else(PoisonError::into_inner)
   }

@@ -1,14 +1,14 @@
 use serde::Serialize;
 use xrf_dds::DdsFormatSupport;
 
-/// What one renderer makes of a format.
+/// Support of a format in one renderer.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum TextureFormatSupport {
   Supported,
   Unsupported,
-  /// A path nobody has read, not a refusal.
+  /// Renderer code path not checked yet, not a refusal.
   Unverified,
 }
 

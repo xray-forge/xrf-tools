@@ -1,4 +1,4 @@
-//! What one descriptor makes of its texture, for the badges a listing carries.
+//! Descriptor summaries for the badges of a texture listing.
 
 mod texture_badges;
 mod texture_bump_pair;

@@ -1,16 +1,15 @@
 use tauri::Runtime;
 use tauri::ipc::{CommandArg, CommandItem, InvokeError};
 
-/// The window a command was invoked from, by its label: an argument tauri hands the command as it hands its state, never
-/// one the page sends, so no page can act in another window's name.
+/// Label of the window that invoked a command.
 ///
-/// Read off the invoke rather than taken as a `WebviewWindow`, which a command dispatched for every runtime cannot take:
-/// a domain's handler is generic over the runtime, and the window type is bound to one.
+/// Tauri injects this argument from the invoke, so a page cannot act for another window. A command generic over the
+/// runtime cannot take a `WebviewWindow`, which is bound to one runtime.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InvokingWindow(String);
 
 impl InvokingWindow {
-  /// The window's label.
+  /// Returns the window's label.
   pub fn get_label(&self) -> &str {
     &self.0
   }
@@ -22,7 +21,7 @@ impl<'de, R: Runtime> CommandArg<'de, R> for InvokingWindow {
   }
 }
 
-/// Left out of the command's signature in the bindings, as tauri's own injected arguments are.
+/// Omitted from the command's generated signature, like Tauri's own injected arguments.
 #[cfg(feature = "typescript-bindings")]
 impl specta::function::FunctionArg for InvokingWindow {
   fn to_datatype(_: &mut specta::Types) -> Option<specta::datatype::DataType> {

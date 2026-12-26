@@ -8,11 +8,10 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::scene::{SceneDrawDescription, SceneDrawPart, SelectedScenes};
 
-/// Describe the open scene's drawing: the extent of the drawn objects, to frame a camera on, and each object not drawn
-/// because its library object is missing or unreadable.
+/// Describes the open scene's drawing: the extent of the drawn objects, and each object not drawn because its library
+/// object is missing or unreadable.
 ///
-/// Call again after a commit that invalidates the library objects. Compile and texture failures are reported by the
-/// viewport, not here.
+/// Call again after a commit that invalidates the library objects. The viewport reports compile and texture failures.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_scene_draw")]
 pub(crate) async fn levels_describe_scene_draw(

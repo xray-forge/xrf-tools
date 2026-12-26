@@ -14,12 +14,15 @@ use crate::render::{LevelSceneSubscriber, ShownLevels};
 use crate::scene::{OpenedScene, SceneRenderSubscriber, SelectedScenes, ShownScenes};
 use crate::viewer::recording::LevelRecordings;
 
-/// The `levels` plugin: compiled levels and Level Editor scenes opened as documents and shown in viewports, with the
-/// viewer's capture and export. A window's recording is released when its page reloads or the window closes.
+/// The `levels` plugin: compiled levels and Level Editor scenes opened as documents and shown in viewports, and the
+/// level viewer's captures and exports.
+///
+/// It must be set up after the audio and render plugins. A window's recording stops when its page reloads or the window
+/// closes.
 pub struct LevelsPlugin;
 
 impl LevelsPlugin {
-  /// Build the plugin; its setup manages the level and scene documents and their shown sources.
+  /// Builds the plugin, whose setup manages the open levels and scenes and their render sources.
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::levels::builder()
       .setup(|application, _| {
@@ -29,8 +32,8 @@ impl LevelsPlugin {
           .ok_or("The render plugin is set up before the levels plugin, whose shown levels its world draws")?
           .inner()
           .clone();
-        // An open level records what it and its parts read, so a commit carries the parts it did not touch and reads
-        // the level again on the pool where it moved one of its own files, which takes seconds no save waits for.
+        // A commit keeps the parts of a level it did not touch. When it moves one of the level's files, the level is
+        // read again on the pool, which takes seconds a save must not wait for.
         let levels: SelectedLevels = SelectedLevels::new("level", &application.state::<SessionScopes>())
           .with_deferred_derivation(
             &assets,
@@ -38,18 +41,18 @@ impl LevelsPlugin {
             |current, assets| OpenedLevel::derive(current, assets.get_host()).map_err(|error| error.to_string()),
           )
           .with_view_parts(LevelRenderParts::VIEW_PARTS);
-        // A scene records its inputs and is derived again on the pool as a level is.
+        // A scene is read again on the pool in the same way.
         let scenes: SelectedScenes = SelectedScenes::new("scene", &application.state::<SessionScopes>())
           .with_deferred_derivation(
             &assets,
             application.state::<ExecutionState>().get_pool(),
             OpenedScene::derive,
           );
-        // A shown level is heard through the audio plugin's server, set up before the domains.
+        // Shown levels play through the server of the audio plugin, which is set up before the domains.
         let shown: ShownLevels = ShownLevels::new(application.state::<AudioServer>().inner().clone());
         let shown_scenes: ShownScenes = ShownScenes::default();
 
-        // A shown level's or scene's picture follows its session.
+        // The picture of a shown level or scene follows its session.
         assets.add_subscriber(LevelSceneSubscriber {
           levels: levels.clone(),
           shown: shown.clone(),
@@ -74,14 +77,14 @@ impl LevelsPlugin {
       .build()
   }
 
-  /// Release a window's recording as a page starts loading, since the page that would stop it is gone.
+  /// Stops a window's recording when a page starts loading, since the page that would stop it is gone.
   fn on_page_load<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<'_>) {
     if payload.event() == PageLoadEvent::Started {
       Self::release_window(webview.app_handle(), webview.window().label());
     }
   }
 
-  /// Release a destroyed window's recording.
+  /// Stops a destroyed window's recording.
   fn on_event<R: Runtime>(application: &AppHandle<R>, event: &RunEvent) {
     if let RunEvent::WindowEvent {
       label,

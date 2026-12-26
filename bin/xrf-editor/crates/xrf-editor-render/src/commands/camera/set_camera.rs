@@ -4,7 +4,7 @@ use xrf_world::WorldCamera;
 
 use crate::world::WorldState;
 
-/// Describe a viewport's camera; described again from the same start, it keeps where it has been moved.
+/// Sets a viewport's camera; setting the same start again keeps the position the camera has moved to.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "set_camera")]
 pub(crate) fn render_set_camera(world: State<'_, WorldState>, viewport: RenderViewportId, camera: WorldCamera) {

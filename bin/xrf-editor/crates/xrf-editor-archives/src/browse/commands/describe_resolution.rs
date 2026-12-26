@@ -5,7 +5,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::browse::{ArchiveResolution, ArchiveSubjects};
 
-/// Where the open subject looks for an engine path, in the order it looks.
+/// Lists the sources the open subject searches for an engine path, in search order.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_resolution")]
 pub(crate) async fn archives_describe_resolution(

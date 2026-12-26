@@ -3,7 +3,7 @@ use xrf_renderer_contract::{RenderViewportId, RenderViewportLayout};
 
 use crate::renderer::Renderer;
 
-/// Place a viewport where its element now is, and say what the page shows around it.
+/// Moves a viewport to its element's current place and sets what the page shows around it.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "set_viewport_layout")]
 pub(crate) fn render_set_viewport_layout(

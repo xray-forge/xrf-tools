@@ -4,7 +4,7 @@ use xrf_archive_pack::{ArchivePatchConfig, ArchivePatcher};
 use xrf_editor_core::TauriResult;
 use xrf_fs::format_path;
 
-/// Volumes of this configuration's set the output already holds.
+/// Lists the volumes of this configuration's set that the output already holds.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "list_patch_volumes")]
 pub(crate) async fn archives_list_patch_volumes(config: ArchivePatchConfig) -> TauriResult<Vec<PathBuf>> {

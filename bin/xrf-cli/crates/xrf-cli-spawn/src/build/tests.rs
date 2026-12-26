@@ -84,7 +84,6 @@ fn refuses_levels_it_cannot_build() -> XrfResult {
   Ok(())
 }
 
-// `-d` names the file written, as on every other command, so a directory or another extension is refused.
 #[test]
 fn refuses_a_destination_that_is_no_spawn_file() -> XrfResult {
   let root: PathBuf = gamedata("not-a-spawn")?;
@@ -115,12 +114,12 @@ fn reads_the_levels_and_writes_the_spawn_where_named() -> XrfResult {
 
   let levels_root: String = built.display().to_string();
 
-  // The spawn already there is looked for where the destination names it, not under spawns/.
+  // An existing spawn is looked for at the destination, not under `spawns/`.
   let error: String = get_error(run(&root, &["--dest", &spawns.join("all.spawn").display().to_string()]));
 
   assert!(error.contains("all.spawn"), "Unexpected error: {error}");
 
-  // The levels are read from the directory named, where zaton is complete, so its empty files are what refuse.
+  // The levels come from the named directory, where zaton is complete but its files are empty, so they are refused.
   let error: String = get_error(run(
     &root,
     &[

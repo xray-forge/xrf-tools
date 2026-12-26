@@ -5,41 +5,40 @@ use std::process::Command;
 #[cfg(target_os = "windows")]
 use xrf_fs::format_path;
 
-/// Showing a path in whatever file manager the desktop provides.
+/// Reveals a path in the system's file manager.
 pub(crate) struct PathReveal;
 
 impl PathReveal {
-  /// Opens the file manager at a directory, or at a file with the file selected.
+  /// Opens a directory in Explorer, or the directory of a file with the file selected.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file manager cannot be started.
+  /// Returns an error when Explorer cannot be started.
   #[cfg(target_os = "windows")]
   pub(crate) fn reveal(target: &Path) -> io::Result<()> {
     use std::os::windows::process::CommandExt;
 
     let mut command: Command = Command::new("explorer");
 
-    // Written as one raw argument because `explorer` parses `/select,<path>` itself: passed as a normal
-    // argument the quoting lands around the whole token and it opens the user's documents instead.
+    // One raw argument, because `explorer` parses `/select,<path>` itself. A normal argument is quoted as a whole, and
+    // `explorer` then opens the user's documents instead.
     if target.is_dir() {
       command.raw_arg(format!("\"{}\"", format_path(target)));
     } else {
       command.raw_arg(format!("/select,\"{}\"", format_path(target)));
     }
 
-    // Spawned rather than waited on: `explorer` exits with a failing status even when it opened the
-    // window it was asked for, so its result carries no information.
+    // Not waited for: `explorer` exits with a failing status even when it opened the window.
     command.spawn()?;
 
     Ok(())
   }
 
-  /// Opens the file manager at a directory, or at a file with the file selected.
+  /// Selects a file or directory in Finder.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file manager cannot be started.
+  /// Returns an error when Finder cannot be started.
   #[cfg(target_os = "macos")]
   pub(crate) fn reveal(target: &Path) -> io::Result<()> {
     Command::new("open").arg("-R").arg(target).spawn()?;
@@ -47,15 +46,14 @@ impl PathReveal {
     Ok(())
   }
 
-  /// Opens the file manager at a directory, or at the directory holding a file.
+  /// Opens a directory in the file manager, or the directory that contains a file.
   ///
   /// # Errors
   ///
   /// Returns an error when the file manager cannot be started.
   #[cfg(all(unix, not(target_os = "macos")))]
   pub(crate) fn reveal(target: &Path) -> io::Result<()> {
-    // Selecting the item needs the file manager's own dbus interface, which not every desktop provides,
-    // so the containing directory is opened and the file is merely visible in it.
+    // Selecting the file needs a D-Bus interface that not every desktop provides, so only its directory is opened.
     let directory: &Path = if target.is_dir() {
       target
     } else {

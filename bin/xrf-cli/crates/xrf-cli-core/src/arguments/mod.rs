@@ -1,5 +1,5 @@
-//! The named groups of arguments commands declare: each a type that declares its flags on a command (`declare`) and
-//! reads them back from what was parsed (`of`); and [`ArgumentChoice`], a row of the values a flag offers by name.
+//! Argument groups commands share, each a type that declares its flags (`declare`) and reads them back (`of`), and
+//! [`ArgumentChoice`], a named value of a flag.
 
 mod argument_choice;
 mod engine_target_argument;

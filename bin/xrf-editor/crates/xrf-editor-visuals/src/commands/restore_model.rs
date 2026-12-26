@@ -7,7 +7,7 @@ use xrf_editor_core::window::InvokingWindow;
 
 use crate::model::{SelectedVisual, SelectedVisualDescription, VisualModels};
 
-/// The model `tool` holds in the asking window, the newest it opened, with its exact geometry identity.
+/// Returns the newest model `tool` opened in the calling window, under its original session.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "restore_model")]
 pub(crate) async fn visuals_restore_model(

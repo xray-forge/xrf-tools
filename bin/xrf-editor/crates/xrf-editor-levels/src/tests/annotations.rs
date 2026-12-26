@@ -48,7 +48,6 @@ fn new_level(id: u8, name: &str, offset: Vector3d) -> GraphLevel {
   }
 }
 
-/// A box four metres square and two high about the origin.
 fn new_box() -> Shape {
   Shape::Box(Affine3d {
     x_axis: Vector3d::new(4.0, 0.0, 0.0),
@@ -66,7 +65,6 @@ fn new_spawn(objects: Vec<AlifeObject>) -> LevelSpawn {
   }
 }
 
-/// Zaton, and Pripyat 500 metres north of it, a graph point and a patrol of two points.
 fn new_graph() -> SpawnLevelGraph {
   SpawnLevelGraph {
     levels: vec![
@@ -111,7 +109,6 @@ fn every_kind() -> Vec<LevelObjectKind> {
   LEVEL_OBJECT_KINDS.iter().map(|entry| entry.kind).collect()
 }
 
-/// Graph point 321 from above at `point`, tagged with its vertex.
 fn vertex_marker(point: [f32; 2]) -> AnnotationMarker {
   AnnotationMarker {
     kind: LevelObjectKind::GraphPoints,
@@ -121,7 +118,6 @@ fn vertex_marker(point: [f32; 2]) -> AnnotationMarker {
   }
 }
 
-/// Zaton's map at 1200 pixels a side drawing `kinds`, none of their objects named beyond what is always named.
 fn zaton_canvas(kinds: Vec<LevelObjectKind>) -> AnnotationCanvas {
   AnnotationCanvas {
     area: zaton_area(),
@@ -170,7 +166,7 @@ fn outlines_a_box_from_above_at_its_place() {
 
   corners.sort_unstable();
 
-  // Its eight corners from above are four, the box's footprint about its place.
+  // From above, the eight corners are the four of the box's footprint.
   assert_eq!(corners, vec![[8, 18], [8, 22], [12, 18], [12, 22]]);
   assert_eq!(volume.kind, LevelObjectKind::Restrictors);
   assert!(!volume.is_in);
@@ -201,7 +197,7 @@ fn turns_a_sphere_with_its_object_and_keeps_its_radius() {
     panic!("a sphere is a circle from above");
   };
 
-  // Five metres off the object's place, turned a quarter away from `+x`.
+  // Five metres from the object, turned a quarter away from `+x`.
   assert!(
     (center[0] - 100.0).abs() < 1e-3 && (center[1].abs() - 5.0).abs() < 1e-3,
     "{center:?}"
@@ -243,7 +239,7 @@ fn points_a_level_changer_toward_its_destination_across_the_world() {
     annotations.volumes[0].destination,
     Some((String::from("pripyat"), Some([0.0, 1.0])))
   );
-  // A link to a point the patrol does not hold is left out, and its points are drawn with it rather than as dots.
+  // A link to a point the patrol lacks is left out, and its points are not drawn as separate dots.
   assert_eq!(annotations.patrols[0].links, vec![(0, 1)]);
   assert_eq!(annotations.markers, vec![vertex_marker([5.0, 6.0])]);
 }
@@ -391,7 +387,7 @@ fn draws_a_group_a_kind_asked_and_names_only_what_it_names() {
   assert!(quiet.starts_with(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200""#));
   assert!(group(&quiet, "smart-terrains").is_some() && group(&quiet, "restrictors").is_some());
   assert!(group(&quiet, "patrols").is_none());
-  // The dots lowest, the outlines over them and the smart terrains, always named, on top.
+  // Dots are lowest, outlines above them, and the always named smart terrains on top.
   assert!(group(&quiet, "stalkers") < group(&quiet, "restrictors"));
   assert!(group(&quiet, "restrictors") < group(&quiet, "smart-terrains"));
   assert!(quiet.contains(r##"fill="#e040fb""##));
@@ -415,8 +411,7 @@ fn rasterises_the_svg_at_any_size_clear_where_it_draws_nothing() -> TauriResult<
   Ok(())
 }
 
-// A map's annotations are drawn at the size the map was captured at, whatever the request's area, and the SVG answered
-// is the one written beside it.
+// The annotations have the map's captured size, regardless of the request's area.
 #[test]
 fn writes_the_annotations_over_a_map_at_the_size_it_was_captured() -> TauriResult<()> {
   let root: PathBuf = GeneratedResources::path("level_annotations/write");

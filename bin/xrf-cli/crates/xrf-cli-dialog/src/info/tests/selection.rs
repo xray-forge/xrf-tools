@@ -1,4 +1,4 @@
-//! Which files a sweep picks up.
+//! Tests which files a sweep picks up.
 
 use std::path::{Path, PathBuf};
 
@@ -12,7 +12,7 @@ use crate::info::dialog_sweep_result::DialogSweepResult;
 
 const DIALOG: &str = r#"<game_dialogs><dialog id="d"><phrase_list><phrase id="0"><text>key</text></phrase></phrase_list></dialog></game_dialogs>"#;
 
-/// A generated root declares no installation, so name the mode rather than letting Auto search upward.
+/// A generated root declares no installation, and `Auto` would search upward for one.
 fn roots(root: &Path) -> XrayRoots {
   XrayRoots::one(root.to_path_buf(), XrayMountMode::Directory)
 }
@@ -29,7 +29,7 @@ fn sweeps_only_dialog_named_xml_in_a_directory() -> XrfResult {
 
   xrf_fs::write(root.join("dialogs.xml"), DIALOG)?;
   xrf_fs::write(root.join("dialogs_zaton.xml"), DIALOG)?;
-  // A gameplay directory holds these beside the dialogs, and neither is dialog data.
+  // A gameplay directory holds these beside the dialogs.
   xrf_fs::write(root.join("info_zaton.xml"), "<game_information_portions/>")?;
   xrf_fs::write(root.join("npc_profile.xml"), "<game_profile_list/>")?;
   xrf_fs::write(root.join("dialogs.ltx"), "[section]")?;
@@ -73,8 +73,6 @@ fn skips_rather_than_passes_a_directory_with_no_dialogs() -> XrfResult {
 
   assert_eq!(result.stats.files, 0);
   assert_eq!(result.stats.dialogs, 0);
-  // Nothing was read, so nothing was judged. Reporting this as a pass is how a mistyped path gets
-  // wired into CI and silently checks nothing.
   assert_eq!(result.report.status(), Status::Skipped);
   assert!(result.report.checks().iter().all(|check| check.findings().is_empty()));
 

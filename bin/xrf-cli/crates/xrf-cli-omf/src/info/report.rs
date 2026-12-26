@@ -4,7 +4,7 @@ use xrf_omf::OmfFile;
 use crate::info::omf_motion_report::OmfMotionReport;
 use crate::info::omf_part_report::OmfPartReport;
 
-/// What `omf info` read out of a motion container.
+/// Report of `omf info`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OmfInfoReport {

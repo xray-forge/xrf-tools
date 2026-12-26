@@ -1,4 +1,4 @@
-//! The recording slot's protocol over a stand-in recording, so a page going while a writer opens is tried without one.
+//! Protocol of the recording slot, tested with a fake recording.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -15,10 +15,8 @@ use crate::viewer::recording::{RecordingOutcome, RecordingSlot, SlotRecording};
 
 const VIEWPORT: RenderViewportId = RenderViewportId(1);
 
-/// Longer than a release thread takes to finish what it took.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// A recording that counts its stops.
 struct FakeRecording {
   window: &'static str,
   is_ended: bool,
@@ -62,17 +60,14 @@ fn recording(window: &'static str, stops: &Arc<AtomicUsize>) -> FakeRecording {
   }
 }
 
-/// A recording as an opener answers it, with nothing beside it.
 fn opened(recording: FakeRecording) -> TauriResult<(FakeRecording, ())> {
   Ok((recording, ()))
 }
 
-/// An opener a refused start must never run.
 fn never_opened() -> TauriResult<(FakeRecording, ())> {
   panic!("nothing is opened")
 }
 
-/// Waits for a release thread to have stopped `count` recordings.
 fn wait_for_stops(stops: &AtomicUsize, count: usize) {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -82,7 +77,7 @@ fn wait_for_stops(stops: &AtomicUsize, count: usize) {
   }
 }
 
-// A start or a release holding the slot is no running recording; the start's own check under the lock decides.
+// A slot held by a start or a release reads as free; the start's own check under the lock decides.
 #[test]
 fn reads_a_slot_held_by_a_start_as_no_recording() {
   let slot: RecordingSlot<FakeRecording> = RecordingSlot::default();
@@ -99,8 +94,8 @@ fn reads_a_slot_held_by_a_start_as_no_recording() {
   assert!(slot.is_recording());
 }
 
-// The release runs on the event loop, which every window paints through, while a start holds the slot for a second or
-// more: it counts the page gone and leaves, and the start stops what it opened for a page no longer there.
+// The release runs on the event loop, so it must not wait for a start that holds the slot for a second or more: it
+// counts the page as closed, and the start stops the recording it opened.
 #[test]
 fn stops_what_a_start_opened_for_a_page_that_went_meanwhile_without_the_release_waiting() {
   let slot: RecordingSlot<FakeRecording> = RecordingSlot::default();

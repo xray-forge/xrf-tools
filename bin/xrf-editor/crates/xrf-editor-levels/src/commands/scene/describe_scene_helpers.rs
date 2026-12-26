@@ -8,8 +8,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::scene::{SceneHelpersDescription, SceneHelpersPart, SelectedScenes};
 
-/// Describe the open scene's helpers: their extent, to frame a camera on a scene drawing only them, how many each
-/// helped tool draws, and which spawn points draw as their models.
+/// Describes the open scene's helpers: their extent, the number each tool draws, and the spawn points drawn as models.
 ///
 /// Call again after a commit that invalidates them.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]

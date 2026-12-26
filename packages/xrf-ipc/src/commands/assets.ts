@@ -20,22 +20,20 @@ export enum EAssetsCommand {
 /** Commands */
 export const assetsCommands = {
   /**
-   * Commit one text file as roots read it, the way an editor's save commits, answering the project revision it left: a
-   * development build's way for a driver to change a file no editor writes yet. A release build refuses.
+   * Commits one text file of the roots as an editor's save does, and returns the new project revision.
+   *
+   * It lets a development driver change files no editor writes yet; a release build refuses it.
    */
   commitText: (roots: XrayRoots, logicalPath: string, text: string) =>
     __TAURI_INVOKE<XrayRevision>(EAssetsCommand.COMMIT_TEXT, { roots, logicalPath, text }),
-  /** Detect which engine roots target, as an open left to detection would read them. */
+  /** Detects the engine the roots target, as an open with automatic detection does. */
   detectEngine: (roots: XrayRoots) => __TAURI_INVOKE<XrayEngineResolution>(EAssetsCommand.DETECT_ENGINE, { roots }),
-  /**
-   * Every asset of one kind the roots hold, winner first and shadowed copies omitted; read on the pool, since a first
-   * listing plans and mounts the roots.
-   */
+  /** Lists every asset of one kind in the roots, without shadowed copies. The first listing mounts the roots. */
   listAssets: (roots: XrayRoots, kind: EXrayAssetType) =>
     __TAURI_INVOKE<Array<XrayAsset>>(EAssetsCommand.LIST_ASSETS, { roots, kind }),
-  /** Describe what a path is, without mounting it; on the pool, since a probe scans the directory. */
+  /** Describes the kind of root at a path by scanning its directory, without mounting it. */
   probeRoot: (path: string) => __TAURI_INVOKE<XrayRootProbe>(EAssetsCommand.PROBE_ROOT, { path }),
-  /** Be told what every commit from now on changes: the project revision it leaves, and what it did to each open session. */
+  /** Sends every later commit to `changes`: the new project revision and its effect on each open session. */
   subscribeChanges: (changes: Channel<AssetChangeEvent>) =>
     __TAURI_INVOKE<void>(EAssetsCommand.SUBSCRIBE_CHANGES, { changes }),
 };

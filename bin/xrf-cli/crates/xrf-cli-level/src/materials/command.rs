@@ -33,7 +33,7 @@ impl GenericCommand for MaterialsCommand {
 
   /// Tallies every drawable visual's triangles against the collision faces beneath them, per shader table entry.
   ///
-  /// The materials are named from the roots' `gamemtl.xr`; a level directory read alone reports their ids.
+  /// The roots' `gamemtl.xr` names the materials; a level directory read alone reports only their ids.
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let selection: LevelSelection = LevelSelection::of(matches)?;
     let output: OutputOptions = context.get_output().clone();
@@ -50,7 +50,7 @@ impl GenericCommand for MaterialsCommand {
       assets.describe()
     );
 
-    // Split once and read twice: an archived bundle is the largest file a level ships.
+    // Split once and read twice, because an archived bundle is the largest file a level ships.
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> =
       ChunkReader::from_vec(require(LevelFile::FILE_NAME)?)?.read_children()?;
     let level: LevelFile = LevelFile::read_from_chunks(&chunks)?;
@@ -74,8 +74,8 @@ impl GenericCommand for MaterialsCommand {
 }
 
 impl MaterialsCommand {
-  /// The game material library of the roots the level was read from, to name the ids by; none for a level directory,
-  /// or where it cannot be read, which leaves the ids unnamed rather than failing the report.
+  /// Reads the roots' game material library, or returns `None` for a level directory or an unreadable library, which
+  /// leaves the materials unnamed.
   fn read_library(assets: &LevelAssets, output: &OutputOptions) -> Option<GameMtlFile> {
     let LevelAssets::Asset { search, .. } = assets else {
       return None;

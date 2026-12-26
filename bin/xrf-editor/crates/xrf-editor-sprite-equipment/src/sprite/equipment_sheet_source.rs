@@ -1,18 +1,18 @@
 use serde::{Deserialize, Serialize};
 
-/// Where an equipment sheet is read from.
+/// Source of an equipment sheet.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum EquipmentSheetSource {
-  /// A loose `.dds` on disk, named by its filesystem path.
+  /// Loose `.dds` on disk, by its filesystem path.
   File { path: String },
-  /// A sheet of the roots, named by its engine reference such as `ui\ui_icon_equipment`.
+  /// Sheet of the roots, by its engine reference such as `ui\ui_icon_equipment`.
   Asset { reference: String },
 }
 
 impl EquipmentSheetSource {
-  /// What to call this sheet on screen.
+  /// Returns the path or reference, as the display name.
   pub fn label(&self) -> &str {
     match self {
       Self::File { path } => path,

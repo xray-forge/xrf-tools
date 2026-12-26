@@ -1,4 +1,4 @@
-//! What showing a texture on a body was asked to draw.
+//! Request to show a texture on a body.
 
 mod texture_surface_alpha;
 mod texture_surface_shape;

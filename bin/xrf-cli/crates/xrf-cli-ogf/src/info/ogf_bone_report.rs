@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_ogf::OgfBone;
 
-/// One bone and the bone it hangs from.
+/// One bone and its parent.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OgfBoneReport {

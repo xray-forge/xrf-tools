@@ -6,7 +6,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use crate::browse::ArchiveSubjects;
 use crate::preview::AudioDescriptor;
 
-/// Report whatever the engine would read out of a sound of the open subject, without handing over the sound.
+/// Describes a sound of the open subject by its stream header and X-Ray parameters.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_audio")]
 pub(crate) async fn archives_describe_audio(

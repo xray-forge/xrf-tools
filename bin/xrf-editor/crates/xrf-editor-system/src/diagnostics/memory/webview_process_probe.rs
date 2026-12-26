@@ -13,17 +13,17 @@ type WebviewProcessListing = TauriResult<Vec<WebviewProcess>>;
 
 type WebviewProcessDispatch = dyn Fn(Sender<WebviewProcessListing>) -> TauriResult + Send + Sync;
 
-/// Asks the main window's webview which processes it runs in, on the thread its environment belongs to.
+/// Lists the processes of the main window's webview, on the thread that owns its environment.
 ///
-/// Holds the application behind a closure so the state is not generic over the runtime the commands cannot name.
+/// The application is held in a closure, so this state is not generic over the runtime.
 pub(crate) struct WebviewProcessProbe {
   dispatch: Box<WebviewProcessDispatch>,
 }
 
 impl WebviewProcessProbe {
-  /// A probe of the main window of `application`.
+  /// Creates a probe of the main window of `application`.
   pub(crate) fn new<R: Runtime>(application: AppHandle<R>) -> Self {
-    // The window `tauri.conf.json` declares first is the one `MainWindow::build` builds.
+    // The first window in `tauri.conf.json` is the one `MainWindow::build` builds.
     let label: Option<String> = application
       .config()
       .app
@@ -36,7 +36,8 @@ impl WebviewProcessProbe {
     }
   }
 
-  /// List the webview's processes, waiting for the webview's thread to answer.
+  /// Lists the webview's processes, waiting for the webview's thread. The list is empty on platforms other than
+  /// Windows.
   pub(crate) async fn list(&self) -> WebviewProcessListing {
     let (sender, mut receiver): (Sender<WebviewProcessListing>, Receiver<WebviewProcessListing>) = channel(1);
 
@@ -48,7 +49,7 @@ impl WebviewProcessProbe {
       .ok_or_else(|| String::from("The webview closed before it listed its processes"))?
   }
 
-  /// Asks the window labelled `label` to list its webview's processes on its own thread, answering through `sender`.
+  /// Makes the window `label` list its webview's processes on the webview's thread and send the list to `sender`.
   #[cfg(windows)]
   fn dispatch_listing<R: Runtime>(
     application: &AppHandle<R>,
@@ -64,13 +65,13 @@ impl WebviewProcessProbe {
 
     window
       .with_webview(move |platform| {
-        // The receiver waits for exactly this one answer, so a full or closed channel has nobody left to tell.
+        // The receiver waits for this one answer, so a failed send has no one to report to.
         let _ = sender.try_send(Self::list_environment_processes(&platform));
       })
       .map_err(|error| format!("Failed to reach the main window's webview: {error}"))
   }
 
-  /// Lists nothing, on the platforms whose webview is not WebView2.
+  /// Sends an empty list, because the webview is not WebView2.
   #[cfg(not(windows))]
   fn dispatch_listing<R: Runtime>(
     _application: &AppHandle<R>,
@@ -82,7 +83,7 @@ impl WebviewProcessProbe {
       .map_err(|error| format!("Failed to answer the webview process listing: {error}"))
   }
 
-  /// Every process of the webview's environment: browser, renderers, GPU and utilities.
+  /// Lists every process of the webview's environment.
   #[cfg(windows)]
   fn list_environment_processes(platform: &tauri::webview::PlatformWebview) -> WebviewProcessListing {
     use webview2_com::Microsoft::Web::WebView2::Win32::{

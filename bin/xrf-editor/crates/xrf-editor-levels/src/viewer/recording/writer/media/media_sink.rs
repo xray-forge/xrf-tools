@@ -23,10 +23,11 @@ use windows::core::{GUID, HSTRING, Interface, PCWSTR};
 
 use crate::viewer::recording::writer::{RecordFormat, RecordResampler, RecordSample, RecordSoundFormat, RecordSummary};
 
-/// Media Foundation's Sink Writer writing one recording as fragmented MP4: H.264 High from RGB32 frames, on a hardware
-/// encoder when the GPU has one, and AAC from 16-bit PCM, resampled to 48 kHz when AAC does not take the rate. Each
-/// written fragment is whole, so a recording cut short plays to its last. Made and used on the thread holding a
-/// `MediaSession`.
+/// Writes one recording as fragmented MP4 through Media Foundation's Sink Writer.
+///
+/// The video is H.264 High from RGB32 frames, on a hardware encoder when the GPU has one. The sound is AAC from 16-bit
+/// PCM, resampled to 48 kHz when AAC does not support the rate. Every written fragment is complete, so a recording cut
+/// short plays up to its last one. The sink is used on the thread that holds a `MediaSession`.
 pub(crate) struct MediaSink {
   writer: IMFSinkWriter,
   format: RecordFormat,
@@ -37,20 +38,22 @@ pub(crate) struct MediaSink {
   end: Duration,
 }
 
-/// The sound stream: its index, the encoder's format, and the resampler when the input rate needs one.
+/// Sound stream: its index, the encoder's format, and the resampler when the input rate needs one.
 struct SinkSound {
   stream: u32,
   encoded: RecordSoundFormat,
   resampling: Option<SinkResampling>,
 }
 
-/// Streaming resampling to 48 kHz. A gap in the input (a block the tap dropped) restarts the resampler at the next
-/// sound's own time, so nothing after it slides.
+/// Streaming resampling to 48 kHz.
+///
+/// A gap in the input, from a block the tap dropped, restarts the resampler at the next sound's own time, so later
+/// sound is not shifted.
 struct SinkResampling {
   resampler: RecordResampler,
-  /// The input frame the sound so far ends at; none before the first.
+  /// Input frame at which the sound received so far ends, `None` before the first.
   next: Option<u64>,
-  /// The output frame of the last restart, and the frames given since.
+  /// Output frame of the last restart; `given` counts the frames since.
   base: u64,
   given: u64,
 }
@@ -59,24 +62,24 @@ impl MediaSink {
   /// Media Foundation clock ticks per second.
   const TICKS: u64 = 10_000_000;
 
-  /// Video bits per pixel per frame, so the bitrate follows size and frame rate.
+  /// Video bits per pixel per frame, which makes the bitrate follow the size and frame rate.
   const BITS_PER_PIXEL: f64 = 0.1;
 
-  /// H.264 level 5.2's macroblocks per second; past it a stream names level 6.2, the highest, which NVIDIA's encoder
+  /// Macroblocks per second of H.264 level 5.2. A faster stream declares level 6.2, the highest, which NVIDIA's encoder
   /// writes.
   const LEVEL_5_2_MACROBLOCKS_PER_SECOND: f64 = 2_073_600.0;
   const LEVEL_6_2: u32 = 62;
 
-  /// The encoder's highest AAC stereo bitrate in bytes per second, and the bits per input sample.
+  /// Highest AAC stereo bitrate of the encoder, in bytes per second.
   const AAC_BYTES_PER_SECOND: u32 = 24_000;
   const SOUND_BITS: u16 = 16;
 
-  /// Open `file` for a recording of `format` and begin writing.
+  /// Opens `file` for a recording of `format` and begins writing.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the step when the writer cannot be made or refuses the format: an odd size, a size and
-  /// rate past the encoder, or non-stereo sound needing resampling.
+  /// Returns an error naming the step when the writer cannot be created or refuses the format: an odd size, a size and
+  /// rate above the encoder's limits, or non-stereo sound that needs resampling.
   pub(crate) fn open(file: &Path, format: RecordFormat) -> Result<Self, String> {
     let fail = |step: &'static str| move |error: windows::core::Error| format!("{step}: {}", error.message());
     let path: HSTRING = HSTRING::from(file.as_os_str());
@@ -186,12 +189,12 @@ impl MediaSink {
     }
   }
 
-  /// Hand `sample` to its stream's encoder.
+  /// Passes `sample` to its stream's encoder.
   ///
   /// # Errors
   ///
-  /// Returns an error when a frame is not the recording's size, sound arrives for a silent recording or in partial
-  /// frames, or the writer refuses the sample.
+  /// Returns an error when a frame has another size than the recording, sound arrives for a silent recording or in
+  /// partial frames, or the writer refuses the sample.
   pub(crate) fn write(&mut self, sample: RecordSample) -> Result<(), String> {
     match sample {
       RecordSample::Frame { bgra, time, duration } => {
@@ -247,7 +250,7 @@ impl MediaSink {
     }
   }
 
-  /// Write `samples` as 16-bit PCM at the encoder's rate, starting at sound frame `at`.
+  /// Writes `samples` as 16-bit PCM at the encoder's rate, starting at sound frame `at`.
   fn write_pcm(writer: &IMFSinkWriter, sound: &SinkSound, samples: &[f32], at: u64) -> Result<(), String> {
     let frames: u64 = (samples.len() / usize::from(sound.encoded.channels)) as u64;
 
@@ -272,7 +275,7 @@ impl MediaSink {
     }
   }
 
-  /// Flush the encoders and close the file.
+  /// Flushes the encoders and closes the file.
   ///
   /// # Errors
   ///
@@ -288,12 +291,12 @@ impl MediaSink {
     })
   }
 
-  /// `time` in Media Foundation ticks, rounded to the nearest.
+  /// Returns `time` in Media Foundation ticks, rounded to the nearest.
   fn get_ticks(time: Duration) -> i64 {
     ((time.as_nanos() + 50) / 100) as i64
   }
 
-  /// Sound frame `at` in Media Foundation ticks.
+  /// Returns the time of sound frame `at` in Media Foundation ticks.
   fn get_sound_ticks(at: u64, sound: RecordSoundFormat) -> i64 {
     (u128::from(at) * u128::from(Self::TICKS) / u128::from(sound.rate)) as i64
   }
@@ -302,8 +305,10 @@ impl MediaSink {
     Self::TICKS as f64 / Self::get_ticks(format.frame).max(1) as f64
   }
 
-  /// The frame rate the file declares for `format`: whole when within a thousandth of one, else as a tick ratio. It
-  /// must match the frames, as an encoder drops frames arriving faster (NVIDIA's did).
+  /// Returns the frame rate the file declares for `format`: whole when within a thousandth of a whole number, otherwise
+  /// a ratio of ticks.
+  ///
+  /// It must match the frames, because an encoder drops frames that arrive faster, as NVIDIA's did.
   fn get_frame_rate(format: &RecordFormat) -> (u32, u32) {
     let rate: f64 = Self::get_frames_per_second(format);
 
@@ -314,15 +319,16 @@ impl MediaSink {
     }
   }
 
-  /// Whether `format` exceeds H.264 level 5.2's throughput, which an encoder choosing its own level refuses.
+  /// Returns whether `format` exceeds the throughput of H.264 level 5.2, which an encoder choosing the level itself
+  /// refuses.
   fn is_past_level_5_2(format: &RecordFormat) -> bool {
     let macroblocks: u32 = format.width.div_ceil(16) * format.height.div_ceil(16);
 
     f64::from(macroblocks) * Self::get_frames_per_second(format) > Self::LEVEL_5_2_MACROBLOCKS_PER_SECOND
   }
 
-  /// The video encoder's name from the writer's transforms on `stream`: a hardware encoder with its device, or
-  /// Microsoft's software encoder's own name.
+  /// Returns the video encoder's name from the writer's transforms on `stream`: a hardware encoder with its device, or
+  /// Microsoft's software encoder.
   fn find_encoder(writer: &IMFSinkWriter, stream: u32) -> String {
     let Ok(writer) = writer.cast::<IMFSinkWriterEx>() else {
       return String::from("unknown");
@@ -404,7 +410,7 @@ impl MediaSink {
     unsafe {
       let media: IMFMediaType = Self::new_video(format, &MFVideoFormat_RGB32)?;
 
-      // Positive: the rows run top down.
+      // Positive, because the rows run top down.
       media.SetUINT32(&MF_MT_DEFAULT_STRIDE, format.width * 4)?;
 
       Ok(media)
@@ -472,9 +478,9 @@ impl MediaSink {
     }
   }
 
-  /// A sample of `data` from `time` for `duration`, both in ticks.
+  /// Creates a sample of `data` from `time` for `duration`, both in ticks.
   fn new_sample(data: &[u8], time: i64, duration: i64) -> windows::core::Result<IMFSample> {
-    // Media Foundation buffer lengths are 32-bit; refuse a longer sample before allocating.
+    // Media Foundation buffer lengths are 32-bit, so a longer sample is refused before allocating.
     let length: u32 = u32::try_from(data.len()).map_err(|_| windows::core::Error::from(E_INVALIDARG))?;
 
     // SAFETY: the buffer is locked while `data` is copied into it, and the copy is made only once the lock reports
@@ -508,7 +514,8 @@ impl MediaSink {
 }
 
 impl SinkResampling {
-  /// Resample `samples`, starting at input frame `at`, to 48 kHz: the output ready now and its starting output frame.
+  /// Resamples `samples`, starting at input frame `at`, to 48 kHz, and returns the output ready so far with its first
+  /// output frame.
   fn push(&mut self, samples: &[f32], at: u64) -> (Vec<f32>, u64) {
     let rate: u32 = self.resampler.get_input_rate();
 

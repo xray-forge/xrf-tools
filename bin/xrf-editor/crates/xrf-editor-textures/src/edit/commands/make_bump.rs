@@ -16,7 +16,7 @@ use crate::edit::{TextureMakeBumpOutcome, TextureStagedWriter, TexturesMakeBumpR
 use crate::ipc::textures::TEXTURES_JOB_MAKE_BUMP;
 use crate::lease::TEXTURE_ENCODE_GROUP;
 
-/// Generate the `_bump` and `_bump#` pair a bumped surface binds, from a height map.
+/// Generates the `_bump` and `_bump#` pair of a texture from a height map.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "make_bump")]
 pub(crate) async fn textures_make_bump(
@@ -47,7 +47,7 @@ pub(crate) async fn textures_make_bump(
         let result: GenerateBumpResult =
           GenerateBumpProcessor::generate_into(&request.to_options(job, mip_filter)?, &mut writer)?;
 
-        // Both halves as one write, so the pair lands whole or not at all; a stopped run staged neither.
+        // Publishes both halves as one write; a cancelled run staged neither.
         writer.publish(&assets)?;
 
         TauriResult::Ok(TextureMakeBumpOutcome::of(&result))
@@ -56,7 +56,7 @@ pub(crate) async fn textures_make_bump(
     )
     .await?;
 
-  // A file outside every watched root is drawn as written only once asked for; the watcher reloads the rest.
+  // The watcher reloads files in watched roots; a file outside them is reloaded only on request.
   reloads.reload_written(&[&outcome.bump, &outcome.companion]);
 
   Ok(outcome)

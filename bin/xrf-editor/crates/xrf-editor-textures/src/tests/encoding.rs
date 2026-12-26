@@ -1,5 +1,4 @@
-//! Pins what a texture document answers for: the candidates one weighing really encoded, the pixels each reading
-//! found, which a save writes back after another replaced them, and nothing else.
+//! Texture documents: the encodes of a comparison, the kept readings, and what a save writes from them.
 
 use std::path::{Path, PathBuf};
 
@@ -23,7 +22,6 @@ use crate::encoding::{
 };
 use crate::tests::fixtures::{editing_directory, encode_dds, file_source, read_descriptor, source_image, target};
 
-/// A loose texture and its descriptor, opened as a document the way the editor opens one.
 struct OpenTexture {
   texture: PathBuf,
   descriptor: PathBuf,
@@ -35,7 +33,6 @@ impl OpenTexture {
     Self::in_store(case, &ContentStore::default())
   }
 
-  /// Opened over `store`, for a budget of its own.
   fn in_store(case: &str, store: &ContentStore) -> Self {
     let root: PathBuf = editing_directory(case);
     let texture: PathBuf = root.join("ston_beton05.dds");
@@ -80,7 +77,6 @@ impl OpenTexture {
     )
   }
 
-  /// Saves the descriptor as it is on disk with the texture holding `content`, as the editor's save does.
   fn save(&self, content: TextureContent, has_alpha: bool) {
     let write: TextureWrite = self
       .document
@@ -117,7 +113,7 @@ fn content(read: Option<FileStamp>, format: Option<TextureEncodingFormat>) -> Te
   TextureContent { read, format }
 }
 
-// The cut-out BC1 is encoded as a finished comparison's is, unless `is_cut_out` says the weighing stopped first.
+// The cut-out BC1 is encoded only with `is_cut_out`; a cancelled comparison has none.
 fn comparison_of(
   image: &RgbaImage,
   candidates: &[DdsEncodeCandidate],
@@ -175,7 +171,7 @@ fn a_bc1_save_cuts_out_the_alpha_its_descriptor_says_means_something() {
   // `tfDXT1`: every texel is written opaque, as compared.
   assert_eq!(alpha(&saved(false), 2), u8::MAX);
 
-  // A comparison stopped before its cut-out fails rather than write opaque texels.
+  // A comparison without its cut-out fails instead of writing opaque texels.
   let stopped: TextureComparison = comparison_of(&fence, &[DdsEncodeCandidate::Bc1], false, &store);
 
   assert!(
@@ -225,7 +221,7 @@ fn a_comparison_reports_which_encodes_the_store_kept_within_its_budget() {
 
   assert!(whole.list_reports().iter().all(|report| report.is_kept));
 
-  // Room for the uncompressed encode, the largest, and nothing put before it: the store lets the earlier go.
+  // The budget fits only the uncompressed encode, the largest, so the store releases the earlier ones.
   let rgba: u64 = whole.require(TextureEncodingFormat::Rgba8).expect("kept").len() as u64;
   let store: ContentStore = ContentStore::new(rgba);
   let spared: TextureComparison = comparison_of(&image, &candidates, false, &store);
@@ -258,7 +254,6 @@ fn a_weighing_keeps_the_reading_it_weighed_and_reports_every_candidate() {
   assert_eq!(answer.outcome, JobOutcome::Completed);
   assert_eq!(answer.candidates.len(), DdsEncodeCandidate::ALL.len());
 
-  // Uncompressed is the one candidate that loses nothing, and it is the largest.
   let size = |format: TextureEncodingFormat| {
     answer
       .candidates
@@ -274,8 +269,7 @@ fn a_weighing_keeps_the_reading_it_weighed_and_reports_every_candidate() {
 
 #[test]
 fn a_save_undone_past_writes_back_the_pixels_it_replaced() {
-  // What undo past a save that re-encoded asks for: the texture as read, written from the bytes kept, not encoded
-  // again from the encode that replaced them.
+  // An undo writes the kept bytes back, without encoding the replaced texture again.
   let open: OpenTexture = OpenTexture::new("document_undo");
   let original: Vec<u8> = xrf_fs::read(&open.texture).expect("texture is readable");
   let read: Option<FileStamp> = open.stamp();
@@ -301,7 +295,6 @@ fn a_save_undone_past_writes_back_the_pixels_it_replaced() {
     "expect the descriptor to name the format written back"
   );
 
-  // Redone: the encode the weighing made, found again rather than made again.
   open.save(content(read, Some(TextureEncodingFormat::Bc3)), false);
 
   assert_eq!(xrf_fs::read(&open.texture).expect("readable"), encoded);
@@ -326,7 +319,7 @@ fn a_reweighing_after_a_save_weighs_the_pixels_as_read_not_the_encode() {
 
 #[test]
 fn a_bc1_write_names_the_format_its_own_alpha_flag_says() {
-  // `tfDXT1` and `tfADXT1` are both BC1; only the descriptor's alpha flag tells them apart.
+  // Both `tfDXT1` and `tfADXT1` are BC1; only the descriptor's alpha flag tells them apart.
   let open: OpenTexture = OpenTexture::new("document_bc1");
   let read: Option<FileStamp> = open.stamp();
 
@@ -354,7 +347,7 @@ fn a_reading_the_file_no_longer_holds_is_refused_unless_kept() {
   let open: OpenTexture = OpenTexture::new("document_moved");
   let read: Option<FileStamp> = open.stamp();
 
-  // Another program writes the texture: the reading the page names is gone from disk and was never weighed.
+  // The old reading was never compared, so nothing keeps its bytes once another program writes the file.
   xrf_fs::write(&open.texture, encode_dds(8)).expect("texture is writable");
 
   assert!(
@@ -435,7 +428,7 @@ fn a_document_lets_go_of_the_readings_its_steps_no_longer_reach() {
 
 #[test]
 fn a_weighing_reports_the_encodes_the_store_kept_after_it_held_the_reading() {
-  // Measured with room for everything: the encodes alone, without the reading held after them.
+  // Measures the size of the encodes with room for everything.
   let roomy: ContentStore = ContentStore::default();
   let measured: OpenTexture = OpenTexture::in_store("document_budget_measured", &roomy);
   let read: Option<FileStamp> = measured.stamp();
@@ -465,7 +458,7 @@ fn a_weighing_reports_the_encodes_the_store_kept_after_it_held_the_reading() {
 
 #[test]
 fn a_document_writes_only_beside_the_descriptor_of_its_own_texture() {
-  // Its pixels are of one texture; written beside another's descriptor they would replace that texture.
+  // The document's pixels must not be written beside another texture's descriptor.
   let open: OpenTexture = OpenTexture::new("document_paired");
 
   assert_eq!(

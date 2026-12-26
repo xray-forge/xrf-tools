@@ -14,7 +14,6 @@ use xrf_vfs::{XrayRevision, XraySearch};
 use crate::edit::TextureStagedWriter;
 use crate::tests::fixtures::{BUMP, bumped_tree, roots_of, source_image};
 
-/// Creates pair generation options for the bump at `bump`, without extension.
 fn bump_options(bump: PathBuf) -> GenerateBumpOptions {
   GenerateBumpOptions {
     job: JobHandle::inert(),
@@ -29,7 +28,6 @@ fn bump_options(bump: PathBuf) -> GenerateBumpOptions {
   }
 }
 
-/// Lists every file in a directory, staged leftovers included.
 fn list_names(directory: &Path) -> Vec<String> {
   let mut names: Vec<String> = xrf_fs::read_dir(directory)
     .expect("the directory lists")

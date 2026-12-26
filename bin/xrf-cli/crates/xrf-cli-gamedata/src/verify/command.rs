@@ -14,7 +14,7 @@ use xrf_output::{OutputKind, OutputOptions};
 
 use super::report::GamedataVerifyReport;
 
-/// How many of the most-read paths `--trace-reads` names individually.
+/// Number of most-read paths that `--trace-reads` names.
 const HOTTEST_READ_PATHS_REPORTED: usize = 25;
 
 #[derive(Default)]
@@ -93,7 +93,7 @@ impl GenericCommand for VerifyCommand {
     // Created before the project opens, so the reported total covers mounting and indexing.
     let verify_options: GamedataProjectVerifyOptions = GamedataProjectVerifyOptions {
       listener: GamedataRunPrinter::new_listener(&output),
-      // Findings are errors and print even when silent, so the listener alone does not say whether anyone reads along.
+      // Errors print even in silent mode, so the listener alone does not say whether anyone follows the output.
       is_followed: output.is_visible(OutputKind::Info),
       is_strict,
       checks,
@@ -114,7 +114,7 @@ impl GenericCommand for VerifyCommand {
 
     let result: GamedataVerificationReport = project.verify(&verify_options)?;
 
-    // Deposited before the verdict is turned into an outcome, so a failing check still reports the findings.
+    // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| {
       GamedataVerifyReport::new(
         &root,
@@ -160,7 +160,6 @@ mod tests {
       .collect()
   }
 
-  /// A set-valued option takes its members comma-separated, repeated, or both, and all spell the same set.
   #[test]
   fn reads_checks_comma_separated_or_repeated() {
     let expected: Vec<GamedataVerificationType> =
@@ -173,8 +172,7 @@ mod tests {
     );
   }
 
-  /// A set-valued option takes one member per flag, so the input written after it stays the input rather than
-  /// becoming another member.
+  /// The input after a set-valued option must stay the input rather than join the set.
   #[test]
   fn keeps_the_input_written_after_a_set_valued_option() {
     let matches: ArgMatches = VerifyCommand

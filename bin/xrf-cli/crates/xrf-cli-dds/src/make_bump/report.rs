@@ -5,23 +5,23 @@ use xrf_texture::{GenerateBumpFormat, GenerateBumpResult};
 
 use crate::dds_compatibility_report::DdsCompatibilityReport;
 
-/// What `dds make-bump` generated, and what it thinks of the gloss it was given.
+/// Report of `dds make-bump`: the generated pair and its gloss.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DdsMakeBumpReport {
-  /// The image the relief was read from.
+  /// Height map the relief was read from.
   source: String,
-  /// The normals and the gloss.
+  /// File of the normals and the gloss.
   bump: String,
-  /// The compression error and the height.
+  /// File of the compression error and the height.
   companion: String,
-  /// The format both halves were written in, which the error plane was measured against.
+  /// Format of both files, which the error plane was measured against.
   format: String,
-  /// Which renderer path loads a pair in that format.
+  /// Support of the format by each renderer.
   compatibility: Vec<DdsCompatibilityReport>,
   /// Mean gloss over the whole surface, from 0 to 1.
   gloss_power: f32,
-  /// Whether the gloss is too dark to show a specular response, which is a verdict rather than a failure.
+  /// Whether the gloss is too dark to show a specular response, which is reported but not a failure.
   is_gloss_too_dark: bool,
 }
 

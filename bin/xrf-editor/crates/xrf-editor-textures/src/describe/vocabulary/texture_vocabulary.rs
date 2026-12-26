@@ -6,33 +6,32 @@ use crate::describe::vocabulary::{
   TextureBumpFormatEntry, TextureFlagEntry, TextureTypeChange, TextureVocabularyEntry,
 };
 
-/// Every named value the descriptor form's numeric fields can take.
+/// Named values of the descriptor form's numeric fields.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureVocabulary {
-  /// The gate `LoadTHM` reads before anything else.
+  /// Texture types, which `LoadTHM` checks before reading anything else.
   pub texture_types: Vec<TextureVocabularyEntry>,
   pub formats: Vec<TextureVocabularyEntry>,
-  /// Fifteen values, of which fourteen are kernels and `Advanced` is the SDK's own chain.
+  /// Fifteen mip filters: fourteen kernels and `Advanced`, the SDK's own chain.
   pub mip_filters: Vec<TextureVocabularyEntry>,
   pub materials: Vec<TextureVocabularyEntry>,
   pub bump_modes: Vec<TextureVocabularyEntry>,
-  /// The twelve bits the SDK names, in bit order. A word may carry others, and those have no name to show.
+  /// Twelve bits the SDK names, in bit order. A flag word may carry other, unnamed bits.
   pub flags: Vec<TextureFlagEntry>,
-  /// What giving a descriptor each type changes beside the type, as the SDK's editor does.
+  /// Changes each texture type makes to the other fields, as in the SDK's editor.
   pub type_changes: Vec<TextureTypeChange>,
-  /// The bump mode that makes the engine bind a pair.
+  /// Bump mode that makes the engine bind a pair.
   pub bump_mode_use: u32,
-  /// The mean gloss below which a generated bump shows almost no specular response.
+  /// Mean gloss below which a generated bump shows almost no specular response.
   pub minimum_gloss_power: f32,
-  /// The formats a bump pair can be generated in. None of them is a descriptor format: a pair is always rebuilt from
-  /// its descriptor as DXT5.
+  /// Formats a bump pair can be generated in. A rebuild from the descriptor always writes DXT5.
   pub bump_formats: Vec<TextureBumpFormatEntry>,
 }
 
 impl TextureVocabulary {
-  /// The whole table, in the order each enum's own `NAMED` lists it.
+  /// Builds the vocabulary, each list in the order of its enum's `NAMED`.
   pub(crate) fn describe() -> Self {
     Self {
       texture_types: TextureVocabularyEntry::of_all(ThmTextureType::NAMED, ThmTextureType::label),

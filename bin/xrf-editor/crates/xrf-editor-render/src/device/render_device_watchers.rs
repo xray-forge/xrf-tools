@@ -6,19 +6,18 @@ use xrf_renderer_contract::{RenderDeviceReport, RenderDeviceSink};
 
 use crate::renderer::Renderer;
 
-/// The pages watching the GPU the renderer draws on, one channel for each window's page, each told the device as it
-/// changes. A page loading over a window or the window going lets its channel go, since a send to a page that went
-/// still succeeds.
+/// Channels of the pages watching the renderer's GPU, one per window, each sent the device when it changes.
+///
+/// A send to a page that is gone still succeeds, so a channel is dropped when its page reloads or its window closes.
 #[derive(Clone, Default)]
 pub struct RenderDeviceWatchers {
   channels: Arc<Mutex<HashMap<String, Channel<Option<RenderDeviceReport>>>>>,
 }
 
 impl RenderDeviceWatchers {
-  /// Tells `channel` the device `renderer` draws on now and every change from then on, in place of the channel the
-  /// window's page watched with before.
+  /// Sends `channel` the current device of `renderer` and every later change, replacing the window's earlier channel.
   pub(crate) fn watch(&self, window: &str, channel: Channel<Option<RenderDeviceReport>>, renderer: &Renderer) {
-    // Read and told under the lock a change is told under, so the page misses no change between the two.
+    // The current device is read and sent under the lock that changes are sent under, so the page misses none.
     let mut channels: MutexGuard<'_, HashMap<String, Channel<Option<RenderDeviceReport>>>> = self.lock();
 
     if let Err(error) = channel.send(renderer.describe_device()) {
@@ -32,7 +31,7 @@ impl RenderDeviceWatchers {
     log::info!("Window '{window}' watches the renderer's device");
   }
 
-  /// Lets go of the channel of the window labelled `window`, whose page went.
+  /// Drops the channel of the window labelled `window`.
   pub fn forget_window(&self, window: &str) {
     self.lock().remove(window);
   }

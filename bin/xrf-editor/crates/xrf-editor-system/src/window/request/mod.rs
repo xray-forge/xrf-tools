@@ -1,4 +1,4 @@
-//! What the page reported about leaving.
+//! Decisions of the page about leaving.
 
 mod leave_decision;
 

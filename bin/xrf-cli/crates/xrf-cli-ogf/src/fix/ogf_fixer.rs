@@ -1,4 +1,4 @@
-//! Rewrites every visual under a path into well-formed bytes and accounts for what went.
+//! Rewrites visuals into well-formed bytes.
 
 use std::path::{Path, PathBuf};
 
@@ -25,12 +25,12 @@ impl<'a> OgfFixer<'a> {
     Self { output, is_dry_run }
   }
 
-  /// Fix the visual at `path`, or every visual under it, into `destination` or in place.
+  /// Fixes the visual at `path`, or every visual under it, into `destination` or in place.
   ///
   /// # Errors
   ///
-  /// Returns an error before touching anything when the selection itself is wrong: a path that does not exist, a
-  /// directory holding no visuals, or a destination given for a directory.
+  /// Returns an error before writing anything when the path does not exist, a directory cannot be walked or holds no
+  /// visuals, or a destination is given for a directory.
   pub(crate) fn fix(&self, path: &Path, destination: Option<&Path>) -> XrfResult<OgfFixReport> {
     if destination.is_some() && path.is_dir() {
       return Err(XrfError::invalid(format!(
@@ -51,7 +51,7 @@ impl<'a> OgfFixer<'a> {
     Ok(OgfFixReport::new(outcomes, self.is_dry_run))
   }
 
-  /// The visuals to act on: the file named, or every `.ogf` under the directory named, in path order.
+  /// Returns the named file, or every `.ogf` under the named directory in path order.
   fn list_visuals(path: &Path) -> XrfResult<Vec<PathBuf>> {
     if path.is_file() {
       return Ok(vec![path.to_path_buf()]);
@@ -64,13 +64,12 @@ impl<'a> OgfFixer<'a> {
       )));
     }
 
-    // A directory the walk cannot read fails the run: a fix that skipped it would claim a tree it never saw.
+    // An unreadable directory fails the run, so a fix never claims a tree it did not see.
     let files: Vec<PathBuf> = HostWalk::files_with(path, XrayExtension::Ogf)
       .into_iter()
       .collect::<XrfResult<_>>()?;
 
-    // A directory holding no visuals is refused rather than swept successfully: a mistyped path would otherwise report
-    // a clean run over nothing.
+    // A mistyped path must not report a clean run over nothing.
     if files.is_empty() {
       return Err(XrfError::not_found(format!(
         "No ogf visuals found in {}",
@@ -95,7 +94,7 @@ impl<'a> OgfFixer<'a> {
     }
   }
 
-  /// A sweep fans out and releases console output in path order, whatever order the workers finish in.
+  /// Fixes the visuals in parallel and prints their output in path order.
   fn fix_visuals(&self, files: &[PathBuf]) -> Vec<OgfFixOutcome> {
     let sequence: OutputSequence = OutputSequence::new(self.output, files.len());
 
@@ -110,7 +109,7 @@ impl<'a> OgfFixer<'a> {
       .collect()
   }
 
-  /// Normalize one visual: read, normalize, prove the engine still reads the same, say what goes, then write.
+  /// Reads, normalizes and writes one visual, after checking that the engine still reads it the same.
   fn fix_visual(&self, output: &OutputOptions, source: &Path, destination: &Path) -> OgfFixOutcome {
     let original: Vec<u8> = match xrf_fs::read(source) {
       Ok(original) => original,
@@ -167,7 +166,7 @@ impl<'a> OgfFixer<'a> {
     ))
   }
 
-  /// Say what the rewrite drops before it drops it, so the only record of a discarded path is not the file losing it.
+  /// Prints what the rewrite drops, before the file loses it.
   fn announce_discard(output: &OutputOptions, source: &Path, original: &[u8], normalization: &OgfNormalization) {
     xrf_output::info!(
       output,
@@ -190,7 +189,7 @@ impl<'a> OgfFixer<'a> {
     }
   }
 
-  /// Stage the bytes beside the destination and move them into place, so a failed write leaves the previous file whole.
+  /// Writes the bytes through a staged file, so a failed write leaves the previous file whole.
   fn write(destination: &Path, bytes: &[u8]) -> XrfResult {
     if let Some(parent) = destination.parent()
       && !parent.as_os_str().is_empty()

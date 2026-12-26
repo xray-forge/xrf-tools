@@ -10,11 +10,13 @@ use xrf_renderer_contract::{RenderCapture, RenderSequenceCapture};
 
 use crate::viewer::sequence::{SequenceFiles, SequenceOutcome, SequenceSound, SequenceVideo};
 
-// A flag's count of a reference's samples is a `u16`, which every sample holding the flag must not overflow.
+// The samples of a reference that hold a flag are counted in a `u16`, which must not overflow.
 const _: () = assert!(SequenceJob::MOST_SAMPLES >> u16::BITS == 0);
 
-/// A frame's samples summed as they come back: the scene's seconds it was drawn at, its colour's sums at its size and
-/// how many samples of its flags held each of `SequenceWriter::FLAGS`, at theirs.
+/// Sum of a frame's samples: its colour at the frame's size, and the number of samples holding each of
+/// `SequenceWriter::FLAGS` at the flags' size.
+///
+/// `time` is the scene time of the frame, in seconds.
 struct SequenceSum {
   index: u32,
   time: f64,
@@ -25,30 +27,32 @@ struct SequenceSum {
   samples: u32,
 }
 
-/// A picture's pixels across and down.
+/// Size of a picture, in pixels.
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct SequenceSize {
   width: u32,
   height: u32,
 }
 
-/// One sample of one frame, as the renderer numbers them.
+/// Sample of a frame, as the renderer numbers them.
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct SequenceSample {
   index: u32,
   sample: u32,
 }
 
-/// Writes a sequence's frames into its directory as they come back: `frame-NNN.png`, or for a reference
-/// `reference-NNN.png` averaging its samples; beside each, `flags-NNN.png` at the scene's drawn size, holding the share
-/// of samples each G-buffer texel was a plant (red), grass (green) or self-moved (blue). At the end it writes
-/// `sound.wav` and `sequence.mp4` when asked for.
+/// Writes a sequence's frames into its directory as the renderer returns them.
 ///
-/// The renderer stalls while the writer holds its in-flight frames, so summing and PNG encoding run on the pool
+/// - `frame-NNN.png` is a frame; `reference-NNN.png` is the average of a reference's samples.
+/// - `flags-NNN.png`, at the scene's drawn size, is the share of samples in which each G-buffer texel was a plant
+///   (red), grass (green) or self-moved (blue).
+/// - `sound.wav` and `sequence.mp4` are written at the end, if requested.
+///
+/// The renderer stalls while the writer holds its frames, so summing and PNG encoding run on the pool
 /// ([`SequenceFiles`]).
 pub(crate) struct SequenceWriter {
   directory: PathBuf,
-  /// Samples each frame is drawn at, one but for a reference, and what its frames' files are named.
+  /// Samples per frame: one, except for a reference.
   samples: u32,
   kind: &'static str,
   sum: Option<SequenceSum>,
@@ -59,18 +63,18 @@ pub(crate) struct SequenceWriter {
 }
 
 impl SequenceWriter {
-  /// The flags written, each to its channel of the flags' image.
+  /// Flags written, one per channel of the flags image.
   const FLAGS: [u8; 3] = [
     SequenceGBufferFlags::PLANT,
     SequenceGBufferFlags::GRASS,
     SequenceGBufferFlags::MOVED,
   ];
 
-  /// How long the renderer may tell nothing of a sequence before it counts as gone: a frame of the slowest view, read
-  /// back, comes within a few seconds.
+  /// Silence of the renderer after which it counts as gone; a frame of the slowest view arrives within a few seconds.
   const SILENCE: Duration = Duration::from_secs(60);
 
-  /// A writer of `sequence` into `directory`, which is there and is the sequence's own: a failed sequence removes it.
+  /// Creates a writer of `sequence` into `directory`, which must exist and belong to this sequence only, because a
+  /// failed sequence removes it.
   pub(crate) fn new(directory: PathBuf, sequence: &RenderSequenceCapture) -> Self {
     Self {
       outcome: SequenceOutcome {
@@ -105,8 +109,9 @@ impl SequenceWriter {
     }
   }
 
-  /// Write each frame from `events` until the sequence finishes, then its sound and video, and wait for its pictures. A
-  /// sequence that fails removes its directory, so neither a partial sequence nor its name is left behind.
+  /// Writes each frame from `events` until the sequence finishes, then its sound and video, and waits for its pictures.
+  ///
+  /// A sequence that fails removes its directory, which frees its name.
   ///
   /// # Errors
   ///
@@ -114,14 +119,14 @@ impl SequenceWriter {
   /// picture, the sound or the video cannot be written.
   pub(crate) fn receive(mut self, events: &Receiver<SequenceEvent>) -> TauriResult<SequenceOutcome> {
     let written: TauriResult = self.write_all(events);
-    // Every picture under way lands before the directory is removed, which a write still going would refill or hold
-    // open.
+    // Every picture is finished before the directory is removed, since a write still in progress would refill it or
+    // hold it open.
     let pictures: TauriResult = self.files.finish();
 
     match written.and(pictures) {
       Ok(()) => Ok(self.outcome),
       Err(error) => {
-        // Dropping the video waits for its writer to close the file, which would otherwise hold the directory.
+        // Dropping the video waits for its writer to close the file, which would otherwise hold the directory open.
         drop(self.video.take());
         drop(self.sound.take());
 
@@ -137,7 +142,7 @@ impl SequenceWriter {
     }
   }
 
-  /// Write each frame from `events` until the sequence finishes, then its sound and video.
+  /// Writes each frame from `events` until the sequence finishes, then its sound and video.
   fn write_all(&mut self, events: &Receiver<SequenceEvent>) -> TauriResult {
     loop {
       match events.recv_timeout(Self::SILENCE) {
@@ -153,7 +158,7 @@ impl SequenceWriter {
           self.take(index, sample.unwrap_or(0), time, picture, &flags)?;
         }
         Ok(SequenceEvent::Finished) => {
-          // The sound's thread ends first, having sent the video the rest of its sound.
+          // The sound finishes first, because its thread sends the rest of the sound to the video.
           if let Some(sound) = self.sound.take() {
             self.outcome.sound = Some(sound.write(&self.directory)?);
           }
@@ -178,8 +183,9 @@ impl SequenceWriter {
     }
   }
 
-  /// Take sample `sample` of frame `index`, drawn at scene `time` in seconds. A single-sample frame is written at once;
-  /// a reference's samples are summed and written once the last is in.
+  /// Takes sample `sample` of frame `index`, drawn at scene `time` in seconds.
+  ///
+  /// A frame of one sample is written at once; a reference's samples are summed and written after the last one.
   fn take(
     &mut self,
     index: u32,
@@ -277,7 +283,7 @@ impl SequenceWriter {
     }
   }
 
-  /// Write frame `index`'s picture and flags, hand the picture to the video, and note it in the outcome.
+  /// Writes the picture and flags of frame `index`, passes the picture to the video, and adds the frame to the outcome.
   fn write(&mut self, index: u32, time: f64, picture: RgbaImage, shares: RgbaImage) -> TauriResult {
     if let Some(video) = &mut self.video {
       video.write_frame(index, &picture)?;
@@ -298,7 +304,7 @@ impl SequenceWriter {
     )
   }
 
-  /// Per texel, which of `FLAGS` a single sample holds, as counts of 0 or 1.
+  /// Counts, per texel, each of `FLAGS` a single sample holds, as 0 or 1.
   fn count_once(flags: &[u8]) -> Vec<[u16; 3]> {
     flags
       .par_iter()
@@ -306,7 +312,7 @@ impl SequenceWriter {
       .collect()
   }
 
-  /// The flags image: each flag's share of `samples` in its channel, alpha opaque.
+  /// Draws the flags image: each flag's share of `samples` in its channel, with opaque alpha.
   fn draw_shares(index: u32, size: SequenceSize, samples: u32, counts: &[[u16; 3]]) -> TauriResult<RgbaImage> {
     let mut shares: Vec<u8> = vec![0; counts.len() * 4];
 

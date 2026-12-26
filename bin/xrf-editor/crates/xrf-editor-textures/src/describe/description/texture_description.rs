@@ -11,58 +11,57 @@ use crate::browse::TextureBumpPair;
 use crate::describe::{TextureFiles, TextureSource};
 use crate::edit::{TextureDescriptorForm, TextureEditTargets};
 
-/// Everything the inspection panels say about one texture, resolved in one call.
+/// Everything the inspection panels show about one texture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureDescription {
   pub source: TextureSource,
-  /// What to call this texture on screen: its engine reference, or a standalone file's own stem.
+  /// Display name: the engine reference, or a standalone file's stem.
   pub reference: String,
-  /// The roots the description was resolved in, so a later read searches what this searched.
+  /// Roots the description was resolved in; later reads search the same ones.
   pub roots: XrayRoots,
-  /// The `.dds` the reference resolves to, or `None` for a descriptor with no texture.
+  /// Resolved `.dds`, or `None` for a descriptor without a texture.
   pub texture: Option<XrayAsset>,
-  /// Where the texture's pixels are read from: an asset of `roots`, or a standalone file by its path, which nothing
-  /// mounts; `None` for a descriptor with no texture.
+  /// Source of the texture's pixels: an asset of `roots`, or the path of a standalone file, which is never mounted.
+  /// `None` for a descriptor without a texture.
   pub texture_source: Option<AssetSource>,
-  /// What the base texture file is, when it is located and its bytes can be reached.
+  /// Properties of the base texture file, when its bytes can be read.
   pub base: Option<AssetTextureDescriptor>,
-  /// What the renderer would build for this texture, or `None` for a file outside every tree.
+  /// Material the renderer builds for this texture, or `None` for a file outside every tree.
   pub material: Option<XrayMaterialDescriptor>,
-  /// What the bound bump file is, when the material binds one and its bytes can be reached.
+  /// Properties of the bound bump file, when the material binds one and its bytes can be read.
   pub bump: Option<AssetTextureDescriptor>,
-  /// What the bound bump companion file is, on the same terms.
+  /// Properties of the bound bump companion file, under the same conditions.
   pub companion: Option<AssetTextureDescriptor>,
-  /// Whether a `.thm` was located and parsed, so the editor edits one rather than authoring it.
+  /// Whether a `.thm` was found and parsed; otherwise the editor creates one.
   pub has_descriptor: bool,
-  /// The descriptor's editable fields, or the SDK's defaults a descriptor authored for this texture starts from.
+  /// Editable fields of the descriptor, or the SDK's defaults for a new one.
   pub form: TextureDescriptorForm,
-  /// Where an edit of this texture would write, absent for a texture served out of an archive.
+  /// Files an edit writes; absent for an archived texture.
   pub targets: Option<TextureEditTargets>,
-  /// The pair the bump generator writes for this texture, as the references a descriptor names.
+  /// Pair the bump generator writes for this texture, as descriptor references.
   pub generated_bump: TextureBumpPair,
 }
 
 impl TextureDescription {
-  /// Describes a texture through `roots` centred on the file it names, if it names one, as every command describes
-  /// one.
+  /// Describes a texture through `roots`, centred on the file `source` names, if any.
   ///
   /// # Errors
   ///
-  /// Returns an error when the roots cannot be mounted, a reference is refused by the search, or a standalone source
-  /// names no file on disk.
+  /// Returns an error when the roots cannot be mounted, the search refuses the reference, or a file to write cannot be
+  /// stamped.
   pub(crate) fn describe_in(assets: &AssetMountState, source: TextureSource, roots: XrayRoots) -> TauriResult<Self> {
     let roots: XrayRoots = roots.centred_on(source.physical_path());
 
     Self::describe(&assets.search(&roots)?, source, roots)
   }
 
-  /// Describes a texture, through the roots where it has an engine reference and from its own path where it has none.
+  /// Describes a texture through the roots when it has an engine reference, and otherwise from its own path.
   ///
   /// # Errors
   ///
-  /// Returns an error when a reference is refused by the search, or when a standalone source names no file on disk.
+  /// Returns an error when the search refuses the reference, or a file to write cannot be stamped.
   pub(crate) fn describe(search: &XraySearch, source: TextureSource, roots: XrayRoots) -> TauriResult<Self> {
     match source.to_reference() {
       Some(reference) => Self::describe_in_roots(search, source, roots, reference),
@@ -70,7 +69,7 @@ impl TextureDescription {
     }
   }
 
-  /// Describes a texture the engine has a name for, through the roots that name resolves in.
+  /// Describes a texture with an engine reference through the roots.
   fn describe_in_roots(
     search: &XraySearch,
     source: TextureSource,
@@ -85,7 +84,7 @@ impl TextureDescription {
     let material: XrayMaterialDescriptor =
       XrayMaterialResolver::describe_texture(search, &XrayTextureScope::shared(), &reference);
 
-    // Whichever file the engine ended up binding for a half, declared or substituted, is the one worth describing.
+    // Describes the file the engine binds for a half, declared or substituted.
     let describe_bound = |input: &XrayMaterialBumpInput| -> Option<AssetTextureDescriptor> {
       AssetTextureDescriptor::describe(search, input.resolution.get_asset()?)
     };
@@ -119,12 +118,13 @@ impl TextureDescription {
     })
   }
 
-  /// Describes a file that sits under no X-Ray root, from its own path: read straight off disk, never mounted, since
-  /// mounting its directory would index everything below it for the life of the process.
+  /// Describes a file outside every X-Ray root, read straight from disk.
+  ///
+  /// Its directory is never mounted, since that would index everything below it for the life of the process.
   ///
   /// # Errors
   ///
-  /// Returns an error when the source names no file on disk, which for a standalone description is the whole address.
+  /// Returns an error when the source names no file path, or a file to write cannot be stamped.
   fn describe_standalone(source: TextureSource, roots: XrayRoots) -> TauriResult<Self> {
     let path: PathBuf = source
       .physical_path()
@@ -163,7 +163,7 @@ impl TextureDescription {
     })
   }
 
-  /// A loose file as the VFS would report it, rooted at its own directory.
+  /// Returns a loose file as the VFS would report it, rooted at its own directory.
   fn find_loose_asset(path: &Path) -> Option<XrayAsset> {
     let name: &str = path.file_name()?.to_str()?;
 
@@ -176,12 +176,12 @@ impl TextureDescription {
     ))
   }
 
-  /// Reads a located `.thm`, or nothing when its bytes cannot be reached or are not a descriptor.
+  /// Reads a located `.thm`, or returns `None` when it cannot be read or parsed.
   fn read_descriptor(search: &XraySearch, asset: &XrayAsset) -> Option<ThmFile> {
     ThmFile::read_from_bytes(search.read_asset(asset).ok()?).ok()
   }
 
-  /// Reads a `.thm` straight off disk, for a file no mount holds.
+  /// Reads a `.thm` straight from disk, for a file outside every mount.
   fn read_descriptor_from_path(path: &Path) -> Option<ThmFile> {
     path.is_file().then(|| ThmFile::read_from_path(&path).ok()).flatten()
   }

@@ -90,7 +90,7 @@ impl GenericCommand for PackDescriptionCommand {
       files,
       is_strict: matches.get_flag("strict"),
       link_policy: LinkPolicyArgument::of(matches),
-      // Only unpacking reads it.
+      // Only unpacking reads this flag.
       is_forced: false,
     };
 

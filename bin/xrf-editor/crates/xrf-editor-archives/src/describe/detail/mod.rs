@@ -1,7 +1,5 @@
-//! Detail objects, said in words.
-//!
-//! Grouped by format rather than by file name: `level.details` is a level file and a `.dm` is not, but the two hold
-//! the same record and share the description of it.
+//! Descriptions of detail objects: a standalone `.dm`, and the objects of a level's `level.details`, which use the same
+//! record.
 
 mod archive_detail_entry;
 mod archive_detail_library_description;

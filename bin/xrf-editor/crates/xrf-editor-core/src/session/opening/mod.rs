@@ -1,4 +1,4 @@
-//! One opening: its slot, the snapshot it publishes, and how a moved value is derived again.
+//! One opening: its slot, its published snapshot, and the derivation of a changed value.
 
 mod session;
 mod session_derivation;

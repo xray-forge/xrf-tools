@@ -12,14 +12,11 @@ use xrf_job::{ExecutionPlan, ExecutionRequest};
 
 use crate::command_registry::CommandRegistry;
 
-/// Assemble the CLI from the registered commands and run the one the caller asked for.
+/// Builds the CLI from the registered commands and runs the one the caller chose.
 ///
-/// The only place a command outcome becomes a process exit, and for the same reason the only place
-/// the machine-readable envelope is written: an outcome and the report describing it are decided
-/// together, so a run that fails still reports itself whenever JSON was asked for. Every failure
-/// ends with exactly one final stderr line, printed unconditionally so `--silent` can never hide
-/// that a run failed, and never on stdout so it cannot corrupt a piped document; commands themselves
-/// report finding details and never exit.
+/// This is the only place a command's outcome becomes an exit code and the only place the report is written, so a
+/// failing run still reports itself when a report was requested. A failure ends with one final stderr line, which
+/// `--silent` does not hide; it never goes to stdout, where it could corrupt a piped document.
 pub(crate) fn run() -> ExitCode {
   let build: BuildInfo = build_info!();
   let groups: Vec<CommandGroup> = CommandRegistry::list_all();
@@ -36,12 +33,11 @@ pub(crate) fn run() -> ExitCode {
     |application, group| application.subcommand(group.init()),
   );
 
-  // Parsed in place, so a selection clap cannot refuse on its own is still refused the way clap refuses one: the same
-  // message shape, the same exit code, from the same command.
+  // Parsed in place, so a conflict clap misses can still be raised as a clap error, with its format and exit code.
   let matches: ArgMatches = application.get_matches_mut();
 
-  // `arg_required_else_help` already answered the empty invocation, and clap rejects a subcommand it
-  // never advertised, so both misses below mean the registry and the parser disagree.
+  // Clap already answered an empty invocation and refused unknown subcommands, so a miss below means the registry and
+  // the parser disagree.
   let Some((domain, domain_matches)) = matches.subcommand() else {
     unreachable!("clap matched no subcommand after requiring one")
   };
@@ -58,8 +54,7 @@ pub(crate) fn run() -> ExitCode {
     unreachable!("clap matched '{domain} {operation}', which no registered command declares")
   };
 
-  // Global arguments reach the operation's own matches, which is also what the command reads - and
-  // is where a pair written at two different levels finally meets.
+  // Global flags reach the operation's matches, so a conflicting pair written at two levels meets here.
   if let Some((first, second)) = ReportingArguments::find_conflicting_selection(arguments) {
     application
       .error(
@@ -72,11 +67,8 @@ pub(crate) fn run() -> ExitCode {
   let reporting: ReportingOptions = ReportingArguments::of(arguments);
   let mut context: CommandContext = CommandContext::new(&reporting, build.clone());
 
-  // Every command runs inside a pool, including the ones that declare no `--jobs`. A command with no
-  // parallel work of its own does not stop having any: `image` reaches for Rayon underneath the DDS
-  // and sprite work, and anything reaching the global pool is bounded by nothing. Installing here is
-  // what makes the count an upper bound provable in one place rather than a convention every command
-  // has to remember; a command that offers no say simply gets what the machine offers.
+  // Every command runs inside a pool, even without `--jobs`: `image` uses Rayon under the DDS and sprite work, and
+  // Rayon's global pool has no bound. Without `--jobs` the pool takes the machine's default width.
   let requested: Option<ExecutionRequest> = JobsArgument::of(arguments);
   let plan: ExecutionPlan = requested.unwrap_or(ExecutionRequest::Auto).resolve();
 
@@ -85,8 +77,7 @@ pub(crate) fn run() -> ExitCode {
   }
 
   let started_at: Instant = Instant::now();
-  // A pool that cannot start is the command failing to run, not the command failing: it is reported
-  // as an execution error and the command never sees it.
+  // A pool that cannot start is an execution failure, and the command never runs.
   let outcome: CommandResult = plan
     .install(|| {
       xrf_profiler::scope!("command", &format!("{domain} {operation}"));
@@ -130,7 +121,7 @@ pub(crate) fn run() -> ExitCode {
   }
 }
 
-/// Single-line identity: the version, how it was built, and the commit it came from.
+/// Formats the version, build kind and commit as one line.
 fn get_short_version(build: &BuildInfo) -> String {
   match build.short_commit() {
     Some(commit) => format!("{} ({}, {commit})", build.version, build.kind.as_str()),
@@ -138,7 +129,7 @@ fn get_short_version(build: &BuildInfo) -> String {
   }
 }
 
-/// The environment variables the CLI reads, for the end of its help.
+/// Formats the environment variables the CLI reads, for the end of its help.
 fn get_environment_help() -> String {
   let flags: Vec<&EnvFlag> = EnvFlags::list_read_by("xrf-cli");
   let width: usize = flags.iter().map(|flag| flag.name.len()).max().unwrap_or_default();

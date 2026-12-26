@@ -7,8 +7,7 @@ use xrf_visual::VisualMotionBake;
 
 use crate::model::VisualModels;
 
-/// Describe one of the open visual's motions as a pose of it would hold it, its frames, bones and length, posing none;
-/// read on the pool.
+/// Returns the frames, bones and length of one of the open visual's motions, without posing it; read on the pool.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_motion")]
 pub(crate) async fn visuals_describe_motion(
@@ -26,8 +25,7 @@ pub(crate) async fn visuals_describe_motion(
         return Err(String::from("The open visual carries no bind pose to animate"));
       };
 
-      // Read inside the roots the open used, so the animation files are looked for where the model's own references
-      // were.
+      // The roots of the open are searched, so animation files are found where the model's own references were.
       motions
         .describe_named(
           &assets.search(&current.description.roots)?,

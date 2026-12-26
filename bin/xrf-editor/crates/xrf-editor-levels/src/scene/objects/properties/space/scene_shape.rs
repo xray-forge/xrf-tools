@@ -3,7 +3,7 @@ use xrf_editable_level::EditableShape;
 
 use crate::scene::{SceneShapeElement, SceneShapeUsage};
 
-/// The volume a shape encloses: its spheres and boxes, and what the shape is used for.
+/// Volume of a shape, made of spheres and boxes, and its usage.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

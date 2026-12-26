@@ -6,35 +6,34 @@ use xrf_texture::TextureEncodingFormat;
 
 use crate::encoding::TextureRendererSupport;
 
-/// What one candidate cost and what it lost, weighed against the texture as it is now.
+/// Size and quality loss of one candidate format, measured against the original texture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureEncodingReport {
   pub format: TextureEncodingFormat,
-  /// The format's name with the DXT name the descriptor and the SDK use for it.
+  /// Format name with the SDK's DXT name.
   pub label: String,
-  /// Bytes on disk, header included.
+  /// File size in bytes, header included.
   pub file_bytes: u64,
-  /// Bytes once uploaded, which is the whole mip chain without the header.
+  /// Size in GPU memory in bytes: the whole mip chain without the header.
   pub gpu_bytes: u64,
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub encode_duration: Duration,
-  /// Peak signal-to-noise ratio, absent where nothing was lost.
+  /// Peak signal-to-noise ratio in decibels, absent when nothing was lost.
   pub psnr: Option<f64>,
-  /// Root mean square error per channel, in the eight-bit units the pixels are stored in.
+  /// Root mean square error per channel, in eight-bit units.
   pub channel_rmse: [f64; 4],
-  /// What the renderers together make of the format, as a sentence a badge can show.
+  /// Support of the format across the renderers, as a sentence for a badge.
   pub support_summary: String,
   pub compatibility: Vec<TextureRendererSupport>,
-  /// Whether the document keeps the encode, so it can be chosen; one the content store let go within its budget is
-  /// weighed and not kept.
+  /// Whether the encode is still held and can be saved; the content store may have released it within its budget.
   pub is_kept: bool,
 }
 
 impl TextureEncodingReport {
-  /// What one encode attempt says, without its bytes, as kept.
+  /// Creates the report of an encode attempt, marked as kept.
   pub(crate) fn of(attempt: &DdsEncodeAttempt) -> Self {
     Self {
       format: TextureEncodingFormat::of(attempt.candidate),

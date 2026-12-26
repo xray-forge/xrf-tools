@@ -9,7 +9,7 @@ use crate::pack_patch::archive_patch_request::ArchivePatchRequest;
 use crate::pack_patch::archive_patch_summary::ArchivePatchSummary;
 use crate::{ArchiveVolumeArguments, ArchiveVolumeRequest};
 
-/// Options a configuration file also carries, so naming both would leave the winner unstated.
+/// Options a configuration file also sets, so clap refuses them beside `--config`.
 const SELECTION_ARGUMENTS: [&str; 4] = ["include", "ignore", "exclude-extension", ArchiveVolumeArguments::HEADER];
 
 #[derive(Default)]
@@ -94,8 +94,6 @@ impl GenericCommand for PackPatchCommand {
       ArchiveVolumeRequest::warn_of_unstored_header(&output, &request.config.volume_settings);
     }
 
-    // Which door runs is this flag's whole meaning, so it is spelled here rather than carried into the crate: the
-    // patcher makes "does this write" a method name.
     let result: ArchivePatchResult = if request.is_dry_run {
       ArchivePatcher::compare_opt(&request.config, request.options)?
     } else {

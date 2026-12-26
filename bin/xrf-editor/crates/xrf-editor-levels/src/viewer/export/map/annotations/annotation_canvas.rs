@@ -15,9 +15,10 @@ use crate::viewer::export::map::annotations::{
   MapAnnotationsWriteRequest,
 };
 
-/// Draws a map's annotations: the covered area mapped onto the map's pixels, the object kinds drawn, and whether every
-/// object is named rather than only smart terrains and level changers (a level's hundreds of patrol names would bury
-/// the map).
+/// Draws a map's annotations: the covered area mapped onto the map's pixels, and the object kinds drawn.
+///
+/// Every object is named on request; otherwise only smart terrains and level changers are, because hundreds of patrol
+/// names would bury the map.
 pub(crate) struct AnnotationCanvas {
   pub area: LevelMapArea,
   pub width: u32,
@@ -27,29 +28,31 @@ pub(crate) struct AnnotationCanvas {
 }
 
 impl AnnotationCanvas {
-  /// The longer map side the sizes below apply at. A larger map is viewed zoomed in, so marks grow with the square
-  /// root of its size: twice as large at four times the side.
+  /// Longer map side, in pixels, at which the sizes below apply.
+  ///
+  /// A larger map is viewed zoomed in, so marks grow with the square root of its size: twice as large at four times the
+  /// side.
   const BASE_SIDE: f32 = 4096.0;
 
-  /// Label height in pixels at the base side, and its minimum on a smaller map.
+  /// Label height at the base side, in pixels, and its minimum on a smaller map.
   const LABEL_AT_BASE: f32 = 9.0;
   const LABEL_LEAST: f32 = 7.0;
 
-  /// Line width in pixels at the base side, and its minimum on a smaller map.
+  /// Line width at the base side, in pixels, and its minimum on a smaller map.
   const STROKE_AT_BASE: f32 = 0.6;
   const STROKE_LEAST: f32 = 0.35;
 
-  /// A dot's tag size relative to a label.
+  /// Size of a dot's tag, as a share of a label's.
   const TAG_SHARE: f32 = 0.75;
 
-  /// Colour of a restrictor keeping the actor in, distinct from the kind's blue for keeping him out.
+  /// Colour of a restrictor that keeps the actor in, distinct from the kind's blue for one that keeps the actor out.
   const RESTRICTOR_IN_COLOUR: &str = "#90caf9";
 
-  /// The canvas `request` asks for, sized to its map's pixels.
+  /// Creates the canvas for `request`, at the size of its map.
   ///
   /// # Errors
   ///
-  /// Returns why the map's size cannot be read.
+  /// Returns an error when the map's size cannot be read.
   pub(crate) fn over_map(request: &MapAnnotationsWriteRequest) -> TauriResult<Self> {
     let (width, height): (u32, u32) = image::image_dimensions(&request.path)
       .map_err(|error| format!("Failed to read map '{}': {error}", request.path.display()))?;
@@ -63,11 +66,11 @@ impl AnnotationCanvas {
     })
   }
 
-  /// Draw `annotations` and write the SVG to `target` whole; answers the SVG.
+  /// Draws `annotations`, writes the SVG to `target` and returns it.
   ///
   /// # Errors
   ///
-  /// Returns why the SVG could not be written.
+  /// Returns an error when the SVG cannot be written.
   pub(crate) fn write(&self, annotations: &LevelAnnotations, target: &Path) -> TauriResult<String> {
     let svg: String = self.draw(annotations);
 
@@ -77,8 +80,8 @@ impl AnnotationCanvas {
     Ok(svg)
   }
 
-  /// A kind's layer, lowest first: dots, outlines, patrol lines, then the always-named volumes on top, so the names
-  /// that matter stand over everything.
+  /// Returns a kind's layer, lowest first: dots, outlines, patrol lines, then the volumes that are always named, so
+  /// their names stay on top.
   fn get_layer(kind: LevelObjectKind) -> u8 {
     match kind {
       LevelObjectKind::SmartTerrains | LevelObjectKind::LevelChangers => 3,
@@ -107,13 +110,13 @@ impl AnnotationCanvas {
     }
   }
 
-  /// A kind's SVG group id: its label in kebab case.
+  /// Returns a kind's SVG group id: its label in kebab case.
   fn format_group_id(entry: &LevelObjectKindEntry) -> String {
     entry.label.to_lowercase().replace(' ', "-")
   }
 
-  /// The annotations as an SVG whose view box is the map's pixels, one group per kind in its colour, lowest layer
-  /// first.
+  /// Draws the annotations as an SVG whose view box is the map's pixels, with one group per kind in its colour, lowest
+  /// layer first.
   pub(crate) fn draw(&self, annotations: &LevelAnnotations) -> String {
     let growth: f32 = (self.width.max(self.height) as f32 / Self::BASE_SIDE).sqrt();
     let pen: AnnotationPen = AnnotationPen {
@@ -166,7 +169,8 @@ impl AnnotationCanvas {
     svg
   }
 
-  /// An engine-space point in map pixels from the top left, `+x` right and `+z` up, as `CDemoRecord` lays its map.
+  /// Converts an engine-space point to map pixels from the top left, `+x` right and `+z` up, as `CDemoRecord` lays out
+  /// its map.
   pub(crate) fn to_pixel(&self, [x, z]: AnnotationPoint) -> (f32, f32) {
     let LevelMapArea {
       min_x,
@@ -181,13 +185,13 @@ impl AnnotationCanvas {
     )
   }
 
-  /// Pixels per metre.
+  /// Returns the number of pixels per metre.
   fn get_scale(&self) -> f32 {
     self.width as f32 / (self.area.max_x - self.area.min_x)
   }
 
-  /// A volume's faintly filled outlines and, when named, its name; a level changer gets an arrow toward its
-  /// destination.
+  /// Draws a volume's faintly filled outlines and, when it is named, its name. A level changer also gets an arrow
+  /// toward its destination.
   fn draw_volume(&self, svg: &mut String, volume: &AnnotationVolume, pen: AnnotationPen) {
     let AnnotationPen { stroke, label } = pen;
     let colour: Option<&str> =
@@ -230,7 +234,7 @@ impl AnnotationCanvas {
     match &volume.destination {
       Some((level, toward)) => {
         if let Some([dx, dz]) = toward {
-          // The map's `y` runs down, against `z`.
+          // The map's `y` runs down, opposite to `z`.
           let (tx, ty): (f32, f32) = (x + dx * label * 3.0, y - dz * label * 3.0);
           let (side_x, side_y): (f32, f32) = (-dz * label * 0.6, -dx * label * 0.6);
           let (back_x, back_y): (f32, f32) = (tx - dx * label, ty + dz * label);
@@ -255,7 +259,8 @@ impl AnnotationCanvas {
     }
   }
 
-  /// Patrol links as lines and points as dots, each patrol named at its first point when every object is named.
+  /// Draws patrol links as lines and points as dots. When every object is named, each patrol is named at its first
+  /// point.
   fn draw_patrols(&self, svg: &mut String, patrols: &[AnnotationPatrol], pen: AnnotationPen) {
     let AnnotationPen { stroke, label } = pen;
     let radius: f32 = (stroke * 2.5).max(1.0);
@@ -283,7 +288,7 @@ impl AnnotationCanvas {
     }
   }
 
-  /// `markers` as dots, each beside its tag, or its name when every object is named.
+  /// Draws `markers` as dots, each beside its tag, or beside its name when every object is named.
   fn draw_markers<'a>(
     &self,
     svg: &mut String,
@@ -317,7 +322,7 @@ impl AnnotationCanvas {
     }
   }
 
-  /// `text` at (`x`, `y`) in its group's colour, over a thin dark outline so it reads on any ground.
+  /// Draws `text` at (`x`, `y`) in its group's colour, over a thin dark outline that keeps it readable on any ground.
   fn draw_label(svg: &mut String, x: f32, y: f32, text: &str, size: f32) {
     let _ = write!(
       svg,
@@ -327,12 +332,12 @@ impl AnnotationCanvas {
     );
   }
 
-  /// `svg` rasterised to `width` by `height` with its view box stretched over them and text in system fonts; straight
-  /// alpha, transparent where nothing is drawn.
+  /// Rasterises `svg` to `width` by `height`, stretching its view box and using system fonts for text. The result has
+  /// straight alpha and is transparent where nothing is drawn.
   ///
   /// # Errors
   ///
-  /// Returns an error for an SVG that cannot be read, or a size of no pixels.
+  /// Returns an error for an SVG that cannot be read, or an empty size.
   pub(crate) fn rasterise(svg: &str, (width, height): (u32, u32)) -> TauriResult<RgbaImage> {
     let resolvers: usvg::Resolvers<'_> = usvg::Resolvers {
       font: Self::get_system_fonts(),
@@ -361,7 +366,7 @@ impl AnnotationCanvas {
     Ok(image)
   }
 
-  /// The system fonts, read once per run since reading takes a few hundred milliseconds.
+  /// Returns the system fonts, read once per run because reading takes a few hundred milliseconds.
   fn get_system_fonts() -> &'static FontdbResolver {
     static SYSTEM_FONTS: LazyLock<FontdbResolver> = LazyLock::new(FontdbResolver::system);
 
@@ -377,7 +382,7 @@ impl AnnotationCanvas {
   }
 }
 
-/// Annotation sizes in map pixels: line width and label height.
+/// Line width and label height, in map pixels.
 #[derive(Clone, Copy)]
 struct AnnotationPen {
   stroke: f32,

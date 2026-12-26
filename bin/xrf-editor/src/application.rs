@@ -1,4 +1,4 @@
-//! The composition root: what the application is assembled from, and what is in place before its first command runs.
+//! Composition root of the application: its plugins, and the state in place before its first command runs.
 
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -24,8 +24,10 @@ use crate::ipc::registry::transport_routes;
 use crate::plugins::domain_plugins;
 use crate::window::MainWindow;
 
-/// Assemble the application from its plugins and hand control to Tauri, logging from the moment its configuration
-/// names where; a failure before any window is said aloud and ends the process with failure.
+/// Assembles the application from its plugins and runs it under Tauri.
+///
+/// Logging starts once the configuration's identifier is known. A failure before any window opens is reported to the
+/// user and ends the process with a failure code.
 pub(crate) fn run() -> ExitCode {
   #[expect(
     clippy::disallowed_types,
@@ -33,7 +35,7 @@ pub(crate) fn run() -> ExitCode {
   )]
   let context = tauri::generate_context!();
 
-  // Recorded by this binary's build script, so it describes the binary rather than whichever crate reads it.
+  // Recorded by this binary's build script, so it describes this binary and not the crate that reads it.
   let build: BuildInfo = build_info!();
 
   let ui_log: UiLog = EditorLogSetup::install(&context.config().identifier, build.version);
@@ -71,7 +73,7 @@ pub(crate) fn run() -> ExitCode {
       application.manage(CompilerLibraries::locate(
         application.path().resource_dir().ok().as_deref(),
       ));
-      // Before the window, which asks where the transport listens as its page loads.
+      // Started before the window, whose page needs the transport's address as it loads.
       TransportServer::start(application, transport_routes())?;
       MainWindow::build(application)?;
 
@@ -79,7 +81,7 @@ pub(crate) fn run() -> ExitCode {
     })
     .build(context);
 
-  // A plugin's setup, the transport or the window failing ends the build here, before anything is on screen.
+  // A failed plugin setup, transport or window ends the build here, before anything is on screen.
   let application: App<Wry> = match built {
     Ok(application) => application,
     Err(error) => return ApplicationFailure::report(&format!("Cannot start the application: {error}")),
@@ -87,7 +89,7 @@ pub(crate) fn run() -> ExitCode {
 
   application.run(|_, event| match event {
     RunEvent::ExitRequested { code, .. } => log::info!("Application exit requested, code {code:?}"),
-    // The last line a log gets, so one that ends without it ended without the application exiting.
+    // Last line of a log. A log without it belongs to a process that ended without exiting normally.
     RunEvent::Exit => log::info!("Exiting application after {:.1?}", ProcessStart::get_uptime()),
     _ => {}
   });
@@ -95,8 +97,9 @@ pub(crate) fn run() -> ExitCode {
   ExitCode::SUCCESS
 }
 
-/// The domain plugins over the shared state their setups build on: the foundation, asset state, session scopes, cache,
-/// window registries and jobs, all managed before any plugin, and the store plugin the preferences open through,
+/// Adds the domain plugins and the shared state their setups need.
+///
+/// All of that state is managed before any plugin is added. The store plugin, which the preferences open through, is
 /// registered first. A destroyed window releases every scope its pages held.
 fn assemble<R: Runtime>(builder: Builder<R>, foundation: ApplicationFoundation) -> Builder<R> {
   let ApplicationFoundation {
@@ -106,9 +109,9 @@ fn assemble<R: Runtime>(builder: Builder<R>, foundation: ApplicationFoundation) 
     ui_log,
   } = foundation;
   let builder: Builder<R> = builder.plugin(tauri_plugin_store::Builder::default().build());
-  // Closed documents are dropped on the pool, so neither a command nor the event loop waits for a level to go.
+  // Closed documents are dropped on the pool, so neither a command nor the event loop waits for a level to be freed.
   let scopes: SessionScopes = SessionScopes::new(execution.get_pool());
-  // Every client's cache in one, where the application has a data directory to keep it in.
+  // One cache for every client, when the application has a data directory for it.
   let builder: Builder<R> = match directories.get_cache() {
     Some(cache) => builder.manage(cache),
     None => builder,
@@ -171,9 +174,7 @@ mod tests {
   use super::assemble;
   use crate::application_foundation::ApplicationFoundation;
 
-  /// A plugin whose setup misses what it builds on fails the build, and a unit no setup manages fails here, so an order
-  /// or a unit gone wrong shows before any command asks. The transport and the window, which the running application
-  /// sets up after the plugins, are not built here.
+  /// Builds neither the transport nor the window, which the application sets up after the plugins.
   #[test]
   fn every_plugin_sets_up_over_the_state_managed_before_it() {
     let execution: ExecutionState =

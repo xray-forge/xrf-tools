@@ -4,14 +4,14 @@ use xrf_job::JobOutcome;
 
 use crate::draft::EquipmentSheetDraftMetadata;
 
-/// How making a sheet ended.
+/// Result of composing a sheet.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EquipmentSheetDrafting {
-  /// The handle the draft is held under; none where the run was stopped, which lets go of no draft held before it.
+  /// Handle of the draft, or `None` for a cancelled run, which leaves earlier drafts open.
   pub session_id: Option<SessionId>,
   pub outcome: JobOutcome,
-  /// The sheet made; none where the run was stopped.
+  /// Composed draft, or `None` for a cancelled run.
   pub draft: Option<EquipmentSheetDraftMetadata>,
 }

@@ -1,4 +1,4 @@
-//! What extracting out of the open subject was asked to do.
+//! Requests of the browse commands.
 
 mod archives_extract_request;
 

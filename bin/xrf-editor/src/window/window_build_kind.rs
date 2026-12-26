@@ -3,11 +3,11 @@ use tauri::webview::WebviewWindowBuilder;
 use tauri::{Manager, Runtime, include_image};
 use xrf_build_info::BuildKind;
 
-/// What the main window shows of the kind of build it belongs to.
+/// Build kind of the application, shown by its main window.
 pub(super) struct WindowBuildKind;
 
 impl WindowBuildKind {
-  /// Carries `kind` into the window's icon, and into the document before any of its scripts run.
+  /// Sets the window's icon for `kind`, and exposes `kind` to the document before any of its scripts run.
   ///
   /// # Errors
   ///
@@ -24,7 +24,7 @@ impl WindowBuildKind {
     }
   }
 
-  /// Script recording `kind` where the document reads it, as `window.__XRF_BUILD_KIND__`.
+  /// Returns the script that defines `window.__XRF_BUILD_KIND__` as `kind`.
   pub(super) fn get_script(kind: BuildKind) -> String {
     format!(
       "Object.defineProperty(window, \"__XRF_BUILD_KIND__\", {{ value: \"{}\" }});",
@@ -32,9 +32,9 @@ impl WindowBuildKind {
     )
   }
 
-  /// The running window's icon for `kind`, or `None` for the one the configuration already embeds.
+  /// Returns the running window's icon for `kind`, or `None` for the icon the configuration embeds.
   ///
-  /// Tauri embeds the first ICO entry, which these icons keep at 48 px, and a PNG where there is no ICO.
+  /// Tauri embeds the first entry of an ICO, which these icons keep at 48 px. A PNG is used where there is no ICO.
   fn resolve_icon(kind: BuildKind) -> Option<Image<'static>> {
     match kind {
       BuildKind::Optimized => None,

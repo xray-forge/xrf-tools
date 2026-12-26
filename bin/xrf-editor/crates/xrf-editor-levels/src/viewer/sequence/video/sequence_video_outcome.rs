@@ -2,7 +2,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-/// A written sequence video: its file, frame count, duration in seconds, size, and the H.264 encoder's name.
+/// Summary of a sequence's written video: its file, frames, duration in seconds, size, and the name of the H.264
+/// encoder.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]

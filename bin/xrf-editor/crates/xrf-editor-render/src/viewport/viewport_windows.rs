@@ -1,7 +1,7 @@
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{RenderRetainId, RenderViewportId};
 
-/// The window each attached viewport draws into, and each retain was taken for, by the label its page named.
+/// Window label of each attached viewport and each retain.
 #[derive(Default)]
 pub(crate) struct ViewportWindows {
   viewports: HashMap<RenderViewportId, String>,
@@ -14,7 +14,7 @@ impl ViewportWindows {
     self.viewports.insert(viewport, window.to_string());
   }
 
-  /// Forgets a viewport, answering the window it drew into, if any held it.
+  /// Forgets a viewport and returns the window it drew into, if any.
   pub(crate) fn remove(&mut self, viewport: RenderViewportId) -> Option<String> {
     self.viewports.remove(&viewport)
   }
@@ -24,27 +24,27 @@ impl ViewportWindows {
     self.retains.insert(retain, window.to_string());
   }
 
-  /// Whether the page of the window labelled `window` took `retain`.
+  /// Returns whether the page of the window labelled `window` took `retain`.
   pub(crate) fn is_retained_by(&self, retain: RenderRetainId, window: &str) -> bool {
     self.retains.get(&retain).is_some_and(|label| label == window)
   }
 
-  /// Forgets a retain, answering the window it was taken for, if any retained it.
+  /// Forgets a retain and returns the window it was taken for, if any.
   pub(crate) fn remove_retain(&mut self, retain: RenderRetainId) -> Option<String> {
     self.retains.remove(&retain)
   }
 
-  /// Forgets every viewport drawn into a window, answering them in the order they were attached.
+  /// Forgets every viewport of a window and returns them in the order they were attached.
   pub(crate) fn take_window(&mut self, window: &str) -> Vec<RenderViewportId> {
     Self::take_where(&mut self.viewports, |label| label == window)
   }
 
-  /// Forgets every retain a window's page took, answering them in the order they were taken.
+  /// Forgets every retain of a window's page and returns them in the order they were taken.
   pub(crate) fn take_window_retains(&mut self, window: &str) -> Vec<RenderRetainId> {
     Self::take_where(&mut self.retains, |label| label == window)
   }
 
-  /// Forgets every viewport and retain, answering each in the order it was attached or taken.
+  /// Forgets every viewport and retain, and returns each list in the order of attaching or taking.
   pub(crate) fn take_all(&mut self) -> (Vec<RenderViewportId>, Vec<RenderRetainId>) {
     (
       Self::take_where(&mut self.viewports, |_| true),

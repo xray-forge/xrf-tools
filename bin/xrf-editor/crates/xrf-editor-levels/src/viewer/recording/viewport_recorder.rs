@@ -17,23 +17,25 @@ use xrf_renderer_contract::RenderViewportId;
 use crate::viewer::recording::writer::{RecordFormat, RecordSample, RecordSoundFormat, RecordSummary, RecordWriter};
 use crate::viewer::recording::{RecordingOutcome, RecordingProgress, SlotRecording};
 
-/// Records a viewport and what its camera hears into one video on its own thread: presented frames and the pre-master
-/// mix, aligned by the audio clock. Time zero is the first frame's present and the mixer frame the clock anchor places
-/// there; each sound block goes at its own frame from it, so a block the tap dropped is a gap, not a shift.
+/// Records a viewport and its camera's sound into one video on a separate thread, aligning presented frames with the
+/// pre-master mix by the audio clock.
 ///
-/// It ends when stopped, or by itself when the renderer stops recording, the audio rate changes, or the writer refuses
-/// a sample; the file is finished up to there. A failed finish leaves the file playable to where it stopped; a
-/// recording with no frame leaves no file.
+/// Time zero is the first frame's present and the mixer frame playing then. Each sound block is placed by its own
+/// frame, so a block the tap dropped leaves a gap and shifts nothing.
+///
+/// The recording ends when stopped, or by itself when the renderer stops recording, the audio rate changes, or the
+/// writer refuses a sample. The file is finished up to that point. A failed finish leaves the file playable to where it
+/// stopped, and a recording without a frame leaves no file.
 pub(crate) struct ViewportRecorder {
   renderer: Renderer,
   viewport: RenderViewportId,
-  /// The label of the window whose page started it; the recording ends with that page.
+  /// Label of the window whose page started the recording and ends it by closing.
   window: String,
   is_stopped: Arc<AtomicBool>,
   thread: Option<JoinHandle<TauriResult<RecordingOutcome>>>,
 }
 
-/// The recorder thread's inputs.
+/// Inputs of the recorder thread.
 struct RecorderInputs {
   frames: Receiver<RecordEvent>,
   tap: AudioTap,
@@ -45,12 +47,13 @@ struct RecorderInputs {
   is_stopped: Arc<AtomicBool>,
 }
 
-/// A recording's state on its thread.
+/// State of a recording on its thread.
 #[derive(Default)]
 struct RecorderState {
   zero: Option<RecordZero>,
-  /// Sound tapped before the first frame arrived, up to [`ViewportRecorder::EARLY`] of it. The first frame arrives
-  /// after the sound playing at its present was tapped, so this lets the sound start with the picture.
+  /// Sound tapped before the first frame arrived, up to [`ViewportRecorder::EARLY`] of it.
+  ///
+  /// A frame arrives after the sound playing at its present was tapped, so this lets the sound start with the picture.
   early: VecDeque<AudioTapBlock>,
   frames: u32,
   end: Duration,
@@ -58,7 +61,7 @@ struct RecorderState {
   ended: Option<String>,
 }
 
-/// A recording's time zero: the first frame's present, and the mixer frame playing then.
+/// Time zero of a recording: the first frame's present, and the mixer frame playing then.
 #[derive(Clone, Copy)]
 struct RecordZero {
   presented: Instant,
@@ -66,17 +69,18 @@ struct RecordZero {
 }
 
 impl ViewportRecorder {
-  /// Sound the tap holds before dropping a block; the recorder drains it every frame.
+  /// Length of sound the tap holds before dropping a block; the recorder drains it every frame.
   const TAP_LENGTH: Duration = Duration::from_secs(2);
 
-  /// Sound kept from before the first frame, covering the device latency and a frame's readback.
+  /// Length of sound kept from before the first frame, covering the device latency and a frame's readback.
   const EARLY: Duration = Duration::from_millis(500);
 
-  /// How often progress is sent to the page.
+  /// Interval of the progress updates.
   const PROGRESS_EVERY: Duration = Duration::from_millis(250);
 
-  /// Start recording `viewport` for `window` into `file` with `server`'s mix, at `size` rounded down to even sides as
-  /// H.264 needs, reporting to `progress`.
+  /// Starts recording `viewport` for `window` into `file` with the mix of `server`, reporting to `progress`.
+  ///
+  /// `size` is rounded down to even sides, as H.264 requires.
   ///
   /// # Errors
   ///
@@ -139,12 +143,14 @@ impl SlotRecording for ViewportRecorder {
     self.thread.as_ref().is_none_or(JoinHandle::is_finished)
   }
 
-  /// Stop and finish the file, answering what was written. The renderer is told before its next command, so a
-  /// recording of an idle viewport blocks no other long job and the next recording queues after it.
+  /// Stops the recording, finishes the file and returns a summary.
+  ///
+  /// The renderer is stopped before its next command, so a recording of an idle viewport blocks no other long job and
+  /// the next recording queues after it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file could not be finished, or its thread stopped on a panic.
+  /// Returns an error when the file cannot be finished, or its thread panicked.
   fn stop(mut self) -> TauriResult<RecordingOutcome> {
     self.is_stopped.store(true, Ordering::Release);
     self.renderer.stop_record(self.viewport);
@@ -165,7 +171,7 @@ impl Drop for ViewportRecorder {
 }
 
 impl RecorderInputs {
-  /// Take frames and sound until stopped or ended, reporting progress, then finish the file.
+  /// Takes frames and sound until the recording stops or ends, reporting progress, then finishes the file.
   fn run(mut self) -> TauriResult<RecordingOutcome> {
     let mut state: RecorderState = RecorderState::default();
     let mut told: Instant = Instant::now();
@@ -194,14 +200,14 @@ impl RecorderInputs {
 
     let finished: TauriResult<RecordSummary> = self.writer.finish();
 
-    // A recording refused before its first frame, such as while another long job runs, leaves no empty file.
+    // A recording refused before its first frame, for example while another long job runs, leaves no empty file.
     if state.frames == 0 {
       let _ = xrf_fs::remove_file(&self.file);
 
       return Err(state.ended.unwrap_or_else(|| String::from("No frame was recorded")));
     }
 
-    // A writer stopped mid-way leaves the fragmented file playable up to there, so the error names it.
+    // A writer that stopped midway leaves the fragmented file playable up to there, so the error names the file.
     let summary: RecordSummary = finished.map_err(|cause| {
       format!(
         "The recording stopped early; {} holds it up to there: {cause}",
@@ -221,7 +227,7 @@ impl RecorderInputs {
     })
   }
 
-  /// Write `frame` at its present time; the first frame sets the recording's zero.
+  /// Writes `frame` at its present time; the first frame sets the recording's zero.
   fn take_frame(&mut self, frame: RecordFrame, state: &mut RecorderState) -> TauriResult {
     let presented: Instant = frame.presented;
     let rate: u32 = self.tap.get_rate();
@@ -251,8 +257,9 @@ impl RecorderInputs {
     Ok(())
   }
 
-  /// Write the tapped sound from the recording's zero on, each block at its offset from the zero frame. Before the
-  /// first frame, keep the last [`ViewportRecorder::EARLY`] of it for the zero to start from.
+  /// Writes the tapped sound from the recording's zero on, each block at its offset from the zero frame.
+  ///
+  /// Before the first frame, it keeps the last [`ViewportRecorder::EARLY`] of sound for the zero to start from.
   fn take_sound(&mut self, state: &mut RecorderState) -> TauriResult {
     if let Some(zero) = state.zero {
       while let Some(block) = state.early.pop_front() {
@@ -283,7 +290,7 @@ impl RecorderInputs {
     }
   }
 
-  /// Write the part of `block` from `zero`'s frame on, at its offset from it.
+  /// Writes the part of `block` from `zero`'s frame on, at its offset from it.
   fn write_sound(&mut self, block: AudioTapBlock, zero: RecordZero) -> TauriResult {
     let end: u64 = block.frame + AudioTapBlock::FRAMES as u64;
 

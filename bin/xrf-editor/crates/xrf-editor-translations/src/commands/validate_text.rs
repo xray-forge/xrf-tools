@@ -4,8 +4,9 @@ use xrf_editor_core::session::SessionId;
 
 use crate::project::TranslationProjects;
 
-/// Report why a language cannot hold a value — a character its code page lacks, or a text too long for the game to
-/// load — or nothing when the value is writable.
+/// Returns why a language cannot hold a value, or null when it can.
+///
+/// A character may be missing from the language's code page, or the text may be too long for the game to load.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "validate_text")]
 pub(crate) async fn translations_validate_text(

@@ -15,9 +15,9 @@ use xrf_spawn_builder::GameSpawnRequest;
 
 use crate::build::{SpawnBuild, SpawnBuildResult};
 
-/// Build a game spawn from a game's levels, as `spawn build` does, as a job cancellable until it writes, and publish it
-/// as a commit when mounted. The game's configs are read with the DLTX patch dialect where `is_dltx` asks, as
-/// `spawn build --dltx` does.
+/// Builds a game spawn from a game's levels as a job and publishes it, as a commit when mounted.
+///
+/// The job can be cancelled until it writes. `is_dltx` reads the game's configs with the DLTX patch dialect.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "build_spawn")]
 pub(crate) async fn spawn_build_spawn(

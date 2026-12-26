@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// A descriptor field that names another texture.
+/// Descriptor field that names another texture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

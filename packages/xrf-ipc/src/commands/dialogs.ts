@@ -19,19 +19,16 @@ export enum EDialogsCommand {
 
 /** Commands */
 export const dialogsCommands = {
-  /** Close the dialogs projects `session_ids` name, committed or opening; a closed one answers no read. */
+  /** Closes the dialogs projects of `session_ids`, opened or still opening. */
   closeProject: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(EDialogsCommand.CLOSE_PROJECT, { sessionIds }),
-  /** Report which layout roots looks like, for the open form to preselect; on the pool, since it looks through the roots. */
+  /** Detects the dialogs layout of `roots`, which the open form preselects. */
   detectMode: (roots: XrayRoots) => __TAURI_INVOKE<DialogProjectMode>(EDialogsCommand.DETECT_MODE, { roots }),
-  /** One dialog, with every phrase it declares. */
+  /** Returns one dialog with every phrase it declares. */
   getDialog: (request: DialogsReadRequest) => __TAURI_INVOKE<DialogDescriptor>(EDialogsCommand.GET_DIALOG, { request }),
-  /** Open a dialog tree, reading every dialog file and string table it holds on the pool. */
+  /** Opens a dialogs project, reading every dialog file and string table it holds. */
   openProject: (request: DialogsOpenRequest) =>
     __TAURI_INVOKE<SessionSnapshot<DialogProjectDescriptor>>(EDialogsCommand.OPEN_PROJECT, { request }),
-  /**
-   * The dialogs project `tool` holds in the asking window, the newest it opened, for a page attaching to it after a
-   * reload.
-   */
+  /** Returns the newest dialogs project `tool` opened in the calling window, so a reloaded page can attach to it. */
   restoreProject: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<DialogProjectDescriptor>>(EDialogsCommand.RESTORE_PROJECT, { tool }),
 };

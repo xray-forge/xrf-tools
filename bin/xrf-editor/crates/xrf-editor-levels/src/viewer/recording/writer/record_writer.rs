@@ -8,27 +8,29 @@ use crate::viewer::recording::writer::{
   MediaProbe, MediaSession, MediaSink, RecordFormat, RecordSample, RecordSummary,
 };
 
-/// Writes a recording as fragmented MP4 on its own thread, which holds Media Foundation and the Sink Writer for the
-/// recording's life. Samples queue a few deep, so a writer faster than the encoders waits. Dropped unfinished, it
-/// finishes the file with what it was handed and waits for its thread, so the file is closed once the drop returns.
+/// Writes a recording as fragmented MP4 on a separate thread, which holds Media Foundation and the Sink Writer.
+///
+/// A few samples are queued, and a write waits while the queue is full. Dropping an unfinished writer finishes the file
+/// with the samples received and waits for the thread, so the file is closed when the drop returns.
 pub(crate) struct RecordWriter {
-  /// The queue's sending end, dropped to tell the thread no more samples come.
+  /// Sending end of the queue, dropped to end the thread.
   samples: Option<SyncSender<RecordSample>>,
   thread: Option<JoinHandle<TauriResult<RecordSummary>>>,
-  /// Why the writer's thread stopped early, kept once a write finds it gone, for `finish` to return.
+  /// Error of a thread that stopped early, kept by a failed write for `finish` to return.
   failure: Option<String>,
 }
 
 impl RecordWriter {
-  /// Samples queued before a write waits.
+  /// Number of samples queued before a write waits.
   const QUEUED: usize = 4;
 
-  /// Start writing a recording of `format` into `file`, replacing any there. A failed open removes the file, which the
-  /// Sink Writer creates before refusing the stream.
+  /// Starts writing a recording of `format` into `file`, replacing an existing one.
+  ///
+  /// A failed open removes the file, which the Sink Writer creates before refusing the stream.
   ///
   /// # Errors
   ///
-  /// Returns an error when Media Foundation does not load or start, or the writer takes no stream of `format`.
+  /// Returns an error when Media Foundation does not load or start, or the writer refuses a stream of `format`.
   pub(crate) fn start(file: PathBuf, format: RecordFormat) -> TauriResult<Self> {
     MediaProbe::MEDIA_FOUNDATION.load()?;
 
@@ -59,11 +61,11 @@ impl RecordWriter {
     Err(refused)
   }
 
-  /// Hand `sample` to the writer's thread, waiting while its queue is full.
+  /// Passes `sample` to the writer's thread, waiting while its queue is full.
   ///
   /// # Errors
   ///
-  /// Returns why the writer stopped, if it did.
+  /// Returns the writer's error when it has stopped.
   pub(crate) fn write(&mut self, sample: RecordSample) -> TauriResult {
     let sent: bool = self
       .samples
@@ -73,16 +75,16 @@ impl RecordWriter {
     if sent { Ok(()) } else { Err(self.take_error()) }
   }
 
-  /// Write everything handed over, close the file, and answer what was written.
+  /// Writes every queued sample, closes the file and returns a summary.
   ///
   /// # Errors
   ///
-  /// Returns why the writer stopped, if it did, or why the file could not be finished.
+  /// Returns the writer's error when it has stopped, or an error when the file cannot be finished.
   pub(crate) fn finish(mut self) -> TauriResult<RecordSummary> {
     self.close()
   }
 
-  /// Close the queue and wait for the thread to finish the file.
+  /// Closes the queue and waits for the thread to finish the file.
   fn close(&mut self) -> TauriResult<RecordSummary> {
     self.samples = None;
 
@@ -92,8 +94,7 @@ impl RecordWriter {
     }
   }
 
-  /// Join the early-ended writer thread and keep its error for `finish`; once kept, every later write answers it, not
-  /// that the thread is gone.
+  /// Joins a writer thread that ended early and keeps its error, which `finish` and every later write return.
   fn take_error(&mut self) -> String {
     if let Some(failure) = &self.failure {
       return failure.clone();
@@ -115,8 +116,8 @@ impl RecordWriter {
       .map_err(|_| String::from("The recording stopped on a panic"))?
   }
 
-  /// The writer thread: open the file and report it on `opened`, write each sample until the writer is finished or
-  /// dropped, then close the file.
+  /// Runs the writer thread: opens the file, reports it on `opened`, writes each sample until the queue closes, then
+  /// closes the file.
   fn write_all(
     file: &Path,
     format: RecordFormat,
@@ -126,8 +127,8 @@ impl RecordWriter {
     let session: MediaSession = MediaSession::start().inspect_err(|error| {
       let _ = opened.send(Err(error.clone()));
     })?;
-    // The sink is scoped to this block so its objects are released before Media Foundation shuts down, success or
-    // not: a hardware encoder released after shutdown can fault.
+    // The block releases the sink's objects before Media Foundation shuts down, on success or failure: a hardware
+    // encoder released after the shutdown can fault.
     let written: TauriResult<RecordSummary> = {
       let mut sink: MediaSink = MediaSink::open(file, format).inspect_err(|error| {
         let _ = opened.send(Err(error.clone()));

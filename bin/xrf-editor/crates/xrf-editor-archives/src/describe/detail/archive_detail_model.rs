@@ -6,35 +6,34 @@ use xrf_vfs::XrayAssetType;
 use crate::describe::description::{ArchiveBounds, ArchiveReference};
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about one detail object.
+/// Description of one detail object.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveDetailModel {
-  /// The blender it draws through, which names a definition inside `shaders.xr` rather than a file, so it crosses as
-  /// text and not as a reference.
+  /// Blender of the object, a definition in `shaders.xr`, so it is text and not a file reference.
   pub shader: String,
-  /// The texture it draws with, absent when the object names none.
+  /// Texture of the object, absent when it names none.
   pub texture: Option<ArchiveReference>,
   pub min_scale: f32,
   pub max_scale: f32,
-  /// Whether the renderer sways it in the wind, which is `DO_NO_WAVING` being clear rather than set.
+  /// Whether the renderer sways the object in the wind, that is, `DO_NO_WAVING` is not set.
   pub is_waving: bool,
-  /// Bits of the flag word no name here claims.
+  /// Bits of the flag word without a known name.
   pub unnamed_flags: u32,
   pub vertices: usize,
   pub triangles: usize,
-  /// The box the mesh occupies as authored, before a slot's own scale applies; absent for a model carrying no mesh.
+  /// Extent of the mesh before a slot's scale applies, absent for a model without a mesh.
   pub bounds: Option<ArchiveBounds>,
 }
 
 impl ArchiveDetailModel {
-  /// Reads the standalone detail object an entry holds, which is what a `.dm` is.
+  /// Reads the standalone detail object, a `.dm`, of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or when they are not a detail object this reader can
-  /// walk - a mesh the payload does not account for, or an index count that is not whole triangles.
+  /// Returns an error when the entry cannot be read, its mesh does not fill the payload, or its index count is not a
+  /// multiple of three.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     Ok(Self::of(
       source,
@@ -42,7 +41,7 @@ impl ArchiveDetailModel {
     ))
   }
 
-  /// One object as the viewer reads it, with the texture it names resolved.
+  /// Describes one detail object and resolves its texture.
   pub fn of(source: &ArchiveDescribeSource<'_>, model: &DetailModel) -> Self {
     Self {
       shader: model.shader.clone(),

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Which of an opened spawn's large chunks to read.
+/// Kind of a large chunk to read from an opened spawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]

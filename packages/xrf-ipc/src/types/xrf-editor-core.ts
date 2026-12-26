@@ -5,8 +5,8 @@ import { SessionId, SessionSnapshot } from "#/types/xrf-session";
 import { XrayRevision } from "#/types/xrf-vfs";
 
 /**
- * What one commit changed, or a derivation landing after it, as every page subscribed to changes is told: the project
- * revision it left, and what it did to each open session that moved or could not.
+ * Change reported to every subscribed page after a commit, or after a derivation that finished later. It carries the
+ * project revision and the open sessions that moved or could not.
  */
 export type AssetChangeEvent = {
   revision: XrayRevision;
@@ -15,25 +15,22 @@ export type AssetChangeEvent = {
 
 /** Every `kind` the `AssetSource` union is told apart by, so a switch or a comparison names one. */
 export enum EAssetSource {
-  /** A file on disk, named by its filesystem path. */
+  /** File on disk, named by its filesystem path. */
   FILE = "file",
-  /** An asset of the roots, named by its logical path such as `meshes\actors\stalker.ogf`. */
+  /** Asset of the roots, named by its logical path such as `meshes\actors\stalker.ogf`. */
   ASSET = "asset",
 }
 
-/**
- * Where a document is read from: a file on disk, read by its path and mounted nowhere, or an asset of the roots, loose
- * or archived, read by its logical path.
- */
+/** Source of a document: a file on disk, read without a mount, or an asset of the roots, loose or archived. */
 export type AssetSource =
-  /** A file on disk, named by its filesystem path. */
+  /** File on disk, named by its filesystem path. */
   | { kind: "file"; path: string }
-  /** An asset of the roots, named by its logical path such as `meshes\actors\stalker.ogf`. */
+  /** Asset of the roots, named by its logical path such as `meshes\actors\stalker.ogf`. */
   | { kind: "asset"; logicalPath: string };
 
-/** What a texture file is, once it has been located. */
+/** Size and header facts of a located texture file. */
 export type AssetTextureDescriptor = {
-  /** Bytes the file occupies, which is also what a renderer uploads for a block-compressed texture. */
+  /** File size in bytes, which is also the upload size of a block-compressed texture. */
   size: number;
   /** Header facts, absent when the bytes are not a readable DDS. */
   shape: AssetTextureShape | null;
@@ -43,142 +40,128 @@ export type AssetTextureDescriptor = {
 export type AssetTextureShape = {
   width: number;
   height: number;
-  /** Levels the file carries, one meaning no mip chain at all. */
+  /** Number of mipmap levels, one meaning no mip chain. */
   mipmapLevels: number;
-  /** Format name from [`DdsMetadata::get_format_label`], so the viewer and the sweep agree on what a file is. */
+  /** Format name from [`DdsMetadata::get_format_label`]. */
   format: string;
 };
 
 /**
- * Content as the store names it: the XXH3-128 of its bytes, so the same bytes put twice are held once. A page names
- * it by its lowercase hexadecimal digits, so content it decoded once under an id is never fetched again under it.
+ * Content identity: the XXH3-128 of its bytes, written as 32 lowercase hexadecimal digits.
+ *
+ * The same id always names the same content, so a page never fetches it twice.
  */
 export type ContentId = string;
 
 /**
- * What was read at a path, so a later write cannot overwrite a change it never saw and a reload can tell the file
- * moved: the VFS's [`XrayFileStamp`] as the frontend carries it.
+ * Size and modification time of a file as it was read, so a save or reload can detect a later change. It is the VFS's
+ * `XrayFileStamp` in the form the frontend carries.
  */
 export type FileStamp = {
   size: number;
   /**
-   * Milliseconds since the Unix epoch, as the platform reports the file's modification time; zero where it reports
-   * none, which leaves the size as the whole guard. The case is a network mount, and a file that changed size is the
-   * change worth catching either way.
+   * Modification time in milliseconds since the Unix epoch, or zero when the platform reports none, as on some network
+   * mounts; only the size is compared then.
    */
   modifiedMs: number;
 };
 
-/** One job as the listing describes it, running or recently finished. */
+/** Job in the listing, running or recently finished. */
 export type JobDescription = {
   id: string;
-  /** What kind of work this is, as the command that started it named itself. */
+  /** Kind of work, named by the command that started the job. */
   kind: JobKind;
-  /** What this job holds exclusively, so a refused start can be explained by pointing at the job that refused it. */
+  /** Destinations and exclusion group the job holds exclusively, which explain a refused start. */
   leaseKeys: Array<string>;
-  /**
-   * What the job was asked to do, as the command that started it described itself.
-   * Absent for a job whose command described nothing.
-   */
+  /** Request as the starting command described it; absent when it described nothing. */
   request: unknown | null;
-  /**
-   * Whether stopping has been asked for. A job can carry this and still be running: cancellation lands at a boundary
-   * the operation chooses, and the gap between asking and stopping is exactly what a reader wants to see.
-   */
+  /** Whether cancellation was requested. The job can still be running, because it stops only at its next safe boundary. */
   isCancelRequested: boolean;
-  /**
-   * The job's own progress: live for a running job, as last seen for a finished one.
-   * Absent for a job registered but not yet reporting — a run holding a lease while it validates its inputs, say.
-   */
+  /** Progress of a running job, or the last state of a finished one; absent while the job is in no phase. */
   progress: JobProgress | null;
-  /** Absent while the job is running. */
+  /** Outcome of the job; absent while it runs. */
   outcome: JobOutcome | null;
-  /** Why it failed, where it did. */
+  /** Reason of a failure, when the job gave one. */
   error: string | null;
-  /**
-   * What the run answered, for a job that completed.
-   * Absent while the job runs, and for a job that failed or was cancelled before it had an answer.
-   */
+  /** Answer of the run; absent while the job runs and when it failed. */
   result: unknown | null;
-  /** How long the job ran, measured by the registry rather than by the operation. */
+  /** Run time of the job as the registry measured it, in milliseconds. */
   duration: number;
-  /** When the registry took it on, as milliseconds since the epoch. */
+  /** Start time, in milliseconds since the Unix epoch. */
   startedAt: number;
 };
 
 /**
- * The kind of an operation that can be registered, cancelled and rediscovered: its domain's plugin name, a dot and the
- * operation (`archives.pack`).
+ * Kind of a job: its domain's plugin name, a dot and the operation, such as `archives.pack`.
  *
- * Each domain declares its own kinds in its registry (`@jobs`), which builds them under its plugin name, so the
- * registry knows no domain and no domain can spell another's kind.
+ * Each domain declares its kinds under `@jobs` in its `ipc/domains.rs`, which adds the plugin name, so two domains
+ * cannot share a kind.
  */
 export type JobKind = string;
 
-/** What one committed change did to one open session, as a change event reports it. */
+/** Effect of one change on one open session. */
 export type SessionChange = {
   sessionId: SessionId;
-  /** The revision the session's snapshot is at now: the change's where it moved, its own where it could not. */
+  /** Revision of the session's snapshot: the change's when the session moved, its previous one when it could not. */
   revision: XrayRevision;
   root: SessionRootChange;
   /**
-   * The parts the session let go, by name and sorted: built from something the change moved, or from the value it
-   * replaced. A subscriber refetches what it showed of them.
+   * Sorted names of the parts the session dropped, which a subscriber must fetch again. They were built from a changed
+   * file or from the replaced value.
    */
   staleParts: Array<string>;
   /**
-   * Whether a view drawn from the session is built anew rather than updated: its value was derived again, or, the value
-   * kept, a part its owner builds the view from went stale (`Session::with_view_parts`).
+   * Whether a view drawn from the session must be rebuilt rather than updated: its value was derived again, or a part
+   * named by `Session::with_view_parts` went stale.
    */
   isViewRenewed: boolean;
 };
 
 /**
- * What a restore answers: the snapshot a tool holds, or none.
+ * Answer of a restore command: the snapshot a tool holds, or none.
  *
- * A command answering `Option<SessionSnapshot<T>>` itself would be described with an unbound `T`: Tauri Specta
- * inlines an optional named result, and the snapshot's value is described through its parameter. A named answer is
- * referenced instead, with its parameter bound.
+ * Commands return this type because Tauri Specta inlines `Option<SessionSnapshot<T>>` and leaves its `T` unbound,
+ * while a named type is referenced with its parameter bound.
  */
 export type SessionRestore<T> = SessionSnapshot<T> | null;
 
 /** Every `kind` the `SessionRootChange` union is told apart by, so a switch or a comparison names one. */
 export enum ESessionRootChange {
-  /** Nothing it was read from moved: the next snapshot shares it. */
+  /** No input of the value changed, so the next snapshot shares it. */
   KEPT = "kept",
-  /** Something it was read from moved, and its plugin derived it again. */
+  /** An input changed and the plugin derived the value again. */
   DERIVED = "derived",
   /**
-   * Something it was read from moved, and its plugin derives it again off the commit: the session shows it as it was
-   * until a later event reports it `Derived` or `Failed`.
+   * An input changed and the plugin is deriving the value in the background. The session shows the old value until a
+   * later event reports `Derived` or `Failed`.
    */
   DERIVING = "deriving",
-  /** Something it was read from moved, and nothing derives it again: the session shows it as it was. */
+  /** An input changed and nothing derives the value again, so the session keeps the old one. */
   STALE = "stale",
-  /** Deriving it again failed: the session stays at the snapshot it had. */
+  /** Deriving the value again failed, so the session keeps its old snapshot. */
   FAILED = "failed",
 }
 
-/** What became of a session's value, the root every part derives from. */
+/** Effect of a change on a session's value, the root every part derives from. */
 export type SessionRootChange =
-  /** Nothing it was read from moved: the next snapshot shares it. */
+  /** No input of the value changed, so the next snapshot shares it. */
   | { kind: "kept" }
-  /** Something it was read from moved, and its plugin derived it again. */
+  /** An input changed and the plugin derived the value again. */
   | { kind: "derived" }
   /**
-   * Something it was read from moved, and its plugin derives it again off the commit: the session shows it as it was
-   * until a later event reports it `Derived` or `Failed`.
+   * An input changed and the plugin is deriving the value in the background. The session shows the old value until a
+   * later event reports `Derived` or `Failed`.
    */
   | { kind: "deriving" }
-  /** Something it was read from moved, and nothing derives it again: the session shows it as it was. */
+  /** An input changed and nothing derives the value again, so the session keeps the old one. */
   | { kind: "stale" }
-  /** Deriving it again failed: the session stays at the snapshot it had. */
+  /** Deriving the value again failed, so the session keeps its old snapshot. */
   | { kind: "failed"; reason: string };
 
-/** Where the transport listens, and the token every request to it carries. */
+/** Address of the transport and the token every request must carry. */
 export type TransportEndpoint = {
-  /** The server's origin, such as `http://127.0.0.1:52011`, which a route's path is appended to. */
+  /** Origin of the server, such as `http://127.0.0.1:52011`, to which a route's path is appended. */
   origin: string;
-  /** Sent as `Authorization: Bearer <token>`; new every launch. */
+  /** Access token, sent as `Authorization: Bearer <token>`; new at every launch. */
   token: string;
 };

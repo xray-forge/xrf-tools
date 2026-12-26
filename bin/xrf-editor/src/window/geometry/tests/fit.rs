@@ -53,8 +53,7 @@ fn forgets_a_position_on_a_monitor_that_is_gone() {
   assert_eq!(saved.fit(&[PRIMARY], MIN_WIDTH, MIN_HEIGHT), None);
 }
 
-/// A window left across the seam between two monitors comes back whole onto the one that held most of it, which is the
-/// cost of promising that the title bar is always reachable.
+/// The window moves whole onto the monitor that held most of it, so its title bar stays reachable.
 #[test]
 fn gathers_a_window_that_straddled_two_monitors_onto_one() {
   let saved: WindowGeometry = geometry(-1000, 80, 1280, 800);

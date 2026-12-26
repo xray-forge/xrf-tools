@@ -4,7 +4,7 @@ use xrf_vfs::XrayRootProbe;
 use crate::execution::ExecutionState;
 use crate::tauri_result::TauriResult;
 
-/// Describe what a path is, without mounting it; on the pool, since a probe scans the directory.
+/// Describes the kind of root at a path by scanning its directory, without mounting it.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "probe_root")]
 pub(crate) async fn assets_probe_root(

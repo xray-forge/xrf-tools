@@ -2,8 +2,8 @@ use serde::Serialize;
 use xrf_level::{LevelAiGraphStats, LevelGeometryStats};
 use xrf_report::Report;
 
-/// What `level verify` found: its checks beside its stats, the AI map's none where the level ships no map or it
-/// could not be read.
+/// Report of `level verify`: its checks beside its stats, with no AI stats when the level's AI map is missing or
+/// unreadable.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelVerifyReport<'a> {
@@ -14,7 +14,7 @@ pub(crate) struct LevelVerifyReport<'a> {
 }
 
 impl<'a> LevelVerifyReport<'a> {
-  /// The report of a sweep that counted `stats` and `ai_stats` and found `report`.
+  /// Creates the report of a sweep from its `stats`, `ai_stats` and `report`.
   pub(crate) fn new(
     stats: &'a LevelGeometryStats,
     ai_stats: Option<&'a LevelAiGraphStats>,

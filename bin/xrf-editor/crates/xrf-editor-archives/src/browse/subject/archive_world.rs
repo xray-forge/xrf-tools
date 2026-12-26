@@ -5,39 +5,40 @@ use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayPathCollision, XraySearch, XraySha
 
 use crate::browse::subject::ArchiveWorldEntry;
 
-/// One mounted world the explorer browses: an installation, or any tree read as the engine would read it.
+/// Mounted world open in the explorer: an installation, or any tree read as the engine reads it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveWorld {
-  /// The snapshot the listing was built from, which every read of this world goes through, so what is listed and
-  /// what is read never come from two revisions.
+  /// Snapshot the listing was built from. Every read of this world goes through it, so the listing and the reads share
+  /// one revision.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub search: XraySearch,
-  /// Sources searched, highest priority first, as each one names itself.
+  /// Labels of the searched sources, highest priority first.
   pub mounts: Vec<String>,
-  /// The same search order at the grain a container names — one entry per volume, not per merged mount.
+  /// Labels of the searched containers in the same order, with one entry per volume instead of one per merged mount.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub sources: Vec<String>,
   /// Winning entries, one per engine path, ordered by that path.
   pub files: Vec<ArchiveWorldEntry>,
-  /// Entries a mount holds but no lookup can reach, folded during the open like the listing itself.
+  /// Entries that a mount holds but no lookup reaches.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub collisions: Vec<XrayPathCollision>,
-  /// Unpacked bytes of the winning entries. What is shadowed is not counted; it is not what the engine would load.
+  /// Total size of the winning entries unpacked, in bytes. Overridden copies are not counted.
   pub size_real: u64,
-  /// Engine paths this world answers with more than one copy for.
+  /// Number of engine paths this world holds in more than one copy.
   pub shadowed_count: usize,
-  /// Unpacked bytes held by the copies no lookup reaches.
+  /// Total size of the overridden copies unpacked, in bytes.
   pub shadowed_size_real: u64,
 }
 
 impl ArchiveWorld {
-  /// Lists everything `listed` reaches, folded into the shape the explorer browses, read later through `search`: the
-  /// same snapshot, though `listed` may be a clone of it recording what the listing read.
+  /// Lists everything `listed` reaches. Later reads go through `search`.
+  ///
+  /// Both are the same snapshot, but `listed` may be a clone that records what the listing reads.
   pub fn list(listed: &XraySearch, search: XraySearch) -> Self {
     let entries: Vec<XrayShadowingEntry> = listed.list_shadowing_entries();
 
@@ -53,7 +54,7 @@ impl ArchiveWorld {
     }
   }
 
-  /// The entry answering for one engine path, however it is spelled, or `None` when this world holds none.
+  /// Finds the winning entry of an engine path in any spelling.
   pub fn find(&self, name: &str) -> Option<&ArchiveWorldEntry> {
     self.find_listed(name).or_else(|| {
       let identity: XrayLogicalPath = XrayLogicalPath::new(name).ok()?;
@@ -62,7 +63,7 @@ impl ArchiveWorld {
     })
   }
 
-  /// The entry listed under exactly `name`, which the listing holds normalized and in order.
+  /// Finds the entry named exactly `name`, in the normalized and sorted listing.
   fn find_listed(&self, name: &str) -> Option<&ArchiveWorldEntry> {
     self
       .files
@@ -71,12 +72,11 @@ impl ArchiveWorld {
       .map(|index| &self.files[index])
   }
 
-  /// Reads one file of this world as text, if `policy` admits it.
+  /// Reads one file of this world as text, when `policy` allows it.
   ///
   /// # Errors
   ///
-  /// Returns an error when this world does not hold the path, the policy refuses it, or the bytes cannot be read or
-  /// decoded.
+  /// Returns an error when this world has no such file, the policy refuses it, or its bytes cannot be read or decoded.
   pub fn read_text(&self, name: &str, policy: &ArchiveReadPolicy) -> XrfResult<ArchiveReadResult> {
     let entry: &ArchiveWorldEntry = self
       .find(name)
@@ -87,11 +87,11 @@ impl ArchiveWorld {
     ArchiveReadResult::decode(name, &self.search.read(name)?, entry.size_real)
   }
 
-  /// The mounted asset behind an engine path, in the snapshot this world was listed from.
+  /// Returns the mounted asset at an engine path, from the snapshot this world was listed from.
   ///
   /// # Errors
   ///
-  /// Returns an error when the path resolves to nothing there.
+  /// Returns an error when no mount holds the path.
   pub fn find_asset(&self, name: &str) -> XrfResult<XrayAsset> {
     self
       .search
@@ -110,7 +110,6 @@ mod tests {
   use super::ArchiveWorld;
   use crate::tests::fixtures;
 
-  /// A mod tree in front of the tree it overrides, which is the arrangement this subject exists to show.
   fn layered(name: &str) -> ArchiveWorld {
     let front: PathBuf = fixtures::tree(
       &format!("world/{name}_front"),
@@ -153,8 +152,7 @@ mod tests {
       XrayAssetContainer::Directory { .. }
     ));
 
-    // The fixture gives the two copies different lengths, so a hidden copy reporting the winner's size would be
-    // indistinguishable from one reporting its own.
+    // The two copies differ in length, so a hidden copy that reported the winner's size would fail here.
     assert_eq!(
       shared.shadowed[0].size_real,
       "backish".len() as u64,

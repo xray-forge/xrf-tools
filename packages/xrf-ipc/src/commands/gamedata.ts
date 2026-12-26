@@ -25,19 +25,25 @@ export enum EGamedataCommand {
 
 /** Commands */
 export const gamedataCommands = {
-  /** Compile a rawdata tree into a gamedata, as `gamedata compile` does, one at a time and cancellable until it writes. */
+  /**
+   * Compiles a rawdata tree into a gamedata as `xrf-cli gamedata compile` does. One compile runs at a time and can be
+   * cancelled until it writes.
+   */
   compile: (request: GamedataCompileRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<GamedataCompileSummary>(EGamedataCommand.COMPILE, { request, jobId, progress }),
-  /** Decompile a gamedata into a rawdata tree, as `gamedata decompile` does, one at a time and cancellable. */
+  /**
+   * Decompiles a gamedata into a rawdata tree as `xrf-cli gamedata decompile` does. One decompile runs at a time and can
+   * be cancelled.
+   */
   decompile: (request: GamedataDecompileRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<GamedataDecompileSummary>(EGamedataCommand.DECOMPILE, { request, jobId, progress }),
   /**
-   * How each kind and level of the `rawdata` tree stands against the `gamedata` compiled from it, building and writing
-   * nothing, on the pool.
+   * Compares each kind and level of the `rawdata` tree with the `gamedata` compiled from it, building and writing
+   * nothing.
    */
   survey: (rawdata: string, gamedata: string) =>
     __TAURI_INVOKE<GamedataSurvey>(EGamedataCommand.SURVEY, { rawdata, gamedata }),
-  /** Run the selected checks over a gamedata project, one verification at a time. */
+  /** Runs the selected checks over a gamedata project, one verification at a time. */
   verifyProject: (request: GamedataVerifyRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<GamedataVerifySummary>(EGamedataCommand.VERIFY_PROJECT, { request, jobId, progress }),
 };

@@ -14,7 +14,7 @@ use crate::ipc::translations::TRANSLATIONS_JOB_FORMAT;
 use crate::project::TranslationProjects;
 use crate::request::TranslationsFormatRequest;
 
-/// Normalize the JSON translation sources under a directory, refused while an open project holds any of them.
+/// Normalizes the JSON translation sources of a directory; refused while an open project overlaps the directory.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "format_project")]
 pub(crate) async fn translations_format_project(
@@ -38,7 +38,7 @@ pub(crate) async fn translations_format_project(
 
   log::info!("Formatting translation sources in {}", directory.display());
 
-  // Before the job exists, because this is a refusal rather than a failed run.
+  // Checked before the job exists, because this is a refusal rather than a failed run.
   TranslationFormatGuard::require_none_over(&projects, &directory)?;
 
   registry

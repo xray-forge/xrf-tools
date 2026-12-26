@@ -10,8 +10,9 @@ use xrf_translation::TranslationProjectDescriptor;
 use crate::project::{TranslationProjectRead, TranslationProjects};
 use crate::request::TranslationsOpenRequest;
 
-/// Open a translations tree through the shared roots, read on the pool, recording what it reads so a commit to any of
-/// those files reads the project again.
+/// Opens a translation project through the shared roots, reading it on the pool.
+///
+/// A commit that changes a file the project read makes it read again.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_project")]
 pub(crate) async fn translations_open_project(

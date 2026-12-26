@@ -48,7 +48,7 @@ impl GenericCommand for FilterMotionsCommand {
           .action(ArgAction::Append)
           .value_parser(value_parser!(String)),
       )
-      // Either filter alone selects, and both together keep what either matches.
+      // Either filter works alone; together they keep what either matches.
       .group(
         ArgGroup::new("filter")
           .args(["keep", "keep-prefix"])
@@ -94,7 +94,7 @@ impl FilterMotionsCommand {
       .unwrap_or_default()
   }
 
-  /// Filter motions of single omf file and write the result into destination.
+  /// Filters the motions of one OMF file and writes the result to `destination`.
   fn filter_file(
     context: &mut CommandContext,
     path: &Path,
@@ -114,9 +114,7 @@ impl FilterMotionsCommand {
 
     let retained_count: usize = original_count - removed_count;
 
-    // Deposited before the refusal below and before the dry run returns, so a run that wrote
-    // nothing still reports which motions the filters matched - which is what a caller tuning them
-    // came for.
+    // Set before the refusal and the dry-run return, so a run that wrote nothing still reports the matched motions.
     context.set_result(|| OmfFilterMotionsReport::new(path, destination, &omf_file, original_count, is_dry_run))?;
 
     if retained_count == 0 {

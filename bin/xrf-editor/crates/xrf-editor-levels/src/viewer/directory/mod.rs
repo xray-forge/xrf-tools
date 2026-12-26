@@ -1,4 +1,4 @@
-//! The level viewer's directories in the application's own data.
+//! Directories of the level viewer in the application's data.
 
 mod level_viewer_directory;
 

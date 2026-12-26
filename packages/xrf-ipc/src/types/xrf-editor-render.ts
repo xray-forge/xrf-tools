@@ -4,23 +4,23 @@ import { JobOutcome } from "#/types/xrf-job";
 import { RenderViewportEvent } from "#/types/xrf-renderer-contract";
 import { WorldViewportEvent } from "#/types/xrf-world";
 
-/** How a level map's capture ended: written whole, or stopped when asked, writing nothing. */
+/** Outcome of a level map capture: written whole, or cancelled with nothing written. */
 export type CaptureOutcome = {
   outcome: JobOutcome;
-  /** The map's pixels across and down, as written. */
+  /** Width of the written map, in pixels; 0 when cancelled. */
   width: number;
   height: number;
 };
 
-/** A point of a viewport to name what its level draws under. */
+/** Point of a viewport to pick at. */
 export type RenderPickRequest = {
-  /** Css pixels from the viewport's left edge. */
+  /** Distance from the viewport's left edge, in CSS pixels. */
   x: number | null;
-  /** Css pixels from its top edge. */
+  /** Distance from the viewport's top edge, in CSS pixels. */
   y: number | null;
-  /** Whether glass is passed by, naming what stands behind it. */
+  /** Whether the pick passes through glass. */
   isThrough: boolean;
 };
 
-/** What a native viewport tells its page, from the renderer drawing it or the world it shows; each tells its own kinds. */
+/** Event a native viewport sends its page, from the renderer or from the world it shows. */
 export type ViewportEvent = RenderViewportEvent | WorldViewportEvent;

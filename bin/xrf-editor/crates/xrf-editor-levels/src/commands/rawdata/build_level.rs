@@ -16,7 +16,7 @@ use crate::ipc::levels::LEVELS_JOB_BUILD;
 use crate::rawdata::level_build_result::LevelBuildResult;
 use crate::rawdata::level_build_run::LevelBuildRun;
 
-/// Build a Level Editor scene into a level directory, as `level build` does, then compile it when `compile` is given,
+/// Builds a Level Editor scene into a level directory, as `level build` does, then compiles it when `compile` is given,
 /// as `level compile` does, in one job.
 ///
 /// A cancel stops the build between steps and the compile within its running step. The compile always works on the

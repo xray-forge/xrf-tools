@@ -20,33 +20,33 @@ export const CONFIGS_JOB_FORMAT = "configs.format" as const;
 export const CONFIGS_JOB_VERIFY = "configs.verify" as const;
 
 /**
- * What a declaration search over the open project found, cut to the first `MAXIMUM_DECLARATIONS` in project order.
+ * Result of a declaration search over the open project, cut to the first `MAXIMUM_DECLARATIONS` in project order.
  *
- * A common field or an empty value matches hundreds of thousands of statements on a modded install; a narrower query
- * shows the rest.
+ * A common field or an empty value matches hundreds of thousands of statements on a modded installation; a narrower
+ * query shows the rest.
  */
 export type ConfigsDeclarationSearch = {
-  /** The search, its declarations cut to the first ones in project order. */
+  /** Search result with its declarations cut to the first ones in project order. */
   search: LtxDeclarationSearch;
-  /** How many declarations matched before the cut. */
+  /** Number of matching declarations before the cut. */
   total: number;
 };
 
-/** One config as the authored view renders it. */
+/** Config as the authored view shows it. */
 export type ConfigsDocument = {
   text: LtxFileText;
   structure: LtxFileStructure;
-  /** What is wrong with this file itself: it will not parse, or an `#include` reached nothing. */
+  /** Problems of the file itself: a parse error, an `#include` that reaches nothing, or keys before the first header. */
   findings: Array<LtxAnchoredFinding>;
 };
 
 /**
- * A search for where the open project writes a section, a field or a value; an empty one is taken as not given.
+ * Search for where the open project writes a section, field or value; an empty criterion counts as not given.
  *
- * It carries no name comparison: the backend takes that from the project's dialect.
+ * Whether section names ignore case comes from the project's dialect.
  */
 export type ConfigsFindDeclarationsRequest = {
-  /** The open project searched; a closed one is refused. */
+  /** Open project to search; a closed one is refused. */
   sessionId: SessionId;
   /** Section name without brackets or operation prefix. */
   section: string | null;
@@ -56,93 +56,93 @@ export type ConfigsFindDeclarationsRequest = {
   value: string | null;
 };
 
-/** What a config formatting run, or a check of one, was asked to do. */
+/** Request to format configs or check their format. */
 export type ConfigsFormatRequest = {
-  /** Trees to search, and how each is read. */
+  /** Trees to search, each with its mount mode. */
   roots: XrayRoots;
-  /** Scope inside those trees, or nothing for all of them. */
+  /** Scope inside those trees, or null for all of them. */
   prefix: string | null;
 };
 
-/** Which resolved root a reader wants, of which open. */
+/** Request to list from one resolved root of an open project. */
 export type ConfigsListRequest = {
-  /** The open this read is addressed to; a read naming one closed is refused rather than answered. */
+  /** Open project to read; a closed one is refused. */
   sessionId: SessionId;
   /** Engine identity of the entry point to resolve. */
   entry: string;
 };
 
-/** What opening a configs project for browsing was asked to do. */
+/** Request to open a configs project. */
 export type ConfigsOpenRequest = {
   sessionId: SessionId;
-  /** Trees to search, and how each is read. */
+  /** Trees to search, each with its mount mode. */
   roots: XrayRoots;
-  /** Scope inside those trees, or nothing for all of them. */
+  /** Scope inside those trees, or null for all of them. */
   prefix: string | null;
-  /** Whether to resolve with the extended engine's DLTX patch dialect. */
+  /** Whether to resolve configs with the DLTX patch dialect. */
   isDltx: boolean;
 };
 
-/** What one open of the configs explorer answers with, under the opening's identity. */
+/** Description of an opened configs project. */
 export type ConfigsProjectDescriptor = {
-  /** The trees this project searched, as the backend resolved them, so a reload restores the same open. */
+  /** Searched trees as the backend resolved them, so a reload can restore the same project. */
   roots: XrayRoots;
-  /** Scope inside those trees, or nothing for all of them. */
+  /** Scope inside those trees, or null for all of them. */
   prefix: string | null;
-  /** Whether configs resolve under the extended engine's patch dialect. */
+  /** Whether configs resolve with the DLTX patch dialect. */
   isDltx: boolean;
-  /** Host path the project reports itself at, for a crumb that names something a person recognises. */
+  /** Host path of the project, for display. */
   root: string;
-  /** Every config the project holds, and what each one is to it. */
+  /** Every config of the project and its role. */
   inventory: LtxInventory;
   /**
-   * Section schemes the project's `*.scheme.ltx` files declare, by name.
+   * Names of the section schemes declared in the project's `*.scheme.ltx` files.
    *
-   * Sent once with the open rather than per document: a tree declares tens of them and every structure read joins
-   * against the same set.
+   * Sent once per open rather than per document, since every structure is judged against the same set.
    */
   declaredSchemes: Array<string>;
 };
 
-/** Which config of which open a reader wants. */
+/** Request to read one config of an open project. */
 export type ConfigsReadDocumentRequest = {
-  /** The open this read is addressed to; a read naming one closed is refused rather than answered. */
+  /** Open project to read; a closed one is refused. */
   sessionId: SessionId;
   /** Engine identity of the config to read. */
   path: string;
 };
 
-/** Which section of a resolved root a reader wants explained. */
+/** Request to judge one section of a resolved root by its scheme. */
 export type ConfigsReadSectionSchemeRequest = {
-  /** The open this read is addressed to; a read naming one closed is refused rather than answered. */
+  /** Open project to read; a closed one is refused. */
   sessionId: SessionId;
   /** Engine identity of the entry point the section belongs to. */
   entry: string;
-  /** The section to explain, as the index named it. */
+  /** Section to judge, named as in the index. */
   section: string;
 };
 
-/** Which sections of a resolved root a page wants. */
+/** Request to read sections of a resolved root. */
 export type ConfigsReadSectionsRequest = {
-  /** The open this read is addressed to; a read naming one closed is refused rather than answered. */
+  /** Open project to read; a closed one is refused. */
   sessionId: SessionId;
   /** Engine identity of the entry point the sections belong to. */
   entry: string;
-  /** Sections to read, as the index named them. */
+  /** Sections to read, named as in the index. */
   names: Array<string>;
 };
 
-/** What a config verification was asked to do. */
+/** Request to verify configs. */
 export type ConfigsVerifyRequest = {
-  /** Trees to search, and how each is read. */
+  /** Trees to search, each with its mount mode. */
   roots: XrayRoots;
-  /** Scope inside those trees, or nothing for all of them. */
+  /** Scope inside those trees, or null for all of them. */
   prefix: string | null;
-  /** Whether to resolve with the extended engine's DLTX patch dialect. */
+  /** Whether to resolve configs with the DLTX patch dialect. */
   isDltx: boolean;
   /**
-   * Whether to check what only a case-sensitive file system breaks on too, such as an include naming a file in
-   * another case, which the vanilla game data does.
+   * Whether to also report what breaks only on a case-sensitive file system, such as an include with another case.
+   *
+   * The vanilla game data has such includes.
    */
   isStrict: boolean;
 };

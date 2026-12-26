@@ -8,8 +8,7 @@ use xrf_editor_core::window::InvokingWindow;
 
 use crate::project::{DialogProjects, OpenedDialogProject};
 
-/// The dialogs project `tool` holds in the asking window, the newest it opened, for a page attaching to it after a
-/// reload.
+/// Returns the newest dialogs project `tool` opened in the calling window, so a reloaded page can attach to it.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "restore_project")]
 pub(crate) async fn dialogs_restore_project(

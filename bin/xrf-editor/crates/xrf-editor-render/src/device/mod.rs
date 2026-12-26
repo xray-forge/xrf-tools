@@ -1,4 +1,4 @@
-//! The GPU the renderer draws on, told to the pages watching it.
+//! Reports of the renderer's GPU to the pages watching it.
 
 mod render_device_watchers;
 

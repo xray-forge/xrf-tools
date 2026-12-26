@@ -31,35 +31,39 @@ export enum EAudioCommand {
 
 /** Commands */
 export const audioCommands = {
-  /** Stop and forget the preview, as its player goes; one already closed is left alone. */
+  /** Stops and closes the preview; one already closed is ignored. */
   closePreview: (transport: AudioTransportId) => __TAURI_INVOKE<void>(EAudioCommand.CLOSE_PREVIEW, { transport }),
-  /** Say which device sound plays on now, or why none does. */
+  /** Returns the device sound plays on now, or the reason none does. */
   describeOutput: () => __TAURI_INVOKE<AudioOutputStatus>(EAudioCommand.DESCRIBE_OUTPUT),
-  /** Say how the application plays sound: its device, volumes and background share. */
+  /** Returns the application's audio settings: device, volumes, background share and spatialization. */
   describeSettings: () => __TAURI_INVOKE<AudioSettings>(EAudioCommand.DESCRIBE_SETTINGS),
-  /** Name the output devices the system offers now, the default one marked, for the settings to offer. */
+  /** Lists the system's current output devices, with the default one marked. */
   listDevices: () => __TAURI_INVOKE<Array<AudioDeviceDescription>>(EAudioCommand.LIST_DEVICES),
-  /** Hold the preview where it plays now. */
+  /** Pauses the preview at its current position. */
   pausePreview: (transport: AudioTransportId) => __TAURI_INVOKE<null>(EAudioCommand.PAUSE_PREVIEW, { transport }),
-  /** Play the preview from where it holds, or from the start once it has ended. */
+  /** Plays the preview from its current position, or from the start once it has ended. */
   playPreview: (transport: AudioTransportId) => __TAURI_INVOKE<null>(EAudioCommand.PLAY_PREVIEW, { transport }),
-  /** The preview's waveform: the loudest sample of each of `count` equal stretches of its sound, decoded on the pool. */
+  /**
+   * Reads the preview's waveform: the loudest sample of each of `count` equal stretches of the sound, decoded on the
+   * pool.
+   */
   readPreviewPeaks: (transport: AudioTransportId, count: number) =>
     __TAURI_INVOKE<SoundPeaks>(EAudioCommand.READ_PREVIEW_PEAKS, { transport, count }),
   /**
-   * Move the preview to `position` milliseconds in, clamped to the sound: a playing preview plays on from there, any
-   * other holds there paused.
+   * Moves the preview to `position` in milliseconds, clamped to the sound.
+   *
+   * A playing preview continues from there, and any other is paused there.
    */
   seekPreview: (transport: AudioTransportId, position: number) =>
     __TAURI_INVOKE<null>(EAudioCommand.SEEK_PREVIEW, { transport, position }),
-  /** Whether the preview starts over at its end. */
+  /** Sets whether the preview starts over at its end. */
   setPreviewLooped: (transport: AudioTransportId, isLooped: boolean) =>
     __TAURI_INVOKE<null>(EAudioCommand.SET_PREVIEW_LOOPED, { transport, isLooped }),
-  /** Apply `settings` and keep them for the next run; answers them as kept, every volume clamped to range. */
+  /** Applies `settings`, stores them for the next run and returns them as stored, with every volume clamped to its range. */
   setSettings: (settings: AudioSettings) => __TAURI_INVOKE<AudioSettings>(EAudioCommand.SET_SETTINGS, { settings }),
-  /** Put the preview back at its start, silent. */
+  /** Stops the preview and returns it to its start. */
   stopPreview: (transport: AudioTransportId) => __TAURI_INVOKE<null>(EAudioCommand.STOP_PREVIEW, { transport }),
-  /** Send the preview's state to `states` now and whenever it changes, its position included, until it closes. */
+  /** Sends the preview's state, position included, to `states` now and on every change, until the preview closes. */
   watchPreview: (transport: AudioTransportId, states: Channel<AudioTransportState>) =>
     __TAURI_INVOKE<null>(EAudioCommand.WATCH_PREVIEW, { transport, states }),
 };

@@ -6,11 +6,10 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::model::VisualModels;
 
-/// Every motion the open visual can play, by name, read on the pool.
+/// Lists the names of every motion the open visual can play, read on the pool.
 ///
-/// Asked for rather than returned by `open_model`, because naming them means reading each animation file the visual
-/// references - about fifty milliseconds each against a seventy millisecond open. The viewer already knows whether a
-/// visual animates at all, from its references, so nothing needs this until something is about to play one.
+/// The list is separate from `open_model` because it reads each referenced animation file, about 50 ms each against a
+/// 70 ms open. The open already tells from the references whether the visual animates.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "list_motions")]
 pub(crate) async fn visuals_list_motions(
@@ -24,7 +23,7 @@ pub(crate) async fn visuals_list_motions(
   models
     .read_on_pool(&execution, session_id, "Listing a visual's motions", move |current| {
       let Some(motions) = current.model.motions.as_ref() else {
-        // No bind pose means nothing to pose, so the names would be unplayable even where they exist.
+        // Without a bind pose there is nothing to pose, so no motion could play.
         return Ok(Vec::new());
       };
       let names: Vec<String> = motions.list_names(

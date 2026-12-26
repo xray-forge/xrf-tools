@@ -7,7 +7,7 @@ use xrf_editor_core::session::SessionId;
 use crate::items::EquipmentItemsRead;
 use crate::sprite::{EquipmentSpriteDocuments, EquipmentSpriteOpen};
 
-/// How the configs of an open sheet's trees draw the items `sections`, as their files stand now, read on the pool.
+/// Reads the icon settings of the items `sections` from the current configs of an open sheet's roots.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "read_items")]
 pub(crate) async fn sprite_equipment_read_items(

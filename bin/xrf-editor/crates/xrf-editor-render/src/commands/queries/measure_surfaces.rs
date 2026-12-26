@@ -6,7 +6,7 @@ use xrf_world::WorldSurfaceGeometry;
 
 use crate::world::WorldState;
 
-/// Count what each shader table entry of a viewport's level draws across the sectors resident.
+/// Counts what each shader table entry of a viewport's level draws across the resident sectors.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "measure_surfaces")]
 pub(crate) async fn render_measure_surfaces(

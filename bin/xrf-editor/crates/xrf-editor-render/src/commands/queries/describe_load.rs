@@ -4,8 +4,7 @@ use xrf_renderer_contract::{RenderLoadReport, RenderViewportId};
 
 use crate::renderer::Renderer;
 
-/// Say how far the level a viewport was last asked to show has loaded, for a caller polling rather than listening; none
-/// before its view is made.
+/// Returns the load progress of the level a viewport was last asked to show, for polling; null before its view is made.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_load")]
 pub(crate) async fn render_describe_load(

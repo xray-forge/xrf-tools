@@ -1,5 +1,4 @@
-//! The vocabulary every textures test is written in: the trees it mounts, the scratch it writes to, and the pictures
-//! it measures against.
+//! Fixture trees, scratch directories and pictures for the textures tests.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -18,12 +17,12 @@ use crate::browse::{TextureCatalog, TextureCatalogMode, TextureEntry, TextureMat
 use crate::describe::TextureSource;
 use crate::edit::TextureSaveTarget;
 
-/// One texture and the two halves of the pair it declares, which most of these start from.
+/// Reference of the texture most tests start from.
 pub(crate) const BASE: &str = "ston\\ston_beton05";
 pub(crate) const BUMP: &str = "ston\\ston_beton05_bump";
 pub(crate) const COMPANION: &str = "ston\\ston_beton05_bump#";
 
-/// One mounted tree and a search naming it.
+/// Mounts a tree and returns its VFS and mount id.
 pub(crate) fn mount(tree: &FixtureTree) -> (XrayVfs, XrayMountId) {
   let mut vfs: XrayVfs = XrayVfs::new();
   let id: XrayMountId = vfs.mount_directory("", tree.root()).expect("tree mounts");
@@ -45,7 +44,7 @@ pub(crate) fn catalog(tree: &FixtureTree) -> TextureCatalog {
   TextureCatalog::list(&search_over(vfs, id), roots_of(tree), TextureCatalogMode::Roots)
 }
 
-/// The sweep as the command runs it: over every descriptor the search lists.
+/// Runs the sweep over every descriptor of a tree, as the command does.
 pub(crate) fn sweep(tree: &FixtureTree) -> Vec<TextureMaterialSummary> {
   let (vfs, id) = mount(tree);
   let search: XraySearch = search_over(vfs, id);
@@ -68,7 +67,7 @@ pub(crate) fn summary<'a>(summaries: &'a [TextureMaterialSummary], reference: &s
     .unwrap_or_else(|| panic!("sweep describes '{reference}'"))
 }
 
-/// A tree with a declared pair that resolves, which is the shape most of these start from.
+/// Creates a tree with a declared bump pair that resolves.
 pub(crate) fn bumped_tree(case: &str) -> FixtureTree {
   FixtureTree::new(&format!("textures_{case}"))
     .with_texture(BASE)
@@ -77,8 +76,7 @@ pub(crate) fn bumped_tree(case: &str) -> FixtureTree {
     .with_descriptor(BASE, &ThmFixture::image().with_bump(ThmBumpMode::Use, BUMP))
 }
 
-/// The fixture tree made an X-Ray root the VFS implies: it holds textures already, so a `meshes` directory completes
-/// it.
+/// Creates a fixture tree the VFS accepts as an X-Ray root, which needs a `meshes` directory beside its textures.
 pub(crate) fn implied_root_tree(case: &str) -> FixtureTree {
   let tree: FixtureTree = FixtureTree::new(&format!("textures_{case}")).with_texture(BASE);
 
@@ -93,17 +91,17 @@ pub(crate) fn file_source(path: PathBuf) -> TextureSource {
   }
 }
 
-/// A scratch directory of its own per case, so a save that writes files cannot reach another's.
+/// Creates a scratch directory per case for tests that write files.
 pub(crate) fn editing_directory(case: &str) -> PathBuf {
   create_scratch_directory("textures_editing", case)
 }
 
-/// A scratch directory outside every X-Ray root, which is the case a standalone description exists for.
+/// Creates a scratch directory outside every X-Ray root, for standalone files.
 pub(crate) fn loose_directory(case: &str) -> PathBuf {
   create_scratch_directory("textures_standalone", case)
 }
 
-/// The target a save carries for a file, stamped as the editor would have stamped it.
+/// Returns the save target of a file, stamped as it is now.
 pub(crate) fn target(path: &Path) -> TextureSaveTarget {
   TextureSaveTarget {
     path: path.display().to_string(),
@@ -115,7 +113,7 @@ pub(crate) fn read_descriptor(path: &Path) -> ThmFile {
   ThmFile::read_from_path(&path).expect("written descriptor parses")
 }
 
-/// A loose asset at `path`, as the VFS would have reported it.
+/// Returns a loose asset below `root`, as the VFS reports it.
 pub(crate) fn loose_asset(root: &Path, relative: &str) -> XrayAsset {
   XrayAsset::new(
     XrayLogicalPath::new(relative).expect("logical path"),
@@ -126,7 +124,7 @@ pub(crate) fn loose_asset(root: &Path, relative: &str) -> XrayAsset {
   )
 }
 
-/// A picture with detail in every channel and a half-transparent side, so a lossy candidate has something to lose.
+/// Creates a picture with detail in every channel and one fully transparent half, so a lossy encode loses something.
 pub(crate) fn source_image(size: u32) -> RgbaImage {
   RgbaImage::from_fn(size, size, |x, y| {
     Rgba([
@@ -138,7 +136,7 @@ pub(crate) fn source_image(size: u32) -> RgbaImage {
   })
 }
 
-/// A real uncompressed dds, so a standalone description has a header to read rather than a placeholder.
+/// Encodes a real uncompressed DDS file.
 pub(crate) fn encode_dds(size: u32) -> Vec<u8> {
   let base: RgbaImage = RgbaImage::from_fn(size, size, |x, y| Rgba([(x * 8) as u8, (y * 8) as u8, 0, u8::MAX]));
 
@@ -149,7 +147,7 @@ pub(crate) fn encode_dds(size: u32) -> Vec<u8> {
     .expect("bytes")
 }
 
-/// A directory this run owns, emptied on the way in so a case starts from nothing whatever the last run left.
+/// Creates an empty scratch directory, removing what an earlier run left.
 fn create_scratch_directory(prefix: &str, case: &str) -> PathBuf {
   let root: PathBuf = GeneratedResources::path(&format!("{prefix}/{case}"));
 

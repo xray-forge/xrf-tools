@@ -5,7 +5,8 @@ use xrf_editor_core::execution::ExecutionState;
 
 use crate::preview::PreviewTransports;
 
-/// The preview's waveform: the loudest sample of each of `count` equal stretches of its sound, decoded on the pool.
+/// Reads the preview's waveform: the loudest sample of each of `count` equal stretches of the sound, decoded on the
+/// pool.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "read_preview_peaks")]
 pub(crate) async fn audio_read_preview_peaks(

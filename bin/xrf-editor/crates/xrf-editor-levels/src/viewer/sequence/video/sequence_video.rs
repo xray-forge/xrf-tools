@@ -14,19 +14,20 @@ use crate::viewer::recording::writer::{RecordFormat, RecordSample, RecordSoundFo
 use crate::viewer::sequence::SequenceSound;
 use crate::viewer::sequence::{SequenceSoundChunk, SequenceVideoOutcome};
 
-/// Writes a sequence as `sequence.mp4` in its directory as it comes: frame `k` shows from `k × step` for one step, with
-/// the sound from the first frame's start, so each frame plays with what its camera heard.
+/// Writes a sequence as `sequence.mp4` in its directory while it is captured.
 ///
-/// The writer waits on neither stream: sound can trail by seconds while a level's walls build, so each frame goes in
-/// after whatever sound has arrived. An odd-sized frame loses its last column or row, which H.264 rejects.
+/// Frame `k` is shown from `k × step` for one step, and the sound starts with the first frame, so each frame plays with
+/// its camera's sound. The writer waits for neither stream, because sound can be seconds late while a level's walls
+/// build; each frame is written after the sound received so far. An odd-sized frame loses its last column or row,
+/// because H.264 rejects odd sizes.
 pub(crate) struct SequenceVideo {
   file: PathBuf,
   step: f64,
-  /// The sound's sender, held until the sound takes it, and its receiver.
+  /// Sender of the sound, kept until [`Self::take_sound`], and its receiver.
   sound: Option<Sender<SequenceSoundChunk>>,
   heard: Receiver<SequenceSoundChunk>,
   is_heard: bool,
-  /// The first frame's size, and the writer it opened.
+  /// Size of the first frame, and the writer opened with it.
   size: Option<(u32, u32)>,
   #[cfg(windows)]
   writer: Option<RecordWriter>,
@@ -35,11 +36,11 @@ pub(crate) struct SequenceVideo {
 impl SequenceVideo {
   pub(crate) const FILE: &'static str = "sequence.mp4";
 
-  /// A video of `sequence`'s frames in `directory`.
+  /// Creates a video of `sequence`'s frames in `directory`.
   ///
   /// # Errors
   ///
-  /// Returns the probe's reason when no video can be written here.
+  /// Returns the error of `probe` when no video can be written here.
   pub(crate) fn new(sequence: &RenderSequenceCapture, probe: &MediaProbe, directory: &Path) -> TauriResult<Self> {
     probe.load()?;
 
@@ -57,7 +58,7 @@ impl SequenceVideo {
     })
   }
 
-  /// The sender for the sequence's rendered sound, taken once; a video whose sound is not taken before its first frame
+  /// Takes the sender for the sequence's rendered sound, once. A video whose sender is not taken before its first frame
   /// is silent.
   pub(crate) fn take_sound(&mut self) -> Option<Sender<SequenceSoundChunk>> {
     let sound: Option<Sender<SequenceSoundChunk>> = self.sound.take();
@@ -67,7 +68,7 @@ impl SequenceVideo {
     sound
   }
 
-  /// Write frame `index` after the sound received so far; the first frame opens the file at its size.
+  /// Writes frame `index` after the sound received so far; the first frame opens the file at its size.
   ///
   /// # Errors
   ///
@@ -94,11 +95,11 @@ impl SequenceVideo {
     }
   }
 
-  /// Write the rest of the sound once its thread has ended, and close the file.
+  /// Writes the rest of the sound once its thread has ended, and closes the file.
   ///
   /// # Errors
   ///
-  /// Returns an error when no frame came, or the video cannot be finished.
+  /// Returns an error when no frame arrived, or the video cannot be finished.
   pub(crate) fn finish(self) -> TauriResult<SequenceVideoOutcome> {
     #[cfg(windows)]
     {
@@ -127,7 +128,7 @@ impl SequenceVideo {
           ));
         }
 
-        // A sound not taken by now never comes; dropping its sender keeps `finish` from waiting on it.
+        // A sound not taken by now never arrives; dropping its sender keeps `finish` from waiting for it.
         self.sound = None;
         self.size = Some(size);
         self.writer = Some(RecordWriter::start(
@@ -155,7 +156,7 @@ impl SequenceVideo {
     let (time, end) = (self.get_time(index), self.get_time(index + 1));
     let writer: &mut RecordWriter = self.writer.as_mut().ok_or("The sequence's video stopped")?;
 
-    // Sound received so far goes in before the frame, interleaving the two where it can.
+    // Sound received so far is written before the frame, to interleave the two where possible.
     while let Ok(chunk) = self.heard.try_recv() {
       Self::write_sound(writer, chunk)?;
     }
@@ -174,7 +175,7 @@ impl SequenceVideo {
       .ok_or("The sequence drew no frame to make a video of")?;
     let (width, height) = self.size.map_or((0, 0), |(width, height)| (width & !1, height & !1));
 
-    // The sound rendered after the last frame; the loop ends when the sound's thread drops its sender.
+    // This writes the sound rendered after the last frame and ends when the sound's thread drops its sender.
     for chunk in &self.heard {
       Self::write_sound(&mut writer, chunk)?;
     }
@@ -202,8 +203,10 @@ impl SequenceVideo {
     Duration::from_secs_f64(f64::from(index) * self.step)
   }
 
-  /// `picture`'s top-left `width` by `height` as BGRA. Rows are copied whole, then red and blue swapped in place, a
-  /// loop the compiler vectorizes; a fullscreen frame is 29 MB.
+  /// Copies the top-left `width` by `height` of `picture` as BGRA.
+  ///
+  /// Rows are copied whole and red and blue swapped in place, a loop the compiler vectorizes, because a fullscreen
+  /// frame is 29 MB.
   pub(crate) fn copy_bgra(picture: &RgbaImage, width: u32, height: u32) -> Vec<u8> {
     let (row, kept) = (picture.width() as usize * 4, width as usize * 4);
     let mut bgra: Vec<u8> = Vec::with_capacity(kept * height as usize);

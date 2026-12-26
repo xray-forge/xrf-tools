@@ -8,8 +8,7 @@ use xrf_editor_core::execution::ExecutionState;
 
 use crate::viewer::LevelViewerDirectory;
 
-/// Delete a screenshot of the screenshots directory for good, with what stands beside it: a screenshot's report, a
-/// level map's annotations.
+/// Permanently deletes a screenshot and the files beside it: a screenshot's report and a level map's annotations.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "delete_screenshot")]
 pub(crate) async fn levels_delete_screenshot(

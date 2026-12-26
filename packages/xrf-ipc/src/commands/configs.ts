@@ -47,47 +47,41 @@ export enum EConfigsCommand {
 /** Commands */
 export const configsCommands = {
   /**
-   * Report which LTX configs roots exposes are misformatted, in the format's own lane so a check never reads half a
-   * rewrite.
+   * Reports which LTX configs of the roots are not formatted; never runs beside a format, so it reads no half-written
+   * file.
    */
   checkDirectoryFormat: (request: ConfigsFormatRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<LtxProjectFormatResult>(EConfigsCommand.CHECK_DIRECTORY_FORMAT, { request, jobId, progress }),
-  /** Close the configs projects `session_ids` name, committed or opening, and whatever each had resolved. */
+  /** Closes the configs projects of `session_ids`, open or still opening, and drops what they resolved. */
   closeProject: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(EConfigsCommand.CLOSE_PROJECT, { sessionIds }),
-  /** Where the open project writes a section, a field or a value: declarations and patches alike, archived configs too. */
+  /** Finds where the open project writes a section, field or value, patches and archived configs included. */
   findDeclarations: (request: ConfigsFindDeclarationsRequest) =>
     __TAURI_INVOKE<SessionSnapshot<ConfigsDeclarationSearch>>(EConfigsCommand.FIND_DECLARATIONS, { request }),
-  /** Rewrite the LTX configs roots exposes, as one commit, one format or format check at a time. */
+  /** Formats the LTX configs of the roots as one commit; only one format or format check runs at a time. */
   formatDirectory: (request: ConfigsFormatRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<LtxProjectFormatResult>(EConfigsCommand.FORMAT_DIRECTORY, { request, jobId, progress }),
-  /**
-   * Everything wrong with one resolved root, anchored to the file and line a person has to open; verified once and
-   * answered as held.
-   */
+  /** Lists the findings of one resolved root, each with its file and line; the root is verified once and the result kept. */
   listFindings: (request: ConfigsListRequest) =>
     __TAURI_INVOKE<SessionSnapshot<Array<LtxAnchoredFinding>>>(EConfigsCommand.LIST_FINDINGS, { request }),
-  /** Lists every section one entry point resolves to, named and counted. */
+  /** Lists every section an entry point resolves to, by name and with counts. */
   listResolvedSections: (request: ConfigsListRequest) =>
     __TAURI_INVOKE<SessionSnapshot<LtxResolvedIndex>>(EConfigsCommand.LIST_RESOLVED_SECTIONS, { request }),
-  /** Open a configs project for browsing over the shared asset roots, read on the pool, and list what it holds. */
+  /** Opens a configs project over the shared asset roots and lists its configs; it is read on the pool. */
   openProject: (request: ConfigsOpenRequest) =>
     __TAURI_INVOKE<SessionSnapshot<ConfigsProjectDescriptor>>(EConfigsCommand.OPEN_PROJECT, { request }),
-  /** Reads one config as the authored view renders it: its lines, and what only the parser knows about them. */
+  /** Reads one config for the authored view: its lines, structure and own findings. */
   readDocument: (request: ConfigsReadDocumentRequest) =>
     __TAURI_INVOKE<SessionSnapshot<ConfigsDocument>>(EConfigsCommand.READ_DOCUMENT, { request }),
-  /** Reads the bodies of the named sections of one entry point. */
+  /** Reads the bodies of the named sections of an entry point. */
   readResolvedSections: (request: ConfigsReadSectionsRequest) =>
     __TAURI_INVOKE<SessionSnapshot<Array<LtxResolvedSection>>>(EConfigsCommand.READ_RESOLVED_SECTIONS, { request }),
-  /** What one section is judged by, and how it measures against that. */
+  /** Returns the scheme of one section and how the section measures against it. */
   readSectionScheme: (request: ConfigsReadSectionSchemeRequest) =>
     __TAURI_INVOKE<SessionSnapshot<LtxSectionSchemeReport | null>>(EConfigsCommand.READ_SECTION_SCHEME, { request }),
-  /**
-   * The configs project `tool` holds in the asking window, the newest it opened, for a page attaching to it after a
-   * reload.
-   */
+  /** Returns the newest configs project `tool` opened in the calling window, for a page that reloaded. */
   restoreProject: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<ConfigsProjectDescriptor>>(EConfigsCommand.RESTORE_PROJECT, { tool }),
-  /** Verifies LTX configs through the VFS, including archived files, one verification at a time. */
+  /** Verifies the LTX configs of the roots, archived ones included; only one verification runs at a time. */
   verifyDirectory: (request: ConfigsVerifyRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<LtxProjectVerifyResult>(EConfigsCommand.VERIFY_DIRECTORY, { request, jobId, progress }),
 };

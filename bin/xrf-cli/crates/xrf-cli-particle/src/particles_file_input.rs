@@ -4,11 +4,11 @@ use xrf_cli_core::command::CommandInput;
 use xrf_error::XrfResult;
 use xrf_particles::ParticlesFile;
 
-/// A `particles.xr` as a command's input: what opening a particle library takes.
+/// Input of the commands that read one particle library, `particles.xr`.
 pub(crate) struct ParticlesFileInput;
 
 impl ParticlesFileInput {
-  /// The input every command reading one particle library states.
+  /// Returns the input shared by those commands.
   pub(crate) fn input() -> CommandInput {
     CommandInput::path("Path to the particle library, particles.xr")
   }
@@ -17,7 +17,7 @@ impl ParticlesFileInput {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read or is no particle library.
+  /// Returns an error when the file cannot be read or is not a particle library.
   pub(crate) fn open(matches: &ArgMatches) -> XrfResult<ParticlesFile> {
     ParticlesFile::read_from_path(InputArgument::of(matches))
   }

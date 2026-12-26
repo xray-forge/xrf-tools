@@ -2,7 +2,7 @@ use xrf_renderer_contract::RenderMemoryReport;
 
 use crate::diagnostics::memory::{GpuMemoryUsage, MemoryUsage, ProcessMemory, WebviewProcess, WebviewProcessKind};
 
-/// No process has this identifier: Windows numbers processes in multiples of four.
+/// No process has this identifier, because Windows numbers processes in multiples of four.
 const EXITED_PID: u32 = u32::MAX - 2;
 
 #[cfg(windows)]

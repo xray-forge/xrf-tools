@@ -23,31 +23,30 @@ use crate::jobs::job_start::JobStart;
 use crate::jobs::{JobKind, JobResource};
 use crate::tauri_result::TauriResult;
 
-/// Finished jobs the listing keeps.
+/// Number of finished jobs the listing keeps.
 const RETAINED_JOBS: usize = 20;
 
-/// Cancellations held for jobs that have not registered yet.
+/// Number of cancellations kept for jobs that have not registered yet.
 const RETAINED_TOMBSTONES: usize = 32;
 
-/// A job while it is running.
+/// Running job.
 struct LiveJob {
   kind: JobKind,
   lease_keys: Vec<String>,
   started_at: Instant,
-  /// The same moment on the wall clock, for a listing that has to say when rather than how long.
+  /// Start time on the wall clock, in milliseconds since the Unix epoch.
   started_at_epoch: u64,
-  /// Kept so the registry can both stop the job and read its progress.
+  /// Handle the registry cancels the job and reads its progress through.
   handle: JobHandle,
-  /// Where this job's snapshots go, kept so a page that reloaded onto a dead channel can point it at a live one.
+  /// Destination of the job's progress, replaced when a reloaded page attaches.
   sink: Arc<JobProgressSink>,
-  /// What the job was asked to do, as the command described it. Opaque here, and the only record of it once the page
-  /// that sent it is gone.
+  /// Request as the command described it, the only record of it once the page that sent it is gone.
   request: Option<Value>,
   is_cancel_requested: bool,
 }
 
 impl LiveJob {
-  /// This job as the listing describes it: running where `job_result` is absent, and finished where it is.
+  /// Describes the job for the listing, as running when `job_result` is absent and as finished otherwise.
   fn describe(&self, id: Uuid, job_result: Option<JobResult>) -> JobDescription {
     let (outcome, error, result) = match job_result {
       Some(job_result) => (Some(job_result.outcome), job_result.error, job_result.value),
@@ -75,15 +74,15 @@ struct RegistryState {
   live: HashMap<Uuid, LiveJob>,
   leases: JobLeases,
   finished: VecDeque<JobDescription>,
-  /// Cancels that arrived before the job they name, newest last.
+  /// Cancellations that arrived before their job, newest last.
   tombstones: VecDeque<Uuid>,
 }
 
-/// Why a job was not admitted.
+/// Reason a job was not admitted.
 enum JobError {
-  /// Its identity already started a job, running or retained as finished.
+  /// Job identity that already started, running or finished.
   Repeated,
-  /// It cannot start now, for the reason given.
+  /// Job that cannot start now, with the reason.
   Refused(String),
 }
 
@@ -94,17 +93,17 @@ impl From<String> for JobError {
 }
 
 impl RegistryState {
-  /// Whether this identity already started a job, still running or retained as finished.
+  /// Returns whether the job `id` was already started and is running or still listed as finished.
   fn is_known(&self, id: Uuid) -> bool {
     self.live.contains_key(&id) || self.has_finished(id)
   }
 
-  /// Whether a job with this identity is already among the retained finished ones.
+  /// Returns whether the job `id` is among the listed finished ones.
   fn has_finished(&self, id: Uuid) -> bool {
     self.finished.iter().any(|finished| finished.id == id)
   }
 
-  /// Retain a finished job, dropping the oldest once the listing is full.
+  /// Lists a finished job, dropping the oldest once the listing is full.
   fn retain_finished(&mut self, description: JobDescription) {
     self.finished.push_back(description);
 
@@ -113,7 +112,7 @@ impl RegistryState {
     }
   }
 
-  /// Hold a cancel for a job that has not registered yet, dropping the oldest once full.
+  /// Keeps a cancellation for a job that has not registered yet, dropping the oldest once full.
   fn remember_cancel(&mut self, id: Uuid) {
     if self.tombstones.contains(&id) {
       return;
@@ -126,7 +125,7 @@ impl RegistryState {
     }
   }
 
-  /// Whether a cancel was waiting for this job, taking it where it was.
+  /// Removes the cancellation waiting for the job `id`, and returns whether there was one.
   fn take_tombstone(&mut self, id: Uuid) -> bool {
     match self.tombstones.iter().position(|waiting| *waiting == id) {
       Some(index) => {
@@ -139,22 +138,22 @@ impl RegistryState {
   }
 }
 
-/// Every job the backend is running, what each one holds exclusively, and what recently finished.
+/// Registry of the running jobs, their exclusive claims, and the recently finished jobs.
 pub struct JobRegistry {
   state: Mutex<RegistryState>,
-  /// How often a running job is asked where it has got to, and the interval its handles report at.
+  /// Interval at which running jobs report progress.
   interval: Duration,
-  /// Whether a thread is already asking, so a second request for reporting is not a second thread.
+  /// Whether the reporting thread runs, so a second start does nothing.
   is_reporting: AtomicBool,
 }
 
 impl JobRegistry {
-  /// A registry whose jobs report at the interval `xrf-job` chose.
+  /// Creates a registry with the default progress interval of `xrf-job`.
   pub fn new() -> Self {
     Self::with_interval(JobHandle::DEFAULT_PROGRESS_INTERVAL)
   }
 
-  /// A registry whose jobs report at `interval`.
+  /// Creates a registry whose jobs report at `interval`.
   pub fn with_interval(interval: Duration) -> Self {
     Self {
       state: Mutex::new(RegistryState::default()),
@@ -163,13 +162,13 @@ impl JobRegistry {
     }
   }
 
-  /// Register the job, run `work` over its handle on the application's pool, and record how it ended, its answer
-  /// retained for the listing, before its leases are released. `get_outcome` reads whether the answer is a cancelled
-  /// run's.
+  /// Registers the job, runs `work` on the application's pool and records its result before releasing its leases.
+  ///
+  /// The answer is kept for the listing. `get_outcome` tells whether a successful answer is from a cancelled run.
   ///
   /// # Errors
   ///
-  /// Returns why the job could not start, the work's error, or a failure of the blocking hop.
+  /// Returns an error when the job cannot start, the work fails, or the pool's task does not finish.
   pub async fn run<T, E, F>(
     self: &Arc<Self>,
     execution: &ExecutionState,
@@ -192,12 +191,12 @@ impl JobRegistry {
       .await?
   }
 
-  /// Runs `work` as [`Self::run`] does, outside the pool ([`ExecutionState::run_waiting`]): for a job that waits on the
-  /// render thread again and again.
+  /// Runs a job as [`Self::run`] does, but outside the pool through [`ExecutionState::run_waiting`], for work that
+  /// often waits on the render thread.
   ///
   /// # Errors
   ///
-  /// As [`Self::run`].
+  /// Returns an error when the job cannot start, its worker cannot start, the work fails, or its task does not finish.
   pub async fn run_waiting<T, E, F>(
     self: &Arc<Self>,
     execution: &ExecutionState,
@@ -220,18 +219,18 @@ impl JobRegistry {
       .await?
   }
 
-  /// Takes a job's leases as [`Self::run`] does before its work, for a test outside core that holds them while it
-  /// checks what another job is refused; dropping the second half concludes the job and releases them.
+  /// Registers a job without running it, for tests that check conflicts with its leases. Dropping the second value
+  /// finishes the job and releases them.
   ///
   /// # Errors
   ///
-  /// Returns why the job could not start.
+  /// Returns an error when the job cannot start.
   #[cfg(any(test, feature = "fixtures"))]
   pub fn register_fixture(self: &Arc<Self>, start: JobStart) -> TauriResult<(JobHandle, impl Sized + use<>)> {
     self.register(start)
   }
 
-  /// Take the job's lease keys and start reporting it as running.
+  /// Registers the job as running, with its leases, and logs the start or its refusal.
   pub(crate) fn register(self: &Arc<Self>, start: JobStart) -> TauriResult<(JobHandle, JobRegistration)> {
     let id: Uuid = start.id;
     let kind: JobKind = start.kind;
@@ -245,9 +244,8 @@ impl JobRegistry {
 
         Ok((handle, registration))
       }
-      // Expected rather than a fault: Tauri sends every command whose custom-protocol request failed again over
-      // `postMessage`, and a page reload fails each one still in flight, so a job's start comes back once its page is
-      // gone. Running it again would repeat the work for nobody.
+      // A repeated start is expected. Tauri sends a command again over `postMessage` when its custom-protocol request
+      // fails, and a page reload fails every request in flight.
       Err(JobError::Repeated) => {
         log::info!("Ignored a repeated start of job {kind} '{id}'");
 
@@ -261,7 +259,7 @@ impl JobRegistry {
     }
   }
 
-  /// Take the leases and start reporting the job as running, or answer why it cannot start.
+  /// Takes the leases and lists the job as running, or returns the reason it cannot start.
   fn admit(self: &Arc<Self>, start: JobStart) -> Result<(JobHandle, JobRegistration), JobError> {
     let JobStart {
       id,
@@ -301,8 +299,8 @@ impl JobRegistry {
       )));
     }
 
-    // A cancel that arrived first still counts. Without this the frontend would have to know not to offer the control
-    // until the backend had acknowledged a job it cannot see.
+    // A cancellation that arrived first still counts, so the frontend can offer cancelling before the job is
+    // acknowledged.
     if state.take_tombstone(id) {
       handle.cancel();
     }
@@ -328,7 +326,7 @@ impl JobRegistry {
     Ok((handle, JobRegistration::new(Arc::clone(self), id)))
   }
 
-  /// Report a running job's progress to `channel` from now on.
+  /// Sends a running job's progress to `channel` from now on, and returns whether the job is running.
   pub fn attach(&self, id: Uuid, channel: Channel<JobProgress>) -> bool {
     let state: MutexGuard<'_, RegistryState> = self.lock();
 
@@ -341,8 +339,8 @@ impl JobRegistry {
     true
   }
 
-  /// Ask a job to stop, whether or not it has registered yet; answers whether one running was asked, a cancel held for
-  /// a job still on its way answering no.
+  /// Cancels a running job and returns whether it was running. A cancellation for a job not registered yet is kept and
+  /// applied when it registers.
   pub fn cancel(&self, id: Uuid) -> bool {
     let mut state: MutexGuard<'_, RegistryState> = self.lock();
 
@@ -359,8 +357,8 @@ impl JobRegistry {
       return true;
     }
 
-    // Already finished, or not started yet, and the registry cannot tell which. Recording it is right either way: a
-    // tombstone for a job that never comes is discarded, and one for a job still on its way is the whole point.
+    // An unknown job may not have started yet, so its cancellation is kept. One for a job that never comes is dropped
+    // later.
     if state.has_finished(id) {
       return false;
     }
@@ -370,8 +368,10 @@ impl JobRegistry {
     false
   }
 
-  /// Starts asking running jobs where they have got to, and answers with the registry now doing it. Where no thread
-  /// can be started, jobs report only as they advance, and the next call tries again.
+  /// Starts the thread that makes running jobs report at the interval, unless it already runs, and returns the
+  /// registry.
+  ///
+  /// When the thread cannot start, jobs report only as they advance, and the next call tries again.
   pub fn start_reporting(self: Arc<Self>) -> Arc<Self> {
     if self.is_reporting.swap(true, Ordering::Relaxed) {
       return self;
@@ -380,7 +380,7 @@ impl JobRegistry {
     let registry: Weak<Self> = Arc::downgrade(&self);
     let interval: Duration = self.interval;
     let spawned = thread::Builder::new().name("xrf-job-reports".into()).spawn(move || {
-      // Held only while it asks, so the last owner letting the registry go ends the thread.
+      // Upgraded only for one report, so the thread ends once the last owner drops the registry.
       while let Some(live) = registry.upgrade() {
         live.report_live();
         drop(live);
@@ -396,7 +396,7 @@ impl JobRegistry {
     self
   }
 
-  /// Asks every running job to say where it has got to.
+  /// Makes every running job report its progress when its interval has passed.
   pub(super) fn report_live(&self) {
     let live: Vec<JobHandle> = {
       let state: MutexGuard<'_, RegistryState> = self.lock();
@@ -409,20 +409,19 @@ impl JobRegistry {
     }
   }
 
-  /// Every job, running first and newest finished after them.
+  /// Lists every job: running ones first, the longest-running at the top, then finished ones, newest first.
   pub fn list(&self) -> Vec<JobDescription> {
     let state: MutexGuard<'_, RegistryState> = self.lock();
     let mut running: Vec<JobDescription> = state.live.iter().map(|(id, job)| job.describe(*id, None)).collect();
 
-    // A map has no order of its own, and a listing that reshuffled itself on every read would be unreadable.
-    // Longest-running first, so the job somebody is most likely looking for does not move as shorter ones come and go.
+    // Sorted because a map has no order. The longest-running job stays first while shorter ones come and go.
     running.sort_by_key(|job| Reverse(job.duration));
     running.extend(state.finished.iter().rev().cloned());
 
     running
   }
 
-  /// Release a job's leases and move it into the retained listing.
+  /// Releases a job's leases and lists it as finished.
   pub(super) fn finish(&self, id: Uuid, job_result: JobResult) {
     let mut state: MutexGuard<'_, RegistryState> = self.lock();
 
@@ -442,8 +441,7 @@ impl JobRegistry {
 
     let elapsed: String = format_duration(duration);
 
-    // Every way a job can end passes through here, including a panic unwinding out of the command, so this is the one
-    // place a run's job_result is reported. What it was asked to do was logged by the command that asked.
+    // Every ending passes through here, including a panic in the command, so the result is logged only here.
     match outcome {
       JobOutcome::Completed => log::info!("Completed job {kind} '{id}' in {elapsed}"),
       JobOutcome::Cancelled => log::info!("Cancelled job {kind} '{id}' after {elapsed}"),
@@ -454,8 +452,8 @@ impl JobRegistry {
     }
   }
 
-  /// A poisoned registry is still the only record of what is running and what it holds. Refusing to answer would turn
-  /// one panicking command into an application that can never start another job.
+  /// Locks the state, ignoring poison: it is the only record of the running jobs, and refusing access would block every
+  /// later job.
   fn lock(&self) -> MutexGuard<'_, RegistryState> {
     self.state.lock().unwrap_or_else(PoisonError::into_inner)
   }

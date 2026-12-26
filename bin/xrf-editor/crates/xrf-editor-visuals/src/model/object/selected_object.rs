@@ -8,17 +8,16 @@ use xrf_vfs::XraySearch;
 
 use crate::model::object::selected_object_description::SelectedObjectDescription;
 
-/// An SDK `.object` opened in the viewer, compiled in memory as `xrf-cli object compile` writes it so it is shown as
-/// any model is, plus a description of what only the object holds.
+/// Opens an SDK `.object` by compiling it in memory as `xrf-cli object compile` does, so it shows as any model.
 pub struct SelectedObject;
 
 impl SelectedObject {
-  /// Whether `source` names an SDK object rather than a compiled model.
+  /// Returns whether `source` names an SDK object rather than a compiled model.
   pub fn is_object(source: &AssetSource) -> bool {
     XrayExtension::Object.matches(source.label())
   }
 
-  /// The object `source` names, compiled and packed, with what it alone holds described.
+  /// Compiles and packs the object `source` names, and describes what only the object holds.
   ///
   /// # Errors
   ///
@@ -35,7 +34,7 @@ impl SelectedObject {
         .ok()
         .flatten()
     });
-    // A decompiled object compiles back with the tangent method its source was made with, as the CLI's default does.
+    // A decompiled object is compiled with the tangent method of its source, the CLI's default.
     let visual: ObjectVisual = ObjectVisual::compile(
       &object,
       &ObjectCompileSource {

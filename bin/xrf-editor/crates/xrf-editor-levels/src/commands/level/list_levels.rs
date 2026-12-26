@@ -7,7 +7,7 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_level_source::{LevelEntry, LevelReport};
 use xrf_vfs::XrayRoots;
 
-/// Every compiled level the mounted roots hold, loose or archived alike, listed on the pool from a fresh search.
+/// Lists every compiled level in the mounted roots, loose or archived, from a new search.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "list_levels")]
 pub(crate) async fn levels_list_levels(

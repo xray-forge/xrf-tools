@@ -3,7 +3,7 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::items::EquipmentItemsRead;
 
-/// What a save of how items are drawn wrote, and those items as the files say once it did.
+/// Files written by a save, and the requested items read again after it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

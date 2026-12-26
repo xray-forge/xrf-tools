@@ -11,32 +11,32 @@ use xrf_job::ExecutionPlan;
 use crate::command::{CommandError, CommandResult};
 use crate::report::{CommandBuild, CommandExecution, ReportDestination};
 
-/// One run of one command, as a machine reads it.
+/// JSON report of one command run.
 ///
-/// `exitCode` is the verdict: 0 success, 3 a check that failed, 1 or 2 a run that could not finish. Nothing restates it.
+/// `exitCode` is the verdict: 0 success, 1 a run that could not finish, 3 a failed check. A usage error, exit code 2,
+/// writes no report.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CommandEnvelope {
-  /// Identity of the binary that produced the run, as recorded when it was compiled.
+  /// Build of the binary that ran.
   build: CommandBuild,
-  /// The command path as it was dispatched, so a consumer never splits a string to learn it.
+  /// Command path as dispatched, such as `["archive", "pack"]`.
   command: Vec<String>,
   #[serde(with = "xrf_units::duration_ms")]
   duration: Duration,
-  /// Why the run could not finish; absent from a run that finished, whatever its verdict, since a check's failure is
-  /// told by the result it deposited.
+  /// Reason the run could not finish; absent from a finished run, a failed check included, whose result tells the
+  /// failure.
   #[serde(skip_serializing_if = "Option::is_none")]
   error: Option<String>,
   execution: CommandExecution,
   exit_code: u8,
-  /// What the command deposited; absent where it failed before judging anything.
+  /// Result the command deposited; absent when it failed before judging anything.
   #[serde(skip_serializing_if = "Option::is_none")]
   result: Option<Value>,
 }
 
 impl CommandEnvelope {
-  /// The envelope of a run of `command` that ended in `outcome` after `duration`, bounded by `execution`, carrying the
-  /// result the command deposited.
+  /// Creates the envelope of a run of `command` that ended in `outcome` after `duration`.
   pub fn new(
     build: &BuildInfo,
     command: Vec<String>,
@@ -59,16 +59,17 @@ impl CommandEnvelope {
     }
   }
 
-  /// Delivers the envelope, or fails saying why it could not be.
+  /// Writes the envelope to its destination.
   ///
-  /// A requested report is part of what the caller asked for rather than a courtesy, so failing to deliver it fails
-  /// the run: a CI job that reads the destination afterwards must never take a previous run's document for this one's
-  /// answer.
+  /// # Errors
+  ///
+  /// Returns an error when the report cannot be written, which fails the run, so a CI job never reads an old report as
+  /// the new one.
   pub fn publish(&self, destination: &ReportDestination) -> CommandResult {
     match destination {
       ReportDestination::None => Ok(()),
       ReportDestination::Stdout => {
-        // One compact line, so a line-oriented consumer and a log both stay readable.
+        // One compact line, for line-oriented consumers and logs.
         let document: Vec<u8> = serde_json::to_vec(self)?;
 
         Self::write_to_stdout(&document).map_err(|error| {
@@ -79,7 +80,7 @@ impl CommandEnvelope {
         })
       }
       ReportDestination::File(path) => {
-        // A report is a text file, so it ends with a newline.
+        // A text file ends with a newline.
         let mut document: Vec<u8> = serde_json::to_vec_pretty(self)?;
 
         document.push(b'\n');

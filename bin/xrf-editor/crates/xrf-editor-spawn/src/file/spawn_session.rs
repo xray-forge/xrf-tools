@@ -5,14 +5,14 @@ use xrf_spawn::SpawnFile;
 
 use crate::file::{SpawnChunk, SpawnChunkKind, SpawnSessionDescriptor};
 
-/// One opened spawn, as read: the file and what describes it, decided together.
+/// Opened spawn: the parsed file and its description.
 pub struct SpawnSession {
   pub descriptor: SpawnSessionDescriptor,
   pub file: SpawnFile,
 }
 
 impl SpawnSession {
-  /// The spawn `file`, read from `path`.
+  /// Creates the session of `file`, read from `path`.
   pub fn new(path: PathBuf, file: SpawnFile) -> Self {
     Self {
       descriptor: SpawnSessionDescriptor {
@@ -27,7 +27,7 @@ impl SpawnSession {
   ///
   /// # Errors
   ///
-  /// Returns an error naming the path where the file cannot be read as a spawn.
+  /// Returns an error naming the path when the file cannot be read as a spawn.
   pub fn read(path: PathBuf) -> TauriResult<Self> {
     let file: SpawnFile =
       SpawnFile::read_from_path(&path).map_err(|error| format!("Cannot open spawn '{}': {error}", path.display()))?;
@@ -35,12 +35,12 @@ impl SpawnSession {
     Ok(Self::new(path, file))
   }
 
-  /// What describes the spawn, without its chunks.
+  /// Returns the description of the spawn, without its large chunks.
   pub fn describe(&self) -> SpawnSessionDescriptor {
     self.descriptor.clone()
   }
 
-  /// A copy of one chunk, for the page to show.
+  /// Returns a copy of one large chunk.
   pub fn read_chunk(&self, kind: SpawnChunkKind) -> SpawnChunk {
     match kind {
       SpawnChunkKind::AlifeSpawn => SpawnChunk::AlifeSpawn(self.file.alife_spawn.clone()),

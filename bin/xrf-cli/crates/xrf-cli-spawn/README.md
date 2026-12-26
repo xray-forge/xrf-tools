@@ -1,21 +1,18 @@
 # xrf-cli-spawn
 
-The `spawn` commands of `xrf-cli`, over spawn files: a game's `all.spawn` and a level's spawn list (`level.spawn`).
-`build` builds a game spawn from a gamedata root's levels, the same levels always giving the same file, and `info`
-prints what a spawn file holds. `pack`, `unpack`, `repack`, `re-unpack` and `verify` are the shared packed-file commands
-of `xrf-cli-core`, registered over this crate's format type. Reading and writing spawn files are `xrf-spawn`'s work and
-building one `xrf-spawn-builder`'s; this crate owns the arguments and the reports.
+The `spawn` commands of `xrf-cli`, for a game's `all.spawn` and a level's spawn list (`level.spawn`).
 
-## Layout
+| Command | Purpose                                                                               |
+| ------- | ------------------------------------------------------------------------------------- |
+| `build` | Builds a game spawn from the levels of a gamedata root; equal levels give equal files |
+| `info`  | Prints a summary of a spawn file                                                      |
 
-- `spawn_group.rs`: `SpawnGroup`, the domain as the binary registers it.
-- One directory per command of its own (`build/`, `info/`); `info/` holds `command.rs` and `report.rs` with its nested
-  shapes, `build/` only `command.rs`.
-- `spawn_file_format.rs`: either kind of spawn file as the shared packed-file commands read and write it, the file or
-  directory itself telling which kind it is. Unpacking a level's spawn list also reports how many objects it wrote typed
-  and how many verbatim.
-- `tests` and `fixtures`: the tests of the packed-file commands over both kinds, and the synthetic spawns the command
-  tests share.
+`pack`, `unpack`, `repack`, `re-unpack` and `verify` are the shared packed-file commands of `xrf-cli-core`. The file or
+the unpacked directory decides which kind of spawn it is. Unpacking a level's spawn list also reports the number of
+objects written typed and verbatim.
+
+`xrf-spawn` reads and writes spawn files, and `xrf-spawn-builder` builds them. This crate owns the arguments and the
+reports.
 
 ## Checks
 

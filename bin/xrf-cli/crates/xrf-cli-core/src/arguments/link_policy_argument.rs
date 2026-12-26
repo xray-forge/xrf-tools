@@ -3,7 +3,7 @@ use xrf_fs::HostLinkPolicy;
 
 use crate::arguments::OptionalArgument;
 
-/// `--refuse-links`, on a command that writes data-named files below a destination.
+/// `--refuse-links` flag of a command that writes data-named files below a destination.
 pub struct LinkPolicyArgument;
 
 impl LinkPolicyArgument {
@@ -20,7 +20,7 @@ impl LinkPolicyArgument {
     )
   }
 
-  /// The link policy the command was asked for; following links when the flag was not declared or not given.
+  /// Returns the link policy; links are followed when the flag is absent or not declared.
   pub fn of(matches: &ArgMatches) -> HostLinkPolicy {
     match OptionalArgument::read::<bool>(matches, Self::NAME) {
       Some(true) => HostLinkPolicy::Refuse,

@@ -5,7 +5,7 @@ use xrf_sound::SoundEnvironmentFile;
 use crate::describe::sound::archive_sound_environment::ArchiveSoundEnvironment;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about the sound environment library.
+/// Description of the sound environment library.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,11 +14,11 @@ pub struct ArchiveSoundEnvironmentDescription {
 }
 
 impl ArchiveSoundEnvironmentDescription {
-  /// Reads the sound environment library an entry holds.
+  /// Reads the sound environment library of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or are not a preset library this reader can walk.
+  /// Returns an error when the entry cannot be read or is not a sound environment library.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: SoundEnvironmentFile = SoundEnvironmentFile::read_from_bytes(source.read_bytes(name)?)?;
 

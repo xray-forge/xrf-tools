@@ -14,8 +14,7 @@ pub(crate) struct AssetsReadTextureRequest {
   source: AssetSource,
 }
 
-/// Returns a texture decoded to png, as a preview shows it: an asset of the roots, or a file read from disk with
-/// nothing mounted for it.
+/// Returns a texture decoded to PNG for a preview, from an asset of the roots or a file on disk, which needs no mount.
 pub(crate) async fn assets_read_texture(
   app: AppHandle,
   request: AssetsReadTextureRequest,
@@ -25,7 +24,7 @@ pub(crate) async fn assets_read_texture(
   log::info!("Decoding texture: {}", source.label());
 
   let assets: AssetMountState = AssetMountState::clone(&app.state::<AssetMountState>());
-  // Off the async workers, which serve every transport connection: a decode inline stalls the others' answers.
+  // Off the async workers, which serve every transport connection: a decode there would stall the others.
   let png: Vec<u8> = app
     .state::<ExecutionState>()
     .run_blocking("Decoding texture", move || {

@@ -5,29 +5,29 @@ use xrf_vfs::XrayAssetType;
 use crate::describe::description::ArchiveReference;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// One sound a level plants, as the viewer reads it.
+/// One sound placed on a level.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelSndStaticSound {
-  /// The sound played, which does name a file. Absent where the record names none.
+  /// Sound file, absent when the record names none.
   pub sound: Option<ArchiveReference>,
   pub volume: f32,
   pub frequency: f32,
-  /// Whether the sound only plays inside a window of the day, which four of the 670 shipped ones do. A pair of
-  /// zeroes is no window at all rather than a window of no length.
+  /// Whether the sound plays only at certain hours of the day, as four of the 670 shipped ones do. Two zero bounds mean
+  /// no limit.
   pub is_scheduled: bool,
   pub active_from: u32,
   pub active_to: u32,
 }
 
 impl ArchiveLevelSndStaticSound {
-  /// Every sound a level plants, with the file each names resolved.
+  /// Describes every sound placed on a level and resolves its file.
   pub fn of_all(source: &ArchiveDescribeSource<'_>, sounds: &[LevelSndStaticSound]) -> Vec<Self> {
     sounds.iter().map(|sound| Self::of(source, sound)).collect()
   }
 
-  /// One sound, taken over what it plays and when.
+  /// Describes one placed sound.
   fn of(source: &ArchiveDescribeSource<'_>, sound: &LevelSndStaticSound) -> Self {
     Self {
       sound: (!sound.sound.is_empty()).then(|| ArchiveReference::resolve(source, XrayAssetType::Ogg, &sound.sound)),

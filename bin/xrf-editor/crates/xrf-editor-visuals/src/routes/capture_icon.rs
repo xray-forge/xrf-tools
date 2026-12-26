@@ -9,8 +9,9 @@ use xrf_editor_render::{CaptureFile, Renderer};
 use crate::icon::VisualIcon;
 use crate::request::VisualsCaptureIconRequest;
 
-/// An icon of the model a viewport shows, as a PNG with its coverage in alpha. No job: it takes a moment, and the page
-/// asks for the next as each edit rests.
+/// Returns an icon of the model a viewport shows, as a PNG with its coverage in alpha.
+///
+/// It is no job: it takes a moment, and the page requests the next one after each edit settles.
 pub(crate) async fn visuals_capture_icon(
   app: AppHandle,
   request: VisualsCaptureIconRequest,

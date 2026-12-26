@@ -1,4 +1,4 @@
-//! What `ogf fix` writes, reports and refuses.
+//! Tests what `ogf fix` writes, reports and refuses.
 
 use std::path::{Path, PathBuf};
 
@@ -11,7 +11,6 @@ use xrf_fs::StagingFaults;
 use super::fixtures;
 use crate::fix::command::FixCommand;
 
-/// Runs the command with a result requested, the way a caller reading the report would.
 fn fix(arguments: &[&str]) -> (CommandResult, Option<Value>) {
   let mut all: Vec<String> = vec![String::from("fix")];
 
@@ -113,7 +112,6 @@ fn reports_a_dry_run_without_writing() -> XrfResult {
   Ok(())
 }
 
-/// A sweep fixes what it can and fails at the end for what it could not, rather than stopping at the first refusal.
 #[test]
 fn sweeps_a_directory_and_fails_for_what_it_refused() -> XrfResult {
   let root: PathBuf = fixtures::create_root("directory")?;
@@ -189,7 +187,6 @@ fn writes_to_a_destination_and_leaves_the_source_alone() -> XrfResult {
   Ok(())
 }
 
-/// A well-formed visual sent to a destination is still copied there, so the output exists either way.
 #[test]
 fn copies_a_well_formed_visual_to_a_destination() -> XrfResult {
   let root: PathBuf = fixtures::create_root("copy")?;
@@ -242,7 +239,6 @@ fn refuses_a_directory_holding_no_visuals() -> XrfResult {
   Ok(())
 }
 
-/// A write that fails part way leaves the source as it was, not truncated, and no staging file beside it.
 #[test]
 fn keeps_the_source_when_the_write_fails() -> XrfResult {
   let root: PathBuf = fixtures::create_root("failed-write")?;

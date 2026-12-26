@@ -12,7 +12,7 @@ fn sine(rate: u32, frames: usize, frequency: f64) -> Vec<f32> {
     .collect()
 }
 
-// Fed a tenth of a second at a time, as a tap's blocks come.
+// The input arrives a tenth of a second at a time, as a tap's blocks do.
 fn resample(rate: u32, input: &[f32]) -> Vec<f32> {
   let mut resampler: RecordResampler = RecordResampler::for_rate(rate).expect("a rate AAC does not take");
   let mut output: Vec<f32> = Vec::new();
@@ -45,7 +45,7 @@ fn takes_rates_aac_takes_as_they_are() {
   );
 }
 
-// Rates both whole multiples of 48 kHz and not.
+// Some rates are whole multiples of 48 kHz and some are not.
 #[test]
 fn keeps_a_click_where_its_time_falls() {
   for rate in [96_000, 88_200, 192_000, 32_000] {
@@ -63,7 +63,7 @@ fn keeps_a_click_where_its_time_falls() {
       .map(|(frame, _)| frame)
       .expect("a frame out");
 
-    // The taps still hold 16 input frames, released by the next input.
+    // The taps still hold 16 input frames, which the next input releases.
     let held: usize = (16 * 48_000_usize).div_ceil(rate as usize) + 1;
 
     assert_eq!(peak, 4_800, "from {rate} Hz");

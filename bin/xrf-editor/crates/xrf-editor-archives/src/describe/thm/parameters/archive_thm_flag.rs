@@ -1,11 +1,11 @@
 use serde::Serialize;
 
-/// One bit of the texture param flag word.
+/// One flag of the texture parameters.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveThmFlag {
-  /// SDK identifier, which is the name an author of a `.thm` would recognise.
+  /// SDK name of the flag.
   pub label: String,
   pub is_set: bool,
 }

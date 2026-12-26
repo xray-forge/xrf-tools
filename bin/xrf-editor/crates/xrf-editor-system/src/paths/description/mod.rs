@@ -1,4 +1,4 @@
-//! What a path currently holds.
+//! Description of a path on disk.
 
 mod path_description;
 mod path_kind;

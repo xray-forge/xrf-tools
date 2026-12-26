@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_gamemtl::GameMtlPair;
 
-/// One thing a material pairing can declare, and how many pairings declare it.
+/// One property a material pair can declare, with the number of pairs that declare it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -11,9 +11,7 @@ pub struct ArchiveGameMtlProperty {
 }
 
 impl ArchiveGameMtlProperty {
-  /// What the pairings of a library declare, counted per property.
-  ///
-  /// Counted rather than listed: a library carries up to 1,550 pairings and no reader goes through them one by one.
+  /// Counts the pairs that declare each property. A library has up to 1,550 pairs, too many to list.
   pub fn of_all(pairs: &[GameMtlPair]) -> Vec<Self> {
     GameMtlPair::PROPERTY_NAMES
       .into_iter()

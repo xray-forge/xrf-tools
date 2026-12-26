@@ -6,13 +6,13 @@ use xrf_translation::{
 };
 use xrf_vfs::{XrayInputRecord, XrayRoots, XraySearch};
 
-/// How a translations project is read through the shared roots, recording every file and listing it reads: what an
-/// open commits, and what a commit's follow derives again.
+/// Reads a translation project through the shared roots and records its inputs, for an open and for a later commit.
 pub struct TranslationProjectRead;
 
 impl TranslationProjectRead {
-  /// Reads a translations project through `search`. The caller's mode is obeyed, not re-derived: the two layouts save
-  /// to different files.
+  /// Reads a translation project through `search` in the given mode.
+  ///
+  /// The mode is not detected here, because the two layouts save to different files.
   ///
   /// # Errors
   ///
@@ -33,11 +33,11 @@ impl TranslationProjectRead {
     Ok(SessionDerived::new(descriptor, inputs))
   }
 
-  /// The open project read again over the roots it was opened over, once a commit moved a file it read.
+  /// Reads the open project again over its roots, after a commit changed a file it read.
   ///
   /// # Errors
   ///
-  /// As [`Self::read`], or when the roots cannot be searched.
+  /// Returns an error as [`Self::read`] does, or when the roots cannot be searched.
   pub fn derive(
     project: &SessionSnapshot<TranslationProjectDescriptor>,
     assets: &AssetMountState,

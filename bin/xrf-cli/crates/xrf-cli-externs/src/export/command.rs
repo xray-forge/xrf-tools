@@ -16,7 +16,7 @@ use xrf_text::LineEndings;
 use super::externs_check_report::ExternsCheckReport;
 use super::report::ExternsExportReport;
 
-/// Generate or verify a stable extern manifest from TypeScript declarations.
+/// Generates an extern manifest from TypeScript declarations, or verifies an existing one.
 #[derive(Default)]
 pub(crate) struct ExportCommand;
 
@@ -77,7 +77,7 @@ impl GenericCommand for ExportCommand {
       return Self::check_artifact(context, declarations_root, path, format, line_endings);
     }
 
-    // Writing judges nothing, so invalid declarations are simply work the command cannot do.
+    // Writing judges nothing, so invalid declarations are an execution failure.
     let parsed: ParsedExternManifest = ExternManifestParser::parse_directory(declarations_root)?;
     let externs: usize = parsed.manifest.exports.len();
 
@@ -90,19 +90,17 @@ impl GenericCommand for ExportCommand {
 }
 
 impl ExportCommand {
-  /// The one check `--check` runs: the artifact still describes the declarations.
+  /// Only check of `--check`: the artifact still describes the declarations.
   const CHECK: &'static str = "externs.artifact";
-  /// Declarations that did not parse, so nothing could be compared.
+  /// Declarations that did not parse, so nothing was compared.
   const RULE_DECLARATIONS: &'static str = "externs.declarations";
-  /// An artifact that does not parse as its format, or no longer matches the declarations.
+  /// Artifact that does not parse as its format, or no longer matches the declarations.
   const RULE_ARTIFACT: &'static str = "externs.artifact";
 
-  /// Judge an artifact against the declarations it is supposed to describe.
+  /// Judges an artifact against the declarations it describes.
   ///
-  /// The declarations are checked content here just as the artifact is: a malformed tree, a
-  /// declaration this parser cannot read a contract from, or a name declared twice is a finding, and
-  /// only an unreadable input - a refused root, a source the filesystem will not hand over - stays an
-  /// execution failure.
+  /// Declarations are judged content too: a malformed tree, a declaration without a readable contract, or a name
+  /// declared twice is a finding. Only an input that cannot be read is an execution failure.
   fn check_artifact(
     context: &mut CommandContext,
     declarations_root: &Path,
@@ -115,7 +113,7 @@ impl ExportCommand {
 
     let (externs, finding): (usize, Option<Finding>) = match ExternManifestParser::parse_directory(declarations_root) {
       Err(error @ XrfError::Io { .. }) => return Err(error.into()),
-      // Declarations that never parsed exported nothing, and the count says so.
+      // Declarations that did not parse export nothing.
       Err(error) => (
         0,
         Some(Self::finding(Self::RULE_DECLARATIONS, declarations_root, &error)),
@@ -140,7 +138,7 @@ impl ExportCommand {
 
     ReportVerdict::print_findings(&output, &report);
 
-    // Deposited before the verdict becomes an outcome, so a failing check still reports what it found.
+    // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| ExternsCheckReport::new(declarations_root, path, format, externs, report.clone()))?;
 
     ReportVerdict::conclude(
@@ -150,7 +148,7 @@ impl ExportCommand {
     )
   }
 
-  /// What judging the declarations or the artifact at `subject` found.
+  /// Creates the finding for the declarations or the artifact at `subject`.
   fn finding(rule: &'static str, subject: &Path, error: &XrfError) -> Finding {
     Finding::failure(
       RuleId::of_static(rule),
@@ -159,7 +157,7 @@ impl ExportCommand {
     )
   }
 
-  /// The format `--format` names, or the one the artifact's extension says.
+  /// Returns the format given with `--format`, or the one of the artifact's extension.
   fn resolve_format(matches: &ArgMatches, path: &Path) -> Result<ExternFormat, XrfError> {
     match matches.get_one::<String>("format") {
       Some(value) => ExternFormat::from_str(value),
@@ -182,7 +180,6 @@ mod tests {
     ExportCommand.init().try_get_matches_from(arguments).unwrap()
   }
 
-  /// Writing and checking name the artifact the same way, so both read its format off the extension.
   #[test]
   fn infers_the_format_from_the_extension_in_both_modes() {
     for arguments in [

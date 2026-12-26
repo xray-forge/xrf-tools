@@ -60,7 +60,7 @@ impl GenericCommand for VerifyCommand {
     Self::print_stats(&output, &result);
     ReportVerdict::print_findings(&output, &result.report);
 
-    // Deposited before the verdict becomes an outcome, so a failing check still reports the findings that explain it.
+    // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| OgfVerifyReport::new(&result.stats, &result.report))?;
 
     ReportVerdict::conclude(&output, &result.report, "Verification of ogf visuals")
@@ -131,7 +131,7 @@ impl VerifyCommand {
     Self::print_distribution(output, "Texture sizes", &stats.texture_sizes);
   }
 
-  /// Prints one distribution, or nothing when it counted nothing.
+  /// Prints one distribution, or nothing when it is empty.
   fn print_distribution<K: std::fmt::Display>(output: &OutputOptions, label: &str, counts: &BTreeMap<K, usize>) {
     if let Some(rendered) = ReportVerdict::format_distribution(counts) {
       xrf_output::info!(output, "{label}: {rendered}");
@@ -158,8 +158,7 @@ mod tests {
 
   #[test]
   fn takes_every_root_it_is_given_in_order() {
-    // Repeatable and ordered: an overlay is layered over a base, and sometimes over a base and the installation
-    // behind it, which is the order the engine reads them in.
+    // Roots repeat and keep the order the engine reads them in.
     assert_eq!(
       roots(&["verify", "meshes", "--root", "base", "--root", "install"]),
       Some(vec![PathBuf::from("base"), PathBuf::from("install")])

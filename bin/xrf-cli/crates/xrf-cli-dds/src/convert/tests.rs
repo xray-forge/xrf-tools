@@ -1,4 +1,4 @@
-//! What `dds convert` writes, and what its report says the choice cost.
+//! Tests what `dds convert` writes and reports.
 
 use std::path::PathBuf;
 
@@ -10,7 +10,6 @@ use xrf_testing::GeneratedResources;
 
 use crate::convert::command::ConvertCommand;
 
-/// A source texture with detail in every channel, so a lossy candidate has something to lose.
 fn source(case: &str) -> CommandResult<PathBuf> {
   let path: PathBuf = GeneratedResources::path(&format!("dds_convert/{case}/source.dds"));
 
@@ -54,11 +53,9 @@ fn writes_the_requested_format_and_prices_it() -> CommandResult {
   assert_eq!(report["mipmapLevels"], 6, "expect a chain unless one is refused");
   assert_eq!(report["width"], 32);
 
-  // A lossy format costs something measurable, and the report says how much.
   assert!(report["written"]["psnr"].as_f64().is_some_and(|psnr| psnr > 0.0));
   assert!(report["written"]["gpuBytes"].as_u64().is_some_and(|bytes| bytes > 0));
 
-  // Nothing else was weighed, because nothing asked.
   assert_eq!(report["candidates"].as_array().map(Vec::len), Some(0));
 
   assert_eq!(
@@ -81,8 +78,6 @@ fn writing_without_a_chain_leaves_only_the_base() -> CommandResult {
 
 #[test]
 fn comparing_weighs_every_other_candidate_against_the_same_levels() -> CommandResult {
-  // Four more encodes, which is why it is a flag: the point is to choose, so every candidate has to be measured
-  // against the same reduced levels rather than against a chain of its own.
   let (_, report) = run("compared", &["--format", "bc3", "--compare"])?;
   let candidates = report["candidates"].as_array().expect("Expect the other candidates");
 
@@ -92,7 +87,7 @@ fn comparing_weighs_every_other_candidate_against_the_same_levels() -> CommandRe
     "expect the written format to be reported once, not twice"
   );
 
-  // Uncompressed is the one candidate that loses nothing, and it is the largest.
+  // Uncompressed loses nothing and is the largest.
   let uncompressed = candidates
     .iter()
     .find(|it| it["format"] == "RGBA8")
@@ -114,7 +109,7 @@ fn every_candidate_says_which_renderer_paths_load_it() -> CommandResult {
     .as_array()
     .expect("Expect a renderer table");
 
-  // BC7 is the one candidate that costs a renderer, and GL was never read either way.
+  // BC7 is not supported by every renderer, and GL support is unverified.
   assert_eq!(compatibility.len(), 3);
   assert_eq!(compatibility[0]["renderer"], "DX9");
   assert_eq!(compatibility[0]["support"], "unsupported");

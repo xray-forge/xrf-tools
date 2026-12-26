@@ -6,7 +6,7 @@ use xrf_icon_renderer::ItemIconSettings;
 
 use crate::request::ItemRequest;
 
-/// An item and how its icon is drawn from a model, read afresh from disk on the pool.
+/// Reads an item and its icon render settings afresh from disk.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "read_icon")]
 pub(crate) async fn items_read_icon(

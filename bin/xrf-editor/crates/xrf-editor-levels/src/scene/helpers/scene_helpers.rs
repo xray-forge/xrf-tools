@@ -16,8 +16,8 @@ use crate::scene::{
   SceneSpawnModels, SceneToolKind, SelectedScene,
 };
 
-/// A scene's helpers: the renderer helper of every helped tool object that draws one, each named by its
-/// [`SceneRenderId`] and switched by its tool's place, and the page's description of them.
+/// Helpers of a scene, each named by its [`SceneRenderId`] and switched by its tool, and their description for the
+/// page.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SceneHelpers {
   pub helpers: RenderLevelHelpers,
@@ -25,9 +25,10 @@ pub(crate) struct SceneHelpers {
 }
 
 impl SceneHelpers {
-  /// Builds every helped tool's helpers from the parts the open kept, objects in editor load order with group members
-  /// first, a spawn point drawn as one of `models` helped beside its model. A tool whose group members do not read
-  /// draws none, and one whose own part does not read draws its members alone; the scene's objects report either.
+  /// Builds the helpers of every helped tool, objects in editor load order with group members first.
+  ///
+  /// A spawn point drawn as one of `models` gets only the helper drawn beside a model. A tool whose group members do
+  /// not read draws none, and one whose own part does not read draws only its members. `SceneObjectsPart` reports both.
   pub(crate) fn read(scene: &SelectedScene, models: &SceneSpawnModels) -> Self {
     xrf_profiler::scope!("scene helpers");
 
@@ -47,7 +48,7 @@ impl SceneHelpers {
         SceneToolKind::SoundEnvironment => read.read_tool::<EditableSoundEnvironmentObject>(&mut objects),
         SceneToolKind::Particle => read.read_tool::<EditableParticleObject>(&mut objects),
         SceneToolKind::FogVolume => read.read_tool::<EditableFogVolumeObject>(&mut objects),
-        // Drawn as models, or as what the editor's helpers do not picture yet.
+        // Drawn as models, or not yet pictured by the editor's helpers.
         SceneToolKind::Group
         | SceneToolKind::SceneObject
         | SceneToolKind::Sector
@@ -64,7 +65,7 @@ impl SceneHelpers {
       }
     }
 
-    // A spawn point drawn only as its model still counts in the framed extent, at its position.
+    // A spawn point drawn only as its model still counts in the framed extent, by its position.
     let modelled: Vec<Vec3> = models
       .objects
       .iter()
@@ -81,8 +82,8 @@ impl SceneHelpers {
     }
   }
 
-  /// The sphere about `object`'s helper extent, in renderer space, bounded as the scene's extent is; none for an object
-  /// that draws no helper.
+  /// Returns the sphere around the extent of `object`'s helper, in renderer space, or `None` for an object that draws
+  /// no helper.
   pub(crate) fn find_sphere(&self, object: &SceneObjectId) -> Option<Sphere> {
     let id: SceneRenderId = SceneRenderId::of(object)?;
     // Ids sort by tool, then by index, and the helpers are read in that order.
@@ -95,8 +96,8 @@ impl SceneHelpers {
     Self::bound(&self.helpers.objects[found..=found], &[]).map(|bounds| bounds.bounding_sphere)
   }
 
-  /// The box holding every placed point the helpers draw through, spheres by their boxes, and the renderer space
-  /// `extra` points; none for no helper and no point.
+  /// Returns the box around every placed point of the helpers and the renderer space `extra` points, taking spheres by
+  /// their boxes. `None` when there is no point.
   fn bound(objects: &[RenderHelperObject], extra: &[Vec3]) -> Option<VisualBounds> {
     let mut points: Vec<Vector3d> = extra.iter().map(Vector3d::from).collect();
 
@@ -132,7 +133,7 @@ impl SceneHelpers {
     })
   }
 
-  /// The eight corners of the box about `center` reaching each of `half_axes` either way.
+  /// Returns the eight corners of the box around `center` that reaches each of `half_axes` either way.
   fn list_corners(center: Vec3, half_axes: [Vec3; 3]) -> [Vec3; 8] {
     let [i, j, k] = half_axes;
 
@@ -144,7 +145,7 @@ impl SceneHelpers {
   }
 }
 
-/// What reading one helped tool's objects into helpers needs: the scene, the tool's row, and the spawn models.
+/// Inputs for reading one tool's objects into helpers.
 struct SceneHelperRead<'a> {
   scene: &'a SelectedScene,
   entry: &'a SceneHelperToolEntry,
@@ -152,11 +153,11 @@ struct SceneHelperRead<'a> {
 }
 
 impl SceneHelperRead<'_> {
-  /// Adds the helpers of the tool's `O` objects to `objects` and returns how many objects are helped, counting one
-  /// drawn only as its model.
+  /// Adds the helpers of the tool's `O` objects to `objects` and returns the number of helped objects, counting those
+  /// drawn only as their model.
   fn read_tool<O: SceneHelpedObject>(&self, objects: &mut Vec<RenderHelperObject>) -> u32 {
     let Self { scene, entry, models } = self;
-    // The scene's objects report a part that does not read; its groups' members are helped still.
+    // `SceneObjectsPart` reports a part that does not read; its group members are still helped.
     let Ok(EditableToolObjectsRead { objects: read, .. }) =
       EditableToolObjects::<O>::read_keeping_members(&scene.scene, scene.guid)
     else {

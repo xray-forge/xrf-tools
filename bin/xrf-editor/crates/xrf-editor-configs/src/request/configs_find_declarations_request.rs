@@ -2,14 +2,14 @@ use serde::{Deserialize, Serialize};
 use xrf_editor_core::session::SessionId;
 use xrf_ltx_inspect::LtxDeclarationQuery;
 
-/// A search for where the open project writes a section, a field or a value; an empty one is taken as not given.
+/// Search for where the open project writes a section, field or value; an empty criterion counts as not given.
 ///
-/// It carries no name comparison: the backend takes that from the project's dialect.
+/// Whether section names ignore case comes from the project's dialect.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ConfigsFindDeclarationsRequest {
-  /// The open project searched; a closed one is refused.
+  /// Open project to search; a closed one is refused.
   pub session_id: SessionId,
   /// Section name without brackets or operation prefix.
   pub section: Option<String>,
@@ -20,7 +20,7 @@ pub(crate) struct ConfigsFindDeclarationsRequest {
 }
 
 impl ConfigsFindDeclarationsRequest {
-  /// The query asked, an empty criterion taken as not given, or none when nothing is left to look for.
+  /// Returns the declaration query, or `None` when every criterion is empty.
   pub(crate) fn get_query(&self) -> Option<LtxDeclarationQuery> {
     let given = |criterion: &Option<String>| criterion.clone().filter(|it| !it.is_empty());
     let query: LtxDeclarationQuery = LtxDeclarationQuery {

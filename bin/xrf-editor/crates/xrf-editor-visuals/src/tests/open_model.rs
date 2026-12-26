@@ -1,6 +1,4 @@
-//! Pins the handle `open_model` leaves behind when the visual cannot be read, which is none.
-//!
-//! What a readable visual is described as is `xrf-visual`'s to pin, over the visuals its own fixtures build.
+//! Tests that a visual that cannot be read leaves no session open.
 
 use std::path::PathBuf;
 
@@ -17,7 +15,6 @@ use crate::commands::open_model::visuals_open_model;
 use crate::model::VisualModels;
 use crate::plugin::VisualsPlugin;
 
-/// The application as far as the plugin needs it, set up by the plugin itself.
 fn application() -> App<MockRuntime> {
   mock_builder()
     .manage(SessionScopes::default())

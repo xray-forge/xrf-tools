@@ -1,7 +1,4 @@
-//! Texture descriptors, said in words.
-//!
-//! One file per part of the description, each owning both the shape the viewer renders and the rule that produces it
-//! from a `ThmFile` chunk — the same arrangement `crates/xrf-thm` gives the chunks themselves.
+//! Description of a texture descriptor, with one file per `ThmFile` chunk.
 
 mod archive_thm_bump;
 mod archive_thm_description;

@@ -8,128 +8,129 @@ use xrf_math::{Vector2d, Vector3d};
 
 use crate::scene::{SceneLightType, SceneSectorItem, SceneShape, SceneSpawnKind, SceneWayPoint, SceneWayType};
 
-/// What one scene object's kind keeps beyond its name and transform, as an inspector shows it; one variant per object
-/// tool.
+/// Properties of one kind of scene object, beyond its name and transform; one variant per object tool.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub(crate) enum SceneObjectProperties {
-  /// A library object placed, `scene_object.part`.
+  /// Placed library object, `scene_object.part`.
   SceneObject {
-    /// The `.object` it places, a path below the objects roots without its extension.
+    /// `.object` it places: a path below the objects roots, without its extension.
     reference: String,
     flags: u32,
-    /// Whether its `.object` was found in the objects roots the scene was opened with.
+    /// Whether the `.object` was found in the scene's objects roots.
     is_found: bool,
   },
-  /// The meshes the renderer culls together, `sector.part`.
+  /// Meshes the renderer culls together, `sector.part`.
   Sector {
-    /// The colour the editor draws it in: red, green, blue and alpha bytes.
+    /// Colour in the editor: red, green, blue and alpha bytes.
     color: [u8; 4],
-    /// Whether it is the sector everything no other sector holds falls into.
+    /// Whether the sector takes everything no other sector holds.
     is_default: bool,
-    /// The level map index it switches to; none for one switching to none.
+    /// Level map index the sector switches to; absent when it switches to none.
     map_index: Option<u8>,
     items: Vec<SceneSectorItem>,
   },
-  /// A polygon one sector is seen through from another, `portal.part`.
+  /// Polygon through which one sector is seen from another, `portal.part`.
   Portal {
     sector_front: String,
     sector_back: String,
-    /// Its corners in world space, in order.
+    /// Corners in world space, in order.
     vertices: Vec<Vector3d>,
   },
-  /// A light, `light.part`.
+  /// Light, `light.part`.
   Light {
     light_type: SceneLightType,
-    /// Red, green, blue and alpha, which light at `brightness` times.
+    /// Red, green, blue and alpha, before `brightness` multiplies them.
     color: [f32; 4],
     brightness: f32,
     range: f32,
     attenuation: [f32; 3],
-    /// A spot's cone angle, in radians.
+    /// Cone angle of a spot light, in radians.
     cone: f32,
     virtual_size: f32,
     is_used_in_d3d: bool,
-    /// Whether it bakes, lights at run time, and the editor's other bits, the fuzzy one aside.
+    /// Flags for baking, lighting at run time and the editor's other bits, without the fuzzy one.
     flags: u32,
-    /// The light control it answers to, by its index in the light tool's controls.
+    /// Index of the light's control in the light tool's controls.
     control: u32,
-    /// The light animation it plays, empty for none.
+    /// Light animation it plays, empty for none.
     animation: String,
     falloff_texture: String,
-    /// The points a fuzzy point light spreads over, in its own space; empty for any other light.
+    /// Points a fuzzy point light spreads over, in its own space; empty for any other light.
     fuzzy_points: Vec<Vector3d>,
   },
-  /// A light flare, `glow.part`.
+  /// Light flare, `glow.part`.
   Glow {
     radius: f32,
     shader: String,
     texture: String,
     flags: u16,
   },
-  /// A spawn point, `spawn.part`, with the shape attached where its entity needs a volume.
+  /// Spawn point, `spawn.part`, with an attached shape when its entity needs a volume.
   Spawn {
     spawn: SceneSpawnKind,
     attached: Option<SceneShape>,
   },
-  /// A shape the shape tool places, `shape.part`.
+  /// Shape placed by the shape tool, `shape.part`.
   Shape { shape: SceneShape },
-  /// A patrol path, `way.part`.
+  /// Patrol path, `way.part`.
   Way {
     way_type: SceneWayType,
     points: Vec<SceneWayPoint>,
   },
-  /// A particle effect planted, `ps.part`.
+  /// Placed particle effect, `ps.part`.
   Particle {
-    /// The effect it plays, a definition of `particles.xr`.
+    /// Effect it plays, a definition of `particles.xr`.
     reference: String,
-    /// The game modes it plays in, one bit each.
+    /// Game modes it plays in, one bit each.
     game_types: u16,
   },
-  /// A sound planted, `sound_src.part`.
+  /// Placed sound, `sound_src.part`.
   SoundSource {
-    /// The sound it plays, a path below the game's sounds without its extension.
+    /// Sound it plays: a path below the game's sounds, without its extension.
     sound: String,
     flags: u32,
-    /// Where the sound stands, which its transform does not move.
+    /// Position of the sound, which the object's transform does not move.
     position: Vector3d,
     volume: f32,
     frequency: f32,
     min_distance: f32,
     max_distance: f32,
     max_ai_distance: f32,
-    /// The pause between playings, in seconds.
+    /// Pause between playings, in seconds.
     random_pause: Vector2d,
-    /// The window of the game's day it plays in, in seconds from midnight.
+    /// Hours of the game's day it plays in, in seconds from midnight.
     active_time: Vector2d,
-    /// How long one playing lasts, in seconds.
+    /// Duration of one playing, in seconds.
     play_time: Vector2d,
   },
-  /// A volume of reverb, `sound_env.part`: its first box splits the inner environment from the outer.
+  /// Reverb volume, `sound_env.part`, whose first box splits the inner environment from the outer.
   SoundEnvironment {
     shape: SceneShape,
     inner: String,
     outer: String,
   },
-  /// A body of volumetric fog, `fog_volume.part`.
+  /// Volumetric fog, `fog_volume.part`.
   FogVolume {
     shape: SceneShape,
-    /// The emitter's profile; none for an occlusion volume.
+    /// Profile of an emitter; absent for an occlusion volume.
     profile: Option<String>,
-    /// Which volumes export together; none for one never grouped.
+    /// Number shared by the volumes that export together; absent for an ungrouped volume.
     group: Option<u32>,
   },
-  /// A group, `group.part`, whose members are described under their own tools.
+  /// Group, `group.part`, whose members are described under their own tools.
   Group {
-    /// How many objects of the described tools name it as their group.
+    /// Number of described objects that name this group.
     members: u32,
   },
 }
 
 impl SceneObjectProperties {
-  /// What the object places, which the outliner's filter searches beside its name: the library object of a scene
-  /// object, the effect of a particle, the section of a spawned entity; none for any other kind.
+  /// Returns what the object places, which the outliner's filter searches beside its name.
+  ///
+  /// That is the library object of a scene object, the effect of a particle or the section of a spawned entity, and
+  /// `None` for any other kind.
   pub(crate) fn get_placed(&self) -> Option<&str> {
     match self {
       Self::SceneObject { reference, .. } | Self::Particle { reference, .. } => Some(reference),

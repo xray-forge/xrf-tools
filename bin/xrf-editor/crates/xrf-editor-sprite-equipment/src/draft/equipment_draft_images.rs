@@ -9,22 +9,26 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_math::Rect;
 use xrf_sprite::EquipmentSheet;
 
-/// Every image of a draft as a PNG, held in the content store and named by its bytes, so an image shared by drafts, or
-/// drawn again as it was, is held once and the page reads it once.
+/// Images of a draft as PNGs in the content store.
+///
+/// Each is keyed by its bytes, so an image shared by drafts, or drawn again unchanged, is held and read by the page
+/// once.
 pub(crate) struct EquipmentDraftImages {
   hold: ContentHold,
   pub(crate) ground: ContentId,
-  /// The image of each slot, by its cells.
+  /// Image of each slot, by its cells.
   slots: OrderedMap<Rect<u32>, ContentId>,
 }
 
 impl EquipmentDraftImages {
-  /// The images of `sheet`, held by a new holder of `store`. The ground where `ground` names it, and each slot whose
-  /// cells `slots` name an image for, are held as the store has them; the rest, and any the store let go, are encoded.
+  /// Stores the images of `sheet` under a new hold of `store`.
+  ///
+  /// The ground and the slots whose ids are given in `ground` and `slots` are taken from the store. The rest, and any
+  /// the store released, are encoded.
   ///
   /// # Errors
   ///
-  /// Returns an error when an image of the sheet cannot be encoded.
+  /// Returns an error when an image cannot be encoded.
   pub(crate) fn hold(
     store: &ContentStore,
     sheet: &EquipmentSheet,
@@ -47,16 +51,16 @@ impl EquipmentDraftImages {
     })
   }
 
-  /// The image of the slot in `cells`, one of the sheet these were made of.
+  /// Returns the image id of the slot at `cells`, which must be a slot of the stored sheet.
   pub(crate) fn of_slot(&self, cells: &Rect<u32>) -> ContentId {
     self.slots[cells]
   }
 
-  /// The PNG `id` names, one of these images of `sheet`: as held, or encoded again where the store let it go.
+  /// Returns the PNG of the image `id` of `sheet`, encoded again when the store released it.
   ///
   /// # Errors
   ///
-  /// Returns an error when none of them has that id, or it cannot be encoded again.
+  /// Returns an error when no image has that id, or it cannot be encoded again.
   pub(crate) fn read(&self, sheet: &EquipmentSheet, id: ContentId) -> XrfResult<Bytes> {
     let image: &RgbaImage = if id == self.ground {
       &sheet.ground
@@ -82,8 +86,7 @@ impl EquipmentDraftImages {
       .map_err(XrfError::internal)
   }
 
-  /// `image` as a PNG: as the store holds it under `known`, or encoded where it holds nothing there, which is the same
-  /// bytes again.
+  /// Returns the PNG stored under `known`, or encodes `image`, which gives the same bytes.
   fn find_or_encode(hold: &ContentHold, image: &RgbaImage, known: Option<ContentId>) -> XrfResult<Arc<[u8]>> {
     match known.and_then(|id| hold.get(id)) {
       Some(bytes) => Ok(bytes),

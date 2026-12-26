@@ -1,4 +1,4 @@
-//! What `thm patch-bump` does to a descriptor's bump declaration, what it keeps, and what it refuses.
+//! Tests what `thm patch-bump` changes, keeps and refuses.
 
 use std::path::{Path, PathBuf};
 
@@ -121,7 +121,7 @@ fn refuses_a_file_declaring_no_bump() -> CommandResult {
 fn refuses_a_descriptor_it_could_not_keep_byte_for_byte() -> CommandResult {
   let path: PathBuf = descriptor("unkept", used("wpn\\source_bump", ThmBumpMode::Use))?;
   let original: Vec<u8> = xrf_fs::read(&path)?;
-  // An unknown chunk after the ten-byte version chunk, which the writer would move to the end of the file.
+  // The writer would move an unknown chunk after the ten-byte version chunk to the end of the file.
   let reordered: Vec<u8> = [&original[..10], &raw_chunk(0x0900, &[1, 2, 3]), &original[10..]].concat();
 
   xrf_fs::write(&path, &reordered)?;

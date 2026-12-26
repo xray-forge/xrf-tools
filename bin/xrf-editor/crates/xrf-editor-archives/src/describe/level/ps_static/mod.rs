@@ -1,4 +1,4 @@
-//! The particle effects a level plants, `level.ps_static`.
+//! Description of the particle effects placed on a level, `level.ps_static`.
 
 mod archive_level_ps_static_description;
 mod archive_level_ps_static_effect;

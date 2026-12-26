@@ -1,4 +1,4 @@
-//! A level's render geometry, `level.geom` and its detail twin `level.geomX`.
+//! Description of a level's render geometry: `level.geom`, and `level.geomX` for the distance.
 
 mod archive_level_geom_description;
 mod archive_level_geom_layout;

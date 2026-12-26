@@ -157,7 +157,7 @@ fn refuses_a_file_of_its_own_unforced_and_removes_it_forced_where_the_scene_no_l
   let scene: PathBuf = root.join("scenes/test_level.level");
 
   xrf_fs::create_dir_all(&built)?;
-  // Named in another case than the build writes, which the game reads as the same file.
+  // The build writes this name in another case, which the game reads as the same file.
   xrf_fs::write(built.join("Level.PS_Static"), b"particles")?;
 
   let error: String = get_error(run("build", &scene, &built, &[]));

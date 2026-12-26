@@ -8,14 +8,14 @@ use xrf_dds::{DdsFile, DdsMetadata};
 pub struct AssetTextureShape {
   pub width: u32,
   pub height: u32,
-  /// Levels the file carries, one meaning no mip chain at all.
+  /// Number of mipmap levels, one meaning no mip chain.
   pub mipmap_levels: u32,
-  /// Format name from [`DdsMetadata::get_format_label`], so the viewer and the sweep agree on what a file is.
+  /// Format name from [`DdsMetadata::get_format_label`].
   pub format: String,
 }
 
 impl AssetTextureShape {
-  /// The shape a DDS header declares, for a caller already holding the bytes.
+  /// Reads the shape from a DDS file in memory, or returns `None` when its header is not readable.
   pub fn of_bytes(bytes: &[u8]) -> Option<Self> {
     DdsFile::read_metadata_from_bytes(bytes).ok().as_ref().map(Self::from)
   }

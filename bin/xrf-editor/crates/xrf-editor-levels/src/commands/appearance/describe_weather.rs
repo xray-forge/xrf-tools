@@ -7,8 +7,8 @@ use xrf_level_source::{LevelEnvironmentPart, LevelWeatherDescription};
 
 use crate::level::{LevelAnswer, SelectedLevels};
 
-/// Describe the open level's weather as its engine loads it: the cycles it plays, the effects, what they strike with,
-/// the sun table and the level's own overrides.
+/// Describes the open level's weather as its engine loads it: its cycles, effects, thunderbolts, sun table and the
+/// level's own overrides.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_weather")]
 pub(crate) async fn levels_describe_weather(

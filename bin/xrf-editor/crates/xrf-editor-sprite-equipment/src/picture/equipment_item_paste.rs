@@ -7,22 +7,22 @@ use xrf_sprite::EquipmentItemPicture;
 
 use crate::picture::EquipmentPastedPictures;
 
-/// A picture pasted over the slot an item lies in, which a save paints wherever the item lies.
+/// Picture pasted over an item's slot, painted by a save wherever the item then lies.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EquipmentItemPaste {
   pub section: String,
-  /// The pasted picture held.
+  /// Handle of the pasted picture.
   pub picture_id: SessionId,
 }
 
 impl EquipmentItemPaste {
-  /// The picture it gives its item, as `pictures` hold it.
+  /// Returns the picture with its item's section.
   ///
   /// # Errors
   ///
-  /// Returns an error when they hold none of that id.
+  /// Returns an error when `pictures` has no picture with that handle.
   pub fn to_picture(&self, pictures: &EquipmentPastedPictures) -> TauriResult<EquipmentItemPicture> {
     Ok(EquipmentItemPicture {
       section: self.section.clone(),
@@ -30,11 +30,11 @@ impl EquipmentItemPaste {
     })
   }
 
-  /// The pictures `pastes` give their items, in order.
+  /// Returns the pictures of `pastes`, in order.
   ///
   /// # Errors
   ///
-  /// As [`Self::to_picture`].
+  /// Returns the errors of [`Self::to_picture`].
   pub fn list_pictures(pastes: &[Self], pictures: &EquipmentPastedPictures) -> TauriResult<Vec<EquipmentItemPicture>> {
     pastes.iter().map(|paste| paste.to_picture(pictures)).collect()
   }

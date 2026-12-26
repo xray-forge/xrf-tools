@@ -32,8 +32,7 @@ impl GenericCommand for InitializeCommand {
 
     xrf_output::info!(output, "Initializing translations at {}", format_path(path));
 
-    // A file and a directory are both the operation's business: it walks one or reads the other, and the command has
-    // no reason to know which it was handed.
+    // The operation accepts a file or a directory.
     let result: TranslationInitializeResult = TranslationInitializer::initialize_opt(
       path,
       TranslationInitializeOptions::default().with_listener(TranslationRunPrinter::new_listener(&output)),

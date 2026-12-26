@@ -1,4 +1,4 @@
-//! What the sprite equipment commands and routes taking more than a few arguments were asked to do.
+//! Requests of the commands and routes.
 
 mod sprite_equipment_compose_request;
 mod sprite_equipment_copy_request;

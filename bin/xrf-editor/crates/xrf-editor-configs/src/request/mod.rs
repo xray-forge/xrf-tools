@@ -1,4 +1,4 @@
-//! What the configs commands taking more than a few arguments were asked to do.
+//! Requests of the configs commands that take more than a few arguments.
 
 mod configs_find_declarations_request;
 mod configs_format_request;

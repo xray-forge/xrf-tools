@@ -89,7 +89,7 @@ impl GenericCommand for UnpackCommand {
     );
 
     if is_dry_run {
-      // A dry run's whole result is what it would have written, which is the summary it just printed.
+      // A dry run reports what it would have written.
       context.set_result(|| {
         ArchiveUnpackDryReport::new(
           &archive_project,
@@ -134,10 +134,6 @@ mod tests {
     UnpackCommand.init().try_get_matches_from(arguments)
   }
 
-  /// `--parallel` is gone rather than aliased.
-  ///
-  /// It named a count of unpack threads, which is now one spelling of one question the whole CLI answers the same way.
-  /// An alias would have kept a second name for a plan the report can only print under one of them.
   #[test]
   fn no_longer_answers_to_the_flag_it_replaced() {
     assert!(parse(&["unpack", "archive.db", "--parallel", "4"]).is_err());
@@ -153,7 +149,6 @@ mod tests {
     );
   }
 
-  /// Omitting it stays valid and means what it always meant here: whatever the host offers.
   #[test]
   fn unpacks_at_the_host_width_when_nobody_says_otherwise() {
     let matches = parse(&["unpack", "archive.db"]).expect("the arguments parse");

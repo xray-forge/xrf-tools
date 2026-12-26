@@ -5,7 +5,7 @@ use xrf_editor_core::execution::ExecutionState;
 
 use crate::edit::{TextureSaveAsPlan, TexturesPlanSaveAsRequest};
 
-/// Say what a Save as under a given name would write, without writing; the dialog shows this plan.
+/// Returns the files and renames a Save as would write, without writing anything.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "plan_save_as")]
 pub(crate) async fn textures_plan_save_as(

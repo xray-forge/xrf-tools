@@ -1,4 +1,4 @@
-//! The configs projects open: how one is assembled over the shared roots, what it resolved, and what it answers.
+//! Open configs projects: assembled over the shared roots, resolved and read.
 
 mod configs_declaration_search;
 mod configs_document;

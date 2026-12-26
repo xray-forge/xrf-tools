@@ -1,5 +1,4 @@
-//! The window as its page drives it: shown once the page has drawn, closed once the page agrees, and the page's
-//! decision about leaving, which only the page knows.
+//! Window control by its page: showing it, approving its close, and logging the page's decisions about leaving.
 
 pub(crate) mod commands;
 mod request;

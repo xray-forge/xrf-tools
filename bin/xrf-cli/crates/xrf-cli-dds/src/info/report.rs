@@ -1,15 +1,11 @@
 use serde::Serialize;
 use xrf_dds::DdsMetadata;
 
-/// What `dds info` read out of a DDS file.
+/// Report of `dds info`.
 ///
-/// The format reaches a machine as its label rather than as a variant name, through
-/// `DdsMetadata::get_format_label`: `DdsFormat` is non-exhaustive, so an unrecognised format keeps
-/// its FourCC visible instead of disappearing from the report.
-///
-/// `declaredMipmapLevels` is what the header claims and `mipmapLevels` what the file actually
-/// carries; the two disagreeing is a real property of X-Ray textures rather than a reading error,
-/// so both are reported.
+/// `format` is the label from `DdsMetadata::get_format_label`, which keeps the FourCC of an unrecognised format.
+/// `declaredMipmapLevels` is the header's count and `mipmapLevels` the count the file carries; X-Ray textures may
+/// disagree.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DdsInfoReport {

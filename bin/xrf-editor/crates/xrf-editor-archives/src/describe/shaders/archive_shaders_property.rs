@@ -5,25 +5,25 @@ use xrf_vfs::XrayAssetType;
 use crate::describe::description::ArchiveReference;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// The character an engine slot name begins with, against a texture name that addresses a file.
+/// First character of an engine slot name, which tells it from a texture file name.
 const SLOT_PREFIX: char = '$';
 
-/// One value an author left in a blender's property grid.
+/// One property of a blender.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveShadersProperty {
   pub name: String,
-  /// The type the file tags the payload with, as `xrEngine/Properties.h` names it.
+  /// Type of the property, named as in `xrEngine/Properties.h`.
   pub kind: String,
-  /// The value as a reader would compare it, empty for a marker, which carries none.
+  /// Value as text, empty for a marker, which has none.
   pub value: String,
-  /// The texture a texture property names, when it names a file rather than a slot the renderer binds.
+  /// Texture file of a texture property, absent when it names a slot the renderer fills.
   pub texture: Option<ArchiveReference>,
 }
 
 impl ArchiveShadersProperty {
-  /// Every property of one blender, with the texture names among them resolved.
+  /// Describes every property of one blender and resolves the textures among them.
   pub fn of_all(source: &ArchiveDescribeSource<'_>, properties: &[ShaderBlenderProperty]) -> Vec<Self> {
     properties
       .iter()
@@ -36,7 +36,7 @@ impl ArchiveShadersProperty {
       .collect()
   }
 
-  /// The engine's own name for a payload type.
+  /// Returns the engine's name of a property type.
   const fn get_kind_label(kind: ShaderBlenderPropertyKind) -> &'static str {
     match kind {
       ShaderBlenderPropertyKind::Marker => "Marker",
@@ -53,10 +53,9 @@ impl ArchiveShadersProperty {
     }
   }
 
-  /// A payload as one line of text.
+  /// Formats a property's value as one line of text.
   ///
-  /// A bounded number keeps its range: the editor's clamp is what says whether an authored value sits at the end of
-  /// what the class accepts, which the number alone does not.
+  /// A number keeps the range the editor clamps it to, which shows whether the value is at an end of it.
   fn format_value(value: &ShaderBlenderPropertyValue) -> String {
     match value {
       ShaderBlenderPropertyValue::Marker => String::new(),
@@ -83,7 +82,7 @@ impl ArchiveShadersProperty {
     }
   }
 
-  /// The label a token property selected, falling back to the number for a selection nothing in the list carries.
+  /// Returns the label of the selected token, or its number when the list has no such token.
   fn format_token_value(selected: u32, items: &[ShaderBlenderToken]) -> String {
     items
       .iter()
@@ -91,7 +90,7 @@ impl ArchiveShadersProperty {
       .map_or_else(|| selected.to_string(), |token| token.label.clone())
   }
 
-  /// The file a texture property names, or `None` for a property that is not one or names a slot.
+  /// Returns the texture file a property names, or `None` for another property type, an empty name or an engine slot.
   fn find_texture(source: &ArchiveDescribeSource<'_>, value: &ShaderBlenderPropertyValue) -> Option<ArchiveReference> {
     let name: &String = match value {
       ShaderBlenderPropertyValue::Texture(name) => name,

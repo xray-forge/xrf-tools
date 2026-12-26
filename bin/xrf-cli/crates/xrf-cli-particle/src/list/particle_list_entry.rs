@@ -1,30 +1,30 @@
 use serde::Serialize;
 use xrf_particles::{ParticleActionType, ParticleEffect, ParticleGroup};
 
-/// One effect or group of a library, with what tells it apart at a glance.
+/// Summary of one effect or group of a library.
 #[derive(Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub(crate) enum ParticleListEntry {
-  /// An effect: the sprite it draws, how many particles it holds, what acts on them and how long it plays.
+  /// Effect with its sprite, particle limit, actions and duration.
   Effect {
     name: String,
-    /// The sprite's shader, as `shaders.xr` or a script names it; none for an effect that draws no sprite.
+    /// Shader of the sprite, as `shaders.xr` or a script names it; absent for an effect without a sprite.
     shader: Option<String>,
-    /// The sprite's textures, the comma-separated list split as the engine splits it: the base first.
+    /// Textures of the sprite, split from the comma-separated list as the engine does, base first.
     textures: Vec<String>,
     max_particles: u32,
-    /// Its actions' types, in the order they run.
+    /// Types of the actions, in the order they run.
     actions: Vec<ParticleActionType>,
-    /// Seconds it plays for; none, or a value not above zero, for one that loops.
+    /// Duration in seconds; absent or not above zero for an effect that loops.
     time_limit: Option<f32>,
   },
-  /// A group: the effects it plays, the children they spawn, and how long it plays.
+  /// Group with its effects, their children and its duration.
   Group {
     name: String,
     effects: Vec<String>,
-    /// The effects its effects spawn on playing, on a particle's birth or on its death, each once.
+    /// Effects spawned as children on playing, on a particle's birth or on its death, each listed once.
     children: Vec<String>,
-    /// Seconds it plays for; not above zero for one that loops.
+    /// Duration in seconds; not above zero for a group that loops.
     time_limit: f32,
   },
 }
@@ -68,7 +68,7 @@ impl ParticleListEntry {
     }
   }
 
-  /// The entry as a line: its kind, name, and what tells it apart.
+  /// Formats the entry as a line: its kind, name and summary.
   pub(crate) fn describe(&self) -> String {
     match self {
       Self::Effect {

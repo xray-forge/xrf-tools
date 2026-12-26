@@ -5,23 +5,23 @@ use xrf_level::LevelWallmarksFile;
 use crate::describe::level::wallmarks::ArchiveLevelWallmarkSlot;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about a level's baked decals.
+/// Description of a level's baked decals.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelWallmarksDescription {
   pub slots: Vec<ArchiveLevelWallmarkSlot>,
   pub marks: usize,
-  /// Vertices across every decal, which is what the layer costs to draw.
+  /// Number of vertices in all decals.
   pub vertices: usize,
 }
 
 impl ArchiveLevelWallmarksDescription {
-  /// Reads the decals an entry holds and resolves what they name.
+  /// Reads the baked decals of an entry and resolves their textures.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or are not a decal list this reader can walk.
+  /// Returns an error when the entry cannot be read or is not a decal list.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: LevelWallmarksFile = LevelWallmarksFile::read_from_bytes(source.read_bytes(name)?)?;
 

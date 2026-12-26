@@ -1,14 +1,14 @@
 use tauri::Config;
 
-/// The page origins allowed to fetch from the transport: the application's own, and no other.
+/// Page origins allowed to fetch from the transport: only the application's.
 #[derive(Clone, Debug)]
 pub(crate) struct TransportOrigins {
   origins: Vec<String>,
 }
 
 impl TransportOrigins {
-  /// Origins a bundled build serves its page from: WebView2's virtual host over either scheme, and the custom scheme
-  /// every other platform uses.
+  /// Origins of a bundled build's page: WebView2's virtual host over both schemes, and the custom scheme of the other
+  /// platforms.
   pub(crate) const BUNDLED: [&'static str; 3] =
     ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"];
 
@@ -16,7 +16,7 @@ impl TransportOrigins {
     Self { origins }
   }
 
-  /// The bundled origins, and the dev server's where this build serves its page from one.
+  /// Returns the bundled origins, with the dev server's in a development build.
   pub(crate) fn of_config(config: &Config) -> Self {
     let development: Option<String> = config
       .build

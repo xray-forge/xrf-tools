@@ -1,7 +1,4 @@
-//! Evaluation functions, said in words.
-//!
-//! What a reader wants of a trained table is its shape - how many inputs, how many terms over them, and how many
-//! weights that comes to - rather than the weights themselves.
+//! Description of a trained evaluation function: its inputs, its terms and the number of weights, without the weights.
 
 mod archive_efd_description;
 mod archive_efd_pattern;

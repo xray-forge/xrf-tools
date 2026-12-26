@@ -15,12 +15,12 @@ use crate::viewer::LevelViewerDirectory;
 use crate::viewer::recording::writer::MediaProbe;
 use crate::viewer::recording::{LevelRecordings, RecordingProgress};
 
-/// Record a viewport and what its camera hears into a new video in the recordings directory, at its current drawn size;
-/// answers the file.
+/// Records a viewport and its camera's sound into a new video of the recordings directory, at the viewport's drawn
+/// size, and returns the file.
 ///
-/// Until it stops, the recorded camera is heard whichever window has focus. `progress` gets a few updates a second,
-/// and the reason when the recording ends by itself. The recording stops and finishes when the asking window's page
-/// reloads or the window closes.
+/// Until the recording stops, the recorded camera is heard regardless of window focus. `progress` receives a few
+/// updates a second, and the reason when the recording ends by itself. The recording also stops when the calling
+/// window's page reloads or the window closes.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "start_recording")]
 #[expect(
@@ -39,10 +39,10 @@ pub(crate) async fn levels_start_recording(
   name: String,
   progress: Channel<RecordingProgress>,
 ) -> TauriResult<PathBuf> {
-  // Read before anything waits, so a page that goes from here on is seen gone by the start.
+  // Read before anything waits, so the start notices a page that closes from here on.
   let released: u64 = recordings.count_releases(window.get_label());
 
-  // Refused before the frame is asked for; the start itself checks again under the slot's lock.
+  // Refused before the frame is requested; the start itself checks again under the slot's lock.
   if recordings.is_recording() {
     return Err(String::from("A recording runs already"));
   }

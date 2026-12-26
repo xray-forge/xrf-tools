@@ -1,4 +1,4 @@
-//! Writing a node's two files, or refusing to.
+//! Saving a texture's descriptor and pixels.
 
 mod texture_saver;
 mod texture_staged_writer;

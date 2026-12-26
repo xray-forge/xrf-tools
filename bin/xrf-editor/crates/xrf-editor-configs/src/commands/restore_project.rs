@@ -7,8 +7,7 @@ use xrf_editor_core::window::InvokingWindow;
 
 use crate::project::{ConfigsProject, ConfigsProjectDescriptor, ConfigsProjects};
 
-/// The configs project `tool` holds in the asking window, the newest it opened, for a page attaching to it after a
-/// reload.
+/// Returns the newest configs project `tool` opened in the calling window, for a page that reloaded.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "restore_project")]
 pub(crate) async fn configs_restore_project(

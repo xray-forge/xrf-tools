@@ -1,8 +1,8 @@
-//! Loading unpacked browser extensions a developer supplied locally into the application window.
+//! Unpacked browser extensions from a developer's machine, loaded into the application window.
 //!
-//! Only a Windows debug build resolves anything: Chrome extensions are a WebView2 capability, and on other targets
-//! `extensions_path` means compiled `.so` web process extensions, which would be handed the wrong payload. Requires
-//! WebView2 Runtime `120.0.2210.55` or newer; older runtimes ignore extensions silently.
+//! Only a debug build on Windows loads any. Chrome extensions need WebView2, and on other targets `extensions_path`
+//! expects compiled `.so` web process extensions instead. WebView2 Runtime `120.0.2210.55` or newer is required; older
+//! runtimes ignore extensions silently.
 
 use std::path::PathBuf;
 
@@ -10,11 +10,11 @@ use tauri::webview::WebviewWindowBuilder;
 use tauri::{Manager, Runtime};
 use xrf_fs::format_path;
 
-/// Browser extensions a developer supplied locally, loaded into the application window.
+/// Local browser extensions of the application window.
 pub(super) struct WebviewExtensions;
 
 impl WebviewExtensions {
-  /// Installs every unpacked extension the local extensions directory holds.
+  /// Enables every unpacked extension of the local extensions directory.
   pub(super) fn apply<R: Runtime, M: Manager<R>>(
     builder: WebviewWindowBuilder<'_, R, M>,
   ) -> WebviewWindowBuilder<'_, R, M> {
@@ -28,7 +28,7 @@ impl WebviewExtensions {
     }
   }
 
-  /// The directory unpacked extensions are installed from, when it holds only valid ones.
+  /// Returns the directory of unpacked extensions, or `None` when it is empty or holds anything else.
   #[cfg(all(debug_assertions, windows))]
   fn resolve_directory() -> Option<PathBuf> {
     let directory: PathBuf = xrf_env_flags::EnvFlags::EDITOR_EXTENSIONS_DIR
@@ -45,8 +45,8 @@ impl WebviewExtensions {
       .map(|entry| entry.path())
       .collect();
 
-    // WebView2 rejects an entry that is not the topmost directory of an unpacked extension, and wry lets
-    // that failure abort window creation, so one stray file costs the extensions and not the editor.
+    // WebView2 rejects any entry that is not the top directory of an unpacked extension, and wry then aborts the
+    // window. One stray file therefore disables the extensions, so the editor still opens.
     for entry in &entries {
       if !entry.join("manifest.json").is_file() {
         log::error!(
@@ -61,7 +61,7 @@ impl WebviewExtensions {
     (!entries.is_empty()).then_some(directory)
   }
 
-  /// Nothing, on the targets and profiles that cannot load browser extensions.
+  /// Returns `None`, since this target or profile cannot load browser extensions.
   #[cfg(not(all(debug_assertions, windows)))]
   fn resolve_directory() -> Option<PathBuf> {
     None

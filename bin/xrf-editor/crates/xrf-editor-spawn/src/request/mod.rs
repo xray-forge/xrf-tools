@@ -1,4 +1,4 @@
-//! What the spawn commands taking more than a few arguments were asked to do.
+//! Requests of the spawn commands.
 
 mod spawn_convert_request;
 

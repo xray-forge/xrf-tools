@@ -1,4 +1,4 @@
-//! A viewport's screenshot: saved, copied, deleted, named and reported.
+//! Commands saving, copying, deleting, naming and reporting a viewport's screenshots.
 
 pub(crate) mod copy_screenshot;
 pub(crate) mod delete_screenshot;

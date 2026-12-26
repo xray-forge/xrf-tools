@@ -6,33 +6,30 @@ use crate::scene::{
   SelectedSceneDescription,
 };
 
-/// The Level Editor scene a tool has open: its names, its `.level` and the parts the editor would load, and every part
-/// file beside it with the problems the open found.
+/// Open Level Editor scene: its `.level`, the parts the editor would load, and every part file with its findings.
 ///
-/// What the parts hold, typed, is read on first use into session snapshot parts (`SceneObjectsPart`,
-/// `SceneBinaryToolsPart`).
+/// Typed contents are read on first use into session parts (`SceneObjectsPart`, `SceneBinaryToolsPart`).
 pub struct SelectedScene {
   pub source: SceneSource,
-  /// The `.level`'s name, which names its part directory and every file of the scene's search.
+  /// Name of the `.level`, which also names its part directory.
   pub name: String,
-  /// The roots the scene was opened in, kept so a later read searches what the open searched.
+  /// Roots the scene was opened in, kept for later reads.
   pub roots: XrayRoots,
-  /// Where the scene objects' library objects are looked for.
+  /// Roots searched for library objects.
   pub objects_roots: XrayRoots,
-  /// The game data the scene is drawn with, kept so every draw searches what the open was given.
+  /// Game data the scene is drawn with.
   pub game: SceneGameData,
   pub guid: EditableLevelGuid,
-  /// The `.level` and, in the editor's read order, each tool's parts the editor would load; those it would skip are
-  /// left out.
+  /// The `.level` and each tool's parts in the editor's read order, without the parts the editor would skip.
   pub scene: EditableLevelScene,
-  /// Every tool with a part file beside the scene, in the editor's order, then the tools it does not save, by name.
+  /// Tools with part files, in the editor's order, then the tools the editor does not save, by name.
   pub tools: Vec<SceneToolDescription>,
-  /// Why each part file left out of [`Self::scene`] was left out.
+  /// Findings of the part files left out of [`Self::scene`].
   pub findings: Vec<SceneFinding>,
 }
 
 impl SelectedScene {
-  /// What the page shows of the open scene itself, reading nothing; its parts have queries of their own.
+  /// Describes the scene without reading anything.
   pub fn describe(&self) -> SelectedSceneDescription {
     SelectedSceneDescription {
       source: self.source.clone(),
@@ -59,7 +56,7 @@ impl SelectedScene {
     }
   }
 
-  /// A scene's GUID as the page shows it, `g0:g1`, the two words of the editor's `xrGUID`.
+  /// Formats a scene GUID as `g0:g1`, the two words of the editor's `xrGUID`.
   pub fn format_guid(guid: &EditableLevelGuid) -> String {
     format!("{}:{}", guid.g0, guid.g1)
   }

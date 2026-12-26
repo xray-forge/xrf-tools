@@ -4,8 +4,8 @@ use xrf_setting_schema::{SettingKind, SettingNumber, SettingSchema};
 
 use crate::arguments::given_argument::GivenArgument;
 
-/// `--yaw`, `--pitch`, `--roll`, `--fov` and `--margin`: how a model is turned, each held to the bounds the view's own
-/// settings declare.
+/// View flags of a model: `--yaw`, `--pitch`, `--roll`, `--fov` and `--margin`, bounded as the settings of [`IconView`]
+/// declare.
 pub(crate) struct IconViewArguments;
 
 impl IconViewArguments {
@@ -15,7 +15,7 @@ impl IconViewArguments {
   const FIELD_OF_VIEW: &'static str = "fov";
   const MARGIN: &'static str = "margin";
 
-  /// Declares the flags, each shown at `defaults`, or at none where what it stands for differs by item.
+  /// Declares the flags, with `defaults` as the shown defaults, or without them when they differ by item.
   pub(crate) fn declare(command: Command, defaults: Option<IconView>) -> Command {
     let read = |get: fn(&IconView) -> f32| -> Option<f32> { defaults.as_ref().map(get) };
 
@@ -52,7 +52,7 @@ impl IconViewArguments {
       ))
   }
 
-  /// Changes `view` as the flags given ask; one left out changes nothing, whatever it defaults to.
+  /// Applies the given flags to `view`; a flag left at its default changes nothing.
   pub(crate) fn apply(matches: &ArgMatches, view: &mut IconView) {
     for (name, value) in [
       (Self::YAW, &mut view.yaw),
@@ -67,7 +67,7 @@ impl IconViewArguments {
     }
   }
 
-  /// The flag `name`, shown at `default`, taking what the view's setting `key` takes.
+  /// Creates the flag `name` with the bounds of the view setting `key`.
   fn create(name: &'static str, key: &str, default: Option<f32>, help: &str) -> Arg {
     let SettingNumber { min, max, .. } = Self::find_bounds(key);
 

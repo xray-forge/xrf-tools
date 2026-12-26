@@ -114,14 +114,14 @@ impl GenericCommand for BuildCommand {
 }
 
 impl BuildCommand {
-  /// The spawn the game loads, written where no destination is named.
+  /// Default name of the written spawn, which the game loads.
   const DEFAULT_NAME: &'static str = "all";
 
-  /// The directory and name of the `.spawn` file `dest` names: none and the game's own name where it names none.
+  /// Splits `dest` into the directory and the name of its `.spawn` file, or returns the default name without `dest`.
   ///
   /// # Errors
   ///
-  /// Returns an error where `dest` does not name a `.spawn` file.
+  /// Returns an error when `dest` does not name a `.spawn` file.
   fn split_destination(dest: Option<&PathBuf>) -> XrfResult<(Option<PathBuf>, String)> {
     let Some(dest) = dest else {
       return Ok((None, String::from(Self::DEFAULT_NAME)));
@@ -146,7 +146,7 @@ impl BuildCommand {
     Ok((Some(directory), String::from(name)))
   }
 
-  /// What the build found, then what it wrote.
+  /// Prints the findings of the build, then the written file.
   fn print(output: &OutputOptions, outcome: &GameSpawnOutcome) {
     for check in outcome.report.checks() {
       for finding in check.findings() {

@@ -1,5 +1,4 @@
-//! The webview's log, written to this run's UI log file: the level it is filtered at, so a filtered record is never
-//! sent, and the batches the webview sends.
+//! Webview log: the level the page filters at, and the batches it sends to this run's UI log file.
 
 mod batch;
 pub(crate) mod commands;

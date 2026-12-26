@@ -1,5 +1,4 @@
-//! A small particle library the particle commands' tests read, written out as the unpacked library `particle pack`
-//! reads, then packed.
+//! Small particle library read by the tests of the particle commands, packed from its unpacked files.
 
 use std::path::{Path, PathBuf};
 
@@ -15,7 +14,7 @@ $type = particles_header
 version = 1
 ";
 
-/// A flame with a frame grid and two textures as `xadd` binds them, a smoke, and a haze drawing only distortion.
+/// Flame with a frame grid and two textures as `xadd` binds them, a smoke, and a haze that draws only distortion.
 const EFFECTS: &str = r"[fx\flame]
 $type = particle_effect
 version = 1
@@ -92,7 +91,7 @@ shader_name = particles\xdistort
 texture_name = pfx\pfx_distortion
 ";
 
-/// A looping campfire playing the flame and the smoke, whose particles each spawn a haze at birth, and a puff of smoke.
+/// Looping campfire of the flame and the smoke, whose particles each spawn a haze at birth, and a puff of smoke.
 const GROUPS: &str = r"[fx\campfire]
 $type = particle_group
 version = 3
@@ -138,7 +137,7 @@ time_1 = 3
 flags = 4
 ";
 
-/// Write the library under a root of its own, since tests run in parallel, and answer the packed file's path.
+/// Writes the library under its own root, since tests run in parallel, and returns the packed file's path.
 pub(crate) fn create_library(name: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("particle_commands/{name}"))?;
   let unpacked: PathBuf = root.join("unpacked");
@@ -154,7 +153,7 @@ pub(crate) fn create_library(name: &str) -> XrfResult<PathBuf> {
   Ok(packed)
 }
 
-/// Run a particle command on a library and answer what it deposited.
+/// Runs a particle command on a library and returns the result it set.
 pub(crate) fn run_for_result<T: GenericCommand>(command: &T, library: &Path, extra: &[&str]) -> CommandResult<Value> {
   let mut arguments: Vec<String> = vec![
     String::from(command.operation()),

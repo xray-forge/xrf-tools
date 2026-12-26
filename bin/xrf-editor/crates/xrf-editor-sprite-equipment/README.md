@@ -1,45 +1,35 @@
 # xrf-editor-sprite-equipment
 
-Equipment sprite sheets in XRF Editor: the inventory icon sheet (such as `ui\ui_icon_equipment`)
-opened as a session with the configuration naming what sits on it, previewed and reloaded, and packed back into a
-texture as a job. A sheet can also be redrawn from its items' models as a draft, which is written only on save.
+Equipment sprite sheets in XRF Editor: the inventory icon sheet, such as `ui\ui_icon_equipment`, with the configuration
+that names its items. The plugin previews a sheet, moves and edits its items, composes it again from their models and
+packs one from loose icons.
 
-## Layout
+[`xrf-sprite`](../../../../crates/xrf-sprite/README.md) reads and lays out the sheets, and
+[`xrf-icon-renderer`](../../../../crates/xrf-icon-renderer/README.md) draws items from their models.
 
-One type to a file, grouped by concern:
+## Behaviour
 
-- `sprite/`: the opened sheet.
-  - `EquipmentSpriteDocuments`: the open sheets, each held by the tool that opened it; a reload is a handle of its own
-    that replaces the reloaded one once it commits.
-  - `EquipmentSpriteOpen`: everything one opening of a sheet was asked to read.
-  - `EquipmentSheetSource` and `EquipmentSheetLocation`: where a sheet is read from (a loose `.dds` file or the sheet
-    its engine reference names in the roots), and where it was found and whether it is writable.
-  - `EquipmentSpriteDocument` and `EquipmentSpriteMetadata`: one opened sheet with the picture it is drawn from, and
-    what the editor is told about it.
-- `draft/`: a sheet redrawn from the items of an open one, kept separate from it.
-  - `EquipmentSheetDraft` and `EquipmentSheetDraftMetadata`: the sheet and its slots. `compose` draws it, `redraw`
-    redraws one item and `save` writes it.
-  - `EquipmentDraftEntry` and `EquipmentDraftImages`: one slot, and the draft's images as PNGs in the content store,
-    each served by its bytes' `ContentId`, so drafts showing the same image hold and serve it once.
-  - `EquipmentSlotCache`, `EquipmentCachedSlot` and `EquipmentCachedEntry`: the slots a made sheet and the drafts
-    redrawn from it composed, by what they were composed of, so a redraw takes one composed as it was before (an undone
-    look) from the store instead of drawing it.
-  - `EquipmentSheetDrafting`: how composing ended, with the draft unless it was stopped.
-  - `EquipmentSheetDrafts`: the held drafts, each owned by the tool that made it, and the content store they hold their
-    images in.
-- `request/`: the requests of the commands and the route, one to a file.
-- `commands/`: opening, restoring, reloading and closing a sheet, and packing every declared inventory icon into one
-  sheet, and making, redrawing, saving and closing a draft.
-- `routes/`: `read_preview` and `read_draft_image`, the bulk routes serving an open sheet and one image of a draft as
-  PNG.
-- `plugin` and `ipc`: `SpriteEquipmentPlugin` and its command domain.
-- `tests`: the crate's tests.
+- A sheet opens from a loose `.dds` file or by its engine reference in the roots. A reload reads it into a new handle,
+  which replaces the old one once it succeeds.
+- Composing draws every item of the roots' inventory sheet into a draft and writes nothing. An item with its own picture
+  keeps it. A sheet opened as a loose file has no items to compose.
+- A redraw makes a new draft from an earlier one and leaves that one unchanged. Slots composed before with the same
+  inputs, such as an undone edit, come from the content store. Drafts showing the same image hold and serve it once.
+- A picture on the clipboard can be pasted over an item, fitted whole and centred in its slot. Pictures of a sheet, a
+  draft or a paste can be copied.
+- A save writes item renders and places to the configs, and the sheet when its pictures or slots changed, in one commit.
+  It is refused when a file is archived or changed on disk, and for configs read with the DLTX dialect.
+- Saving as another file, a `.dds` or a `.png`, leaves the open sheet and the configs unchanged. The target must not be
+  a file the roots read as the open sheet.
 
 ## In the application
 
-`SpriteEquipmentPlugin` manages `EquipmentSpriteDocuments` and `EquipmentSheetDrafts`. The `sprite-equipment` domain
-serves the bulk routes `read_preview` and `read_draft_image` and runs the jobs `sprite-equipment.pack` and
-`sprite-equipment.compose`, which draws with the application's renderer.
+`SpriteEquipmentPlugin` serves the `sprite-equipment` domain. It manages `EquipmentSpriteDocuments`,
+`EquipmentSheetDrafts` and `EquipmentPastedPictures`, each entry owned by the tool that opened it.
+
+- Bulk routes, all PNG: `read_preview` for an open sheet, `read_draft_image` for one image of a draft and
+  `read_pasted_picture` for a pasted picture.
+- Jobs: `sprite-equipment.pack`, and `sprite-equipment.compose`, which draws with the application's renderer.
 
 ## Checks
 

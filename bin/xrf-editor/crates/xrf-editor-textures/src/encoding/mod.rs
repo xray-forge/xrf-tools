@@ -1,5 +1,4 @@
-//! The candidate formats a texture could be written in, weighed against it, and the document that keeps the encodes and
-//! the pixels they were made of until the editor lets the texture go.
+//! Comparison of the formats a texture could be written in, and the open documents that keep the pixels and encodes.
 
 pub(crate) mod commands;
 mod document;

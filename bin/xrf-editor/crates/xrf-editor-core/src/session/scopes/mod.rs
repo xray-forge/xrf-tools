@@ -1,4 +1,4 @@
-//! Which tool in which window holds each handle, released as the tool or window goes.
+//! Scopes that hold session handles, one per tool and window, and release them when the tool or window closes.
 
 mod session_bindings;
 mod session_scope;

@@ -1,4 +1,4 @@
-//! Where one compiled level's files come from, so a command reads the same level loose or archived.
+//! Files of one compiled level, read the same way loose or archived.
 
 use std::path::{Path, PathBuf};
 
@@ -7,29 +7,28 @@ use xrf_fs::format_path;
 use xrf_level::{LevelFile, LevelFileSource};
 use xrf_vfs::XraySearch;
 
-/// The directory every installation keeps its levels under.
+/// Directory that holds an installation's levels.
 const LEVELS_DIRECTORY: &str = "levels";
 
-/// One compiled level's files, addressed however the level is stored.
+/// Source of one compiled level's files.
 pub(crate) enum LevelAssets {
-  /// A level directory on the host filesystem, read by joining paths.
+  /// Level directory on the host filesystem.
   Directory(PathBuf),
-  /// A level of mounted roots, read by its engine identity, `levels\<name>\<file>`.
+  /// Level of mounted roots, read by the engine paths `levels\<name>\<file>`.
   Asset { search: XraySearch, name: String },
 }
 
 impl LevelAssets {
-  /// Takes a level directory as it sits on disk.
+  /// Opens a level directory on the host filesystem.
   pub(crate) fn open_directory(path: &Path) -> Self {
     Self::Directory(path.to_path_buf())
   }
 
-  /// Opens a level of mounted roots by the name the installation knows it by.
+  /// Opens a level of mounted roots by its name.
   ///
   /// # Errors
   ///
-  /// Returns an error when the level holds no `level` file, which is what tells a name that exists from one that
-  /// does not - a directory of only lightmaps is not a level.
+  /// Returns an error when the level holds no `level` file, since a directory of only lightmaps is not a level.
   pub(crate) fn open_asset(search: XraySearch, name: &str) -> XrfResult<Self> {
     let assets: Self = Self::Asset {
       name: name.to_owned(),
@@ -37,7 +36,7 @@ impl LevelAssets {
     };
     let bundle: String = assets.describe_file(LevelFile::FILE_NAME);
 
-    // Found, not read: an archived bundle is the largest file a level ships, and its reader reads it next.
+    // Found without reading it: an archived bundle is the largest file a level ships, and its reader reads it next.
     if let Self::Asset { search, .. } = &assets
       && search.find(&bundle)?.is_none()
     {
@@ -49,11 +48,11 @@ impl LevelAssets {
     Ok(assets)
   }
 
-  /// Reads one of the level's files, or `None` when the level ships without it.
+  /// Reads one of the level's files, or returns `None` when the level ships without it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file is there and cannot be read.
+  /// Returns an error when the file exists and cannot be read.
   pub(crate) fn read(&self, file: &str) -> XrfResult<Option<Vec<u8>>> {
     match self {
       Self::Directory(path) => {
@@ -77,7 +76,7 @@ impl LevelAssets {
     }
   }
 
-  /// The level as a subject a report names.
+  /// Returns the level's path, as reports name it.
   pub(crate) fn describe(&self) -> String {
     match self {
       Self::Directory(path) => format_path(path).to_string(),
@@ -85,7 +84,7 @@ impl LevelAssets {
     }
   }
 
-  /// One of the level's files, spelled the way the subject is.
+  /// Returns the path of one of the level's files, in the form of [`Self::describe`].
   pub(crate) fn describe_file(&self, file: &str) -> String {
     match self {
       Self::Directory(path) => format_path(&path.join(file)).to_string(),
@@ -93,7 +92,7 @@ impl LevelAssets {
     }
   }
 
-  /// Every level name the mounted roots hold, which is what a caller offers when one was not named.
+  /// Lists the names of every level the mounted roots hold, sorted.
   ///
   /// # Errors
   ///

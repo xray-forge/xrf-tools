@@ -17,22 +17,25 @@ use crate::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetFanOut, FileSt
 use crate::session::{SessionChange, SessionSubscriber};
 use crate::tauri_result::TauriResult;
 
-/// A published change's place in the order it is heard in, with the snapshot it published.
+/// Ticket of a published change, with the snapshot it published.
 type AssetPublished = (AssetChangeTicket, Arc<XrayVfs>);
 
-/// The application's VFS host, as the state every asset read takes a search from, and what moves every open session
-/// along when a commit changes the files.
+/// Application's VFS host, which every asset read searches through.
+///
+/// A commit moves every followed session to the new snapshot, then notifies the subscribers and the listening pages.
 #[derive(Clone)]
 pub struct AssetMountState {
   host: Arc<XrayVfsHost>,
-  /// The sessions a commit moves to their next snapshot, each followed from its plugin's setup on.
+  /// Sessions a commit moves to the next snapshot.
   session_subscribers: Arc<RwLock<Vec<Arc<dyn SessionSubscriber>>>>,
-  /// What follows commits in the backend, from its plugin's setup on.
+  /// Backend subscribers notified of every commit.
   subscribers: Arc<RwLock<Vec<Arc<dyn AssetChangeSubscriber>>>>,
-  /// The pages told what each commit did, until one stops listening.
+  /// Channels of the pages notified of every commit; a closed one is dropped at the next send.
   listeners: Arc<Mutex<Vec<Channel<AssetChangeEvent>>>>,
-  /// The order every change is heard in, which is the order the changes were published in. No lock is held while
-  /// sessions move or anyone hears, since a follow reading on the worker pool may take a job that commits or announces.
+  /// Delivery order of change events, the same as their publication order.
+  ///
+  /// No lock is held while sessions move or subscribers run, because a derivation on the worker pool may take a job
+  /// that commits or announces.
   order: Arc<AssetChangeOrder>,
 }
 
@@ -43,13 +46,12 @@ impl Default for AssetMountState {
 }
 
 impl AssetMountState {
-  /// What the process may retain of parsed configs, models and texture descriptors, across every snapshot and every
-  /// reader, before it drops what no reader is holding: twice one session's steady size, measured on the extended tree
-  /// over Zaton, ten models opened twice and Jupiter, at 30.3 MiB of source bytes in 1,433 entries; a ceiling, not a
-  /// working budget.
+  /// Budget of the parsed cache over every snapshot, in source bytes; past it, entries no reader holds are dropped.
+  ///
+  /// It is about twice the measured steady size of one session, 30.3 MiB in 1,433 entries.
   const CACHE_BUDGET: u64 = 64 * 1024 * 1024;
 
-  /// An empty host under the process's cache policy, following no session and heard by nobody yet.
+  /// Creates an empty host with the application's cache policy and no followers.
   pub fn new() -> Self {
     Self {
       host: Arc::new(XrayVfsHost::new(XrayVfs::new().with_cache_policy(Self::cache_policy()))),
@@ -60,8 +62,8 @@ impl AssetMountState {
     }
   }
 
-  /// Configs, models and texture descriptors: what the viewers and editors reopen constantly. Textures stay out, since
-  /// they are large and the renderer keeps its own.
+  /// Returns the policy that caches configs, models and texture descriptors. Textures are left out: they are large, and
+  /// the renderer keeps its own.
   fn cache_policy() -> XrayCachePolicy {
     XrayCachePolicy::configs()
       .with(XrayAssetType::Ogf)
@@ -74,21 +76,22 @@ impl AssetMountState {
     &self.host
   }
 
-  /// The snapshot every search taken now reads, for a session checking what it was read from against it.
+  /// Returns the newest snapshot, the one a new search reads.
   pub fn get_vfs(&self) -> Arc<XrayVfs> {
     self.host.get_vfs()
   }
 
-  /// A search over what a spec names, mounted where it is not yet, a source that failed to open before staying
-  /// settled: every asset read goes through here, and trying a broken volume on each would cost every read.
+  /// Returns a search over the roots of `spec`, mounting those not mounted yet.
+  ///
+  /// A source that failed to open earlier is not tried again; use [`Self::search_fresh`] for that.
   pub fn search(&self, spec: &XrayRoots) -> TauriResult<XraySearch> {
     self.host.search(spec).map_err(|error| error.to_string())
   }
 
-  /// The same for a person opening the roots: planned from disk again, every source that failed to open tried again,
-  /// so a volume locked once, by a running game or a scan, opens once it is free, and every retained loose file the
-  /// roots reach looked at on disk, so one edited behind the editor is read afresh and every followed session moves as
-  /// after a commit.
+  /// Returns a search over the roots of `spec`, planned again from disk, for a user opening them.
+  ///
+  /// It retries every source that failed to open, such as a volume locked by a running game. It also checks the
+  /// retained loose files of the roots on disk, and reports those changed outside the editor as a commit does.
   pub fn search_fresh(&self, spec: &XrayRoots) -> TauriResult<XraySearch> {
     let opened: XraySearch = self.host.search_fresh(spec)?;
     let (changes, published) = self.publish(|host| host.apply_changed_on_disk(&opened))?;
@@ -104,13 +107,13 @@ impl AssetMountState {
 
         self.fan_out(published, changes.get_revision());
 
-        // The plan is settled by now, so this is the snapshot the change published, or a newer one.
+        // The plan is settled by now, so this is the published snapshot or a newer one.
         self.search(spec)?
       }
     };
     let stats: XrayCacheStats = search.get_vfs().get_cache_stats();
 
-    // Once per open a person makes, which is what the ceiling above is judged by.
+    // Logged once per user open, to judge the cache budget by.
     log::info!(
       "Asset cache holds {} entries, {:.1} MiB ({} hits, {} misses, {} refused)",
       stats.entries,
@@ -123,7 +126,7 @@ impl AssetMountState {
     Ok(search)
   }
 
-  /// The engine `roots` show they target, mounting them only when their installation layout says nothing.
+  /// Detects the engine `roots` target, mounting them only when their installation layout does not tell.
   pub fn detect_engine(&self, roots: &XrayRoots) -> XrayEngineResolution {
     XrayEngineDetector::detect(roots, |logical_path| {
       let search: XraySearch = self
@@ -135,26 +138,25 @@ impl AssetMountState {
     })
   }
 
-  /// A search over every writable loose mount, for a writer naming the files it commits on disk rather than by logical
-  /// path: a file it does not hold is one no snapshot reads.
+  /// Returns a search over every writable loose mount, for writers that name files by disk path. No snapshot reads a
+  /// file it does not hold.
   pub fn search_writable(&self) -> XraySearch {
     self.host.search_writable()
   }
 
-  /// Writes a transaction's files, all or none, and publishes the snapshot they leave, which every search taken after
-  /// reads; then moves every followed session to it, tells every subscriber and then every listening page. Answers
-  /// what changed.
+  /// Writes a transaction's files, all or none, publishes the new snapshot and returns the changes.
   ///
-  /// The sessions move before this returns, so a caller reading its own session afterwards sees what it committed, and
-  /// the subscribers hear of it before this returns unless an earlier change is still being heard, which then tells of
-  /// this one after it; a session deriving its value off the commit is reported `Deriving`, and what it derived comes
-  /// later, announced once the derivation lands.
+  /// Followed sessions move before this returns, so a caller reads what it committed. A session with a deferred
+  /// derivation is reported `Deriving`, and its result is announced later.
+  ///
+  /// Subscribers and then pages are notified before this returns too, unless an earlier change is still being
+  /// delivered; its thread then delivers this one.
   pub fn commit(&self, transaction: &XrayTransaction) -> TauriResult<XrayChangeSet> {
     let (changes, published) = self.publish(|host| host.commit(transaction))?;
 
-    // todo: Record the transaction in an undo history of the session scope it came from, with what it replaced, capped by
-    //  total bytes, oldest dropped, and dropped as `SessionScopes` releases the scope; undo and redo then commit through
-    //  here as transactions of their own.
+    // todo: Record the transaction in an undo history of its session scope, with the content it replaced. Cap the
+    // history by total bytes, dropping the oldest, and drop it when `SessionScopes` releases the scope. Undo and redo
+    // then commit here as separate transactions.
 
     if let Some(published) = published {
       self.fan_out(published, changes.get_revision());
@@ -163,14 +165,16 @@ impl AssetMountState {
     Ok(changes)
   }
 
-  /// Publishes staged files as [`crate::assets::AssetWrites::publish`] describes: files in a writable loose mount as
-  /// one all-or-nothing commit, refused when `expected` inputs changed or a file of `unchanged` no longer carries its
-  /// stamp, then files outside every mount by individual rename. Returns every written file, mounted ones first.
+  /// Publishes staged files and returns every written one, mounted ones first, as
+  /// [`crate::assets::AssetWrites::publish`] describes.
+  ///
+  /// Files in a writable loose mount go as one commit, refused when `expected` inputs changed or a file of `unchanged`
+  /// no longer carries its stamp. Files outside every mount are then renamed one by one.
   ///
   /// # Errors
   ///
-  /// Returns an error, writing no mounted file, when the commit is refused or fails; an unmovable file outside the
-  /// mounts is reported and stops the remaining ones.
+  /// Returns an error, writing no mounted file, when the commit is refused or fails; a file outside the mounts that
+  /// cannot be moved is reported and stops the remaining ones.
   pub(crate) fn write_files(
     &self,
     files: Vec<StagedFile>,
@@ -183,7 +187,7 @@ impl AssetMountState {
     let mut written: Vec<PathBuf> = mounted.iter().map(|file| file.get_target().to_path_buf()).collect();
 
     if mounted.is_empty() {
-      // No commit to check them in: as close to the moves as they can be.
+      // With no commit to check the stamps, check them just before the moves.
       for (path, stamp) in unchanged {
         FileStamp::check_unchanged(path, *stamp)?;
       }
@@ -213,17 +217,17 @@ impl AssetMountState {
     Ok(written)
   }
 
-  /// Runs a change through the host and, where it moved the project revision, takes the change's place in the order
-  /// events are heard in, with the snapshot it published.
+  /// Runs a change through the host and, when it moved the project revision, returns its ticket with the published
+  /// snapshot.
   fn publish(
     &self,
     change: impl FnOnce(&XrayVfsHost) -> XrfResult<XrayChangeSet>,
   ) -> TauriResult<(XrayChangeSet, Option<AssetPublished>)> {
     let ((changes, vfs), ticket) = self.order.issue(|| {
       let changes: XrayChangeSet = change(&self.host)?;
-      // Every change takes the order's lock, so nothing newer than this one has published yet.
+      // Every change takes the order's lock, so nothing newer has been published yet.
       let vfs: Arc<XrayVfs> = self.host.get_vfs();
-      // Nothing written is nothing to follow: the project revision did not move.
+      // The project revision moves only when something was written.
       let is_changed: bool = !changes.get_changes().is_empty();
 
       XrfResult::Ok(((changes, vfs), is_changed))
@@ -232,8 +236,7 @@ impl AssetMountState {
     Ok((changes, ticket.map(|ticket| (ticket, vfs))))
   }
 
-  /// Moves every followed session to the snapshot a change at `revision` published, then has everyone hear of it in its
-  /// turn.
+  /// Moves every followed session to the published snapshot, then delivers the change event in its turn.
   fn fan_out(&self, (ticket, vfs): AssetPublished, revision: XrayRevision) {
     let fan_out: AssetFanOut = AssetFanOut::new(vfs);
     let sessions: Vec<SessionChange> = self.move_sessions(&fan_out);
@@ -241,9 +244,8 @@ impl AssetMountState {
     self.deliver(ticket, AssetChangeEvent { revision, sessions }, fan_out);
   }
 
-  /// Tells every subscriber and then every listening page what moved `sessions` after their commit's fan-out, a
-  /// derivation that landed off the commit, as a change at the project revision held now, then starts what their
-  /// follows put off for `fan_out`.
+  /// Notifies subscribers and pages of `sessions` moved by a derivation that finished after its commit, at the current
+  /// project revision, then runs the work deferred on `fan_out`.
   pub(crate) fn announce_sessions(&self, sessions: Vec<SessionChange>, fan_out: AssetFanOut) {
     let ticket: AssetChangeTicket = self.order.issue_next();
     let event: AssetChangeEvent = AssetChangeEvent {
@@ -254,8 +256,9 @@ impl AssetMountState {
     self.deliver(ticket, event, fan_out);
   }
 
-  /// Moves `subscriber` to the newest snapshot at once, telling everyone what that did: for an open that published
-  /// after a change it did not read, which that change's fan-out found nothing to move for.
+  /// Moves `subscriber` to the newest snapshot and announces the result.
+  ///
+  /// An open that published after a change it did not read needs this, because that change's fan-out did not see it.
   pub(crate) fn catch_up(&self, subscriber: &dyn SessionSubscriber) {
     let fan_out: AssetFanOut = AssetFanOut::new(self.get_vfs());
     let changes: Vec<SessionChange> = subscriber.follow_in(self, &fan_out);
@@ -269,14 +272,13 @@ impl AssetMountState {
     }
   }
 
-  /// Tells every subscriber what `event` did, then every listening page, then runs what the sessions' follows put off
-  /// for it, all in `ticket`'s turn. A subscriber that panics is said aloud and passed over, so the rest hear of the
-  /// change and what the follows put off still starts.
+  /// Notifies every subscriber and then every page of `event`, then runs the work deferred on `fan_out`, all in the
+  /// turn of `ticket`. A subscriber that panics is logged and skipped.
   fn deliver(&self, ticket: AssetChangeTicket, event: AssetChangeEvent, fan_out: AssetFanOut) {
     let state: Self = self.clone();
 
     ticket.deliver(move || {
-      // Copied out, so a subscriber reading through this state never runs under the subscribers' lock.
+      // Copied out, so no subscriber runs under the subscribers' lock.
       let subscribers: Vec<Arc<dyn AssetChangeSubscriber>> =
         state.subscribers.read().unwrap_or_else(PoisonError::into_inner).clone();
 
@@ -294,7 +296,7 @@ impl AssetMountState {
     });
   }
 
-  /// Follows `session` through every commit from now on.
+  /// Moves `session` to the new snapshot on every later commit.
   pub(crate) fn add_session_subscriber(&self, session: impl SessionSubscriber + 'static) {
     self
       .session_subscribers
@@ -303,7 +305,7 @@ impl AssetMountState {
       .push(Arc::new(session));
   }
 
-  /// Tells `subscriber` what every commit from now on did, in the backend.
+  /// Notifies `subscriber` of every later commit, in the backend.
   pub fn add_subscriber(&self, subscriber: impl AssetChangeSubscriber + 'static) {
     self
       .subscribers
@@ -312,14 +314,14 @@ impl AssetMountState {
       .push(Arc::new(subscriber));
   }
 
-  /// Tells `channel` what every commit from now on did, until the page behind it goes away.
+  /// Notifies `channel` of every later commit, until its page closes.
   pub(crate) fn listen(&self, channel: Channel<AssetChangeEvent>) {
     self.lock_listeners().push(channel);
   }
 
-  /// Moves each followed session to the snapshot `fan_out` carries, answering what that did to the ones it reached.
+  /// Moves each followed session to the snapshot of `fan_out` and returns the changes.
   fn move_sessions(&self, fan_out: &AssetFanOut) -> Vec<SessionChange> {
-    // Copied out, so a derivation reading through this state never runs under the subscribers' lock.
+    // Copied out, so no derivation runs under the subscribers' lock.
     let session_subscribers: Vec<Arc<dyn SessionSubscriber>> = self
       .session_subscribers
       .read()
@@ -332,7 +334,7 @@ impl AssetMountState {
       .collect()
   }
 
-  /// Sends `event` to every listening page, dropping the ones whose page is gone.
+  /// Sends `event` to every listening page and drops the channels of closed ones.
   fn announce(&self, event: AssetChangeEvent) {
     self
       .lock_listeners()
@@ -346,8 +348,8 @@ impl AssetMountState {
       });
   }
 
-  /// A poisoned lock still holds live channels; refusing to send because one push once panicked would leave every page
-  /// showing what it showed before.
+  /// Locks the listeners, ignoring poison: the channels stay valid after a panic, and refusing to send would leave
+  /// every page outdated.
   fn lock_listeners(&self) -> MutexGuard<'_, Vec<Channel<AssetChangeEvent>>> {
     self.listeners.lock().unwrap_or_else(PoisonError::into_inner)
   }

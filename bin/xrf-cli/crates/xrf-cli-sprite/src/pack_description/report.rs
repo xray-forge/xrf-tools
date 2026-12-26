@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_sprite::{DescriptionSpriteOptions, DescriptionSpriteResult};
 
-/// What a texture description run wrote, and where it read and wrote it.
+/// Report of `sprite pack-description` and `sprite unpack-description`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SpriteDescriptionReport {

@@ -7,7 +7,7 @@ use xrf_fs::format_path;
 
 use crate::diagnostics::HostInfo;
 
-/// The first lines of the log: which build ran, on what machine, and with which environment variables.
+/// First lines of the log: the build, the machine, the process and the environment variables.
 pub struct StartupLog;
 
 impl StartupLog {
@@ -28,7 +28,7 @@ impl StartupLog {
     }
   }
 
-  /// The build in one line: version and kind, commit, build time, target and optimisation.
+  /// Describes the build in one line: version, commit, compiler, build time, target and optimization.
   fn describe_build(build: &BuildInfo) -> String {
     let mut parts: Vec<String> = vec![format!("xrf-editor {} ({})", build.version, build.kind.as_str())];
 
@@ -39,7 +39,7 @@ impl StartupLog {
       parts.push(format!("commit {commit}{reference}{dirty}"));
     }
 
-    // The value already starts with the compiler's name: `rustc 1.99.0 (...)`.
+    // The value already starts with the compiler's name, as in `rustc 1.99.0 (...)`.
     parts.extend(build.rustc.map(String::from));
 
     for (label, value) in [
@@ -57,7 +57,7 @@ impl StartupLog {
     parts.join(", ")
   }
 
-  /// The machine in one line: system, processors, memory and the webview version.
+  /// Describes the machine in one line: system, processors, memory, and Tauri and webview versions.
   fn describe_host(host: &HostInfo) -> String {
     let system: String = [host.os_name.as_deref(), host.os_version.as_deref()]
       .into_iter()
@@ -84,7 +84,7 @@ impl StartupLog {
     .join(", ")
   }
 
-  /// The process in one line: its ID, the executable and the working directory.
+  /// Describes the process in one line: identifier, executable and working directory.
   fn describe_process() -> String {
     let describe =
       |path: std::io::Result<PathBuf>| path.map_or_else(|_| String::from("unknown"), |it| format_path(&it).to_string());
@@ -97,7 +97,7 @@ impl StartupLog {
     )
   }
 
-  /// The set variables as `NAME=value`, with invalid values marked.
+  /// Lists the set variables as `NAME=value`, marking invalid values.
   fn describe_flags(set: &[EnvFlagReading]) -> String {
     set
       .iter()

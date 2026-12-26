@@ -2,20 +2,20 @@ use serde::Serialize;
 use xrf_collections::BTreeMap;
 use xrf_level::LevelPsStaticPlacement;
 
-/// One particle effect a level plants, and how widely.
+/// One particle effect placed on a level, with its number of placements.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelPsStaticEffect {
-  /// The effect played, which names a definition inside `particles.xr` rather than a file, so it crosses as text.
+  /// Name of the effect, a definition in `particles.xr`, so it is text and not a file reference.
   pub name: String,
   pub placements: usize,
-  /// Placements of this effect that only some multiplayer modes load, which a single-player session never plays.
+  /// Number of placements that only some multiplayer modes load, never a single-player game.
   pub restricted: usize,
 }
 
 impl ArchiveLevelPsStaticEffect {
-  /// Every effect a level plants, by name, in the order a reader would look them up.
+  /// Counts the placements of every effect on a level, in name order.
   pub fn of_all(placements: &[LevelPsStaticPlacement]) -> Vec<Self> {
     let mut counted: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
 

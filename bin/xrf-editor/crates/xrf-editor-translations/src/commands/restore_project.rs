@@ -6,8 +6,7 @@ use xrf_translation::TranslationProjectDescriptor;
 
 use crate::project::TranslationProjects;
 
-/// The translations project `tool` holds in the asking window, the newest it opened, for a page attaching to it after a
-/// reload.
+/// Returns the newest translation project `tool` opened in the calling window, for a page that reloaded.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "restore_project")]
 pub(crate) async fn translations_restore_project(

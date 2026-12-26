@@ -11,20 +11,20 @@ use crate::window::geometry::monitor_work_area::MonitorWorkArea;
 use crate::window::geometry::window_geometry::WindowGeometry;
 use crate::window::geometry::window_geometry_state::WindowGeometryState;
 
-/// Follows the main window so the next run can open where this one left it.
+/// Tracks the main window's geometry, so the next run can open it in the same place.
 pub(crate) struct WindowGeometryTracker {
   preferences: Preferences,
   state: Mutex<WindowGeometryState>,
 }
 
 impl WindowGeometryTracker {
-  /// Where the main window was last left.
+  /// Preference holding the last geometry.
   const PREFERENCE_KEY: PreferenceKey = PreferenceKey::new("window.geometry");
 
-  /// How long a move or a resize settles before it is written.
+  /// Delay between a move or a resize and its write.
   const SETTLE_DELAY: Duration = Duration::from_secs(1);
 
-  /// Where the last run left the window, fitted to the monitors attached now, when they still have room for it.
+  /// Reads the geometry of the last run, fitted to the attached monitors, or `None` when none of them shows it.
   pub(crate) fn restore<R: Runtime>(
     application: &AppHandle<R>,
     preferences: &Preferences,
@@ -49,7 +49,7 @@ impl WindowGeometryTracker {
     Some(fitted)
   }
 
-  /// Follow `window`, starting from what it was opened at.
+  /// Tracks `window` from the geometry it was opened at.
   pub(crate) fn track<R: Runtime>(window: &WebviewWindow<R>, preferences: Preferences, opened: Option<WindowGeometry>) {
     let opened: WindowGeometry = WindowGeometry::measure(window, opened.unwrap_or_default());
 
@@ -63,14 +63,14 @@ impl WindowGeometryTracker {
     window.on_window_event(move |event| match event {
       WindowEvent::Moved(_) | WindowEvent::Resized(_) => tracker.record(&tracked),
       WindowEvent::CloseRequested { .. } => tracker.close(&tracked),
-      // Nothing is left to measure: Tauri lets go of the native window before it reports it destroyed, and every move
-      // and resize up to then was measured as it happened.
+      // Nothing can be measured now: Tauri releases the native window before it reports the destruction. Every earlier
+      // move and resize was measured when it happened.
       WindowEvent::Destroyed => tracker.save(),
       _ => (),
     });
   }
 
-  /// Take where the window is, and write it once it stops moving.
+  /// Records the window's geometry, and writes it once the window stops moving.
   fn record<R: Runtime>(self: &Arc<Self>, window: &WebviewWindow<R>) {
     if !self.measure(window).begin_settling() {
       return;
@@ -85,13 +85,13 @@ impl WindowGeometryTracker {
     });
   }
 
-  /// Take where the window was left and put it on the disk.
+  /// Records the window's last geometry and saves it to disk.
   fn close<R: Runtime>(&self, window: &WebviewWindow<R>) {
     drop(self.measure(window));
     self.save();
   }
 
-  /// Put what was taken on the disk now, which no settle delay would outlive the process to do.
+  /// Saves the recorded geometry to disk now, since the process may exit before a settle delay ends.
   fn save(&self) {
     self.write();
 
@@ -102,7 +102,7 @@ impl WindowGeometryTracker {
     }
   }
 
-  /// Measure under the lock, and hand it on, because what settles has to be decided about what was just measured.
+  /// Measures the window under the lock and returns the guard, so the caller acts on this measurement.
   fn measure<R: Runtime>(&self, window: &WebviewWindow<R>) -> MutexGuard<'_, WindowGeometryState> {
     let mut state: MutexGuard<'_, WindowGeometryState> = self.lock();
     let measured: WindowGeometry = WindowGeometry::measure(window, state.get_geometry());
@@ -122,8 +122,8 @@ impl WindowGeometryTracker {
     }
   }
 
-  /// The tracked state, recovered from a poisoned lock: every update replaces whole fields, so a panic mid-update
-  /// leaves a state that is merely one record behind.
+  /// Locks the state, also after a panic: every update replaces whole fields, so the state is at most one record
+  /// behind.
   fn lock(&self) -> MutexGuard<'_, WindowGeometryState> {
     self.state.lock().unwrap_or_else(PoisonError::into_inner)
   }

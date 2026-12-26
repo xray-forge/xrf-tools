@@ -57,7 +57,7 @@ fn verifies_a_level_spawn_list_as_readable() -> XrfResult {
 fn judges_a_file_of_neither_kind() -> XrfResult {
   let path: PathBuf = GeneratedResources::create_dir("spawn/verify_neither")?.join("container.spawn");
 
-  // One chunk holding four bytes: a container, but neither a game spawn's header nor a spawn packet.
+  // One chunk of four bytes: a container, but neither a game spawn's header nor a spawn packet.
   xrf_fs::write(&path, [7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4])?;
 
   let error: CommandError = run(&VerifyCommand::<SpawnFileFormat>::default(), &path, &[]).expect_err("judged");
@@ -107,7 +107,7 @@ fn unpacks_a_level_spawn_list_and_packs_it_back_byte_for_byte() -> CommandResult
 
   assert_eq!(report["typedObjects"], 1, "{report}");
   assert_eq!(report["verbatimObjects"][0]["objects"], 2, "{report}");
-  // Both packets are filler refused at the version their bytes spell; names stay out of the reason, so they share one.
+  // Both packets are filler refused for the same version; the reason carries no names, so they share one.
   assert_eq!(
     report["verbatimObjects"][0]["reason"], "Invalid error: Unexpected version 0 of spawn packet, script flags 1799",
     "{report}"

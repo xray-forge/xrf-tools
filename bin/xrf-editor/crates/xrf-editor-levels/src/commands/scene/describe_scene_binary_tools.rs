@@ -7,7 +7,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::scene::{SceneBinaryToolsDescription, SceneBinaryToolsPart, SelectedScenes};
 
-/// Describe the open scene's AI map, detail objects and wall marks by their counts alone.
+/// Describes the open scene's AI map, detail objects and wall marks by their counts.
 ///
 /// Call again after a commit that invalidates them.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]

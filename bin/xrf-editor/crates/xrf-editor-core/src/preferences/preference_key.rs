@@ -1,5 +1,5 @@
-/// The name one preference is written under, spelled `<owner>.<value>` (`window.geometry`, `audio.settings`). Each
-/// owner declares its own beside the value, so the store needs no list of them.
+/// Name of a stored preference, spelled `<owner>.<value>`, such as `window.geometry`. Each owner declares its keys
+/// beside their values.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PreferenceKey(&'static str);
 
@@ -8,7 +8,7 @@ impl PreferenceKey {
     Self(name)
   }
 
-  /// The one spelling the file is written with.
+  /// Returns the name as the file spells it.
   pub const fn as_str(&self) -> &'static str {
     self.0
   }

@@ -1,4 +1,4 @@
-//! What the encoding commands were asked for.
+//! Requests of the encoding commands.
 
 mod textures_compare_request;
 mod textures_open_document_request;

@@ -1,46 +1,43 @@
-//! The machine and the runtime the application found when it started.
+//! Machine and runtime the application runs on.
 
 use std::thread;
 
 use serde::Serialize;
 use sysinfo::{MemoryRefreshKind, System};
 
-/// What the application is running on and with, none of which changes while it runs.
+/// Machine and runtime facts that stay the same while the application runs.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct HostInfo {
-  /// Tauri the application was linked against.
+  /// Tauri version the application was built with.
   pub tauri_version: &'static str,
-  /// Webview actually serving the window, which is the runtime installed on the machine rather than a compiled-in
-  /// version. Absent where the platform cannot be asked, and on Windows where no WebView2 runtime answered.
+  /// Installed webview runtime version; absent when it cannot be read, such as on Windows without WebView2.
   pub webview_version: Option<String>,
-  /// Operating system's short name, such as `Windows` or `Ubuntu`.
+  /// Name of the operating system, such as `Windows` or `Ubuntu`.
   pub os_name: Option<String>,
-  /// Operating system's own version, as it numbers itself.
+  /// Version of the operating system.
   pub os_version: Option<String>,
-  /// Kernel behind it, which on Windows is the build number a compatibility report is quoted by.
+  /// Kernel version, which on Windows is the build number.
   pub kernel_version: Option<String>,
-  /// Architecture the binary is executing on, as opposed to the target triple it was built for.
+  /// Architecture of the processor, which can differ from the application's build target.
   pub arch: String,
-  /// Logical processors, which is what the execution pool's width is drawn from.
+  /// Number of logical processors, which sizes the worker pool; zero when it cannot be read.
   pub cpu_count: u32,
-  /// Physical cores, absent where the platform does not distinguish them.
+  /// Number of physical cores; absent when the platform does not report it.
   pub physical_core_count: Option<u32>,
-  /// Total physical memory of the machine, the figure every usage reading is read against. Zero where the machine
-  /// cannot be read.
+  /// Physical memory of the machine in bytes; zero when it cannot be read.
   pub total_memory: u64,
-  /// This process's own identifier, for pairing what is shown here with a task manager.
+  /// Process identifier of the application, as a task manager shows it.
   pub pid: u32,
 }
 
 impl HostInfo {
-  /// Reads what the application is running on and with.
+  /// Reads the machine and runtime facts.
   pub(crate) fn read() -> Self {
     Self {
       tauri_version: tauri::VERSION,
-      // The one reading that comes from the webview rather than from the operating system, and the one most worth
-      // having in a bug report: a rendering fault on this stack is usually the installed runtime's, not ours.
+      // Useful in a bug report, because rendering faults often come from the installed webview runtime.
       webview_version: tauri::webview_version().ok(),
       os_name: System::name().ok(),
       os_version: System::os_version().ok(),
@@ -53,13 +50,12 @@ impl HostInfo {
     }
   }
 
-  /// Logical processors visible to this process, which is the figure the execution pool sizes itself from.
+  /// Returns the number of logical processors available to this process, or zero when it cannot be read.
   fn count_logical_cpus() -> u32 {
     thread::available_parallelism().map_or(0, |it| it.get() as u32)
   }
 
-  /// Physical memory installed, read through a throwaway view because it is the only machine-wide figure wanted here.
-  /// Zero where the machine cannot be read.
+  /// Returns the machine's physical memory in bytes, or zero when it cannot be read.
   fn read_total_memory() -> u64 {
     System::new().map_or(0, |mut system| {
       system.refresh_memory_specifics(MemoryRefreshKind::nothing().with_ram());

@@ -1,10 +1,10 @@
 use xrf_cli_core::command::{CommandGroup, GenericCommand};
 
-/// The `dialog` domain and the operations it exposes.
+/// Command group of the `dialog` domain.
 pub struct DialogGroup;
 
 impl DialogGroup {
-  /// The group, as dispatch and `docs generate` register it.
+  /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
       slug: "dialog",

@@ -6,7 +6,8 @@ use xrf_world::WorldLevelFindings;
 
 use crate::world::WorldState;
 
-/// Say what a viewport's level could not draw: drawables the packer left out, sectors and spawned models unread.
+/// Returns what a viewport's level could not draw: drawables the packer left out, and unread sectors and spawned
+/// models.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_findings")]
 pub(crate) async fn render_describe_findings(

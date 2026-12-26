@@ -1,4 +1,4 @@
-//! Pins which frame of a posed motion stands a model.
+//! Tests which frame of a posed motion poses a model.
 
 use std::sync::Arc;
 

@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_spawn::SpawnGraphsChunk;
 
-/// The level graph a spawn file carries, which is counted on its own.
+/// Counts of the level graph in a spawn file.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SpawnGraphReport {

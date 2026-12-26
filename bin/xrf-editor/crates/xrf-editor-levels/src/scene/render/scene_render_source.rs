@@ -28,27 +28,31 @@ use crate::scene::{
   SceneSurfaceKinds, SelectedScene,
 };
 
-/// An open scene as the native renderer draws it, with no sectors and no level. Each scene object whose `.object` is
-/// found is a model compiled from it: an occluder's faces as its fill ([`SceneOccluderLook`]), the faces a player never
-/// sees as one model per kind in a group the page switches ([`SceneSurfaceKind`]). Each spawn point whose packet names
-/// a visual in the game data is that model in its rest pose. Models are lit by the open sky and textured from the game
-/// data; what has no geometry draws as its helper. Everything is named by its object's [`SceneRenderId`].
+/// Open scene as the native renderer draws it, without sectors or a level.
+///
+/// - A scene object is a model compiled from its `.object`: an occluder in its fill colour ([`SceneOccluderLook`]), and
+///   the surfaces a player never sees as separate models the page can switch ([`SceneSurfaceKind`]).
+/// - A spawn point whose packet names a visual of the game data is that model in its rest pose.
+/// - An object without geometry is drawn as its helper.
+///
+/// Models are textured from the game data and lit by the open sky. Everything is named by its object's
+/// [`SceneRenderId`].
 pub struct SceneRenderSource {
   scene: Arc<SessionSnapshot<SelectedScene>>,
   assets: AssetMountState,
-  /// Texture references resolved on demand in the scene's game data and the shared scope; a scene with no game data
-  /// resolves none and draws the renderer's placeholder. Shared by the session's later sources.
+  /// Textures resolved on demand in the scene's game data and the shared scope, kept by the session's later sources.
+  /// Without game data, the renderer draws its placeholder.
   textures: Arc<TextureResolver>,
-  /// Which kind each surface is, by the game data's compiler shaders, read with the first model.
+  /// Classifier of surfaces by the game data's compiler shaders, read with the first model.
   kinds: OnceLock<SceneSurfaceKinds>,
 }
 
 impl SceneRenderSource {
-  /// The category of every spawn point's model whatever the entity's class: the renderer's items group, which nothing
-  /// else of a scene uses, so the page switches them with the spawn helpers by group alone.
+  /// Renderer group of every spawn point's model, regardless of the entity's class. Nothing else in a scene uses the
+  /// items group, so the page switches these models by it.
   const SPAWN_CATEGORY: RenderSpawnCategory = RenderSpawnCategory::Items;
 
-  /// The scene `scene` holds as the renderer draws it.
+  /// Creates a source drawing `scene`.
   pub fn new(scene: Arc<SessionSnapshot<SelectedScene>>, assets: AssetMountState) -> Self {
     let textures: TextureResolver = TextureResolver::new(scene.game.roots.clone(), XrayTextureScope::shared(), []);
 
@@ -60,23 +64,23 @@ impl SceneRenderSource {
     }
   }
 
-  /// The key every source of a scene session shares its scene by, whichever snapshot it draws.
+  /// Returns the scene key shared by every source of a session, regardless of its snapshot.
   pub fn format_scene_key(session_id: SessionId) -> String {
     format!("scene {session_id}")
   }
 
-  /// The snapshot it draws.
+  /// Returns the snapshot this source draws.
   pub fn get_scene(&self) -> &Arc<SessionSnapshot<SelectedScene>> {
     &self.scene
   }
 
-  /// Whether it shares `other`'s texture resolver, as a following source does.
+  /// Returns whether this source shares the texture resolver of `other`, as a following source does.
   #[cfg(test)]
   pub fn shares_textures_with(&self, other: &Self) -> bool {
     Arc::ptr_eq(&self.textures, &other.textures)
   }
 
-  /// The scene objects drawn: the session's one read of them, which the page's frame also comes from.
+  /// Returns the drawn scene objects, shared with the page's description.
   ///
   /// # Errors
   ///
@@ -85,17 +89,17 @@ impl SceneRenderSource {
     Ok(SceneDrawnObjectsPart::get(&self.scene, &self.search_objects()?))
   }
 
-  /// A search over the scene's objects roots, which its library objects are read through.
+  /// Returns a search of the scene's objects roots, for library objects.
   fn search_objects(&self) -> XrfResult<XraySearch> {
     self.assets.search(&self.scene.objects_roots).map_err(XrfError::invalid)
   }
 
-  /// A search over the scene's game data, which its textures, shaders and spawn points' visuals are read through.
+  /// Returns a search of the scene's game data, for textures, shaders and the spawn points' visuals.
   fn search_game(&self) -> XrfResult<XraySearch> {
     self.assets.search(&self.scene.game.roots).map_err(XrfError::invalid)
   }
 
-  /// The spawn points drawn as models, looked for on first use.
+  /// Returns the spawn points drawn as models, found on first use.
   ///
   /// # Errors
   ///
@@ -104,8 +108,7 @@ impl SceneRenderSource {
     Ok(SceneSpawnModelsPart::get(&self.scene, &self.search_game()?))
   }
 
-  /// The model of the spawn points drawn as `visual`, in its rest pose, its textures registered with the resolver as a
-  /// level's spawned models' are.
+  /// Builds the model of a spawn point's `visual` in its rest pose and registers its textures with the resolver.
   fn pose_visual(&self, name: &str, visual: &SpawnVisual) -> RenderSpawnModel {
     self
       .textures
@@ -119,12 +122,12 @@ impl SceneRenderSource {
     }
   }
 
-  /// Which kind each surface is, by the compiler shaders `game` holds, read once.
+  /// Returns the classifier of surfaces by the compiler shaders in `game`, read once.
   fn get_kinds(&self, game: &XraySearch) -> &SceneSurfaceKinds {
     self.kinds.get_or_init(|| SceneSurfaceKinds::open(game))
   }
 
-  /// The kinds of `object`'s models that the visuals `names` ask for.
+  /// Lists the surface kinds of `object` whose models are among `names`.
   fn list_asked(object: &SceneDrawnObject, names: &[String]) -> Vec<SceneSurfaceKind> {
     SceneSurfaceKind::ALL
       .into_iter()
@@ -140,7 +143,7 @@ impl ShownSource for SceneRenderSource {
     &self.scene
   }
 
-  /// Keeps the textures this one resolved; the surface kinds are read again with the first model.
+  /// Keeps the resolved textures; the compiler shaders are read again with the first model.
   fn follow(&self, next: Arc<SessionSnapshot<SelectedScene>>) -> Self {
     Self {
       scene: next,
@@ -156,7 +159,7 @@ impl RenderAssetSource for SceneRenderSource {
     self.textures.get_texture_scope(self.assets.get_host(), reference)
   }
 
-  /// An occluder's fill made here, any other texture read from the scene's game data.
+  /// Generates an occluder's fill, and reads any other texture from the scene's game data.
   fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
     match SceneOccluderLook::read_texture(reference)? {
       Some(fill) => Ok(Some(fill)),
@@ -188,7 +191,7 @@ impl RenderLevelSource for SceneRenderSource {
 }
 
 impl WorldLevelSource for SceneRenderSource {
-  /// The scene's session, so every viewport showing one opening shares its scene.
+  /// Returns the session's key, so every viewport showing the session shares one scene.
   fn get_scene_key(&self) -> Option<String> {
     Some(Self::format_scene_key(self.scene.session_id))
   }
@@ -209,11 +212,12 @@ impl WorldLevelSource for SceneRenderSource {
     Err(XrfError::not_found(format!("A scene plays no weather '{name}'")))
   }
 
-  /// Every scene object in the props group, each other surface kind in a group of its own ([`SceneSurfaceKind`]), then
-  /// every spawn model in its own group, each named by its [`SceneRenderId`] so a pick answers as the page names it.
-  /// Visuals are named by library object reference, its other kinds right after, and by file for a spawn model, in
-  /// first-placed order. Which kinds an object holds is known only once it is read, so a kind it lacks answers no
-  /// model.
+  /// Lists every scene object, with a model per surface kind ([`SceneSurfaceKind`]), and then every spawn model, each
+  /// named by its [`SceneRenderId`].
+  ///
+  /// Visuals are in first-placed order: a scene object's by its library object reference, followed by its other kinds,
+  /// and a spawn model's by its file. The kinds an object has are known only once it is read, so a kind it lacks loads
+  /// no model.
   fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
     let drawn: Arc<SceneDrawnObjects> = self.get_drawn()?;
     let models: Arc<SceneSpawnModels> = self.get_spawn_models()?;
@@ -231,7 +235,7 @@ impl WorldLevelSource for SceneRenderSource {
 
     for object in &drawn.objects {
       if let Some(id) = SceneRenderId::of(&object.id) {
-        // Its visuals stand side by side, so a batch of the renderer's reads mostly reads the object once for all.
+        // The visuals of one object are adjacent, so one batch of the renderer's reads usually covers them all.
         for kind in SceneSurfaceKind::ALL {
           objects.push(RenderSpawnObject {
             index: id.get_part(kind).0,
@@ -261,8 +265,8 @@ impl WorldLevelSource for SceneRenderSource {
     })
   }
 
-  /// Reads each named model: library objects once per batch, compiled per surface kind; spawn visuals through the
-  /// scene's kept visuals, posed by `pose` when named. Failed objects are skipped and reported once.
+  /// Reads each named model: library objects once per batch, compiled per surface kind, and spawn visuals in `pose`, or
+  /// their rest pose without one. An object that fails is skipped and reported once.
   fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels> {
     let drawn: Arc<SceneDrawnObjects> = self.get_drawn()?;
     let objects: XraySearch = self.search_objects()?;
@@ -281,7 +285,7 @@ impl WorldLevelSource for SceneRenderSource {
         .and_then(|file| compiler.compile(object, file, &Self::list_asked(object, names)))
         .inspect_err(|reason| SceneReport::undrawn_object(&object.reference, reason))
     };
-    // Each library object's models by its reference, compiled for the first of its visuals this batch asks for.
+    // Models of each library object by its reference, compiled for the first of its visuals in this batch.
     let mut compiled: HashMap<String, TauriResult<SceneObjectModels>> = HashMap::new();
     let mut models: Vec<RenderSpawnModel> = Vec::with_capacity(names.len());
     let mut failures: Vec<RenderLoadFailure> = Vec::new();
@@ -295,12 +299,12 @@ impl WorldLevelSource for SceneRenderSource {
             .or_insert_with(|| read_models(object))
           {
             Ok(models) => Ok(models.take(kind)),
-            // What does not compile is reported once, by the object's own model.
+            // A compile failure is reported once, by the object's main model.
             Err(reason) if kind == SceneSurfaceKind::Drawn => Err(reason.clone()),
             Err(_) => Ok(None),
           },
           None => match spawn_models.find_model(name) {
-            // The reader reports a visual that does not read.
+            // The reader logs a visual that does not read.
             Some(model) => pose
               .map_or_else(
                 || reader.get(&model.visual),
@@ -326,13 +330,12 @@ impl WorldLevelSource for SceneRenderSource {
     Ok(RenderSpawnModels { models, failures })
   }
 
-  /// The helpers of what has no geometry, each named by its object's [`SceneRenderId`] and switched by its tool; a
-  /// spawn point drawn as a model is helped by its volume alone.
+  /// Returns the helpers of the objects without geometry; a spawn point drawn as a model keeps only its volume.
   fn read_helpers(&self) -> XrfResult<RenderLevelHelpers> {
     Ok(SceneHelpersPart::get(&self.scene, &self.search_game()?).helpers.clone())
   }
 
-  /// Open sky on every side: no level stands about its objects to shade their hemispheres.
+  /// Returns an open sky on every side, since no level shades the objects.
   fn get_fallback_hemisphere(&self) -> Option<StaticObjectHemisphere> {
     Some(StaticObjectHemisphere::OPEN)
   }

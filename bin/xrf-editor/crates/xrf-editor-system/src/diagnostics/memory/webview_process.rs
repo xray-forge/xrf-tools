@@ -1,6 +1,6 @@
 use crate::diagnostics::memory::WebviewProcessKind;
 
-/// One process the webview runs in, as its environment lists it.
+/// Webview process as WebView2 lists it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct WebviewProcess {
   pub kind: WebviewProcessKind,

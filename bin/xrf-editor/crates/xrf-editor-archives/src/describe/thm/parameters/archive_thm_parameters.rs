@@ -3,7 +3,7 @@ use xrf_thm::{ThmTextureFlag, ThmTextureParamChunk};
 
 use crate::describe::thm::parameters::archive_thm_flag::ArchiveThmFlag;
 
-/// The conversion parameters a descriptor carries, `THM_CHUNK_TEXTUREPARAM`.
+/// Conversion parameters of a texture descriptor, `THM_CHUNK_TEXTUREPARAM`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,9 +17,9 @@ pub struct ArchiveThmParameters {
   pub fade_amount: u32,
   pub width: u32,
   pub height: u32,
-  /// Every bit the SDK names, in bit order, set or not.
+  /// Every flag the SDK names, set or not, in bit order.
   pub flags: Vec<ArchiveThmFlag>,
-  /// Bits the word carries that the SDK has no name for.
+  /// Bits of the flag word without an SDK name.
   pub unnamed_flags: u32,
 }
 

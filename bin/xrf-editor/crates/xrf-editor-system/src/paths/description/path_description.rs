@@ -5,18 +5,18 @@ use serde::Serialize;
 
 use crate::paths::description::PathKind;
 
-/// What a path is right now, for a form field that has to say what it points at before a command runs.
+/// Kind of a path on disk, for a form field to show before a command runs.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PathDescription {
   pub kind: PathKind,
-  /// Entries directly inside a directory.
+  /// Number of entries directly inside a directory; absent for other kinds and for a directory that cannot be listed.
   pub entry_count: Option<u64>,
 }
 
 impl PathDescription {
-  /// Reads what a path currently is.
+  /// Reads the description of `target`. A missing path is a valid answer.
   ///
   /// # Errors
   ///
@@ -46,7 +46,7 @@ impl PathDescription {
     })
   }
 
-  /// Counts what a directory lists, or answers `None` where it cannot be listed at all.
+  /// Counts the entries of a directory, or returns `None` when it cannot be listed.
   fn count_entries(directory: &Path) -> Option<u64> {
     Some(xrf_fs::read_dir(directory).ok()?.flatten().count() as u64)
   }

@@ -5,8 +5,9 @@ use xrf_renderer_contract::RenderRetainId;
 
 use crate::viewport::RenderViewports;
 
-/// Start the renderer's GPU and keep it for the calling window's page, so a tool whose viewports come and go draws at
-/// once. Retained until released, the page reloads or the window closes.
+/// Starts the renderer's GPU and keeps it running for the calling window's page, so later viewports draw at once.
+///
+/// The retain lasts until it is released, the page reloads or the window closes.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "retain")]
 pub(crate) fn render_retain(

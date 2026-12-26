@@ -6,21 +6,21 @@ use crate::describe::animation::ArchiveAnimationChannel;
 use crate::describe::description::ArchiveReference;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// The colour grading an effect applies, which only version 2 carries.
+/// Colour grading of an effect, stored only by version 2.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchivePpeColorMap {
-  /// The gradient texture the grading samples, absent when the effect names none.
+  /// Gradient texture of the grading, absent when the effect names none.
   pub texture: Option<ArchiveReference>,
-  /// How much of the graded colour is mixed in over time.
+  /// Share of the graded colour mixed in over time.
   pub influence: ArchiveAnimationChannel,
-  /// Whether the effect grades at all, which is a name being present rather than an influence being non-zero.
+  /// Whether the effect grades colours, which its texture name decides regardless of the influence.
   pub is_used: bool,
 }
 
 impl ArchivePpeColorMap {
-  /// The grading as the viewer reads it, with the gradient it names resolved.
+  /// Describes the grading and resolves its gradient texture.
   pub fn of(source: &ArchiveDescribeSource<'_>, color_map: &PpeColorMap) -> Self {
     Self {
       texture: (!color_map.texture.is_empty())

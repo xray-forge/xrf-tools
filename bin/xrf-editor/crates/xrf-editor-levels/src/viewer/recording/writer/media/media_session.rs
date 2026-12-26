@@ -6,12 +6,13 @@
 use windows::Win32::Media::MediaFoundation::{MF_VERSION, MFSTARTUP_LITE, MFShutdown, MFStartup};
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize};
 
-/// COM and Media Foundation started on the calling thread, held by a recording thread for its life and shut down on
-/// drop. Release every Media Foundation object the thread made before dropping it.
+/// COM and Media Foundation started on the calling thread, and shut down on drop.
+///
+/// A recording thread holds it for its whole life and must release every Media Foundation object before dropping it.
 pub(crate) struct MediaSession;
 
 impl MediaSession {
-  /// Start both on this thread; `MediaProbe` must have loaded the libraries.
+  /// Starts both on this thread; `MediaProbe` must have loaded the libraries.
   ///
   /// # Errors
   ///

@@ -6,20 +6,19 @@ use xrf_vfs::{XrayRoots, XraySearch};
 
 use crate::assets::AssetMountState;
 
-/// Where a document is read from: a file on disk, read by its path and mounted nowhere, or an asset of the roots, loose
-/// or archived, read by its logical path.
+/// Source of a document: a file on disk, read without a mount, or an asset of the roots, loose or archived.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum AssetSource {
-  /// A file on disk, named by its filesystem path.
+  /// File on disk, named by its filesystem path.
   File { path: String },
-  /// An asset of the roots, named by its logical path such as `meshes\actors\stalker.ogf`.
+  /// Asset of the roots, named by its logical path such as `meshes\actors\stalker.ogf`.
   Asset { logical_path: String },
 }
 
 impl AssetSource {
-  /// What to call the source on screen and in the log: the path or the logical path, as given.
+  /// Returns the path or logical path as given, for the screen and the log.
   pub fn label(&self) -> &str {
     match self {
       Self::File { path } => path,
@@ -27,7 +26,7 @@ impl AssetSource {
     }
   }
 
-  /// The source's filesystem path, for a file; an asset has none until the roots locate it.
+  /// Returns the filesystem path of a file, or `None` for an asset.
   pub fn physical_path(&self) -> Option<&Path> {
     match self {
       Self::File { path } => Some(Path::new(path)),
@@ -35,11 +34,11 @@ impl AssetSource {
     }
   }
 
-  /// The bytes the source names: a file read from disk, an asset through `search`.
+  /// Reads the source's bytes, a file from disk or an asset through `search`.
   ///
   /// # Errors
   ///
-  /// Returns an error where the file cannot be read, or the asset resolves to nothing or cannot be read.
+  /// Returns an error when the file cannot be read, or the asset is not found or cannot be read.
   pub fn read(&self, search: &XraySearch) -> XrfResult<Vec<u8>> {
     match self {
       Self::File { path } => Ok(xrf_fs::read(path)?),
@@ -47,13 +46,12 @@ impl AssetSource {
     }
   }
 
-  /// The bytes the source names, searching `roots` only for an asset: a file is read from disk, and nothing is mounted
-  /// for it.
+  /// Reads the source's bytes, mounting and searching `roots` only for an asset.
   ///
   /// # Errors
   ///
-  /// Returns an error where the file cannot be read, the roots cannot be mounted, or the asset resolves to nothing or
-  /// cannot be read.
+  /// Returns an error when the file cannot be read, the roots cannot be mounted, or the asset is not found or cannot be
+  /// read.
   pub fn read_in(&self, assets: &AssetMountState, roots: &XrayRoots) -> XrfResult<Vec<u8>> {
     match self {
       Self::File { path } => Ok(xrf_fs::read(path)?),

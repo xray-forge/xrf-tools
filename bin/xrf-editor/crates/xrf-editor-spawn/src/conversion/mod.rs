@@ -1,4 +1,4 @@
-//! Packing a directory of chunks into one spawn file or unpacking a file into one, and what reached disk.
+//! Jobs that pack a directory of chunks into a spawn file and unpack a file into a directory.
 
 mod spawn_conversion;
 mod spawn_conversion_result;

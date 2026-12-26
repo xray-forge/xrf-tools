@@ -7,7 +7,7 @@ use xrf_fs::StagedFile;
 
 use crate::viewer::LevelViewerDirectory;
 
-/// Write a level view as its JSON text to the JSON file the page names.
+/// Writes a level view's JSON text to the file `path`.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save_view")]
 pub(crate) async fn levels_save_view(execution: State<'_, ExecutionState>, path: PathBuf, text: String) -> TauriResult {

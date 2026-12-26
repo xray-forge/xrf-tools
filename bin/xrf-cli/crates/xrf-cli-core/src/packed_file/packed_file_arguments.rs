@@ -2,8 +2,7 @@ use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 
-/// The named arguments a packed-file command writing a file takes: what it writes (`-d`) and whether it may replace
-/// that (`-f`). What it reads is its positional input.
+/// `--dest` and `--force` arguments of a packed-file command that writes a file.
 pub(crate) struct PackedFileArguments;
 
 impl PackedFileArguments {
@@ -22,7 +21,7 @@ impl PackedFileArguments {
     )
   }
 
-  /// Declares `--force`, letting the command replace a `--dest` that is already there, on `command`.
+  /// Declares `--force` on `command`, which lets it replace an existing `--dest`.
   pub(crate) fn declare_force(command: Command) -> Command {
     command.arg(
       Arg::new(Self::FORCE)
@@ -33,14 +32,14 @@ impl PackedFileArguments {
     )
   }
 
-  /// What the command writes.
+  /// Returns the path the command writes to.
   pub(crate) fn dest_of(matches: &ArgMatches) -> &PathBuf {
     matches
       .get_one::<PathBuf>(Self::DEST)
       .expect("Expected a destination to be provided")
   }
 
-  /// Whether the command may replace its destination.
+  /// Returns whether the command may replace its destination.
   pub(crate) fn is_forced(matches: &ArgMatches) -> bool {
     matches.try_get_one::<bool>(Self::FORCE).ok().flatten() == Some(&true)
   }

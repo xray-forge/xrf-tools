@@ -64,7 +64,7 @@ fn refuses_the_whole_run_before_writing_where_the_compile_would_refuse() -> XrfR
   xrf_fs::create_dir_all(&destination)?;
   xrf_fs::create_dir_all(&gamedata)?;
   xrf_fs::write(gamedata.join(ShaderCompilerFile::FILE_NAME), b"")?;
-  // An earlier compile's details, plus the details step's inputs the build does not write.
+  // Details of an earlier compile, and the details step's inputs, which the build does not write.
   xrf_fs::write(destination.join(LevelDetailsFile::FILE_NAME), b"kept")?;
   xrf_fs::write(destination.join(BuildCformFile::FILE_NAME), b"")?;
   xrf_fs::write(destination.join(LevelLightsFile::FILE_NAME), b"")?;

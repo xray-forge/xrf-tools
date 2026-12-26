@@ -12,18 +12,17 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::project::{ConfigsDeclarationSearch, ConfigsDocument, ConfigsProjectDescriptor, ConfigsResolvedRoot};
 
-/// One opened configs project, and whatever has been resolved out of it.
+/// Opened configs project and its last resolved root.
 pub struct ConfigsProject {
-  /// Shared rather than owned: the inventory inside it is thousands of entries on an installation, and a restore
-  /// answers with the same one the open did rather than a copy of it.
+  /// Shared, since a restore returns it too and its inventory has thousands of entries on an installation.
   pub descriptor: Arc<ConfigsProjectDescriptor>,
   project: LtxProject,
-  /// The one resolved root held, and the entry point it came from.
+  /// Last resolved root.
   resolved: Mutex<Option<Arc<ConfigsResolvedRoot>>>,
 }
 
 impl ConfigsProject {
-  /// The project `descriptor` describes, nothing resolved yet.
+  /// Creates the project `descriptor` describes, with nothing resolved yet.
   pub fn new(project: LtxProject, descriptor: Arc<ConfigsProjectDescriptor>) -> Self {
     Self {
       descriptor,
@@ -32,16 +31,16 @@ impl ConfigsProject {
     }
   }
 
-  /// What the page lists the project by.
+  /// Returns the description the page lists the project by.
   pub fn describe(&self) -> Arc<ConfigsProjectDescriptor> {
     Arc::clone(&self.descriptor)
   }
 
-  /// Lends a reader over one resolved root, every origin recorded, for the length of one call.
+  /// Runs `consumer` with a reader over a resolved root that records every field's origin.
   ///
   /// # Errors
   ///
-  /// Whatever resolving the entry point, or the consumer, answers with.
+  /// Returns an error when the entry point cannot be resolved, or the error of `consumer`.
   pub fn with_reader<T>(
     &self,
     entry: &XrayLogicalPath,
@@ -50,7 +49,7 @@ impl ConfigsProject {
     self.with_resolution_reader(entry, true, consumer)
   }
 
-  /// Every section one entry point resolves to, named and counted, indexed once and kept beside its resolution.
+  /// Returns every section of an entry point, by name and with counts, indexed once and kept with the resolved root.
   ///
   /// # Errors
   ///
@@ -69,13 +68,13 @@ impl ConfigsProject {
     })
   }
 
-  /// Everything wrong with one root, verified once and kept beside the resolution it is about.
+  /// Returns the findings of a root, verified once and kept with the resolved root.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry point cannot be resolved or read back.
+  /// Returns an error when the entry point cannot be resolved or a config cannot be read back.
   pub fn find_findings(&self, entry: &XrayLogicalPath) -> TauriResult<Arc<Vec<LtxAnchoredFinding>>> {
-    // Findings anchor a scheme error to the file that wrote the field, which only a recorded origin can name.
+    // A scheme finding points at the file that wrote the field, which only a recorded origin names.
     self.with_reader(entry, |reader, resolved| {
       if let Some(held) = resolved.get_findings() {
         return Ok(held);
@@ -91,13 +90,13 @@ impl ConfigsProject {
     })
   }
 
-  /// Where the project writes what `query` names, read from documents without resolving anything.
+  /// Finds where the project writes what `query` names, reading documents without resolving them.
   ///
-  /// Section names compare as this project's dialect resolves them, overriding `query`.
+  /// The project's dialect decides whether section names ignore case, overriding `query`.
   ///
   /// # Errors
   ///
-  /// Returns an error when a config the inventory lists cannot be read for any reason other than its own syntax.
+  /// Returns an error when a listed config cannot be read; one that does not parse is recorded instead.
   pub fn find_declarations(&self, query: LtxDeclarationQuery) -> TauriResult<ConfigsDeclarationSearch> {
     let query: LtxDeclarationQuery = LtxDeclarationQuery {
       is_section_case_folded: self.project.get_dialect().is_folding_section_names(),
@@ -112,12 +111,13 @@ impl ConfigsProject {
     Ok(ConfigsDeclarationSearch::new(search))
   }
 
-  /// One config as the authored view renders it: the text as authored, and the structure judged against its entry
-  /// point's resolution.
+  /// Reads a config for the authored view: its text, its structure and its own findings.
+  ///
+  /// The structure is judged against the resolution of the config's first entry point.
   ///
   /// # Errors
   ///
-  /// Returns an error when the config cannot be read, decoded, or read against its entry point.
+  /// Returns an error when the config cannot be read or decoded, or its entry point cannot be resolved.
   pub fn read_document(&self, path: &XrayLogicalPath) -> TauriResult<ConfigsDocument> {
     let bytes: Vec<u8> = self
       .project
@@ -125,21 +125,21 @@ impl ConfigsProject {
       .read(path.as_str())
       .map_err(|error| format!("Cannot read '{}': {error}", path.as_str()))?;
 
-    // Configs are strict Windows-1251, loose and archived alike; a lossy decode would put a viewer and a writer at odds
-    // about what the file says.
+    // Configs are strict Windows-1251, loose and archived alike; a lossy decode would show text the file does not
+    // contain.
     let contents: String = XrayEncoding::WINDOWS_1251
       .decode(&bytes)
       .map_err(|error| format!("Cannot decode '{}': {error}", path.as_str()))?;
 
     let text: LtxFileText = LtxTextReader::read(path.as_str(), &contents);
 
-    // An entry point answers itself, so this is the file's own resolution when nothing includes it. A config reached by
-    // two entry points takes the first in project order; the frontend is told which through the structure it gets back.
+    // An entry point lists itself, so a config nothing includes is judged by its own resolution. A config with several
+    // entry points uses the first in project order, which the returned structure names.
     let entry_points: Vec<String> = self.descriptor.inventory.list_entry_points_of(path.as_str());
 
     let Some(first) = entry_points.first() else {
-      // A config the project holds but no entry point reaches: an attachment under a dialect that has them. Its text is
-      // still worth showing, and there is no resolution it participates in to judge it against.
+      // No entry point reaches this config, such as a patch attachment: its text is returned with no resolution to
+      // judge it against.
       return Ok(ConfigsDocument {
         findings: Vec::new(),
         structure: LtxFileStructure::new_unreached(path.as_str()),
@@ -150,8 +150,8 @@ impl ConfigsProject {
     let entry: XrayLogicalPath = XrayLogicalPath::new(first)?;
 
     let (structure, findings): (LtxFileStructure, Vec<LtxAnchoredFinding>) =
-      // No origins: a structure read asks whether a parent resolves and what `$scheme` a section ends with, and a plain
-      // resolution answers both for 0.5 of the time and 0.5 of the memory of one that records every field's origin.
+      // No origins: a structure needs only each section's parents and final `$scheme`, and a plain resolution takes 0.5
+      // of the time and 0.5 of the memory of one that records origins.
       self.with_resolution_reader(&entry, false, |reader, _| {
         let structure: LtxFileStructure = reader
           .read_structure(path.as_str(), &entry_points)
@@ -168,7 +168,7 @@ impl ConfigsProject {
     })
   }
 
-  /// Lends a reader over one resolved root for the length of one call, recording origins when `is_explaining`.
+  /// Runs `consumer` with a reader over a resolved root, recording origins when `is_explaining`.
   fn with_resolution_reader<T>(
     &self,
     entry: &XrayLogicalPath,
@@ -189,8 +189,9 @@ impl ConfigsProject {
     consumer(&reader, &resolved)
   }
 
-  /// The resolved root for one entry point, produced on the first ask and held until another is asked for. A held
-  /// explained root answers a plain ask too, since it holds everything a plain one does.
+  /// Returns the resolved root of an entry point, resolving it unless it is the one held.
+  ///
+  /// A held root with origins also serves a request without them.
   fn resolve(&self, entry: &XrayLogicalPath, is_explaining: bool) -> TauriResult<Arc<ConfigsResolvedRoot>> {
     if let Some(held) = self.held_resolution().as_ref()
       && held.entry == *entry
@@ -224,7 +225,7 @@ impl ConfigsProject {
     Ok(resolved)
   }
 
-  /// The held resolution, whatever a panicking reader left: it is only ever replaced whole.
+  /// Locks the held root; it is only replaced whole, so it is valid even after a panic.
   fn held_resolution(&self) -> MutexGuard<'_, Option<Arc<ConfigsResolvedRoot>>> {
     self.resolved.lock().unwrap_or_else(PoisonError::into_inner)
   }

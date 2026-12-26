@@ -1,4 +1,4 @@
-//! How `level albedo` gathers a level's base textures and finds them as the renderer does.
+//! Tests how `level albedo` gathers a level's base textures and finds their files.
 
 use std::path::{Path, PathBuf};
 
@@ -13,7 +13,6 @@ use xrf_vfs::{XrayLogicalPath, XrayMountMode, XrayRoots, XraySearch};
 use crate::albedo::albedo_texture::{AlbedoOutcome, AlbedoTexture};
 use crate::albedo::level_albedo_survey::LevelAlbedoSurvey;
 
-/// A flat grey texture of `value` written to `path` under `root`.
 fn write_grey(root: &Path, path: &str, value: u8) -> XrfResult {
   let target: PathBuf = root.join(path);
   let image: RgbaImage = RgbaImage::from_pixel(8, 8, Rgba([value, value, value, u8::MAX]));
@@ -52,7 +51,7 @@ fn measures_each_base_texture_once_as_the_level_finds_it() -> XrfResult {
 
   write_grey(&root, "textures/grnd/grey.dds", 128)?;
   write_grey(&root, "textures/shadowed.dds", 200)?;
-  // The level's own copy, which the renderer binds over the shared one.
+  // The level's own copy hides the shared one, as in the renderer.
   write_grey(&root, "levels/test/shadowed.dds", 20)?;
 
   let search: XraySearch = XrayRoots::one(root, XrayMountMode::Directory)

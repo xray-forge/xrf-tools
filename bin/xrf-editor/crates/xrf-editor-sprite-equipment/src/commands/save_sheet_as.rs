@@ -12,8 +12,9 @@ use crate::picture::{EquipmentItemPaste, EquipmentPastedPictures};
 use crate::request::SpriteEquipmentSaveAsRequest;
 use crate::sprite::{EquipmentSpriteDocument, EquipmentSpriteDocuments};
 
-/// Write an open sheet as it is edited to a file of its own, a texture or a PNG as it is named, in place of one that is
-/// there; the open sheet and the configs stay as they are.
+/// Writes an edited sheet to another file, a `.dds` or a `.png`, replacing an existing one.
+///
+/// The open sheet and the configs stay unchanged.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save_sheet_as")]
 pub(crate) async fn sprite_equipment_save_sheet_as(

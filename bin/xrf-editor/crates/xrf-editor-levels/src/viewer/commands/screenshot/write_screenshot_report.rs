@@ -8,7 +8,7 @@ use xrf_fs::StagedFile;
 
 use crate::viewer::LevelViewerDirectory;
 
-/// Write a screenshot's report beside it in the screenshots directory, as its JSON text; answers where it was written.
+/// Writes a screenshot's report beside it as JSON and returns the report's path.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "write_screenshot_report")]
 pub(crate) async fn levels_write_screenshot_report(

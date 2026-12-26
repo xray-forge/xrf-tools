@@ -4,7 +4,6 @@ use std::time::Duration;
 use crate::window::WindowReveals;
 use crate::window::held_window::HeldWindow;
 
-/// A window that reports each reveal instead of showing.
 struct RecordedWindow(Sender<()>);
 
 impl HeldWindow for RecordedWindow {

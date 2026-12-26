@@ -1,5 +1,4 @@
-//! What a commit sets going once it has published: the event it is told as, the order events are heard in, and the
-//! work put off until each is heard.
+//! Change events after a commit: their content, delivery order and deferred work.
 
 mod asset_change_event;
 mod asset_change_order;

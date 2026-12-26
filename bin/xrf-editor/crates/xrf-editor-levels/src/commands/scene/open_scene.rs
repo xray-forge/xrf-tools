@@ -13,8 +13,8 @@ use crate::scene::{
   OpenedScene, SceneGameData, SceneOpenRequest, SelectedScene, SelectedSceneDescription, SelectedScenes,
 };
 
-/// Open a Level Editor scene from its `.level`, listing its tools' part files and what the editor would skip or refuse,
-/// without reading their objects.
+/// Opens a Level Editor scene from its `.level` and lists its tools' part files and what the editor would skip or
+/// refuse, without reading the objects.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_scene")]
 pub(crate) async fn levels_open_scene(
@@ -59,6 +59,6 @@ pub(crate) async fn levels_open_scene(
 
   SceneReport::opened(&opened, started);
 
-  // The page asks for each part's description separately.
+  // The page queries each part of the scene separately.
   Ok(opened.map(SelectedScene::describe))
 }

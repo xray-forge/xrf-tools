@@ -1,4 +1,4 @@
-//! What the application keeps in its own data directory, by kind, and clearing what may be rebuilt.
+//! Files in the application's data directory by kind, and clearing those it can rebuild.
 
 mod editor_storage_kind;
 mod editor_storage_usage;

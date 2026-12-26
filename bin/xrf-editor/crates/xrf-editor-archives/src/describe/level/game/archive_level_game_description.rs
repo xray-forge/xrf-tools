@@ -5,27 +5,27 @@ use xrf_level::LevelGameFile;
 use crate::describe::level::game::ArchiveLevelGameSpawn;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about a level's game data.
+/// Description of a level's game data.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelGameDescription {
-  /// Respawn points, grouped by what they spawn.
+  /// Respawn points, grouped by kind.
   pub spawns: Vec<ArchiveLevelGameSpawn>,
   pub rpoints: usize,
   pub ways: usize,
-  /// Nodes across every patrol path.
+  /// Number of points in all patrol paths.
   pub way_points: usize,
-  /// Paths carrying no nodes at all, which are a path in name only.
+  /// Number of patrol paths without points.
   pub empty_ways: usize,
 }
 
 impl ArchiveLevelGameDescription {
-  /// Reads the game data an entry holds.
+  /// Reads the game data of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or are not level game data this reader can walk.
+  /// Returns an error when the entry cannot be read or is not level game data.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: LevelGameFile = LevelGameFile::read_from_bytes(source.read_bytes(name)?)?;
 

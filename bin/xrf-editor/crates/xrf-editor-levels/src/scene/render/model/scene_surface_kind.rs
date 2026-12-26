@@ -2,26 +2,27 @@ use xrf_renderer_contract::RenderSpawnCategory;
 
 use crate::scene::render::scene_render_id::{SCENE_RENDER_COLLISION_BIT, SCENE_RENDER_EDITOR_BIT};
 
-/// How a scene draws a library object's surface. Each kind is a model of its own, named after the object's reference,
-/// under the object's id with the kind's bit set and in its own group, so the page switches each kind by group alone.
+/// Kind of a library object's surface.
+///
+/// Each kind is a separate model, named after the object's reference, with the kind's bit set in the object's id. Each
+/// has a separate group, so the page switches a kind by its group.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SceneSurfaceKind {
-  /// A surface the game draws, the object's own model.
+  /// Surface the game draws, in the object's main model.
   Drawn,
-  /// A surface whose compiler shader leaves it out of the level's visuals (`Shader_xrLC::bRendering` clear), kept for
-  /// collision, as a tree's hull is, or for shadows alone.
+  /// Surface the compiler shader leaves out of the level's visuals (`Shader_xrLC::bRendering` clear), kept only for
+  /// collision, such as a tree's hull, or for shadows.
   Collision,
-  /// A surface the game may draw but a player never sees, dressed in one of the SDK's marker textures
-  /// (`prop\prop_fake_*`) to show the editor what it is: a sun blocker, an occluder's sheet, a ladder or a collision
-  /// hull.
+  /// Surface with one of the SDK's marker textures (`prop\prop_fake_*`), which a player never sees: a sun blocker, an
+  /// occluder's sheet, a ladder or a collision hull.
   EditorOnly,
 }
 
 impl SceneSurfaceKind {
-  /// Every kind, the object's own model first.
+  /// Every kind, the drawn one first.
   pub(crate) const ALL: [Self; 3] = [Self::Drawn, Self::Collision, Self::EditorOnly];
 
-  /// The kind of the model `name`, by its suffix; the object's own model where it has none.
+  /// Returns the kind of the model `name` by its suffix, or [`Self::Drawn`] without one.
   pub(crate) fn of_model(name: &str) -> Self {
     Self::ALL
       .into_iter()
@@ -29,17 +30,17 @@ impl SceneSurfaceKind {
       .unwrap_or(Self::Drawn)
   }
 
-  /// The model name of this kind's surfaces of the library object `reference`.
+  /// Returns the name of this kind's model of the library object `reference`.
   pub(crate) fn format_model_name(self, reference: &str) -> String {
     format!("{reference}{}", self.get_suffix())
   }
 
-  /// The library object reference of this kind's model `name`.
+  /// Returns the library object reference in this kind's model `name`.
   pub(crate) fn get_reference(self, name: &str) -> &str {
     name.strip_suffix(self.get_suffix()).unwrap_or(name)
   }
 
-  /// The bit its model's scene render id sets over the object's.
+  /// Returns the bit this kind sets in the object's scene render id.
   pub(crate) const fn get_render_bit(self) -> u32 {
     match self {
       Self::Drawn => 0,
@@ -48,8 +49,10 @@ impl SceneSurfaceKind {
     }
   }
 
-  /// The group of its models: props, which the page never hides, for the object's own model; for the other kinds the
-  /// renderer's weapons and lamps groups, which nothing else of a scene uses.
+  /// Returns the renderer group of this kind's models.
+  ///
+  /// The main model is in the props group, which the page never hides. The other kinds use the weapons and lamps
+  /// groups, which nothing else in a scene uses.
   pub(crate) const fn get_category(self) -> RenderSpawnCategory {
     match self {
       Self::Drawn => RenderSpawnCategory::Props,
@@ -58,12 +61,13 @@ impl SceneSurfaceKind {
     }
   }
 
-  /// Its place in [`Self::ALL`].
+  /// Returns the kind's position in [`Self::ALL`].
   pub(crate) const fn get_index(self) -> usize {
     self as usize
   }
 
-  /// The suffix its model's name adds to the reference, which no reference contains; empty for the object's own model.
+  /// Returns the suffix added to the reference in the model's name, which no reference contains; empty for the main
+  /// model.
   const fn get_suffix(self) -> &'static str {
     match self {
       Self::Drawn => "",

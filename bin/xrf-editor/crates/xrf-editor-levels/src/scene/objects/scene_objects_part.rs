@@ -15,12 +15,13 @@ use crate::scene::{
   SceneObjectToolDescription, SceneObjectsDescription, SceneToolKind, SceneToolObject, SelectedScene,
 };
 
-/// The change event name for stale scene objects.
+/// Change event name for stale scene objects.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const SCENE_OBJECTS_PART: &str = "sceneObjects";
 
-/// The scene's object tools' typed objects, read on first use from the parts the open kept. It records where it looked
-/// for library objects, so an `.object` added or removed moves this part and not the scene.
+/// Typed objects of a scene's object tools, read on first use from the parts already in memory.
+///
+/// Library object lookups are recorded, so an `.object` added or removed makes this part stale and not the scene.
 pub(crate) struct SceneObjectsPart;
 
 impl SessionPart for SceneObjectsPart {
@@ -30,17 +31,17 @@ impl SessionPart for SceneObjectsPart {
 }
 
 impl SceneObjectsPart {
-  /// The open scene's object tools' objects, read on first use and kept, library objects looked for through `objects`,
-  /// a search of the scene's objects roots.
+  /// Returns the open scene's objects, read on first use and kept. `objects` is a search of the scene's objects roots.
   pub(crate) fn get(current: &SessionSnapshot<SelectedScene>, objects: &XraySearch) -> Arc<SceneObjectsDescription> {
     current
       .parts
       .get_or_record::<Self>(objects, |objects| Arc::new(Self::read(current, objects)))
   }
 
-  /// Every object tool's objects, in the editor's tool order. A tool whose group members do not read becomes a
-  /// problem, as the editor fails that tool and loads the rest; one whose own part does not read keeps the members
-  /// that did, with the part's problem.
+  /// Reads every object tool's objects, in the editor's tool order.
+  ///
+  /// A tool whose group members do not read becomes a finding, as the editor fails that tool and loads the rest. One
+  /// whose own part does not read keeps its group members and adds a finding.
   pub(crate) fn read(scene: &SelectedScene, objects: &XraySearch) -> SceneObjectsDescription {
     xrf_profiler::scope!("scene objects");
 
@@ -63,9 +64,9 @@ impl SceneObjectsPart {
         SceneToolKind::SoundSource => Self::read_tool::<EditableSoundSourceObject>(kind, scene, objects),
         SceneToolKind::SoundEnvironment => Self::read_tool::<EditableSoundEnvironmentObject>(kind, scene, objects),
         SceneToolKind::FogVolume => Self::read_tool::<EditableFogVolumeObject>(kind, scene, objects),
-        // Groups count the members the other tools read, so they are read last.
+        // Read last, because groups count the members the other tools read.
         SceneToolKind::Group => continue,
-        // Binary tools keep no objects; their counts are a part of their own.
+        // Binary tools keep no objects; `SceneBinaryToolsPart` counts them.
         SceneToolKind::AiMap | SceneToolKind::DetailObject | SceneToolKind::Wallmark => continue,
       };
 
@@ -80,9 +81,10 @@ impl SceneObjectsPart {
     description
   }
 
-  /// One tool's objects in editor load order, group members first and named with their group, beside why its own part
-  /// does not read where it does not; none where the scene has no group member of its class and no part of the tool
-  /// `kind` that reads.
+  /// Reads one tool's objects in editor load order, group members first and named with their group, with the error of
+  /// its own part when that does not read.
+  ///
+  /// The tool is `None` when the scene has no group member of its class and no part of `kind` that reads.
   fn read_tool<O: SceneToolObject>(
     kind: SceneToolKind,
     scene: &SelectedScene,
@@ -115,7 +117,8 @@ impl SceneObjectsPart {
     ))
   }
 
-  /// The group tool's groups, each counting the objects of `tools` naming it; none where the scene has no group tool.
+  /// Reads the group tool's groups, each counting the objects of `tools` that name it, or `None` when the scene has no
+  /// group tool.
   fn read_groups(
     scene: &SelectedScene,
     tools: &[SceneObjectToolDescription],
@@ -154,8 +157,8 @@ impl SceneObjectsPart {
     }))
   }
 
-  /// Adds the tool `kind`'s `read` objects to `description`, and the reason its objects, or its own part alone, did not
-  /// read.
+  /// Adds the objects `read` for the tool `kind` to `description`, or a finding when they, or its own part alone, did
+  /// not read.
   fn keep(description: &mut SceneObjectsDescription, kind: SceneToolKind, read: XrfResult<SceneToolRead>) {
     let message: String = match read {
       Ok((tool, part_error)) => {
@@ -178,5 +181,5 @@ impl SceneObjectsPart {
   }
 }
 
-/// One tool's objects as read, none where the scene holds none of them, beside why its own part did not read.
+/// Objects of one tool, `None` when the scene has none, and the error of its own part.
 type SceneToolRead = (Option<SceneObjectToolDescription>, Option<XrfError>);

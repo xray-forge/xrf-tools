@@ -1,5 +1,4 @@
-//! A gamedata's round trip through rawdata, as jobs: a decompile and a compile, each ending with what it wrote or as
-//! stopped.
+//! Jobs that decompile a gamedata into rawdata and compile it back.
 
 mod gamedata_compile_summary;
 mod gamedata_decompile_summary;

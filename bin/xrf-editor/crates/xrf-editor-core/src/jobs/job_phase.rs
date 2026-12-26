@@ -1,14 +1,13 @@
-/// The phases a job names the work it is doing by, where the work it was asked for is not yet under way or not the
-/// only part of it.
+/// Common names of job phases, for the work before or beside a job's main one.
 pub struct JobPhase;
 
 impl JobPhase {
-  /// Getting ready: opening and reading what the work runs over.
+  /// Opening and reading the job's inputs.
   pub const PREPARE: &'static str = "prepare";
 
-  /// Reading what the job converts.
+  /// Reading the content the job converts.
   pub const READ: &'static str = "read";
 
-  /// Writing what the job produced.
+  /// Writing the job's output.
   pub const WRITE: &'static str = "write";
 }

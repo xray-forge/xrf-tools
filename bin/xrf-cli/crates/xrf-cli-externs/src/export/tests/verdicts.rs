@@ -1,4 +1,4 @@
-//! Which `externs export` failures are a verdict on content and which are the command's own.
+//! Tests which `externs export` failures are a verdict on content and which are the command's own.
 
 use std::path::{Path, PathBuf};
 
@@ -10,7 +10,6 @@ use xrf_testing::GeneratedResources;
 
 use crate::export::command::ExportCommand;
 
-/// A declarations root holding one source, beside the artifact a `--check` run compares against.
 fn create_root(name: &str, declarations: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("externs-export/{name}"))?;
 
@@ -21,7 +20,6 @@ fn create_root(name: &str, declarations: &str) -> XrfResult<PathBuf> {
   Ok(root)
 }
 
-/// Run a check over a root, as the process would, and keep what it deposited alongside its verdict.
 fn check(root: &Path) -> (CommandResult, Option<Value>) {
   run_command_with_result(
     &ExportCommand,
@@ -36,7 +34,6 @@ fn check(root: &Path) -> (CommandResult, Option<Value>) {
   )
 }
 
-/// The single finding a failed check reported, with the report shape that carries it.
 fn finding(verdict: CommandResult, result: Option<Value>) -> String {
   match verdict {
     Err(CommandError::CheckFailed { findings }) => assert_eq!(findings, 1),
@@ -60,7 +57,7 @@ fn judges_a_duplicate_declaration_instead_of_failing_the_run() -> XrfResult {
     "export {}; extern(\"callbacks.run\", (): void => {}); extern(\"callbacks.run\", (): void => {});",
   )?;
 
-  // A name declared twice is the declarations' own defect, which the failure contract answers with 3.
+  // A name declared twice is a defect of the declarations, so the exit code is 3.
   let (verdict, result) = check(&root);
   let error: String = finding(verdict, result);
 
@@ -91,7 +88,6 @@ fn refuses_a_missing_declarations_root_as_an_execution_failure() -> XrfResult {
 
   xrf_fs::remove_dir_all(root.join("declarations"))?;
 
-  // Nothing was judged, so this is the command failing rather than a verdict on content.
   match check(&root).0 {
     Err(error @ CommandError::Execution(_)) => {
       assert_eq!(error.exit_code(), 1);
@@ -110,7 +106,6 @@ fn keeps_invalid_declarations_an_execution_failure_when_writing() -> XrfResult {
     "export {}; extern(\"callbacks.run\", (): void => {}); extern(\"callbacks.run\", (): void => {});",
   )?;
 
-  // Writing judges nothing, so the same declarations have no verdict to fail.
   let (verdict, _) = run_command_with_result(
     &ExportCommand,
     &[

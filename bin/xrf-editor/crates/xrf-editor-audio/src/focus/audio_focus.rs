@@ -5,16 +5,18 @@ use xrf_collections::HashSet;
 
 use crate::settings::AudioSettingsStore;
 
-/// Which windows have the focus, which decides whether the settings' background share of the master is heard.
+/// Focused windows of the application, which decide whether the background share of the master volume applies.
 #[derive(Default)]
 pub struct AudioFocus {
-  /// The focused windows' labels, or `None` before any window reported: the application counts as focused until then,
-  /// so it never starts in the background, and while any window has the focus, in whatever order their events come.
+  /// Labels of the focused windows, or `None` before any window reported.
+  ///
+  /// The application counts as focused until then, so it never starts in the background. A set keeps the state right in
+  /// any order of the windows' events.
   focused_windows: Mutex<Option<HashSet<String>>>,
 }
 
 impl AudioFocus {
-  /// Notes the focus of window `label`; returns whether the application entered or left the background.
+  /// Records the focus of window `label`, and returns whether the application entered or left the background.
   pub fn set_window_focused(&self, label: &str, is_focused: bool) -> bool {
     let mut windows: MutexGuard<'_, Option<HashSet<String>>> = self.lock();
     let was_in_background: bool = Self::is_background(windows.as_ref());
@@ -29,14 +31,14 @@ impl AudioFocus {
     Self::is_background(windows.as_ref()) != was_in_background
   }
 
-  /// Whether no window has the focus.
+  /// Returns whether the application is in the background: windows have reported, and none has the focus.
   pub fn is_in_background(&self) -> bool {
     Self::is_background(self.lock().as_ref())
   }
 
-  /// Sets the server's gains from the stored volumes and, in the background, the stored share of the master.
+  /// Sets the server's gains from the stored volumes, with the background share applied in the background.
   ///
-  /// The focus stays locked while the gains are sent, so concurrent focus and settings changes never land out of order.
+  /// The focus stays locked while the gains are sent, so concurrent focus and settings changes arrive in order.
   pub fn apply(&self, server: &AudioServer, store: &AudioSettingsStore) {
     let windows: MutexGuard<'_, Option<HashSet<String>>> = self.lock();
 

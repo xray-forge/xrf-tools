@@ -1,4 +1,4 @@
-//! Action exclusion shared by archive publication commands.
+//! Exclusion group shared by the commands that publish archives.
 
-/// Packing and patching share one publication lane, independently of their output directory claims.
+/// Exclusion group of packing and patching, which never run together even with different output directories.
 pub(crate) const PUBLISH_ACTION_GROUP: &str = "archives.publish";

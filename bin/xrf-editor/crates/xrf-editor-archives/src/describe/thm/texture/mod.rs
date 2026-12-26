@@ -1,4 +1,4 @@
-//! The texture a descriptor sits beside and the kind it declares it as.
+//! Description of the texture beside a descriptor and of the kind it declares.
 
 mod archive_thm_declared_size;
 mod archive_thm_texture;

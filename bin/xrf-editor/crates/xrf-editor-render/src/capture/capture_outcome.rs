@@ -1,19 +1,19 @@
 use serde::Serialize;
 use xrf_job::JobOutcome;
 
-/// How a level map's capture ended: written whole, or stopped when asked, writing nothing.
+/// Outcome of a level map capture: written whole, or cancelled with nothing written.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CaptureOutcome {
   pub outcome: JobOutcome,
-  /// The map's pixels across and down, as written.
+  /// Width of the written map, in pixels; 0 when cancelled.
   pub width: u32,
   pub height: u32,
 }
 
 impl CaptureOutcome {
-  /// A capture stopped when asked, which wrote nothing.
+  /// Creates the outcome of a cancelled capture, which wrote nothing.
   pub fn cancelled() -> Self {
     Self {
       outcome: JobOutcome::Cancelled,

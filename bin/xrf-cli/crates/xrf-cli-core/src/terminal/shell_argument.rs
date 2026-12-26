@@ -1,13 +1,13 @@
 use std::borrow::Cow;
 
-/// One argument of a command line printed for a person to paste back into their shell.
+/// Quotes an argument of a command line printed for a person to paste into a shell.
 pub struct ShellArgument;
 
 impl ShellArgument {
-  /// `text` as one argument of the platform's shell: unchanged when every character is plain, otherwise quoted.
+  /// Quotes `text` as one argument of the platform's shell, or returns it unchanged when every character is plain.
   ///
-  /// POSIX shells take it single-quoted, which leaves every character literal. Windows takes it double-quoted, which
-  /// both `cmd` and PowerShell read as one argument; a `$` or backtick inside still reads as PowerShell syntax.
+  /// POSIX shells get single quotes, which keep every character literal. Windows gets double quotes, which `cmd` and
+  /// PowerShell read as one argument; PowerShell still interprets a `$` or backtick inside.
   pub fn quote(text: &str) -> Cow<'_, str> {
     if !text.is_empty() && text.chars().all(Self::is_plain) {
       return Cow::Borrowed(text);
@@ -20,7 +20,7 @@ impl ShellArgument {
     }
   }
 
-  /// Whether `character` means only itself to the shell, outside any quotes.
+  /// Returns whether `character` is literal to the shell outside quotes.
   fn is_plain(character: char) -> bool {
     character.is_alphanumeric()
       || matches!(character, '-' | '_' | '.' | '/' | ':' | '+' | ',')

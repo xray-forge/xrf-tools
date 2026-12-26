@@ -7,13 +7,13 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::arguments::{IconPictureArguments, IconViewArguments};
 
-/// `--use-config` with the flags of a view and a picture: how the items of a tree are drawn from their models.
+/// Flags for drawing a tree's items from their models: `--use-config` with the view and picture flags.
 pub(crate) struct ItemRenderArguments;
 
 impl ItemRenderArguments {
   const USE_CONFIG: &'static str = "use-config";
 
-  /// Declares the flags, the density shown at `density` or at none where it depends on the tree.
+  /// Declares the flags, with `density` as the shown default, or without one when it depends on the tree.
   pub(crate) fn declare(command: Command, density: Option<u32>) -> Command {
     IconViewArguments::declare(
       IconPictureArguments::declare(
@@ -32,18 +32,19 @@ impl ItemRenderArguments {
     )
   }
 
-  /// Whether `item` names a model to draw, as far as the configs are asked.
+  /// Returns whether `item` names a model to draw; its render section counts only with `--use-config`.
   pub(crate) fn has_model(matches: &ArgMatches, item: &Item) -> bool {
     item.visual.is_some()
       || matches.get_flag(Self::USE_CONFIG) && matches!(item.icon_render, ItemIconRender::Section { .. })
   }
 
-  /// How `item` of `tree` is drawn: as the flags given say, then as its configs do where they are asked, then as its
-  /// category is; `None` where those configs keep it from being drawn.
+  /// Reads the settings of `item`: the given flags, then its configs with `--use-config`, then its category.
+  ///
+  /// `None` means that its configs keep it from being drawn.
   ///
   /// # Errors
   ///
-  /// Returns an error for a flag no icon is drawn by, or a section of the configs that is missing or wrong.
+  /// Returns an error when a flag names an unknown setting, or the item's render section is missing or invalid.
   pub(crate) fn read(matches: &ArgMatches, tree: &ItemTree, item: &Item) -> XrfResult<Option<IconRenderConfig>> {
     let find_shape = |path: &XrayLogicalPath| tree.find_shape(path);
     let config: Option<IconRenderConfig> = if matches.get_flag(Self::USE_CONFIG) {
@@ -61,7 +62,7 @@ impl ItemRenderArguments {
     Ok(Some(config))
   }
 
-  /// Warns of what the configs of `items` say of drawing them where they were not asked.
+  /// Warns how many of `items` have render configs that are ignored without `--use-config`.
   pub(crate) fn warn_of_unused<'a>(
     matches: &ArgMatches,
     items: impl IntoIterator<Item = &'a Item>,

@@ -6,13 +6,12 @@ use crate::assets::AssetMountState;
 use crate::session::{SessionDerived, SessionId, SessionParts, SessionSnapshot, Sessions};
 use crate::tauri_result::TauriResult;
 
-/// A handle reserved for one open: committed once with what the open read, or abandoned as it drops, so an open that
-/// fails on its way leaves no handle behind.
+/// Handle reserved for one open. It is committed once with the value read; dropping it uncommitted releases the handle.
 #[must_use = "an opening dropped uncommitted is abandoned"]
 pub struct SessionOpening<T: Send + Sync + 'static> {
   sessions: Sessions<T>,
   id: SessionId,
-  /// The reservation this opening holds in its handle, which giving it up releases and nothing begun after it.
+  /// Reservation number in the handle, so giving this opening up never releases a later one.
   token: u64,
   is_settled: bool,
 }
@@ -27,12 +26,12 @@ impl<T: Send + Sync + 'static> SessionOpening<T> {
     }
   }
 
-  /// The handle this opening publishes.
+  /// Returns the handle this opening publishes under.
   pub fn get_id(&self) -> SessionId {
     self.id
   }
 
-  /// Publishes `value`, read from nothing a commit can move.
+  /// Publishes `value` as one with no inputs, which no commit can change.
   ///
   /// # Errors
   ///
@@ -46,9 +45,10 @@ impl<T: Send + Sync + 'static> SessionOpening<T> {
     )
   }
 
-  /// Publishes what an open read through `search`, at that search's revision, with the inputs its value was read from
-  /// and the parts it read on its way; then answers what the handle holds once caught up with a change published since
-  /// the search was taken, which no fan-out of that change found the opening to move for.
+  /// Publishes the value, inputs and parts read through `search`, at that search's revision, and returns the handle's
+  /// current snapshot.
+  ///
+  /// A change published since the search was taken is applied first, because its fan-out did not see this opening.
   ///
   /// # Errors
   ///
@@ -66,7 +66,7 @@ impl<T: Send + Sync + 'static> SessionOpening<T> {
     Ok(sessions.catch_up(opened, assets))
   }
 
-  /// Publishes what a test read at `revision`, without the catch-up a real open's commit makes.
+  /// Publishes a test's value at `revision`, without applying later changes.
   ///
   /// # Errors
   ///
@@ -83,7 +83,7 @@ impl<T: Send + Sync + 'static> SessionOpening<T> {
     inputs: XrayInputRecord,
     parts: SessionParts,
   ) -> TauriResult<Arc<SessionSnapshot<T>>> {
-    // Settled whatever the commit answers: a handle closed while it opened has nothing left to abandon.
+    // Settled even when the commit fails: a handle closed while it opened leaves nothing to abandon.
     self.is_settled = true;
     self.sessions.commit_open_with(self.id, value, revision, inputs, parts)
   }

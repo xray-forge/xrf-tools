@@ -22,7 +22,6 @@ const REFERENCE: RenderSequenceCapture = RenderSequenceCapture {
   temporal_samples: Some(2),
 };
 
-/// A sequence's directory, made empty.
 fn directory(name: &str) -> PathBuf {
   let directory: PathBuf = GeneratedResources::path(&format!("sequence_writer/{name}"));
 
@@ -32,7 +31,6 @@ fn directory(name: &str) -> PathBuf {
   directory
 }
 
-/// A two by one sample of frame 0: a flat shade, its flags `flags` in both texels.
 fn send_sample(events: &Sender<SequenceEvent>, sample: Option<u32>, shade: u8, flags: u8) {
   events
     .send(SequenceEvent::Shot {
@@ -56,7 +54,7 @@ fn send_sample(events: &Sender<SequenceEvent>, sample: Option<u32>, shade: u8, f
     .expect("the writer to listen");
 }
 
-// A reference's frame is its samples' mean, its flags' image the share of samples each flag was held in.
+// A reference's frame is the mean of its samples, and its flags image the share of samples that held each flag.
 #[test]
 fn writes_a_references_frame_as_its_samples_mean_and_its_flags_shares() {
   let directory: PathBuf = directory("reference");
@@ -87,7 +85,7 @@ fn writes_a_references_frame_as_its_samples_mean_and_its_flags_shares() {
   assert_eq!(flags.get_pixel(0, 0).0, [255, 128, 0, 255]);
 }
 
-// A sequence's frames come one sample each, written as they come.
+// A sequence's frames have one sample each and are written as they arrive.
 #[test]
 fn writes_a_sequences_frame_as_it_comes() {
   let directory: PathBuf = directory("frames");
@@ -144,7 +142,7 @@ fn refuses_a_sample_out_of_order_and_a_sequence_that_stopped() {
   );
 }
 
-// A failed sequence leaves no partial directory behind, whose name the next save of that name would be refused.
+// A partial directory left behind would make the next save of the same name fail.
 #[test]
 fn removes_the_directory_of_a_sequence_that_fails_after_writing_frames() {
   let directory: PathBuf = directory("failed");
@@ -172,7 +170,7 @@ fn removes_the_directory_of_a_sequence_that_fails_after_writing_frames() {
   assert!(!directory.exists(), "the failed sequence's directory is removed");
 }
 
-// The video's file goes with the directory, not left to a writer still finishing it.
+// The video's file is removed with the directory, even though its writer has not finished it.
 #[cfg(windows)]
 #[test]
 fn removes_the_directory_of_a_sequence_that_fails_while_writing_its_video() {

@@ -1,4 +1,4 @@
-//! What a commit does to the openings that follow it, as a change event reports it.
+//! Effects of a commit on the open sessions, as change events report them.
 
 mod session_change;
 mod session_root_change;

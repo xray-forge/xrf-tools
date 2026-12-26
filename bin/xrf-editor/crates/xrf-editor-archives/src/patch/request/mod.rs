@@ -1,4 +1,4 @@
-//! What a patch run was asked to do.
+//! Request of the comparison and patching jobs.
 
 mod archives_patch_request;
 

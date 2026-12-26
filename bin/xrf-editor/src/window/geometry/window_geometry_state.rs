@@ -2,7 +2,7 @@ use std::mem;
 
 use crate::window::geometry::window_geometry::WindowGeometry;
 
-/// What the main window is at, and what the disk is owed about it.
+/// Current geometry of the main window, and how much of it is written and saved.
 #[derive(Debug)]
 pub(super) struct WindowGeometryState {
   geometry: WindowGeometry,
@@ -12,7 +12,7 @@ pub(super) struct WindowGeometryState {
 }
 
 impl WindowGeometryState {
-  /// The state of a window last at `geometry`.
+  /// Creates the state of a window opened at `geometry`.
   pub(super) fn new(geometry: WindowGeometry) -> Self {
     Self {
       geometry,
@@ -22,22 +22,22 @@ impl WindowGeometryState {
     }
   }
 
-  /// Where the window was when it was last taken.
+  /// Returns the geometry recorded last.
   pub(super) fn get_geometry(&self) -> WindowGeometry {
     self.geometry
   }
 
-  /// Take where the window is now.
+  /// Records the current geometry of the window.
   pub(super) fn record(&mut self, geometry: WindowGeometry) {
     self.geometry = geometry;
   }
 
-  /// Whether this record is the one that has to start a settle delay, rather than joining one under way.
+  /// Marks a settle delay as running, and returns whether the caller has to start it because none was.
   pub(super) fn begin_settling(&mut self) -> bool {
     !mem::replace(&mut self.is_settling, true)
   }
 
-  /// The rectangle worth writing, which a window nobody has measured and a rectangle already written are not.
+  /// Ends the settle delay and returns the geometry to write, or `None` when it is unmeasured or already written.
   pub(super) fn take_unwritten(&mut self) -> Option<WindowGeometry> {
     self.is_settling = false;
 
@@ -51,7 +51,7 @@ impl WindowGeometryState {
     Some(self.geometry)
   }
 
-  /// Whether a write is still owed a save, answered once per write.
+  /// Returns whether a write still has to be saved to disk, and marks it as saved.
   pub(super) fn take_unsaved(&mut self) -> bool {
     !mem::replace(&mut self.is_saved, true)
   }

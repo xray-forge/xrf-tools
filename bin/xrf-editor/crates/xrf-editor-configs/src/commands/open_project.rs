@@ -10,7 +10,7 @@ use xrf_vfs::XrayRoots;
 use crate::project::{ConfigsProject, ConfigsProjectDescriptor, ConfigsProjects, OpenedConfigsProject};
 use crate::request::ConfigsOpenRequest;
 
-/// Open a configs project for browsing over the shared asset roots, read on the pool, and list what it holds.
+/// Opens a configs project over the shared asset roots and lists its configs; it is read on the pool.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_project")]
 pub(crate) async fn configs_open_project(

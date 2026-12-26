@@ -1,5 +1,4 @@
-//! Recording a viewport and what its camera hears into one video, through the renderer's recording, the audio tap and
-//! clock, and Media Foundation's writer.
+//! Recording of a viewport and its camera's sound into one video.
 
 mod level_recordings;
 #[cfg(not(windows))]

@@ -1,32 +1,28 @@
 # xrf-editor-textures
 
-Textures by engine name in XRF Editor: a root set's catalog, one texture's descriptor, the bytes a
-webview needs to show it, and the editor's writes to all three. Each concern owns its commands, requests and state. The
-texture and descriptor formats are `xrf-texture` and `xrf-thm`.
+Textures in XRF Editor, by engine name. The plugin lists the textures of a set of roots, describes one texture and its
+descriptor, shows it, and saves, builds and re-encodes it.
 
-## Layout
+[`xrf-texture`](../../../../crates/xrf-texture/README.md) reads and writes the `.dds` files, and
+[`xrf-thm`](../../../../crates/xrf-thm/README.md) the `.thm` descriptors beside them.
 
-- `describe`: one texture: its name, its two files (the `.dds` and its `.thm` descriptor), what the panels show, and
-  the SDK names for the numbers its descriptor stores (`vocabulary`).
-- `browse`: every texture a root set holds, listed by reference or by path, with each descriptor's badges (`summary`);
-  `TextureBrowses` holds the open browses.
-- `edit`: the editable descriptor fields, where an edit lands with the stamp of what is there, saving or refusing to
-  save a texture's two files, and rebuilding a texture or its bump pair from images.
-- `encoding`: candidate formats weighed against a texture, and the open texture documents (`TextureDocuments`). A
-  document keeps the stored bytes of each weighed reading of the file, so a save can write them back, and the encodes of
-  the last weighing, up to 256 MiB in all. It holds them until the editor closes the texture.
-- `surface`: a texture on a plane, sphere or cube, drawn by the native renderer through `xrf-editor-render`.
-- `lease`: the one encode run admitted at a time, since building, bump generation and comparison each saturate the
-  shared pool.
-- `plugin` and `ipc`: `TexturesPlugin` and its command domain.
-- `tests/`: the crate's tests and fixtures.
+## Behaviour
+
+- An open texture document keeps the stored bytes of each reading that was compared, so a save can write them back, and
+  the encodes of the last comparison. They stay in the application's content store until the texture closes. The store
+  has one budget of 1024 MiB for the whole application and drops the least recently used content first.
+- One encode run is admitted at a time, since a build, a bump generation and a comparison each use the whole worker
+  pool.
+- The native renderer draws a texture on a plane, sphere or cube through `xrf-editor-render`.
 
 ## In the application
 
-`TexturesPlugin` manages `TextureBrowses` and `TextureDocuments`, each closed with its owner scope. The `textures`
-domain serves two bulk routes, `read_texels` (a texture's top level as plain texels) and `read_content` (what a
-document's texture would hold, as a picture), and runs the jobs `textures.build`, `textures.make-bump`,
-`textures.compare-encodings` and `textures.save`.
+`TexturesPlugin` serves the `textures` domain. It manages `TextureBrowses` and `TextureDocuments`, whose entries close
+with their owner scope.
+
+- Bulk routes: `read_texels` returns a texture's top level as plain texels, and `read_content` returns an
+  encode or a kept reading that a document could save, as a PNG.
+- Jobs: `textures.build`, `textures.make-bump`, `textures.compare-encodings`, `textures.save` and `textures.save-as`.
 
 ## Checks
 

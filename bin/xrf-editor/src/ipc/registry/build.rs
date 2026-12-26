@@ -1,10 +1,11 @@
-// The build script's side of the registry: every plugin crate's command domains, included by `build.rs` as macros,
-// declared as inline plugins with their permissions.
+// Build script's part of the registry, included by `build.rs`: it declares every plugin crate's command domains as
+// inline plugins with their permissions.
 
 use std::path::PathBuf;
 use std::{env, fs};
 
-/// A crate's command domains as `(plugin name, inline plugin)`, its commands permitted by default.
+/// Expands a crate's command domains into pairs of plugin name and inline plugin, with every command permitted by
+/// default.
 macro_rules! inline_plugins {
   (
     $(
@@ -29,8 +30,8 @@ macro_rules! inline_plugins {
         $plugin_name,
         tauri_build::InlinedPlugin::new()
           // Raw commands are permitted like any other: the ACL governs dispatch, and only the Specta collection
-          // excludes them. Bulk routes are not commands: the transport serves them, behind its own token, so the
-          // ACL never sees them.
+          // excludes them. Bulk routes are not commands. The transport serves them behind its own token, so the ACL
+          // never sees them.
           .commands(&[
             $(stringify!($command_name),)*
             $($(stringify!($raw_name),)*)?
@@ -41,8 +42,10 @@ macro_rules! inline_plugins {
   };
 }
 
-/// Declares every plugin crate's domains as inline plugins of the application, and lists their names in
-/// `OUT_DIR/inline_plugins.rs` (`INLINE_PLUGINS`), against which the editor's tests check every list it keeps by hand.
+/// Declares every plugin crate's domains as inline plugins of the application.
+///
+/// Their names are written to `OUT_DIR/inline_plugins.rs` as `INLINE_PLUGINS`, and the editor's tests check every
+/// hand-written list against them.
 pub(crate) fn configure(attributes: tauri_build::Attributes) -> tauri_build::Attributes {
   let plugins: Vec<Vec<(&str, tauri_build::InlinedPlugin)>> = vec![
     for_each_core_domain!(inline_plugins),

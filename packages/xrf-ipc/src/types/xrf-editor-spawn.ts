@@ -10,16 +10,16 @@ import {
 } from "#/types/xrf-spawn";
 import { GameSpawnOutcome } from "#/types/xrf-spawn-builder";
 
-/** Building a game spawn from a game's levels. */
+/** Job that builds a game spawn from a game's levels. */
 export const SPAWN_JOB_BUILD = "spawn.build" as const;
 
-/** Packing a directory of spawn chunks into one file. */
+/** Job that packs a directory of spawn chunks into one file. */
 export const SPAWN_JOB_PACK = "spawn.pack" as const;
 
-/** Unpacking a spawn file into a directory of chunks. */
+/** Job that unpacks a spawn file into a directory of chunks. */
 export const SPAWN_JOB_UNPACK = "spawn.unpack" as const;
 
-/** How a game spawn's build ended: what it wrote where it finished, nothing where it was stopped first. */
+/** Outcome of a game spawn build, with the written spawn when it completed. */
 export type SpawnBuildResult = {
   outcome: JobOutcome;
   spawn: GameSpawnOutcome | null;
@@ -33,7 +33,7 @@ export enum ESpawnChunk {
   GRAPHS = "graphs",
 }
 
-/** One large chunk of an opened spawn, tagged by its `kind` as [`crate::SpawnChunkKind`] names it. */
+/** One large chunk of an opened spawn, tagged by the `kind` that [`crate::SpawnChunkKind`] names. */
 export type SpawnChunk =
   | ({
       kind: "alifeSpawn";
@@ -48,7 +48,7 @@ export type SpawnChunk =
       kind: "graphs";
     } & SpawnGraphsChunk);
 
-/** Which of an opened spawn's large chunks to read. */
+/** Kind of a large chunk to read from an opened spawn. */
 export enum ESpawnChunkKind {
   ALIFE_SPAWN = "alifeSpawn",
   ARTEFACT_SPAWN = "artefactSpawn",
@@ -59,7 +59,7 @@ export enum ESpawnChunkKind {
 /** Every `ESpawnChunkKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type SpawnChunkKind = `${ESpawnChunkKind}`;
 
-/** The conversion performed, retained with the result after a window reload. */
+/** Direction of a spawn conversion, kept in the result so it survives a window reload. */
 export enum ESpawnConversion {
   PACK = "pack",
   UNPACK = "unpack",
@@ -68,28 +68,22 @@ export enum ESpawnConversion {
 /** Every `ESpawnConversion` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type SpawnConversion = `${ESpawnConversion}`;
 
-/** What reached disk; cancellation is accepted only before writing begins. */
+/** Destination and outcome of a spawn conversion. */
 export type SpawnConversionResult = {
   operation: SpawnConversion;
   destination: string;
   outcome: JobOutcome;
 };
 
-/** Source and output paths of a standalone spawn conversion. */
+/** Source and output paths of a spawn conversion. */
 export type SpawnConvertRequest = {
   source: string;
   destination: string;
-  /**
-   * Whether the output may replace a file or directory already at `destination`, in any letter case; unforced, the
-   * conversion refuses before reading.
-   */
+  /** Whether the output may replace a file or directory already at `destination`, compared in any letter case. */
   isForced: boolean;
 };
 
-/**
- * What an opened spawn is, without its large chunks: where it was read from and its header, which an open and a
- * restore answer under the opening's identity.
- */
+/** Path and header of an opened spawn, without its large chunks. */
 export type SpawnSessionDescriptor = {
   path: string;
   header: SpawnHeaderChunk;

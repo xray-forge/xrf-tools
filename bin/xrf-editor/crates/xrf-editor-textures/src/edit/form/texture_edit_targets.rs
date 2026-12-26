@@ -7,19 +7,19 @@ use xrf_vfs::XrayAsset;
 use crate::describe::TextureFiles;
 use crate::edit::TextureSaveTarget;
 
-/// Where an edit of one texture would write, and what was there when the editor read it.
+/// Files an edit of one texture writes, with the stamps the editor read.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureEditTargets {
-  /// The `.thm` to write, whether or not one is there yet.
+  /// `.thm` to write, which may not exist yet.
   pub descriptor: TextureSaveTarget,
-  /// The `.dds` to replace when a re-encode is saved.
+  /// `.dds` to replace when its content changes.
   pub texture: TextureSaveTarget,
 }
 
 impl TextureEditTargets {
-  /// The two files an edit of `texture` writes, or nothing when the texture has no file on disk.
+  /// Returns the files an edit of `texture` writes, or `None` for a texture without a file on disk.
   ///
   /// # Errors
   ///
@@ -32,7 +32,7 @@ impl TextureEditTargets {
     Ok(Some(Self::of_paths(&files.descriptor, &files.texture)?))
   }
 
-  /// The two files an edit writes, named by path.
+  /// Stamps the two files at the given paths.
   ///
   /// # Errors
   ///
@@ -44,9 +44,10 @@ impl TextureEditTargets {
     })
   }
 
-  /// The two files on disk an edit of `texture` writes, or nothing for a texture served out of an archive. The located
-  /// descriptor when there is one, so a `.thm` a root override put somewhere else is the file that gets rewritten
-  /// rather than a fresh one appearing beside the texture.
+  /// Locates the two files on disk an edit of `texture` writes, or `None` for an archived texture.
+  ///
+  /// A located descriptor is used where it lies, so one a root override placed elsewhere is rewritten there, not
+  /// created again beside the texture.
   pub(crate) fn locate(texture: &XrayAsset, descriptor: Option<&XrayAsset>) -> Option<TextureFiles> {
     let texture: PathBuf = texture.to_physical_path()?;
 

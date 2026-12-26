@@ -1,8 +1,6 @@
-//! Reads every dialog file mounted roots exposes and accounts for what came out.
+//! Sweep over every dialog file of the mounted roots.
 //!
-//! Lives in the CLI rather than in `xrf-dialog` so that crate stays a reader with no reporting
-//! surface. The stats are the point: they are what say whether the schema the reader models is the
-//! schema the shipped files are written in.
+//! Its stats show whether the schema `xrf-dialog` models is the one the shipped files are written in.
 
 use std::time::{Duration, Instant};
 
@@ -14,7 +12,7 @@ use xrf_vfs::{XrayAsset, XrayRoots, XraySearch};
 use crate::info::dialog_sweep_result::DialogSweepResult;
 use crate::info::dialog_sweep_stats::DialogSweepStats;
 
-/// Which roots to mount, and where to look inside it.
+/// Roots to mount and the logical prefix to read under them.
 pub(crate) struct DialogSweep<'a> {
   roots: &'a XrayRoots,
   prefix: Option<&'a str>,
@@ -25,20 +23,14 @@ impl<'a> DialogSweep<'a> {
     Self { roots, prefix }
   }
 
-  /// Read every dialog file the mounted roots exposes.
+  /// Reads every dialog file of the mounted roots, archived ones included.
   ///
-  /// Reads through the VFS, so an installation sweeps as readily as a loose tree: on a real game the
-  /// dialogs come out of `db\configs`, and a reader reaching for the filesystem reports them absent.
-  ///
-  /// A file that cannot be read is recorded and the sweep continues: the point of sweeping several
-  /// reference trees is the tally, and stopping at the first unreadable file would never produce one.
-  ///
-  /// Every finding is a warning: the sweep's reader is stricter than the engine's, so a file it cannot read or a
-  /// schema it does not describe is something to look at, and only a strict run judges it.
+  /// A file that cannot be read is recorded and the sweep continues. Every finding is a warning, because the reader is
+  /// stricter than the engine's; only a strict run fails on one.
   ///
   /// # Errors
   ///
-  /// Returns an error when the path cannot be mounted, or when the prefix is not a logical path.
+  /// Returns an error when the roots cannot be mounted, or when the prefix is not a logical path.
   pub(crate) fn run(&self) -> XrfResult<DialogSweepResult> {
     let started: Instant = Instant::now();
 
@@ -79,8 +71,7 @@ impl<'a> DialogSweep<'a> {
 
     let duration: Duration = started.elapsed();
 
-    // Nothing swept is not a pass. A mistyped path mounts an empty roots and produces no findings, and
-    // reporting that as success is how a sweep gets wired into CI and silently checks nothing.
+    // A mistyped path mounts empty roots and gives no findings, so an empty sweep is skipped rather than passed.
     let status = |findings: &[Finding]| -> Status {
       if stats.files == 0 {
         Status::Skipped
@@ -163,7 +154,7 @@ impl<'a> DialogSweep<'a> {
     }
   }
 
-  /// Turn a reader issue into a finding, keyed by the rule that would judge it.
+  /// Converts a reader issue into a finding under the rule of its kind.
   fn new_issue_finding(asset: &XrayAsset, issue: &DialogParseIssue) -> Finding {
     let rule: &str = match issue.get_kind() {
       DialogParseIssueKind::UnknownElement => "unknown-element",

@@ -1,4 +1,4 @@
-//! Pins what `list_items` answers for a tree, and for one with no configs.
+//! Tests of listing the items of a tree, and of one with no configs.
 
 use std::path::PathBuf;
 
@@ -19,7 +19,6 @@ const SYSTEM: &str = "[inventory]\nicon_cell_size = 128\n\
   [wpn_pm]\ninv_grid_x = 1\ninv_grid_y = 2\ninv_grid_width = 2\ninv_grid_height = 1\n\
   [bread]\ninv_grid_x = 0\ninv_grid_y = 0\ninv_grid_width = 1\ninv_grid_height = 1\n";
 
-/// Lists a generated tree of one case's own, holding `files`, as the page would ask for it.
 fn list(case: &str, files: &[(&str, &str)]) -> TauriResult<ItemList> {
   let root: PathBuf = GeneratedTree::fill(&format!("items/list/{case}"), files).expect("test tree is creatable");
   let application: App<MockRuntime> = mock_builder()

@@ -9,8 +9,7 @@ use xrf_externs::ExternsProject;
 
 use crate::project::ExternsProjects;
 
-/// Open the scripts project at `project_path` and parse every extern it declares, answering the whole project, which
-/// the page lists in full.
+/// Opens the scripts project at `project_path` and returns it whole, with every extern it declares.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_project")]
 pub(crate) async fn externs_open_project(

@@ -10,20 +10,20 @@ use xrf_spawn_builder::{SpawnAiMap, SpawnSeparatorCheck, SpawnSeparatorCut};
 
 use crate::level_assets::LevelAssets;
 
-/// Checks that no space restrictor of a level's `level.spawn` cuts its AI map apart: xrAI's separator check, run on
-/// the level alone ([`SpawnSeparatorCheck`]).
+/// Check that no space restrictor of `level.spawn` cuts the level's AI map apart, as xrAI's separator check does
+/// ([`SpawnSeparatorCheck`]).
 ///
-/// Every cut is a warning, since GSC built every shipped level without the check and each has cuts. The check is
-/// skipped for a level shipping no AI map or no spawn list, and for an AI map that does not read, which
-/// `level.ai.read` reports. An object that does not read as its section's class is left out with a warning.
+/// Every cut is a warning, because the levels GSC shipped have cuts too. The check is skipped when the level ships no
+/// AI map or no spawn list, or when the AI map does not read, which `level.ai.read` reports. An object that does not
+/// read as its section's class is left out with a warning.
 pub(crate) struct LevelSeparatorVerifier;
 
 impl LevelSeparatorVerifier {
   const CHECK: &'static str = "level.spawn.separators";
-  /// Where an installation keeps the configs that give each section its class.
+  /// Directory of the configs that give each section its class.
   const CONFIGS: &'static str = "configs";
 
-  /// Checks the level `assets` names.
+  /// Checks the level of `assets`.
   pub(crate) fn verify(assets: &LevelAssets) -> CheckReport {
     let started: Instant = Instant::now();
     let subject: String = assets.describe_file(LevelSpawnFile::FILE_NAME);
@@ -45,7 +45,8 @@ impl LevelSeparatorVerifier {
     }
   }
 
-  /// The findings over the level's map and spawn list, `None` where either is missing or the map does not read.
+  /// Returns the findings over the level's AI map and spawn list, or `None` when either is missing or the map does not
+  /// read.
   fn find(assets: &LevelAssets, subject: &str) -> XrfResult<Option<Vec<Finding>>> {
     let Some(map) = Self::read_map(assets) else {
       return Ok(None);
@@ -92,7 +93,7 @@ impl LevelSeparatorVerifier {
     Ok(Some(findings))
   }
 
-  /// The level's AI map, `None` where it ships none or it does not read.
+  /// Reads the level's AI map, or returns `None` when it is missing or does not read.
   fn read_map(assets: &LevelAssets) -> Option<SpawnAiMap> {
     let bytes: Vec<u8> = assets.read(LevelAiFile::FILE_NAME).ok()??;
     let (file, nodes) = LevelAiFile::read_with_nodes_from_bytes(bytes).ok()?;
@@ -100,9 +101,9 @@ impl LevelSeparatorVerifier {
     SpawnAiMap::new(file.header, &nodes).ok()
   }
 
-  /// The class each object section is read as: the one the installation's configs declare for a level named among
-  /// mounted roots, else the built-in table of vanilla sections. Configs that do not read leave the table, as they do
-  /// for `spawn build`.
+  /// Reads the class of each object section from the installation's configs.
+  ///
+  /// A level directory, or configs that do not read, use the built-in table of vanilla sections, as `spawn build` does.
   fn read_classes(assets: &LevelAssets) -> SpawnSectionClasses {
     let LevelAssets::Asset { search, .. } = assets else {
       return SpawnSectionClasses::default();

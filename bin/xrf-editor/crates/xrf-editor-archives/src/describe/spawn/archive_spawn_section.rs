@@ -3,19 +3,19 @@ use xrf_spawn::{
   SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk, SpawnGraphsChunk, SpawnHeaderChunk, SpawnPatrolsChunk,
 };
 
-/// One top-level section of a spawn set, by id and weight.
+/// One top-level section of a game spawn.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveSpawnSection {
   pub id: u32,
-  /// What the section holds, where the format names it.
+  /// Name of the section, absent for an id the format does not know.
   pub label: Option<String>,
   pub size: u64,
 }
 
 impl ArchiveSpawnSection {
-  /// Every top-level section, read off the chunk headers alone.
+  /// Describes every top-level section from its id and size.
   pub fn of_all(sections: &[(u32, u64)]) -> Vec<Self> {
     sections
       .iter()
@@ -27,7 +27,7 @@ impl ArchiveSpawnSection {
       .collect()
   }
 
-  /// The name the format gives a section id.
+  /// Returns the name of a section id.
   const fn find_label(id: u32) -> Option<&'static str> {
     match id {
       SpawnHeaderChunk::CHUNK_ID => Some("Header"),

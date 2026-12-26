@@ -17,8 +17,7 @@ fn new_registry() -> Arc<JobRegistry> {
   Arc::new(JobRegistry::new())
 }
 
-/// A registry whose jobs report at `interval`, so what a watcher was told is decided by the test rather than by a
-/// clock. Zero reports every time it is asked; an hour never does.
+/// Creates a registry whose reporting does not depend on the clock: zero reports on every request, an hour never does.
 fn new_registry_reporting_every(interval: Duration) -> Arc<JobRegistry> {
   Arc::new(JobRegistry::with_interval(interval))
 }
@@ -30,7 +29,6 @@ fn new_resources(names: &[&str]) -> Vec<JobResource> {
     .collect()
 }
 
-/// A channel that keeps what was sent to it, standing in for the page a job reports to.
 fn new_watching_channel() -> (Channel<JobProgress>, Arc<Mutex<Vec<String>>>) {
   let received: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
   let sent: Arc<Mutex<Vec<String>>> = Arc::clone(&received);
@@ -66,7 +64,6 @@ fn a_registered_job_is_listed_as_running() {
 
 #[test]
 fn a_held_lease_key_refuses_the_second_job_and_names_the_first() {
-  // The refusal has to say what refused it: a bare "busy" leaves the user with no way to find the run they forgot.
   let registry: Arc<JobRegistry> = new_registry();
 
   let (_job, _first): (JobHandle, JobRegistration) = registry
@@ -75,8 +72,7 @@ fn a_held_lease_key_refuses_the_second_job_and_names_the_first() {
 
   let refused: String = registry
     .register(JobStart::new(Uuid::new_v4(), kinds::ARCHIVES_PACK).with_resources(new_resources(&["gamedata.db"])))
-    // The handle is dropped rather than named: what is under test is the refusal, and a `Result` carrying a job is
-    // only asked for its error here.
+    // The handle is dropped because only the refusal is under test.
     .map(|_| ())
     .expect_err("the destination is taken");
 
@@ -86,7 +82,6 @@ fn a_held_lease_key_refuses_the_second_job_and_names_the_first() {
 
 #[test]
 fn an_unrelated_destination_runs_alongside() {
-  // Exclusion is per key, not per kind. Two packs writing different sets have no reason to queue behind each other.
   let registry: Arc<JobRegistry> = new_registry();
 
   let (_job, _first): (JobHandle, JobRegistration) = registry
@@ -102,7 +97,6 @@ fn an_unrelated_destination_runs_alongside() {
 
 #[test]
 fn an_action_group_admits_one_job() {
-  // No policy enum: one-at-a-time is what you get by keying on the kind itself.
   let registry: Arc<JobRegistry> = new_registry();
 
   let (_job, _first): (JobHandle, JobRegistration) = registry
@@ -119,8 +113,6 @@ fn an_action_group_admits_one_job() {
 
 #[test]
 fn a_refused_registration_takes_none_of_its_keys() {
-  // All or nothing. A job that took the free keys and failed on the held one would leave them owned by nobody, which
-  // is worse than the refusal it was reporting.
   let registry: Arc<JobRegistry> = new_registry();
 
   let (_job, _holder): (JobHandle, JobRegistration) = registry
@@ -175,8 +167,7 @@ fn a_concluded_job_is_retained_with_its_outcome() {
 
 #[test]
 fn a_registration_dropped_without_a_conclusion_is_recorded_as_failed() {
-  // The paths that reach a drop without concluding are the ones that went wrong: an early return, or a panic
-  // unwinding through the command. Recording those as completed would be reporting a success nobody claimed.
+  // An early return or a panic in the command drops the registration without a conclusion.
   let registry: Arc<JobRegistry> = new_registry();
 
   drop(
@@ -208,8 +199,8 @@ fn a_failed_conclusion_carries_why() {
 
 #[test]
 fn a_result_that_succeeded_after_a_cancellation_concludes_as_cancelled() {
-  // A cancelled operation answers `Ok` carrying what it managed to do, so the outcome cannot be read off the result
-  // alone — the registry is told separately whether stopping was asked for.
+  // A cancelled operation returns `Ok` with what it managed to do, so the registry is told of the cancellation
+  // separately.
   let registry: Arc<JobRegistry> = new_registry();
 
   {
@@ -238,8 +229,6 @@ fn cancelling_a_running_job_reaches_its_handle() {
 
 #[test]
 fn a_cancel_that_arrives_before_its_job_still_lands() {
-  // The frontend knows a job's identity before the command carrying it is sent, so a cancel can legitimately arrive
-  // first. Without the tombstone the control would have to be withheld until the backend acknowledged the job.
   let registry: Arc<JobRegistry> = new_registry();
   let id: Uuid = Uuid::new_v4();
   assert!(!registry.cancel(id), "nothing is running under that identity yet");
@@ -254,8 +243,7 @@ fn a_cancel_that_arrives_before_its_job_still_lands() {
 
 #[test]
 fn an_identity_starts_one_job() {
-  // Tauri sends a command again when a page reload fails its request, so a job's start can come back after the job has
-  // finished; running it then would repeat the work for a page that is gone, and a stale cancel could reach it.
+  // Tauri sends a command again when a page reload fails its request, so a start can come back after its job finished.
   let registry: Arc<JobRegistry> = new_registry();
   let id: Uuid = Uuid::new_v4();
 
@@ -283,8 +271,6 @@ fn an_identity_starts_one_job() {
 
 #[test]
 fn the_retained_listing_is_bounded_and_keeps_the_newest() {
-  // A debugging surface, not a history. What matters is that it does not grow without limit and that the last thing
-  // that happened is still in it.
   let registry: Arc<JobRegistry> = new_registry();
 
   for index in 0..40 {
@@ -304,8 +290,6 @@ fn the_retained_listing_is_bounded_and_keeps_the_newest() {
 
 #[test]
 fn a_finished_job_never_releases_a_lease_a_later_job_holds() {
-  // Releasing by key alone would let one job's teardown hand away a destination somebody else had already taken, which
-  // is worse than never having held a lease at all. Contrived only in its timing: it is what an out-of-order drop does.
   let registry: Arc<JobRegistry> = new_registry();
   let (_job, first): (JobHandle, JobRegistration) = registry
     .register(JobStart::new(Uuid::new_v4(), kinds::ARCHIVES_PACK).with_resources(new_resources(&["out"])))
@@ -327,7 +311,6 @@ fn a_finished_job_never_releases_a_lease_a_later_job_holds() {
 
 #[test]
 fn a_running_job_reports_the_progress_of_its_own_handle() {
-  // Read on demand rather than pushed: nothing has to reach the registry for a listing to be current.
   let registry: Arc<JobRegistry> = new_registry();
   let (handle, _running): (JobHandle, JobRegistration) = registry
     .register(JobStart::new(Uuid::new_v4(), kinds::ARCHIVES_UNPACK))
@@ -348,8 +331,6 @@ fn a_running_job_reports_the_progress_of_its_own_handle() {
 
 #[test]
 fn attaching_points_a_running_job_at_the_channel_that_asked() {
-  // The reload case from the backend's side: the run never stopped, but the channel it was reporting to belonged to a
-  // page that is gone. Nothing about the job changes except where its snapshots land.
   let registry: Arc<JobRegistry> = new_registry();
   let id: Uuid = Uuid::new_v4();
   let (channel, received) = new_watching_channel();
@@ -368,8 +349,7 @@ fn attaching_points_a_running_job_at_the_channel_that_asked() {
   );
   assert!(registry.attach(id, channel), "the job is running");
 
-  // A level boundary rather than a unit: units are throttled to one snapshot per interval, and a test that raced that
-  // clock would pass or fail on how fast the machine is.
+  // Entering a level always reports, while units are throttled to one report per interval and would race the clock.
   drop(handle.enter("verify", None));
 
   let sent: Vec<String> = received.lock().expect("recorded sends").clone();
@@ -383,7 +363,6 @@ fn attaching_points_a_running_job_at_the_channel_that_asked() {
 
 #[test]
 fn attaching_to_a_job_that_is_not_running_answers_no() {
-  // A page that loaded just as the run ended. The listing still describes it, and there is nothing to report to.
   let registry: Arc<JobRegistry> = new_registry();
   let (channel, _received) = new_watching_channel();
 
@@ -392,8 +371,6 @@ fn attaching_to_a_job_that_is_not_running_answers_no() {
 
 #[test]
 fn a_completed_job_retains_the_answer_it_gave() {
-  // What makes a reload recoverable rather than merely observable: the command's response went to a caller that no
-  // longer exists, so the retained copy is the only way the outcome can still be shown.
   let registry: Arc<JobRegistry> = new_registry();
 
   {
@@ -424,8 +401,6 @@ fn a_failed_job_retains_no_answer_because_it_gave_none() {
 
 #[test]
 fn a_cancelled_job_retains_what_it_managed_to_do() {
-  // A cancelled operation answers `Ok` describing the part it finished, and that is exactly what the user who pressed
-  // stop needs to see - which files are now on disk.
   let registry: Arc<JobRegistry> = new_registry();
 
   {
@@ -444,8 +419,6 @@ fn a_cancelled_job_retains_what_it_managed_to_do() {
 
 #[test]
 fn a_running_job_describes_what_it_was_asked_to_do() {
-  // After a reload the arguments live nowhere else: the page that sent them is gone, and a window taking the run over
-  // would otherwise have nothing to show but its kind.
   let registry: Arc<JobRegistry> = new_registry();
 
   let (_job, _running): (JobHandle, JobRegistration) = registry
@@ -457,7 +430,6 @@ fn a_running_job_describes_what_it_was_asked_to_do() {
 
 #[test]
 fn a_finished_job_still_describes_what_it_was_asked_to_do() {
-  // The retained listing is where somebody looks after the fact, and "which pack was that?" is the first question.
   let registry: Arc<JobRegistry> = new_registry();
 
   {
@@ -494,7 +466,7 @@ fn reports_a_running_job_that_has_emitted_nothing_of_its_own() {
     .register(JobStart::new(Uuid::new_v4(), kinds::CONFIGS_VERIFY).with_progress(channel))
     .expect("the job registers");
 
-  // Entering emits once, which is the snapshot a phase gets for free. Everything after this is the registry asking.
+  // Entering a phase reports once; the later reports come from the registry.
   let _preparing: JobScope = job.enter(JobPhase::PREPARE, None);
   let entered: usize = received.lock().expect("recorded sends").len();
 
@@ -510,8 +482,6 @@ fn reports_a_running_job_that_has_emitted_nothing_of_its_own() {
   );
 }
 
-/// A job that is already reporting units answers nothing here, because it has just spoken. The registry asks rather
-/// than sends, so how often a job speaks stays the job's own rule and a watcher is not told the same thing twice.
 #[test]
 fn does_not_report_a_job_that_has_spoken_recently() {
   let registry: Arc<JobRegistry> = new_registry_reporting_every(Duration::from_secs(3600));
@@ -533,8 +503,6 @@ fn does_not_report_a_job_that_has_spoken_recently() {
   );
 }
 
-/// A job between phases has nothing truthful to say, and saying it anyway would describe a run with no phase as though
-/// it had one.
 #[test]
 fn reports_nothing_for_a_job_that_is_between_phases() {
   let registry: Arc<JobRegistry> = new_registry_reporting_every(Duration::ZERO);
@@ -549,7 +517,6 @@ fn reports_nothing_for_a_job_that_is_between_phases() {
   assert!(received.lock().expect("recorded sends").is_empty());
 }
 
-/// A concluded job is no longer live, so nothing keeps reporting into a page that has already been told the answer.
 #[test]
 fn stops_reporting_a_job_that_has_finished() {
   let registry: Arc<JobRegistry> = new_registry_reporting_every(Duration::ZERO);
@@ -571,9 +538,7 @@ fn stops_reporting_a_job_that_has_finished() {
   assert_eq!(received.lock().expect("recorded sends").len(), settled);
 }
 
-/// Two threads asking the same jobs would tell every watcher everything twice, and a second entry point that did not
-/// know the first had started is how that happens. An hour-long interval keeps whatever thread starts here from ever
-/// ticking, so what this pins is the claim rather than the reporting.
+/// The hour-long interval keeps the reporting thread from reporting a second time during the test.
 #[test]
 fn starting_reporting_twice_leaves_one_reporter() {
   let registry: Arc<JobRegistry> = new_registry_reporting_every(Duration::from_secs(3600)).start_reporting();

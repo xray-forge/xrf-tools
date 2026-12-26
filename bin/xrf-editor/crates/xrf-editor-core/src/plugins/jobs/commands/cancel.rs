@@ -5,7 +5,9 @@ use uuid::Uuid;
 
 use crate::jobs::JobRegistry;
 
-/// Ask a running job to stop at its next safe boundary.
+/// Cancels a job at its next safe boundary, and returns whether it was running.
+///
+/// A cancellation for a job that has not started yet is kept and applied when it starts.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "cancel")]
 pub(crate) fn jobs_cancel(registry: State<'_, Arc<JobRegistry>>, id: Uuid) -> bool {

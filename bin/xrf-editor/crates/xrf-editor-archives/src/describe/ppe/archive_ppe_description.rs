@@ -7,31 +7,31 @@ use crate::describe::ppe::archive_ppe_color::ArchivePpeColor;
 use crate::describe::ppe::archive_ppe_color_map::ArchivePpeColorMap;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about one post-process effect.
+/// Description of one post-process effect.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchivePpeDescription {
   pub version: u32,
-  /// Seconds the effect runs for, which is its longest parameter and not where its last key sits.
+  /// Duration of the effect in seconds: the longest span of a parameter, not the time of the last key.
   pub length_seconds: f32,
-  /// Keys across every parameter.
+  /// Number of keys in all parameters.
   pub keys: usize,
-  /// The three colour parameters, in the order the file stores them.
+  /// Three colour parameters, in file order.
   pub colors: Vec<ArchivePpeColor>,
-  /// The seven scalar parameters, in the order the file stores them.
+  /// Seven scalar parameters, in file order.
   pub values: Vec<ArchiveAnimationChannel>,
-  /// The colour grading version 2 appends, absent below it.
+  /// Colour grading, absent below version 2.
   pub color_map: Option<ArchivePpeColorMap>,
 }
 
 impl ArchivePpeDescription {
-  /// Reads the effect an entry holds and resolves what it names against the subject being browsed.
+  /// Reads the post-process effect of an entry and resolves its gradient texture.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or when they are not an effect this reader can walk - a
-  /// version it does not implement, or a payload the fixed parameter run does not account for.
+  /// Returns an error when the entry cannot be read, has an unsupported version, or does not hold the fixed set of
+  /// parameters.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: PpeFile = PpeFile::read_from_bytes(source.read_bytes(name)?)?;
 

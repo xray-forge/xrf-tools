@@ -6,24 +6,24 @@ use xrf_job::JobProgress;
 
 use crate::jobs::{JobKind, JobResource};
 
-/// What a command hands the registry to start a job.
+/// Description of a job to start.
 pub struct JobStart {
-  /// Identity, minted by the frontend before the command is sent so a cancel can arrive before the job does.
+  /// Identity, created by the frontend before the command is sent, so a cancellation can arrive before the job.
   pub(super) id: Uuid,
-  /// What kind of work this is, and how a tool finds its own run again after its view was rebuilt.
+  /// Kind of work, by which a rebuilt view finds its run again.
   pub(super) kind: JobKind,
-  /// What this job holds exclusively while it runs, so a second request for the same destination is refused.
+  /// Destinations the job holds exclusively while it runs; a second job for the same one is refused.
   pub(super) resources: Vec<JobResource>,
-  /// Action group held independently of destination leases, including read-only jobs and paired modes.
+  /// Group in which one job runs at a time, regardless of destinations.
   pub(super) exclusion_group: Option<String>,
-  /// What the job was asked to do, serialized by the command that knows the type and never read by the registry.
+  /// Serialized request, which the registry never reads.
   pub(super) request: Option<Value>,
-  /// The channel the calling page is watching on, and `None` where nothing is watching yet.
+  /// Channel of the page watching the job, or `None` without one.
   pub(super) progress: Option<Channel<JobProgress>>,
 }
 
 impl JobStart {
-  /// A job of `kind` under `id`, holding nothing, describing nothing, watched by nobody.
+  /// Creates a job of `kind` under `id`, without claims, request or watcher.
   pub fn new(id: Uuid, kind: JobKind) -> Self {
     Self {
       id,
@@ -35,28 +35,28 @@ impl JobStart {
     }
   }
 
-  /// Hold `resources` for as long as the job runs.
+  /// Claims `resources` for as long as the job runs.
   pub fn with_resources(mut self, resources: Vec<JobResource>) -> Self {
     self.resources = resources;
 
     self
   }
 
-  /// Hold the kind's own group across all windows until the job settles, so one run of the kind goes at a time.
+  /// Allows one job of this kind at a time, across all windows.
   pub fn with_kind_exclusion(self) -> Self {
     let kind: JobKind = self.kind;
 
     self.with_exclusion_group(kind.as_str())
   }
 
-  /// Hold `group` across all windows until the job settles, for kinds that share a lane.
+  /// Allows one job of `group` at a time, across all windows, for kinds that exclude each other.
   pub fn with_exclusion_group(mut self, group: impl Into<String>) -> Self {
     self.exclusion_group = Some(group.into());
 
     self
   }
 
-  /// Describe what the job was asked to do.
+  /// Records the request for the listing. One that cannot be serialized is logged and left out.
   pub fn with_request<T: Serialize>(mut self, request: &T) -> Self {
     self.request = serde_json::to_value(request)
       .inspect_err(|error| log::warn!("Job request was not retained: {error}"))
@@ -65,19 +65,19 @@ impl JobStart {
     self
   }
 
-  /// Report progress to `progress` until somebody else attaches.
+  /// Reports progress to `progress` until another page attaches.
   pub fn with_progress(mut self, progress: Channel<JobProgress>) -> Self {
     self.progress = Some(progress);
 
     self
   }
 
-  /// The identity the job registers under.
+  /// Returns the job's identity.
   pub fn get_id(&self) -> Uuid {
     self.id
   }
 
-  /// The kind of work the job is.
+  /// Returns the job's kind.
   pub fn get_kind(&self) -> JobKind {
     self.kind
   }

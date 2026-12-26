@@ -1,4 +1,4 @@
-//! What the translations commands taking more than a few arguments were asked to do.
+//! Requests of the translations commands that take more than a few arguments.
 
 mod translations_build_request;
 mod translations_format_request;

@@ -87,12 +87,13 @@ impl CompileCommand {
   const ACTOR_EDITOR: &'static str = "actor-editor";
   const MIKKTSPACE: &'static str = "mikktspace";
 
-  /// The tangent method `tangents` asks for; none for `auto`, which follows the object's provenance sidecar.
+  /// Returns the tangent method named by `tangents`, or `None` for `auto`, which follows the object's provenance
+  /// sidecar.
   fn get_tangents(tangents: &str) -> Option<TangentMethod> {
     match tangents {
       Self::ACTOR_EDITOR => Some(TangentMethod::ActorEditor),
       Self::MIKKTSPACE => Some(TangentMethod::MikkTSpace),
-      // `auto`, the default and the one value the parser leaves.
+      // Only `auto`, the default, is left.
       _ => None,
     }
   }

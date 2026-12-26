@@ -1,5 +1,5 @@
-//! Media Foundation bindings: the probe checks the delay-loaded libraries exist before anything binds to them, the
-//! session keeps it started on a thread, and the sink wraps its Sink Writer.
+//! Media Foundation bindings: a probe of its delay-loaded libraries, a session that keeps it started on a thread, and a
+//! sink around its Sink Writer.
 
 mod media_probe;
 #[cfg(windows)]

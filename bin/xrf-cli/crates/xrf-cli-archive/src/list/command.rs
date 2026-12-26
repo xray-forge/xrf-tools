@@ -50,8 +50,7 @@ impl GenericCommand for ListCommand {
     let project: ArchiveProject = ArchiveProject::new(path)?;
     let entries: Vec<&ArchiveFileDescriptor> = ArchiveEntrySelection::of(matches).select(&project);
 
-    // Derived over the whole table once, whatever the selection: a filtered listing still says what each of its
-    // entries shares with entries it left out.
+    // Built from the whole table, so a filtered listing still names shared entries it leaves out.
     let shared: Vec<ArchiveSharedPayload> = project.list_shared_payloads();
     let shared: ArchiveSharedPayloadIndex<'_> = ArchiveSharedPayloadIndex::new(&shared);
 

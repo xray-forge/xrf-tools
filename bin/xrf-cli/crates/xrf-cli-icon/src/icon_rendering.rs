@@ -8,16 +8,17 @@ use xrf_job::parallel::ThreadPool;
 use xrf_renderer_host::RendererLibraries;
 use xrf_streaming::LoadWorkers;
 
-/// The renderer a command draws its icons with.
+/// Renderer that a command draws its icons with.
 pub(crate) struct IconRendering;
 
 impl IconRendering {
-  /// Starts a renderer with the shader sources `files` hold. It works on a pool of its own: the command's waits for
-  /// each picture.
+  /// Starts a renderer with the shader sources in `files`.
+  ///
+  /// It runs on its own thread pool, because the command's pool waits for each picture.
   ///
   /// # Errors
   ///
-  /// Returns an error when its pool cannot start or a shader source cannot be read.
+  /// Returns an error when the pool cannot start or a shader source cannot be read.
   pub(crate) fn start(files: &ModelFiles) -> XrfResult<OffscreenRenderer> {
     let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
     let renderer: OffscreenRenderer = OffscreenRenderer::new(

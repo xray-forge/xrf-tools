@@ -9,7 +9,7 @@ use crate::jobs::job_registry::JobRegistry;
 use crate::jobs::job_result::JobResult;
 use crate::tauri_result::TauriResult;
 
-/// A registered job, and the leases it holds, for as long as this is alive.
+/// Registered job, which holds its leases until this is dropped.
 pub(crate) struct JobRegistration {
   registry: Arc<JobRegistry>,
   id: Uuid,
@@ -17,7 +17,7 @@ pub(crate) struct JobRegistration {
 }
 
 impl JobRegistration {
-  /// The guard a registration hands back, its result unrecorded until the run says otherwise.
+  /// Creates the guard of a registered job, with no result recorded yet.
   pub(super) fn new(registry: Arc<JobRegistry>, id: Uuid) -> Self {
     Self {
       registry,
@@ -26,9 +26,6 @@ impl JobRegistration {
     }
   }
 
-  /// Record how the job ended, before its leases are released.
-  ///
-  /// For a run with nothing to hand back. Where there is an answer, `conclude_with` keeps it.
   #[cfg(test)]
   pub(super) fn conclude(&mut self, outcome: JobOutcome, error: Option<String>) {
     self.job_result = Some(JobResult {
@@ -38,8 +35,8 @@ impl JobRegistration {
     });
   }
 
-  /// Concludes the job as `answer` ended it and releases its leases, handing the answer on; `get_outcome` reads whether
-  /// it is a cancelled run's.
+  /// Records `answer` as the job's result, releases its leases and returns the answer. `get_outcome` tells whether a
+  /// successful answer is from a cancelled run.
   pub(super) fn settle<T: Serialize, E: Display>(
     mut self,
     answer: Result<T, E>,
@@ -55,7 +52,7 @@ impl JobRegistration {
     answer
   }
 
-  /// Record the result a `Result` describes, which is what a command has in hand.
+  /// Records the outcome of `answer`, keeping its value or error for the listing.
   pub(super) fn conclude_with<T: Serialize, E: Display>(&mut self, answer: &Result<T, E>, cancelled: bool) {
     self.job_result = Some(match answer {
       Ok(value) => JobResult {
@@ -79,15 +76,14 @@ impl JobRegistration {
 }
 
 impl Debug for JobRegistration {
-  /// The identity and nothing else: the registry behind this is shared mutable state, and rendering it would mean
-  /// taking a lock inside a formatter, which is how a diagnostic turns into a deadlock.
+  /// Formats the identity alone: printing the registry would lock it inside a formatter and could deadlock.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FormatterResult {
     formatter.debug_struct("JobRegistration").field("id", &self.id).finish()
   }
 }
 
 impl Drop for JobRegistration {
-  /// Releases the leases and retains the job, concluding it as failed where nobody said otherwise.
+  /// Releases the leases and lists the job as finished, or as failed when no result was recorded.
   fn drop(&mut self) {
     let job_result: JobResult = self.job_result.take().unwrap_or(JobResult {
       outcome: JobOutcome::Failed,

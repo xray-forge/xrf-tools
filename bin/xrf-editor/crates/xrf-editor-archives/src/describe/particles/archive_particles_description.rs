@@ -8,7 +8,7 @@ use crate::describe::particles::archive_particles_group::ArchiveParticlesGroup;
 use crate::describe::particles::archive_particles_library::ArchiveParticlesLibrary;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about the particle library.
+/// Description of the particle library.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,12 +19,11 @@ pub struct ArchiveParticlesDescription {
 }
 
 impl ArchiveParticlesDescription {
-  /// Reads the library an entry holds and resolves the textures it draws from.
+  /// Reads the particle library of an entry and resolves its textures.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or when they are not a particle library this reader can
-  /// walk.
+  /// Returns an error when the entry cannot be read or is not a particle library.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: ParticlesFile = ParticlesFile::read_from_bytes(source.read_bytes(name)?)?;
 

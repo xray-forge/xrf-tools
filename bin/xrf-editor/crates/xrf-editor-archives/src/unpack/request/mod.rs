@@ -1,4 +1,4 @@
-//! What an unpacking run was asked to do.
+//! Request of the unpacking job.
 
 mod archives_unpack_request;
 

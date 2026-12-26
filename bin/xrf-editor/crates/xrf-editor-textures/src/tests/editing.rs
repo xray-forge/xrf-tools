@@ -1,4 +1,4 @@
-//! Pins what the editor writes: the descriptor form's round trip, where a save lands, and what it refuses.
+//! Editor writes: the round trip of the descriptor form, the files a save writes, and its refusals.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -20,7 +20,6 @@ use crate::edit::{
 };
 use crate::tests::fixtures::{BASE, editing_directory, loose_asset, read_descriptor, roots_of, source_image, target};
 
-/// Move a file's modification time on, so a rewrite a test just made is one the guard can actually see.
 fn rewritten_later(path: &Path) {
   let file: File = File::options().write(true).open(path).expect("descriptor is writable");
   let modified: SystemTime = file
@@ -34,7 +33,6 @@ fn rewritten_later(path: &Path) {
     .expect("modification time is writable");
 }
 
-/// A candidate's bytes, encoded as `format` names.
 fn encoded(format: ImageFormat) -> Vec<u8> {
   DdsEncoding::new(format, Quality::Fast)
     .encode(&DdsMipChain::build(source_image(16), DdsMipmaps::Disabled).expect("chain"))
@@ -43,7 +41,6 @@ fn encoded(format: ImageFormat) -> Vec<u8> {
     .expect("bytes")
 }
 
-/// The descriptor half of a save, as the editor read it at `path`.
 fn descriptor_save(path: &Path, form: TextureDescriptorForm) -> TextureDescriptorSave {
   TextureDescriptorSave {
     target: target(path),
@@ -51,7 +48,6 @@ fn descriptor_save(path: &Path, form: TextureDescriptorForm) -> TextureDescripto
   }
 }
 
-/// The texture half of a save, `bytes` written over the texture at `path` and named `descriptor_format`.
 fn texture_write(path: &Path, descriptor_format: Option<ThmFormat>, bytes: Vec<u8>) -> TextureWrite {
   TextureWrite {
     path: path.to_path_buf(),
@@ -63,9 +59,8 @@ fn texture_write(path: &Path, descriptor_format: Option<ThmFormat>, bytes: Vec<u
 
 #[test]
 fn reading_a_descriptor_and_writing_it_back_changes_nothing() {
-  // The invariant the whole form rests on. The editor sends fields rather than the file, so applying what it read has
-  // to leave every chunk it does not model - the thumbnail, and whatever a later SDK wrote into `extra` - exactly as
-  // it was, presence included.
+  // The editor sends fields, not the file, so chunks the form does not cover, such as the thumbnail, must stay as they
+  // were.
   for fixture in [
     ThmFixture::image(),
     ThmFixture::image().with_bump(ThmBumpMode::Use, "ston\\ston_beton05_bump"),
@@ -95,7 +90,6 @@ fn a_chunk_that_was_absent_is_added_only_when_the_form_asks_for_something() {
 
   assert!(original.bump.is_none(), "expect the fixture to carry no bump chunk");
 
-  // Naming a bump is asking for one, so the chunk appears.
   let mut declared: ThmFile = original.clone();
   let mut form: TextureDescriptorForm = TextureDescriptorForm::read(&original);
 
@@ -108,7 +102,7 @@ fn a_chunk_that_was_absent_is_added_only_when_the_form_asks_for_something() {
     Some("ston\\ston_beton05_bump")
   );
 
-  // Changing an unrelated field does not, because a chunk nobody asked for is bytes the file never had.
+  // An unrelated change must not add the missing chunk.
   let mut untouched: ThmFile = original.clone();
   let mut unrelated: TextureDescriptorForm = TextureDescriptorForm::read(&original);
 
@@ -130,7 +124,6 @@ fn the_targets_of_a_texture_name_the_descriptor_beside_it_whether_or_not_one_is_
   assert!(targets.texture.path.ends_with("ston_beton05.dds"));
   assert!(targets.descriptor.path.ends_with("ston_beton05.thm"));
 
-  // Which of the two cases this is, is the stamp: the texture is there and the descriptor is not.
   assert!(targets.texture.expected.is_some());
   assert_eq!(
     targets.descriptor.expected, None,
@@ -281,7 +274,6 @@ fn a_target_that_changed_on_disk_is_refused_rather_than_overwritten() {
   let stamped: TextureSaveTarget = target(&path);
   let before: Vec<u8> = xrf_fs::read(&path).expect("descriptor is readable");
 
-  // Somebody else rewrote it - an SDK, a converter, another window - after the editor read it.
   xrf_fs::write(&path, ThmFixture::image().with_virtual_height(0.25).to_bytes()).expect("descriptor is writable");
 
   rewritten_later(&path);
@@ -315,7 +307,7 @@ fn a_file_that_appeared_where_the_editor_saw_none_is_refused_too() {
     &AssetMountState::new(),
     &JobHandle::inert(),
     &TextureDescriptorSave {
-      // The editor read nothing here, so a file now present is a descriptor somebody else authored meanwhile.
+      // The editor saw no file, so one present now was written by someone else.
       target: TextureSaveTarget {
         path: path.display().to_string(),
         expected: None,
@@ -352,7 +344,6 @@ fn saving_a_texture_writes_its_bytes_and_names_its_format_in_the_descriptor() {
   )
   .expect("save succeeds");
 
-  // The texture first, then the descriptor: the descriptor is the half that should end up right about the other.
   assert_eq!(
     outcome.written,
     vec![
@@ -377,8 +368,7 @@ fn saving_a_texture_writes_its_bytes_and_names_its_format_in_the_descriptor() {
 
 #[test]
 fn a_texture_no_format_names_leaves_the_descriptors_format_alone() {
-  // `ETFormat` has no member for BC7, so the descriptor keeps whatever it said and the panel states that an SDK
-  // rebuild would return the texture to the named format.
+  // `ETFormat` cannot name BC7, so the descriptor keeps its format.
   let root: PathBuf = editing_directory("bc7");
   let texture_path: PathBuf = root.join("ston_beton05.dds");
   let descriptor_path: PathBuf = root.join("ston_beton05.thm");
@@ -411,8 +401,7 @@ fn a_texture_no_format_names_leaves_the_descriptors_format_alone() {
 
 #[test]
 fn a_save_asked_to_stop_before_it_writes_writes_nothing() {
-  // The one boundary a save has. Everything before it reads and builds; everything after only publishes, so stopping
-  // between two staged writes - a texture whose descriptor still describes the old one - is a state it cannot reach.
+  // The save checks for cancellation once, before it publishes, so it never leaves only one of the files written.
   let root: PathBuf = editing_directory("cancelled");
   let texture_path: PathBuf = root.join("ston_beton05.dds");
   let descriptor_path: PathBuf = root.join("ston_beton05.thm");
@@ -444,8 +433,7 @@ fn a_save_asked_to_stop_before_it_writes_writes_nothing() {
 
 #[test]
 fn a_save_still_refuses_a_stale_target_before_it_looks_at_cancellation() {
-  // Order matters: a stale target is a request the editor got wrong and should hear about, whether or not somebody
-  // also pressed stop. Reporting it as a clean cancellation would lose the reason to reload.
+  // A stale target is reported even when the save was cancelled.
   let root: PathBuf = editing_directory("cancelled_stale");
   let path: PathBuf = root.join("ston_beton05.thm");
 

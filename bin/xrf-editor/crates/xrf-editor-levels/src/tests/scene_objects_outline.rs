@@ -1,4 +1,4 @@
-//! The scene objects as the outliner lists them, small enough for one answer, and one object described whole by its id.
+//! Outliner rows of the scene objects, and the description of one object by its id.
 
 use std::sync::Arc;
 
@@ -27,7 +27,6 @@ use crate::tests::fixtures::{
   open_scene, scene_custom_object, scene_part, silent_server, write_scene, write_scene_part,
 };
 
-/// The editor's application with the levels plugin, as the commands find it.
 fn application() -> App<MockRuntime> {
   mock_builder()
     .manage(SessionScopes::default())
@@ -41,7 +40,6 @@ fn application() -> App<MockRuntime> {
     .expect("the plugins set up")
 }
 
-/// A scene placing a library object, a particle effect, an entity, a light and a restrictor shape.
 fn write_placing_scene(resource: &str) -> SceneSource {
   let source: SceneSource = write_scene(resource);
 
@@ -93,7 +91,6 @@ fn write_placing_scene(resource: &str) -> SceneSource {
   source
 }
 
-/// The scene at `source` opened in `application`'s scenes.
 fn open(application: &App<MockRuntime>, source: &SceneSource) -> Arc<SessionSnapshot<SelectedScene>> {
   open_scene(
     &application.state::<SelectedScenes>(),

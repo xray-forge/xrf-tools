@@ -39,13 +39,12 @@ impl GenericCommand for VerifyCommand {
 
     xrf_output::info!(output, "Verifying LTX configs in {}", format_path(path));
 
-    // Created before the project is opened, because its clock is what the result reports as the total: mounting and
-    // indexing a cold installation is most of the wait.
+    // Created before the project is opened, so the reported total includes mounting and indexing, which is most of the
+    // time for a cold installation.
     let job: JobHandle = CliJob::for_output(&output);
 
-    // Verification only reads, so an installation is verified over every declared source. Narrowing it to loose configs
-    // would leave archived includes unresolved and report their sections as missing, so the scope a person picks is the
-    // path they name rather than a flag.
+    // An installation is verified over every declared source: without its archives, archived includes would not resolve
+    // and their sections would be reported missing.
     let project: LtxProject = LtxProjectOpening::open(path, matches, &output)?;
     LtxRunPrinter::print_verify_start(&project, &output);
 
@@ -60,7 +59,7 @@ impl GenericCommand for VerifyCommand {
 
     ReportVerdict::print_findings(&output, report.report());
 
-    // Deposited before the verdict becomes an outcome, so a failing check still reports what failed.
+    // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| &report)?;
 
     ReportVerdict::conclude(&output, report.report(), "LTX verification")

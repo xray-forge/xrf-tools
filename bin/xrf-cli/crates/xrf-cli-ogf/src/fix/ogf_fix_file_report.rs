@@ -3,16 +3,17 @@ use std::path::Path;
 use serde::Serialize;
 use xrf_ogf::OgfResidue;
 
-/// One visual whose bytes `ogf fix` changed, or would change on a dry run.
+/// Visual whose bytes `ogf fix` changed, or would change on a dry run.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OgfFixFileReport {
-  /// Why the residue was inert to the engine: `split-motion-ref`, `trailing-fragment` or `unread-trailing-chunk` for
-  /// bytes dropped, `understated-motion-refs`, `overstated-motion-refs` or `overstated-lods` for a size corrected.
+  /// Kind of residue the engine ignored: `split-motion-ref`, `trailing-fragment` or `unread-trailing-chunk` for bytes
+  /// dropped, `understated-motion-refs`, `overstated-motion-refs` or `overstated-lods` for a size corrected.
+  ///
   /// Absent when the only discarded bytes sat inside the motion refs chunk, past its count.
   cause: Option<String>,
   destination: String,
-  /// The motion reference path the residue completed, for the split-reference shape only.
+  /// Motion reference path completed by the residue, for `split-motion-ref` only.
   discarded_reference: Option<String>,
   normalized_size: usize,
   original_size: usize,
@@ -39,7 +40,7 @@ impl OgfFixFileReport {
     }
   }
 
-  /// Bytes the source carried that the engine never read, inside the motion refs chunk and after the last chunk.
+  /// Returns the number of source bytes the engine never read, inside the motion refs chunk and after the last chunk.
   pub(crate) fn discarded_size(&self) -> usize {
     self.original_size.saturating_sub(self.normalized_size)
   }

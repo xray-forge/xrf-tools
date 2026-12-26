@@ -1,4 +1,4 @@
-//! What `dds make-bump` generates from a height map, and what it says about the gloss.
+//! Tests what `dds make-bump` generates from a height map and reports about the gloss.
 
 use std::path::PathBuf;
 
@@ -10,7 +10,6 @@ use xrf_testing::GeneratedResources;
 
 use crate::make_bump::command::MakeBumpCommand;
 
-/// A height map whose relief climbs with y, written as a png the way an author would hand one over.
 fn height(case: &str) -> CommandResult<PathBuf> {
   let path: PathBuf = GeneratedResources::path(&format!("dds_make_bump/{case}/height.png"));
 
@@ -65,7 +64,7 @@ fn writes_both_halves_beside_the_texture_they_belong_to() -> CommandResult {
       .is_some_and(|it| it.ends_with("act_wall_bump%23.dds") || it.ends_with("act_wall_bump#.dds"))
   );
 
-  // Both halves are DXT5 with a chain, as the SDK writes them, which every renderer but the unread GL path loads.
+  // The SDK writes both files as DXT5 with a mip chain.
   assert_eq!(DdsFile::read_from_path(&bump)?.metadata().mipmap_levels, 5);
   assert_eq!(DdsFile::read_from_path(&companion)?.metadata().mipmap_levels, 5);
   assert_eq!(report["format"], "BC3 (DXT5)");
@@ -103,7 +102,7 @@ fn writes_a_bc7_pair_and_says_dx9_cannot_load_it() -> CommandResult {
 
 #[test]
 fn refuses_a_format_without_a_full_alpha_channel() -> CommandResult {
-  // The pair keeps the normal's `x` and the height in alpha, which BC1 keeps at one bit and BC2 at four.
+  // The pair keeps the normal's `x` and the height in alpha, which BC1 stores in one bit and BC2 in four.
   assert!(run("bc1", &["--format", "bc1"]).is_err());
 
   Ok(())
@@ -125,7 +124,7 @@ fn reports_the_gloss_it_was_given() -> CommandResult {
 
 #[test]
 fn a_gloss_too_dark_is_a_verdict_and_not_a_failure() -> CommandResult {
-  // The SDK answers -1000 and keeps the files it wrote, because a matte surface is a thing somebody may have meant.
+  // The SDK returns -1000 for a dark gloss and still keeps the files.
   let (destination, report) = run("dark", &["--gloss-constant", "0.05"])?;
 
   assert_eq!(report["isGlossTooDark"], true);

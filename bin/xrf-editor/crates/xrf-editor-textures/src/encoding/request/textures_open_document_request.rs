@@ -4,7 +4,7 @@ use xrf_vfs::XrayRoots;
 
 use crate::describe::TextureSource;
 
-/// The texture a document is opened for, named as `describe` names one.
+/// Request to open a document of a texture, addressed as in a describe.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -4,14 +4,14 @@ use xrf_vfs::XrayVfs;
 
 use crate::assets::change::asset_change_work::AssetChangeWork;
 
-/// One change on its way out: the snapshot the sessions move to, and what their follows put off until it is heard.
+/// Snapshot a change moves the sessions to, with the work deferred until the change is delivered.
 pub struct AssetFanOut {
   vfs: Arc<XrayVfs>,
   starts: Mutex<Vec<AssetChangeWork>>,
 }
 
 impl AssetFanOut {
-  /// A change moving sessions to `vfs`, nothing put off yet.
+  /// Creates a fan-out to `vfs` with no deferred work.
   pub fn new(vfs: Arc<XrayVfs>) -> Self {
     Self {
       vfs,
@@ -19,14 +19,13 @@ impl AssetFanOut {
     }
   }
 
-  /// The snapshot this change moves sessions to: the one it published, never a newer one, so the event naming its
-  /// revision names the sessions that reached it.
+  /// Returns the snapshot this change published, never a newer one, so its event names the sessions that reached its
+  /// revision.
   pub(crate) fn get_vfs(&self) -> &Arc<XrayVfs> {
     &self.vfs
   }
 
-  /// Runs `start` once this change has been heard by every subscriber and page, for a follow starting work that
-  /// announces a later change of its own.
+  /// Runs `start` once every subscriber and page received this change, for work that announces a later change.
   pub(crate) fn after(&self, start: impl FnOnce() + Send + 'static) {
     self
       .starts

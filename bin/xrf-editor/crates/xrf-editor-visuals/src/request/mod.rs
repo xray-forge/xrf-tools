@@ -1,4 +1,4 @@
-//! What the page sends the commands and routes that take more than they spell out.
+//! Requests of the visuals commands and routes.
 
 mod visuals_capture_icon_request;
 mod visuals_measure_model_request;

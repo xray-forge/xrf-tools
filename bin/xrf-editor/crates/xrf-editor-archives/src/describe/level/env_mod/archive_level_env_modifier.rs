@@ -1,31 +1,31 @@
 use serde::Serialize;
 use xrf_level::LevelEnvModifier;
 
-/// One local weather override of a level, as the viewer reads it.
+/// One local weather override of a level.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelEnvModifier {
-  /// How far the override reaches, falling off linearly to that edge.
+  /// Radius of the override in metres, at which its linear falloff ends.
   pub radius: f32,
-  /// How much of itself it mixes in at the centre.
+  /// Share of the override mixed in at its centre.
   pub power: f32,
   pub far_plane: f32,
   pub fog_density: f32,
-  /// Which of its values the engine mixes in, named. A file below version `0x0016` carries no flag word and the
-  /// engine mixes in all of them, which is what `use_flags.one()` does before the read.
+  /// Names of the values the engine mixes in. A file below version `0x0016` has no flag word, and the engine mixes in
+  /// all of them (`use_flags.one()`).
   pub used_parameters: Vec<String>,
-  /// Whether the file said which values to use, rather than the reader assuming all of them.
+  /// Whether the file states which values to use, rather than all of them being assumed.
   pub declares_parameters: bool,
 }
 
 impl ArchiveLevelEnvModifier {
-  /// Every modifier of a level, in the order the file lists them.
+  /// Describes every override of a level, in file order.
   pub fn of_all(modifiers: &[LevelEnvModifier]) -> Vec<Self> {
     modifiers.iter().map(Self::of).collect()
   }
 
-  /// One modifier, taken over what it overrides.
+  /// Describes one override.
   fn of(modifier: &LevelEnvModifier) -> Self {
     Self {
       radius: modifier.radius,

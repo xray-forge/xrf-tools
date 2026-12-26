@@ -16,16 +16,16 @@ use crate::items::{EquipmentItemsRead, EquipmentItemsSaved};
 use crate::request::{SpriteEquipmentSaveAsRequest, SpriteEquipmentSaveRequest};
 use crate::sprite::{EquipmentSheetSource, EquipmentSpriteDocument, EquipmentSpriteOpen};
 
-/// Where a written sheet's pictures come from: a new sheet made from the items, or the open sheet's texture.
+/// Source of a written sheet's pictures: a draft, or the open sheet's texture.
 enum EquipmentSheetPictures<'a> {
   Made(&'a EquipmentSheetDraft),
   Texture { texture: Box<DdsFile>, cell_size: u32 },
 }
 
 impl EquipmentSheetPictures<'_> {
-  /// The sheet with its items and its cells as `edits` lay them and `pictures` painted over the items given them, as
-  /// the file `path` names it, a `.dds` or a `.png`; `sprites` are every item of the open sheet as its configs lay
-  /// them.
+  /// Encodes the sheet in the format of `path`, with the layout of `edits` and `pictures` painted over their items.
+  ///
+  /// All items of the open sheet are passed in `sprites`, in the cells their configs give them.
   fn encode(
     &self,
     sprites: &[EquipmentSprite],
@@ -49,19 +49,21 @@ impl EquipmentSheetPictures<'_> {
   }
 }
 
-/// Writing an open sheet as it is edited: over itself and the configs of its items, or to a file of its own.
+/// Writing an edited sheet over itself and its items' configs, or to another file.
 impl EquipmentSpriteDocument {
-  /// Writes how items are drawn and where they lie into the configs of the trees as their files stand on disk, and the
-  /// sheet where its pictures come from `draft`, slots move, its grid changes or `pictures` are pasted, all or none;
-  /// then answers the files written and the items asked for as the files say once they are. Moved slots carry their
-  /// pictures: a texture keeps every block no move or picture touches. Refused where a file to write is archived, or
-  /// moves under the save: the sheet since it was opened, a config since this read it. An item that cannot be read
-  /// after fails alone, as what was written stays written.
+  /// Saves the edited sheet and its items' configs in one commit, then reads the requested items again.
+  ///
+  /// The sheet is written only when `draft` is given, slots move, its size changes or `pictures` are pasted. Moved
+  /// slots carry their pictures, and a texture keeps every block that no move or picture touches. An item that cannot
+  /// be read after the commit fails alone.
+  ///
+  /// The save is refused when a file to write is archived, the sheet changed since it was opened, or a config changed
+  /// since this call read it.
   ///
   /// # Errors
   ///
-  /// As [`LtxTreeEditor::new`], which refuses configs read under DLTX, [`ItemRenderEdit::apply`],
-  /// [`ItemPlaceEdit::apply`] and [`EquipmentSheetMoves::new`].
+  /// Returns the errors of [`LtxTreeEditor::new`], which refuses configs read under DLTX, [`ItemRenderEdit::apply`],
+  /// [`ItemPlaceEdit::apply`] and [`EquipmentSheetMoves::new`], and an error when the commit is refused.
   pub(crate) fn save(
     &self,
     assets: &AssetMountState,
@@ -116,16 +118,17 @@ impl EquipmentSpriteDocument {
     })
   }
 
-  /// Writes the sheet as it is edited to a file of its own: its pictures from `draft` or its own, its slots where the
-  /// request lays them, `pictures` painted over the items given them. The open sheet and the configs stay as they are.
-  /// Refused where the open sheet moved since it was opened, as its slots would carry pictures no one saw, and where
-  /// the file is the sheet itself, or one the roots would read as it: the sheet would change under configs that lay it
-  /// out otherwise, which is what Save writes together.
+  /// Writes the edited sheet to another file, with the pictures of `draft` or its own and `pictures` painted over their
+  /// items.
+  ///
+  /// The open sheet and the configs stay unchanged. The save is refused when the sheet changed since it was opened,
+  /// since its slots could carry pictures the user has not seen. It is also refused when the roots read the file as
+  /// this sheet, which would then contradict its configs.
   ///
   /// # Errors
   ///
-  /// As [`EquipmentSheetMoves::new`] and [`EquipmentSheetMoves::encode_texture`], and an error when the file is read as
-  /// the sheet or cannot be written.
+  /// Returns the errors of [`EquipmentSheetMoves::new`] and [`EquipmentSheetMoves::encode_texture`], and an error when
+  /// the file is read as the sheet or cannot be written.
   pub(crate) fn save_as(
     &self,
     assets: &AssetMountState,
@@ -161,8 +164,7 @@ impl EquipmentSpriteDocument {
     Ok(())
   }
 
-  /// The sheet's texture as it stands, read through the roots for one found in them, recording into `record` what is
-  /// read.
+  /// Reads the sheet's current texture, recording a read through the roots into `record`.
   fn read_texture(&self, assets: &AssetMountState, record: &XrayInputRecord) -> TauriResult<DdsFile> {
     match &self.metadata.open.sheet {
       EquipmentSheetSource::File { path } => Ok(DdsFile::read_from_path(path)?),
@@ -176,9 +178,11 @@ impl EquipmentSpriteDocument {
     }
   }
 
-  /// Whether the sheet is read from `file`: the file it was opened from, or where a loose source of its roots holds its
-  /// logical path, there yet or not, which the game would read once those ahead of it go. Compared as
-  /// [`HostFileIdentity::is_same_file`] compares, so another spelling of the same file is caught.
+  /// Returns whether the sheet is or could be read from `file`.
+  ///
+  /// That is the file it was opened from, or its logical path in any loose root, even when no file exists there or
+  /// another root takes precedence. [`HostFileIdentity::is_same_file`] compares them, so another spelling of the path
+  /// matches too.
   fn is_read_as_sheet(&self, assets: &AssetMountState, file: &Path) -> TauriResult<bool> {
     let open: &EquipmentSpriteOpen = &self.metadata.open;
     let reference: &str = match &open.sheet {
@@ -217,7 +221,7 @@ impl EquipmentSpriteDocument {
     Ok(false)
   }
 
-  /// Where the roots `search` reads find the sheet.
+  /// Finds the sheet in the roots, failing for one opened by its path.
   fn locate_texture(&self, search: &XraySearch) -> TauriResult<XrayAsset> {
     match &self.metadata.open.sheet {
       EquipmentSheetSource::Asset { reference } => Self::locate_sheet(search, reference),

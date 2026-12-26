@@ -6,8 +6,7 @@ use xrf_editor_core::execution::ExecutionState;
 use crate::viewer::export::map::{MapExportOutcome, MapExportRequest, MapExporter};
 use crate::viewer::{LevelViewerDirectory, LevelViewerReport};
 
-/// Write a level map of the screenshots directory again as a PNG, a TGA or a DDS, or its annotations alone as an SVG;
-/// answers its size.
+/// Exports a level map capture as a PNG, a TGA or a DDS, or its annotations alone as an SVG, and returns its size.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "export_map")]
 pub(crate) async fn levels_export_map(

@@ -17,7 +17,7 @@ use crate::tests::synthetic_spawn;
 fn request(case: &str) -> SpawnConvertRequest {
   let directory: PathBuf = GeneratedResources::path(&format!("spawn/conversion/{case}"));
 
-  // Emptied, as an output an earlier run left would refuse an unforced conversion.
+  // An output left by an earlier run would refuse an unforced conversion.
   let _ = xrf_fs::remove_dir_all(&directory);
 
   xrf_fs::create_dir_all(&directory).expect("scratch directory");
@@ -163,7 +163,7 @@ fn an_output_already_there_is_refused_before_reading_unless_forced() {
   xrf_fs::create_dir_all(&request.destination).expect("existing destination");
   xrf_fs::write(&existing, b"existing output").expect("existing file");
 
-  // Named in another case, as the game and Windows read names regardless of it; the source is never read.
+  // The destination differs from the existing file in letter case only. The source is never read.
   let refused: SpawnConvertRequest = SpawnConvertRequest {
     destination: request.destination.with_file_name("OUTPUT"),
     ..request.clone()

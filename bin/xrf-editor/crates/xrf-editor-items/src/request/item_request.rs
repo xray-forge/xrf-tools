@@ -7,7 +7,7 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_icon_renderer::{ItemTree, ModelFiles};
 use xrf_vfs::XrayRoots;
 
-/// One item of a tree, and how the tree's configs are read.
+/// One item of a tree, with the way the tree's configs are read.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -15,12 +15,12 @@ pub(crate) struct ItemRequest {
   pub roots: XrayRoots,
   /// Whether the configs resolve with the DLTX patch dialect.
   pub is_dltx: bool,
-  /// The section declaring the item.
+  /// Section that declares the item.
   pub section: String,
 }
 
 impl ItemRequest {
-  /// The items of its tree as the files stand in `assets`.
+  /// Reads the items of the tree from the current files of `assets`.
   ///
   /// # Errors
   ///

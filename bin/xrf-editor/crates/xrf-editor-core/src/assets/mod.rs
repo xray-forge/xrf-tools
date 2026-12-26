@@ -1,4 +1,4 @@
-//! The mounted asset roots every domain resolves and reads through.
+//! Mounted asset roots every domain reads and writes through.
 
 mod asset_mount_state;
 mod asset_source;

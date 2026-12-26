@@ -12,7 +12,7 @@ use crate::command::{CommandContext, CommandInput, CommandResult, GenericCommand
 use crate::packed_file::{PackedFileArguments, PackedFileDestination, PackedFileFormat};
 use crate::reports::FileConversionReport;
 
-/// Reads one packed file and writes it packed again, which proves the round trip.
+/// Reads a packed file and writes it packed again, to check the round trip.
 pub struct RepackCommand<F>(PhantomData<F>);
 
 impl<F> Default for RepackCommand<F> {

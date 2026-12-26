@@ -40,10 +40,10 @@ impl GenericCommand for FormatCommand {
       )
   }
 
-  /// Normalize json translation sources in place, or report which ones are not normalized.
+  /// Normalizes JSON translation sources in place, or reports those that are not normalized.
   ///
-  /// A host walk rather than a mounted tree, because this rewrites its sources and there is nowhere to put a file
-  /// inside an archive volume — the same reason `translation initialize` walks the host.
+  /// Sources are read from the host rather than mounted roots, because a file inside an archive volume cannot be
+  /// rewritten.
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let paths: Vec<PathBuf> = InputArgument::list_of(matches).into_iter().cloned().collect();
 
@@ -57,13 +57,11 @@ impl GenericCommand for FormatCommand {
     let output: OutputOptions = context.get_output().clone();
 
     let options: TranslationFormatOptions = TranslationFormatOptions::default()
-      // Created before the sources are discovered, because its clock is what the result reports as the total:
-      // selecting them over a large tree is part of the wait.
+      // Created before the sources are discovered, so the reported total includes selecting them.
       .with_job(CliJob::for_output(&output))
       .with_listener(TranslationRunPrinter::new_listener(&output))
       .with_line_endings(line_endings);
 
-    // Two doors rather than a flag, so the call site says whether this run rewrites the tree.
     let result: TranslationFormatResult = if is_check {
       TranslationFormatter::check_format_opt(&paths, options)?
     } else {
@@ -75,7 +73,7 @@ impl GenericCommand for FormatCommand {
 
     context.set_result(|| &result)?;
 
-    // Only a check judges. A rewrite that changed files did the work it was asked to do and succeeded.
+    // Only a check judges; a rewrite that changed files succeeded.
     if is_check && invalid_files > 0 {
       return Err(CommandError::new_check_failed(invalid_files));
     }

@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use xrf_thm::ThmFile;
 
-/// What `thm write` described a texture as, and where it put the descriptor.
+/// Report of `thm write`: the descriptor's content and destination.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ThmWriteReport {

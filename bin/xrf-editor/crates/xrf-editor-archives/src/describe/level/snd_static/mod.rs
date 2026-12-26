@@ -1,4 +1,4 @@
-//! The sounds a level plants, `level.snd_static`.
+//! Description of the sounds placed on a level, `level.snd_static`.
 
 mod archive_level_snd_static_description;
 mod archive_level_snd_static_sound;

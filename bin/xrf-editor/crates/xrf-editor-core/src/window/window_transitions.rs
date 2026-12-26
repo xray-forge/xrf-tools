@@ -9,19 +9,17 @@
 use tauri::Runtime;
 use tauri::webview::WebviewWindow;
 
-/// The animations Windows plays as a window shows, hides, maximizes or minimizes.
+/// Switch for the animations Windows plays when a window shows, hides, maximizes or minimizes.
 ///
-/// Showing a window plays one too: a maximized window slides in from its restore rectangle, its page drawn up to some
-/// 20 px off its place for a quarter of a second, which reads as the page standing above the top of the screen and then
-/// jumping into place. A held window is revealed with its page already drawn, so it is shown without one, and the
-/// animations are on again once it showed, so the person's own maximize and minimize still play theirs.
+/// When a maximized window is shown, its page would slide up to 20 px off its place for a quarter of a second. A held
+/// window is therefore shown with animations off, and they are enabled again right after.
 pub(crate) struct WindowTransitions;
 
 impl WindowTransitions {
-  /// DWM's forced-off flag as the Win32 `BOOL` it reads: the animations are stopped.
+  /// Win32 `BOOL` value that forces a window's animations off.
   const FORCED_OFF: i32 = 1;
 
-  /// DWM's forced-off flag cleared: the window animates as the system is set to.
+  /// Win32 `BOOL` value that returns a window's animations to the system setting.
   const SYSTEM_SET: i32 = 0;
 
   /// Stops the animations of `window` until [`Self::enable`].
@@ -29,12 +27,12 @@ impl WindowTransitions {
     Self::force_disabled(window, Self::FORCED_OFF);
   }
 
-  /// Lets `window` animate again.
+  /// Enables the animations of `window` again.
   pub(super) fn enable<R: Runtime>(window: &WebviewWindow<R>) {
     Self::force_disabled(window, Self::SYSTEM_SET);
   }
 
-  /// Sets DWM's forced-off flag for `window` to `value`, one of [`Self::FORCED_OFF`] and [`Self::SYSTEM_SET`].
+  /// Sets DWM's forced-off flag of `window` to [`Self::FORCED_OFF`] or [`Self::SYSTEM_SET`].
   #[cfg(windows)]
   fn force_disabled<R: Runtime>(window: &WebviewWindow<R>, value: i32) {
     use windows::Win32::Foundation::HWND;
@@ -67,7 +65,7 @@ impl WindowTransitions {
     }
   }
 
-  /// Nothing, on the platforms whose window managers this does not concern.
+  /// Does nothing: only Windows animates windows this way.
   #[cfg(not(windows))]
   fn force_disabled<R: Runtime>(_window: &WebviewWindow<R>, _value: i32) {}
 }

@@ -7,17 +7,16 @@ use xrf_report::{Report, Status};
 
 use crate::command::{CommandError, CommandResult};
 
-/// How a verify command tells a person what its checks found and turns their report into its outcome: one ladder and
-/// one printer for every such command, so their consoles and exit codes agree.
+/// Prints the findings of a check report and turns the report into the command's outcome, alike for every verify
+/// command.
 pub struct ReportVerdict;
 
 impl ReportVerdict {
-  /// Prints each check that found something, and its findings at verbose level: a sweep of thousands of files can find
-  /// more than a terminal is useful for, and the report is the artifact meant for reading them.
+  /// Prints a line for each check with findings, and the findings themselves at verbose level.
   ///
-  /// The channel follows the check's verdict: a failed check on the failure channel, one that broke on the error
-  /// channel, and one whose findings do not fail it (passed with warnings, incomplete, skipped) as a warning. Each
-  /// finding line leads with its severity, so a strict run's failure still shows which findings were warnings.
+  /// A failed check goes to the failure channel, a broken one to the error channel, and any other status to the warning
+  /// channel. Each finding line starts with its severity, so a strict run's failure still shows which findings were
+  /// warnings.
   pub fn print_findings(output: &OutputOptions, report: &Report) {
     for check in report.checks() {
       if check.findings().is_empty() {
@@ -50,12 +49,11 @@ impl ReportVerdict {
     }
   }
 
-  /// The outcome `report` means for a check of `subject`: success, a check failure counting its findings, or an
-  /// execution failure where the checks reached no verdict.
+  /// Returns the command's outcome for `report`, a check of `subject`, and prints a passed one.
   ///
   /// # Errors
   ///
-  /// Returns a check failure for judged content, and an execution failure for a run that judged nothing to the end.
+  /// Returns a check failure when the report failed, and an execution failure when its checks reached no verdict.
   pub fn conclude(output: &OutputOptions, report: &Report, subject: &str) -> CommandResult {
     match report.status() {
       Status::Passed => {
@@ -70,8 +68,7 @@ impl ReportVerdict {
     }
   }
 
-  /// A stats map's distribution as one line, `key: count` pairs in order, or none where it counted nothing: a label
-  /// with nothing after it reads as a distribution that came back empty rather than a question never answered.
+  /// Formats counts as one line of `key: count` pairs in key order, or returns `None` when nothing was counted.
   pub fn format_distribution<K: Display>(counts: &BTreeMap<K, usize>) -> Option<String> {
     (!counts.is_empty()).then(|| {
       counts

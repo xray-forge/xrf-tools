@@ -1,4 +1,4 @@
-//! The externs projects open.
+//! Open externs projects.
 
 mod externs_projects;
 

@@ -7,7 +7,7 @@ use xrf_editor_core::execution::ExecutionState;
 
 use crate::viewer::LevelViewerDirectory;
 
-/// Permanently delete a video from the recordings directory.
+/// Permanently deletes a video from the recordings directory.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "delete_recording")]
 pub(crate) async fn levels_delete_recording(

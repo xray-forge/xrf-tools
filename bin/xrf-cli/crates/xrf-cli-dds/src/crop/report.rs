@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_texture::{CropTextureOptions, CropTextureResult};
 
-/// What `dds crop` cut out of a sheet, and what it wrote.
+/// Report of `dds crop`: the region cut and the file written.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DdsCropReport {

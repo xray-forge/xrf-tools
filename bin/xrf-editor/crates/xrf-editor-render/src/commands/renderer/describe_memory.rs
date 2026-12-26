@@ -4,9 +4,10 @@ use xrf_renderer_contract::{RenderMemoryDetail, RenderMemoryReport};
 
 use crate::renderer::{RenderAnswer, Renderer};
 
-/// Say what the renderer holds on the GPU with its allocator walked for its reserve and its allocations by name, for a
-/// view showing them while it shows them: the walk costs the frame it runs in 0.3 ms, so frame reports carry the totals
-/// alone. None while the renderer runs no GPU.
+/// Returns the renderer's GPU memory with its allocator's reserve and named allocations; fails while no renderer runs.
+///
+/// Null while the renderer runs without a GPU. Walking the allocator adds 0.3 ms to the frame it runs in, so frame
+/// reports carry only the totals.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_memory")]
 pub(crate) async fn render_describe_memory(renderer: State<'_, Renderer>) -> TauriResult<Option<RenderMemoryReport>> {

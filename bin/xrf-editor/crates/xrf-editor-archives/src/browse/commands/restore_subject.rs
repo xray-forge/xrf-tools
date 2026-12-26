@@ -5,8 +5,7 @@ use xrf_editor_core::window::InvokingWindow;
 
 use crate::browse::{ArchiveSubject, ArchiveSubjects};
 
-/// What `tool`'s explorer has open in the asking window, the newest it opened, so a reloaded frontend adopts it
-/// instead of asking for it again.
+/// Returns the newest subject `tool` opened in the calling window, so a reloaded page can attach to it.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "restore_subject")]
 pub(crate) async fn archives_restore_subject(

@@ -12,38 +12,37 @@ use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
 use crate::encoding::document::texture_encode::TextureEncode;
 use crate::encoding::{TextureEncodingCurrent, TextureEncodingReport};
 
-/// The encodes one weighing made of one reading of a document's texture, named by the document until a newer weighing
-/// replaces them or the document closes: what a save of a chosen format writes, found again rather than made again.
-/// Their bytes are held in the content store through a hold of the comparison's own, let go as the comparison drops
-/// (replaced, and no save or draw still reading it), and by the store before that where its budget is over; its
-/// reports say which the store holds as they are listed.
+/// Encodes of one reading of a document's texture, ready for a save in a chosen format.
+///
+/// A newer comparison replaces this one. The bytes are in the content store, which releases them when the comparison
+/// drops, or earlier when over its budget; [`Self::list_reports`] tells which encodes are still held.
 pub(crate) struct TextureComparison {
-  /// The stamp of the reading the encodes were made of; `None` for a texture with no file of its own.
+  /// Stamp of the encoded reading; `None` for a texture without its own file.
   pub read: Option<FileStamp>,
-  /// The pixels they were made of, for the row the candidates are read against.
+  /// Properties of the original texture, for the row the candidates are compared with.
   pub current: TextureEncodingCurrent,
-  /// Whether every candidate was reached.
+  /// Whether every candidate was encoded.
   pub outcome: JobOutcome,
-  /// Every candidate weighed, held or not.
+  /// Reports of every encoded candidate, held or not.
   reports: Vec<TextureEncodingReport>,
   encodes: Vec<TextureEncode>,
-  /// BC1 with its one alpha bit cutting out texels below half, the `tfADXT1` a descriptor with alpha names; `None`
-  /// where the comparison stopped first. The comparison shows the opaque BC1, identical wherever nothing is cut out.
+  /// BC1 whose alpha bit cuts out texels below half, the `tfADXT1` of a descriptor with alpha; `None` when the
+  /// comparison was cancelled.
+  ///
+  /// The comparison itself shows the opaque BC1, which is identical when nothing is cut out.
   cut_out_bc1: Option<ContentId>,
   contents: ContentHold,
 }
 
 impl TextureComparison {
-  /// The phase a comparison reports while it weighs the candidates, its own loop over them, since the image crate
-  /// encodes one candidate at a time.
+  /// Job phase of encoding the candidates, one step per candidate.
   pub(crate) const PHASE_WEIGH: &str = "weigh";
 
-  /// Weighs every candidate against the stored `bytes` of the reading `read`: decoded once, reduced once over
-  /// `mipmaps`, and encoded from those levels at `quality`, the encodes held in `store`.
+  /// Decodes `bytes` once, builds one mip chain with `mipmaps`, and encodes every candidate from it into `store`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are no texture, or a candidate cannot be encoded or held.
+  /// Returns an error when the bytes are not a texture, or a candidate cannot be encoded or stored.
   pub(crate) fn measure(
     job: &JobHandle,
     read: Option<FileStamp>,
@@ -92,11 +91,11 @@ impl TextureComparison {
     )
   }
 
-  /// The comparison of `attempts` and the `cut_out_bc1` made beside them, their files held in `contents`, which it keeps.
+  /// Creates a comparison from finished encodes, storing their files in `contents`.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file cannot be written or held.
+  /// Returns an error when a file cannot be serialized or stored.
   pub(crate) fn new(
     read: Option<FileStamp>,
     current: TextureEncodingCurrent,
@@ -130,8 +129,9 @@ impl TextureComparison {
     })
   }
 
-  /// Every candidate weighed, each kept where the store holds its encode now: a later put, of an encode or of the
-  /// reading, can let an earlier one go.
+  /// Returns the report of every candidate, with `is_kept` read from the store now.
+  ///
+  /// Storing later content can release an earlier encode.
   pub(crate) fn list_reports(&self) -> Vec<TextureEncodingReport> {
     self
       .reports
@@ -145,11 +145,11 @@ impl TextureComparison {
       .collect()
   }
 
-  /// The encoded file's bytes for one candidate.
+  /// Returns the encoded file of one candidate.
   ///
   /// # Errors
   ///
-  /// Returns an error when this comparison did not finish encoding that format, or the store let it go.
+  /// Returns an error when the format was not encoded, or the store released it.
   pub(crate) fn require(&self, format: TextureEncodingFormat) -> TauriResult<Arc<[u8]>> {
     let candidate: DdsEncodeCandidate = format.to_candidate();
 
@@ -161,12 +161,12 @@ impl TextureComparison {
       .ok_or_else(|| String::from("The formats weighed do not keep that one; weigh them again"))
   }
 
-  /// The encoded file's bytes a save writes for `format`: the cut-out BC1 (`tfADXT1`) where the descriptor `has_alpha`,
-  /// else the candidate as compared.
+  /// Returns the encoded file a save writes for `format`: the cut-out BC1 (`tfADXT1`) with `has_alpha`, and otherwise
+  /// the compared candidate.
   ///
   /// # Errors
   ///
-  /// Returns an error when this comparison did not finish encoding that format, or the store let it go.
+  /// Returns an error when the format was not encoded, or the store released it.
   pub(crate) fn require_for_save(&self, format: TextureEncodingFormat, has_alpha: bool) -> TauriResult<Arc<[u8]>> {
     match (format, has_alpha) {
       (TextureEncodingFormat::Bc1, true) => self

@@ -2,13 +2,12 @@ use xrf_collections::HashMap;
 
 use crate::session::{Session, SessionId};
 
-/// What `Sessions` holds behind its lock, shared by every clone: the template a new handle starts as, the handles, and
-/// when each last committed an open.
+/// State shared by every clone of `Sessions`: the handles, the template of a new one, and the order of their commits.
 pub(super) struct SessionsState<T> {
-  /// What a new handle starts as: no opening, and the derivation every handle reads its value again with.
+  /// Empty session a new handle is copied from, with the derivation and view parts.
   pub template: Session<T>,
   pub handles: HashMap<SessionId, Session<T>>,
-  /// When each handle last committed an open, in order, so a restore answers the newest.
+  /// Sequence number of each handle's last committed open, so a restore finds the newest.
   pub committed: HashMap<SessionId, u64>,
   pub sequence: u64,
 }

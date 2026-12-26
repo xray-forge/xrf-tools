@@ -6,8 +6,8 @@ use xrf_level_source::{SelectedLevel, SelectedLevelDescription};
 
 use crate::level::SelectedLevels;
 
-/// Restore the level `tool` holds in the asking window, the newest it opened, without reading the level again: as a
-/// page attaches to it, or reads it again after a commit derived it anew. Its parts are read by their own queries.
+/// Restores the newest level `tool` opened in the calling window without reading it again, for a page attaching to it
+/// or refreshing after a commit. Its parts have their own queries.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "restore_level")]
 pub(crate) async fn levels_restore_level(

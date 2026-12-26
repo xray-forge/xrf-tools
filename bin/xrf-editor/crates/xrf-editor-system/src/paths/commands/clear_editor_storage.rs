@@ -8,8 +8,7 @@ use xrf_editor_core::execution::ExecutionState;
 
 use crate::paths::EditorStorageKind;
 
-/// Removes what the application keeps of a kind that may be rebuilt, the renderer's cache alone; a kind that may not is
-/// refused.
+/// Deletes the application's files of a kind it can rebuild. Only the renderer's cache is one; other kinds are refused.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "clear_editor_storage")]
 pub(crate) async fn system_clear_editor_storage(

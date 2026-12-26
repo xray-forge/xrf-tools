@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-/// A written recording: the video encoder's name, the frames written, and the last one's end.
+/// Summary of a written recording: the video encoder's name, the frames written, and the end of the last one.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct RecordSummary {
   pub encoder: String,

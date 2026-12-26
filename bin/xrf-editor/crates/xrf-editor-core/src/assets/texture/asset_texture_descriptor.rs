@@ -6,22 +6,21 @@ use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::assets::AssetTextureShape;
 
-/// What a texture file is, once it has been located.
+/// Size and header facts of a located texture file.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AssetTextureDescriptor {
-  /// Bytes the file occupies, which is also what a renderer uploads for a block-compressed texture.
+  /// File size in bytes, which is also the upload size of a block-compressed texture.
   pub size: u64,
   /// Header facts, absent when the bytes are not a readable DDS.
   pub shape: Option<AssetTextureShape>,
 }
 
 impl AssetTextureDescriptor {
-  /// Describes a located texture, or nothing when its bytes cannot be reached at all.
+  /// Describes a located texture, or returns `None` when its bytes cannot be read.
   ///
-  /// A loose file is read by path, which costs only the header. An archived entry has no path to read a prefix of, so
-  /// its bytes come out of the volume whole, which is the price of describing an archived texture at all.
+  /// A loose file costs only a header read. An archived entry is unpacked whole.
   pub fn describe(search: &XraySearch, asset: &XrayAsset) -> Option<Self> {
     match asset.to_physical_path() {
       Some(path) => Self::describe_path(&path),
@@ -29,7 +28,7 @@ impl AssetTextureDescriptor {
     }
   }
 
-  /// Describes a texture file held whole, as an entry read out of a volume is.
+  /// Describes a texture file already in memory.
   pub fn of_bytes(bytes: &[u8]) -> Self {
     Self {
       size: bytes.len() as u64,
@@ -37,7 +36,7 @@ impl AssetTextureDescriptor {
     }
   }
 
-  /// Describes a texture file by path, for one no mount holds.
+  /// Describes a texture file by path, without a mount.
   pub fn describe_path(path: &Path) -> Option<Self> {
     let metadata: Option<DdsMetadata> = DdsFile::read_metadata_from_path(path).ok();
 

@@ -19,7 +19,7 @@ use crate::tests::fixtures::{new_scenes, open_scene, scene_part, write_scene, wr
 // The two sides compose in different orders in `f32`.
 const TOLERANCE: f32 = 1e-4;
 
-// Turned about every axis and scaled unevenly, so a row-major basis, a flipped angle sign or a one-sided mirror shows.
+// Turned about every axis and scaled unevenly, to reveal a row-major basis, a flipped angle sign or a one-sided mirror.
 const TRANSFORM: EditableObjectTransform = EditableObjectTransform {
   position: Vector3d::new(12.5, -3.0, 7.25),
   rotation: Vector3d::new(0.4, -1.1, 0.7),
@@ -151,7 +151,7 @@ fn an_entitys_volume_stands_at_its_spawn_point_scaled_by_the_shape_attached() {
 
   let helpers: RenderLevelHelpers = read_helpers(&source);
   let object: &RenderHelperObject = &helpers.objects[0];
-  // The build gives the entity its spawn point's place and turn, unscaled, and the shape's elements scaled.
+  // The build gives the entity its spawn point's position and rotation without scale, and scales the shape's elements.
   let entity: Matrix4x4 = EditableObjectTransform {
     scale: Vector3d::ONE,
     ..TRANSFORM
@@ -210,7 +210,7 @@ fn a_ways_links_and_marks_stand_on_its_points() {
     panic!("{:?} are no segments", object.shapes[0]);
   };
 
-  // A way's points are in world space: its object's own transform moves none of them.
+  // A way's points are in world space, so its object's transform does not move them.
   assert_near(stand(object, ends[0][0]), convert(&positions[0]));
   assert_near(stand(object, ends[0][1]), convert(&positions[1]));
 

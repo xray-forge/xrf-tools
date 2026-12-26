@@ -71,16 +71,16 @@ impl GenericCommand for RepackCommand {
 }
 
 impl RepackCommand {
-  /// The one check `--verify` runs: every omf file comes back as the bytes it was read from.
+  /// Only check of `--verify`: every OMF file serializes back into the bytes it was read from.
   const CHECK: &'static str = "omf.roundtrip";
-  /// A file read and written back into different bytes.
+  /// File that serializes into different bytes.
   const RULE_MISMATCH: &'static str = "omf.mismatch";
-  /// A file read, but not an omf file the reader accepts.
+  /// File that was read but is not an OMF file the reader accepts.
   const RULE_MALFORMED: &'static str = "omf.malformed";
-  /// A file, or a directory of them, the run could not read at all.
+  /// File or directory that could not be read.
   const RULE_READ: &'static str = "omf.read";
 
-  /// Verifies that every omf file `path` names, itself or below it, serializes back into identical bytes.
+  /// Verifies that the OMF file at `path`, or every one below it, serializes back into identical bytes.
   fn verify(context: &mut CommandContext, path: &Path) -> CommandResult {
     let output: OutputOptions = context.get_output().clone();
     let started_at: Instant = Instant::now();
@@ -90,7 +90,7 @@ impl RepackCommand {
     for file in HostWalk::files_with(path, XrayExtension::Omf) {
       let outcome: OmfRepackOutcome = match file {
         Ok(file) => Self::verify_single(&output, &file, &mut findings),
-        // A directory the walk cannot read is a failure of the run: its files were never judged.
+        // An unreadable directory fails the run, because its files were never judged.
         Err(error) => {
           findings.push(Self::finding(Self::RULE_READ, path, error.to_string()));
 
@@ -110,13 +110,12 @@ impl RepackCommand {
       statistics.failed()
     );
 
-    // No file at all is the run failing to find anything to judge, which no check can say.
+    // A run that found no file judged nothing, which no check can report.
     if statistics.status() == Status::Skipped {
       return Err(XrfError::invalid(format!("No omf file found under {}", format_path(path))).into());
     }
 
-    // A file that could not be read makes the check an error, the run's own failure; a file that would not parse or
-    // came back different is a verdict on content.
+    // A file that could not be read makes the check an error; a malformed or mismatched one fails it.
     let report: Report = Report::new(vec![CheckReport::new(
       CheckId::of_static(Self::CHECK),
       statistics.status(),
@@ -126,13 +125,13 @@ impl RepackCommand {
 
     ReportVerdict::print_findings(&output, &report);
 
-    // Deposited before the verdict becomes an outcome, so a failing sweep still reports the files that explain it.
+    // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| OmfRepackVerifyReport::new(statistics.checked(), report.clone()))?;
 
     ReportVerdict::conclude(&output, &report, "Omf repack verification")
   }
 
-  /// What one file's round trip found.
+  /// Creates the finding for one file.
   fn finding(rule: &'static str, path: &Path, message: String) -> Finding {
     Finding::failure(RuleId::of_static(rule), Some(format_portable_path(path)), message)
   }
@@ -166,7 +165,7 @@ impl RepackCommand {
     context.set_result(|| FileConversionReport::new(path, destination, read_duration, write_duration))
   }
 
-  /// Reads and re-serializes one omf file, comparing the result with its bytes.
+  /// Serializes one OMF file again and compares the result with its original bytes.
   fn verify_single(output: &OutputOptions, path: &Path, findings: &mut Vec<Finding>) -> OmfRepackOutcome {
     match Self::repack_into_buffer(path) {
       Ok((original, repacked)) if original == repacked => {
@@ -187,7 +186,7 @@ impl RepackCommand {
 
         OmfRepackOutcome::Mismatched
       }
-      // A file that could not be read is the run's own failure; one read and refused is judged content.
+      // A file that could not be read is the run's failure; one the reader refused is judged content.
       Err(error @ XrfError::Io { .. }) => {
         findings.push(Self::finding(Self::RULE_READ, path, error.to_string()));
 
@@ -201,7 +200,7 @@ impl RepackCommand {
     }
   }
 
-  /// One omf file's bytes, and the same file read from them and written back.
+  /// Returns the bytes of one OMF file, and the bytes it serializes back into.
   fn repack_into_buffer(path: &Path) -> XrfResult<(Vec<u8>, Vec<u8>)> {
     let original: Vec<u8> = xrf_fs::read(path)?;
     let omf_file: OmfFile = OmfFile::read_from_bytes(original.clone())?;

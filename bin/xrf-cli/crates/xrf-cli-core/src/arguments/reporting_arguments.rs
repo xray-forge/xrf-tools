@@ -7,12 +7,10 @@ use xrf_output::{OutputOptions, OutputVerbosity};
 use crate::report::{ReportDestination, ReportingOptions};
 use crate::terminal::TerminalOutput;
 
-/// The verbosity and machine-readable-output flags every command answers to.
+/// Verbosity and report flags of every command: `--silent`, `--verbose`, `--json` and `--report`.
 ///
-/// Global, so they are written once on the root and mean the same thing everywhere rather than being repeated, and
-/// drifting, per command. `-s` and `-v` are theirs across the whole CLI; a command wanting a short for something else
-/// picks another letter. `--json` and `--report` take none at all, since the callers that reach for them are scripts,
-/// which spell flags out.
+/// They are global, declared once on the root. `-s` and `-v` are taken across the whole CLI, so a command needs another
+/// letter for its own short flag; `--json` and `--report` have no short form.
 pub struct ReportingArguments;
 
 impl ReportingArguments {
@@ -21,7 +19,7 @@ impl ReportingArguments {
   const JSON: &'static str = "json";
   const REPORT: &'static str = "report";
 
-  /// Declares the four on `command`, the CLI's root.
+  /// Declares the four flags on `command`, the root of the CLI.
   pub fn declare(command: Command) -> Command {
     command
       .arg(
@@ -60,7 +58,7 @@ impl ReportingArguments {
       )
   }
 
-  /// The two things a run needs of the four: where humans read it, and where machines do.
+  /// Returns the run's human output and report destination.
   pub fn of(matches: &ArgMatches) -> ReportingOptions {
     let destination: ReportDestination = Self::parse_destination(matches);
     let verbosity: OutputVerbosity =
@@ -73,13 +71,10 @@ impl ReportingArguments {
     ReportingOptions { destination, output }
   }
 
-  /// The pair of selections that disagree, when a caller made two that cannot both hold.
+  /// Returns two flags given together that exclude each other, if any.
   ///
-  /// `conflicts_with` is enforced within one parse level, and a global argument written at the root is not the same
-  /// level as one written on the operation: `xrf-cli -v archive info -s` satisfies clap and would otherwise reach a run
-  /// that silently discards half of what was asked for. Re-checking the resolved values is what makes the rule hold
-  /// wherever the flags were written. Returned rather than raised so the composition root can answer it the way clap
-  /// answers its own usage errors, which is the exit code a caller already knows.
+  /// Clap checks `conflicts_with` within one parse level only, so `xrf-cli -v archive info -s` passes it: one flag is
+  /// on the root and the other on the operation. The caller reports the pair as a clap usage error.
   pub fn find_conflicting_selection(matches: &ArgMatches) -> Option<(&'static str, &'static str)> {
     if matches.get_flag(Self::SILENT) && matches.get_flag(Self::VERBOSE) {
       return Some(("--silent", "--verbose"));
@@ -92,7 +87,7 @@ impl ReportingArguments {
     None
   }
 
-  /// Where the run's report goes; clap has already refused an incompatible pair.
+  /// Returns the report's destination; an incompatible pair is refused earlier.
   pub(super) fn parse_destination(matches: &ArgMatches) -> ReportDestination {
     if matches.get_flag(Self::JSON) {
       ReportDestination::Stdout
@@ -103,8 +98,8 @@ impl ReportingArguments {
     }
   }
 
-  /// The verbosity the flags ask for. Silent wins; the contradictory pair never gets here, since
-  /// [`Self::find_conflicting_selection`] refuses it.
+  /// Returns the verbosity of the flags; silent wins, though [`Self::find_conflicting_selection`] refuses both
+  /// together.
   pub(super) fn get_verbosity(is_silent: bool, is_verbose: bool) -> OutputVerbosity {
     match (is_silent, is_verbose) {
       (true, _) => OutputVerbosity::Silent,

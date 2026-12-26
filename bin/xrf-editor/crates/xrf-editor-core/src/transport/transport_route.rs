@@ -7,20 +7,20 @@ use serde::de::DeserializeOwned;
 use crate::tauri_result::TauriResult;
 use crate::transport::{TransportError, TransportResponse};
 
-/// What calling a route comes to.
+/// Pending answer of a route.
 type TransportFuture = Pin<Box<dyn Future<Output = Result<TransportResponse, TransportError>> + Send>>;
 
-/// A route's handler with its arguments still a JSON body.
+/// Handler of a route that takes its arguments as an unparsed JSON body.
 type TransportHandler<C> = Arc<dyn Fn(C, Bytes) -> TransportFuture + Send + Sync>;
 
-/// One route: `<plugin>/<name>`, answering bytes for the arguments its body carries.
+/// Route at `<plugin>/<name>`, which takes JSON arguments and returns bytes.
 pub struct TransportRoute<C> {
   path: String,
   handler: TransportHandler<C>,
 }
 
 impl<C: Send + 'static> TransportRoute<C> {
-  /// A route over a typed handler, which reads its arguments as a command reads its own.
+  /// Creates a route over a typed handler. The JSON body is deserialized into `Q` first.
   pub fn new<Q, F, A>(plugin: &str, name: &str, handler: F) -> Self
   where
     Q: DeserializeOwned + Send + 'static,

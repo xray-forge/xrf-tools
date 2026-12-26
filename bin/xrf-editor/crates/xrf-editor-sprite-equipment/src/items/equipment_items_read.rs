@@ -4,7 +4,7 @@ use xrf_icon_renderer::{ItemIconSettings, ItemTree};
 
 use crate::items::EquipmentItemFailure;
 
-/// How the configs draw the items asked for, each read on its own: one whose configs are wrong fails alone.
+/// Icon settings of the requested items; an item with broken configs fails alone.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,7 +14,7 @@ pub struct EquipmentItemsRead {
 }
 
 impl EquipmentItemsRead {
-  /// The items `sections` of `tree`, each failing with the reason where the tree could not be read.
+  /// Reads the items `sections`, or fails each with the tree's error when `tree` could not be read.
   pub fn read_or_fail(tree: &XrfResult<ItemTree>, sections: &[String]) -> Self {
     match tree {
       Ok(tree) => Self::read(tree, sections),
@@ -31,7 +31,7 @@ impl EquipmentItemsRead {
     }
   }
 
-  /// The items `sections` of `tree`.
+  /// Reads the items `sections` of `tree`.
   pub fn read(tree: &ItemTree, sections: &[String]) -> Self {
     let mut read: Self = Self {
       items: Vec::new(),

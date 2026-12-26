@@ -10,7 +10,7 @@ use crate::focus::AudioFocus;
 use crate::preview::{PreviewEvents, PreviewTransports};
 use crate::settings::{AudioSettings, StoredAudioSettings};
 
-// The server plays to nothing: no device opens in a test.
+// No device opens in a test.
 fn transports() -> PreviewTransports {
   let AudioEngineParts { engine, .. } = AudioEngineParts::new(AudioEngineSettings::default());
   let events: PreviewEvents = PreviewEvents::default();
@@ -41,7 +41,7 @@ fn silent_wav(frames: u32) -> Arc<[u8]> {
   bytes.into()
 }
 
-// The store falls back to the defaults rather than a half-read mix.
+// The store then uses the defaults instead of a half-read mix.
 #[test]
 fn refuses_stored_settings_that_do_not_read_whole() {
   assert!(serde_json::from_str::<AudioSettings>(r#"{"volumes":{"music":0.5}}"#).is_err());
@@ -140,7 +140,7 @@ fn reads_the_background_flag_kept_before_the_share_as_none_or_all_of_the_master(
   assert_eq!(read(r#","background":1"#), 1.0);
   assert_eq!(read(r#","background":0.25"#), 0.25);
 
-  // What is kept now reads back whole through the same door.
+  // Settings in the current form read back unchanged.
   let settings: AudioSettings = AudioSettings {
     background: 0.5,
     spatialization: AudioSpatialization::Speakers,
@@ -206,7 +206,7 @@ fn closes_only_the_previews_of_the_window_that_went() {
   assert!(transports.describe(other).is_err());
 }
 
-// Never in the background before any window reported its focus.
+// The application is never in the background before a window reported its focus.
 #[test]
 fn goes_to_the_background_once_no_window_has_the_focus() {
   let focus: AudioFocus = AudioFocus::default();

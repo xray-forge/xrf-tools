@@ -5,20 +5,20 @@ use xrf_thm::{
   ThmTextureEdit, ThmTextureFlag, ThmTextureFlags, ThmTextureParamChunk, ThmTextureType,
 };
 
-/// The descriptor fields the editor owns, read off a `.thm` and written back onto one.
+/// Descriptor fields the editor reads from a `.thm` and writes back.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureDescriptorForm {
-  /// The thumbnail's texture type, which is the gate `LoadTHM` reads before anything else.
+  /// Texture type of the thumbnail, which `LoadTHM` checks before reading anything else.
   pub texture_type: u32,
   pub bump_mode: u32,
-  /// Bump texture path without extension, engine-style with backslashes. Empty when unused.
+  /// Bump texture path without extension, with backslashes; empty when unused.
   pub bump_name: String,
-  /// Detail texture path on the same terms.
+  /// Detail texture path in the same form.
   pub detail_name: String,
   pub detail_scale: f32,
-  /// The whole `STextureParams` flag word, named bits and unnamed alike.
+  /// Whole `STextureParams` flag word, unnamed bits included.
   pub flags: u32,
   pub format: u32,
   pub mip_filter: u32,
@@ -30,15 +30,15 @@ pub(crate) struct TextureDescriptorForm {
   pub material: u32,
   pub material_weight: f32,
   pub ext_normal_map_name: String,
-  /// Read by the bump generator and by nothing at runtime.
+  /// Virtual height, read by the bump generator and never at runtime.
   pub virtual_height: f32,
-  /// What the descriptor claims its texture measures, which the DDS beside it is the authority on.
+  /// Texture size the descriptor claims; the DDS holds the real one.
   pub width: u32,
   pub height: u32,
 }
 
 impl TextureDescriptorForm {
-  /// The fields of a descriptor, or of a new one with the SDK's defaults when there is none.
+  /// Reads the fields of a descriptor, or the SDK's defaults without one.
   pub(crate) fn of(file: Option<&ThmFile>) -> Self {
     match file {
       Some(file) => Self::read(file),
@@ -75,20 +75,19 @@ impl TextureDescriptorForm {
     }
   }
 
-  /// Whether the flag word says the texture's alpha means something, which tells `tfDXT1` from `tfADXT1`.
+  /// Returns whether the flag word marks the texture's alpha as used, which separates `tfADXT1` from `tfDXT1`.
   pub(crate) fn has_alpha(&self) -> bool {
     ThmTextureFlags::from(self.flags).has(ThmTextureFlag::HasAlpha)
   }
 
-  /// Writes these fields onto a descriptor, leaving everything else it carries alone.
+  /// Writes these fields onto a descriptor and leaves the rest of it unchanged.
   ///
-  /// Only the fields that differ from what the descriptor reads as are set, so it gains a chunk it lacks only for a
-  /// value other than the default that chunk reads as.
+  /// Only fields that differ from the descriptor's are set, so a missing chunk is added only for a non-default value.
   pub(crate) fn apply_to(&self, file: &mut ThmFile) {
     self.edit_from(&Self::read(file)).apply_to(file);
   }
 
-  /// The edit that takes a descriptor whose fields read as `current` to these.
+  /// Returns the edit that turns the fields `current` into these.
   fn edit_from(&self, current: &Self) -> ThmTextureEdit {
     ThmTextureEdit {
       texture_type: Self::differing(&self.texture_type, &current.texture_type).map(ThmTextureType::from),
@@ -113,7 +112,7 @@ impl TextureDescriptorForm {
     }
   }
 
-  /// The descriptor this form describes, built onto `file` when there is one and onto a new one when there is not.
+  /// Builds the descriptor onto `file`, or onto a new one without it.
   pub(crate) fn to_descriptor(&self, file: Option<ThmFile>) -> ThmFile {
     let mut descriptor: ThmFile = file.unwrap_or_else(ThmFile::new_texture);
 
@@ -122,8 +121,7 @@ impl TextureDescriptorForm {
     descriptor
   }
 
-  /// The descriptor's bytes, built on `file` as [`Self::to_descriptor`] does, with `format` set when the texture
-  /// written beside it has one the descriptor can name.
+  /// Serializes the descriptor built onto `file`, with `format` replacing the form's own when given.
   ///
   /// # Errors
   ///
@@ -138,7 +136,7 @@ impl TextureDescriptorForm {
     form.to_descriptor(file).write_to_bytes().map_err(String::from)
   }
 
-  /// `value` where it differs from `current`, which is the only case an edit names it.
+  /// Returns `value` when it differs from `current`.
   fn differing<T: Clone + PartialEq>(value: &T, current: &T) -> Option<T> {
     (value != current).then(|| value.clone())
   }

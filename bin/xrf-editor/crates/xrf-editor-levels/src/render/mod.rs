@@ -1,4 +1,4 @@
-//! Levels shown in viewports and following commits, and the map of shown sources levels and scenes share.
+//! Levels shown in viewports and moved by commits, and the map of render sources that levels and scenes share.
 
 mod level_render_source_shown;
 mod level_scene_subscriber;

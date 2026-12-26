@@ -1,4 +1,4 @@
-//! Which plugins the application assembles itself from.
+//! Plugins the application is assembled from.
 
 use tauri::Runtime;
 use tauri::plugin::TauriPlugin;
@@ -19,8 +19,10 @@ use xrf_editor_textures::plugin::TexturesPlugin;
 use xrf_editor_translations::plugin::TranslationsPlugin;
 use xrf_editor_visuals::plugin::VisualsPlugin;
 
-/// The plugins this application registers, in setup order: render and audio first, whose units the domains' setups
-/// take, then core's own plugins and every domain.
+/// Returns the plugins of the application in setup order.
+///
+/// Render and audio come first, since the setups of the domains use their state. Core's own plugins and every domain
+/// follow.
 pub(crate) fn domain_plugins<R: Runtime>() -> Vec<TauriPlugin<R>> {
   vec![
     RenderPlugin::init(),

@@ -5,14 +5,16 @@ use image::RgbaImage;
 use xrf_dds::DdsPng;
 use xrf_error::XrfResult;
 
-/// A picture pasted over a slot, already the slot's pixels.
+/// Picture pasted over a slot, already fitted to the slot's pixels.
 pub struct EquipmentPastedPicture {
   pub image: Arc<RgbaImage>,
-  /// The picture as a PNG, served to the page as it is held.
+  /// The picture as a PNG for the page.
   pub preview: Bytes,
 }
 
 impl EquipmentPastedPicture {
+  /// Encodes the preview of `image`.
+  ///
   /// # Errors
   ///
   /// Returns an error when the picture cannot be encoded.

@@ -3,7 +3,7 @@ use xrf_editor_core::session::SessionId;
 
 use crate::encoding::TextureDocuments;
 
-/// Close the documents `session_ids` name, letting the pixels and encodes they keep go.
+/// Closes the documents in `session_ids` and releases their pixels and encodes.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "close_document")]
 pub(crate) fn textures_close_document(documents: State<'_, TextureDocuments>, session_ids: Vec<SessionId>) {

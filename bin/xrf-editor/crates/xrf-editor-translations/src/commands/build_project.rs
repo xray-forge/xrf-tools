@@ -13,7 +13,7 @@ use xrf_translation::{TranslationBuildOptions, TranslationBuildResult, Translati
 use crate::ipc::translations::TRANSLATIONS_JOB_BUILD;
 use crate::request::TranslationsBuildRequest;
 
-/// Compile translation sources into per-language string tables, one build at a time.
+/// Compiles translation sources into string tables per language; only one build runs at a time.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "build_project")]
 pub(crate) async fn translations_build_project(
@@ -29,7 +29,7 @@ pub(crate) async fn translations_build_project(
     .with_resources(vec![JobResource::tree(&request.output_directory)])
     .with_progress(progress);
 
-  // `all` is accepted: compiling every language at once is the ordinary build.
+  // `all` is accepted, since a usual build compiles every language.
   let TranslationsBuildRequest {
     roots,
     prefix,

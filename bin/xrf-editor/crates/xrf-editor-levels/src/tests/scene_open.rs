@@ -77,9 +77,9 @@ fn opens_a_scene_listing_its_tools_part_files_and_what_its_level_holds() {
   write_scene_part(&source, "sector.part", &sectors);
   write_scene_part(&source, "ai_map.part", ai_map_part());
   write_scene_part(&source, "wallmark.part", wallmark_part());
-  // A tool the editor does not save, named to sort before every tool it does.
+  // A tool the editor does not save, named to sort before every tool it saves.
   write_scene_part(&source, "a_custom.part", &sectors);
-  // The editor's backup of an earlier save, not part of the scene.
+  // The editor's backup of an earlier save, which is not part of the scene.
   write_scene_part(&source, "sector.~part", "an earlier save");
 
   let assets: AssetMountState = AssetMountState::new();
@@ -136,7 +136,7 @@ fn reads_a_tools_numbered_part_files_after_its_first_until_one_is_missing() {
 
   write_scene_part(&source, "sector.part", &sectors);
   write_scene_part(&source, "sector.part1", &sectors);
-  // Past the missing `sector.part2`, which the editor stops reading at.
+  // The editor stops reading at the missing `sector.part2`.
   write_scene_part(&source, "sector.part3", &sectors);
 
   let assets: AssetMountState = AssetMountState::new();
@@ -251,7 +251,7 @@ fn a_tool_restores_the_scene_it_holds_until_it_closes_it() {
   let assets: AssetMountState = AssetMountState::new();
   let scenes: SelectedScenes = new_scenes(&assets);
   let opened: Arc<SessionSnapshot<SelectedScene>> = open_scene(&scenes, &assets, &source);
-  // The scope a fixture's open binds its handle to.
+  // The scope that a fixture's open binds its handle to.
   let scope: SessionScope = SessionScope::new("fixture", opened.session_id.to_string());
   let restored: SessionSnapshot<SelectedSceneDescription> = scenes
     .restore_as(&scope, SelectedScene::describe)

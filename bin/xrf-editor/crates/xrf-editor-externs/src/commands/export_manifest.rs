@@ -8,7 +8,7 @@ use xrf_externs::{ExternFormat, ExternsProject};
 
 use crate::project::ExternsProjects;
 
-/// Write the manifest of every extern the project `session_id` holds to `path`, in the format its extension names.
+/// Writes the manifest of every extern of the project `session_id` holds to `path`, in the format of its extension.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "export_manifest")]
 pub(crate) async fn externs_export_manifest(

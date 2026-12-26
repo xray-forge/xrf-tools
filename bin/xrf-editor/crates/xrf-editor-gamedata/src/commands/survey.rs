@@ -6,8 +6,8 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_job::JobHandle;
 
-/// How each kind and level of the `rawdata` tree stands against the `gamedata` compiled from it, building and writing
-/// nothing, on the pool.
+/// Compares each kind and level of the `rawdata` tree with the `gamedata` compiled from it, building and writing
+/// nothing.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "survey")]
 pub(crate) async fn gamedata_survey(

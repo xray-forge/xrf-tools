@@ -13,7 +13,6 @@ fn wait(answer: Receiver<u32>) -> TauriResult<u32> {
   ))
 }
 
-// A reply the render thread let go unanswered is told apart from one that never came in time.
 #[test]
 fn tells_a_reply_let_go_apart_from_one_that_never_came() {
   let (reply, answer): (Sender<u32>, Receiver<u32>) = channel();

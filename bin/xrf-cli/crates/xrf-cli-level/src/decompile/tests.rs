@@ -98,7 +98,7 @@ fn refuses_to_replace_a_scene_without_force() -> XrfResult {
 
 #[test]
 fn refuses_a_scene_directory_unforced_and_removes_the_parts_it_no_longer_writes_forced() -> XrfResult {
-  // A stale part would be read as part of the decompiled scene, so the part directory is the decompile's own.
+  // A stale part would be read as part of the scene, so the decompile clears its part directory.
   let root: PathBuf = level_root("stale_part")?;
   let destination: PathBuf = root.join("scenes").join("test_level.level");
   let stale: PathBuf = root.join("scenes/test_level/scene_object.part");
@@ -124,7 +124,6 @@ fn refuses_a_scene_directory_unforced_and_removes_the_parts_it_no_longer_writes_
   Ok(())
 }
 
-// With no `spawns/all.spawn` beside the levels, the entities come from the level's own lists.
 #[test]
 fn reads_no_game_spawn_where_the_default_one_is_absent() -> XrfResult {
   let root: PathBuf = level_root("no_root")?;
@@ -140,7 +139,6 @@ fn reads_no_game_spawn_where_the_default_one_is_absent() -> XrfResult {
   Ok(())
 }
 
-// A mistyped name must not be taken for a level of no game spawn.
 #[test]
 fn refuses_a_named_game_spawn_that_does_not_exist() -> XrfResult {
   let root: PathBuf = level_root("missing_root")?;

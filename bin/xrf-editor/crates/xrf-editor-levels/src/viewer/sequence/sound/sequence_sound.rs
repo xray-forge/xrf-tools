@@ -13,45 +13,46 @@ use xrf_renderer_contract::RenderSequenceCapture;
 
 use crate::viewer::sequence::{SequenceSoundChunk, SequenceSoundOutcome};
 
-/// A sequence's sound, rendered on its own thread as the sequence draws: the sequence's scene frames play in order
-/// through an offline session on the sequence's clock, acoustics stepped with them, so a sequence sounds the same
-/// however fast it draws. Sample `n` plays `n / RATE` seconds after the sequence's start; what plays from the first
-/// frame read back to the last one's end is kept and streamed to the video when one is made.
+/// Sound of a sequence, rendered on a separate thread while the sequence draws.
 ///
-/// The scene fades in over its first quarter second, and a sound starting on the first frame lands up to a tick late;
-/// a warm-up covers both. Dropping it before writing disarms the tee and ends its thread.
+/// The sequence's scene frames and its acoustics play in order through an offline session on the sequence's clock, so
+/// the sound does not depend on the drawing speed. Sample `n` plays `n / RATE` seconds after the sequence's start. The
+/// sound from the first frame read back to the end of the last is kept, and streamed to the video when there is one.
+///
+/// The scene fades in over its first quarter second, and a sound starting on the first frame can be up to a tick late;
+/// a warm-up covers both. Dropping it before [`Self::write`] stops the scene frames and ends its thread.
 pub(crate) struct SequenceSound {
   tee: SequenceSoundTee,
   thread: Option<JoinHandle<TauriResult<Vec<f32>>>>,
   offsets: Vec<u64>,
 }
 
-/// The sequence sound's state on its own thread.
+/// State of the sound on its thread.
 struct SequenceSoundRender {
   timing: SequenceSoundTiming,
   acoustics: AudioAcoustics,
   spatialization: AudioSpatialization,
-  /// The scene time of the sequence's first frame, where the sound starts; the level's sound clock began when the level
-  /// opened, not with its picture.
+  /// Scene time of the sequence's first frame, where the sound starts. The level's sound clock starts when the level
+  /// opens, not with its picture.
   started: Duration,
   played: Option<PlayedScene>,
-  /// Frames the session has rendered.
+  /// Number of frames the session has rendered.
   rendered: u64,
-  /// Interleaved stereo from the first frame read back on.
+  /// Interleaved stereo kept, from the first frame read back on.
   kept: Vec<f32>,
-  /// Receives each kept stretch for the sequence's video; dropped once the video stops.
+  /// Channel that sends each kept chunk to the sequence's video; dropped once the video stops.
   video: Option<Sender<SequenceSoundChunk>>,
-  /// Each render's buffer before its kept part is copied out.
+  /// Buffer of one render, before its kept part is copied out.
   scratch: Vec<f32>,
 }
 
-/// The offline session the sequence's scene plays in, and the scene's producer.
+/// Offline session the sequence's scene plays in, and the scene's producer.
 struct PlayedScene {
   session: OfflineSession,
   producer: AudioSceneProducer,
 }
 
-/// The sequence's frames on the sound's clock: `step` seconds apart, the first `warm_up_frames` not kept.
+/// Timing of the sequence's frames: `step` seconds apart, with the first `warm_up_frames` not kept.
 #[derive(Clone, Copy)]
 struct SequenceSoundTiming {
   step: f64,
@@ -63,15 +64,15 @@ impl SequenceSound {
   /// Sample rate of `sound.wav`, stereo 32-bit float.
   pub(crate) const RATE: u32 = 48_000;
 
-  /// Frames rendered per call, a tenth of a second.
+  /// Number of frames rendered per call, a tenth of a second.
   const CHUNK_FRAMES: usize = Self::RATE as usize / 10;
 
-  /// Start taking `sequence`'s frames through `tee`, played with `server`'s acoustics and spatialization, streaming
-  /// kept stretches to `video` when given.
+  /// Starts taking `sequence`'s frames through `tee`, played with the acoustics and spatialization of `server`, and
+  /// sends the kept chunks to `video` when given.
   ///
   /// # Errors
   ///
-  /// Returns an error while another sequence records its sound, or when the sound's thread cannot start.
+  /// Returns an error while another sequence records its sound, or when the thread cannot start.
   pub(crate) fn start(
     sequence: &RenderSequenceCapture,
     server: &AudioServer,
@@ -114,12 +115,12 @@ impl SequenceSound {
     })
   }
 
-  /// Stop taking frames, render to the last frame's end and write `sound.wav` into `directory`, with where each frame
-  /// starts in it.
+  /// Stops taking frames, renders to the last frame's end, and writes `sound.wav` into `directory`. The outcome has
+  /// each frame's start in the file.
   ///
   /// # Errors
   ///
-  /// Returns an error when no sound frame came, or the file cannot be written.
+  /// Returns an error when no sound frame arrived, or the file cannot be written.
   pub(crate) fn write(mut self, directory: &Path) -> TauriResult<SequenceSoundOutcome> {
     self.tee.disarm();
 
@@ -142,7 +143,7 @@ impl SequenceSound {
     })
   }
 
-  /// A WAV file of interleaved stereo 32-bit float `samples` at [`Self::RATE`].
+  /// Encodes interleaved stereo 32-bit float `samples` as a WAV file at [`Self::RATE`].
   fn encode_wave(samples: &[f32]) -> Vec<u8> {
     const CHANNELS: u16 = 2;
     const FLOAT: u16 = 3;
@@ -183,7 +184,7 @@ impl Drop for SequenceSound {
 }
 
 impl SequenceSoundRender {
-  /// Play each frame until the tee closes, then render to the last frame's end and answer what was kept.
+  /// Plays each frame until the tee closes, renders to the last frame's end, and returns the kept sound.
   fn play(mut self, frames: &Receiver<SequenceSoundFrame>) -> TauriResult<Vec<f32>> {
     while let Ok(frame) = frames.recv() {
       self.take(frame);
@@ -204,8 +205,9 @@ impl SequenceSoundRender {
     Ok(self.kept)
   }
 
-  /// Send `sound`'s frame to the scene. The first opens the session and anchors the clock; each later one is sent
-  /// the session's lead ahead of its time, so the sounds it starts land on its frame.
+  /// Sends `sound`'s frame to the scene. The first opens the session and sets the clock's start.
+  ///
+  /// Each later one is sent ahead of its time by the session's lead, so the sounds it starts play on its frame.
   fn take(&mut self, sound: SequenceSoundFrame) {
     let SequenceSoundFrame {
       frame,
@@ -238,12 +240,13 @@ impl SequenceSoundRender {
     self.send(frame);
   }
 
-  /// The sound frame scene `time` plays at.
+  /// Returns the sound frame that plays at scene `time`.
   fn get_position(&self, time: Duration) -> u64 {
     (time.saturating_sub(self.started).as_secs_f64() * f64::from(SequenceSound::RATE)).round() as u64
   }
 
-  /// Hand `frame` to the scene; dropped when the producer is full, as the next carries everything again.
+  /// Sends `frame` to the scene, or drops it when the producer is full, since the next frame carries the whole scene
+  /// again.
   fn send(&mut self, frame: Box<AudioSceneFrame>) {
     if let Some(played) = &mut self.played {
       while played.producer.take_spent().is_some() {}
@@ -252,7 +255,7 @@ impl SequenceSoundRender {
     }
   }
 
-  /// Render the session up to frame `end`, keeping what plays from the first frame read back on.
+  /// Renders the session up to frame `end`, keeping the sound from the first frame read back on.
   fn render_to(&mut self, end: u64) {
     let Some(played) = &mut self.played else {
       return;
@@ -277,7 +280,7 @@ impl SequenceSoundRender {
           })
           .is_err()
       {
-        // The video stopped and reports why itself.
+        // The video has stopped and reports the reason itself.
         self.video = None;
       }
 
@@ -288,7 +291,7 @@ impl SequenceSoundRender {
 }
 
 impl SequenceSoundTiming {
-  /// The sound frame sequence frame `index` is drawn at, counting warm-up frames.
+  /// Returns the sound frame at which sequence frame `index` is drawn, counting warm-up frames.
   fn get_position(&self, index: u32) -> u64 {
     (f64::from(index) * self.step * f64::from(SequenceSound::RATE)).round() as u64
   }

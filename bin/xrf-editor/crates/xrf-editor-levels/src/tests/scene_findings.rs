@@ -79,8 +79,8 @@ fn open(assets: &AssetMountState, source: &SceneSource) -> Arc<SessionSnapshot<S
   open_scene(&scenes, assets, source)
 }
 
-// The editor skips such a stale copy, but opening without that tool's objects would show a different scene, so the
-// open refuses, as the build does.
+// The editor skips such a stale copy, but opening without that tool's objects would show a different scene, so the open
+// refuses it, as the build does.
 #[test]
 fn refuses_a_scene_holding_a_part_saved_for_another_scene() {
   let source: SceneSource = write_scene("scene_findings/stale");
@@ -117,7 +117,7 @@ fn keeps_each_part_the_editor_would_skip_as_a_finding_on_its_tool_and_opens_the_
     "sector.part",
     edited_part(sector_part(), |ini| ini.section_mut("object_0").set("clsid", "2")),
   );
-  // The AI map's chunks saved under the wall mark tool's name.
+  // The AI map's chunks, saved under the wall mark tool's name.
   write_scene_part(&source, "wallmark.part", ai_map_part());
   write_scene_part(&source, "ps.part", "not a part");
   write_scene_part(&source, "ai_map.part", ai_map_part());
@@ -168,7 +168,7 @@ fn a_tool_whose_objects_do_not_read_is_a_finding_of_its_objects() {
     kind: EditableWayObject::PATROL_PATH,
   };
 
-  // Its version and class are the tool's, so the open keeps it; its points are counted but not there.
+  // The version and class are the tool's, so the open keeps the part, but the points it counts are missing.
   write_scene_part(
     &source,
     "way.part",

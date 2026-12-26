@@ -1,12 +1,13 @@
-//! The command surface the webview calls into, and everything derived from it.
+//! Command surface called by the webview, and everything derived from it.
 //!
-//! `registry` composes what every plugin crate declares: the inline plugins and their permissions at build time, and the
-//! transport routes and job kinds at run time. `bindings` drives the same surface through `xrf-ipc-typescript` to write
-//! the frontend's mirrors, and exists only in a test build because that is the harness it is run from.
+//! `registry` joins what every plugin crate declares: inline plugins and permissions at build time, transport routes
+//! and job kinds at run time. `bindings` writes the frontend's mirrors of it through `xrf-ipc-typescript`, and exists
+//! only in test builds, which run it.
 
-/// Every plugin crate whose registry the application composes, written once for everything collected from them at run
-/// time. The build script declares the same crates from their `domains.rs` files, since it compiles none of them; the
-/// registry's tests hold both, and the plugins set up, to the inline plugins it declared.
+/// Passes every plugin crate to `$consumer`, for everything collected from them at run time.
+///
+/// The build script lists the same crates by their `domains.rs` files, since it compiles none of them. The registry's
+/// tests check both lists, and the plugins set up, against the inline plugins it declared.
 macro_rules! for_each_plugin_crate {
   ($consumer:ident) => {
     $consumer!(

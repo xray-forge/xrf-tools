@@ -15,7 +15,7 @@ use crate::encoding::{TextureDocument, TextureDocuments, TextureEncodingComparis
 use crate::ipc::textures::TEXTURES_JOB_COMPARE_ENCODINGS;
 use crate::lease::TEXTURE_ENCODE_GROUP;
 
-/// Weigh every candidate format against one reading of a document's texture, and keep the encodes with it.
+/// Encodes a document's texture in every candidate format, compares each with the original, and keeps the encodes.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "compare_encodings")]
 pub(crate) async fn textures_compare_encodings(
@@ -27,7 +27,7 @@ pub(crate) async fn textures_compare_encodings(
   registry: State<'_, Arc<JobRegistry>>,
   execution: State<'_, ExecutionState>,
 ) -> TauriResult<TextureEncodingComparison> {
-  // Both refusals come before the job registers, so a refused comparison never shows as a failed job.
+  // Both refusals come before the job starts, so a refused comparison never shows as a failed job.
   let mipmaps: DdsMipmaps = request.to_mipmaps()?;
   let document: Arc<SessionSnapshot<TextureDocument>> = documents.require(request.document_id)?;
 
@@ -44,7 +44,7 @@ pub(crate) async fn textures_compare_encodings(
       &execution,
       start,
       move |job| -> TauriResult<TextureEncodingComparison> {
-        // Completed candidates from a cancelled run remain usable while the document is held.
+        // Candidates finished before a cancellation stay usable while the document is open.
         let answer: TextureEncodingComparison = document.weigh(&job, &request, mipmaps, &assets)?;
 
         log::info!(

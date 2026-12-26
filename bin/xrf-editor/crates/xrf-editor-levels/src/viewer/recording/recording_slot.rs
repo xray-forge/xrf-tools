@@ -9,15 +9,15 @@ use xrf_renderer_contract::RenderViewportId;
 
 use crate::viewer::recording::{RecordingOutcome, SlotRecording};
 
-/// The level viewer's single recording slot: it holds the recording while it runs, and after it ends by itself until it
-/// is stopped or its page goes. While it holds one, the world hears its viewport.
+/// Single recording slot of the level viewer, whose viewport the world hears while the slot is filled.
 ///
-/// Its lock is held while a recording's writer opens, a second or more, so a start, a stop and a release take it on the
-/// pool or a thread of their own, never on the async runtime or the event loop. A page that goes is counted apart from
-/// it, so a start in flight learns its page went without the release waiting for it.
+/// A recording that ends by itself stays in the slot until it is stopped or its page closes. The lock is held while a
+/// recording's writer opens, for a second or more, so starts, stops and releases never wait for it on the async runtime
+/// or the event loop. Closed pages are counted separately, so a start in progress notices one without the release
+/// waiting.
 pub(crate) struct RecordingSlot<R> {
   active: Arc<Mutex<Option<R>>>,
-  /// How many times each window's page went: a start that reads the count move finds its page gone.
+  /// Number of times each window's page closed or reloaded; a start that sees the count change knows its page is gone.
   releases: Arc<Mutex<HashMap<String, u64>>>,
 }
 
@@ -40,8 +40,10 @@ impl<R> Default for RecordingSlot<R> {
 }
 
 impl<R: SlotRecording> RecordingSlot<R> {
-  /// Whether a recording is seen running; never waits, so the async runtime may ask. A quick refusal only: a slot
-  /// held by a start, a stop or a release reads as free, and [`Self::start`]'s own check decides.
+  /// Returns whether a recording is running, without waiting for the lock.
+  ///
+  /// A slot held by a start, a stop or a release reads as free, so this only refuses early; `Self::start` checks
+  /// again.
   pub(crate) fn is_recording(&self) -> bool {
     let active = match self.active.try_lock() {
       Ok(active) => active,
@@ -52,22 +54,23 @@ impl<R: SlotRecording> RecordingSlot<R> {
     active.as_ref().is_some_and(|recording| !recording.is_ended())
   }
 
-  /// How many times `window`'s page has gone. A start reads it as it is asked and hands it to [`Self::start`].
+  /// Returns the number of times `window`'s page closed or reloaded, which a start reads first and passes to
+  /// `Self::start`.
   pub(crate) fn count_releases(&self, window: &str) -> u64 {
     self.lock_releases().get(window).copied().unwrap_or_default()
   }
 
-  /// Starts the recording `open` opens for the page of `window`, the world then hearing `viewport`, and answers what
-  /// `open` answers beside it, such as its file.
+  /// Starts the recording that `open` creates for the page of `window`, makes the world hear `viewport`, and returns
+  /// the second value of `open`, such as the file.
   ///
-  /// Refused while another runs; one that ended by itself is collected first. `open` runs under the slot's lock, so two
-  /// starts never take one free file name. `released` is the count of `window`'s pages gone as the start was asked: one
-  /// that moved before `open` refuses it, and one that moved while `open` ran stops what it opened, so no recording
+  /// A recording that ended by itself is finished first. `open` runs under the slot's lock, so two starts never take
+  /// the same free file name. `released` is the [`Self::count_releases`] of `window` when the start was requested: a
+  /// change before `open` refuses the start, and a change during `open` stops the new recording, so no recording
   /// outlives its page.
   ///
   /// # Errors
   ///
-  /// Returns an error where a recording runs already, the page went, or `open` fails.
+  /// Returns an error when a recording is already running, the page has closed, or `open` fails.
   #[cfg(any(windows, test))]
   pub(crate) fn start<T>(
     &self,
@@ -77,14 +80,14 @@ impl<R: SlotRecording> RecordingSlot<R> {
     viewport: RenderViewportId,
     open: impl FnOnce() -> TauriResult<(R, T)>,
   ) -> TauriResult<T> {
-    // Held from the check until the recording is in place, so two starts asked at once never both pass.
+    // Held until the recording is in place, so two concurrent starts never both pass the check.
     let mut active: MutexGuard<'_, Option<R>> = self.lock();
 
     if active.as_ref().is_some_and(|recording| !recording.is_ended()) {
       return Err(String::from("A recording runs already"));
     }
 
-    // Collect a recording that ended by itself (its file already finished) before the next opens its tap.
+    // A recording that ended by itself is finished before the next opens its tap.
     if let Some(ended) = active.take() {
       let _ = ended.stop();
     }
@@ -97,8 +100,8 @@ impl<R: SlotRecording> RecordingSlot<R> {
 
     let (recording, opened): (R, T) = open()?;
 
-    // The page went while the writer opened: its release found the slot held and counted it, so the recording no page
-    // would stop ends here.
+    // The page closed while the writer opened. Its release found the slot held and only counted, so the recording is
+    // stopped here.
     if self.count_releases(window) != released {
       drop(active);
 
@@ -113,17 +116,18 @@ impl<R: SlotRecording> RecordingSlot<R> {
     }
 
     *active = Some(recording);
-    // Pinned under the slot's lock, so a stop waiting on it unpins after, never before.
+    // Pinned under the slot's lock, so a waiting stop unpins afterwards.
     world.lock().pin_listener(Some(viewport));
 
     Ok(opened)
   }
 
-  /// Stops the recording, running or self-ended, and finishes its file; the world hears the focused viewport again.
+  /// Stops the recording and finishes its file, also when it ended by itself; the world hears the focused viewport
+  /// again.
   ///
   /// # Errors
   ///
-  /// Returns an error where the slot holds none, or as [`SlotRecording::stop`] does.
+  /// Returns an error when the slot is empty or [`SlotRecording::stop`] fails.
   pub(crate) fn stop(&self, world: &WorldState) -> TauriResult<RecordingOutcome> {
     let recording: R = {
       let mut active: MutexGuard<'_, Option<R>> = self.lock();
@@ -135,11 +139,10 @@ impl<R: SlotRecording> RecordingSlot<R> {
     recording.stop()
   }
 
-  /// Stops and finishes the recording `window`'s page started, when that page reloads or the window goes. No page is
-  /// left to hear the outcome, so it goes to the log.
+  /// Stops the recording of `window`'s page when the page reloads or the window closes, and logs the outcome.
   ///
-  /// Called on the event loop, so it never waits on the slot: the page is counted gone first, which a start in flight
-  /// reads once its recording is open, and a slot another holds is released on a thread of its own.
+  /// It runs on the event loop, so it never waits for the slot: it counts the page as closed first, which a start in
+  /// progress checks, and releases a held slot on a separate thread.
   pub(crate) fn release_window(&self, window: &str, world: &WorldState) {
     *self.lock_releases().entry(window.to_owned()).or_default() += 1;
 
@@ -154,7 +157,7 @@ impl<R: SlotRecording> RecordingSlot<R> {
     }
   }
 
-  /// The slot, whatever a panicking holder left: a recording is only ever placed whole.
+  /// Locks the slot, ignoring a panic of an earlier holder, since the slot is only ever set as a whole.
   fn lock(&self) -> MutexGuard<'_, Option<R>> {
     self.active.lock().unwrap_or_else(PoisonError::into_inner)
   }
@@ -163,8 +166,8 @@ impl<R: SlotRecording> RecordingSlot<R> {
     self.releases.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
-  /// The recording `window`'s page started, taken out of the slot with the world's listener let go; none for another
-  /// window's.
+  /// Takes `window`'s recording out of the slot and unpins the world's listener, or returns `None` for another window's
+  /// recording.
   fn take_window(active: &mut Option<R>, window: &str, world: &WorldState) -> Option<R> {
     if active
       .as_ref()
@@ -177,7 +180,7 @@ impl<R: SlotRecording> RecordingSlot<R> {
     }
   }
 
-  /// Waits for the slot a start or a stop holds on a thread of its own, then releases `window`'s recording in it.
+  /// Waits for the held slot on a separate thread, then releases `window`'s recording.
   fn release_later(&self, window: String, world: WorldState) {
     let slot: Self = self.clone();
     let spawned = std::thread::Builder::new()
@@ -195,7 +198,7 @@ impl<R: SlotRecording> RecordingSlot<R> {
     }
   }
 
-  /// Finishes a released recording on a thread of its own, so its file is closed off the event loop.
+  /// Finishes a released recording on a separate thread, so the event loop does not wait for its file.
   fn finish_released(recording: R, window: String) {
     let spawned = std::thread::Builder::new()
       .name(String::from("xrf-recording-release"))

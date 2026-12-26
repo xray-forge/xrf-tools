@@ -12,13 +12,13 @@ use crate::session::{
 };
 use crate::tauri_result::TauriResult;
 
-/// Publishes session snapshots atomically, retaining the last success while a replacement is pending: one handle's slot
-/// in [`crate::session::Sessions`], which a domain opens through.
+/// Slot of one handle in [`crate::session::Sessions`]. It publishes snapshots atomically and keeps the last one while a
+/// replacement is pending.
 pub(crate) struct Session<T> {
   name: &'static str,
   state: Arc<Mutex<SessionState<T>>>,
   derivation: Option<SessionDerivation<T>>,
-  /// The parts a view drawn from the session is built from, whose going stale renews it.
+  /// Parts a view is built from; the view is renewed when one goes stale.
   view_parts: &'static [&'static str],
 }
 
@@ -34,7 +34,7 @@ impl<T> Clone for Session<T> {
 }
 
 impl<T> Session<T> {
-  /// An empty slot named `name` in what it says, deriving nothing and drawing no view.
+  /// Creates an empty slot, called `name` in messages, without a derivation or view parts.
   pub(crate) fn new(name: &'static str) -> Self {
     Self {
       name,
@@ -44,7 +44,7 @@ impl<T> Session<T> {
     }
   }
 
-  /// An empty session with this one's name, derivation and view parts, for a registry keeping one a handle.
+  /// Creates an empty session with this one's name, derivation and view parts.
   pub(crate) fn fresh(&self) -> Self {
     Self {
       name: self.name,
@@ -64,8 +64,8 @@ impl<T> Session<T> {
     }))
   }
 
-  /// The session with the derivation its plugin opens with, run inside the commit when it moved what the value was read
-  /// from. Without one, such a value is kept and reported stale.
+  /// Sets a derivation that runs inside the commit that changed the value's inputs. Without one, the old value is kept
+  /// and reported stale.
   pub(crate) fn with_derivation(
     mut self,
     derive: impl Fn(&SessionSnapshot<T>, &AssetMountState) -> TauriResult<SessionDerived<T>> + Send + Sync + 'static,
@@ -75,9 +75,10 @@ impl<T> Session<T> {
     self
   }
 
-  /// The session with a derivation run on `pool` instead, which the commit does not wait for: it reports the session
-  /// `Deriving`, and the derived snapshot is published and announced as `Derived`, or its failure as `Failed`, once it
-  /// lands, unless an open, a close or another change published meanwhile.
+  /// Sets a derivation that runs on `pool`, without delaying the commit.
+  ///
+  /// The commit reports the session `Deriving`. The result is later announced as `Derived` or `Failed`, unless an open,
+  /// a close or another change was published meanwhile.
   pub(crate) fn with_deferred_derivation(
     mut self,
     pool: Arc<ThreadPool>,
@@ -91,16 +92,15 @@ impl<T> Session<T> {
     self
   }
 
-  /// The session with the parts a view drawn from it is built from: a change that lets one of them go, the value kept,
-  /// renews the view (`SessionChange::is_view_renewed`), as a derived value always does.
+  /// Sets the parts a view is built from. When one goes stale, the change reports `SessionChange::is_view_renewed` even
+  /// though the value was kept.
   pub(crate) fn with_view_parts(mut self, parts: &'static [&'static str]) -> Self {
     self.view_parts = parts;
 
     self
   }
 
-  /// Reserves publication before doing work, without invalidating the committed value's readers, answering the
-  /// reservation's token.
+  /// Reserves the next publication for `id` and returns the reservation's token. The committed snapshot stays readable.
   pub(crate) fn begin_open(&self, id: SessionId) -> u64 {
     let mut state: MutexGuard<'_, SessionState<T>> = self.lock();
 
@@ -110,7 +110,7 @@ impl<T> Session<T> {
     state.reservations
   }
 
-  /// Gives up the reservation `token` names, keeping whatever the slot committed before it; one made since is left.
+  /// Releases the reservation `token`, keeping the committed snapshot and any later reservation.
   pub(crate) fn give_up_open(&self, id: SessionId, token: u64) {
     let mut state: MutexGuard<'_, SessionState<T>> = self.lock();
 
@@ -119,13 +119,11 @@ impl<T> Session<T> {
     }
   }
 
-  /// Whether an opening is reserved and not yet committed or given up.
   #[cfg(test)]
   pub(crate) fn is_opening(&self) -> bool {
     self.lock().opening.is_some()
   }
 
-  /// Publishes only the newest opening; parsing and resource acquisition happen before this call.
   #[cfg(test)]
   pub(crate) fn commit_open(&self, id: SessionId, value: T) -> TauriResult<Arc<SessionSnapshot<T>>> {
     self.commit_open_with(
@@ -137,8 +135,12 @@ impl<T> Session<T> {
     )
   }
 
-  /// Publishes only the newest opening, at the `revision` of the search it read, with the `inputs` its value was
+  /// Publishes the value of the newest opening, at the `revision` of the search it read, with the `inputs` it was
   /// derived from and the `parts` it read.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the opening was closed or replaced meanwhile.
   pub(crate) fn commit_open_with(
     &self,
     id: SessionId,
@@ -170,22 +172,22 @@ impl<T> Session<T> {
     Ok(opened)
   }
 
-  /// What the session is called in what it says.
+  /// Returns the session's name in messages.
   pub(crate) fn get_name(&self) -> &'static str {
     self.name
   }
 
-  /// What a commit says of an opening it no longer publishes: closed while it opened, or replaced in a slot held alone.
+  /// Returns the error for committing an opening that was closed or replaced meanwhile.
   fn superseded(&self) -> String {
     format!("The {} opening was closed or replaced while it opened", self.name)
   }
 
-  /// Restores the committed value without copying its content or exposing the session lock.
+  /// Returns the committed snapshot, if any.
   pub(crate) fn get(&self) -> Option<Arc<SessionSnapshot<T>>> {
     self.lock().opened.clone()
   }
 
-  /// Takes the exact value requested, never whichever value happens to be open now.
+  /// Returns the committed snapshot when it belongs to `id`, or an error.
   pub(crate) fn require(&self, id: SessionId) -> TauriResult<Arc<SessionSnapshot<T>>> {
     self
       .get()
@@ -193,13 +195,13 @@ impl<T> Session<T> {
       .ok_or_else(|| format!("The {} session has changed or is closed", self.name))
   }
 
-  /// Closes only the caller's committed or pending openings. A delayed teardown cannot close its successor.
   #[cfg(test)]
   pub(crate) fn close(&self, ids: &[SessionId]) {
     drop(self.detach(ids));
   }
 
-  /// Detaches ownership so a caller can dispose a large value on its execution pool.
+  /// Removes the opening and the snapshot that belong to `ids`, and returns the snapshot so the caller can drop a large
+  /// value on a pool.
   pub(crate) fn detach(&self, ids: &[SessionId]) -> Option<Arc<SessionSnapshot<T>>> {
     let mut state: MutexGuard<'_, SessionState<T>> = self.lock();
 
@@ -218,7 +220,7 @@ impl<T> Session<T> {
     }
   }
 
-  /// Forgets the derivation of `current`, where it is the one under way.
+  /// Clears the running derivation when it is the one of `current`.
   fn end_deriving(state: &mut SessionState<T>, current: &Arc<SessionSnapshot<T>>) {
     if state
       .deriving
@@ -229,16 +231,14 @@ impl<T> Session<T> {
     }
   }
 
-  /// The slot, recovered from a poisoned lock: every change replaces a field whole, so a panic between two leaves a
-  /// state that merely lags, which a session refusing every read afterwards would turn into a document nobody can use.
+  /// Locks the state, ignoring poison: every change replaces a field whole, so a panic leaves the state usable.
   fn lock(&self) -> MutexGuard<'_, SessionState<T>> {
     self.state.lock().unwrap_or_else(PoisonError::into_inner)
   }
 }
 
 impl<T: Send + Sync + 'static> Session<T> {
-  /// Moves the committed snapshot to the project revision `assets` holds now, starting at once what the follow puts
-  /// off, for a test that announces nothing.
+  /// Moves the session to the current revision of `assets` and runs its deferred work at once.
   #[cfg(test)]
   pub(crate) fn follow(&self, assets: &AssetMountState) -> Option<SessionChange> {
     let fan_out: AssetFanOut = AssetFanOut::new(assets.get_vfs());
@@ -251,8 +251,9 @@ impl<T: Send + Sync + 'static> Session<T> {
     change
   }
 
-  /// Answers `opened`, just published, or, where a change published since the search it read was taken, what the
-  /// session holds once it caught up with it, everyone told: no fan-out of that change found the opening to move.
+  /// Returns `opened`, or the session's current snapshot after applying a change published since its search was taken.
+  ///
+  /// That change's fan-out did not see the opening, so the result is announced here.
   pub(crate) fn catch_up(&self, opened: Arc<SessionSnapshot<T>>, assets: &AssetMountState) -> Arc<SessionSnapshot<T>> {
     if assets.get_vfs().get_revision() <= opened.revision {
       return opened;
@@ -263,15 +264,17 @@ impl<T: Send + Sync + 'static> Session<T> {
     self.require(opened.session_id).unwrap_or(opened)
   }
 
-  /// Moves the committed snapshot to the one `fan_out` carries, the change already on disk.
+  /// Moves the committed snapshot to the one `fan_out` carries and returns the change, or `None` when nothing is open,
+  /// the session is already at that revision, or it was reported stale before.
   ///
-  /// Where nothing the value was read from moved, the next snapshot shares the value and carries every part whose
-  /// inputs are current; where something did, the plugin's derivation reads the value again and the next snapshot
-  /// starts without parts, and without a derivation the snapshot stays as it is, reported stale once. A deferred
-  /// derivation is reported `Deriving` and started once `fan_out` has been heard, one reading the same snapshot again
-  /// already left to land. A derivation's failure is reported, never dropped, and leaves the snapshot as it was, to be
-  /// tried again by the next change. Nothing that moved since is lost to a race: an open, a close or another change
-  /// published meanwhile is followed from instead.
+  /// - When no input of the value changed, the next snapshot shares the value and keeps every part whose inputs are
+  ///   current.
+  /// - When one did, an inline derivation reads the value again and the next snapshot starts without parts. A deferred
+  ///   one is reported `Deriving` and starts after `fan_out` is delivered, unless it already runs for this snapshot.
+  /// - Without a derivation, the snapshot stays and is reported stale once.
+  ///
+  /// A failed derivation is reported and keeps the snapshot, and the next change tries again. When an open, a close or
+  /// another change is published meanwhile, the move restarts from the new snapshot.
   pub(crate) fn follow_in(&self, assets: &AssetMountState, fan_out: &AssetFanOut) -> Option<SessionChange> {
     let vfs: &Arc<XrayVfs> = fan_out.get_vfs();
     let revision: XrayRevision = vfs.get_revision();
@@ -331,12 +334,13 @@ impl<T: Send + Sync + 'static> Session<T> {
     }
   }
 
-  /// Whether `current` is the snapshot reported stale already.
+  /// Returns whether `current` was already reported stale.
   fn is_reported_stale(&self, current: &Arc<SessionSnapshot<T>>) -> bool {
     std::ptr::eq(self.lock().stale.as_ptr(), Arc::as_ptr(current))
   }
 
-  /// Remembers `current` as reported stale while it is still the committed snapshot, answering whether it was.
+  /// Marks `current` as reported stale and returns whether it is still the committed snapshot; otherwise nothing is
+  /// marked.
   fn mark_stale(&self, current: &Arc<SessionSnapshot<T>>) -> bool {
     let mut state: MutexGuard<'_, SessionState<T>> = self.lock();
 
@@ -349,9 +353,11 @@ impl<T: Send + Sync + 'static> Session<T> {
     true
   }
 
-  /// Starts reading `current` again on `pool` once `fan_out` has been heard, unless a derivation of it is under way
-  /// already, answering what the change reports of the session meanwhile. The start is guarded: dropped unrun, as a
-  /// fan-out given up on its way drops it, it lets the derivation go, so the next change starts one again.
+  /// Schedules the derivation of `current` on `pool` for after `fan_out` is delivered, unless one already runs, and
+  /// returns the `Deriving` change.
+  ///
+  /// A guard clears the running mark when the start is dropped unrun with its fan-out, so the next change schedules
+  /// again.
   fn defer(
     &self,
     current: &Arc<SessionSnapshot<T>>,
@@ -380,7 +386,7 @@ impl<T: Send + Sync + 'static> Session<T> {
       };
       let (derive, pool, landing) = (Arc::clone(derive), Arc::clone(pool), AssetMountState::clone(assets));
 
-      // Started only once this change is heard, so the derived one never overtakes it.
+      // Started only after this change is delivered, so the derived one never overtakes it.
       fan_out.after(move || {
         guard.is_started = true;
 
@@ -398,13 +404,12 @@ impl<T: Send + Sync + 'static> Session<T> {
     )
   }
 
-  /// Reads `current` again as a deferred derivation, then publishes what it read while `current` is still the committed
-  /// snapshot and announces it, or its failure, through `assets` as a commit's change; last, follows a commit that
-  /// landed while it read, which left the session to it.
+  /// Derives `current` again and, while it is still the committed snapshot, publishes the result and announces it or
+  /// the failure. Then it applies any change published during the derivation.
   fn land(&self, current: &Arc<SessionSnapshot<T>>, derive: &SessionDerive<T>, assets: &AssetMountState) {
     let started: Instant = Instant::now();
     let revision: XrayRevision = assets.get_vfs().get_revision();
-    // A panic on the pool would take the process down with it, so it is reported as the derivation's failure.
+    // A panic on the pool would abort the process, so it is reported as a failed derivation.
     let derived: TauriResult<SessionDerived<T>> = panic::catch_unwind(AssertUnwindSafe(|| derive(current, assets)))
       .unwrap_or_else(|_| Err(String::from("the derivation panicked")));
     let (next, change) = match derived {
@@ -441,8 +446,8 @@ impl<T: Send + Sync + 'static> Session<T> {
     }
   }
 
-  /// Ends the derivation of `current`, publishing `next` in its place while it is still the committed snapshot;
-  /// answers whether it was.
+  /// Ends the derivation of `current` and publishes `next` when `current` is still the committed snapshot. Returns
+  /// whether it was.
   fn settle(&self, current: &Arc<SessionSnapshot<T>>, next: Option<SessionSnapshot<T>>) -> bool {
     let next: Option<Arc<SessionSnapshot<T>>> = next.map(Arc::new);
     let mut state: MutexGuard<'_, SessionState<T>> = self.lock();
@@ -461,7 +466,7 @@ impl<T: Send + Sync + 'static> Session<T> {
     is_current
   }
 
-  /// Publishes `next` only while `current` is still the committed snapshot, answering whether it did.
+  /// Publishes `next` when `current` is still the committed snapshot, and returns whether it was.
   fn publish_next(&self, current: &Arc<SessionSnapshot<T>>, next: SessionSnapshot<T>) -> bool {
     let next: Arc<SessionSnapshot<T>> = Arc::new(next);
     let mut state: MutexGuard<'_, SessionState<T>> = self.lock();
@@ -478,7 +483,7 @@ impl<T: Send + Sync + 'static> Session<T> {
     true
   }
 
-  /// What a failed derivation of `current` reports: the session stays at the revision it had.
+  /// Logs a failed derivation of `current` and returns its change, at the revision the session had.
   fn to_failed(&self, current: &SessionSnapshot<T>, reason: String) -> SessionChange {
     log::warn!("The {} session could not be derived again: {reason}", self.name);
 
@@ -490,7 +495,7 @@ impl<T: Send + Sync + 'static> Session<T> {
     )
   }
 
-  /// What a change reports of the session, saying whether it renews a view drawn from it.
+  /// Returns the change to report, deciding whether it renews a view.
   fn to_change(
     &self,
     session_id: SessionId,
@@ -514,8 +519,8 @@ impl<T: Send + Sync + 'static> Session<T> {
   }
 }
 
-/// A deferred derivation put off until its change is heard, which lets the session's derivation go where it is dropped
-/// without having started: otherwise the session would answer `Deriving` to every later change and never derive again.
+/// Guard of a scheduled derivation. Dropped before the start, it clears the session's running mark; otherwise the
+/// session would report `Deriving` to every later change and never derive again.
 struct SessionDerivingGuard<T> {
   session: Session<T>,
   current: Arc<SessionSnapshot<T>>,

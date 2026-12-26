@@ -13,29 +13,28 @@ use crate::viewport::viewport_windows::ViewportWindows;
 use crate::viewport::{ViewportEvent, ViewportShows};
 use crate::world::WorldState;
 
-/// The native viewports drawn into the application's windows, attached to the renderer and the world together, and the
-/// retains a page takes on the renderer between its viewports. Both are let go as their page asks, as it reloads or its
-/// window closes, or as the application exits.
+/// Native viewports of the application's windows and the renderer retains of their pages.
+///
+/// A viewport is attached to the renderer and the world together. Viewports and retains end when the page releases them
+/// or reloads, the window closes, or the application exits.
 pub struct RenderViewports {
   renderer: Renderer,
   world: WorldState,
   shows: ViewportShows,
-  /// The window each viewport draws into and each retain was taken for, so a page that goes takes them with it.
+  /// Window of each viewport and retain, so both end with their page.
   windows: Mutex<ViewportWindows>,
-  /// The windows held open until the render thread lets go of the viewports they drew, by label; shared with the thread
-  /// waiting for each, which lets its window go once the renderer did.
+  /// Labels of the windows held open until the render thread releases their viewports, shared with the waiting threads.
   closing: Arc<Mutex<HashSet<String>>>,
 }
 
 impl RenderViewports {
-  /// How long a closing window is held for the render thread to let go of its swapchain before it says so: a frame as a
-  /// rule.
+  /// Time a closing window waits for the render thread before a warning is logged; a release usually takes one frame.
   const CLOSE_WARNING: Duration = Duration::from_secs(1);
 
-  /// How long the exit waits for the render thread to let its GPU go.
+  /// Longest wait for the render thread to release its GPU at exit.
   const STOP_WAIT: Duration = Duration::from_secs(5);
 
-  /// The viewports `renderer` draws, showing what `shows` hand `world`.
+  /// Creates the viewports drawn by `renderer`, showing the sources `shows` passes to `world`.
   pub fn new(renderer: Renderer, world: WorldState, shows: ViewportShows) -> Self {
     Self {
       renderer,
@@ -46,12 +45,13 @@ impl RenderViewports {
     }
   }
 
-  /// Starts drawing a viewport into a window, named by its label, telling its page through `events` what the renderer
-  /// and the world say of it.
+  /// Starts drawing a viewport into the window labelled `window`.
+  ///
+  /// Renderer and world events of the viewport go to its page through `events`.
   ///
   /// # Errors
   ///
-  /// Returns an error once every viewport number was handed.
+  /// Returns an error once the viewport numbers run out.
   pub fn attach(
     &self,
     window: &str,
@@ -81,7 +81,7 @@ impl RenderViewports {
     Ok(viewport)
   }
 
-  /// Stops drawing a viewport its page let go.
+  /// Stops drawing a viewport.
   pub fn detach(&self, viewport: RenderViewportId) {
     let window: Option<String> = self.lock_windows().remove(viewport);
 
@@ -93,14 +93,13 @@ impl RenderViewports {
     self.release(viewport);
   }
 
-  /// Keeps the renderer's GPU started for a window's page until the page releases the retain or goes.
+  /// Keeps the renderer's GPU running for a window's page until the page releases the retain, reloads or closes.
   ///
   /// # Errors
   ///
-  /// Returns an error once every retain number was handed.
+  /// Returns an error once the retain numbers run out.
   pub fn retain(&self, window: &str) -> TauriResult<RenderRetainId> {
-    // Taken and recorded under the windows' lock, so the window's page going in between still finds the retain to let
-    // go.
+    // The retain is taken and recorded under one lock, so a page that goes away in between still releases it.
     let mut windows: MutexGuard<'_, ViewportWindows> = self.lock_windows();
     let Some(retain) = self.renderer.retain() else {
       let error: String = format!("No renderer retain number is left to retain it for window '{window}'");
@@ -117,7 +116,7 @@ impl RenderViewports {
     Ok(retain)
   }
 
-  /// Releases `retain` if the window labelled `window` took it; otherwise logs and leaves it.
+  /// Releases `retain` if the window labelled `window` took it; otherwise logs a warning and keeps it.
   pub fn release_retain(&self, window: &str, retain: RenderRetainId) {
     let mut windows: MutexGuard<'_, ViewportWindows> = self.lock_windows();
 
@@ -135,8 +134,9 @@ impl RenderViewports {
     self.renderer.release_retain(retain);
   }
 
-  /// Detaches every viewport and releases every retain of a window whose page reloads or which goes, since that page
-  /// can no longer do so; answers whether it held any viewport.
+  /// Detaches every viewport and releases every retain of a window whose page reloads or goes away.
+  ///
+  /// Returns whether the window had any viewport.
   pub fn detach_window(&self, window: &str) -> bool {
     let (viewports, retains) = {
       let mut windows: MutexGuard<'_, ViewportWindows> = self.lock_windows();
@@ -159,11 +159,11 @@ impl RenderViewports {
     !viewports.is_empty()
   }
 
-  /// Stops drawing every viewport in a window asked to close. One that drew any is held open until the render thread
-  /// let go of its swapchain, then `destroy` is called on a thread of its own, so nothing is presented into a window
-  /// that went and the event loop never waits; answers whether the close must be held. A window already held stays
-  /// held until the renderer let go of it, and is held no longer then, whatever its destroy answers, so a window that
-  /// failed to go closes when asked again.
+  /// Detaches every viewport of a closing window and returns whether the close must be held.
+  ///
+  /// A window that had viewports is held until the render thread releases its swapchain, so nothing is presented into a
+  /// destroyed window. A separate thread waits for that and then calls `destroy`, so the event loop is not blocked. The
+  /// hold ends before `destroy` runs, so a window that failed to close can be closed again.
   pub fn close_window(&self, window: &str, destroy: impl FnOnce() + Send + 'static) -> bool {
     {
       let mut closing: MutexGuard<'_, HashSet<String>> = self.lock_closing();
@@ -195,7 +195,8 @@ impl RenderViewports {
       Err(error) => {
         log::error!("Window '{window}' cannot wait for the renderer off the event loop, so waits on it: {error}");
         self.lock_closing().remove(window);
-        // Bounded, since the event loop is what waits: past it the window goes whether the renderer let go or not.
+        // The wait is bounded because it blocks the event loop; after it the window closes even if the renderer did not
+        // answer.
         Self::await_release(&self.renderer, window, Self::CLOSE_WARNING);
 
         false
@@ -203,13 +204,15 @@ impl RenderViewports {
     }
   }
 
-  /// Whether a window is held open until the render thread lets go of it.
+  /// Returns whether a window is held open until the render thread releases it.
   pub fn is_closing(&self, window: &str) -> bool {
     self.lock_closing().contains(window)
   }
 
-  /// Forgets a destroyed window. One still drawing viewports went without the close that lets the renderer go of it
-  /// first, which the window host's contract forbids: they are detached, and the breach logged.
+  /// Forgets a destroyed window.
+  ///
+  /// A window destroyed while viewports still draw into it breaks the window host's contract; its viewports are
+  /// detached and an error is logged.
   pub fn forget_window(&self, window: &str) {
     self.lock_closing().remove(window);
 
@@ -218,10 +221,10 @@ impl RenderViewports {
     }
   }
 
-  /// Detaches every viewport, releases every retain and stops the renderer as the application exits, so the GPU is
-  /// released in order rather than with the process.
+  /// Detaches every viewport, drops every retain and stops the renderer, so the GPU is released before the process
+  /// ends.
   pub fn shut_down(&self) {
-    // The stop below lets the retains go on the render thread; they need only be forgotten here.
+    // Stopping the renderer releases the retains on the render thread, so they are only forgotten here.
     let (viewports, _) = self.lock_windows().take_all();
 
     for viewport in viewports {
@@ -238,8 +241,7 @@ impl RenderViewports {
     }
   }
 
-  /// Waits until the render thread handled every detach sent before, `CLOSE_WARNING` and then `limit` more, saying so
-  /// once it takes longer than a frame should.
+  /// Waits for the render thread to handle every detach sent before: `CLOSE_WARNING`, then a warning and `limit` more.
   fn await_release(renderer: &Renderer, window: &str, limit: Duration) {
     let mut wait: RenderWait = renderer.wait_handled(Self::CLOSE_WARNING);
 

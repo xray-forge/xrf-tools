@@ -1,4 +1,4 @@
-//! Pins what `read_icon` answers for an item of a tree, and that what is written of it reads back.
+//! Tests of reading an item's icon settings and writing them back as a section.
 
 use std::path::PathBuf;
 
@@ -18,7 +18,6 @@ use crate::request::ItemRequest;
 
 const CELLS: &str = "inv_grid_x = 0\ninv_grid_y = 0\ninv_grid_width = 1\ninv_grid_height = 1\n";
 
-/// A tree of one case's own, whose configs end in `render`.
 fn fill(case: &str, render: &str) -> XrayRoots {
   let system: String = format!(
     "[bread]\nclass = II_FOOD\n{CELLS}[medkit]\nclass = II_MEDKI\ninv_icon_render = icon_medkit\n{CELLS}{render}"
@@ -54,7 +53,6 @@ fn read_item(roots: XrayRoots, section: &str) -> TauriResult<ItemIconSettings> {
   ))
 }
 
-/// How the item `section` is drawn in a tree of one case's own, whose configs end in `render`.
 fn read(case: &str, section: &str, render: &str) -> TauriResult<IconRenderConfig> {
   read_item(fill(case, render), section).map(|settings| settings.configured)
 }

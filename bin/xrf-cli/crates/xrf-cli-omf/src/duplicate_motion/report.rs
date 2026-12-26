@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use xrf_omf::OmfFile;
 
-/// What `omf duplicate-motion` copied.
+/// Report of `omf duplicate-motion`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OmfDuplicateMotionReport {

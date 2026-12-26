@@ -1,8 +1,7 @@
-//! This application's frontend mirrors: what goes into them, and the check that they still describe it.
+//! TypeScript mirrors of this application's commands, and the check that the committed ones are current.
 //!
-//! The generator is the `xrf-ipc-typescript` crate, which knows nothing of this application. What lives here is the
-//! part that does — which Specta builders make up the surface, which crates share a types module, and where the output
-//! goes.
+//! The `xrf-ipc-typescript` crate generates them and knows nothing of this application. This module chooses the command
+//! surfaces and the output directory.
 
 pub(crate) mod command_surfaces;
 mod generator;

@@ -1,6 +1,6 @@
 use crate::window::LeaveDecision;
 
-/// Write what the page decided about leaving or closing to the log, beside what the backend did about it.
+/// Logs the page's decision about leaving a document or closing the window.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "report_leave_decision")]
 pub(crate) fn system_report_leave_decision(decision: LeaveDecision, unsaved: u32) {

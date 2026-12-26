@@ -4,8 +4,9 @@ use xrf_editor_core::session::SessionId;
 
 use crate::encoding::{TextureContent, TextureDocuments};
 
-/// Tell a document which of its contents the page still reaches, through its steps, its edits and what the files say,
-/// letting go of the pixels kept for readings none of them is made of.
+/// Releases the document's stored pixels that none of `contents` uses.
+///
+/// `contents` lists every content the page can still reach through its undo steps, its edits and the files.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "retain_contents")]
 pub(crate) fn textures_retain_contents(

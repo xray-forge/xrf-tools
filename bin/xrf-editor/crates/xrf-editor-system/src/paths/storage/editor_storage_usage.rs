@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::paths::storage::editor_storage_kind::EditorStorageKind;
 
-/// How much of one kind the application keeps, and when it last wrote or used any of it.
+/// Size and last use of the application's files of one kind.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,13 +13,12 @@ pub(crate) struct EditorStorageArea {
   pub kind: EditorStorageKind,
   pub bytes: u64,
   pub files: u64,
-  /// Milliseconds since the Unix epoch at the newest of its files' modification times, which a cache moves on as it is
-  /// read; none where it holds nothing.
+  /// Newest modification time of the files, in milliseconds since the Unix epoch, or null without files. Reading a
+  /// cache also updates it.
   pub last_used: Option<u64>,
 }
 
-/// What the application keeps in its own data directory, measured file by file: where that is, and how much of each
-/// kind, every kind listed whether it holds anything or not.
+/// Size of the application's data directory by kind, listing empty kinds too.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -30,7 +29,7 @@ pub(crate) struct EditorStorageUsage {
 }
 
 impl EditorStorageUsage {
-  /// Measures every file under `root`, the application's data directory; one that cannot be read counts nothing.
+  /// Measures every file under `root`, the application's data directory, skipping any that cannot be read.
   pub(crate) fn measure(root: &Path) -> Self {
     let mut areas: Vec<EditorStorageArea> = EditorStorageKind::ALL
       .map(|kind| EditorStorageArea {

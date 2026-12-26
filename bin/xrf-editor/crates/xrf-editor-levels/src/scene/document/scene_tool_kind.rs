@@ -9,10 +9,10 @@ use xrf_editable_level::{
 
 use crate::scene::{SceneFinding, SceneFindingKind, SceneToolFormat};
 
-/// A Level Editor tool, by the name its part files carry, and what the editor requires of its part before loading it.
+/// Level Editor tool, named by its part files.
 ///
-/// Declared in the editor's class id order (`ObjClassID`), the order it keeps and lists its tools in. Each crosses IPC
-/// as its part file name, written per variant because no case convention spells `ps` or `sound_src`.
+/// Variants follow the editor's class ids (`ObjClassID`), the order it lists its tools in. Each crosses IPC as its part
+/// file name, set per variant because no case convention spells `ps` or `sound_src`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum SceneToolKind {
@@ -22,7 +22,7 @@ pub enum SceneToolKind {
   /// Light flares, `OBJCLASS_GLOW`.
   #[serde(rename = "glow")]
   Glow,
-  /// Library objects placed, `OBJCLASS_SCENEOBJECT`.
+  /// Placed library objects, `OBJCLASS_SCENEOBJECT`.
   #[serde(rename = "scene_object")]
   SceneObject,
   /// Lights, `OBJCLASS_LIGHT`.
@@ -31,7 +31,7 @@ pub enum SceneToolKind {
   /// Shapes, `OBJCLASS_SHAPE`.
   #[serde(rename = "shape")]
   Shape,
-  /// Sounds planted, `OBJCLASS_SOUND_SRC`.
+  /// Placed sounds, `OBJCLASS_SOUND_SRC`.
   #[serde(rename = "sound_src")]
   SoundSource,
   /// Spawn points, `OBJCLASS_SPAWNPOINT`.
@@ -49,13 +49,13 @@ pub enum SceneToolKind {
   /// Reverb volumes, `OBJCLASS_SOUND_ENV`.
   #[serde(rename = "sound_env")]
   SoundEnvironment,
-  /// Particle effects planted, `OBJCLASS_PS`.
+  /// Placed particle effects, `OBJCLASS_PS`.
   #[serde(rename = "ps")]
   Particle,
   /// Detail objects, `OBJCLASS_DO`.
   #[serde(rename = "detail_object")]
   DetailObject,
-  /// The AI map, `OBJCLASS_AIMAP`.
+  /// AI map, `OBJCLASS_AIMAP`.
   #[serde(rename = "ai_map")]
   AiMap,
   /// Wall marks, `OBJCLASS_WM`.
@@ -67,7 +67,7 @@ pub enum SceneToolKind {
 }
 
 impl SceneToolKind {
-  /// Every tool of the CoP SDK's editor that saves a part, in the order the editor lists them.
+  /// Every tool of the CoP SDK's editor that saves a part, in the editor's order.
   pub(crate) const ALL: [Self; 16] = [
     Self::Group,
     Self::Glow,
@@ -87,17 +87,17 @@ impl SceneToolKind {
     Self::FogVolume,
   ];
 
-  /// The tool whose part files carry `name`, none for one the editor does not save.
+  /// Returns the tool whose part files carry `name`, or `None` for one the editor does not save.
   pub(crate) fn of(name: &str) -> Option<Self> {
     Self::ALL.into_iter().find(|kind| kind.get_name() == name)
   }
 
-  /// Its place in [`Self::ALL`], which is the variants' declaration order.
+  /// Returns the tool's position in [`Self::ALL`], which is the variants' declaration order.
   pub(crate) const fn get_ordinal(self) -> u32 {
     self as u32
   }
 
-  /// Whether each tool of [`Self::ALL`] stands at its own ordinal, which helper ids and switches rely on.
+  /// Returns whether each tool of [`Self::ALL`] is at its own ordinal, which helper ids and switches rely on.
   const fn is_ordered() -> bool {
     let mut place: usize = 0;
 
@@ -112,7 +112,7 @@ impl SceneToolKind {
     true
   }
 
-  /// The tool's `ClassName`, which names its part files.
+  /// Returns the tool's `ClassName`, which names its part files.
   pub(crate) fn get_name(self) -> &'static str {
     match self {
       Self::SceneObject => EditableSceneObject::TOOL_NAME,
@@ -134,7 +134,7 @@ impl SceneToolKind {
     }
   }
 
-  /// How the tool saves its part.
+  /// Returns the format of the tool's part.
   pub(crate) fn get_format(self) -> SceneToolFormat {
     match self.get_binary_class() {
       Some(_) => SceneToolFormat::Binary,
@@ -142,8 +142,10 @@ impl SceneToolKind {
     }
   }
 
-  /// Why the editor would not load `part`, the tool's file `file`, as this tool's part: saved as another tool's class,
-  /// of another tool version, or holding an object of another class. Object contents are not read here.
+  /// Returns a finding when the editor would not load `part`, read from `file`, as this tool's part.
+  ///
+  /// The part can be of another tool's class or of another tool version, or hold an object of another class. Object
+  /// contents are not read.
   pub(crate) fn check(self, file: &str, part: &EditableLevelPart) -> Option<SceneFinding> {
     match (part, self.get_binary_class()) {
       (EditableLevelPart::Binary(part), Some(class_id)) if part.class_id == class_id => None,
@@ -184,13 +186,13 @@ impl SceneToolKind {
       Self::SoundEnvironment => self.check_objects::<EditableSoundEnvironmentObject>(file, part),
       Self::FogVolume => self.check_objects::<EditableFogVolumeObject>(file, part),
       Self::Group => self.check_classes(file, part, EditableGroupTool::CLASS_ID),
-      // A binary tool's text part is refused before its text is looked at.
+      // `check` refuses a binary tool's text part before this.
       Self::AiMap | Self::DetailObject | Self::Wallmark => None,
     }
   }
 
-  /// Checks an object tool's part as its `LoadLTX` does before reading an object: `[main]`'s version, then each
-  /// object's class.
+  /// Checks an object tool's part as the editor's `LoadLTX` does before reading an object: the version in `[main]`,
+  /// then each object's class.
   fn check_objects<T: EditableToolObject>(self, file: &str, part: &EditableTextPart) -> Option<SceneFinding> {
     match part.get_header(T::TOOL_VERSION_KEY) {
       Err(error) => Some(self.report(
@@ -212,7 +214,7 @@ impl SceneToolKind {
     }
   }
 
-  /// The problem of the part's first object not of `class_id`, or of objects that do not read.
+  /// Returns a finding for the first object not of `class_id`, or for objects that do not read.
   fn check_classes(self, file: &str, part: &EditableTextPart, class_id: i32) -> Option<SceneFinding> {
     let objects: Vec<EditablePartObject<'_>> = match part.get_objects() {
       Ok(objects) => objects,
@@ -244,7 +246,7 @@ impl SceneToolKind {
     })
   }
 
-  /// The class a binary tool's data chunk is saved as; none for an object tool, whose parts are text.
+  /// Returns the class id of a binary tool's data chunk, or `None` for an object tool, whose parts are text.
   fn get_binary_class(self) -> Option<u32> {
     match self {
       Self::AiMap => Some(EditableAiMapTool::CLASS_ID),
@@ -254,7 +256,7 @@ impl SceneToolKind {
     }
   }
 
-  /// A problem of this tool's file `file`.
+  /// Creates a finding for this tool's `file`.
   fn report(self, kind: SceneFindingKind, file: &str, message: String) -> SceneFinding {
     SceneFinding {
       kind,
@@ -265,5 +267,5 @@ impl SceneToolKind {
   }
 }
 
-// A tool's ordinal is read off its variant, so the variants must stand in the order of the list.
+// `get_ordinal` casts the variant, so the variants must follow the order of `ALL`.
 const _: () = assert!(SceneToolKind::is_ordered());

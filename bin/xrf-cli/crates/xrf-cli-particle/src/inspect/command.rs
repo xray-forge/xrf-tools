@@ -15,7 +15,7 @@ use crate::particles_file_input::ParticlesFileInput;
 
 const NAME_ARGUMENT: &str = "name";
 
-/// How many names a missing one is answered with, at most.
+/// Largest number of similar names listed for a missing one.
 const SUGGESTIONS: usize = 10;
 
 #[derive(Default)]
@@ -80,7 +80,7 @@ impl GenericCommand for InspectCommand {
 }
 
 impl InspectCommand {
-  /// An effect as lines: its sprite, particles and flags, frames and collision where it has them, then its actions.
+  /// Formats an effect as lines: its sprite, particles, flags, frames and collision, then its actions.
   fn describe_effect(effect: &ParticleEffect) -> Vec<String> {
     let flags: Vec<&str> = ParticleEffectFlags(effect.flags).list_names();
     let mut lines: Vec<String> = vec![
@@ -131,7 +131,7 @@ impl InspectCommand {
     lines
   }
 
-  /// A group as lines: how long it plays, then each effect with its window, flags and children.
+  /// Formats a group as lines: its duration, then each effect with its window, flags and children.
   fn describe_group(group: &ParticleGroup) -> Vec<String> {
     let mut lines: Vec<String> = vec![
       format!("group {}", group.name),
@@ -171,7 +171,7 @@ impl InspectCommand {
     lines
   }
 
-  /// The names holding the one asked for, as a clause for the not-found error, or nothing where none does.
+  /// Formats the names that contain `name` as a clause of the not-found error, or an empty string when there are none.
   fn describe_suggestions(file: &ParticlesFile, name: &str) -> String {
     let query: String = ParticleNames::name_key(name);
     let effects = file.effects.effects.iter().map(|it| it.name.as_str());

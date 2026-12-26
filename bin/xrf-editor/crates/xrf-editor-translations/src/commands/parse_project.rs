@@ -13,7 +13,7 @@ use xrf_translation::{TranslationLanguage, TranslationParseOptions, TranslationP
 use crate::ipc::translations::TRANSLATIONS_JOB_PARSE;
 use crate::request::TranslationsParseRequest;
 
-/// Import one language's raw XML string tables into JSON sources, one import at a time.
+/// Imports one language's XML string tables into JSON sources; only one import runs at a time.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "parse_project")]
 pub(crate) async fn translations_parse_project(

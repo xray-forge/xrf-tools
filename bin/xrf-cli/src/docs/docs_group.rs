@@ -2,11 +2,11 @@ use xrf_cli_core::command::{CommandGroup, GenericCommand};
 
 use crate::docs;
 
-/// The `docs` domain and the operations it exposes.
+/// The `docs` domain and its operations.
 pub(crate) struct DocsGroup;
 
 impl DocsGroup {
-  /// The group, as dispatch and `docs generate` register it.
+  /// Declares the group for dispatch and `docs generate`.
   pub(crate) fn declare() -> CommandGroup {
     CommandGroup {
       slug: "docs",

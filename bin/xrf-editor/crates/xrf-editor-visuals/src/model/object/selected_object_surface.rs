@@ -1,27 +1,26 @@
 use serde::Serialize;
 use xrf_editable_object::{EditableMesh, EditableSurface};
 
-/// One surface of an object as it was authored, with what its OGF keeps only part of: the compiler shader and game
-/// material the export drops, and whether it is drawn from both sides.
+/// Surface of an object as authored, including the parts its OGF drops.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SelectedObjectSurface {
   pub name: String,
   pub texture: String,
-  /// The engine shader, which the OGF keeps.
+  /// Engine shader, which the OGF keeps.
   pub shader: String,
-  /// The shader the level compiler lights it by, which the OGF does not keep.
+  /// Shader the level compiler lights the surface by, which the OGF drops.
   pub compiler_shader: String,
-  /// What it sounds and breaks like, which the OGF does not keep.
+  /// Game material, which sets impact sounds and breaking; the OGF drops it.
   pub game_material: String,
   pub is_two_sided: bool,
-  /// Faces drawn with it, over every mesh.
+  /// Faces drawn with this surface, over every mesh.
   pub face_count: u32,
 }
 
 impl SelectedObjectSurface {
-  /// The surface, its faces counted over `meshes`.
+  /// Describes `surface`, counting its faces over `meshes`.
   pub fn of(surface: &EditableSurface, meshes: &[EditableMesh]) -> Self {
     let face_count: usize = meshes
       .iter()

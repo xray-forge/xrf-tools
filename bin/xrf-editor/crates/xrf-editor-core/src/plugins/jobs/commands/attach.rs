@@ -7,7 +7,7 @@ use xrf_job::JobProgress;
 
 use crate::jobs::JobRegistry;
 
-/// Watch a running job this window did not start.
+/// Sends a running job's progress to this page from now on, and returns whether the job is running.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "attach")]
 pub(crate) fn jobs_attach(registry: State<'_, Arc<JobRegistry>>, id: Uuid, progress: Channel<JobProgress>) -> bool {

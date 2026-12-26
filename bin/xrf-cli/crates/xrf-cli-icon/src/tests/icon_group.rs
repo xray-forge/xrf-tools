@@ -17,7 +17,6 @@ fn read(words: &[&str]) -> Result<ArgMatches, clap::Error> {
   )
 }
 
-/// What `words` make of an icon drawn as `config` says before them.
 fn apply(words: &[&str], mut config: IconRenderConfig) -> XrfResult<IconRenderConfig> {
   let matches: ArgMatches = read(words).expect("the line reads");
 

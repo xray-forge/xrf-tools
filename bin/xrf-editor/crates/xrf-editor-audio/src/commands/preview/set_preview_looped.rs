@@ -4,7 +4,7 @@ use xrf_editor_core::TauriResult;
 
 use crate::preview::PreviewTransports;
 
-/// Whether the preview starts over at its end.
+/// Sets whether the preview starts over at its end.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "set_preview_looped")]
 pub(crate) fn audio_set_preview_looped(

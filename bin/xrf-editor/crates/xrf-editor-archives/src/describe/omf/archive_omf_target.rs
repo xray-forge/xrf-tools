@@ -1,25 +1,24 @@
 use serde::Serialize;
 use xrf_skeleton::SkeletonPart;
 
-/// The index a definition uses to say it names nothing, `BI_NONE` (`xrCore/Animation/Bone.hpp`).
+/// Index of a definition that names no target, `BI_NONE` (`xrCore/Animation/Bone.hpp`).
 const UNNAMED_INDEX: u16 = u16::MAX;
 
-/// What a motion plays on.
+/// Target a motion plays on.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ArchiveOmfTarget {
-  // A cycle, played on one part of the partition. The name is absent for an index the partition does not declare.
+  // Cycle played on one part. The name is absent when the partition has no such part.
   Part { index: u16, name: Option<String> },
-  // An effect, played on one bone. Named when the partition happens to list the bone, which it does only for bones
-  // some part drives.
+  // Effect played on one bone. The name is absent when no part drives the bone, because only parts store bone names.
   Bone { index: u16, name: Option<String> },
-  // `BI_NONE`: the definition names neither, which 70% of vanilla's cycles do.
+  // `BI_NONE`: neither a part nor a bone, as in 70% of vanilla's cycles.
   Unnamed,
 }
 
 impl ArchiveOmfTarget {
-  /// What a definition's `bone_or_part` addresses, resolved against the partition it was read beside.
+  /// Resolves a definition's `bone_or_part` in the partition of its bank.
   pub fn of(index: u16, is_fx: bool, parts: &[SkeletonPart]) -> Self {
     if index == UNNAMED_INDEX {
       return Self::Unnamed;
@@ -38,7 +37,7 @@ impl ArchiveOmfTarget {
     }
   }
 
-  /// The bone a global index names, looked up across every part because the partition is what holds the names.
+  /// Finds the name of a bone by its global index, in all parts, because only the partition stores bone names.
   fn find_bone(index: u16, parts: &[SkeletonPart]) -> Option<String> {
     parts
       .iter()

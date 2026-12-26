@@ -1,6 +1,4 @@
-//! Pins a subject's life through the browse commands: a world opened over its roots, read however a reference spells an
-//! entry, restored for the tool that opened it, and closed with nothing left bound; a volume set read and extracted
-//! under the same spellings a world takes; and a directory extract held to the force rule.
+//! Tests of the browse commands on worlds and volume sets: opening, reading, extracting, restoring and closing.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -27,7 +25,6 @@ use crate::browse::{ArchiveSubject, ArchiveSubjects, ArchivesExtractRequest};
 use crate::plugin::ArchivesPlugin;
 use crate::tests::fixtures;
 
-/// The application as far as the plugin needs it, set up by the plugin itself.
 fn application() -> App<MockRuntime> {
   mock_builder()
     .manage(SessionScopes::default())
@@ -76,7 +73,7 @@ fn a_world_opens_over_its_roots_reads_restores_and_closes() {
     vec!["configs\\system.ltx"]
   );
 
-  // A reference spelled in another case and with forward slashes names the same engine path.
+  // Another letter case and forward slashes name the same engine path.
   let read = tauri::async_runtime::block_on(archives_read_file(
     session_id,
     String::from("Configs/System.LTX"),
@@ -125,8 +122,7 @@ fn a_volume_set_reads_and_extracts_an_entry_however_a_reference_spells_it() {
   ))
   .expect("the volumes open");
 
-  // The name table lists the entry as authored; a reference in another case and with forward slashes is the same file,
-  // as it is in a world.
+  // The name table lists the entry as authored. Another letter case and forward slashes still name the same file.
   let read = tauri::async_runtime::block_on(archives_read_file(
     session_id,
     String::from("Configs/System.LTX"),

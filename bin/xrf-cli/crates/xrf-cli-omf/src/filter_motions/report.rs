@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::Serialize;
 use xrf_omf::OmfFile;
 
-/// What `omf filter-motions` kept.
+/// Report of `omf filter-motions`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OmfFilterMotionsReport {

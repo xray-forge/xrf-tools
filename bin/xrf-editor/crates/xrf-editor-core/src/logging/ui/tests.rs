@@ -24,7 +24,7 @@ fn read_records(path: &Path) -> Vec<String> {
   let text: String = xrf_fs::read_to_string(path).expect("the UI log reads");
   let mut lines = text.split_inclusive('\n');
 
-  // `[2026-01-01T00:00:05.250Z INFO  xrf_ui] ...`: stamped to the millisecond, as every record is.
+  // `[2026-01-01T00:00:05.250Z INFO  xrf_ui] ...`: stamped to the millisecond.
   assert!(
     lines.next().is_some_and(|first| {
       first.get(20..21) == Some(".")
@@ -35,7 +35,7 @@ fn read_records(path: &Path) -> Vec<String> {
     "the first line names the application: {text:?}"
   );
 
-  // A record's further lines start indented, so each record is one entry here.
+  // Continuation lines are indented, so each record is one entry here.
   let mut records: Vec<String> = Vec::new();
 
   for line in lines {
@@ -83,7 +83,6 @@ fn writes_a_record_under_its_scope_stamped_when_the_webview_logged_it() {
   );
 }
 
-// Every UI log file says which application wrote it, even one its rules keep every record out of.
 #[test]
 fn names_the_application_whatever_the_filter() {
   let path: PathBuf = ui_log_path("ui_heading");
@@ -136,7 +135,7 @@ fn writes_no_record_its_filter_drops() {
   );
 }
 
-// The webview drops what falls below the answer, so a scope named more verbosely than the target must lift it.
+// The webview drops records below the returned level, so a scope more verbose than the target must raise it.
 #[test]
 fn answers_the_level_a_scope_named_more_verbosely_than_the_target_is_written_at() {
   let path: PathBuf = ui_log_path("ui_scope_level");
@@ -184,8 +183,7 @@ fn answers_the_level_the_ui_target_is_written_at() {
   assert_eq!(UiLog::closed().get_level(), None, "nothing is written without a file");
 }
 
-// The answer reads the directives' names by its own cut of them, so it is held to the real filter's answer for a
-// record of every scope a directive names, whatever the directive's spelling.
+// `UiLogFilter` parses directive names itself, so its level is compared with the real filter over every named scope.
 #[test]
 fn answers_the_level_the_backends_logger_writes_some_named_scope_at() {
   let cases: [(&str, &[&str]); 12] = [
@@ -207,7 +205,6 @@ fn answers_the_level_the_backends_logger_writes_some_named_scope_at() {
   ];
 
   for (filters, scopes) in cases {
-    // The process's logger starts with this filter (`LogLevels`).
     let backend: Filter = LogFilter::from_directives(filters).build_filter();
     let targets: Vec<String> = [String::from(UiLog::TARGET), format!("{}::unnamed", UiLog::TARGET)]
       .into_iter()

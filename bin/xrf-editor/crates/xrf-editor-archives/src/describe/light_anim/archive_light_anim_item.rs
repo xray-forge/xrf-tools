@@ -1,27 +1,27 @@
 use serde::Serialize;
 use xrf_light_anim::LightAnimItem;
 
-/// One colour animation, as the viewer reads it.
+/// One colour animation.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLightAnimItem {
-  /// The name a light, a glow or a particle effect reaches this animation by.
+  /// Name that lights, glows and particle effects refer to the animation by.
   pub name: String,
   pub fps: f32,
   pub frames: u32,
-  /// How long it runs, absent for an animation whose rate never advances it.
+  /// Duration in seconds, absent for an animation whose frame rate is not positive.
   pub duration_seconds: Option<f32>,
   pub keys: usize,
 }
 
 impl ArchiveLightAnimItem {
-  /// Every animation of a library, in the order it numbers them.
+  /// Describes every animation of a library, in file order.
   pub fn of_all(items: &[LightAnimItem]) -> Vec<Self> {
     items.iter().map(Self::of).collect()
   }
 
-  /// One animation, taken over what it holds.
+  /// Describes one animation.
   fn of(item: &LightAnimItem) -> Self {
     Self {
       name: item.name.clone(),

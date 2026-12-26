@@ -43,54 +43,48 @@ export enum ETranslationsCommand {
 
 /** Commands */
 export const translationsCommands = {
-  /** Compile translation sources into per-language string tables, one build at a time. */
+  /** Compiles translation sources into string tables per language; only one build runs at a time. */
   buildProject: (request: TranslationsBuildRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TranslationBuildResult>(ETranslationsCommand.BUILD_PROJECT, { request, jobId, progress }),
   /**
-   * Report which JSON translation sources under a directory are not normalized, in the format's own lane so a check
-   * never reads half a rewrite.
+   * Reports which JSON translation sources of a directory are not normalized.
+   *
+   * It never runs beside a format, so it reads no half-written file.
    */
   checkProjectFormat: (request: TranslationsFormatRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TranslationFormatResult>(ETranslationsCommand.CHECK_PROJECT_FORMAT, { request, jobId, progress }),
-  /**
-   * Close the translations projects `session_ids` name, committed or opening; a closed one answers no read and takes no
-   * save.
-   */
+  /** Closes the translation projects of `session_ids`, open or still opening; a closed one refuses reads and saves. */
   closeProject: (sessionIds: Array<SessionId>) =>
     __TAURI_INVOKE<void>(ETranslationsCommand.CLOSE_PROJECT, { sessionIds }),
-  /** Report which layout roots look like, for the open form to preselect; on the pool, since it looks through the roots. */
+  /** Returns the project layout the roots look like, for the open form to preselect; they are searched on the pool. */
   detectMode: (roots: XrayRoots) => __TAURI_INVOKE<TranslationProjectMode>(ETranslationsCommand.DETECT_MODE, { roots }),
-  /** Normalize the JSON translation sources under a directory, refused while an open project holds any of them. */
+  /** Normalizes the JSON translation sources of a directory; refused while an open project overlaps the directory. */
   formatProject: (request: TranslationsFormatRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TranslationFormatResult>(ETranslationsCommand.FORMAT_PROJECT, { request, jobId, progress }),
   /**
-   * Open a translations tree through the shared roots, read on the pool, recording what it reads so a commit to any of
-   * those files reads the project again.
+   * Opens a translation project through the shared roots, reading it on the pool.
+   *
+   * A commit that changes a file the project read makes it read again.
    */
   openProject: (request: TranslationsOpenRequest) =>
     __TAURI_INVOKE<SessionSnapshot<TranslationProjectDescriptor>>(ETranslationsCommand.OPEN_PROJECT, { request }),
-  /** Import one language's raw XML string tables into JSON sources, one import at a time. */
+  /** Imports one language's XML string tables into JSON sources; only one import runs at a time. */
   parseProject: (request: TranslationsParseRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TranslationParseResult>(ETranslationsCommand.PARSE_PROJECT, { request, jobId, progress }),
-  /**
-   * The translations project `tool` holds in the asking window, the newest it opened, for a page attaching to it after a
-   * reload.
-   */
+  /** Returns the newest translation project `tool` opened in the calling window, for a page that reloaded. */
   restoreProject: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<TranslationProjectDescriptor>>(ETranslationsCommand.RESTORE_PROJECT, { tool }),
-  /**
-   * Write the pending edits of every changed file, keyed by file and then language, into the project `session_id`
-   * holds: every file or none.
-   */
+  /** Saves the pending edits of the project `session_id`, keyed by file and then language: every file or none. */
   save: (sessionId: SessionId, edits: { [key in string]: { [key in string]: Array<TranslationEdit> } }) =>
     __TAURI_INVOKE<TranslationSaveOutcome>(ETranslationsCommand.SAVE, { sessionId, edits }),
   /**
-   * Report why a language cannot hold a value — a character its code page lacks, or a text too long for the game to
-   * load — or nothing when the value is writable.
+   * Returns why a language cannot hold a value, or null when it can.
+   *
+   * A character may be missing from the language's code page, or the text may be too long for the game to load.
    */
   validateText: (sessionId: SessionId, language: string, text: string) =>
     __TAURI_INVOKE<string | null>(ETranslationsCommand.VALIDATE_TEXT, { sessionId, language, text }),
-  /** Report which translations are missing from which languages, and what the game would refuse or mangle in them. */
+  /** Reports missing translations per language, and texts the game would refuse or show wrong. */
   verifyProject: (request: TranslationsVerifyRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TranslationVerifyResult>(ETranslationsCommand.VERIFY_PROJECT, { request, jobId, progress }),
 };

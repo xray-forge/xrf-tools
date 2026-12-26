@@ -6,19 +6,19 @@ use xrf_editor_core::session::SessionId;
 use xrf_icon_renderer::IconRenderConfig;
 use xrf_sprite::EquipmentSlotEdits;
 
-/// Which open sheet to make anew, and how.
+/// Request to compose an open sheet anew from its items.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SpriteEquipmentComposeRequest {
-  /// The handle the draft is held under.
+  /// Handle for the new draft.
   pub session_id: SessionId,
-  /// The open sheet whose items are shown.
+  /// Open sheet whose items are drawn.
   pub sheet_id: SessionId,
-  /// Pixels a grid cell of the new sheet spans.
+  /// Pixels per grid cell of the new sheet.
   pub density: NonZeroU32,
-  /// How items not yet saved are drawn, by section, in place of their configs.
+  /// Unsaved render settings by section, used instead of the configs.
   pub unsaved: HashMap<String, IconRenderConfig>,
-  /// Where items not yet saved lie, and which each shared slot shows.
+  /// Unsaved item places, picks of shared slots and sheet size.
   pub edits: EquipmentSlotEdits,
 }

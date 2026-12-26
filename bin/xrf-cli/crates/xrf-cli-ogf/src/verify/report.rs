@@ -3,7 +3,7 @@ use xrf_report::Report;
 
 use crate::verify::ogf_verification_stats::OgfVerificationStats;
 
-/// What `ogf verify` found and counted: its checks as every verify command reports them, beside its stats.
+/// Report of `ogf verify`: its checks beside its stats.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OgfVerifyReport<'a> {
@@ -13,7 +13,7 @@ pub(crate) struct OgfVerifyReport<'a> {
 }
 
 impl<'a> OgfVerifyReport<'a> {
-  /// The report of a sweep that counted `stats` and found `report`.
+  /// Creates the report of a sweep from its `stats` and `report`.
   pub(crate) fn new(stats: &'a OgfVerificationStats, report: &'a Report) -> Self {
     Self { stats, report }
   }

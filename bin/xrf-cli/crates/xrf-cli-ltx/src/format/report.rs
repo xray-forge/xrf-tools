@@ -1,8 +1,7 @@
 use serde::Serialize;
 use xrf_ltx_project::LtxProjectFormatResult;
 
-/// What a formatting run, or a check of one, did: the formatter's result, and the archived configs it declined, which a
-/// run over an installation cannot rewrite in place.
+/// Report of `ltx format`: the formatter's result and the archived configs it declined.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LtxFormatReport<'a> {
@@ -12,7 +11,7 @@ pub(crate) struct LtxFormatReport<'a> {
 }
 
 impl<'a> LtxFormatReport<'a> {
-  /// The report of `result`, having declined `declined`.
+  /// Creates the report from the formatter's `result` and the `declined` configs.
   pub(crate) fn new(result: &'a LtxProjectFormatResult, declined: &'a [String]) -> Self {
     Self { result, declined }
   }

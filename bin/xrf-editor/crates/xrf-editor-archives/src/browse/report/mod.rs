@@ -1,4 +1,4 @@
-//! What the browse commands answer about the open subject.
+//! Reports of the browse commands about the open subject.
 
 mod archive_override_report;
 mod archive_resolution;

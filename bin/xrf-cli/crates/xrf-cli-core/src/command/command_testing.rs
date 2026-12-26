@@ -1,4 +1,4 @@
-//! Test-only helpers for driving a command the way the process drives it.
+//! Test helpers that run a command as the CLI does.
 
 use clap::ArgMatches;
 use serde_json::Value;
@@ -7,29 +7,21 @@ use xrf_build_info::build_info;
 use crate::arguments::ReportingArguments;
 use crate::command::{CommandContext, CommandResult, GenericCommand};
 
-/// Parses `arguments` with the reporting flags and runs `command`, as dispatch does once the operation is matched.
-///
-/// The reporting flags live on the root, so a test that built the bare subcommand would neither accept `--silent` nor
-/// resolve the output a command writes through.
+/// Parses `arguments` with the reporting flags and runs `command`.
 pub fn run_command<T: GenericCommand>(command: &T, arguments: &[String]) -> CommandResult {
   run_command_for_result(command, arguments).map(|_| ())
 }
 
-/// Runs a command and returns the structured result it deposited.
+/// Runs a command and returns the result it deposited.
 ///
-/// Publishing that result is the composition root's job and is pinned end to end, so a command test asks what the
-/// command reported rather than reading a file. Pass `--json` or `--report` in `arguments`: without one, nothing asked
-/// for a result and the command is right to skip building it.
+/// Pass `--json` or `--report` in `arguments`; without one, no result is built.
 pub fn run_command_for_result<T: GenericCommand>(command: &T, arguments: &[String]) -> CommandResult<Option<Value>> {
   let (verdict, result) = run_command_with_result(command, arguments);
 
   verdict.map(|()| result)
 }
 
-/// Runs a command and returns its verdict alongside whatever result it deposited.
-///
-/// The pair is what a failing check needs: findings are deposited before the verdict becomes an outcome, so a helper
-/// that carries only the result drops them on the one path they exist for.
+/// Runs a command and returns its verdict with the result it deposited, which a failed check has too.
 pub fn run_command_with_result<T: GenericCommand>(command: &T, arguments: &[String]) -> (CommandResult, Option<Value>) {
   let matches: ArgMatches = match ReportingArguments::declare(command.init()).try_get_matches_from(arguments) {
     Ok(matches) => matches,

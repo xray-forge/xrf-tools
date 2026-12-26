@@ -1,7 +1,4 @@
-//! Motion banks, said in words.
-//!
-//! A bank is a collection where a descriptor is a record: one partition and up to eleven hundred motions, and what a
-//! reader wants of it is the list. Each file here owns one part of that list and the rule producing it.
+//! Description of a motion bank: its totals, its parts and up to eleven hundred motions.
 
 mod archive_omf_bank;
 mod archive_omf_blend;

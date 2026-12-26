@@ -6,7 +6,7 @@ use xrf_fs::format_path;
 
 use crate::find::command::FindCommand;
 
-// The path names nothing, so an accepted query fails on opening the project instead, with a different error.
+// The path does not exist, so an accepted query fails later, with a different error.
 fn is_refused(arguments: &[&str]) -> bool {
   let arguments: Vec<String> = ["find", "--silent", "absent-configs-root"]
     .iter()

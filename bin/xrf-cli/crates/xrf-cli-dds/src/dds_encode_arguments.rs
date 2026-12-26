@@ -3,34 +3,33 @@ use clap::{Arg, ArgMatches, Command};
 use xrf_cli_core::arguments::ArgumentChoice;
 use xrf_dds::{DdsMipFilter, Quality};
 
-/// `--mip-filter` and `--quality`: the encoder knobs both writing commands take, declared and parsed once.
+/// Encoder flags shared by `dds convert` and `dds make-bump`: `--mip-filter` and `--quality`.
 pub(crate) struct DdsEncodeArguments;
 
 impl DdsEncodeArguments {
   const MIP_FILTER: &'static str = "mip-filter";
   const QUALITY: &'static str = "quality";
 
-  /// The filter a conversion reduces with when nothing says otherwise.
+  /// Default mip filter of a conversion.
   pub(crate) const CONVERT_MIP_FILTER: DdsMipFilter = DdsMipFilter::Kaiser;
 
-  /// The filter a bump pair reduces with when nothing says otherwise.
+  /// Default mip filter of a bump pair.
   ///
-  /// Box, because that is what the SDK's generator uses: `DXTCompressBump` builds its `STextureParams` and overrides
-  /// only the flags, the type and the format, leaving `mip_filter` at the `kMIPFilterBox` the constructor set
-  /// (`xrDXT/NormalMapGen.cpp`, `editors/ECore/Editor/ETextureParams.h`).
+  /// The SDK's generator uses box: `DXTCompressBump` overrides only the flags, the type and the format of its
+  /// `STextureParams`, whose constructor sets `kMIPFilterBox` (`xrDXT/NormalMapGen.cpp`,
+  /// `editors/ECore/Editor/ETextureParams.h`).
   pub(crate) const BUMP_MIP_FILTER: DdsMipFilter = DdsMipFilter::Box;
 
-  /// Quality levels the encoder offers, cheapest first, each by the name the command line spells it.
+  /// Quality levels of the encoder with their command-line names, cheapest first.
   const QUALITIES: [ArgumentChoice<Quality>; 3] = [
     ArgumentChoice::new("fast", Quality::Fast),
     ArgumentChoice::new("normal", Quality::Normal),
     ArgumentChoice::new("slow", Quality::Slow),
   ];
 
-  /// Declares both on `command`, the mip chain reduced with `default_filter` unless the run names another.
+  /// Declares both flags on `command`, with `default_filter` as the default of `--mip-filter`.
   ///
-  /// Each value is parsed into its type by clap, so a name outside the family is a usage error and the readers below
-  /// cannot meet one.
+  /// clap parses each value into its type, so an unknown name is a usage error.
   pub(crate) fn declare(command: Command, default_filter: DdsMipFilter) -> Command {
     command
       .arg(
@@ -53,21 +52,21 @@ impl DdsEncodeArguments {
       )
   }
 
-  /// The kernel a run asked for, or the default it was declared with.
+  /// Returns the given mip filter, or the declared default.
   pub(crate) fn mip_filter_of(matches: &ArgMatches) -> DdsMipFilter {
     *matches
       .get_one::<DdsMipFilter>(Self::MIP_FILTER)
       .expect("Expected the mip filter to have a default")
   }
 
-  /// The quality a run asked for, or the default.
+  /// Returns the given quality, or the default.
   pub(crate) fn quality_of(matches: &ArgMatches) -> Quality {
     *matches
       .get_one::<Quality>(Self::QUALITY)
       .expect("Expected the quality to have a default")
   }
 
-  /// The filter names accepted, taken from the family itself so the two cannot drift.
+  /// Lists the accepted filter names.
   fn list_filter_names() -> Vec<String> {
     DdsMipFilter::NAMED
       .iter()

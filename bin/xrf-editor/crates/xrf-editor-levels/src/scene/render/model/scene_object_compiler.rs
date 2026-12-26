@@ -10,23 +10,23 @@ use crate::scene::{
   SceneDrawnObject, SceneObjectModels, SceneObjectParts, SceneOccluderLook, SceneSurfaceKind, SceneSurfaceKinds,
 };
 
-/// Compiles a scene's library objects to models: surfaces dressed from the scene's game data, each surface kind
-/// ([`SceneSurfaceKind`]) a model of its own, and an occluder drawn whole as its fill whatever its surfaces, as the
-/// editor draws it.
+/// Compiles a scene's library objects to models, with textures and shaders from the scene's game data.
+///
+/// Each surface kind ([`SceneSurfaceKind`]) is a separate model. An occluder is one model drawn with its fill colour,
+/// as the editor draws it.
 pub(crate) struct SceneObjectCompiler<'a> {
-  /// How the scene's game data dresses a surface.
+  /// Resolver of surfaces in the scene's game data.
   pub surfaces: &'a XraySurfaceResolver,
-  /// Which kind each surface is.
+  /// Classifier of surfaces by kind.
   pub kinds: &'a SceneSurfaceKinds,
 }
 
 impl SceneObjectCompiler<'_> {
-  /// Compiles only the `kinds` models of `file`, the library object `object` places, so a batch compiles no more than
-  /// it asks for.
+  /// Compiles the models of `kinds` from `file`, the library object that `object` places.
   ///
   /// # Errors
   ///
-  /// Returns why a part of the library object does not compile.
+  /// Returns an error when a part of the library object does not compile.
   pub(crate) fn compile(
     &self,
     object: &SceneDrawnObject,
@@ -55,8 +55,7 @@ impl SceneObjectCompiler<'_> {
   }
 }
 
-/// What every part of one library object compiles with: the object, the surface resolver, and the occluder whose fill
-/// replaces its surfaces.
+/// Inputs shared by every part of one library object; an `occluder`'s fill replaces the object's surfaces.
 struct ScenePartCompile<'a> {
   object: &'a SceneDrawnObject,
   surfaces: &'a XraySurfaceResolver,
@@ -64,12 +63,11 @@ struct ScenePartCompile<'a> {
 }
 
 impl ScenePartCompile<'_> {
-  /// Compiles `part` to the model `name`, posed as stored, its submeshes dressed by the surfaces or the occluder's
-  /// fill; none for no part.
+  /// Compiles `part` to the model `name` in its stored pose, or returns `None` without a part.
   ///
   /// # Errors
   ///
-  /// Returns why the part does not compile.
+  /// Returns an error when the part does not compile.
   fn compile(&self, name: String, part: Option<EditableObjectFile>) -> TauriResult<Option<RenderSpawnModel>> {
     let Some(part) = part else {
       return Ok(None);
@@ -79,7 +77,7 @@ impl ScenePartCompile<'_> {
       surfaces,
       occluder,
     } = self;
-    // A scene's object compiles with the CLI's default tangent method, which only a skeleton's compile reads.
+    // The default tangent method matches the CLI's; only a skeleton's compile reads it.
     let mut visual: ObjectVisual = ObjectVisual::compile(
       &part,
       &ObjectCompileSource {
@@ -91,7 +89,7 @@ impl ScenePartCompile<'_> {
     )
     .map_err(|error| format!("Library object '{}' does not compile: {error}", object.logical_path))?;
 
-    // Dropped before posing copies the package, so a large shell's peak is the model and its copy.
+    // Dropped before posing copies the package, so the peak memory is the model and its copy.
     drop(part);
 
     let surfaces: Vec<XraySurfaceDescriptor> = match occluder {

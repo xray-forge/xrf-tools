@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// One stretch of a motion a mark covers, in seconds from its start.
+/// One interval of a motion mark, in seconds from the start of the motion.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

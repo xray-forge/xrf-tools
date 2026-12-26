@@ -1,4 +1,4 @@
-//! Pictures pasted over a sheet's slots from the clipboard, held until a save paints them or the page drops them.
+//! Pictures copied from a sheet, and pictures pasted over its slots until a save paints them or the page closes them.
 
 mod copied_picture;
 mod equipment_item_paste;

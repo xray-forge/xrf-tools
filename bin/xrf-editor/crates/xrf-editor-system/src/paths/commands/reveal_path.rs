@@ -4,7 +4,7 @@ use xrf_editor_core::TauriResult;
 
 use crate::paths::PathReveal;
 
-/// Show a path in the desktop's own file manager.
+/// Shows an existing path in the system's file manager.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "reveal_path")]
 pub(crate) async fn system_reveal_path(path: &str) -> TauriResult<()> {

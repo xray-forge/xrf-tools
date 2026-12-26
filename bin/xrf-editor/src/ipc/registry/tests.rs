@@ -10,8 +10,6 @@ use crate::plugins::domain_plugins;
 
 include!(concat!(env!("OUT_DIR"), "/inline_plugins.rs"));
 
-/// The plugins the application sets up are exactly the inline plugins the build script declared, so no crate's
-/// commands are permitted with nothing to dispatch them and none dispatches what nothing permits.
 #[test]
 fn every_inline_plugin_is_set_up_and_nothing_else() {
   let set_up: BTreeSet<&str> = domain_plugins::<MockRuntime>()
@@ -22,7 +20,6 @@ fn every_inline_plugin_is_set_up_and_nothing_else() {
   assert_eq!(set_up, INLINE_PLUGINS.iter().copied().collect());
 }
 
-/// The frontend is generated a surface for exactly the inline plugins, so no plugin goes without its bindings.
 #[cfg(feature = "typescript-bindings")]
 #[test]
 fn every_inline_plugin_is_mirrored_and_nothing_else() {
@@ -34,9 +31,8 @@ fn every_inline_plugin_is_mirrored_and_nothing_else() {
   assert_eq!(mirrored, INLINE_PLUGINS.iter().copied().collect());
 }
 
-/// Every kind of job is its own, and spelled under its own domain twice over: its wire value leads with the domain's
-/// plugin name, and its constant with the same name upper-cased, a hyphen an underscore, so no two domains' kinds or
-/// constants can meet.
+/// Both names of a kind start with its domain: the wire value with the plugin name, and the constant with that name in
+/// upper case, its hyphens as underscores.
 #[test]
 fn every_job_kind_is_unique_and_carries_its_domains_prefix() {
   macro_rules! collect_job_kinds {

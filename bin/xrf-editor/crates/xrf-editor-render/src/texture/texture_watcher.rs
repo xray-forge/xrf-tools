@@ -10,19 +10,18 @@ use xrf_renderer::{RenderCommand, RenderQueue};
 use xrf_renderer_contract::get_texture_name;
 use xrf_vfs::XrayRoots;
 
-/// The roots the shown levels and models read, watched for texture files written there, whatever wrote them: this
-/// application's editors or another program. Every viewport drawing a texture whose file changed loads it again.
+/// Watcher of the roots shown levels and models read, reloading each drawn texture whose file any program writes.
 pub(crate) struct TextureWatcher {
-  /// None where the platform refused a watcher; textures then reload only on this application's own writes.
+  /// `None` when no watcher could start; textures then reload only on the application's own writes.
   watcher: Option<Mutex<RecommendedWatcher>>,
   watched: Mutex<HashSet<PathBuf>>,
 }
 
 impl TextureWatcher {
-  /// How long a burst of writes is gathered before the renderer is told, so a file written in parts loads once.
+  /// Quiet time that ends a burst of writes, so a file written in parts reloads once.
   const SETTLE: Duration = Duration::from_millis(250);
 
-  /// A watcher telling `queue` what changed.
+  /// Creates a watcher that sends the changed textures to `queue`.
   pub(crate) fn new(queue: RenderQueue) -> Self {
     let (sender, receiver): (Sender<String>, Receiver<String>) = channel();
     let watcher = notify::recommended_watcher(move |event: notify::Result<Event>| {
@@ -57,7 +56,7 @@ impl TextureWatcher {
     }
   }
 
-  /// Watches every root of `roots` not watched yet, and every directory under it.
+  /// Watches every root not watched yet, with its subdirectories.
   pub(crate) fn watch(&self, roots: &XrayRoots) {
     let Some(watcher) = &self.watcher else {
       return;
@@ -86,12 +85,12 @@ impl TextureWatcher {
     }
   }
 
-  /// Whether a file written at `path` reloads by itself: it lies under a root watched.
+  /// Returns whether `path` lies under a watched root, so its texture reloads by itself.
   pub(crate) fn is_watched(&self, path: &Path) -> bool {
     self.watcher.is_some() && self.lock_watched().iter().any(|root| path.starts_with(root))
   }
 
-  /// A written file's texture name, where it is a texture: a `.dds` file's name, lowercase, without its extension.
+  /// Returns the texture name of a `.dds` file: lowercase, without the extension; `None` for any other file.
   pub(crate) fn find_texture_name(path: &Path) -> Option<String> {
     XrayExtension::Dds
       .matches_path(path)
@@ -100,7 +99,7 @@ impl TextureWatcher {
       .map(|stem| get_texture_name(&stem.to_string_lossy()))
   }
 
-  /// Tells the renderer the names of the textures written, a settled burst at a time.
+  /// Sends the renderer the names of written textures, one settled burst at a time.
   fn forward(receiver: &Receiver<String>, queue: &RenderQueue) {
     while let Ok(first) = receiver.recv() {
       let mut names: HashSet<String> = HashSet::from([first]);
@@ -121,7 +120,7 @@ impl TextureWatcher {
     }
   }
 
-  /// The roots watched; a set changed only whole entry by whole entry, so one a panic left behind is still whole.
+  /// Locks the watched roots; entries are inserted whole, so the set is valid even after a panic.
   fn lock_watched(&self) -> MutexGuard<'_, HashSet<PathBuf>> {
     self.watched.lock().unwrap_or_else(PoisonError::into_inner)
   }

@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-/// How a listing addressed what it found.
+/// Addressing of a texture catalog's rows.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum TextureCatalogMode {
-  /// The game tree: listed by engine reference, archives included, files outside `textures\` counted not listed.
+  /// Game tree, archives included, listed by engine reference. Files outside `textures\` are only counted.
   #[default]
   Roots,
-  /// A plain directory: every `.dds` under it, addressed by its own path.
+  /// Plain directory, each texture and descriptor under it addressed by file path.
   LooseDirectory,
 }

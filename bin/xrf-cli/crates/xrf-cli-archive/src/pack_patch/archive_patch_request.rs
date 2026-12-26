@@ -9,7 +9,7 @@ use xrf_output::OutputOptions;
 
 use crate::{ArchiveVolumeArguments, ArchiveVolumeRequest};
 
-/// What `archive pack-patch` was asked to do, read from its arguments with every path made absolute.
+/// Arguments of `archive pack-patch`, with every path made absolute.
 pub(crate) struct ArchivePatchRequest {
   pub(crate) config: ArchivePatchConfig,
   pub(crate) options: ArchivePatchOptions,
@@ -17,7 +17,7 @@ pub(crate) struct ArchivePatchRequest {
 }
 
 impl ArchivePatchRequest {
-  /// Parses patch arguments and resolves absolute paths.
+  /// Reads the request from parsed arguments, making its paths absolute.
   ///
   /// # Errors
   ///
@@ -35,8 +35,8 @@ impl ArchivePatchRequest {
       config.target = Some(xrf_fs::resolve_absolute_path(target)?);
     }
 
-    // One selection source or the other, never both: clap refuses `--config` beside a selection option, so whichever
-    // is present supplies the whole scope. The run options below still layer over either.
+    // clap refuses `--config` beside a selection option, so only one of them supplies the scope. The run options below
+    // apply over either.
     if let Some(path) = matches.get_one::<PathBuf>("config") {
       xrf_output::info!(output, "Patch config: {}", format_path(path));
 

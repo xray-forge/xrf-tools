@@ -5,9 +5,7 @@ use xrf_vfs::{XrayAsset, XrayRoots, XraySearch, XraySearchPlan, XraySourceKind};
 
 use crate::list::asset_listing::AssetListing;
 
-/// Builds a VFS from an installation or bare root and lists its resolved assets.
-///
-/// Entries identify their physical containers. Optional shadowed entries expose lower-priority copies of winning paths.
+/// Lists the assets that layered roots resolve, each with its container.
 pub(crate) struct AssetLister {
   roots: XrayRoots,
   prefix: Option<String>,
@@ -17,10 +15,7 @@ pub(crate) struct AssetLister {
 }
 
 impl AssetLister {
-  /// Lists what roots resolves.
-  ///
-  /// The roots carries a mode per root, so what used to be one path and one mode is now several of
-  /// each — which is what lets a listing show a loose tree shadowing the installation behind it.
+  /// Creates a lister of everything `roots` resolves; each root keeps its own mount mode.
   pub(crate) fn new(roots: &XrayRoots) -> Self {
     Self {
       is_loose_only: false,
@@ -31,21 +26,21 @@ impl AssetLister {
     }
   }
 
-  /// Logical prefixes the directory mounts omit.
+  /// Leaves the given logical prefixes out of the directory mounts.
   pub(crate) fn with_ignored(mut self, ignored: &[String]) -> Self {
     self.ignored = ignored.to_vec();
 
     self
   }
 
-  /// Narrows the listing to one logical subtree, such as `configs` or `textures\wpn`.
+  /// Limits the listing to one logical subtree, such as `configs` or `textures\wpn`.
   pub(crate) fn with_prefix(mut self, prefix: Option<&str>) -> Self {
     self.prefix = prefix.map(ToString::to_string);
 
     self
   }
 
-  /// Restricts the listing to directory mounts, excluding archives.
+  /// Limits the listing to directory mounts, excluding archives.
   pub(crate) fn with_loose_only(mut self, is_loose_only: bool) -> Self {
     self.is_loose_only = is_loose_only;
 
@@ -59,12 +54,12 @@ impl AssetLister {
     self
   }
 
-  /// Plans and enumerates the path's asset sources.
+  /// Mounts the roots and lists their assets.
   ///
   /// # Errors
   ///
-  /// Returns an error when installation metadata cannot be read, decoded, or parsed, or when the requested prefix is not
-  /// a valid X-Ray logical path.
+  /// Returns an error when installation metadata cannot be read, decoded, or parsed, or when the requested prefix is
+  /// not a valid X-Ray logical path.
   pub(crate) fn run(&self) -> XrfResult<AssetListing> {
     let started: Instant = Instant::now();
     let search: XraySearch = self.plan()?.open()?.with_optional_prefix(self.prefix.as_deref())?;
@@ -90,8 +85,7 @@ impl AssetLister {
     })
   }
 
-  /// What the listing mounts: the roots with the ignored prefixes left out, and only their loose trees where asked,
-  /// so no volume the listing never shows is opened.
+  /// Plans the mounts without the ignored prefixes, and without archives for a loose-only listing.
   fn plan(&self) -> XrfResult<XraySearchPlan> {
     let plan: XraySearchPlan = self.roots.to_search_plan()?.ignoring(&self.ignored)?;
 
@@ -102,7 +96,7 @@ impl AssetLister {
     })
   }
 
-  /// Every copy a higher-priority one hides, ordered by engine identity and then by search order.
+  /// Lists every hidden copy, ordered by engine identity and then by search order.
   fn shadowed(search: &XraySearch) -> Vec<XrayAsset> {
     search
       .list_shadowing_entries()

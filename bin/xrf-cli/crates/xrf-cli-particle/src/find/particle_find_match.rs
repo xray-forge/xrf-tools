@@ -3,7 +3,7 @@ use serde::Serialize;
 use crate::find::particle_find_reason::ParticleFindReason;
 use crate::list::particle_list_entry::ParticleListEntry;
 
-/// An effect or group matching a query, as `particle list` describes it, with every way it matched.
+/// Effect or group that matches a query, with every way it matched.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ParticleFindMatch {

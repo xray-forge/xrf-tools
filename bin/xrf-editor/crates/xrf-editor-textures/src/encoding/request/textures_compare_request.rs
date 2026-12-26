@@ -5,27 +5,26 @@ use xrf_editor_core::assets::FileStamp;
 use xrf_editor_core::session::SessionId;
 use xrf_texture::TextureEncodingQuality;
 
-/// What a format comparison was asked to weigh.
+/// Request to compare the candidate formats of a texture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TexturesCompareRequest {
-  /// The document of the texture, which keeps what is weighed.
+  /// Document of the texture, which keeps the results.
   pub document_id: SessionId,
-  /// The reading whose pixels are weighed, by the stamp it was read under: as the document keeps it, or as the file
-  /// holds it, which must still be that reading.
+  /// Stamp of the reading to compare. The document must keep it, or the file must still match it.
   pub read: Option<FileStamp>,
-  /// Kernel the chain is reduced with, by its SDK name, or `None` to weigh the base level alone.
+  /// SDK name of the mip filter kernel, or `None` to compare the base level alone.
   pub mip_filter: Option<String>,
   pub quality: TextureEncodingQuality,
 }
 
 impl TexturesCompareRequest {
-  /// The chain every candidate is weighed over.
+  /// Returns the mip chain settings for every candidate.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the kernel when it is not one of the fourteen.
+  /// Returns an error when the name is not one of the fourteen kernels.
   pub(crate) fn to_mipmaps(&self) -> TauriResult<DdsMipmaps> {
     match self.mip_filter.as_deref() {
       None => Ok(DdsMipmaps::Disabled),

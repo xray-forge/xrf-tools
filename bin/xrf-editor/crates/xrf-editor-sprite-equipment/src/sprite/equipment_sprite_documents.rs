@@ -2,6 +2,7 @@ use xrf_editor_core::session::Sessions;
 
 use crate::sprite::EquipmentSpriteDocument;
 
-/// The sheets open, each held by the tool that opened it; a reload is a handle of its own, which replaces the one it
-/// reloaded once it commits.
+/// Open sheets, each owned by the tool that opened it.
+///
+/// A reload uses a new handle, which replaces the reloaded one once it commits.
 pub type EquipmentSpriteDocuments = Sessions<EquipmentSpriteDocument>;

@@ -7,7 +7,7 @@ use xrf_editor_core::execution::ExecutionState;
 
 use crate::viewer::LevelViewerDirectory;
 
-/// The directory the level viewer's views are exported to and imported from by default, made where it is not yet.
+/// Returns the default directory for exporting and importing views, creating it when missing.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "get_view_directory")]
 pub(crate) async fn levels_get_view_directory(

@@ -16,7 +16,7 @@ use crate::edit::{TextureBuildOutcome, TexturesBuildRequest};
 use crate::ipc::textures::TEXTURES_JOB_BUILD;
 use crate::lease::TEXTURE_ENCODE_GROUP;
 
-/// Rebuild a texture from a source image, the way its descriptor says to.
+/// Rebuilds a texture from a source image, as its descriptor specifies.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "build_from_source")]
 pub(crate) async fn textures_build_from_source(
@@ -56,7 +56,7 @@ pub(crate) async fn textures_build_from_source(
     )
     .await?;
 
-  // A file outside every watched root is drawn as written only once asked for; the watcher reloads the rest.
+  // The watcher reloads files in watched roots; a file outside them is reloaded only on request.
   let written: Vec<&String> = std::iter::once(&outcome.destination)
     .chain(outcome.companion.as_ref())
     .collect();

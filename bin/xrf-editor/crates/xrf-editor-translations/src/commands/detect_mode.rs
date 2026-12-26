@@ -4,7 +4,7 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_translation::TranslationProjectMode;
 use xrf_vfs::XrayRoots;
 
-/// Report which layout roots look like, for the open form to preselect; on the pool, since it looks through the roots.
+/// Returns the project layout the roots look like, for the open form to preselect; they are searched on the pool.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "detect_mode")]
 pub(crate) async fn translations_detect_mode(

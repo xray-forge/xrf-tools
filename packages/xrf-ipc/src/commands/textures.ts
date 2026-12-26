@@ -56,61 +56,61 @@ export enum ETexturesCommand {
 
 /** Commands */
 export const texturesCommands = {
-  /** Rebuild a texture from a source image, the way its descriptor says to. */
+  /** Rebuilds a texture from a source image, as its descriptor specifies. */
   buildFromSource: (request: TexturesBuildRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TextureBuildOutcome>(ETexturesCommand.BUILD_FROM_SOURCE, { request, jobId, progress }),
-  /** Close the listings `session_ids` name, committed or opening. */
+  /** Closes the browses in `session_ids`, open or still opening. */
   closeBrowse: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(ETexturesCommand.CLOSE_BROWSE, { sessionIds }),
-  /** Close the documents `session_ids` name, letting the pixels and encodes they keep go. */
+  /** Closes the documents in `session_ids` and releases their pixels and encodes. */
   closeDocument: (sessionIds: Array<SessionId>) =>
     __TAURI_INVOKE<void>(ETexturesCommand.CLOSE_DOCUMENT, { sessionIds }),
-  /** Weigh every candidate format against one reading of a document's texture, and keep the encodes with it. */
+  /** Encodes a document's texture in every candidate format, compares each with the original, and keeps the encodes. */
   compareEncodings: (request: TexturesCompareRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TextureEncodingComparison>(ETexturesCommand.COMPARE_ENCODINGS, { request, jobId, progress }),
-  /** Describe one texture: its file, its descriptor as the engine reads it, and the pair the engine binds. */
+  /** Describes one texture: its file, its descriptor as the engine reads it, and the pair the engine binds. */
   describe: (source: TextureSource, roots: XrayRoots) =>
     __TAURI_INVOKE<TextureDescription>(ETexturesCommand.DESCRIBE, { source, roots }),
-  /** Read every descriptor the roots hold and say what each makes of its texture. */
+  /** Reads every descriptor in the roots and summarizes each for the texture tree. */
   describeCatalog: (roots: XrayRoots) =>
     __TAURI_INVOKE<Array<TextureMaterialSummary>>(ETexturesCommand.DESCRIBE_CATALOG, { roots }),
-  /** The names the SDK gives the numbers a descriptor stores. */
+  /** Returns the SDK's names for the numbers a descriptor stores. */
   getVocabulary: () => __TAURI_INVOKE<TextureVocabulary>(ETexturesCommand.GET_VOCABULARY),
-  /** Generate the `_bump` and `_bump#` pair a bumped surface binds, from a height map. */
+  /** Generates the `_bump` and `_bump#` pair of a texture from a height map. */
   makeBump: (request: TexturesMakeBumpRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TextureMakeBumpOutcome>(ETexturesCommand.MAKE_BUMP, { request, jobId, progress }),
-  /** Open a document of one texture, which keeps what is weighed of it until the editor lets it go. */
+  /** Opens a document of one texture, which keeps its comparison results until the editor closes it. */
   openDocument: (request: TexturesOpenDocumentRequest) =>
     __TAURI_INVOKE<TextureDocumentOpened>(ETexturesCommand.OPEN_DOCUMENT, { request }),
-  /** Open a root set and list every texture it holds, read fresh as an open a person makes is. */
+  /** Opens a root set and lists its textures, read fresh from disk. */
   openBrowse: (sessionId: SessionId, roots: XrayRoots, mode: ETextureCatalogMode) =>
     __TAURI_INVOKE<SessionSnapshot<TextureCatalog>>(ETexturesCommand.OPEN_BROWSE, { sessionId, roots, mode }),
-  /** Say what a Save as under a given name would write, without writing; the dialog shows this plan. */
+  /** Returns the files and renames a Save as would write, without writing anything. */
   planSaveAs: (request: TexturesPlanSaveAsRequest) =>
     __TAURI_INVOKE<TextureSaveAsPlan>(ETexturesCommand.PLAN_SAVE_AS, { request }),
-  /** The listing `tool` browses in the asking window, the newest it opened, or null when it holds none. */
+  /** Returns the newest catalog `tool` has open in the calling window, or null. */
   restoreBrowse: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<TextureCatalog>>(ETexturesCommand.RESTORE_BROWSE, { tool }),
   /**
-   * Tell a document which of its contents the page still reaches, through its steps, its edits and what the files say,
-   * letting go of the pixels kept for readings none of them is made of.
+   * Releases the document's stored pixels that none of `contents` uses.
+   *
+   * `contents` lists every content the page can still reach through its undo steps, its edits and the files.
    */
   retainContents: (documentId: SessionId, contents: Array<TextureContent>) =>
     __TAURI_INVOKE<null>(ETexturesCommand.RETAIN_CONTENTS, { documentId, contents }),
   /**
-   * Write one node's descriptor, and the base texture with it where what it holds changed: made of what the texture's
-   * document keeps and written over that texture, whose descriptor the request has to name. One commit, all or none.
+   * Saves a texture's descriptor and, when its content changed, the texture itself, in one commit.
+   *
+   * The content comes from the texture's open document, which must belong to the descriptor in the request.
    */
   save: (request: TexturesSaveRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TextureSaveOutcome>(ETexturesCommand.SAVE, { request, jobId, progress }),
-  /**
-   * Save a texture, as edited, under a new name: its texture, descriptor and bump pair, the texture holding what was
-   * changed of it. The original is not changed.
-   */
+  /** Saves a texture with its edits, descriptor and bump pair under a new name, leaving the original unchanged. */
   saveAs: (request: TexturesSaveAsRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TextureSaveAsOutcome>(ETexturesCommand.SAVE_AS, { request, jobId, progress }),
   /**
-   * Draw a texture laid on a body in a viewport, its files read by the renderer; no request draws none. Answers the
-   * scene drawn, which the viewport's load reports name, or none.
+   * Shows a texture on a body in a viewport, or clears the viewport without a request.
+   *
+   * Returns the id of the shown scene, which the viewport's load reports carry, or null when nothing was shown.
    */
   showTexture: (viewport: RenderViewportId, request: TexturesShowRequest | null) =>
     __TAURI_INVOKE<number | null>(ETexturesCommand.SHOW_TEXTURE, { viewport, request }),

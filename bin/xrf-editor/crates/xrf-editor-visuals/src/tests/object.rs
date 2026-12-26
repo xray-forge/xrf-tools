@@ -1,4 +1,4 @@
-// The compile itself is `xrf-object-rawdata`'s to pin; these tests pin only the description around it.
+// `xrf-object-rawdata` tests the compile itself; these tests cover only the description.
 
 use xrf_chunk::ChunkLayout;
 use xrf_editable_object::{EditableFace, EditableMesh, EditableObjectFile, EditableSurface, EditableSurfaceFaces};
@@ -113,7 +113,7 @@ fn describes_what_only_the_object_holds() {
   );
   assert_eq!(description.motion_references, ["crate_motions"]);
   assert!(!description.has_embedded_motions);
-  // An empty class script is the editor's way of storing none.
+  // The SDK editor writes an empty class script when there is none.
   assert_eq!(description.class_script, None);
   assert_eq!(description.lods.as_deref(), Some("dynamics\\crate_lod"));
   assert_eq!(

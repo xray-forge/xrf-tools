@@ -21,8 +21,9 @@ use crate::ipc::sprite_equipment::SPRITE_EQUIPMENT_JOB_COMPOSE;
 use crate::request::SpriteEquipmentComposeRequest;
 use crate::sprite::{EquipmentSpriteDocuments, EquipmentSpriteOpen};
 
-/// Make an open sheet anew from the items it shows, their models drawn, and hold it as a draft; nothing is written. A
-/// run stopped holds none.
+/// Composes a new sheet from the items of an open one, rendering their models, and holds it as a draft.
+///
+/// Nothing is written, and a cancelled run leaves no draft.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "compose_sprite")]
 #[expect(
@@ -50,7 +51,7 @@ pub(crate) async fn sprite_equipment_compose_sprite(
   let unsaved: HashMap<String, IconRenderConfig> = request.unsaved.clone();
   let edits: EquipmentSlotEdits = request.edits.clone();
 
-  // Both refusals come before the job registers, so a refused sheet never shows as a failed job.
+  // Both refusals come before the job starts, so a refused sheet never shows as a failed job.
   let open: EquipmentSpriteOpen = documents.require(sheet_id)?.metadata.open.clone();
   let opening: SessionOpening<EquipmentSheetDraft> = drafts.begin_open(session_id)?;
   let start: JobStart = JobStart::new(job_id, SPRITE_EQUIPMENT_JOB_COMPOSE)

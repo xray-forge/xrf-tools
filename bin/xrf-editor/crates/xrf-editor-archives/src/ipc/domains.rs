@@ -1,6 +1,6 @@
-// This crate's command domain, as a token list: the application's build script includes this file to declare the inline
-// plugin and its permissions, and `ipc` expands it into the runtime parts, so it holds the macro alone. Keep each
-// wire name beside its Rust command path; `xrf_editor_core::ipc` describes the sections.
+// Command domain of this crate as a token list. The application's build script includes this file to declare the inline
+// plugin and its permissions, and `ipc` expands it into the runtime parts, so the file holds only the macro. Keep each
+// wire name beside its Rust command path. `xrf-editor-core/src/ipc/domains.rs` describes the sections.
 macro_rules! for_each_archives_domain {
   ($consumer:ident) => {
     $consumer! {
@@ -35,22 +35,22 @@ macro_rules! for_each_archives_domain {
         patch_archives => crate::patch::commands::patch_archives::archives_patch_archives,
         unpack_directory => crate::unpack::commands::unpack_directory::archives_unpack_directory,
       }
-      // Entries of the open subject by session and name: the stored bytes a sound or a picture is played or drawn from,
-      // and a texture decoded into a picture.
+      // Entries of the open subject by session and name: the stored bytes of a sound or a picture, and a texture
+      // decoded into a picture.
       @bulk {
         read_entry(sessionId: "SessionId", name: "string") => crate::preview::routes::read_entry::archives_read_entry,
         read_texture(sessionId: "SessionId", name: "string") => crate::preview::routes::read_texture::archives_read_texture,
       }
       @jobs {
-        /// Comparing two trees without writing.
+        /// Job that compares two trees without writing.
         ARCHIVES_JOB_COMPARE => "compare",
-        /// Extracting a directory of the open subject.
+        /// Job that extracts a directory of the open subject.
         ARCHIVES_JOB_EXTRACT => "extract",
-        /// Packing a tree into volumes.
+        /// Job that packs a tree into volumes.
         ARCHIVES_JOB_PACK => "pack",
-        /// Publishing a tree's difference as patch volumes.
+        /// Job that publishes the difference between two trees as patch volumes.
         ARCHIVES_JOB_PATCH => "patch",
-        /// Unpacking a volume set whole.
+        /// Job that unpacks a whole volume set.
         ARCHIVES_JOB_UNPACK => "unpack",
       }
     }

@@ -1,12 +1,8 @@
-//! Resolves and inspects textures referenced by OGF visuals.
+//! Resolves and inspects the textures that OGF visuals reference.
 //!
-//! Each reference is resolved against the visual's implied X-Ray root and then against whatever further roots the
-//! caller named, through the shared asset search. DDS header results, including failures, are cached by resolved
-//! texture path.
-//!
-//! Naming further roots is what makes an overlay measurable. A mod tree ships the meshes that changed and none of the
-//! textures they still share with the base game: swept alone, such a tree reports most of its references missing,
-//! though every one of them sits in the base tree it is meant to be layered over.
+//! Each reference is searched in the visual's implied X-Ray root, then in the further roots the caller names. A mod
+//! tree ships changed meshes without the textures they share with the base game, so swept alone it reports most
+//! references as missing.
 
 use std::path::{Path, PathBuf};
 
@@ -18,29 +14,25 @@ use xrf_vfs::{XrayAssetType, XrayResolution, XrayRootProbe, XraySearch, XraySear
 
 use crate::verify::texture_resolution::TextureResolution;
 
-/// Caches mounted searches and DDS header results across a verification sweep.
-///
-/// The visuals of one tree share one implied root, so its search is planned and mounted once, not once per texture
-/// reference. Repeated references reuse the success or failure cached for their resolved texture path.
+/// Texture resolver that caches mounted searches and DDS header results, failures included, across a sweep.
 #[derive(Default)]
 pub(crate) struct OgfTextureResolver {
-  /// Roots searched after the visual's own, in the order the caller named them.
+  /// Roots searched after the visual's own, in the caller's order.
   roots: Vec<PathBuf>,
-  /// The root each directory of visuals implies, or `None` where it implies none: probing it asks the disk about every
-  /// ancestor, and a tree's visuals share far fewer directories than they make texture references.
+  /// Implied root of each directory of visuals, or `None` when it implies none.
+  ///
+  /// Cached because probing checks every ancestor on disk.
   implied_roots: HashMap<PathBuf, Option<PathBuf>>,
-  /// The search for each implied root, or why it could not be planned or mounted.
+  /// Search over each implied root, or the reason it could not be opened.
   searches: HashMap<PathBuf, Result<XraySearch, String>>,
   headers: HashMap<PathBuf, Result<(String, DdsMetadata), String>>,
 }
 
 impl OgfTextureResolver {
-  /// Names the visual's own tree, so a report says which source answered.
+  /// Name of the visual's own tree in a report's search paths.
   const VISUAL_ROOT_STEP: &'static str = "visual root";
 
-  /// A resolver that searches the visual's own tree, then each named root.
-  ///
-  /// The order is the engine's: the tree a mesh lives in wins over the trees layered behind it.
+  /// Creates a resolver that searches the visual's own tree, then each named root, as the engine does.
   pub(crate) fn new(roots: Vec<PathBuf>) -> Self {
     Self {
       roots,
@@ -48,12 +40,11 @@ impl OgfTextureResolver {
     }
   }
 
-  /// Plans every named root once, before any visual is swept: a root that cannot be planned would otherwise turn every
-  /// reference of every visual into a miss.
+  /// Plans every named root before the sweep, so a bad root fails once instead of turning every reference into a miss.
   ///
   /// # Errors
   ///
-  /// Returns why the first root that cannot be planned is refused.
+  /// Returns an error for the first root that cannot be planned.
   pub(crate) fn check_roots(roots: &[PathBuf]) -> XrfResult {
     for root in roots {
       XraySearchPlan::new().with_root(root.display().to_string(), root)?;
@@ -97,8 +88,7 @@ impl OgfTextureResolver {
     }
   }
 
-  /// The root the visual's tree implies, probed once per directory: what a visual implies is decided by the
-  /// directories above it, never by its own name.
+  /// Returns the root implied by the visual's directory, probed once per directory.
   fn get_implied_root(&mut self, visual: &Path) -> Option<PathBuf> {
     let Some(directory) = visual.parent() else {
       return XrayRootProbe::implied_root(visual);
@@ -111,13 +101,13 @@ impl OgfTextureResolver {
       .clone()
   }
 
-  /// Resolves one reference in the visual's own tree and then in the named roots.
+  /// Resolves a reference in the visual's own tree, then in the named roots.
   ///
-  /// A named root is planned in `Auto` mode, so an installation brings its archives with it. What this intentionally
-  /// does not do is read those archives: an archived hit is reported located rather than inspected, because a header
-  /// read there means decompressing a whole entry to look at 148 bytes.
+  /// Named roots open in `Auto` mode, so an installation brings its archives. A texture found in an archive is located
+  /// but not inspected, because its 148-byte header would cost decompressing the whole entry.
   ///
-  /// Answers the resolution, or the texture's whole answer where the root or the reference rules one out.
+  /// Returns the resolution, or the final [`TextureResolution`] when the root cannot be searched or the reference is
+  /// refused.
   fn locate(&mut self, root: &Path, reference: &str) -> Result<XrayResolution, Box<TextureResolution>> {
     let roots: &[PathBuf] = &self.roots;
     let search: &XraySearch = self
@@ -139,7 +129,7 @@ impl OgfTextureResolver {
     })
   }
 
-  /// The search over the visual root `root`, then each named root, or why one could not be planned or mounted.
+  /// Opens the search over `root`, then each named root, or returns the reason it could not be opened.
   fn open_search(root: &Path, roots: &[PathBuf]) -> Result<XraySearch, String> {
     let mut plan: XraySearchPlan = XraySearchPlan::new()
       .with_root(Self::VISUAL_ROOT_STEP, root)
@@ -156,9 +146,7 @@ impl OgfTextureResolver {
       .map_err(|error| format!("Failed to mount root {}: {error}", format_path(root)))
   }
 
-  /// Returns cached DDS header facts by value.
-  ///
-  /// The owned result does not hold a borrow across subsequent resolver calls.
+  /// Returns the cached DDS header of a texture, by value so it holds no borrow of the resolver.
   fn header(&mut self, path: &Path) -> Result<(String, DdsMetadata), String> {
     self
       .headers
@@ -171,7 +159,7 @@ impl OgfTextureResolver {
       .clone()
   }
 
-  /// Returns the number of distinct texture files inspected by the sweep.
+  /// Returns the number of distinct texture files the sweep inspected.
   pub(crate) fn distinct_textures(&self) -> usize {
     self.headers.len()
   }

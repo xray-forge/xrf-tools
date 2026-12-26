@@ -32,11 +32,9 @@ impl GenericCommand for InfoCommand {
     )
   }
 
-  /// Read every dialog file under the provided path and report the stats and findings.
+  /// Reads every dialog file under the given roots and reports the stats and findings.
   ///
-  /// Reporting is the default and answers success: a sweep over reference trees exists to produce a
-  /// tally, and a tally that also fails the build cannot be run casually. `--strict` is the mode that
-  /// judges, and it is the one a CI step uses.
+  /// Findings are warnings, so the command passes by default. `--strict` fails on them, for a CI step.
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let is_strict: bool = matches.get_flag("strict");
 
@@ -46,12 +44,10 @@ impl GenericCommand for InfoCommand {
 
     xrf_output::info!(output, "Reading dialogs in {} ({source})", roots.describe());
 
-    // A roots that cannot be mounted is an execution failure, which the mount itself answers with, so
-    // no separate existence check is needed here.
+    // Mounting fails on its own when a root is wrong, so no separate existence check is needed.
     let mut result: DialogSweepResult = DialogSweep::new(&roots, XrayRootsArguments::prefix_of(matches)).run()?;
 
-    // Every finding is a warning, so a tally passes by default and can be run casually; `--strict` is the mode that
-    // judges, and it is what a CI step uses. A sweep that reached no verdict fails either way.
+    // A sweep that read nothing fails in either mode.
     if is_strict {
       result.report = result.report.into_strict();
     }
@@ -59,7 +55,7 @@ impl GenericCommand for InfoCommand {
     Self::print_stats(&output, &result);
     ReportVerdict::print_findings(&output, &result.report);
 
-    // Deposited before the verdict becomes an outcome, so a failing check still reports the findings that explain it.
+    // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| DialogInfoReport::new(&result.stats, &result.report))?;
 
     ReportVerdict::conclude(

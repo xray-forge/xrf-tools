@@ -7,8 +7,10 @@ use xrf_level_presentation::LevelSoundReport;
 use xrf_renderer_contract::{RenderSceneId, RenderViewportId};
 use xrf_world::{WorldSceneSound, WorldSoundReport};
 
-/// Describe what the level a viewport shows plays: each sound with its position and heard loudness, the music, the
-/// ambient channels, and every sound that could not play; none for a viewport showing no level.
+/// Describes the sound of the level a viewport shows, or none when it shows no level.
+///
+/// It lists each sound with its position and heard loudness, the music, the ambient channels, and every sound that
+/// could not play.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_sound")]
 pub(crate) async fn levels_describe_sound(

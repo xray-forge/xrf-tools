@@ -40,56 +40,52 @@ export enum ESystemCommand {
 
 /** Commands */
 export const systemCommands = {
-  /** Let the next close asked of the calling window go ahead: its page asked first and was answered. */
+  /** Approves the next close of the invoking window, once its page has agreed to it. */
   approveWindowClose: () => __TAURI_INVOKE<void>(ESystemCommand.APPROVE_WINDOW_CLOSE),
-  /**
-   * Removes what the application keeps of a kind that may be rebuilt, the renderer's cache alone; a kind that may not is
-   * refused.
-   */
+  /** Deletes the application's files of a kind it can rebuild. Only the renderer's cache is one; other kinds are refused. */
   clearEditorStorage: (kind: EEditorStorageKind) => __TAURI_INVOKE<null>(ESystemCommand.CLEAR_EDITOR_STORAGE, { kind }),
-  /** Describe what a path currently holds. */
+  /** Describes a path: missing, a file, or a directory with its number of entries. */
   describePath: (path: string) => __TAURI_INVOKE<PathDescription>(ESystemCommand.DESCRIBE_PATH, { path }),
-  /** Where the application keeps its own files, as its logs are kept: its first data directory with a Unicode path. */
+  /** Returns the directory of the application's files, such as its logs: the first candidate with a Unicode path. */
   getAppDataRoot: () => __TAURI_INVOKE<string>(ESystemCommand.GET_APP_DATA_ROOT),
-  /** What the application keeps in its own data directory, the one its caches go to, by kind. */
+  /** Measures the files in the application's data directory, by kind. */
   getEditorStorage: () => __TAURI_INVOKE<EditorStorageUsage>(ESystemCommand.GET_EDITOR_STORAGE),
-  /** Report which build of the application is running, as the application recorded it. */
+  /** Returns the version and build details of the running application. */
   getBuildInfo: () => __TAURI_INVOKE<BuildInfo>(ESystemCommand.GET_BUILD_INFO),
-  /** Where tools write when no output directory has been configured. */
+  /** Returns the directory tools write to when no output directory is configured. */
   getDefaultOutputRoot: () => __TAURI_INVOKE<string>(ESystemCommand.GET_DEFAULT_OUTPUT_ROOT),
-  /** Report every environment variable the application reads, with its value in this run. */
+  /** Lists every environment variable the application reads, with its value in this run. */
   getEnvironmentFlags: () => __TAURI_INVOKE<Array<EnvFlagReading>>(ESystemCommand.GET_ENVIRONMENT_FLAGS),
-  /** Report what the application is running on and with. */
+  /** Returns the machine and runtime versions the application runs on. */
   getHostInfo: () => __TAURI_INVOKE<HostInfo>(ESystemCommand.GET_HOST_INFO),
-  /**
-   * Report what the application and each of its webview's processes hold in memory, where the platform can say, and what
-   * the application holds on the GPU while its renderer runs one.
-   */
+  /** Returns the memory of the application, its webview processes and the GPU, or null on a platform other than Windows. */
   getMemoryUsage: () => __TAURI_INVOKE<MemoryUsage | null>(ESystemCommand.GET_MEMORY_USAGE),
-  /** Report what the application currently costs the machine, and how long it has been running. */
+  /** Returns the application's current memory use and its run time. */
   getRuntimeSnapshot: () => __TAURI_INVOKE<RuntimeSnapshot>(ESystemCommand.GET_RUNTIME_SNAPSHOT),
   /**
-   * Report the most verbose level at which the backend can write any of the webview's records, whatever its scope, none
-   * where it writes none, so a record below it is dropped before it is sent; the backend filters each record it is sent
-   * again.
+   * Returns the most verbose level at which any webview record can be written, or null when none is.
+   *
+   * The page drops records below it before sending. The backend filters each received record again by its scope.
    */
   getUiLogLevel: () => __TAURI_INVOKE<UiLogLevel | null>(ESystemCommand.GET_UI_LOG_LEVEL),
-  /** Write what the page decided about leaving or closing to the log, beside what the backend did about it. */
+  /** Logs the page's decision about leaving a document or closing the window. */
   reportLeaveDecision: (decision: ELeaveDecision, unsaved: number) =>
     __TAURI_INVOKE<void>(ESystemCommand.REPORT_LEAVE_DECISION, { decision, unsaved }),
-  /** Show a path in the desktop's own file manager. */
+  /** Shows an existing path in the system's file manager. */
   revealPath: (path: string) => __TAURI_INVOKE<null>(ESystemCommand.REVEAL_PATH, { path }),
-  /** Show the calling window once its page has drawn its first screen; a window already shown is left as it is. */
+  /** Shows the invoking window once its page has drawn the first screen; does nothing when it is already shown. */
   revealWindow: () => __TAURI_INVOKE<null>(ESystemCommand.REVEAL_WINDOW),
   /**
-   * Prunes the application's caches by `policy`, the settings' limits: what went unused past its age goes, then the
-   * least recently used past its size; once a day as the page starts, or now where `is_forced`.
+   * Prunes the application's caches by `policy`: entries unused past its age first, then the least recently used past
+   * its size.
+   *
+   * Nothing is pruned when a prune already ran within the day, unless `is_forced`.
    */
   pruneAppCache: (policy: AppCachePolicy, isForced: boolean) =>
     __TAURI_INVOKE<AppCacheEviction>(ESystemCommand.PRUNE_APP_CACHE, { policy, isForced }),
   /**
-   * Write a batch of the webview's records to this run's UI log in their order, each filtered again as the backend
-   * filters its own; a batch over 512 records is refused whole.
+   * Writes a batch of webview records to this run's UI log, in order, filtering each by the backend's rules. A batch of
+   * more than 512 records is refused whole.
    */
   writeUiLog: (records: Array<UiLogRecord>) => __TAURI_INVOKE<null>(ESystemCommand.WRITE_UI_LOG, { records }),
 };

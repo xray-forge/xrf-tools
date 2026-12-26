@@ -1,4 +1,4 @@
-//! Writing a volume set back out to a directory whole.
+//! Unpacking of a whole volume set into a directory.
 
 pub(crate) mod commands;
 mod request;

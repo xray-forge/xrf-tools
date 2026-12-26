@@ -1,4 +1,4 @@
-//! The open model's inventory icon, drawn by the viewport showing it.
+//! Inventory icon of the open model, drawn by the viewport showing it.
 
 mod visual_icon;
 

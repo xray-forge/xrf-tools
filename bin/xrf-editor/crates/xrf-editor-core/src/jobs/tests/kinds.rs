@@ -1,4 +1,4 @@
-//! Kinds of job the registry's tests register, spelled as their domains declare them: the registry knows none.
+//! Job kinds for the registry's tests.
 
 use crate::jobs::JobKind;
 

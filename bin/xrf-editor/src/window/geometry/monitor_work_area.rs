@@ -1,6 +1,6 @@
 use tauri::{AppHandle, Monitor, PhysicalRect, Runtime};
 
-/// The part of one monitor a window may occupy, with the taskbar and its kind already excluded.
+/// Area of one monitor that windows may occupy, without the taskbar and similar bars.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct MonitorWorkArea {
   pub x: i32,
@@ -11,7 +11,7 @@ pub(crate) struct MonitorWorkArea {
 }
 
 impl MonitorWorkArea {
-  /// The work areas of every monitor attached to the desktop, none where they cannot be read.
+  /// Lists the work areas of every attached monitor, or none when they cannot be read.
   pub(crate) fn list<R: Runtime>(application: &AppHandle<R>) -> Vec<Self> {
     match application.available_monitors() {
       Ok(monitors) => monitors.iter().map(Self::from).collect(),

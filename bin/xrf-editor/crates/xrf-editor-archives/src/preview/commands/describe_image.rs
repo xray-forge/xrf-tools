@@ -8,12 +8,12 @@ use xrf_texture::ImageShape;
 use crate::browse::ArchiveSubjects;
 use crate::preview::ImageDescriptor;
 
-/// Report the shape of a picture of the open subject the webview draws as it stands.
+/// Describes a picture of the open subject that the webview draws from its stored bytes.
 ///
 /// # Errors
 ///
-/// Returns an error when the subject holds no such file, its bytes cannot be read, or its extension is not one a
-/// webview draws - which the caller decided before asking, so reaching it means the two disagree.
+/// Returns an error when the subject has no such file, its bytes cannot be read, or the webview does not draw its
+/// extension.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_image")]
 pub(crate) async fn archives_describe_image(

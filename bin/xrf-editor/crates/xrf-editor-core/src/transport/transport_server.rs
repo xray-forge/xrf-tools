@@ -20,7 +20,7 @@ use crate::transport::{
   TransportToken,
 };
 
-/// The loopback HTTP/1.1 server the routes are served from, one connection kept alive per fetcher.
+/// HTTP/1.1 server of the transport routes on a loopback port, with kept-alive connections.
 pub struct TransportServer<C> {
   routes: TransportRoutes<C>,
   origins: TransportOrigins,
@@ -29,8 +29,14 @@ pub struct TransportServer<C> {
 }
 
 impl TransportServer<AppHandle> {
-  /// Starts serving `routes` to the application's own pages, with a token new this launch, and manages where it listens
-  /// (`TransportEndpoint`), which `transport|get_endpoint` hands the page: before the window can ask.
+  /// Starts serving `routes` to the application's pages with a new token, and manages the `TransportEndpoint` that
+  /// `transport|get_endpoint` returns.
+  ///
+  /// Call it before a window can request the endpoint.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when no token can be generated or no loopback port can be bound.
   pub fn start(application: &App, routes: TransportRoutes<AppHandle>) -> Result<(), Box<dyn Error>> {
     let token: TransportToken = TransportToken::generate()?;
     let server: Self = Self::new(
@@ -56,13 +62,13 @@ impl TransportServer<AppHandle> {
 }
 
 impl<C: Clone + Send + Sync + 'static> TransportServer<C> {
-  /// Largest request body read, far above any route's arguments.
+  /// Largest accepted request body in bytes, far above any route's arguments.
   const MAXIMUM_BODY_SIZE: usize = 64 * 1024;
 
-  /// What a refusal is served as: its message, as a JSON string.
+  /// Media type of a refusal, whose body is its message as a JSON string.
   const REFUSAL: &'static str = "application/json";
 
-  /// Seconds a browser may keep a preflight's answer; Chromium holds none longer than two hours.
+  /// Seconds a browser may cache a preflight's answer; Chromium caps it at two hours.
   const PREFLIGHT_MAXIMUM_AGE: &'static str = "7200";
 
   const ALLOWED_METHODS: &'static str = "POST";
@@ -84,10 +90,10 @@ impl<C: Clone + Send + Sync + 'static> TransportServer<C> {
     }
   }
 
-  /// Binds a loopback port the system picks, and answers where it is with the future serving it.
+  /// Binds a loopback port chosen by the system, and returns its address with the future that serves it.
   ///
-  /// Bound here rather than in the future, so the address is known before anything is spawned; the future accepts
-  /// connections for as long as it is polled, and needs a tokio runtime.
+  /// The address is known before the future is spawned. The future accepts connections while it is polled, and needs a
+  /// tokio runtime.
   pub(crate) fn bind(self) -> io::Result<(SocketAddr, impl Future<Output = ()> + Send + 'static)> {
     let listener: StdTcpListener = StdTcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
 
@@ -142,8 +148,8 @@ impl<C: Clone + Send + Sync + 'static> TransportServer<C> {
   }
 
   async fn answer(self: &Arc<Self>, request: Request<Incoming>) -> Response<Full<Bytes>> {
-    // A browser names the page on every cross-origin request; nothing else is let through, and it is told so without
-    // the headers that would let a page read why.
+    // A browser sends its page's origin with every cross-origin request. Anything else is refused, without the headers
+    // that would let a page read the reason.
     let origin: Option<HeaderValue> = request
       .headers()
       .get(header::ORIGIN)
@@ -197,7 +203,7 @@ impl<C: Clone + Send + Sync + 'static> TransportServer<C> {
     )
   }
 
-  /// The answer to a preflight, which carries no token: a browser sends none before it knows it may.
+  /// Answers a preflight request, which a browser sends without the token.
   fn preflight(requested: &HeaderMap) -> Response<Full<Bytes>> {
     let mut response: Response<Full<Bytes>> = Self::respond(StatusCode::NO_CONTENT, Full::new(Bytes::new()), None);
     let headers: &mut HeaderMap = response.headers_mut();
@@ -215,8 +221,8 @@ impl<C: Clone + Send + Sync + 'static> TransportServer<C> {
       HeaderValue::from_static(Self::PREFLIGHT_MAXIMUM_AGE),
     );
 
-    // Asked by a page Chromium counts as a less private network than loopback; the application's own never is, but
-    // answering costs nothing where it is.
+    // Chromium sends this from a page on a less private network than loopback. The application's page is not one, but
+    // answering is harmless.
     if requested.contains_key(Self::ACCESS_CONTROL_REQUEST_PRIVATE_NETWORK) {
       headers.insert(
         Self::ACCESS_CONTROL_ALLOW_PRIVATE_NETWORK,
@@ -235,7 +241,7 @@ impl<C: Clone + Send + Sync + 'static> TransportServer<C> {
     )
   }
 
-  /// A refusal, its message as the JSON string an IPC command rejects with.
+  /// Creates a refusal, with its message as the JSON string an IPC command would reject with.
   fn refuse(refusal: &TransportError) -> Response<Full<Bytes>> {
     Self::respond(
       refusal.get_status(),

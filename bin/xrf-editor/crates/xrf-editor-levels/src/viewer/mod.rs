@@ -1,5 +1,5 @@
-//! The level viewer's files in the application's data: exported views, viewport screenshots, level map captures and
-//! their re-exports, measured frame sequences, and recorded videos.
+//! Level viewer files in the application's data: views, screenshots, level maps and their exports, frame sequences and
+//! recorded videos.
 
 mod capture;
 pub(crate) mod commands;

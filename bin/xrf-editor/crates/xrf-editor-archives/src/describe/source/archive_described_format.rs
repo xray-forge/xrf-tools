@@ -31,70 +31,70 @@ use crate::describe::source::{ArchiveDescribeSource, ArchiveEntryReader};
 use crate::describe::spawn::{ArchiveLevelSpawnDescription, ArchiveSpawnDescription};
 use crate::describe::thm::ArchiveThmDescription;
 
-/// Which describer answers for an entry.
+/// Format of an entry, which decides its describer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ArchiveDescribedFormat {
-  /// An object motion, `.anm` and `.anm1`, which the two spellings of share a format.
+  /// Object motion, `.anm` and `.anm1`, two extensions of one format.
   Anm,
-  /// A standalone detail object, `.dm`.
+  /// Standalone detail object, `.dm`.
   Detail,
-  /// A level's detail layer, `level.details`.
+  /// Detail layer of a level, `level.details`.
   DetailLibrary,
-  /// A trained evaluation function, `.efd`.
+  /// Trained evaluation function, `.efd`.
   Efd,
-  /// A level's local weather overrides, `level.env_mod`.
+  /// Local weather overrides of a level, `level.env_mod`.
   LevelEnvMod,
-  /// A level's volumetric fog, `level.fog_vol`.
+  /// Volumetric fog of a level, `level.fog_vol`.
   LevelFogVol,
-  /// A level's respawn points and patrol paths, `level.game`.
+  /// Respawn points and patrol paths of a level, `level.game`.
   LevelGame,
-  /// The game material library, `gamemtl.xr`.
+  /// Game material library, `gamemtl.xr`.
   GameMtl,
-  /// A level's occlusion mesh, `level.hom`.
+  /// Occlusion mesh of a level, `level.hom`.
   LevelHom,
-  /// A level's render geometry, `level.geom`.
+  /// Render geometry of a level, `level.geom`.
   LevelGeom,
-  /// A level's detail render geometry, `level.geomX`, which is the same format drawn at distance.
+  /// Distant render geometry of a level, `level.geomX`, in the format of `level.geom`.
   LevelGeomDetail,
-  /// The colour animation library, `lanims.xr`.
+  /// Colour animation library, `lanims.xr`.
   LightAnim,
-  /// The compiler shader library, `shaders_xrlc.xr`.
+  /// Compiler shader library, `shaders_xrlc.xr`.
   ShaderCompiler,
-  /// The sound environment library, `senvironment.xr`.
+  /// Sound environment library, `senvironment.xr`.
   SoundEnvironment,
-  /// A level's compiled lights, `build.lights`.
+  /// Compiled lights of a level, `build.lights`.
   LevelLights,
-  /// The particle effects a level plants, `level.ps_static`.
+  /// Particle effects placed on a level, `level.ps_static`.
   LevelPsStatic,
-  /// The sounds a level plants, `level.snd_static`.
+  /// Sounds placed on a level, `level.snd_static`.
   LevelSndStatic,
-  /// A level's sound occlusion mesh, `level.som`.
+  /// Sound occlusion mesh of a level, `level.som`.
   LevelSom,
-  /// A level's baked decals, `level.wallmarks`.
+  /// Baked decals of a level, `level.wallmarks`.
   LevelWallmarks,
-  /// A level's navigation grid, `level.ai`.
+  /// Navigation grid of a level, `level.ai`.
   LevelAi,
-  /// A level's collision mesh, `level.cform`.
+  /// Collision mesh of a level, `level.cform`.
   LevelCollision,
-  /// A compiled level bundle, `level`.
+  /// Compiled level bundle, `level`.
   Level,
-  /// A motion bank, `CKinematicsAnimated`'s partition and motions.
+  /// Motion bank, `.omf`: the partition and motions of `CKinematicsAnimated`.
   Omf,
-  /// The particle library, `particles.xr`.
+  /// Particle library, `particles.xr`.
   Particles,
-  /// A post-process effect, `.ppe`.
+  /// Post-process effect, `.ppe`.
   Ppe,
-  /// The compiled blender library, `shaders.xr`.
+  /// Compiled blender library, `shaders.xr`.
   Shaders,
-  /// Either format under `.spawn`: a set where the file carries a header, and a level's object list where it does
-  /// not. Which of the two an entry is cannot be told from its name, so the describer looks.
+  /// Game spawn or a level's object list, both `.spawn`. The name does not tell them apart, so the describer looks for
+  /// the header of a game spawn.
   Spawn,
-  /// A texture descriptor, `ETextureThumbnail` wrapping `STextureParams`.
+  /// Texture descriptor, `.thm`: `ETextureThumbnail` with its `STextureParams`.
   Thm,
 }
 
 impl ArchiveDescribedFormat {
-  /// The describer for an entry name, or `None` when no describer claims it.
+  /// Returns the format of an entry by its name, or `None` when it has no describer.
   pub(crate) fn of(name: &str) -> Option<Self> {
     match XrayExtensionOf::of(name).known() {
       Some(XrayExtension::Anm | XrayExtension::Anm1) => Some(Self::Anm),
@@ -117,16 +117,15 @@ impl ArchiveDescribedFormat {
       Some(XrayExtension::Ppe) => Some(Self::Ppe),
       Some(XrayExtension::Spawn) => Some(Self::Spawn),
       Some(XrayExtension::Thm) => Some(Self::Thm),
-      // An extension that names a container rather than a format, and a name carrying none at all, ask the same
-      // question: which file is this, by the name the engine loads it under. `.details` is here for the narrower
-      // version of the same reason: vanilla ships one that is a compiler intermediate, so only `level.details` is
-      // the detail layer.
+      // These names do not state a format, so the whole file name decides. `.details` is among them because vanilla
+      // also ships a compiler intermediate with that extension.
       Some(XrayExtension::Details | XrayExtension::Xr) | None => Self::of_named(name),
       Some(_) => None,
     }
   }
 
-  /// Whether this describer reads by seeking rather than by holding the entry, and so answers to no size ceiling.
+  /// Returns whether the format's describer seeks through the entry instead of holding it, so that no size limit
+  /// applies.
   pub(crate) const fn reads_by_seeking(self) -> bool {
     matches!(
       self,
@@ -134,12 +133,13 @@ impl ArchiveDescribedFormat {
     )
   }
 
-  /// Reads the entry this format claimed, or answers `None` where the claim does not hold after all; what a describer
-  /// reads whole beyond what it claimed answers to `policy`.
+  /// Reads and describes an entry of this format, or returns `None` when the entry turns out to be another one.
+  ///
+  /// `policy` limits the parts a describer reads whole.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or when they are not the format this claimed them as.
+  /// Returns an error when the entry cannot be read or is not of this format.
   pub(crate) fn describe(
     self,
     source: &ArchiveDescribeSource<'_>,
@@ -178,14 +178,14 @@ impl ArchiveDescribedFormat {
     }))
   }
 
-  /// Reads a `.spawn` as a set where it carries a header, else as a level's object list, else as whatever container it
-  /// is, all out of the entry opened once: a volume hands an entry over whole, and reading it again for each guess
-  /// would hold it as many times. A set is read by seeking, but an object list is read whole, so the list answers to
-  /// the ceiling a held read does: a damaged set the size of a whole game's spawn must not be parsed as a list.
+  /// Describes a `.spawn` as a game spawn when it has a header, else as a level's object list, else by its chunk tree.
+  ///
+  /// The entry is opened once, because a volume returns it whole each time. An object list is read whole, so the size
+  /// limit applies to it: a damaged game spawn must not be parsed as a list.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read.
+  /// Returns an error when the entry cannot be read.
   fn describe_spawn(
     source: &ArchiveDescribeSource<'_>,
     name: &str,
@@ -212,17 +212,10 @@ impl ArchiveDescribedFormat {
     }))
   }
 
-  /// Which of the files the engine loads by a name of their own, rather than by a kind, an entry is.
+  /// Returns the format of a file the engine loads by its full name.
   ///
-  /// Three reasons land here. `.xr` says only that a file is a chunked X-Ray library, and six unrelated formats share
-  /// it; `level` has no extension at all; `.details` is a real format, but vanilla also ships a compiler intermediate
-  /// under it, so only the file called `level.details` is the detail layer. Either way the name the engine loads the
-  /// file under is the whole of the answer. All six `.xr` libraries are named here, so the extension has no unclaimed
-  /// spelling left in the trees.
-  ///
-  /// Folded through [`XrayLogicalPath`] rather than by slicing the name, so the case and separator rule is the one the
-  /// name table already agrees on and is not restated here - which is the whole reason this decision is not the
-  /// frontend's to make.
+  /// Six unrelated libraries share `.xr`, `level` has no extension, and `.details` is also the extension of a compiler
+  /// intermediate. [`XrayLogicalPath`] applies the same case and separator rules as the name table.
   fn of_named(name: &str) -> Option<Self> {
     let path: XrayLogicalPath = XrayLogicalPath::new(name).ok()?;
 
@@ -309,8 +302,8 @@ mod tests {
 
   #[test]
   fn a_file_that_only_shares_the_detail_extension_is_left_to_the_container_walk() {
-    // Vanilla ships `recalculation_data_slots.details` beside a real one, and it is a different format: a four byte
-    // first chunk where a library has a twenty-four byte header. Keying the layer by name is what keeps it out.
+    // Vanilla ships `recalculation_data_slots.details` beside a real one, in another format: its first chunk has 4
+    // bytes, where a library has a 24-byte header.
     assert_eq!(
       ArchiveDescribedFormat::of("levels\\mp_pripyat\\recalculation_data_slots.details"),
       None
@@ -348,8 +341,8 @@ mod tests {
 
   #[test]
   fn a_companion_the_compiler_names_for_itself_is_still_claimed() {
-    // The light list is `build.lights`, not `level.lights`, and the two atmosphere files also ship disabled under a
-    // renamed stem. Keying by extension claims all three where keying by file name would miss them.
+    // The light list is `build.lights`, not `level.lights`, and the two atmosphere files also ship disabled under
+    // another stem, so the extension decides all three.
     assert_eq!(
       ArchiveDescribedFormat::of("levels\\l01_escape\\build.lights"),
       Some(ArchiveDescribedFormat::LevelLights)
@@ -366,7 +359,7 @@ mod tests {
 
   #[test]
   fn an_evaluation_function_is_claimed_wherever_it_sits() {
-    // Unlike the companions these carry no shared stem at all: every one is named for what it evaluates.
+    // These files share no stem: each is named after the value it evaluates.
     assert_eq!(
       ArchiveDescribedFormat::of("common\\WeaponEffectiveness.efd"),
       Some(ArchiveDescribedFormat::Efd)
@@ -391,8 +384,7 @@ mod tests {
 
   #[test]
   fn a_library_is_claimed_wherever_it_sits() {
-    // The libraries ship at the root of a tree, but a name table addresses an entry by its whole path and an archive
-    // is free to hold one deeper.
+    // The libraries ship at the root of a tree, but an archive may hold one deeper.
     assert_eq!(
       ArchiveDescribedFormat::of("mod\\overrides/Shaders.xr"),
       Some(ArchiveDescribedFormat::Shaders)
@@ -401,8 +393,7 @@ mod tests {
 
   #[test]
   fn a_library_no_name_claims_stays_unclaimed_though_it_shares_the_extension() {
-    // `.xr` claims nothing by its extension, so a library nobody named falls through rather than being read as
-    // another one.
+    // The extension `.xr` alone decides nothing, so an unknown library is not read as another one.
     for name in ["unknown.xr", "shaders_xrlc_backup.xr", "gamemtl2.xr"] {
       assert_eq!(ArchiveDescribedFormat::of(name), None, "'{name}' has no describer yet");
     }
@@ -429,8 +420,7 @@ mod tests {
 
   #[test]
   fn a_name_that_only_begins_with_a_named_file_is_not_one() {
-    // `level.ai` is claimed, and as a different format: the bundle is the file called `level` and nothing else, which
-    // is the whole point of matching a file name rather than a prefix of one.
+    // `level.ai` is another format than the bundle, which is the file named exactly `level`.
     assert_eq!(
       ArchiveDescribedFormat::of("levels\\l01_escape\\level.ai"),
       Some(ArchiveDescribedFormat::LevelAi)
@@ -443,8 +433,8 @@ mod tests {
 
   #[test]
   fn render_geometry_and_its_detail_twin_are_told_apart_by_their_extensions() {
-    // The same reader answers for both, but a description says which it read: `level.geomX` is the geometry the
-    // renderer draws at distance and carries no progressive meshes at all.
+    // One reader serves both, but the description says which it read: `level.geomX` holds the distant geometry and no
+    // progressive meshes.
     assert_eq!(
       ArchiveDescribedFormat::of("levels\\l01_escape\\level.geom"),
       Some(ArchiveDescribedFormat::LevelGeom)
@@ -461,7 +451,7 @@ mod tests {
 
   #[test]
   fn render_geometry_is_read_by_seeking_rather_than_held() {
-    // A `level.geom` reaches 143 MB, so a describer answering to the size ceiling would refuse most of them.
+    // A `level.geom` can be 143 MB, so a size limit would refuse most of them.
     for format in [
       ArchiveDescribedFormat::LevelGeom,
       ArchiveDescribedFormat::LevelGeomDetail,
@@ -472,7 +462,7 @@ mod tests {
 
   #[test]
   fn every_xr_library_is_claimed_by_its_own_name() {
-    // `.xr` names a container rather than a format, so each library is claimed by the name the engine loads it under.
+    // Each `.xr` library is recognized by its full file name.
     for (name, expected) in [
       ("gamemtl.xr", ArchiveDescribedFormat::GameMtl),
       ("lanims.xr", ArchiveDescribedFormat::LightAnim),
@@ -491,8 +481,8 @@ mod tests {
 
   #[test]
   fn the_two_shader_libraries_are_not_the_same_format() {
-    // `shaders.xr` is the renderer's blenders and `shaders_xrlc.xr` is what the compiler was told; they share names
-    // and nothing else, and the second is not even a chunk tree.
+    // `shaders.xr` holds the renderer's blenders and `shaders_xrlc.xr` the compiler's shaders. They share shader names
+    // only, and the second is not a chunk tree.
     assert_ne!(
       ArchiveDescribedFormat::of("shaders.xr"),
       ArchiveDescribedFormat::of("shaders_xrlc.xr")

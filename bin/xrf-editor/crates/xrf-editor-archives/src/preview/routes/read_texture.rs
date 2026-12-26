@@ -17,7 +17,7 @@ pub(crate) struct ArchivesReadTextureRequest {
   name: String,
 }
 
-/// One texture of the open subject decoded into the PNG bytes the webview displays.
+/// Decodes one texture of the open subject into a PNG for the webview.
 pub(crate) async fn archives_read_texture(
   app: AppHandle,
   request: ArchivesReadTextureRequest,

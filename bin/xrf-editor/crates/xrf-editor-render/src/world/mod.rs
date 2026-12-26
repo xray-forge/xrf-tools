@@ -1,4 +1,4 @@
-//! The world the render thread advances, as commands steer it.
+//! World the render thread advances and the commands steer.
 
 mod world_state;
 

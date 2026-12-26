@@ -14,22 +14,14 @@ read rendered icons from `textures\ui\item_icons` of a tree. `render-sheet` writ
 
 An icon's settings come from three sources, each overriding the next:
 
-1. The flags given.
+1. The given flags.
 2. The section an item's configs name, when `--use-config` is set.
 3. The item's category.
 
-A flag left out never counts, whatever default its help shows.
+A flag left out never counts, even when its help shows a default.
 
-Drawing belongs to `xrf-icon-renderer`, items to `xrf-item` and the sheet to `xrf-sprite`. This crate owns the
+`xrf-icon-renderer` draws the icons, `xrf-item` reads the items, and `xrf-sprite` builds the sheet. This crate owns the
 arguments, the written files and the reports.
-
-## Layout
-
-- `icon_group.rs`: `IconGroup`, the domain as the binary registers it.
-- `icon_rendering.rs`: the renderer a command draws with.
-- `arguments/`: the flags that decide a picture, item selection, and the tree whose items a command draws.
-- One directory per command (`render/`, `render_items/`, `render_sheet/`), each holding `command.rs` and its result,
-  `report.rs`.
 
 ## Checks
 

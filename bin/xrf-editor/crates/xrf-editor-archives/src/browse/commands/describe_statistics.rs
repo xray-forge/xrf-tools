@@ -6,7 +6,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::browse::ArchiveSubjects;
 
-/// What the open subject holds, broken down by extension, directory, size, and where its files come from.
+/// Breaks down the open subject by extension, directory, size and source.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_statistics")]
 pub(crate) async fn archives_describe_statistics(
@@ -16,7 +16,7 @@ pub(crate) async fn archives_describe_statistics(
 ) -> TauriResult<SessionSnapshot<ArchiveStatistics>> {
   log::info!("Describing archive statistics");
 
-  // Off the async worker: one pass over the entries, which an installation sizes rather than a gesture.
+  // On the pool, because the pass covers every entry of an installation.
   let statistics: SessionSnapshot<ArchiveStatistics> = subjects
     .read_on_pool(&execution, session_id, "Describing the archive statistics", |subject| {
       Ok(subject.describe_statistics())

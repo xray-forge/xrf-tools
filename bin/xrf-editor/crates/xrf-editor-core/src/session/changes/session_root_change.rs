@@ -1,19 +1,19 @@
 use serde::Serialize;
 
-/// What became of a session's value, the root every part derives from.
+/// Effect of a change on a session's value, the root every part derives from.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum SessionRootChange {
-  /// Nothing it was read from moved: the next snapshot shares it.
+  /// No input of the value changed, so the next snapshot shares it.
   Kept,
-  /// Something it was read from moved, and its plugin derived it again.
+  /// An input changed and the plugin derived the value again.
   Derived,
-  /// Something it was read from moved, and its plugin derives it again off the commit: the session shows it as it was
-  /// until a later event reports it `Derived` or `Failed`.
+  /// An input changed and the plugin is deriving the value in the background. The session shows the old value until a
+  /// later event reports `Derived` or `Failed`.
   Deriving,
-  /// Something it was read from moved, and nothing derives it again: the session shows it as it was.
+  /// An input changed and nothing derives the value again, so the session keeps the old one.
   Stale,
-  /// Deriving it again failed: the session stays at the snapshot it had.
+  /// Deriving the value again failed, so the session keeps its old snapshot.
   Failed { reason: String },
 }

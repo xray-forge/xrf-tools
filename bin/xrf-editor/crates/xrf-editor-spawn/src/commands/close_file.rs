@@ -3,7 +3,7 @@ use xrf_editor_core::session::SessionId;
 
 use crate::file::SpawnFiles;
 
-/// Close the spawns `session_ids` name, committed or opening; a closed one answers no read.
+/// Closes the spawns of `session_ids`, opened or still opening.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "close_file")]
 pub(crate) fn spawn_close_file(files: State<'_, SpawnFiles>, session_ids: Vec<SessionId>) {

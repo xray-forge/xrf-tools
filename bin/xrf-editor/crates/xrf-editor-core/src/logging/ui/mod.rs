@@ -1,4 +1,4 @@
-//! The run's UI log: the webview's records, filtered by the backend's rules and written to the run's UI log file alone.
+//! UI log of the run: webview records, filtered by the backend's rules and written only to the UI log file.
 
 mod ui_log;
 mod ui_log_entry;

@@ -398,13 +398,13 @@ fn describes_a_groups_members_under_their_own_tools_with_the_groups_name() {
   ));
 }
 
-// The editor loads the group tool first, so it holds the members of a tool whose own part it then fails.
+// The editor loads the group tool first, so it keeps the group members of a tool whose own part then fails.
 #[test]
 fn keeps_a_groups_members_of_a_tool_whose_own_part_does_not_read() {
   let source: SceneSource = write_scene("scene_objects/unread_own_part");
   let mut own: EditableTextPart = EditableTextPart::read_from_bytes(&scene_part(vec![way()])).expect("the part reads");
 
-  // Its version and class are the tool's, so the open keeps it; its points are counted but not there.
+  // The version and class are the tool's, so the open keeps the part, but the points it counts are missing.
   own.ini.section_mut("object_0").set("wp_count", "3");
   write_scene_part(&source, "way.part", own.write_to_bytes().expect("the part writes"));
   write_scene_part(

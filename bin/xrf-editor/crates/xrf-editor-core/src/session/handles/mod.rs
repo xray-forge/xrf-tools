@@ -1,4 +1,4 @@
-//! A domain's openings, one a handle, and how a tool's are opened, restored and released.
+//! A domain's open sessions, one per handle: opening, restoring and releasing them.
 
 mod session_opening;
 mod session_release;

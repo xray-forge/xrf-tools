@@ -1,4 +1,4 @@
-//! A run's account of itself for machines: where it goes, the envelope it is written in, and how a verdict is reached.
+//! Machine-readable reports: their destination, their envelope and the verdict of a check.
 
 mod command_build;
 mod command_envelope;

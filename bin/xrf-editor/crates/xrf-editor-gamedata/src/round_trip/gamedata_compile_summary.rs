@@ -7,8 +7,7 @@ use xrf_job::{JobHandle, JobOutcome};
 
 use crate::request::GamedataCompileRequest;
 
-/// How a compile ended: what it wrote where it finished, nothing where it was stopped first, the gamedata left as it
-/// was.
+/// Outcome of a compile, with its result when it completed. A cancelled compile leaves the gamedata unchanged.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,12 +17,14 @@ pub struct GamedataCompileSummary {
 }
 
 impl GamedataCompileSummary {
-  /// Compiles the rawdata `request` names into its gamedata under `job`, as `gamedata compile` does, the record naming
-  /// `tool` and a level's rays traced with `dxc` where given: a cancel answers a stopped run rather than an error.
+  /// Compiles the rawdata of `request` into its gamedata under `job`, as `xrf-cli gamedata compile` does.
+  ///
+  /// The compile record names `tool`, and level rays are traced with `dxc` when given. A cancel returns a cancelled
+  /// summary rather than an error.
   ///
   /// # Errors
   ///
-  /// Returns why the rawdata could not be compiled into the gamedata.
+  /// Returns an error when the rawdata cannot be compiled into the gamedata.
   pub(crate) fn run(
     request: GamedataCompileRequest,
     tool: String,

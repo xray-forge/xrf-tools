@@ -3,7 +3,7 @@ use xrf_cli_core::command::CommandGroup;
 
 use super::command_reference::CommandReference;
 
-/// Documentation model extracted from one registered CLI command group.
+/// Command group as its reference page shows it.
 pub(crate) struct GroupReference {
   pub slug: &'static str,
   pub label: &'static str,
@@ -18,7 +18,7 @@ impl GroupReference {
       commands: group
         .commands
         .iter()
-        // A command is documented as a caller meets it, which includes the reporting flags every command answers to.
+        // The reference includes the global reporting flags, which every command accepts.
         .map(|command| CommandReference::from_command(group.slug, ReportingArguments::declare(command.init())))
         .collect(),
     }

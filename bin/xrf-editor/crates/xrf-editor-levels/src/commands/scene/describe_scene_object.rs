@@ -8,8 +8,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::scene::{SceneObjectDescription, SceneObjectId, SceneObjectsDescription, SceneObjectsPart, SelectedScenes};
 
-/// Describe one object of the open scene's object tools whole, as the inspector shows it: its name, group, flags,
-/// transform and what its kind keeps; none where the scene holds no object `id`.
+/// Describes one object of the open scene with all its properties, or none when the scene has no object `id`.
 ///
 /// Call again after a commit that invalidates the scene's objects.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]

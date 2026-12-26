@@ -86,7 +86,7 @@ fn way() -> EditableWayObject {
   }
 }
 
-// Also a scene object and a sector, which draw no helper.
+// The scene also has a scene object and a sector, which draw no helper.
 fn write_helped_scene(resource: &str) -> SceneSource {
   let source: SceneSource = write_scene(resource);
   let [respawn, modifier] = spawn_points(30.0, 5.0);
@@ -269,10 +269,10 @@ fn names_an_object_to_the_renderer_by_its_tool_and_index_both_ways() {
     index: 5,
   };
 
-  // The page decodes the same constant (`scene-render-id.test.ts`): the way's place, 7, above 24 bits of index.
+  // The page decodes the same constant in `scene-render-id.test.ts`: the way's position, 7, above 24 bits of index.
   assert_eq!(SceneRenderId::of(&way), Some(SceneRenderId(0x0700_0005)));
   assert_eq!(SceneRenderId(0x0700_0005).get_object(), Some(way));
-  // A scene object's model carries its tool's place, 2, as a helper does.
+  // A scene object's model has its tool's position, 2, as a helper does.
   assert_eq!(
     SceneRenderId::of(&SceneObjectId {
       tool: SceneToolKind::SceneObject,
@@ -280,7 +280,7 @@ fn names_an_object_to_the_renderer_by_its_tool_and_index_both_ways() {
     }),
     Some(SceneRenderId(0x0200_0003))
   );
-  // Its other models each set a bit above the tool places.
+  // Its other models each set a bit above the tool positions.
   assert_eq!(
     SceneRenderId(0x0200_0003).get_part(SceneSurfaceKind::Collision),
     SceneRenderId(0x8200_0003)
@@ -454,13 +454,13 @@ fn locates_a_helped_object_by_its_helpers_extent_in_renderer_space() {
     SceneObjectSphere::locate(&opened, &assets, &SceneObjectId { tool, index }).expect("the scene is searched")
   };
 
-  // A light by its icon at `1, 2, 3`, `z` mirrored: a point.
+  // The light's icon at `1, 2, 3`, with `z` mirrored, is a point.
   assert_sphere(locate(SceneToolKind::Light, 0), [1.0, 2.0, -3.0], 0.0);
-  // A glow by its sphere of 1.5 about `2, 2, 3`, bounded by the sphere's box.
+  // The glow's sphere of 1.5 around `2, 2, 3`, bounded by its box.
   assert_sphere(locate(SceneToolKind::Glow, 0), [2.0, 2.0, -3.0], 1.5 * 3.0_f32.sqrt());
-  // A fog volume by the unit box at `7, 2, 3`.
+  // The fog volume's unit box at `7, 2, 3`.
   assert_sphere(locate(SceneToolKind::FogVolume, 0), [7.0, 2.0, -3.0], 0.75_f32.sqrt());
-  // A portal by its outline, the square of 2 standing on the scene's first two axes.
+  // The portal's outline, a square of 2 on the scene's first two axes.
   assert_sphere(locate(SceneToolKind::Portal, 0), [1.0, 1.0, 0.0], 2.0_f32.sqrt());
   assert!(
     locate(SceneToolKind::Way, 0).is_some_and(|sphere| sphere.radius >= 4.0),
@@ -525,7 +525,7 @@ fn a_scene_of_helpers_alone_is_bounded_by_them_where_it_draws_no_object() {
       .is_none(),
     "no scene object is drawn"
   );
-  // The light's icon at `-4, 1, 2` and the modifier's sphere of 2 about `10, 2, 3`, `z` mirrored.
+  // The light's icon at `-4, 1, 2` and the modifier's sphere of 2 around `10, 2, 3`, with `z` mirrored.
   assert_eq!(
     helpers.description.bounds.as_ref().map(|bounds| bounds.bounding_box),
     Some(Aabb {

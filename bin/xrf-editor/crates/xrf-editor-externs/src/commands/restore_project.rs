@@ -6,8 +6,7 @@ use xrf_externs::ExternsProject;
 
 use crate::project::ExternsProjects;
 
-/// The externs project `tool` holds in the asking window, the newest it opened, for a page attaching to it after a
-/// reload.
+/// Returns the newest externs project `tool` opened in the calling window, so a reloaded page can attach to it.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "restore_project")]
 pub(crate) async fn externs_restore_project(

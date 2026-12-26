@@ -3,29 +3,29 @@ use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_level::{LevelVisual, LevelVisualsChunk};
 use xrf_ogf::OgfModelType;
 
-/// The visuals run, counted by what the visuals are and what they draw.
+/// Counts of the level's visuals by type and drawn geometry.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelVisualsReport {
   total: usize,
-  /// Visuals naming a range in the level's shared buffers. A hierarchy visual names none.
+  /// Visuals that name a range in the level's shared buffers; a hierarchy visual names none.
   drawable: usize,
-  /// Visuals the compiler also gave a `level.geomx` range.
+  /// Visuals that also have a `level.geomx` range.
   fastpath: usize,
-  /// Visuals carrying their own shader and texture names rather than taking them from the shader table.
+  /// Visuals with their own shader and texture names instead of a shader table entry.
   textured: usize,
-  /// Vertices the drawable visuals address, counting a shared vertex once per visual that names it.
+  /// Vertices of the drawable visuals, counting a shared vertex once per visual that names it.
   vertices: u64,
-  /// Indices of a triangle list, so a third of them is the triangle count.
+  /// Indices of the drawable visuals' triangle lists, three per triangle.
   indices: u64,
-  /// Distinct geometry ranges the drawable visuals name.
+  /// Distinct geometry ranges named by the drawable visuals.
   unique_ranges: usize,
-  /// How many visuals of each engine model type, by `MT_*` identifier.
+  /// Number of visuals of each engine model type, by `MT_*` identifier.
   model_types: BTreeMap<String, usize>,
 }
 
 impl LevelVisualsReport {
-  /// One visual as a line for verbose output, naming what it is and where it draws from.
+  /// Formats one visual as a line of verbose output: its type, material and buffer ranges.
   pub(crate) fn describe_visual(index: usize, visual: &LevelVisual) -> String {
     let geometry: String = match &visual.geometry {
       Some(container) => format!(

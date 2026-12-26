@@ -10,7 +10,7 @@ use xrf_vfs::XrayLogicalPath;
 use crate::project::ConfigsProjects;
 use crate::request::ConfigsListRequest;
 
-/// Lists every section one entry point resolves to, named and counted.
+/// Lists every section an entry point resolves to, by name and with counts.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "list_resolved_sections")]
 pub(crate) async fn configs_list_resolved_sections(

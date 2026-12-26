@@ -6,7 +6,7 @@ use xrf_vfs::XrayRoots;
 
 use crate::browse::VisualBrowses;
 
-/// The roots `tool` browses in the asking window, the newest it opened.
+/// Returns the newest roots `tool` browses in the calling window.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "restore_browse")]
 pub(crate) async fn visuals_restore_browse(

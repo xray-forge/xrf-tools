@@ -1,4 +1,4 @@
-//! The spawns open in the editors: one opened spawn as read, what describes it, and its large chunks.
+//! Spawns open in the editors, their descriptions and their large chunks.
 
 mod spawn_chunk;
 mod spawn_chunk_kind;

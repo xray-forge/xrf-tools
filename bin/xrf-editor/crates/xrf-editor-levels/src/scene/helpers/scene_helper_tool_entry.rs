@@ -4,28 +4,27 @@ use xrf_renderer_contract::RenderHelperIcon;
 
 use crate::scene::SceneToolKind;
 
-/// One helped tool's row of the scene's helper table: how the Show action names, colours, pictures and switches its
-/// helpers.
+/// Row of the scene's helper table: the colour, icon, draw distance and switch of one tool's helpers.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SceneHelperToolEntry {
   pub tool: SceneToolKind,
-  /// The bit of `RenderHelperOptions::kinds` switching its helpers: the tool's place in the editor's tool order, which
-  /// also leads each of its helpers' ids.
+  /// Bit of `RenderHelperOptions::kinds` that switches the tool's helpers: the tool's position in the editor's tool
+  /// order, which also leads each helper's id.
   pub kind: u32,
-  /// Its helpers' colour, `#rrggbb` in sRGB.
+  /// Colour of the helpers, as `#rrggbb` in sRGB.
   pub color: &'static str,
-  /// The icon its objects without a shape draw; none for a tool whose every object has a shape.
+  /// Icon of the objects without a shape; absent for a tool whose every object has a shape.
   pub icon: Option<RenderHelperIcon>,
-  /// Metres from the camera past which its helpers fade out.
+  /// Distance from the camera past which the helpers fade out, in metres.
   pub draw_distance: f32,
-  /// Whether its helpers draw until switched off.
+  /// Whether the helpers draw until switched off.
   pub is_helped_by_default: bool,
 }
 
 impl SceneHelperToolEntry {
-  /// A row whose helpers draw until switched off.
+  /// Creates a row whose helpers draw until switched off.
   const fn new(tool: SceneToolKind, color: &'static str, icon: Option<RenderHelperIcon>, draw_distance: f32) -> Self {
     Self {
       tool,
@@ -37,13 +36,14 @@ impl SceneHelperToolEntry {
     }
   }
 
-  /// The colour as sRGB floats from 0 to 1.
+  /// Returns the colour as sRGB floats from 0 to 1.
   pub(crate) fn get_rgb(&self) -> [f32; 3] {
     HelperColor::parse_rgb(self.color)
   }
 
-  /// Whether the rows of [`SCENE_HELPER_TOOLS`] rise strictly by tool place, as helper ids then do:
-  /// `SceneHelpers::find_sphere` binary-searches them and would miss helpers of a table out of order.
+  /// Returns whether the rows of [`SCENE_HELPER_TOOLS`] rise strictly by tool position, and helper ids with them.
+  ///
+  /// `SceneHelpers::find_sphere` binary-searches the ids and would miss helpers of a table out of order.
   const fn is_ordered() -> bool {
     let mut row: usize = 1;
 
@@ -59,10 +59,11 @@ impl SceneHelperToolEntry {
   }
 }
 
-/// Every tool whose objects the editor draws a helper for, in the editor's tool order. Each with a counterpart in the
-/// level viewer's kind table looks as it does there: spawn points as its characters, ways as its patrols, shapes as its
-/// restrictors, lights, sounds, particles and fog volumes as their own; glows are amber and portals pale green, which
-/// nothing else is.
+/// Every tool whose objects the editor draws a helper for, in the editor's tool order.
+///
+/// Colours follow the level viewer's kind table: spawn points as its characters, ways as its patrols, shapes as its
+/// restrictors, and lights, sounds, particles and fog volumes as their own. Glows are amber and portals pale green,
+/// which no other kind uses.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const SCENE_HELPER_TOOLS: &[SceneHelperToolEntry] = &[
   SceneHelperToolEntry::new(SceneToolKind::Glow, "#ffb74d", None, 150.0),

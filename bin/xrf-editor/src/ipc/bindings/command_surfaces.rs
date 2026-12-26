@@ -1,9 +1,10 @@
-//! Every Tauri plugin whose commands are mirrored into the frontend.
+//! Tauri plugins whose commands are mirrored into the frontend.
 
 use xrf_ipc_typescript::IpcCommandSurface;
 
-/// The command surfaces this application exports, every plugin crate's, in the order their modules are written: by
-/// plugin name. A plugin the registry's tests find missing here is missing from the frontend.
+/// Returns the command surfaces of every plugin crate, sorted by plugin name, the order their modules are written in.
+///
+/// The registry's tests check that no plugin is missing.
 pub(crate) fn command_surfaces<R: tauri::Runtime>() -> Vec<IpcCommandSurface<R>> {
   macro_rules! collect_surfaces {
     ($($krate:ident),*) => {

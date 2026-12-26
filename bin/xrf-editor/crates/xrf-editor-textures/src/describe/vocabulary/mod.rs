@@ -1,4 +1,4 @@
-//! The names the SDK gives the numbers a descriptor stores.
+//! SDK names for the numbers a descriptor stores.
 
 mod texture_bump_format_entry;
 mod texture_flag_entry;

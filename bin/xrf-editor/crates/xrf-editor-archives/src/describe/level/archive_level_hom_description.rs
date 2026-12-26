@@ -5,23 +5,23 @@ use xrf_level::LevelHomFile;
 use crate::describe::description::ArchiveBounds;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about a level's occlusion mesh.
+/// Description of a level's occlusion mesh.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelHomDescription {
   pub version: u32,
   pub triangles: usize,
-  /// How much world the occluders span, absent for a mesh carrying none.
+  /// Extent of the occluders, absent for an empty mesh.
   pub bounds: Option<ArchiveBounds>,
 }
 
 impl ArchiveLevelHomDescription {
-  /// Reads the occlusion mesh an entry holds.
+  /// Reads the occlusion mesh of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or are not an occlusion mesh this reader can walk.
+  /// Returns an error when the entry cannot be read or is not an occlusion mesh.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: LevelHomFile = LevelHomFile::read_from_bytes(source.read_bytes(name)?)?;
 

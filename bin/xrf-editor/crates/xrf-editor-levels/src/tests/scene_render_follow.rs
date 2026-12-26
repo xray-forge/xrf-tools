@@ -1,5 +1,4 @@
-//! A shown scene through commits: its world scene goes on from each next snapshot under the same id, reading again
-//! only what the parts a commit moved fed, and everything it draws where the scene itself was read again.
+//! Commits to the files of a shown scene, which keeps its renderer scene.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -27,15 +26,12 @@ use crate::tests::fixtures::{
   write_scene, write_scene_object_file, write_scene_part,
 };
 
-/// Longer than a test scene's reads take on the test workers.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// What a reload is given time to start posting before a test says it posted nothing.
 const QUIET: Duration = Duration::from_millis(200);
 
 const TABLE: &str = "statics\\table";
 
-/// A shown scene, the world drawing it, and what follows its session.
 struct ShownScene {
   assets: AssetMountState,
   scenes: SelectedScenes,
@@ -49,7 +45,6 @@ struct ShownScene {
 }
 
 impl ShownScene {
-  /// The scene at `source` opened, shown in a viewport of its own and drawn whole, its session followed.
   fn show(source: &SceneSource) -> Self {
     let assets: AssetMountState = AssetMountState::new();
     let scenes: SelectedScenes = new_scenes(&assets);
@@ -95,14 +90,12 @@ impl ShownScene {
     shown_scene
   }
 
-  /// Commits `bytes` as file `path` of the scene's objects roots, as a save does, answering the one change it made.
   fn write_object_file(&self, path: &str, bytes: impl Into<Vec<u8>>) -> SessionChange {
     let objects: XraySearch = self.assets.search(&self.opened.objects_roots).unwrap();
 
     self.commit(&objects, path, bytes)
   }
 
-  /// Commits `bytes` as file `path` of the scene's own directory, answering the one change it made.
   fn write_scene_file(&self, path: &str, bytes: impl Into<Vec<u8>>) -> SessionChange {
     let roots: XraySearch = self.assets.search(&self.opened.roots).unwrap();
 
@@ -122,7 +115,6 @@ impl ShownScene {
     changes.remove(0)
   }
 
-  /// Advances the world's scenes until what they posted meets `is_posted`, a few seconds at most, answering it all.
   fn advance_until(&self, is_posted: impl Fn(&[RenderSceneUpdate]) -> bool) -> Vec<RenderSceneUpdate> {
     let started: Instant = Instant::now();
     let mut posted: Vec<RenderSceneUpdate> = Vec::new();
@@ -141,14 +133,12 @@ impl ShownScene {
     posted
   }
 
-  /// Everything the world's scenes posted for a while.
   fn advance_quietly(&self) -> Vec<RenderSceneUpdate> {
     let started: Instant = Instant::now();
 
     self.advance_until(|_| started.elapsed() > QUIET)
   }
 
-  /// The source the session is drawn from now, which must draw its current snapshot.
   fn find_followed(&self) -> Arc<SceneRenderSource> {
     let next: Arc<SessionSnapshot<SelectedScene>> = self.scenes.require(self.opened.session_id).unwrap();
     let followed: Arc<SceneRenderSource> = self
@@ -171,14 +161,12 @@ impl ShownScene {
   }
 }
 
-/// Whether `updates` add a compiled model.
 fn is_model_posted(updates: &[RenderSceneUpdate]) -> bool {
   updates
     .iter()
     .any(|update| matches!(update, RenderSceneUpdate::AddModel { .. }))
 }
 
-/// Whether `updates` replace the scene's helpers.
 fn is_helpers_posted(updates: &[RenderSceneUpdate]) -> bool {
   updates
     .iter()
@@ -193,7 +181,6 @@ fn table(name: &str, x: f32) -> EditableSceneObject {
   }
 }
 
-/// A unit triangle from the ground up, which `scale` stretches.
 fn triangle(scale: f32) -> Vec<[Vector3d; 3]> {
   vec![[
     Vector3d::new(0.0, 0.0, 0.0),
@@ -202,7 +189,6 @@ fn triangle(scale: f32) -> Vec<[Vector3d; 3]> {
   ]]
 }
 
-/// A scene placing the library object `TABLE` once.
 fn write_table_scene(resource: &str) -> SceneSource {
   let source: SceneSource = write_scene(resource);
 
@@ -258,8 +244,7 @@ fn a_commit_moving_nothing_a_shown_scene_draws_moves_it_onto_the_next_snapshot_r
   assert!(!is_helpers_posted(&posted), "the helpers stay as they were drawn");
 }
 
-/// A part a scene is read again from may have fed anything it draws, built or not: all of it is read again, the scene
-/// kept under its id.
+/// A part the scene is read again from may feed anything drawn, built or not, so everything is reloaded.
 #[test]
 fn a_shown_scene_read_again_reloads_everything_it_draws_in_the_scene_shown() {
   let shown: ShownScene = ShownScene::show(&write_table_scene("scene_render_follow/read_again"));
@@ -295,7 +280,7 @@ fn a_show_holding_a_snapshot_a_commit_moved_past_draws_the_source_the_commit_mov
   );
 
   let followed: Arc<SceneRenderSource> = shown.find_followed();
-  // A show that took its snapshot before the commit, landing after the follow.
+  // A show that took its snapshot before the commit and finishes after the follow.
   let late: Arc<SceneRenderSource> = shown.shown.get_source(Arc::clone(&shown.opened), &shown.assets);
 
   assert!(

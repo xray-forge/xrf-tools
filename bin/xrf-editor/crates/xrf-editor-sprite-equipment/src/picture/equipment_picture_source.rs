@@ -3,19 +3,18 @@ use xrf_editor_core::content::ContentId;
 use xrf_editor_core::session::SessionId;
 use xrf_math::Rect;
 
-/// Where a picture copied from a sheet is shown: the pixels of some cells of the open sheet, an image of a new sheet
-/// made, or a picture pasted.
+/// Source of a picture to copy.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum EquipmentPictureSource {
-  /// The open sheet's pixels at `cells`, as its file holds them.
+  /// Pixels of the open sheet at `cells`, as in its file.
   #[serde(rename_all = "camelCase")]
   Sheet { sheet_id: SessionId, cells: Rect<u32> },
-  /// One image of a new sheet held.
+  /// Image of a draft.
   #[serde(rename_all = "camelCase")]
   Draft { draft_id: SessionId, image_id: ContentId },
-  /// A pasted picture held.
+  /// Pasted picture.
   #[serde(rename_all = "camelCase")]
   Pasted { picture_id: SessionId },
 }

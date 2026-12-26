@@ -1,4 +1,4 @@
-//! Showing a path in the desktop's file manager.
+//! Reveals a path in the system's file manager.
 
 mod path_reveal;
 

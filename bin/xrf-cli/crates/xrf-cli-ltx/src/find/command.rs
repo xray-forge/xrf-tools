@@ -110,7 +110,7 @@ impl GenericCommand for FindCommand {
     let patches: usize = search.declarations.iter().filter(|it| it.is_patch).count();
     let is_dltx: bool = LtxDialectArgument::is_dltx(matches);
 
-    // Listed either way, since they are written; the list alone would not say standard LTX refuses their configs.
+    // Patches are listed under standard LTX too, so the warning says that it refuses their configs.
     if patches > 0 && !is_dltx {
       xrf_output::warning!(
         output,
@@ -120,7 +120,7 @@ impl GenericCommand for FindCommand {
 
     xrf_output::success!(output, "{}", Self::summarize(&search, patches));
 
-    // A textual match is where something is written, not what it resolves to: name the command that answers that.
+    // A match shows where a section is written, not its resolved values, so name the command that resolves them.
     if let Some(section) = &query.section
       && !search.declarations.is_empty()
     {
@@ -131,7 +131,7 @@ impl GenericCommand for FindCommand {
 
     context.set_result(|| LtxFindReport::new(dialect, &search))?;
 
-    // A config that does not parse may hold what was asked for, so the run fails rather than answer "not found".
+    // A config that does not parse may hold a match, so the run fails instead of reporting nothing found.
     if !search.unreadable.is_empty() {
       return Err(
         XrfError::invalid(format!(
@@ -147,15 +147,15 @@ impl GenericCommand for FindCommand {
 }
 
 impl FindCommand {
-  /// Prefixes a header can carry outside its brackets, longest first so `!!` is not read as `!`.
+  /// Header prefixes outside the brackets, longest first so `!!` is not read as `!`.
   const SECTION_PREFIXES: [&'static str; 4] = ["!!", "!", "@", ""];
 
-  /// Prefixes the parser takes off every field line, whatever the dialect.
+  /// Prefixes the parser removes from every field line, in every dialect.
   const FIELD_PREFIXES: [char; 3] = ['!', '>', '<'];
 
-  /// A `--section` query, refused when it is written as a header.
+  /// Parses a `--section` query, refusing one written as a header.
   ///
-  /// Recorded names carry no brackets or operation prefix, so `[wpn_ak74]` never matches and "found 0" would mislead.
+  /// Recorded names carry no brackets or operation prefix, so `[wpn_ak74]` would never match.
   fn parse_section(value: &str) -> Result<String, String> {
     let is_header = Self::SECTION_PREFIXES.iter().any(|prefix| {
       value
@@ -172,7 +172,7 @@ impl FindCommand {
     Ok(String::from(value))
   }
 
-  /// A `--field` query, refused when it starts with an operation prefix no recorded field name can start with.
+  /// Parses a `--field` query, refusing an operation prefix, which no recorded field name starts with.
   fn parse_field(value: &str) -> Result<String, String> {
     if value.starts_with(Self::FIELD_PREFIXES) {
       return Err(format!(
@@ -183,7 +183,7 @@ impl FindCommand {
     Ok(String::from(value))
   }
 
-  /// One statement as a line: where to open, what is written there, and whether it declares or patches.
+  /// Formats one statement as a line: its location, its text, and whether it declares or patches.
   fn describe(declaration: &LtxDeclaration, is_verbose: bool) -> String {
     let header: String = declaration
       .section
@@ -200,7 +200,7 @@ impl FindCommand {
           None => format!("{operation}{name}"),
         };
 
-        // A key written before the first header belongs to no section, and is shown as the bare line it is.
+        // A key before the first header belongs to no section, so it is shown alone.
         if header.is_empty() {
           field
         } else {
@@ -211,7 +211,7 @@ impl FindCommand {
 
     let kind: &str = if declaration.is_patch { "patch" } else { "declaration" };
 
-    // Marked as `ltx list` marks it: an archived config differs only in that nothing can edit it in place.
+    // Only the mark tells an archived config, which cannot be edited in place; `ltx list` marks it the same way.
     let archived: &str = if declaration.is_physical { "" } else { " [archived]" };
 
     if is_verbose {
@@ -227,7 +227,7 @@ impl FindCommand {
     }
   }
 
-  /// The `ltx inspect` line answering what `section` resolves to, its path quoted so the line pastes back as one.
+  /// Returns the `ltx inspect` command line that resolves `section`, with its path quoted for a shell.
   pub(super) fn resolution_hint(path: &Path, section: &str, is_dltx: bool) -> String {
     let path: String = format_path(path).to_string();
 
@@ -238,8 +238,7 @@ impl FindCommand {
     )
   }
 
-  /// The summary line of statements, configs, declarations and patches, so a field written in hundreds of sections
-  /// says what it amounts to without being read line by line.
+  /// Formats the totals of statements, configs, declarations and patches.
   fn summarize(search: &LtxDeclarationSearch, patches: usize) -> String {
     let configs: HashSet<&str> = search
       .declarations

@@ -1,4 +1,4 @@
-//! Level map annotations: level objects of the asked kinds drawn as an SVG over the map.
+//! Level map annotations: level objects of the requested kinds drawn as an SVG over the map.
 
 mod annotation_canvas;
 mod annotation_marker;

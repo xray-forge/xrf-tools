@@ -1,20 +1,20 @@
 use serde::Serialize;
 use xrf_editable_object::EditableBone;
 
-/// One bone of an object as it was authored: its physics as the Actor Editor sets them.
+/// Bone of an object as authored, with the physics set in the Actor Editor.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SelectedObjectBone {
   pub name: String,
-  /// The bone it hangs from, empty for the root.
+  /// Parent bone, empty for the root.
   pub parent: String,
   pub game_material: String,
-  /// The shape it collides as: `None`, `Box`, `Sphere` or `Cylinder`.
+  /// Collision shape: `None`, `Box`, `Sphere` or `Cylinder`.
   pub shape: String,
-  /// How it joins its parent: `Rigid`, `Cloth`, `Joint`, `Wheel`, `None` or `Slider`.
+  /// Joint to the parent: `Rigid`, `Cloth`, `Joint`, `Wheel`, `None` or `Slider`.
   pub joint: String,
-  /// Its mass in kilograms, or none where the object stores none.
+  /// Mass in kilograms, or null when the object stores none.
   pub mass: Option<f32>,
 }
 

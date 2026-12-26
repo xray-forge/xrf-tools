@@ -2,7 +2,7 @@ use clap::Command;
 
 use super::argument_reference::ArgumentReference;
 
-/// Documentation model of one command: its usage line and the arguments its reference page tabulates.
+/// Command as its reference page shows it: usage line and arguments.
 pub(crate) struct CommandReference {
   pub name: String,
   pub about: Option<String>,
@@ -11,7 +11,7 @@ pub(crate) struct CommandReference {
 }
 
 impl CommandReference {
-  /// Preserves argument declaration order in generated reference pages.
+  /// Builds the reference of a command, keeping the order its arguments are declared in.
   pub(crate) fn from_command(domain: &str, mut command: Command) -> Self {
     command.build();
 
@@ -29,7 +29,7 @@ impl CommandReference {
     }
   }
 
-  /// Restores the binary prefix that registered subcommands inherit from clap.
+  /// Renders the usage line with the binary and domain names, which a command built alone lacks.
   fn render_usage(domain: &str, command: &mut Command) -> String {
     let usage: String = command.render_usage().to_string();
     let usage: &str = usage.strip_prefix("Usage: ").unwrap_or(&usage);

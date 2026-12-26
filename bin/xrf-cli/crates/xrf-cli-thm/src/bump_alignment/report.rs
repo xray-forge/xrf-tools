@@ -4,7 +4,7 @@ use xrf_texture::{BumpAlignment, BumpAlignmentVerdict};
 use crate::bump_alignment::bump_alignment_set::{BumpAlignmentOutcome, BumpAlignmentSet};
 use crate::bump_alignment::bump_alignment_survey::BumpAlignmentSurvey;
 
-/// What `thm bump-alignment` compared: the sets at a glance, then every set.
+/// Report of `thm bump-alignment`: a summary, then every set.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct BumpAlignmentReport<'a> {
@@ -12,11 +12,11 @@ pub(crate) struct BumpAlignmentReport<'a> {
   sets: &'a [BumpAlignmentSet],
 }
 
-/// The sets counted by what comparing them came to.
+/// Counts of the sets by outcome.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct BumpAlignmentSummary {
-  /// The lifts over chance the verdicts judge by.
+  /// Lift over chance the verdicts judge by.
   pub aligned_lift: f64,
   pub mismatched_lift: f64,
   pub descriptors: usize,
@@ -25,10 +25,10 @@ pub(crate) struct BumpAlignmentSummary {
   pub aligned: usize,
   pub doubtful: usize,
   pub mismatched: usize,
-  /// Of the mismatched, those whose bump is their diffuse's own by name: the sets a pack installed in part leaves.
+  /// Mismatched sets that use the diffuse's own bump, as a partly installed texture pack leaves them.
   pub mismatched_own: usize,
   pub featureless: usize,
-  /// Sets whose bump is another texture's.
+  /// Sets that use another texture's bump.
   pub borrowed: usize,
   pub missing_diffuses: usize,
   pub missing_bumps: usize,

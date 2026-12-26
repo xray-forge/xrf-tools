@@ -1,4 +1,4 @@
-//! Open levels, page requests for them, and query answering.
+//! Open levels, the requests that open them, and their queries.
 
 mod level_answer;
 mod level_open_request;

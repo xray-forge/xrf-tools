@@ -1,4 +1,4 @@
-//! What the webview sends of its log, and the levels it logs at.
+//! Records and levels of the webview's log.
 
 mod ui_log_level;
 mod ui_log_record;

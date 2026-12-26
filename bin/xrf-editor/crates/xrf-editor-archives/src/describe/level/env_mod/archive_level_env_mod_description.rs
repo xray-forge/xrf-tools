@@ -5,7 +5,7 @@ use xrf_level::LevelEnvModFile;
 use crate::describe::level::env_mod::ArchiveLevelEnvModifier;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about a level's local weather overrides.
+/// Description of a level's local weather overrides.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -15,11 +15,11 @@ pub struct ArchiveLevelEnvModDescription {
 }
 
 impl ArchiveLevelEnvModDescription {
-  /// Reads the modifiers an entry holds.
+  /// Reads the weather overrides of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or are not a modifier list this reader can walk.
+  /// Returns an error when the entry cannot be read or is not a list of weather overrides.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: LevelEnvModFile = LevelEnvModFile::read_from_bytes(source.read_bytes(name)?)?;
 

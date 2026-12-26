@@ -10,7 +10,7 @@ use xrf_testing::GeneratedResources;
 
 use crate::file::{SpawnChunk, SpawnChunkKind, SpawnFiles, SpawnSession};
 
-// One level, not none: a spawn of no levels exports an empty cross table file, which does not import back.
+// A spawn of no levels exports an empty cross table file, which does not import back.
 pub(super) fn synthetic_spawn() -> SpawnFile {
   let level: Uuid = Uuid::from_u128(1);
 
@@ -26,8 +26,6 @@ pub(super) fn synthetic_spawn() -> SpawnFile {
   })).expect("synthetic spawn of one empty level")
 }
 
-/// A packed spawn opens as one handle described by its path and header, and each chunk reads back as it was written; a
-/// spawn that cannot be read leaves the one open as it was and no handle bound behind it.
 #[test]
 fn a_packed_spawn_opens_described_and_a_failed_open_leaves_no_binding() {
   let directory: PathBuf = GeneratedResources::path("spawn/session/loading");

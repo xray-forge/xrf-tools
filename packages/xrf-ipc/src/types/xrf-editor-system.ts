@@ -1,131 +1,122 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/** What everything below one process costs, folded in a single walk of the table. */
+/** Total use of all processes below one process. */
 export type DescendantUsage = {
-  /** Resident set of every process descended from the root, at any depth. */
+  /** Resident memory of every descendant process, at any depth, in bytes. */
   residentMemory: number;
-  /** How many such processes there are. Zero on a platform that runs the webview in the host process. */
+  /** Number of descendant processes; zero on platforms where the webview runs in the host process. */
   processes: number;
 };
 
-/** How much of one kind the application keeps, and when it last wrote or used any of it. */
+/** Size and last use of the application's files of one kind. */
 export type EditorStorageArea = {
   kind: EditorStorageKind;
   bytes: number;
   files: number;
   /**
-   * Milliseconds since the Unix epoch at the newest of its files' modification times, which a cache moves on as it is
-   * read; none where it holds nothing.
+   * Newest modification time of the files, in milliseconds since the Unix epoch, or null without files. Reading a
+   * cache also updates it.
    */
   lastUsed: number | null;
 };
 
-/** What a file the application keeps of its own is for, by where it lies in its data directory. */
+/** Purpose of a file in the application's data directory, decided by its location. */
 export enum EEditorStorageKind {
-  /** What the renderer rebuilds when it is gone: the driver's compiled pipelines. */
+  /** Renderer's compiled pipelines, which it rebuilds when missing. */
   RENDERER_CACHE = "rendererCache",
-  /** Every other cache rebuilt from nothing. */
+  /** Every other cache that can be rebuilt. */
   OTHER_CACHES = "otherCaches",
-  /** This run's log and the last run's. */
+  /** Logs of the last runs. */
   LOGS = "logs",
-  /** The backend's preferences. */
+  /** Backend's preferences. */
   PREFERENCES = "preferences",
   /**
-   * What a tool keeps for its user in a directory of its own (the level viewer's screenshots, sequences and views),
-   * which the application never removes.
+   * Files a tool saves for the user in a separate directory, such as the level viewer's screenshots, sequences and
+   * views. The application never removes them.
    */
   SAVED_FILES = "savedFiles",
-  /** Anything else kept there. */
+  /** Any other file. */
   OTHER = "other",
 }
 
 /** Every `EEditorStorageKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type EditorStorageKind = `${EEditorStorageKind}`;
 
-/**
- * What the application keeps in its own data directory, measured file by file: where that is, and how much of each
- * kind, every kind listed whether it holds anything or not.
- */
+/** Size of the application's data directory by kind, listing empty kinds too. */
 export type EditorStorageUsage = {
   root: string;
   bytes: number;
   areas: Array<EditorStorageArea>;
 };
 
-/** What the process holds in the GPU's own memory, as its driver says, and how much of it the renderer made. */
+/** Dedicated GPU memory of the application's process, and the share the renderer allocated. */
 export type GpuMemoryUsage = {
   /**
-   * Bytes the process holds there, DLSS's and the driver's counted with the renderer's, which Task Manager's dedicated
-   * GPU memory column shows; none where the driver says nothing.
+   * Bytes the process uses, including DLSS and the driver, as Task Manager's dedicated GPU memory column shows. Absent
+   * when the driver does not report it.
    */
   used: number | null;
-  /** Bytes the system lets the process hold there now; none where the driver says nothing. */
+  /** Bytes the system currently lets the process use; absent when the driver does not report it. */
   budget: number | null;
-  /** Bytes allocated for everything the renderer made; none where the backend counts none. */
+  /** Bytes allocated by the renderer; absent when the backend does not count them. */
   allocated: number | null;
 };
 
-/** What the application is running on and with, none of which changes while it runs. */
+/** Machine and runtime facts that stay the same while the application runs. */
 export type HostInfo = {
-  /** Tauri the application was linked against. */
+  /** Tauri version the application was built with. */
   tauriVersion: string;
-  /**
-   * Webview actually serving the window, which is the runtime installed on the machine rather than a compiled-in
-   * version. Absent where the platform cannot be asked, and on Windows where no WebView2 runtime answered.
-   */
+  /** Installed webview runtime version; absent when it cannot be read, such as on Windows without WebView2. */
   webviewVersion: string | null;
-  /** Operating system's short name, such as `Windows` or `Ubuntu`. */
+  /** Name of the operating system, such as `Windows` or `Ubuntu`. */
   osName: string | null;
-  /** Operating system's own version, as it numbers itself. */
+  /** Version of the operating system. */
   osVersion: string | null;
-  /** Kernel behind it, which on Windows is the build number a compatibility report is quoted by. */
+  /** Kernel version, which on Windows is the build number. */
   kernelVersion: string | null;
-  /** Architecture the binary is executing on, as opposed to the target triple it was built for. */
+  /** Architecture of the processor, which can differ from the application's build target. */
   arch: string;
-  /** Logical processors, which is what the execution pool's width is drawn from. */
+  /** Number of logical processors, which sizes the worker pool; zero when it cannot be read. */
   cpuCount: number;
-  /** Physical cores, absent where the platform does not distinguish them. */
+  /** Number of physical cores; absent when the platform does not report it. */
   physicalCoreCount: number | null;
-  /**
-   * Total physical memory of the machine, the figure every usage reading is read against. Zero where the machine
-   * cannot be read.
-   */
+  /** Physical memory of the machine in bytes; zero when it cannot be read. */
   totalMemory: number;
-  /** This process's own identifier, for pairing what is shown here with a task manager. */
+  /** Process identifier of the application, as a task manager shows it. */
   pid: number;
 };
 
-/** What the page decided when asked to leave what is open or to close the window, which only the page knows. */
+/** Decision of the page when the user leaves a document or closes the window. */
 export enum ELeaveDecision {
-  /** A leave refused while an operation runs. */
+  /** Leaving was refused while an operation runs. */
   REFUSED_WHILE_BUSY = "refusedWhileBusy",
-  /** A leave or exit ignored while another waits for an answer. */
+  /** Leaving or closing was ignored while an earlier request waits for an answer. */
   IGNORED_WHILE_PENDING = "ignoredWhilePending",
-  /** Asked before leaving unsaved edits. */
+  /** The user was asked about unsaved edits before leaving. */
   ASKED_ABOUT_UNSAVED = "askedAboutUnsaved",
-  /** Left, with nothing unsaved or once the person agreed. */
+  /** The document was left, with nothing unsaved or with the user's consent. */
   LEFT = "left",
-  /** The window asked to close. */
+  /** The window was requested to close. */
   EXIT_ASKED = "exitAsked",
-  /** Asked before closing while an operation runs. */
+  /** The user was asked before closing while an operation runs. */
   ASKED_ABOUT_RUNNING_WORK = "askedAboutRunningWork",
-  /** Closed anyway while an operation ran, as the person chose. */
+  /** The user chose to close the window while an operation runs. */
   EXITED_WHILE_BUSY = "exitedWhileBusy",
-  /** Kept open, unsaved edits and all, as the person chose. */
+  /** The user chose to stay with unsaved edits. */
   KEPT_OPEN = "keptOpen",
-  /** Kept the window open while an operation runs, as the person chose. */
+  /** The user chose to keep the window open while an operation runs. */
   KEPT_OPEN_WHILE_BUSY = "keptOpenWhileBusy",
-  /** A stay refused while edits were being saved before leaving. */
+  /** Staying was refused while edits were being saved before leaving. */
   STAY_REFUSED_WHILE_SAVING = "stayRefusedWhileSaving",
-  /** A discard refused while an operation runs. */
+  /** Discarding was refused while an operation runs. */
   DISCARD_REFUSED_WHILE_BUSY = "discardRefusedWhileBusy",
-  /** Unsaved edits discarded before leaving. */
+  /** Unsaved edits were discarded before leaving. */
   DISCARDED = "discarded",
-  /** A save before leaving refused, with nothing to save, no leave waiting, or an operation running. */
+  /** Saving before leaving was refused: nothing to save, no leave waiting, or an operation running. */
   SAVE_REFUSED = "saveRefused",
-  /** Saving edits before leaving. */
+  /** Edits are being saved before leaving. */
   SAVING = "saving",
-  /** Saved, then left. */
+  /** Edits were saved and the document was left. */
   SAVED = "saved",
   /** The save wrote nothing, so the page stayed. */
   SAVE_NOT_WRITTEN = "saveNotWritten",
@@ -136,35 +127,35 @@ export enum ELeaveDecision {
 /** Every `ELeaveDecision` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type LeaveDecision = `${ELeaveDecision}`;
 
-/** What the machine as a whole is using. */
+/** Memory use of the whole machine. */
 export type MachineUsage = {
-  /** Physical memory in use across every process. */
+  /** Physical memory used by all processes, in bytes. */
   usedMemory: number;
   /**
-   * Physical memory the machine reports as free for a new allocation, which is not `total - used`: the difference is
-   * cache the operating system would hand back under pressure.
+   * Physical memory available for new allocations, in bytes. It includes cache the system can reclaim, so it is not
+   * the total minus the used memory.
    */
   availableMemory: number;
 };
 
-/** What the application and its webview hold in memory at one instant, and what the application holds on the GPU. */
+/** Memory of the application, its webview and its GPU use at one instant. */
 export type MemoryUsage = {
-  /** The backend process itself. */
+  /** Memory of the backend process. */
   application: ProcessMemory;
-  /** Every webview process still running, in the order the environment listed them. */
+  /** Memory of every running webview process, in the order WebView2 lists them. */
   webview: Array<WebviewProcessMemory>;
-  /** The application's GPU memory, none while no renderer runs a GPU. */
+  /** GPU memory of the application; absent while no renderer runs. */
   gpu: GpuMemoryUsage | null;
 };
 
-/** What a path is right now, for a form field that has to say what it points at before a command runs. */
+/** Kind of a path on disk, for a form field to show before a command runs. */
 export type PathDescription = {
   kind: PathKind;
-  /** Entries directly inside a directory. */
+  /** Number of entries directly inside a directory; absent for other kinds and for a directory that cannot be listed. */
   entryCount: number | null;
 };
 
-/** What a path turned out to be. */
+/** Kind of a path on disk. */
 export enum EPathKind {
   MISSING = "missing",
   FILE = "file",
@@ -174,42 +165,42 @@ export enum EPathKind {
 /** Every `EPathKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type PathKind = `${EPathKind}`;
 
-/** What one process holds in memory. */
+/** Memory of one process, in bytes. */
 export type ProcessMemory = {
   /** Private commit: memory charged to this process alone, resident or not. */
   committed: number;
   /** Working set: physical memory the process occupies, shared pages included. */
   workingSet: number;
   /**
-   * Private working set: resident pages no other process shares, which Task Manager's Memory column shows.
-   * Absent before Windows 10 1809.
+   * Private working set: resident pages no other process shares, as Task Manager's Memory column shows. Absent before
+   * Windows 10 1809.
    */
   privateWorkingSet: number | null;
 };
 
-/** What one process holds. */
+/** Memory use of one process. */
 export type ProcessUsage = {
-  /** Physical memory the process actually occupies. */
+  /** Physical memory the process occupies, in bytes. */
   residentMemory: number;
-  /** Address space it has reserved, which is routinely several times the resident set and is not what it costs. */
+  /** Reserved address space in bytes, often several times the resident memory and no measure of real cost. */
   virtualMemory: number;
 };
 
-/** One reading of what the application costs, and of how long it has been running. */
+/** One reading of the application's memory use and run time. */
 export type RuntimeSnapshot = {
-  /** Milliseconds since the epoch at which the process began, stamped in `main`. */
+  /** Start time of the process, in milliseconds since the Unix epoch. */
   startedAt: number;
-  /** Milliseconds it has been running, measured monotonically rather than by subtracting two wall-clock readings. */
+  /** Run time in milliseconds, from a monotonic clock. */
   uptime: number;
-  /** What the backend process itself holds. */
+  /** Use of the backend process. */
   process: ProcessUsage;
-  /** What the processes below it hold, which on this stack is the webview. */
+  /** Use of the processes below it, which are the webview's. */
   descendants: DescendantUsage;
-  /** What the whole machine is using, for reading the two above against. */
+  /** Use of the whole machine, for comparison. */
   machine: MachineUsage;
 };
 
-/** A level the webview logs at, its most verbose being debug. */
+/** Level of a webview record; debug is the most verbose. */
 export enum EUiLogLevel {
   ERROR = "error",
   WARN = "warn",
@@ -220,44 +211,44 @@ export enum EUiLogLevel {
 /** Every `EUiLogLevel` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type UiLogLevel = `${EUiLogLevel}`;
 
-/** One record the webview logged, as it sends it in a batch. */
+/** One webview log record. */
 export type UiLogRecord = {
   level: UiLogLevel;
-  /** The logger's scope, written under the target `xrf_ui::<scope>`; an empty one writes under `xrf_ui` itself. */
+  /** Scope of the logger, written under the target `xrf_ui::<scope>`; an empty one is written under `xrf_ui`. */
   scope: string;
-  /** Milliseconds since the Unix epoch at which the webview logged it, which its line is stamped with. */
+  /** Time the webview logged the record, in milliseconds since the Unix epoch. */
   time: number;
-  /** The text, a stack's many lines included. */
+  /** Text of the record, which may have several lines. */
   message: string;
 };
 
-/** What a webview process does, as WebView2 names it (`COREWEBVIEW2_PROCESS_KIND`). */
+/** Role of a webview process, as WebView2 names it (`COREWEBVIEW2_PROCESS_KIND`). */
 export enum EWebviewProcessKind {
-  /** The browser process, which owns the others. */
+  /** Browser process, which owns the others. */
   BROWSER = "browser",
-  /** Runs the page and its workers: the script heaps and every array buffer. */
+  /** Page and its workers, with the script heaps and array buffers. */
   RENDERER = "renderer",
-  /** Runs the GPU driver on the page's behalf: its compositing and canvases. */
+  /** GPU driver work of the page: compositing and canvases. */
   GPU = "gpu",
-  /** A service process, such as the network or audio service. */
+  /** Service process, such as the network or audio service. */
   UTILITY = "utility",
-  /** Helps the sandbox start the others. */
+  /** Sandbox helper, which starts the other processes. */
   SANDBOX_HELPER = "sandboxHelper",
-  /** Hosts a plugin, which nothing this application loads uses. */
+  /** Plugin host, which this application never uses. */
   PPAPI_PLUGIN = "ppapiPlugin",
-  /** Brokers a plugin, which nothing this application loads uses. */
+  /** Plugin broker, which this application never uses. */
   PPAPI_BROKER = "ppapiBroker",
-  /** A kind newer than this build knows. */
+  /** Kind this build does not know. */
   OTHER = "other",
 }
 
 /** Every `EWebviewProcessKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type WebviewProcessKind = `${EWebviewProcessKind}`;
 
-/** What one webview process holds. */
+/** Memory of one webview process. */
 export type WebviewProcessMemory = {
   kind: WebviewProcessKind;
-  /** The process's own identifier, for pairing it with a task manager. */
+  /** Process identifier, as a task manager shows it. */
   pid: number;
   memory: ProcessMemory;
 };

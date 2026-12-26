@@ -31,10 +31,10 @@ impl GenericCommand for BumpAlignmentCommand {
     )
   }
 
-  /// Compares every set a descriptor declares a bump for, each found as the renderer finds it outside a level.
+  /// Compares every declared bump with its diffuse, each found as the renderer finds it outside a level.
   ///
-  /// A report, not a check: the verdict is a measure's, and a soft or periodic texture can read as doubtful while
-  /// belonging to its bump, so mismatches are counted, not failed.
+  /// Mismatches are counted rather than failed, because a soft or periodic texture can measure as doubtful and still
+  /// match its bump.
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let output: OutputOptions = context.get_output().clone();
     let search: XraySearch = XrayRootsArguments::of(matches)?.to_search_plan()?.open()?;
@@ -83,7 +83,7 @@ impl BumpAlignmentCommand {
 
     for set in &survey.sets {
       match &set.outcome {
-        // A set's own bump not following it is what a pack installed in part leaves; a borrowed one often does not.
+        // A mismatched own bump suggests a partly installed texture pack; a borrowed one often mismatches.
         BumpAlignmentOutcome::Measured { alignment }
           if alignment.verdict == BumpAlignmentVerdict::Mismatched && !set.is_borrowed =>
         {

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
-/// What `icon render` drew, and where.
+/// Report of `icon render`: the drawn icon and its file.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct IconRenderReport {

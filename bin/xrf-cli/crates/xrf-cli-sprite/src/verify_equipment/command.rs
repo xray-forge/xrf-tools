@@ -18,14 +18,14 @@ use crate::verify_equipment::SpriteVerifyEquipmentReport;
 pub(crate) struct VerifyEquipmentCommand;
 
 impl VerifyEquipmentCommand {
-  /// The one check this command runs: no two sections' icon rects cover a common cell.
+  /// Only check of this command: no two sections' icon rectangles share a cell.
   const CHECK: &'static str = "equipment.overlaps";
-  /// Two sections whose rects cover a common cell.
+  /// Two sections whose rectangles share a cell.
   const RULE_OVERLAP: &'static str = "equipment.overlap";
-  /// A system ltx that does not parse, so nothing in it was checked.
+  /// System LTX that does not parse, so nothing in it was checked.
   const RULE_LTX: &'static str = "equipment.ltx";
 
-  /// What two overlapping rects are found as: the pair is the subject, the cells they share the message.
+  /// Creates the finding for two overlapping rectangles: the pair is its subject, the shared cells its message.
   fn describe_finding(overlap: &EquipmentGridOverlap) -> Finding {
     Finding::failure(
       RuleId::of_static(Self::RULE_OVERLAP),
@@ -51,19 +51,17 @@ impl GenericCommand for VerifyEquipmentCommand {
     LtxDialectArgument::declare(command.about("Check an equipment sprite's inventory icon grid rects for overlaps"))
   }
 
-  /// Report inventory icon rects that overlap, exiting non zero when any are found.
+  /// Reports inventory icon rectangles that overlap, and fails when there are any.
   ///
-  /// `pack-equipment` only warns when two sections write different art to the *same* slot.
-  /// A rect widened into a neighbour's cells packs without complaint and silently overwrites it,
-  /// so this is the check that has to run before widening or moving an icon.
+  /// `pack-equipment` warns only when two sections write different art to the same slot. A rectangle widened into a
+  /// neighbour's cells packs without a warning and overwrites it, so run this check before widening or moving an icon.
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let path: &PathBuf = InputArgument::of(matches);
 
     let output: OutputOptions = context.get_output().clone();
     let started_at: Instant = Instant::now();
 
-    // The system ltx is the judged content: an unparseable file fails the check, while an
-    // unreadable one is an execution failure.
+    // A system LTX that does not parse fails the check; one that cannot be read is an execution failure.
     let findings: Vec<Finding> = match Ltx::read_from_file_with_dialect(path, LtxDialectArgument::of(matches).as_ref())
     {
       Ok(ltx) => EquipmentGridVerifier::find_overlaps(&ltx)
@@ -86,7 +84,7 @@ impl GenericCommand for VerifyEquipmentCommand {
 
     ReportVerdict::print_findings(&output, &report);
 
-    // Deposited before the verdict becomes an outcome, so a failing check still reports the overlaps that explain it.
+    // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| SpriteVerifyEquipmentReport::new(path, report.clone()))?;
 
     ReportVerdict::conclude(&output, &report, "Inventory icon grid")

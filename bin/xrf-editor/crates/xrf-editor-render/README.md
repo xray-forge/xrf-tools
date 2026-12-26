@@ -1,39 +1,32 @@
 # xrf-editor-render
 
-Native viewports `xrf-renderer` draws into XRF Editor's windows, under their webviews: the renderer,
-the world it draws, what each viewport shows, the hosting windows, captures and texture reloads. It knows no domain: a
-domain plugin such as `xrf-editor-levels`, `xrf-editor-visuals` or `xrf-editor-textures` hands its own render source to
-these units.
+Native viewports of XRF Editor: `xrf-renderer` draws them into the application's windows, under their webviews. The
+crate owns the renderer, the world it draws, the show of each viewport, frame captures and texture reloads. It knows no
+domain: plugins such as `xrf-editor-levels`, `xrf-editor-visuals` and `xrf-editor-textures` pass their own render source
+to its units.
 
-## Layout
+## Units
 
-- `renderer/`: `Renderer`, each call a command on the render thread's queue and each viewport question answered through
-  `RenderAnswer` on a blocking thread of its own; and `RenderPickRequest`, the request a pick takes. The renderer's
-  native libraries and its derived data are `xrf-renderer-host`'s `RendererLibraries` and `RENDERER_CACHE_CLIENT`.
-- `world/`: `WorldState`, the drawn world, steered by the camera, weather and show commands.
-- `viewport/`: the viewports in each window (`RenderViewports`), what each was last asked to show (`ViewportShows`),
-  the window each draws into and the events a viewport sends its page. Native window hosts (Win32 and macOS) come from
-  `xrf-renderer-host`'s `WindowHostBuilder`.
-- `texture/`: drawn textures kept current with their files (`TextureReloads`) by watching the shown roots. Texture
-  reference resolution is `xrf-renderer-host`'s `TextureResolver`.
-- `capture/`: frames read back and written to PNG files, and how the level plugin's map capture ends.
-- `commands/`: one adapter per command, grouped by what it addresses:
-  - `viewport/`: attach, detach, layout and capture.
-  - `view/`: view options, overlays and selection.
-  - `renderer/`: configuration, the clock, backends, libraries and profiling marks.
-  - `queries/`: picks and descriptions of the frame, loads, textures, problems and surfaces.
-  - `camera/`: the camera, input and model posing.
-  - `world/`: weather and effect playback, and world toggles.
-- `plugin` and `ipc`: `RenderPlugin` and its command domain.
-- `tests/`: the crate's tests.
+`RenderPlugin` is set up before every other plugin, since the domain plugins use the units it manages:
 
-## In the application
+| Unit              | Role                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `Renderer`        | Sends commands to the render thread and waits for its answers; its loaders use the application's pool |
+| `WorldState`      | The drawn world, steered by the camera, weather and show commands                                     |
+| `RenderViewports` | The viewports of each window and the renderer retains of their pages                                  |
+| `ViewportShows`   | Tickets that keep a slow show from replacing a later one                                              |
+| `TextureReloads`  | Reloads drawn textures when files under the shown roots change                                        |
 
-`RenderPlugin` is set up before every other plugin, since the domain plugins take the units it manages: `Renderer`
-(its loaders on the application's pool), `WorldState`, `ViewportShows`, `RenderViewports` and `TextureReloads`.
+To show a document, take a ticket with `ViewportShows::ask` before preparing it, then pass the source and the ticket to
+`ViewportShows::show`.
+
+The window hosts (Win32 and macOS), the native libraries, the derived data cache and the resolution of texture
+references come from `xrf-renderer-host`.
+
+## Lifetime
 
 - A window's viewports detach when a page starts loading over them or the window closes.
-- A closing window stays open until the renderer lets go of it.
+- A closing window stays open until the renderer releases it.
 - The renderer stops when the application exits.
 
 The `render` domain runs no jobs.

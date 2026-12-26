@@ -2,27 +2,24 @@ use std::path::PathBuf;
 
 use xrf_dds::DdsMetadata;
 
-/// The outcome of resolving and reading one texture reference.
+/// Outcome of resolving and reading one texture reference.
 pub(crate) enum TextureResolution {
-  /// The visual sits under no directory that looks like an X-Ray root.
+  /// Visual under no directory that looks like an X-Ray root.
   NoRoot,
-  /// Nothing searched holds the reference. `sources` is every root the search looked in, in order.
+  /// Reference held by none of the searched roots, which `sources` lists in order.
   Missing { sources: Vec<String> },
-  /// The texture resolved and its DDS header was read.
+  /// Texture whose DDS header was read.
   Resolved {
     search_path: String,
     format: String,
     metadata: DdsMetadata,
   },
-  /// The texture resolved inside an archive, which this sweep locates but does not inspect.
-  ///
-  /// Separate from [`TextureResolution::Resolved`] because the counting splits here: the reference is present,
-  /// and its format stays unknown. Reading it would mean decompressing a whole entry to look at 148 bytes of header.
+  /// Texture found inside an archive, so its header was not read and its format is unknown.
   Located { search_path: String },
-  /// The texture resolved, but its DDS header could not be read or parsed.
+  /// Texture whose DDS header could not be read or parsed.
   Unreadable { path: PathBuf, reason: String },
-  /// The visual's own root could not be searched, so none of its references could be looked for.
+  /// Root of the visual that could not be searched, so none of its references were looked up.
   RootUnreadable { root: PathBuf, reason: String },
-  /// The search refused the reference itself, as no path the engine could resolve.
+  /// Reference refused by the search as no path the engine could resolve.
   Rejected { reason: String },
 }

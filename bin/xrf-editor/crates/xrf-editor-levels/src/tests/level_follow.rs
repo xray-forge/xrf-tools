@@ -1,5 +1,4 @@
-//! An open level through commits: one to a file the level itself was read from reads it again off the commit and its
-//! scene streams afresh; one to a file only a part read, a render read's or the start's, names that part stale.
+//! Commits to the files of an open level and of its parts.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -32,13 +31,10 @@ use crate::level::SelectedLevels;
 use crate::render::{LevelSceneSubscriber, ShownLevels};
 use crate::tests::fixtures::{ChangeLog, Silence, silent_server};
 
-/// Longer than a synthetic level takes to read on the test pool.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// The level's own directory in its tree.
 const LEVEL: &str = "levels\\l01";
 
-/// One chunk as a file stores it.
 fn chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   let mut bytes: Vec<u8> = id.to_le_bytes().to_vec();
 
@@ -48,13 +44,10 @@ fn chunk(id: u32, payload: &[u8]) -> Vec<u8> {
   bytes
 }
 
-/// The texture the level's one shader entry binds.
 const TEXTURE: &str = "textures\\prop\\prop_fence.dds";
 
-/// The renderer script the entry's shader is looked up as, which its surface is described from where it is found.
 const SHADER_SCRIPT: &str = "shaders\\r3\\def_shaders_def_vertex.s";
 
-/// The smallest `level` a read takes: a header, a shader table of one entry and an empty run of visuals.
 fn level_bytes() -> Vec<u8> {
   let mut bytes: Vec<u8> = chunk(LevelHeaderChunk::CHUNK_ID, &[14, 0, 1, 0]);
   let mut shaders: Vec<u8> = 1u32.to_le_bytes().to_vec();
@@ -66,7 +59,6 @@ fn level_bytes() -> Vec<u8> {
   bytes
 }
 
-/// The smallest `level.geom`: no vertex buffers and no index buffers.
 fn geometry_bytes() -> Vec<u8> {
   let mut bytes: Vec<u8> = chunk(LevelGeomFile::VERTEX_BUFFERS_CHUNK_ID, &0u32.to_le_bytes());
 
@@ -75,7 +67,6 @@ fn geometry_bytes() -> Vec<u8> {
   bytes
 }
 
-/// A loose tree holding one synthetic level behind an asset state, with the roots and the search an open takes.
 fn level_tree(name: &str) -> (AssetMountState, XrayRoots, XraySearch) {
   let root: PathBuf = GeneratedResources::path(&format!("level_follow/{name}"));
   let level: PathBuf = root.join("levels").join("l01");
@@ -93,8 +84,6 @@ fn level_tree(name: &str) -> (AssetMountState, XrayRoots, XraySearch) {
   (assets, roots, search)
 }
 
-/// The levels as the plugin holds them, followed through `assets`' commits: read again on `pool` where one is given, as
-/// the plugin does, or inside the commit, so a test reads what a commit moved as soon as it returns.
 fn new_levels(assets: &AssetMountState, pool: Option<Arc<ThreadPool>>) -> SelectedLevels {
   let levels: SelectedLevels = SelectedLevels::new("level", &SessionScopes::default());
   let levels: SelectedLevels = match pool {
@@ -109,7 +98,6 @@ fn new_levels(assets: &AssetMountState, pool: Option<Arc<ThreadPool>>) -> Select
   levels.with_view_parts(LevelRenderParts::VIEW_PARTS)
 }
 
-/// Opens the tree's level as one more handle of `levels`, as `levels|open_level` does.
 fn open(levels: &SelectedLevels, assets: &AssetMountState, roots: &XrayRoots) -> Arc<SessionSnapshot<SelectedLevel>> {
   let id: SessionId = SessionId::generate();
   let (opened, revision): (SessionDerived<SelectedLevel>, XrayRevision) = read_level(assets, roots);
@@ -121,7 +109,6 @@ fn open(levels: &SelectedLevels, assets: &AssetMountState, roots: &XrayRoots) ->
     .unwrap()
 }
 
-/// The one change a commit moved, once the subscriber took it.
 fn take_change(log: &ChangeLog) -> SessionChange {
   assert!(wait_until(|| !log.list().is_empty()), "the level moved");
 
@@ -132,7 +119,6 @@ fn take_change(log: &ChangeLog) -> SessionChange {
   changes.remove(0)
 }
 
-/// The tree's level as an open reads it, with the revision of the search it read.
 fn read_level(assets: &AssetMountState, roots: &XrayRoots) -> (SessionDerived<SelectedLevel>, XrayRevision) {
   let source: LevelSource = LevelSource::Asset {
     logical_path: String::from(LEVEL),
@@ -148,7 +134,6 @@ fn read_level(assets: &AssetMountState, roots: &XrayRoots) -> (SessionDerived<Se
   (opened, revision)
 }
 
-/// Commits `bytes` as one file of the tree, as a save does.
 fn write(assets: &AssetMountState, search: &XraySearch, path: &str, bytes: impl Into<Vec<u8>>) {
   assets
     .commit(&XrayTransaction::new(search).with_write(path, bytes).unwrap())
@@ -159,7 +144,6 @@ fn test_pool() -> Arc<ThreadPool> {
   Arc::new(create_test_pool(2))
 }
 
-/// Waits for `is_done`, a few seconds at most.
 fn wait_until(mut is_done: impl FnMut() -> bool) -> bool {
   let started: Instant = Instant::now();
 
@@ -174,9 +158,8 @@ fn wait_until(mut is_done: impl FnMut() -> bool) -> bool {
   true
 }
 
-/// Waits until the world took every read a shown level's scene and weather started, and every part those reads asked of
-/// `snapshot` is built: a commit names a part still building stale beside what it moved, so whoever waits on it asks the
-/// next snapshot. The weather's read asks the environment, then the weather part around the rest, which asks no part.
+/// Waits until the world has read the whole shown level and every part behind it is built, because a commit also marks
+/// a part still being built as stale.
 fn settle(world: &WorldState, snapshot: &SessionSnapshot<SelectedLevel>) {
   let is_settled = || {
     let frames: HashMap<RenderSceneId, RenderSceneFrame> = world.lock().advance_scenes(Instant::now(), HashMap::new());
@@ -310,8 +293,6 @@ fn a_commit_to_a_texture_of_a_shown_level_moves_its_scene_onto_the_next_snapshot
   );
 }
 
-/// A level that cannot be read again stays drawn as it was, as one nothing reads again does: its session keeps the
-/// snapshot it was drawn from.
 #[test]
 fn a_shown_level_that_fails_to_read_again_stays_drawn_as_it_was() {
   let (assets, roots, search) = level_tree("failed");
@@ -385,7 +366,7 @@ fn a_show_holding_a_snapshot_a_commit_moved_past_draws_the_source_the_commit_mov
 
   let next: Arc<SessionSnapshot<SelectedLevel>> = levels.require(opened.session_id).expect("the level stays open");
   let followed: Arc<LevelRenderSource> = shown.find_source(opened.session_id).expect("the next source is drawn");
-  // A show that took its snapshot before the commit, landing after the follow.
+  // A show that took its snapshot before the commit and finishes after the follow.
   let late: Arc<LevelRenderSource> = shown.get_source(Arc::clone(&opened), &assets);
 
   assert!(
@@ -413,7 +394,6 @@ fn every_show_of_one_snapshot_shares_one_source() {
   assert!(Arc::ptr_eq(&first, &second));
 }
 
-/// The levels a tool opens renew their view by the parts a level's scene is built from, which the state itself names.
 #[test]
 fn a_commit_to_the_geometry_of_an_open_level_renews_its_view() {
   let (assets, roots, search) = level_tree("view_parts");
@@ -434,7 +414,7 @@ fn a_commit_to_the_geometry_of_an_open_level_renews_its_view() {
   assert!(change.is_view_renewed, "the sectors are packed from the geometry");
 }
 
-/// Packing done, the geometry is let go of, which must not read as a part the next commit has to renew.
+/// The geometry is released after packing, which must not count as a part the next commit has to renew.
 #[test]
 fn a_level_whose_geometry_was_let_go_of_renews_its_view_only_as_the_geometry_changes() {
   let (assets, roots, search) = level_tree("released_geometry");
@@ -481,8 +461,7 @@ fn a_level_whose_geometry_was_let_go_of_renews_its_view_only_as_the_geometry_cha
   assert!(change.is_view_renewed, "the sectors are packed from the geometry");
 }
 
-/// The textures are resolved over the surfaces, so what moves the surfaces moves them too: as the open kept them, and
-/// as a read of the textures again asks for the surfaces.
+/// The textures are resolved from the surfaces, so a commit that moves the surfaces moves them too.
 #[test]
 fn a_commit_to_what_the_surfaces_read_lets_the_textures_go_with_them() {
   let (assets, roots, search) = level_tree("surface_reads");
@@ -504,7 +483,7 @@ fn a_commit_to_what_the_surfaces_read_lets_the_textures_go_with_them() {
   );
   assert!(change.is_view_renewed, "the surfaces the scene is drawn with moved");
 
-  // Read again, the textures ask for the surfaces, whose inputs join theirs.
+  // Reading the textures again queries the surfaces, whose inputs join theirs.
   let current: Arc<SessionSnapshot<SelectedLevel>> = levels.require(opened.session_id).unwrap();
 
   LevelTexturesPart::get(&current, &assets.search(&roots).expect("the tree mounts"));
@@ -518,7 +497,7 @@ fn a_commit_to_what_the_surfaces_read_lets_the_textures_go_with_them() {
   );
 }
 
-/// The lights' read joins the spawn it asks for, so the spawn is committed after the lights went stale on their own.
+/// The lights' read also queries the spawn, so the spawn is committed after the lights became stale alone.
 #[test]
 fn a_commit_to_a_file_only_a_part_read_names_that_part_stale() {
   let (assets, roots, search) = level_tree("render_reads");
@@ -534,7 +513,7 @@ fn a_commit_to_a_file_only_a_part_read_names_that_part_stale() {
     LevelAudio::new(silent_server()),
   );
 
-  // Each read finds nothing of what it looks for in the synthetic level, which it records as it would a file.
+  // Each read finds nothing in the synthetic level, and records the lookup as it would a file.
   assert!(source.read_details().unwrap().is_none());
   assert!(source.read_particles().is_err());
   assert!(source.read_lights().is_ok());
@@ -553,14 +532,12 @@ fn a_commit_to_a_file_only_a_part_read_names_that_part_stale() {
       false,
     ),
     (format!("{LEVEL}\\level.env_mod"), vec![LevelWeatherPart::NAME], false),
-    // The map, the geometry and the textures the surfaces bind are read from files of their own, so an edit of any
-    // moves that part and not the level: a texture come or gone moves the textures alone, the surfaces kept. Only the
-    // geometry renews the scene: its sectors are packed from it.
+    // Each of these files feeds one part, so an edit moves that part and not the level. Only the geometry renews the
+    // scene, because its sectors are packed from it.
     (format!("{LEVEL}\\level.ltx"), vec![LevelMapPart::NAME], false),
     (format!("{LEVEL}\\level.geom"), vec![LevelGeometryPart::NAME], true),
     (String::from(TEXTURE), vec![LevelTexturesPart::NAME], false),
-    // Where the level starts is decided over its spawn apart from the level itself, as the sections the lights asked
-    // for are chosen by it.
+    // The spawn also decides the level's start and the sections the lights use.
     (
       String::from("spawns\\all.spawn"),
       vec![LevelSectionsPart::NAME, LevelSpawnPart::NAME, LevelStartPart::NAME],

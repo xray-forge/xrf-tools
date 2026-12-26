@@ -2,19 +2,19 @@ use serde::Serialize;
 use xrf_editor_core::assets::AssetTextureShape;
 use xrf_thm::{ThmTextureParamChunk, ThmTextureType};
 
-/// A declared size the texture beside the descriptor does not match.
+/// Declared texture size that differs from the size of the texture beside the descriptor.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveThmDeclaredSize {
   pub width: u32,
   pub height: u32,
-  /// Whether the declaration is a cube map's source strip: six faces wide, one face tall.
+  /// Whether the declared size is the source strip of a cube map: six faces wide, one face tall.
   pub is_cube_strip: bool,
 }
 
 impl ArchiveThmDeclaredSize {
-  /// The declared size, when there is a file to compare it against and the two differ.
+  /// Returns the declared size when the texture was found and its size differs.
   pub(super) fn of(
     texture_type: ThmTextureType,
     parameters: Option<&ThmTextureParamChunk>,
@@ -30,8 +30,7 @@ impl ArchiveThmDeclaredSize {
     Some(Self {
       width: parameters.width,
       height: parameters.height,
-      // Type-aware on purpose: 53 of the 54 vanilla descriptors whose declaration differs are cube maps recording
-      // their six-face source strip, so a comparison blind to the type is almost all noise.
+      // Of the 54 vanilla descriptors whose size differs, 53 are cube maps that record their six-face source strip.
       is_cube_strip: texture_type == ThmTextureType::CubeMap
         && parameters.height == shape.height
         && parameters.width == shape.width.saturating_mul(6),
@@ -77,7 +76,7 @@ mod tests {
 
   #[test]
   fn a_cube_maps_source_strip_is_recognised_rather_than_reported_as_a_disagreement() {
-    // `sky\sky_12_cube.thm` declares the six-face strip it was converted from; the file is the packed cube.
+    // `sky\sky_12_cube.thm` declares the six-face strip it was converted from, while the file is the packed cube.
     let declared: ArchiveThmDeclaredSize = ArchiveThmDeclaredSize::of(
       ThmTextureType::CubeMap,
       Some(&parameters(3072, 512)),
@@ -91,7 +90,7 @@ mod tests {
 
   #[test]
   fn a_plain_disagreement_is_carried_without_an_explanation() {
-    // `ui\ui_grid.thm`, the one vanilla descriptor that genuinely disagrees with the texture beside it.
+    // `ui\ui_grid.thm`, the one vanilla descriptor that contradicts the texture beside it.
     let declared: ArchiveThmDeclaredSize =
       ArchiveThmDeclaredSize::of(ThmTextureType::Image, Some(&parameters(128, 64)), Some(&shape(256, 64)))
         .expect("the sizes differ");

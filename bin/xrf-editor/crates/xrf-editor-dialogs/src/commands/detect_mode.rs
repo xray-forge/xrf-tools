@@ -4,7 +4,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_vfs::XrayRoots;
 
-/// Report which layout roots looks like, for the open form to preselect; on the pool, since it looks through the roots.
+/// Detects the dialogs layout of `roots`, which the open form preselects.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "detect_mode")]
 pub(crate) async fn dialogs_detect_mode(

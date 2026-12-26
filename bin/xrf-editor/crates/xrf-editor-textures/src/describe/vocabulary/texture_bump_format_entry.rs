@@ -1,22 +1,22 @@
 use serde::Serialize;
 use xrf_texture::GenerateBumpFormat;
 
-/// One format a bump pair can be generated in, with what a choice between them needs to show.
+/// Format a bump pair can be generated in, with its renderer support.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureBumpFormatEntry {
   pub format: GenerateBumpFormat,
-  /// The format's name with the DXT name the SDK uses for it.
+  /// Format name with the SDK's DXT name.
   pub label: String,
-  /// What the renderers together make of a pair in this format, as a sentence a badge can show.
+  /// Support of a pair in this format across the renderers, as a sentence for a badge.
   pub support_summary: String,
-  /// Whether a renderer is known to refuse the pair, so such a choice is flagged before it is written.
+  /// Whether any renderer is known to refuse the pair.
   pub is_refused_anywhere: bool,
 }
 
 impl TextureBumpFormatEntry {
-  /// Every format a pair can be generated in, the SDK's own first.
+  /// Returns every format a pair can be generated in, the SDK's own first.
   pub(crate) fn of_all() -> Vec<Self> {
     GenerateBumpFormat::ALL
       .into_iter()

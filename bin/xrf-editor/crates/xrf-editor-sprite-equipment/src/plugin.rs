@@ -7,11 +7,11 @@ use crate::draft::EquipmentSheetDrafts;
 use crate::picture::EquipmentPastedPictures;
 use crate::sprite::EquipmentSpriteDocuments;
 
-/// The `sprite-equipment` plugin: equipment sheets opened, previewed, reloaded, made from their items and packed.
+/// The `sprite-equipment` plugin: opening, previewing, editing, composing and packing equipment sheets.
 pub struct SpriteEquipmentPlugin;
 
 impl SpriteEquipmentPlugin {
-  /// The plugin, its sprites managed as it sets up.
+  /// Builds the plugin. Its setup manages the open sheets, drafts and pasted pictures.
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::sprite_equipment::builder()
       .setup(|application, _| {

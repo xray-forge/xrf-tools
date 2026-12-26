@@ -2,15 +2,17 @@ use xrf_collections::HashMap;
 
 use crate::transport::TransportRoute;
 
-/// Every route the transport serves, by path.
+/// Routes of the transport, by path.
 pub struct TransportRoutes<C> {
   routes: HashMap<String, TransportRoute<C>>,
 }
 
 impl<C: Send + 'static> TransportRoutes<C> {
+  /// Indexes `routes` by path.
+  ///
   /// # Panics
   ///
-  /// Panics on two routes at one path, which is a registry that cannot be served.
+  /// Panics when two routes have the same path.
   pub fn new(routes: Vec<TransportRoute<C>>) -> Self {
     let mut table: HashMap<String, TransportRoute<C>> = HashMap::with_capacity(routes.len());
 
@@ -26,12 +28,12 @@ impl<C: Send + 'static> TransportRoutes<C> {
     Self { routes: table }
   }
 
-  /// The route at a request's path, with or without its leading slash.
+  /// Returns the route at a request's path, with or without its leading slash.
   pub fn get(&self, path: &str) -> Option<&TransportRoute<C>> {
     self.routes.get(path.strip_prefix('/').unwrap_or(path))
   }
 
-  /// How many routes are served.
+  /// Returns the number of routes.
   pub fn len(&self) -> usize {
     self.routes.len()
   }

@@ -5,7 +5,7 @@ use xrf_job::JobOutcome;
 
 use crate::conversion::SpawnConversion;
 
-/// What reached disk; cancellation is accepted only before writing begins.
+/// Destination and outcome of a spawn conversion.
 #[derive(Debug, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]

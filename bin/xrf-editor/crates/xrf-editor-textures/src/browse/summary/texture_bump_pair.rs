@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_material::XrayBumpNaming;
 
-/// The two references a declaration binds, which is what folds a pair under the texture that declares it.
+/// References of a bump pair, which the tree folds under the texture declaring it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -11,7 +11,7 @@ pub(crate) struct TextureBumpPair {
 }
 
 impl TextureBumpPair {
-  /// The pair the SDK's generator writes for `texture`: its bump, and the companion the engine derives from it.
+  /// Returns the pair the SDK's generator writes for `texture`.
   pub(crate) fn generated_for(texture: &str) -> Self {
     let bump: String = XrayBumpNaming::bump_of(texture);
 

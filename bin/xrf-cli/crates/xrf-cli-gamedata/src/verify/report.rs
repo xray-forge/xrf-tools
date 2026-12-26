@@ -10,27 +10,27 @@ use xrf_vfs::{XrayCacheStats, XrayReadTraceSummary, XraySkippedMount};
 
 use super::gamedata_verify_check_report::GamedataVerifyCheckReport;
 
-/// What a `gamedata verify` run reports to a machine.
+/// Report of `gamedata verify`.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GamedataVerifyReport {
-  /// What retention held and how it served the sweep, which no timing can show.
+  /// Counters of the asset cache during the run.
   cache: XrayCacheStats,
   checks: Vec<GamedataVerifyCheckReport>,
   #[serde(with = "xrf_units::duration_ms")]
   duration: Duration,
-  /// The engine the configs were read as, and what decided it.
+  /// Engine the configs were read for, and the evidence for it.
   engine: XrayEngineResolution,
-  /// What the sweep physically read, present only when `--trace-reads` asked for the account.
+  /// Physical reads of the run, present only with `--trace-reads`.
   #[serde(skip_serializing_if = "Option::is_none")]
   reads: Option<XrayReadTraceSummary>,
-  /// Declared sources that never opened, which is what the `incomplete` status is about.
+  /// Declared sources that did not open, which make the status `incomplete`.
   skipped_mounts: Vec<SkippedMountReport>,
   status: Status,
 }
 
 impl GamedataVerifyReport {
-  /// `result` as verified under `root`, with what the project's mount and reads said about the run.
+  /// Creates the report of `result` as verified under `root`.
   pub(crate) fn new(
     root: &Path,
     engine: &XrayEngineResolution,
@@ -92,7 +92,6 @@ mod tests {
     }
   }
 
-  /// Nothing is read from the root: it only decides how the findings name their assets.
   fn root() -> PathBuf {
     PathBuf::from("gamedata-root")
   }
@@ -156,7 +155,6 @@ mod tests {
     );
   }
 
-  /// Retention is invisible to every timing the report already carries, so it is reported rather than inferred.
   #[test]
   fn reports_how_retention_served_the_sweep() {
     let report: GamedataVerificationReport = GamedataVerificationReport::with_duration(Duration::from_millis(42));
@@ -189,11 +187,10 @@ mod tests {
       })
     );
 
-    // The account is opt-in, and a zeroed one would read as a run that read nothing.
+    // A zeroed summary would look like a run that read nothing.
     assert!(json.get("reads").is_none());
   }
 
-  /// `--trace-reads` is the only thing that can say a run read the same bytes twice.
   #[test]
   fn reports_the_read_account_when_one_was_asked_for() {
     let report: GamedataVerificationReport = GamedataVerificationReport::with_duration(Duration::from_millis(42));
@@ -227,7 +224,6 @@ mod tests {
     assert_eq!(json["reads"]["hottest"][0]["reads"], 3);
   }
 
-  /// What a script reads to learn the run did not cover everything, without parsing a finding message.
   #[test]
   fn reports_every_declared_source_that_never_opened() {
     let root: PathBuf = root();
@@ -240,8 +236,7 @@ mod tests {
 
     let json: serde_json::Value = encode_json(&root, &report, &skipped);
 
-    // The whole address, not a root-relative one: a source that never opened may sit outside the verified root, and a
-    // reader has to be able to find the path the plan named.
+    // The path is absolute, because a source that did not open may sit outside the verified root.
     assert_eq!(
       json["skippedMounts"][0],
       serde_json::json!({
@@ -252,7 +247,7 @@ mod tests {
     );
   }
 
-  /// Empty rather than absent, or a consumer cannot tell "nothing skipped" from "this build does not report it".
+  /// An absent list would not tell "nothing skipped" from "not reported".
   #[test]
   fn reports_full_coverage_as_an_empty_list() {
     let report: GamedataVerificationReport = GamedataVerificationReport::with_duration(Duration::from_millis(42));

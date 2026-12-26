@@ -6,7 +6,7 @@ use xrf_vfs::{XraySearch, XraySearchPlan};
 
 use crate::request::GamedataDecompileRequest;
 
-/// How a decompile ended: what it wrote where it finished, nothing where it was stopped first.
+/// Outcome of a decompile, with its result when it completed.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,12 +16,13 @@ pub struct GamedataDecompileSummary {
 }
 
 impl GamedataDecompileSummary {
-  /// Decompiles the gamedata `request` names into its rawdata under `job`, as `gamedata decompile` does, the record
-  /// naming `tool`: a cancel answers a stopped run rather than an error.
+  /// Decompiles the gamedata of `request` into its rawdata under `job`, as `xrf-cli gamedata decompile` does.
+  ///
+  /// The decompile record names `tool`. A cancel returns a cancelled summary rather than an error.
   ///
   /// # Errors
   ///
-  /// Returns why the gamedata could not be read or the rawdata written.
+  /// Returns an error when the gamedata cannot be read or the rawdata cannot be written.
   pub(crate) fn run(request: &GamedataDecompileRequest, tool: String, job: &JobHandle) -> XrfResult<Self> {
     let decompile = || -> XrfResult<GamedataDecompileResult> {
       let gamedata: XraySearch = XraySearchPlan::new().with_root("gamedata", &request.gamedata)?.open()?;

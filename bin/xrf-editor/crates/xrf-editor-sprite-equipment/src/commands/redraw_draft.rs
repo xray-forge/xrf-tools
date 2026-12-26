@@ -13,9 +13,10 @@ use crate::draft::{EquipmentSheetDraft, EquipmentSheetDraftMetadata, EquipmentSh
 use crate::request::SpriteEquipmentRedrawRequest;
 use crate::sprite::{EquipmentSpriteDocuments, EquipmentSpriteOpen};
 
-/// Draw items of a draft again as their configs now say or as they are not yet saved, and every other drawn with them,
-/// with every item laid and picked as the request says, held as a draft of its own; nothing is written. A slot composed
-/// before as it now would be is taken from the content store rather than drawn.
+/// Redraws items of a draft with their current or unsaved settings and the requested layout, as a new draft.
+///
+/// Other items that share the render settings are redrawn too. Slots composed before with the same inputs come from the
+/// content store. Nothing is written.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "redraw_draft")]
 pub(crate) async fn sprite_equipment_redraw_draft(

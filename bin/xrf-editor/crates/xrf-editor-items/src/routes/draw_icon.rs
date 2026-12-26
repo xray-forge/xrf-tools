@@ -9,8 +9,9 @@ use xrf_icon_renderer::{IconQuality, IconRenderer, ItemTree};
 
 use crate::request::ItemsDrawIconRequest;
 
-/// The icon of an item drawn from its model as asked, whatever its configs say, as a PNG with its coverage in alpha.
-/// No job: it takes a moment, and the page asks for the next as each edit rests.
+/// Draws an item's icon from its model with the given settings, ignoring its configs, as a PNG with coverage in alpha.
+///
+/// It runs as no job, because one icon takes a moment and the page requests the next after each edit.
 pub(crate) async fn items_draw_icon(app: AppHandle, request: ItemsDrawIconRequest) -> TauriResult<TransportResponse> {
   let assets: AssetMountState = AssetMountState::clone(&app.state());
   let renderer: Renderer = Renderer::clone(&app.state());

@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// What a path turned out to be.
+/// Kind of a path on disk.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

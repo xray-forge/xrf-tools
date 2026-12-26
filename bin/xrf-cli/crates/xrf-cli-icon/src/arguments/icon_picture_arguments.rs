@@ -5,7 +5,7 @@ use xrf_icon_renderer::{IconPreset, IconQuality, IconRenderConfig};
 
 use crate::arguments::given_argument::GivenArgument;
 
-/// `--density`, `--look` and `--set`, which decide an icon's picture whatever it is of.
+/// Picture flags of any icon: `--density`, `--look` and `--set`.
 pub(crate) struct IconPictureArguments;
 
 impl IconPictureArguments {
@@ -13,7 +13,8 @@ impl IconPictureArguments {
   const LOOK: &'static str = "look";
   const SET: &'static str = "set";
 
-  /// The densest a cell is drawn: the largest item is then a few thousand pixels across, as many as a texture needs.
+  /// Highest density, in pixels per cell. The largest item is then a few thousand pixels across, as many as a texture
+  /// needs.
   const MOST_DENSITY: u32 = 400;
 
   const LOOKS: &'static [ArgumentChoice<IconPreset>] = &[
@@ -22,7 +23,7 @@ impl IconPictureArguments {
     ArgumentChoice::new("dark-metal", IconPreset::DarkMetal),
   ];
 
-  /// Declares the flags, the density shown at `density`, or at none where it depends on the tree.
+  /// Declares the flags, with `density` as the shown default, or without one when it depends on the tree.
   pub(crate) fn declare(command: Command, density: Option<u32>) -> Command {
     command
       .arg(Self::create_density(density))
@@ -49,12 +50,12 @@ impl IconPictureArguments {
       )
   }
 
-  /// Changes `config` as the flags given ask: a look in place of its own, then each thing set. A flag left out changes
-  /// nothing, whatever it defaults to.
+  /// Applies the given flags to `config`: the look first, then each `--set` entry. A flag left at its default changes
+  /// nothing.
   ///
   /// # Errors
   ///
-  /// Returns an error for a thing set that no icon is drawn by, or to a value it does not take.
+  /// Returns an error when `--set` names an unknown key or a value the key does not take.
   pub(crate) fn apply(matches: &ArgMatches, config: &mut IconRenderConfig) -> XrfResult {
     if let Some(look) = GivenArgument::get::<IconPreset>(matches, Self::LOOK) {
       config.look = look.get_look();
@@ -74,8 +75,7 @@ impl IconPictureArguments {
     config.apply(entries.into_iter()).map_err(XrfError::invalid)
   }
 
-  /// How finely an icon is drawn: the best, as what is written is kept, at `fallback` pixels a cell where no flag and
-  /// no default says.
+  /// Returns the best quality at the given density, or at `fallback` pixels per cell when there is none.
   pub(crate) fn get_quality(matches: &ArgMatches, fallback: u32) -> IconQuality {
     IconQuality::of_density(matches.get_one::<u32>(Self::DENSITY).copied().unwrap_or(fallback))
   }

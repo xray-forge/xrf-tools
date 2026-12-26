@@ -7,13 +7,14 @@ use xrf_vfs::XraySearch;
 
 use crate::scene::SelectedScene;
 
-/// The change event name for stale spawn visuals.
+/// Change event name for stale spawn visuals.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const SCENE_SPAWN_VISUALS_PART: &str = "sceneSpawnVisuals";
 
-/// Each visual a scene's spawn points are drawn as, read from its game data on first use and kept, or why it cannot be.
-/// Packed once per scene and shared by the drawn models and object location, read through the `SpawnVisualReader`
-/// [`Self::with_reader`] hands out, as a level's spawned visuals are.
+/// Visuals of a scene's spawn points, or their read errors, read from its game data on first use and kept.
+///
+/// Each is packed once per scene and shared by drawing and object location, through the reader of
+/// [`Self::with_reader`].
 pub(crate) struct SceneSpawnVisualsPart;
 
 impl SessionPart for SceneSpawnVisualsPart {
@@ -21,7 +22,7 @@ impl SessionPart for SceneSpawnVisualsPart {
 
   const NAME: &'static str = SCENE_SPAWN_VISUALS_PART;
 
-  // Built empty, so its build never reaches Rayon; each visual is read later into its own pool-aware cell.
+  // It is built empty and never reaches Rayon; each visual is read later into a pool-aware cell.
   const IS_POOLED: bool = false;
 
   fn to_detached(visuals: &Self::Value) -> Self::Value {
@@ -30,8 +31,10 @@ impl SessionPart for SceneSpawnVisualsPart {
 }
 
 impl SceneSpawnVisualsPart {
-  /// Runs `read` with a reader of the open scene's spawn visuals through `game`, a search of its game data, textures
-  /// resolved in the shared scope as scene objects' are, and everything it reads recorded as this part's inputs.
+  /// Runs `read` with a reader of the open scene's spawn visuals. `game` is a search of the scene's game data.
+  ///
+  /// Textures resolve in the shared scope, as those of scene objects do, and every read is recorded as this part's
+  /// inputs.
   pub(crate) fn with_reader<T>(
     current: &SessionSnapshot<SelectedScene>,
     game: &XraySearch,

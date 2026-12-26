@@ -3,22 +3,22 @@ use std::sync::{Mutex, PoisonError};
 
 use xrf_fs::File;
 
-/// The open UI log file, written a whole line at a time.
+/// Open UI log file, written one whole record at a time.
 pub(super) struct UiLogWriter {
   file: Mutex<File>,
 }
 
 impl UiLogWriter {
-  /// A writer to `file`.
+  /// Creates a writer to `file`.
   pub(super) fn new(file: File) -> Self {
     Self { file: Mutex::new(file) }
   }
 
-  /// Writes `line`, laid out whole, to the file in a single call, so no other record's line splits it.
+  /// Writes `line` in a single call under the lock, so records never interleave.
   ///
   /// # Errors
   ///
-  /// Returns the filesystem's error where the file refuses the line.
+  /// Returns an error when the file cannot be written.
   pub(super) fn write(&self, line: &str) -> io::Result<()> {
     self
       .file

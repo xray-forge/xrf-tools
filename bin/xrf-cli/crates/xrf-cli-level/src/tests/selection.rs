@@ -1,4 +1,4 @@
-//! How a command of the domain is told which level to read.
+//! Tests how a command selects the level to read.
 
 use std::path::{Path, PathBuf};
 
@@ -8,14 +8,13 @@ use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch};
 
 use crate::level_assets::LevelAssets;
 
-/// A generated root declares no installation, so name the mode rather than letting `Auto` search upward.
+/// A generated root declares no installation, and `Auto` would search upward for one.
 fn search(root: &Path) -> XrfResult<XraySearch> {
   XrayRoots::one(root.to_path_buf(), XrayMountMode::Directory)
     .to_search_plan()?
     .open()
 }
 
-/// A root holding the named levels, each with a `level` file and a `level.geom` beside it.
 fn create_root(name: &str, levels: &[&str]) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("level/selection/{name}"))?;
 
@@ -25,7 +24,7 @@ fn create_root(name: &str, levels: &[&str]) -> XrfResult<PathBuf> {
     xrf_fs::write(root.join("levels").join(level).join("level.geom"), b"geometry")?;
   }
 
-  // A directory of lightmaps alone is not a level, and is here to prove the listing says so.
+  // A directory of lightmaps alone is not a level.
   xrf_fs::create_dir_all(root.join("levels").join("not_a_level"))?;
   xrf_fs::write(root.join("levels").join("not_a_level").join("lmap#1_1.dds"), b"picture")?;
 

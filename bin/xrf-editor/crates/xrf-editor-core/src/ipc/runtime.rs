@@ -1,11 +1,12 @@
-/// Expands a crate's command domains into a module per domain, carrying its plugin builder, dispatch handler, plugin
-/// name, Specta collection, bindings surface, transport routes and job kinds; and, for the whole crate, `list_routes`,
-/// `list_surfaces` and `list_job_kinds`.
+/// Expands a crate's command domains into one module per domain, with `list_routes`, `list_surfaces` and
+/// `list_job_kinds` for the whole crate.
 ///
-/// Expanded in the crate that declares the domains, so its command paths and `typescript-bindings` feature are its own.
-/// A domain's job kinds are its plugin name, a dot and the kind's own wire name (`archives.pack`), each a constant the
-/// frontend's bindings export under the name declared, which by convention leads with the domain (`ARCHIVES_JOB_PACK`):
-/// no domain can spell another's kind, and no two constants share a name in the one module the bindings write.
+/// A domain's module holds its plugin builder, dispatch handler, plugin name, Specta collection, bindings surface,
+/// transport routes and job kinds. Invoke the macro in the crate that declares the domains, so its command paths and
+/// `typescript-bindings` feature apply.
+///
+/// A job kind's wire name is the plugin name, a dot and the declared name (`archives.pack`). Its constant is exported
+/// to the bindings, which share one module, so it must start with the domain's name (`ARCHIVES_JOB_PACK`).
 #[macro_export]
 macro_rules! define_runtime_domains {
   (
@@ -40,13 +41,10 @@ macro_rules! define_runtime_domains {
             $crate::jobs::JobKind::new(concat!($plugin_name, ".", $job_wire));
         )*)?
 
-        /// The kinds of job this domain runs, each with the name of its constant.
+        /// Job kinds of this domain, each with the name of its constant.
         pub const JOB_KINDS: &[(&str, $crate::jobs::JobKind)] = &[$($((stringify!($job_name), $job_name),)*)?];
 
-        /// Raw commands of this domain, each argument beside its TypeScript type.
-        ///
-        /// Drives generated TypeScript for the commands Specta cannot collect, so an untyped command still has no
-        /// hand-written wrapper.
+        /// Raw commands of this domain with their TypeScript argument types, for the wrappers Specta cannot generate.
         #[cfg(feature = "typescript-bindings")]
         pub const RAW_COMMANDS: &[$crate::ipc::IpcDeclaration] = &[
           $($($crate::ipc::IpcDeclaration {
@@ -55,10 +53,7 @@ macro_rules! define_runtime_domains {
           },)*)?
         ];
 
-        /// Bulk routes of this domain, each argument beside its TypeScript type.
-        ///
-        /// Drives the generated wrappers for what Specta never sees, since a route is not a command, so the one
-        /// untyped channel still has no hand-written wrapper.
+        /// Bulk routes of this domain with their TypeScript argument types, for the wrappers Specta cannot generate.
         #[cfg(feature = "typescript-bindings")]
         pub const BULK_ROUTES: &[$crate::ipc::IpcDeclaration] = &[
           $($($crate::ipc::IpcDeclaration {
@@ -67,7 +62,7 @@ macro_rules! define_runtime_domains {
           },)*)?
         ];
 
-        /// The routes this domain serves over the transport, at `<plugin>/<route>`.
+        /// Returns the routes this domain serves over the transport, at `<plugin>/<route>`.
         pub fn routes() -> Vec<$crate::transport::TransportRoute<tauri::AppHandle>> {
           vec![
             $($($crate::transport::TransportRoute::new(
@@ -85,7 +80,7 @@ macro_rules! define_runtime_domains {
           ]
         }
 
-        /// This domain's plugin, named and dispatching its commands, for its crate to add its setup and hooks to.
+        /// Creates this domain's plugin builder, named and dispatching its commands.
         pub fn builder<R: Runtime>() -> tauri::plugin::Builder<R> {
           log::info!("Initialize plugin {NAME}");
 
@@ -94,11 +89,9 @@ macro_rules! define_runtime_domains {
 
         #[cfg(feature = "typescript-bindings")]
         pub fn specta_builder<R: Runtime>() -> tauri_specta::Builder<R> {
-          // Raw commands are absent from this collection by construction. A command returning
-          // `tauri::ipc::Response` cannot be Specta typed at all: tauri blankets `IpcResponse` over
-          // every `Serialize`, so a local newtype conflicts, and `#[specta(remote)]` on the foreign
-          // type breaks the orphan rule. Declaring one in `@raw { .. }` is therefore the only way to
-          // dispatch and permit it, and its wrapper is generated from `RAW_COMMANDS` instead.
+          // Raw commands are absent here, because Specta cannot type a command that returns `tauri::ipc::Response`.
+          // Tauri implements `IpcResponse` for every `Serialize`, so a local newtype conflicts, and `#[specta(remote)]`
+          // breaks the orphan rule. Their wrappers are generated from `RAW_COMMANDS`.
           tauri_specta::Builder::new()
             .plugin_name(NAME)
             .error_handling(tauri_specta::ErrorHandlingMode::Throw)
@@ -107,7 +100,7 @@ macro_rules! define_runtime_domains {
             .dangerously_cast_bigints_to_number()
         }
 
-        /// This domain's commands, raw commands and routes, as the frontend's bindings are generated from them.
+        /// Returns this domain's commands, raw commands and routes, for generating the frontend's bindings.
         #[cfg(feature = "typescript-bindings")]
         pub fn surface<R: Runtime>() -> $crate::ipc::IpcCommandSurface<R> {
           $crate::ipc::IpcCommandSurface {
@@ -120,18 +113,18 @@ macro_rules! define_runtime_domains {
       }
     )*
 
-    /// Every route this crate's domains serve, for the transport the application starts.
+    /// Returns every route of this crate's domains.
     pub fn list_routes() -> Vec<$crate::transport::TransportRoute<tauri::AppHandle>> {
       [$($domain::routes(),)*].into_iter().flatten().collect()
     }
 
-    /// Every surface this crate's domains expose to the frontend, as its bindings are generated from them.
+    /// Returns the surface of every domain of this crate, for generating the frontend's bindings.
     #[cfg(feature = "typescript-bindings")]
     pub fn list_surfaces<R: tauri::Runtime>() -> Vec<$crate::ipc::IpcCommandSurface<R>> {
       vec![$($domain::surface(),)*]
     }
 
-    /// Every kind of job this crate's domains run, each with the name of its constant.
+    /// Returns every job kind of this crate's domains, each with the name of its constant.
     pub fn list_job_kinds() -> Vec<(&'static str, $crate::jobs::JobKind)> {
       [$($domain::JOB_KINDS,)*].concat()
     }

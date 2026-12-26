@@ -3,7 +3,7 @@ use xrf_renderer_contract::{RenderViewOptions, RenderViewportId};
 
 use crate::renderer::Renderer;
 
-/// Set what one viewport draws its scene with.
+/// Sets the options a viewport draws its scene with.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "set_view_options")]
 pub(crate) fn render_set_view_options(

@@ -29,37 +29,34 @@ export enum EVisualsCommand {
 
 /** Commands */
 export const visualsCommands = {
-  /** Close the browses `session_ids` name, committed or opening. */
+  /** Closes the browses of `session_ids`, open or still opening. */
   closeBrowse: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(EVisualsCommand.CLOSE_BROWSE, { sessionIds }),
-  /** Close the models `session_ids` name, committed or opening; a closed one answers no read. */
+  /** Closes the models of `session_ids`, open or still opening; a closed one refuses reads. */
   closeModel: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(EVisualsCommand.CLOSE_MODEL, { sessionIds }),
-  /** Close the posed motions `session_ids` name, committed or opening. */
+  /** Closes the posed motions of `session_ids`, open or still opening. */
   closeMotion: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(EVisualsCommand.CLOSE_MOTION, { sessionIds }),
-  /**
-   * Describe one of the open visual's motions as a pose of it would hold it, its frames, bones and length, posing none;
-   * read on the pool.
-   */
+  /** Returns the frames, bones and length of one of the open visual's motions, without posing it; read on the pool. */
   describeMotion: (sessionId: SessionId, name: string) =>
     __TAURI_INVOKE<SessionSnapshot<VisualMotionBake>>(EVisualsCommand.DESCRIBE_MOTION, { sessionId, name }),
   /**
-   * Every motion the open visual can play, by name, read on the pool.
+   * Lists the names of every motion the open visual can play, read on the pool.
    *
-   * Asked for rather than returned by `open_model`, because naming them means reading each animation file the visual
-   * references - about fifty milliseconds each against a seventy millisecond open. The viewer already knows whether a
-   * visual animates at all, from its references, so nothing needs this until something is about to play one.
+   * The list is separate from `open_model` because it reads each referenced animation file, about 50 ms each against a
+   * 70 ms open. The open already tells from the references whether the visual animates.
    */
   listMotions: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<Array<string>>>(EVisualsCommand.LIST_MOTIONS, { sessionId }),
   /**
-   * Measure the sphere the open model is drawn within as it stands, in renderer space, or none where every part of it is
-   * hidden; measured on the pool.
+   * Measures the bounding sphere of the open model as it stands, in renderer space; null when every part is hidden.
+   *
+   * It is measured on the pool.
    */
   measureModel: (request: VisualsMeasureModelRequest) =>
     __TAURI_INVOKE<SessionSnapshot<Sphere | null>>(EVisualsCommand.MEASURE_MODEL, { request }),
-  /** Remember the browsed roots under an identity independent from the selected model. */
+  /** Opens a browse of the given roots, under a session independent of the opened models. */
   openBrowse: (sessionId: SessionId, roots: XrayRoots) =>
     __TAURI_INVOKE<SessionSnapshot<XrayRoots>>(EVisualsCommand.OPEN_BROWSE, { sessionId, roots }),
-  /** Select a visual and return what it contains, with every reference it declares resolved, read on the pool. */
+  /** Opens a visual and returns its contents with every declared reference resolved; read on the pool. */
   openModel: (sessionId: SessionId, source: AssetSource, roots: XrayRoots) =>
     __TAURI_INVOKE<SessionSnapshot<SelectedVisualDescription>>(EVisualsCommand.OPEN_MODEL, {
       sessionId,
@@ -67,28 +64,31 @@ export const visualsCommands = {
       roots,
     }),
   /**
-   * Pose the open visual through one of its motions, held as `motion_id`, an opening of the viewer's own, and report
-   * what came out; baked on the pool.
+   * Poses the open visual by one of its motions and returns the motion's description; baked on the pool.
+   *
+   * The posed motion is a session of its own, `motion_id`.
    */
   openMotion: (sessionId: SessionId, motionId: SessionId, name: string) =>
     __TAURI_INVOKE<SessionSnapshot<VisualMotionBake>>(EVisualsCommand.OPEN_MOTION, { sessionId, motionId, name }),
-  /** The roots `tool` browses in the asking window, the newest it opened. */
+  /** Returns the newest roots `tool` browses in the calling window. */
   restoreBrowse: (tool: string) => __TAURI_INVOKE<SessionRestore<XrayRoots>>(EVisualsCommand.RESTORE_BROWSE, { tool }),
-  /** The model `tool` holds in the asking window, the newest it opened, with its exact geometry identity. */
+  /** Returns the newest model `tool` opened in the calling window, under its original session. */
   restoreModel: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<SelectedVisualDescription>>(EVisualsCommand.RESTORE_MODEL, { tool }),
   /**
-   * Take an icon of the model a viewport shows and write it to a file, a texture where the file is named as one, else a
-   * PNG; one landing in an open directory is there for its next read. It is the picture `capture_icon` answers: one
-   * request draws one picture.
+   * Draws an icon of the model a viewport shows and writes it to `path`: a texture for a texture file name, else a PNG.
+   *
+   * The picture is the one the `capture_icon` route returns for the same request. An icon written into an open directory
+   * is visible to its next read.
    */
   saveIcon: (viewport: RenderViewportId, capture: RenderObjectCapture, path: string) =>
     __TAURI_INVOKE<null>(EVisualsCommand.SAVE_ICON, { viewport, capture, path }),
   /**
-   * Draw the open model in a viewport, `detail` down its collapse chain, its textures read by the renderer with its
-   * tree's shader overrides; no session
-   * draws none. Answers the scene drawn, which the viewport's load reports name, or none. Off the main thread, as every
-   * show is, its ticket taken first so a model asked for later is never replaced by this one.
+   * Shows the open model in a viewport, or clears the viewport for a null session, and returns the scene drawn.
+   *
+   * `detail` runs from 0, the finest level, to 1, the coarsest. The viewport's load reports carry the returned scene
+   * number, which is null when nothing is shown. The model's tree supplies the shader overrides. A slower earlier
+   * request never replaces a later one.
    */
   showModel: (viewport: RenderViewportId, sessionId: SessionId | null, detail: number | null) =>
     __TAURI_INVOKE<number | null>(EVisualsCommand.SHOW_MODEL, { viewport, sessionId, detail }),

@@ -2,13 +2,13 @@ use std::path::PathBuf;
 
 use xrf_directories::InstallLayout;
 
-/// The libraries a release ships in the `bin/` beside the CLI's executable, as every application's install holds them.
+/// Libraries a release ships in the `bin/` directory beside the CLI's executable.
 pub struct BundledLibrary;
 
 impl BundledLibrary {
   const DXC: &'static str = "dxcompiler.dll";
 
-  /// DXC's library, with which a GPU traces a level's rays on D3D12, where it is installed; none otherwise.
+  /// Returns the path of DXC's library, which GPU ray tracing on D3D12 needs, or `None` when it is not installed.
   pub fn find_dxc() -> Option<PathBuf> {
     InstallLayout::locate_executable()?.locate_library(Self::DXC)
   }

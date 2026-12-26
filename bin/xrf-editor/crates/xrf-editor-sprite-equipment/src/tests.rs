@@ -29,7 +29,6 @@ use crate::sprite::{
   EquipmentSpriteMetadata, EquipmentSpriteOpen,
 };
 
-/// An open naming one loose sheet and no configuration.
 fn open_of(path: &str) -> EquipmentSpriteOpen {
   EquipmentSpriteOpen {
     roots: XrayRoots::default(),
@@ -96,8 +95,7 @@ fn a_failed_reload_leaves_the_previous_sheet_and_binds_no_handle() {
     .unwrap();
   scopes.bind(reload, tool.clone());
 
-  // The sheet the open names is gone from disk, the ordinary way a reload fails, and it must leave the open one alone
-  // rather than half-replacing it.
+  // The sheet is missing on disk, so the reload fails and must leave the open one unchanged.
   assert!(
     tauri::async_runtime::block_on(EquipmentSpriteDocument::reload(
       &documents,
@@ -117,12 +115,11 @@ fn a_failed_reload_leaves_the_previous_sheet_and_binds_no_handle() {
   assert_eq!(scopes.list(&tool), vec![first], "the given-up reload is unbound");
 }
 
-/// A draft of one cell in `colour` on a sheet of two, laid as `edits` say: in the first cell, else where they lay it.
+/// The slot lies in the first cell unless `edits` move it.
 fn draft(colour: Rgba<u8>, edits: EquipmentSlotEdits) -> EquipmentSheetDraft {
   draft_in(&ContentStore::new(ContentStore::BUDGET), colour, edits)
 }
 
-/// The same, its images held in `store`.
 fn draft_in(store: &ContentStore, colour: Rgba<u8>, edits: EquipmentSlotEdits) -> EquipmentSheetDraft {
   let cell_size: u32 = ItemIconSheet::default().cell_size;
   let cells: Rect<u32> = edits.place_of("wpn_pm", Rect::new(0, 0, 1, 1));
@@ -151,7 +148,6 @@ fn draft_in(store: &ContentStore, colour: Rgba<u8>, edits: EquipmentSlotEdits) -
   .unwrap()
 }
 
-/// The top left pixel of the image `id` names in `draft`.
 fn read_corner(draft: &EquipmentSheetDraft, id: ContentId) -> Rgba<u8> {
   image::load_from_memory(&draft.read_image(id).unwrap())
     .unwrap()
@@ -189,7 +185,7 @@ fn drafts_serve_their_images_by_their_bytes_each_held_once() {
 
 #[test]
 fn a_draft_serves_an_image_the_store_let_go_encoded_again() {
-  // Over budget with any image, so the store lets each go as it is put.
+  // No image fits the budget, so the store releases each at once.
   let draft: EquipmentSheetDraft = draft_in(
     &ContentStore::new(0),
     Rgba([255, 0, 0, 255]),
@@ -339,7 +335,6 @@ fn a_draft_is_encoded_as_the_file_it_is_named_only_with_its_items_laid_as_it_was
   );
 }
 
-/// Two items side by side on a sheet three cells wide, red and blue, in a tree of their own.
 fn sheet_tree(case: &str) -> (PathBuf, EquipmentSpriteOpen) {
   let cells =
     |column: u32| format!("inv_grid_x = {column}\r\ninv_grid_y = 0\r\ninv_grid_width = 1\r\ninv_grid_height = 1\r\n");
@@ -377,7 +372,6 @@ fn sheet_tree(case: &str) -> (PathBuf, EquipmentSpriteOpen) {
   (root, open)
 }
 
-/// Saves the sheet laid out as `edits` say.
 fn save_edited(
   document: &EquipmentSpriteDocument,
   assets: &AssetMountState,
@@ -386,7 +380,6 @@ fn save_edited(
   save_painted(document, assets, edits, Vec::new())
 }
 
-/// Saves the sheet laid out as `edits` say, with `pictures` pasted over items.
 fn save_painted(
   document: &EquipmentSpriteDocument,
   assets: &AssetMountState,
@@ -408,7 +401,6 @@ fn save_painted(
   )
 }
 
-/// Bread carried from the first cell to the third.
 fn save_moving_bread(document: &EquipmentSpriteDocument, assets: &AssetMountState) -> TauriResult<EquipmentItemsSaved> {
   save_edited(
     document,
@@ -533,7 +525,7 @@ fn a_save_moving_slots_is_refused_once_the_sheet_changed_since_it_was_opened() {
     .unwrap();
   let search: XraySearch = assets.search(&document.metadata.open.roots).unwrap();
 
-  // Written by another save of the editor's since the sheet was opened.
+  // Another save of the editor writes the sheet after it was opened.
   assets
     .commit(
       &XrayTransaction::new(&search)
@@ -578,7 +570,7 @@ fn a_save_as_is_refused_over_any_file_the_roots_read_as_the_sheet_and_writes_els
     )
   };
 
-  // Another spelling of either reaches the same file on a disk that ignores case, there yet or not.
+  // On a disk that ignores case, another spelling reaches the same file, whether it exists yet or not.
   for path in [
     sheet,
     root.join("Textures/UI/UI_Icon_Equipment.DDS"),
@@ -598,7 +590,7 @@ fn a_save_as_is_refused_over_any_file_the_roots_read_as_the_sheet_and_writes_els
   assert_eq!(std::fs::read(&elsewhere).unwrap(), before);
 }
 
-/// A slot dropped somewhere, after earlier drops, and why the save refuses it, as the page's check is held to it too.
+/// Case shared with the page's own check of slot moves.
 #[derive(serde::Deserialize)]
 struct SlotPlacementCase {
   name: String,
@@ -647,7 +639,7 @@ fn slot_moves_are_refused_as_the_page_tells_while_dragging() {
   let read = |section: &str| sprites.iter().find(|it| it.section == section).unwrap().cells;
 
   for case in &placements.cases {
-    // The drop first, as the slot dragged is the one a refusal names.
+    // The dragged slot comes first, since a refusal names it.
     let changes: Vec<ItemPlaceChange> = case
       .slot
       .iter()

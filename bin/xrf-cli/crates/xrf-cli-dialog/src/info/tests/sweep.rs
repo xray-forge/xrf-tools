@@ -1,4 +1,4 @@
-//! What a sweep counts, and how it answers.
+//! Tests what a sweep counts and which outcome it gives.
 
 use std::path::{Path, PathBuf};
 
@@ -14,7 +14,7 @@ use crate::info::command::InfoCommand;
 use crate::info::dialog_sweep::DialogSweep;
 use crate::info::dialog_sweep_result::DialogSweepResult;
 
-/// A generated root declares no installation, so name the mode rather than letting Auto search upward.
+/// A generated root declares no installation, and `Auto` would search upward for one.
 fn roots(root: &Path) -> XrayRoots {
   XrayRoots::one(root.to_path_buf(), XrayMountMode::Directory)
 }
@@ -25,12 +25,10 @@ fn create_root(name: &str) -> XrfResult<PathBuf> {
   Ok(root)
 }
 
-/// Run the command over a path, as the process would.
 fn run(path: &Path, extra: &[&str]) -> CommandResult {
   run_for_result(path, extra).map(|_| ())
 }
 
-/// Run the command and read back the structured result it deposited.
 fn run_for_result(path: &Path, extra: &[&str]) -> CommandResult<Option<Value>> {
   let command: InfoCommand = InfoCommand;
   let mut arguments: Vec<String> = vec![
@@ -77,7 +75,7 @@ fn counts_what_the_files_hold() -> XrfResult {
   assert_eq!(stats.dialogs_with_priority, 1);
   assert_eq!(stats.dialogs_without_phrases, 1);
   assert_eq!(stats.phrases_outside_phrase_list, 1);
-  // The `script_text` phrase and the bare one.
+  // One phrase uses `script_text` and one is bare.
   assert_eq!(stats.phrases_without_text, 2);
   assert_eq!(stats.largest_dialog_id.as_deref(), Some("with_phrases"));
   assert_eq!(stats.largest_dialog_phrases, 3);
@@ -103,7 +101,6 @@ fn reports_an_off_schema_element_as_a_schema_finding() -> XrfResult {
 
   let result: DialogSweepResult = DialogSweep::new(&roots(&root), None).run()?;
 
-  // A sweep reports what it found as warnings and passes; only a strict run fails on them.
   assert_eq!(result.report.count_findings(), 1);
   assert_eq!(result.report.status(), Status::Passed);
   assert_eq!(result.report.clone().into_strict().status(), Status::Failed);
@@ -137,7 +134,6 @@ fn reports_an_unparsable_file_without_stopping_the_sweep() -> XrfResult {
 
   assert_eq!(result.stats.files, 2);
   assert_eq!(result.stats.unreadable_files, 1);
-  // The readable file was still read, which is the whole point of sweeping rather than opening.
   assert_eq!(result.stats.dialogs, 1);
 
   let read = result
@@ -165,10 +161,8 @@ fn succeeds_on_findings_unless_strict_was_asked_for() -> CommandResult {
     r#"<game_dialogs><dialog id="d" weight="3"/></game_dialogs>"#,
   )?;
 
-  // A tally that also fails the build cannot be run casually, so reporting is the default.
   run(&root, &["--source", "directory"])?;
 
-  // `--strict` is the mode that judges, and it answers 3 per the CLI failure contract.
   match run(&root, &["--source", "directory", "--strict"]) {
     Err(CommandError::CheckFailed { findings }) => assert_eq!(findings, 1),
     other => panic!("expected a check failure, got {other:?}"),
@@ -188,8 +182,6 @@ fn reports_its_checks_when_a_report_was_asked_for() -> CommandResult {
     r#"<game_dialogs><dialog id="d"/></game_dialogs>"#,
   )?;
 
-  // Publishing the deposited payload belongs to the composition root; what the command owes is the
-  // payload itself, which reaches a caller under the envelope's `result`.
   let result: Option<Value> = run_for_result(&root, &["--source", "directory", "--json"])?;
   let written: String = serde_json::to_string(&result.expect("a report to be deposited"))?;
 
@@ -219,7 +211,7 @@ fn deposits_nothing_when_no_report_was_asked_for() -> CommandResult {
 
 #[test]
 fn reads_files_in_a_stable_order() -> XrfResult {
-  // A report is only comparable across runs and machines if the files entered it the same way.
+  // Reports compare across machines only when files are read in a fixed order.
   let root: PathBuf = create_root("order")?;
 
   for name in ["dialogs_zaton.xml", "dialogs.xml", "dialogs_jupiter.xml"] {
@@ -252,10 +244,7 @@ fn reads_files_in_a_stable_order() -> XrfResult {
 
 #[test]
 fn refuses_a_path_that_does_not_exist() -> XrfResult {
-  // A typo must not report success, which is the same guard `ogf patch-texture-refs` carries. A missing
-  // path now mounts an empty roots rather than failing outright, so the assertion is on the class of
-  // failure rather than on wording the mount layer owns.
-  // Never created, so the path names a root that is absent rather than one that happens to be empty.
+  // A missing path mounts empty roots, so only the kind of failure is asserted, not the wording.
   let missing: PathBuf = GeneratedResources::path("dialog_info/sweep/absent");
 
   match run(&missing, &["--source", "directory"]) {
@@ -272,7 +261,7 @@ fn refuses_a_directory_holding_no_dialogs() -> XrfResult {
 
   xrf_fs::write(root.join("info_zaton.xml"), "<game_information_portions/>")?;
 
-  // Skipped is not a verdict, so it is an execution failure even without `--strict`.
+  // A skipped sweep fails even without `--strict`.
   match run(&root, &["--source", "directory"]) {
     Err(CommandError::Execution(error)) => assert!(error.to_string().contains("status: skipped")),
     other => panic!("expected an execution failure, got {other:?}"),

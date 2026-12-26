@@ -2,8 +2,8 @@ use serde::Serialize;
 
 use crate::scene::{SceneObjectId, SceneSpawnModel};
 
-/// A spawn point drawn as its entity's model: the object, and the renderer's name for the model, under which a model
-/// the renderer could not read is reported.
+/// Spawn point with its entity's model: the object, and the renderer's name for the model, which its load failures
+/// carry.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

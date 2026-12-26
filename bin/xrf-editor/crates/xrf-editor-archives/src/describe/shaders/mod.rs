@@ -1,4 +1,4 @@
-//! The compiled blender library, said in words.
+//! Description of the compiled blender library.
 
 mod archive_shaders_blender;
 mod archive_shaders_description;

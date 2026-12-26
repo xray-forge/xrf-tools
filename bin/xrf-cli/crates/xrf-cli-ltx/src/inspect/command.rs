@@ -19,10 +19,9 @@ use super::report::LtxInspectReport;
 use crate::ltx_installation::LtxInstallation;
 use crate::ltx_project_opening::LtxProjectOpening;
 
-/// How wide the value column may grow before a value simply takes the room it needs.
+/// Widest value the value column is padded to.
 ///
-/// A condlist runs to hundreds of characters, and padding every other row to it would put the origins past the edge of
-/// any terminal.
+/// A condlist runs to hundreds of characters, and padding every row to it would push the origins off the terminal.
 const VALUE_COLUMN_CAP: usize = 44;
 
 #[derive(Default)]
@@ -69,7 +68,7 @@ impl GenericCommand for InspectCommand {
     xrf_output::heading!(output, "Inspect path: {}", format_path(path));
 
     let project: LtxProject = LtxProjectOpening::open(path, matches, &output)?;
-    // Lowercased once, as the dialect stores section names, so the comparisons below match.
+    // Folded once, because the dialect stores section names in lower case.
     let section: &String = &if project.get_dialect().is_folding_section_names() {
       fold_section_name(section).into_owned()
     } else {
@@ -110,12 +109,10 @@ impl GenericCommand for InspectCommand {
 }
 
 impl InspectCommand {
-  /// The entry point whose resolution holds `section`.
+  /// Finds the entry point whose resolution holds `section`, unless `--entry` names one.
   ///
-  /// Searches the project's cached plain resolutions, so only the answering one pays for provenance; `--entry` skips
-  /// the search. Every candidate is tried, in the project's order, because a section name is not unique across a tree
-  /// (the extended tree's `configs\plugins\actor_effects.ltx` declares an unrelated `[wpn_ak74]`): the first answers,
-  /// and the others are named in a warning so a person can ask again with `--entry`.
+  /// Section names are not unique across a tree, so every candidate is tried in the project's order. The first match
+  /// wins, and a warning names the others so they can be passed as `--entry`.
   ///
   /// # Errors
   ///
@@ -157,8 +154,7 @@ impl InspectCommand {
 
       searched += 1;
 
-      // Not retained: where nothing bounds the search this walks every entry point of the tree, and holding each
-      // resolution to answer one question about it would end the search holding the whole project resolved.
+      // Read without caching, because an unbounded search resolves every entry point of the tree.
       let Ok(resolved) = project.read_resolution(entry) else {
         continue;
       };
@@ -191,10 +187,10 @@ impl InspectCommand {
     Ok((*first).clone())
   }
 
-  /// The entry points whose resolution can hold `section`, or `None` when nothing bounds them and all must be tried.
+  /// Returns the entry points whose resolution can hold `section`, or `None` when all must be tried.
   ///
-  /// Read without resolving, from the headers naming the section or naming it as a parent; an attachment that could add
-  /// it leaves nothing bound.
+  /// Found without resolving, from headers that name the section or list it as a parent. An attachment that could add
+  /// the section makes the result `None`.
   ///
   /// # Errors
   ///
@@ -215,7 +211,7 @@ impl InspectCommand {
     )
   }
 
-  /// Prints the section the way a person reads it: the value first, then why it says that.
+  /// Prints the section with each field's value and origin, then its diagnostics.
   fn render(
     section: &LtxResolvedSection,
     diagnostics: &[LtxResolvedDiagnostic],
@@ -232,9 +228,8 @@ impl InspectCommand {
       xrf_output::info!(output, "  inherits {}", section.parents.join(", "));
     }
 
-    // Both columns padded, so the origins read as a column rather than as prose trailing each value. The value pad is
-    // capped: one long condlist would otherwise push every origin off the far side of a terminal, and a value past the
-    // cap simply takes the width it needs.
+    // Both columns are padded to align the origins. The value padding is capped, and a longer value takes the width it
+    // needs.
     let keys: usize = section.fields.iter().map(|field| field.key.len()).max().unwrap_or(0);
     let values: usize = section
       .fields
@@ -269,7 +264,7 @@ impl InspectCommand {
     );
   }
 
-  /// Why one field holds what it holds, in the fewest words that name the file to open.
+  /// Describes the origin of a field's value, naming the file to open.
   fn describe_origin(field: &LtxResolvedField) -> String {
     match &field.origin {
       LtxResolvedFieldOrigin::Declared { file: Some(file) } => format!("written here, in {file}"),
@@ -285,8 +280,7 @@ impl InspectCommand {
       LtxResolvedFieldOrigin::Loaded { file, depth, operation } => {
         format!("set by {file} ('{operation}', depth {depth})")
       }
-      // Only reachable if a caller resolved without asking, which this command never does. Said rather than shown as a
-      // blank, because a viewer inventing "written here" for an unrecorded field is the one wrong answer here.
+      // Unreachable from this command, which always resolves with origins. "Written here" would be a wrong answer.
       LtxResolvedFieldOrigin::Unrecorded => String::from("origin not recorded"),
     }
   }

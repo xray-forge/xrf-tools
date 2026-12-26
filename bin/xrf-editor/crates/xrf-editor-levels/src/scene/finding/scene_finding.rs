@@ -2,17 +2,15 @@ use serde::Serialize;
 
 use crate::scene::SceneFindingKind;
 
-/// Something of a scene the Level Editor would skip or refuse, found by the open or a part's read and kept on its tool;
-/// never a refused open.
+/// Part or object the Level Editor would skip or refuse; it never stops the scene from opening.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneFinding {
   pub kind: SceneFindingKind,
-  /// The tool it belongs to, by the name its part files carry: `scene_object`, `spawn`, `ai_map` and the rest.
+  /// Tool it belongs to, by the name of its part files: `scene_object`, `spawn`, `ai_map` and the rest.
   pub tool: String,
-  /// The part file it was found in, `<tool>.part` or a numbered one; none where the tool's objects do not read, its
-  /// group members or its own part as a whole.
+  /// Part file it was found in, `<tool>.part` or a numbered one; absent when it is about the tool's objects as a whole.
   pub file: Option<String>,
   pub message: String,
 }

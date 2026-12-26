@@ -2,20 +2,20 @@ use serde::Serialize;
 
 use crate::scene::{SceneFinding, SceneObjectDescription, SceneObjectId, SceneObjectToolDescription};
 
-/// A scene's object tools' typed objects: every tool with a part or a group member, and why any tool's objects did
+/// Typed objects of a scene's object tools: every tool with a part or a group member, and a finding for each that did
 /// not read.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SceneObjectsDescription {
-  /// The tools whose objects read, in the editor's tool order.
+  /// Tools whose objects read, in the editor's tool order.
   pub tools: Vec<SceneObjectToolDescription>,
-  /// The tools whose objects did not read, each left out of [`Self::tools`].
+  /// Findings of the tools whose objects, or whose own part alone, did not read.
   pub findings: Vec<SceneFinding>,
 }
 
 impl SceneObjectsDescription {
-  /// The object `id` names, at its index among its tool's objects; none where the scene holds no such object.
+  /// Returns the object `id` names, or `None` when the scene has no such object.
   pub(crate) fn find(&self, id: &SceneObjectId) -> Option<&SceneObjectDescription> {
     self
       .tools

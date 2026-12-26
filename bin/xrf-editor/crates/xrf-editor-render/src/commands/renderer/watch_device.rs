@@ -6,9 +6,9 @@ use xrf_renderer_contract::RenderDeviceReport;
 use crate::device::RenderDeviceWatchers;
 use crate::renderer::Renderer;
 
-/// Be told the GPU the renderer draws every viewport on and what it can do, now and as that changes, or none while no
-/// GPU is started; replaces the calling window's page's earlier watch, and ends as the page reloads or the window
-/// closes.
+/// Reports the GPU every viewport is drawn on and its capabilities, now and on every change; null while no GPU runs.
+///
+/// It replaces the earlier watch of the calling window's page, and ends when the page reloads or the window closes.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "watch_device")]
 pub(crate) fn render_watch_device(

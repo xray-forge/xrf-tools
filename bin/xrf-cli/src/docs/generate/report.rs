@@ -2,18 +2,10 @@ use std::path::Path;
 
 use serde::Serialize;
 
-/// What `docs generate` did to a reference tree, in either of its modes.
+/// Report of `docs generate`, in either mode.
 ///
-/// One shape for both, because a caller asking "is the committed reference current?" and one asking
-/// "what was just written?" are after the same four facts: how many pages the generator produces,
-/// where they live, which mode ran, and what did not match. A report saved for later no longer has
-/// the invocation to tell it, which is why `isCheck` is carried rather than inferred.
-///
-/// `stale` and `removed` are the same drift seen from the two modes: a check names what it found, a
-/// write deletes the pages that no longer belong and names those. Each is empty in the other mode.
-/// `stale` is deposited before the verdict becomes an outcome, since a failing check is exactly when
-/// the drift explaining it is worth reporting. The verdict itself is the envelope's exit code, which a
-/// status here would only repeat.
+/// A check lists the drift it found in `stale`, and a write lists the pages it deleted in `removed`; the other list is
+/// empty. `isCheck` tells the modes apart in a saved report.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DocsGenerateReport {
@@ -25,10 +17,9 @@ pub(crate) struct DocsGenerateReport {
 }
 
 impl DocsGenerateReport {
-  /// What a `--check` run compared, and the drift it found.
+  /// Creates the report of a `--check` run.
   ///
-  /// Each finding is the line the check printed - `missing:`, `outdated:` or `unexpected:` followed
-  /// by the page name - so a consumer reading `result` alone knows which pages to regenerate.
+  /// Each entry of `stale` is a line the check printed: `missing:`, `outdated:` or `unexpected:`, then the page name.
   pub(crate) fn checked(directory: &Path, pages: usize, stale: Vec<String>) -> Self {
     Self {
       directory: xrf_fs::format_portable_path(directory),
@@ -39,10 +30,7 @@ impl DocsGenerateReport {
     }
   }
 
-  /// What a writing run produced, and the pages it deleted on the way.
-  ///
-  /// `removed` is what a group rename leaves behind, reported because the write is the only moment
-  /// anyone learns those pages existed.
+  /// Creates the report of a writing run; `removed` lists the pages it deleted, such as those of a renamed group.
   pub(crate) fn written(directory: &Path, pages: usize, removed: Vec<String>) -> Self {
     Self {
       directory: xrf_fs::format_portable_path(directory),

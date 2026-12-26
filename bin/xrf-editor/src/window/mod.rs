@@ -1,4 +1,4 @@
-//! The main window: how it comes up, where it opens, and what puts it on screen.
+//! Building the main window: its geometry, its build kind and its browser extensions.
 
 mod geometry;
 mod main_window;

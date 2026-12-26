@@ -65,7 +65,7 @@ impl GenericCommand for FindCommand {
       .filter(|entry| entry.name.to_ascii_lowercase().contains(&needle))
       .collect();
 
-    // Over the whole table, not the matches: a match shares its payload with entries the query did not name.
+    // Built from the whole table, because a match can share its payload with entries the query did not match.
     let shared: Vec<ArchiveSharedPayload> = project.list_shared_payloads();
     let shared: ArchiveSharedPayloadIndex<'_> = ArchiveSharedPayloadIndex::new(&shared);
 

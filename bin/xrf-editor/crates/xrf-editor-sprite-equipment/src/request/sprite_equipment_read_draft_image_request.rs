@@ -2,7 +2,7 @@ use serde::Deserialize;
 use xrf_editor_core::content::ContentId;
 use xrf_editor_core::session::SessionId;
 
-/// Which image of which held draft to read.
+/// Request for one image of an open draft.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SpriteEquipmentReadDraftImageRequest {

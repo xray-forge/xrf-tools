@@ -9,7 +9,7 @@ use xrf_vfs::XrayRoots;
 
 use crate::model::{SelectedVisual, SelectedVisualDescription, VisualModels};
 
-/// Select a visual and return what it contains, with every reference it declares resolved, read on the pool.
+/// Opens a visual and returns its contents with every declared reference resolved; read on the pool.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_model")]
 pub(crate) async fn visuals_open_model(

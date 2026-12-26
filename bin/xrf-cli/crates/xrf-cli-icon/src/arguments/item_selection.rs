@@ -3,7 +3,7 @@ use clap::{Arg, ArgAction, ArgMatches, Command};
 use xrf_error::{XrfError, XrfResult};
 use xrf_item::{ITEM_CATEGORIES, Item, ItemCategory};
 
-/// `--section` and `--category`: which of a tree's items a run draws.
+/// Items of a tree to draw, from `--section` and `--category`.
 #[derive(Debug, Default)]
 pub(crate) struct ItemSelection {
   pub sections: Vec<String>,
@@ -49,11 +49,13 @@ impl ItemSelection {
     }
   }
 
-  /// The items of `items` the run draws: those asked for, or every one `has_model` finds a model for.
+  /// Returns the selected items: every named section, and the items with a model in the named categories.
+  ///
+  /// Without either flag, every item with a model is selected.
   ///
   /// # Errors
   ///
-  /// Returns an error where a section asked for is no item's.
+  /// Returns an error when a named section is not an item.
   pub(crate) fn select<'a>(&self, items: &'a [Item], has_model: impl Fn(&Item) -> bool) -> XrfResult<Vec<&'a Item>> {
     if let Some(unknown) = self
       .sections
@@ -71,7 +73,7 @@ impl ItemSelection {
       items
         .iter()
         .filter(|item| {
-          // One asked for by name is told of where it has no model; the rest are silently no icons of this kind.
+          // A named section stays in even without a model, so the run reports it; the others are left out silently.
           self.sections.contains(&item.section)
             || has_model(item) && (is_everything || self.categories.contains(&item.category))
         })
@@ -79,7 +81,7 @@ impl ItemSelection {
     )
   }
 
-  /// A category's label as the command line spells it: `Outfits (light)` is `outfits-light`.
+  /// Converts a category's label to its command-line name: `Outfits (light)` becomes `outfits-light`.
   fn name(label: &str) -> String {
     label
       .to_lowercase()

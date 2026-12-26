@@ -2,15 +2,15 @@ use serde::Serialize;
 
 use crate::edit::{TextureDescriptorForm, TextureReferenceField};
 
-/// A copy's descriptor field that names one of the original's files, and the copy's name for the same file.
+/// Change of a descriptor field from one of the original's files to the copy's.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureReferenceRename {
   pub field: TextureReferenceField,
-  /// The field's value, naming the original's file.
+  /// Field value naming the original's file.
   pub from: String,
-  /// The value naming the copy's file instead.
+  /// Field value naming the copy's file.
   pub to: String,
 }
 

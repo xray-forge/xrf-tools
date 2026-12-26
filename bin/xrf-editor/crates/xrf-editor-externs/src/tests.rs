@@ -1,5 +1,4 @@
-//! Pins what `open_project` does with a scripts project: the externs a readable one answers, and the handle a missing
-//! one leaves behind, which is none.
+//! Tests of opening a scripts project, and of a failed open leaving no handle bound.
 
 use std::path::{Path, PathBuf};
 
@@ -15,7 +14,6 @@ use crate::commands::open_project::externs_open_project;
 use crate::plugin::ExternsPlugin;
 use crate::project::ExternsProjects;
 
-/// The application as far as the plugin needs it, set up by the plugin itself.
 fn application() -> App<MockRuntime> {
   mock_builder()
     .manage(SessionScopes::default())
@@ -25,7 +23,6 @@ fn application() -> App<MockRuntime> {
     .expect("the plugin sets up")
 }
 
-/// Opens `root` as the exports tool would, under a handle bound to the tool's scope.
 fn open(application: &App<MockRuntime>, tool: &SessionScope, root: &Path) -> (SessionId, Result<(), String>) {
   let session_id: SessionId = SessionId::generate();
 

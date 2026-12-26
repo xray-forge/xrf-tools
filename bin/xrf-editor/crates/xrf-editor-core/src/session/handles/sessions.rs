@@ -12,13 +12,11 @@ use crate::session::{
 };
 use crate::tauri_result::TauriResult;
 
-/// Every opening of one kind of document, each a handle its opener closes: the many a domain holds at once, one for each
-/// tool and document. Each handle publishes its snapshots as one slot does, and is followed through commits with the
-/// rest where the openings derive their value again. A clone answers for the same handles, and opens new ones with the
-/// same derivation.
+/// Open sessions of one kind of document, each under a handle that its opener closes. Clones share the handles and the
+/// derivation.
 ///
-/// A handle opens only once its scope is bound, so whatever releases the scope closes it; what a closed handle held is
-/// dropped on the scopes' pool.
+/// A handle opens only while it is bound to a scope, so releasing the scope closes it. Closed values are dropped on the
+/// scopes' pool.
 pub struct Sessions<T> {
   state: Arc<Mutex<SessionsState<T>>>,
   bindings: SessionBindings,
@@ -34,7 +32,7 @@ impl<T> Clone for Sessions<T> {
 }
 
 impl<T: Send + Sync + 'static> Sessions<T> {
-  /// The openings of one kind, named `name` in what they say, closed with whatever scope `scopes` releases.
+  /// Creates an empty set of sessions, called `name` in messages, whose handles close with the scopes of `scopes`.
   pub fn new(name: &'static str, scopes: &SessionScopes) -> Self {
     let sessions: Self = Self {
       state: Arc::new(Mutex::new(SessionsState::new(Session::new(name)))),
@@ -46,8 +44,9 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     sessions
   }
 
-  /// The openings read again by `derive` inside the commit that moved what one was read from, followed through every
-  /// commit `assets` publishes from now on: a reader of a session after its commit sees what was derived.
+  /// Makes every commit of `assets` that changes a session's inputs derive its value again with `derive`.
+  ///
+  /// The derivation runs inside the commit, so reading the session after the commit returns the new value.
   pub fn with_derivation(
     self,
     assets: &AssetMountState,
@@ -59,9 +58,11 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     self
   }
 
-  /// The openings read again by `derive` on `pool`, which the commit does not wait for, followed through every commit
-  /// `assets` publishes from now on: such a session is reported `Deriving`, and what was derived announced once it
-  /// lands, unless an open, a close or another change published meanwhile.
+  /// Makes every commit of `assets` that changes a session's inputs derive its value again with `derive` on `pool`,
+  /// without delaying the commit.
+  ///
+  /// The commit reports the session `Deriving` and the result is announced later. The result is discarded when an open,
+  /// a close or another change was published meanwhile.
   pub fn with_deferred_derivation(
     self,
     assets: &AssetMountState,
@@ -74,23 +75,22 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     self
   }
 
-  /// The openings with the parts a view drawn from one is built from: a change that lets one of them go, the value kept,
-  /// renews the view (`SessionChange::is_view_renewed`), as a derived value always does.
+  /// Sets the parts a view is built from. When one goes stale, the change reports `SessionChange::is_view_renewed` even
+  /// though the value was kept.
   pub fn with_view_parts(self, parts: &'static [&'static str]) -> Self {
     self.update_template(|template| template.with_view_parts(parts));
 
     self
   }
 
-  /// Reserves a handle's publication before doing work, answering the opening that commits it, or abandons it as it
-  /// drops; other handles, open or opening, are left as they are.
+  /// Reserves the handle `id` before its value is read. The returned opening commits it, or gives it up when dropped.
   ///
-  /// The handle is reserved before its binding is asked for: a release unbinds before it closes, so one landing before
-  /// the ask is seen here, and one landing after finds the handle to close.
+  /// The handle is reserved before its binding is checked. A scope release unbinds first and then closes, so it is
+  /// either seen by this check or finds the handle to close.
   ///
   /// # Errors
   ///
-  /// Returns an error when `id` is bound to no scope: a handle nothing releases would outlive its tool.
+  /// Returns an error when `id` is bound to no scope, since nothing would close it.
   pub fn begin_open(&self, id: SessionId) -> TauriResult<SessionOpening<T>> {
     let handle: Session<T> = {
       let mut state: MutexGuard<'_, SessionsState<T>> = self.lock();
@@ -98,7 +98,7 @@ impl<T: Send + Sync + 'static> Sessions<T> {
 
       state.handles.entry(id).or_insert(fresh).clone()
     };
-    // Made with the reservation, so whatever refuses the open below abandons the handle with it.
+    // Created with the reservation, so an error below also abandons the handle.
     let opening: SessionOpening<T> = SessionOpening::new(self.clone(), id, handle.begin_open(id));
 
     if !self.bindings.is_bound(id) {
@@ -111,8 +111,9 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     Ok(opening)
   }
 
-  /// Opens `id` with what `read` reads on the application's pool, a value no commit moves: the handle is reserved
-  /// before the read, and given up where the read fails.
+  /// Opens `id` with the value `read` returns on the application's pool; no commit changes that value.
+  ///
+  /// The handle is reserved before the read and released when the read fails. `what` names the work in errors.
   ///
   /// # Errors
   ///
@@ -130,10 +131,10 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     opening.commit(value)
   }
 
-  /// Opens `id` with what `read` reads, on the application's pool, through a fresh search of `roots`: the search a
-  /// person's open takes, recording what it reads so a commit to any of it reads the value again. The handle is
-  /// reserved before the read and given up where it fails; it is published at the search's revision and caught up with
-  /// any change published since.
+  /// Opens `id` with the value `read` returns on the application's pool, through a fresh search of `roots`.
+  ///
+  /// A commit to any recorded input derives the value again. The handle is reserved before the read and released when
+  /// it fails, and a change published during the read is applied before this returns.
   ///
   /// # Errors
   ///
@@ -161,9 +162,10 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     opening.commit_read(read, &search, assets)
   }
 
-  /// Opens `id` with what `read` reads again of the value `previous` holds, on the application's pool: a reload is a new
-  /// handle, which the opener closes `previous` for once it commits, and one whose read fails is given up, leaving
-  /// `previous` as it was.
+  /// Opens `id` with the value `read` makes from the one `previous` holds, on the application's pool.
+  ///
+  /// A reload is a new handle: the opener closes `previous` after the commit, and a failed read leaves `previous`
+  /// unchanged.
   ///
   /// # Errors
   ///
@@ -183,8 +185,7 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     opening.commit(value)
   }
 
-  /// Reserves `id` to open again what `previous` holds, while `previous` is still open, answering the opening with what
-  /// `previous` holds.
+  /// Reserves `id` for a reload and returns the opening with the snapshot `previous` holds.
   ///
   /// # Errors
   ///
@@ -199,7 +200,7 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     Ok((self.begin_open(id)?, opened))
   }
 
-  /// Binds `id` to a scope of its own and reserves it, for a test opening a handle no tool asked for.
+  /// Binds `id` to a separate fixture scope and reserves it, for tests without a tool.
   #[cfg(any(test, feature = "fixtures"))]
   pub fn begin_fixture_open(&self, id: SessionId) -> TauriResult<SessionOpening<T>> {
     self.bindings.bind(id, SessionScope::new("fixture", id.to_string()));
@@ -207,8 +208,9 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     self.begin_open(id)
   }
 
-  /// Publishes a handle's opening at `revision`, with the inputs its value was read from and the parts it read on its
-  /// way. A handle closed as it commits is not one a restore answers.
+  /// Publishes the opening of `id` at `revision`, with the inputs its value was read from and the parts it read.
+  ///
+  /// A handle closed during the commit is not recorded for [`Self::restore`].
   pub(super) fn commit_open_with(
     &self,
     id: SessionId,
@@ -233,8 +235,8 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     Ok(opened)
   }
 
-  /// Lets go of a handle whose open was given up before it committed. One that committed before is the opener's to
-  /// close: it keeps what it holds, and only the reservation `token` names is forgotten.
+  /// Removes a handle whose open was given up before any commit. A handle that committed earlier keeps its value, and
+  /// only the reservation `token` is released.
   pub(super) fn abandon(&self, id: SessionId, token: u64) {
     let handle: Option<Session<T>> = {
       let mut state: MutexGuard<'_, SessionsState<T>> = self.lock();
@@ -261,13 +263,12 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     self.bindings.unbind(&[id]);
   }
 
-  /// Whether `id` holds a reservation not yet committed or given up.
   #[cfg(test)]
   pub(crate) fn is_opening(&self, id: SessionId) -> bool {
     self.lock().handles.get(&id).is_some_and(Session::is_opening)
   }
 
-  /// The snapshot a handle holds, never another's.
+  /// Returns the snapshot the handle `id` holds.
   ///
   /// # Errors
   ///
@@ -276,12 +277,13 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     self.require_handle(id)?.require(id)
   }
 
-  /// Answers what `read` reads from the snapshot `id` holds, on the application's pool, under the snapshot's identity
-  /// and revision, so a page can tell an answer older than what it shows.
+  /// Runs `read` over the snapshot of `id` on the application's pool.
+  ///
+  /// The answer carries the snapshot's identity and revision, so a page can tell when it is older than what it shows.
   ///
   /// # Errors
   ///
-  /// Returns an error when the handle holds nothing, the read fails, or the blocking hop does.
+  /// Returns an error when the handle holds nothing, the read fails, or the pool's task does not finish.
   pub async fn read_on_pool<U: Send + Sync + 'static>(
     &self,
     execution: &ExecutionState,
@@ -296,8 +298,8 @@ impl<T: Send + Sync + 'static> Sessions<T> {
       .await?
   }
 
-  /// The newest committed snapshot among the handles `scope` holds, for a page attaching to what its tool holds; none
-  /// where none of them holds one.
+  /// Returns the newest committed snapshot among the handles bound to `scope`, or `None`, so a reloaded page can
+  /// reattach.
   pub fn restore(&self, scope: &SessionScope) -> Option<Arc<SessionSnapshot<T>>> {
     let ids: Vec<SessionId> = self.bindings.list(scope);
     let newest: Option<Session<T>> = {
@@ -313,20 +315,20 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     newest.and_then(|handle| handle.get())
   }
 
-  /// What [`Self::restore`] answers, described by `describe` under the snapshot's identity and revision.
+  /// Returns the snapshot of [`Self::restore`] with its value mapped by `describe`.
   pub fn restore_as<U>(&self, scope: &SessionScope, describe: impl FnOnce(&T) -> U) -> Option<SessionSnapshot<U>> {
     self.restore(scope).map(|opened| opened.map(describe))
   }
 
-  /// Every committed snapshot, for a check that refuses work over whatever any handle holds.
+  /// Returns every committed snapshot.
   pub fn list_opened(&self) -> Vec<Arc<SessionSnapshot<T>>> {
     let handles: Vec<Session<T>> = self.lock().handles.values().cloned().collect();
 
     handles.iter().filter_map(Session::get).collect()
   }
 
-  /// Answers `opened`, just published, or what its handle holds once it caught up with a change published since the
-  /// search it read was taken.
+  /// Returns the current snapshot of a just published opening, applying any change published since its search was
+  /// taken.
   pub(crate) fn catch_up(&self, opened: Arc<SessionSnapshot<T>>, assets: &AssetMountState) -> Arc<SessionSnapshot<T>> {
     match self.find_handle(opened.session_id) {
       Some(handle) => handle.catch_up(opened, assets),
@@ -334,7 +336,7 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     }
   }
 
-  /// Closes the caller's handles, committed or pending, and only those, dropping what they held on the scopes' pool.
+  /// Closes the handles `ids`, committed or pending, and drops their values on the scopes' pool.
   pub fn close(&self, ids: &[SessionId]) {
     let (name, handles): (&'static str, Vec<(SessionId, Session<T>)>) = {
       let mut state: MutexGuard<'_, SessionsState<T>> = self.lock();
@@ -349,7 +351,7 @@ impl<T: Send + Sync + 'static> Sessions<T> {
       (state.template.get_name(), handles)
     };
 
-    // Unbound whether or not a handle was reserved yet, so an id closed before its open began opens no more.
+    // Unbound even without a reserved handle, so an id closed before its open can no longer open.
     self.bindings.unbind(ids);
 
     if handles.is_empty() {
@@ -358,7 +360,7 @@ impl<T: Send + Sync + 'static> Sessions<T> {
 
     log::info!("Closing {} {name} handle(s)", handles.len());
 
-    // Each handle is closed as well as forgotten, so a derivation of it landing later publishes nothing.
+    // Each handle is detached as well as removed, so a derivation finishing later publishes nothing.
     let detached: Vec<Arc<SessionSnapshot<T>>> = handles
       .into_iter()
       .filter_map(|(id, handle)| handle.detach(&[id]))
@@ -369,8 +371,7 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     }
   }
 
-  /// Replaces what new handles start as, for every clone at once, so the clone a scope release holds opens nothing
-  /// with a template the plugin has since replaced.
+  /// Replaces the template of new handles for every clone, including the one registered with the scopes.
   fn update_template(&self, update: impl FnOnce(Session<T>) -> Session<T>) {
     let mut state: MutexGuard<'_, SessionsState<T>> = self.lock();
     let template: Session<T> = state.template.clone();
@@ -392,16 +393,16 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     self.lock().handles.get(&id).cloned()
   }
 
-  /// The handles, whatever a panicking caller left: a handle is only ever added or removed whole.
+  /// Locks the handles, ignoring poison: a handle is only added or removed whole.
   fn lock(&self) -> MutexGuard<'_, SessionsState<T>> {
     self.state.lock().unwrap_or_else(PoisonError::into_inner)
   }
 }
 
 impl<T: Send + Sync + 'static> SessionSubscriber for Sessions<T> {
-  /// Follows every handle, each answering what moved it.
+  /// Moves every handle and returns the changes.
   fn follow_in(&self, assets: &AssetMountState, fan_out: &AssetFanOut) -> Vec<SessionChange> {
-    // Copied out, so a derivation reading inside the follow never runs under the handles' lock.
+    // Copied out, so no derivation runs under the handles' lock.
     let handles: Vec<Session<T>> = self.lock().handles.values().cloned().collect();
 
     handles

@@ -1,4 +1,4 @@
-//! The two formats that share `.spawn`, said in words.
+//! Descriptions of the two `.spawn` formats: a game spawn and a level's object list.
 
 mod archive_level_spawn_description;
 mod archive_level_spawn_section;

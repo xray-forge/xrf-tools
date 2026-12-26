@@ -9,7 +9,9 @@ use xrf_level_source::{LevelTextureReference, LevelTexturesPart};
 
 use crate::level::{LevelAnswer, SelectedLevels};
 
-/// Describe what every texture the open level's surfaces bind resolved to; resolved again where a commit let it go.
+/// Describes the files resolved for every texture the open level's surfaces bind.
+///
+/// Call again after a commit that invalidates them.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_textures")]
 pub(crate) async fn levels_describe_textures(

@@ -6,17 +6,20 @@ use xrf_level_source::SpawnVisualReader;
 
 use crate::scene::{SceneObjectId, SceneSpawnModel, SceneToolKind, SelectedScene};
 
-/// The spawn points a scene stands as their entities' models, as the SDK's editor does: each whose packet reads and
-/// names a visual the scene's game data holds. The rest keep their icon, as does one whose visual draws nothing.
+/// Spawn points drawn as their entities' models, as the SDK's editor draws them: those whose packet names a visual
+/// found in the scene's game data.
+///
+/// The others keep their icon, as does one whose visual has nothing to draw.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct SceneSpawnModels {
-  /// Every spawn point drawn as a model, in spawn point order.
+  /// Spawn points whose visual was found, in spawn point order.
   pub objects: Vec<SceneSpawnModel>,
 }
 
 impl SceneSpawnModels {
-  /// The spawn points of `scene`, indexed as the scene's objects are, whose packet names a visual `reader` finds. Empty
-  /// where the scene has no game data or its spawn points do not read; the scene's objects report the latter.
+  /// Reads the spawn points of `scene` whose packet names a visual `reader` finds.
+  ///
+  /// Empty when the scene has no game data or its spawn points do not read, which `SceneObjectsPart` reports.
   pub(crate) fn read(scene: &SelectedScene, reader: &SpawnVisualReader) -> Self {
     xrf_profiler::scope!("scene spawn models");
 
@@ -35,7 +38,7 @@ impl SceneSpawnModels {
       let EditableSpawnPointKind::Entity { data, .. } = &point.kind else {
         continue;
       };
-      // A packet that does not read is the build's to refuse; the spawn point keeps its icon here.
+      // The build refuses a packet that does not read; here the spawn point keeps its icon.
       let Ok(Some(visual)) = LevelSpawnDataFields::read_visual(data) else {
         continue;
       };
@@ -56,7 +59,7 @@ impl SceneSpawnModels {
     models
   }
 
-  /// The spawn point at `index`, if it is drawn as a model.
+  /// Returns the spawn point at `index`, or `None` when no visual was found for it.
   pub(crate) fn find(&self, index: u32) -> Option<&SceneSpawnModel> {
     self
       .objects
@@ -65,7 +68,7 @@ impl SceneSpawnModels {
       .map(|found| &self.objects[found])
   }
 
-  /// The first spawn point drawn as the renderer's model `name`; every other drawn as it shares that model.
+  /// Returns the first spawn point drawn as the renderer's model `name`; the others share its model.
   pub(crate) fn find_model(&self, name: &str) -> Option<&SceneSpawnModel> {
     self.objects.iter().find(|model| model.get_model_name() == name)
   }

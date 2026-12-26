@@ -4,19 +4,19 @@ use xrf_vfs::{XraySearch, XraySourceKind, label_from_path};
 
 use crate::browse::report::{ArchiveResolutionSource, ArchiveResolutionVolume, ArchiveUnreadSource};
 
-/// How the open subject answers an engine path: every source it searches, in the order it searches them.
+/// Sources the open subject searches for an engine path.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveResolution {
-  /// Sources searched, highest priority first: the first one holding an engine path is the one that answers for it.
+  /// Searched sources, highest priority first; the first one that holds a path provides the file.
   pub sources: Vec<ArchiveResolutionSource>,
-  /// Sources named but never opened, which are absent from the search rather than empty within it.
+  /// Named sources that could not be opened and are left out of the search.
   pub unread: Vec<ArchiveUnreadSource>,
 }
 
 impl ArchiveResolution {
-  /// How a mounted world resolves, read off the mounts the search actually runs over.
+  /// Creates the resolution of a mounted world from the mounts `search` runs over.
   pub fn of_search(search: &XraySearch) -> Self {
     Self {
       sources: search
@@ -32,7 +32,7 @@ impl ArchiveResolution {
     }
   }
 
-  /// How a volume set resolves: one source, whose volumes are searched in reverse merge order.
+  /// Creates the resolution of a volume set: one source, with its volumes in reverse merge order.
   pub fn of_volumes(project: &ArchiveProject) -> Self {
     Self {
       sources: vec![ArchiveResolutionSource {
@@ -121,7 +121,7 @@ mod tests {
       "the directory record is not an entry a lookup answers"
     );
 
-    // The merge lets the later volume win, so the patch is the one a read of a shared name comes out of.
+    // The later volume wins the merge, so a read of a shared name comes from the patch.
     assert_eq!(
       source
         .volumes

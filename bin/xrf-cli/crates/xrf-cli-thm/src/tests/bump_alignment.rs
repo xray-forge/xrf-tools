@@ -1,4 +1,4 @@
-//! How `thm bump-alignment` gathers the sets a root's descriptors declare and finds their files.
+//! Tests how `thm bump-alignment` gathers the sets of a root's descriptors and finds their files.
 
 use std::path::{Path, PathBuf};
 
@@ -14,7 +14,6 @@ use crate::bump_alignment::bump_alignment_survey::BumpAlignmentSurvey;
 
 const SIDE: u32 = 64;
 
-/// Tiles of random heights eight texels a side, laid out by `seed`, from nought to one.
 fn tiles(seed: u32) -> Vec<f32> {
   let mut state: u32 = seed;
   let levels: Vec<f32> = (0..(SIDE / 8) * (SIDE / 8))
@@ -36,7 +35,6 @@ fn write_texture(root: &Path, name: &str, image: &RgbaImage) -> XrfResult {
     .write_to_path(&root.join("textures").join(format!("{name}.dds")))
 }
 
-/// The heights painted as a diffuse.
 fn write_diffuse(root: &Path, name: &str, heights: &[f32]) -> XrfResult {
   let image: RgbaImage = RgbaImage::from_fn(SIDE, SIDE, |x, y| {
     let value: u8 = (40.0 + 180.0 * heights[(y * SIDE + x) as usize]) as u8;
@@ -47,7 +45,6 @@ fn write_diffuse(root: &Path, name: &str, heights: &[f32]) -> XrfResult {
   write_texture(root, name, &image)
 }
 
-/// The heights as a bump, its normal reversed behind the gloss as the SDK packs it.
 fn write_bump(root: &Path, name: &str, heights: &[f32]) -> XrfResult {
   let at = |x: u32, y: u32| heights[((y % SIDE) * SIDE + x % SIDE) as usize];
   let byte = |unit: f32| ((unit * 0.5 + 0.5) * 255.0).round() as u8;
@@ -62,7 +59,6 @@ fn write_bump(root: &Path, name: &str, heights: &[f32]) -> XrfResult {
   write_texture(root, name, &image)
 }
 
-/// A texture descriptor declaring `bump`.
 fn write_descriptor(root: &Path, name: &str, bump: &str) -> XrfResult {
   let mut file: ThmFile = ThmFile::new_texture();
 
@@ -83,12 +79,12 @@ fn compares_each_declared_set_and_tells_its_own_bump_from_a_borrowed_one() -> Xr
   write_diffuse(&root, "stone", &tiles(7))?;
   write_bump(&root, "stone_bump", &tiles(7))?;
   write_descriptor(&root, "stone", "stone_bump")?;
-  // Another picture over the stone's relief.
+  // A different picture over the stone's relief.
   write_diffuse(&root, "patch", &tiles(91))?;
   write_descriptor(&root, "patch", "stone_bump")?;
-  // A descriptor left behind by a texture since removed.
+  // A descriptor left behind by a removed texture.
   write_descriptor(&root, "removed", "stone_bump")?;
-  // A descriptor declaring no bump is no set.
+  // A descriptor without a bump makes no set.
   ThmFile::new_texture().write_to_path(&root.join("textures").join("plain.thm"))?;
 
   let search: XraySearch = XrayRoots::one(root, XrayMountMode::Directory)

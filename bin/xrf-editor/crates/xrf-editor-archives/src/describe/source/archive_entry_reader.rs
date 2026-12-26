@@ -4,16 +4,16 @@ use xrf_spawn::{SpawnFileKind, SpawnHeaderChunk};
 
 use crate::describe::source::ArchiveEntryContainer;
 
-/// An entry opened for reading, positionally where the subject can manage it.
+/// Entry opened for reading.
 pub enum ArchiveEntryReader {
-  /// A file on disk, read where it sits.
+  /// Loose file, read in place.
   Sliced(ChunkReader),
-  /// An entry held whole, because it came out of a volume.
+  /// Entry of a volume, held whole in memory.
   Held(ChunkReader<InMemoryChunkDataSource>),
 }
 
 impl ArchiveEntryReader {
-  /// Bytes the entry occupies unpacked.
+  /// Returns the unpacked size of the entry in bytes.
   pub const fn size(&self) -> u64 {
     match self {
       Self::Sliced(reader) => reader.size,
@@ -21,14 +21,13 @@ impl ArchiveEntryReader {
     }
   }
 
-  /// Reads a value framed at the start of the entry rather than inside a chunk of it.
+  /// Reads a value from the start of the entry, outside any chunk.
   ///
-  /// Some X-Ray files are not containers at all: `level.cform` and `level.ai` are a header the engine casts its file
-  /// pointer onto, with the payload streamed behind it.
+  /// `level.cform` and `level.ai` are not containers: they are a header with the payload behind it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry holds fewer bytes than the value occupies.
+  /// Returns an error when the entry is shorter than the value.
   pub fn read_leading<C: ChunkReadWrite>(&mut self) -> XrfResult<C> {
     match self {
       Self::Sliced(reader) => C::read(reader),
@@ -36,7 +35,7 @@ impl ArchiveEntryReader {
     }
   }
 
-  /// Reads the whole entry as a container that walks itself.
+  /// Reads the whole entry as a container of type `C`.
   ///
   /// # Errors
   ///
@@ -48,11 +47,11 @@ impl ArchiveEntryReader {
     }
   }
 
-  /// Every top-level chunk as its id and size, read by the headers alone.
+  /// Reads the id and size of every top-level chunk from the chunk headers alone.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry is not a chunked container, or its children do not account for it.
+  /// Returns an error when the entry is not a chunked container, or its chunks do not fill it.
   pub fn read_sections(&mut self) -> XrfResult<Vec<(u32, u64)>> {
     let sections: Vec<(u32, u64)> = match self {
       Self::Sliced(reader) => reader.read_children()?.iter().map(|it| (it.id, it.size)).collect(),
@@ -62,8 +61,8 @@ impl ArchiveEntryReader {
     Ok(sections)
   }
 
-  /// The header that makes the entry a game spawn, or `None` where it carries none, by
-  /// [`SpawnFileKind::read_game_spawn_header`].
+  /// Reads the header of a game spawn by [`SpawnFileKind::read_game_spawn_header`], or returns `None` when the entry
+  /// has none.
   ///
   /// # Errors
   ///

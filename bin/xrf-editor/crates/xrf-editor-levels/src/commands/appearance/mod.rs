@@ -1,5 +1,4 @@
-//! Commands describing how the open level looks: its surfaces and textures, its weather, and the console its game lights
-//! it with.
+//! Commands describing the open level's surfaces, textures, weather and console defaults.
 
 pub(crate) mod describe_console_defaults;
 pub(crate) mod describe_surfaces;

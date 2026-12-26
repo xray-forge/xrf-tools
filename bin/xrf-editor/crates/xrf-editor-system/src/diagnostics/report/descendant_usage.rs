@@ -1,19 +1,19 @@
 use serde::Serialize;
 use sysinfo::{Pid, Process, System};
 
-/// What everything below one process costs, folded in a single walk of the table.
+/// Total use of all processes below one process.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DescendantUsage {
-  /// Resident set of every process descended from the root, at any depth.
+  /// Resident memory of every descendant process, at any depth, in bytes.
   pub resident_memory: u64,
-  /// How many such processes there are. Zero on a platform that runs the webview in the host process.
+  /// Number of descendant processes; zero on platforms where the webview runs in the host process.
   pub processes: u32,
 }
 
 impl DescendantUsage {
-  /// What every process descended from `root` costs, at any depth.
+  /// Sums the use of every process descended from `root`, at any depth.
   pub(crate) fn sum(system: &System, root: Pid) -> Self {
     let population: usize = system.processes().len();
     let mut usage: Self = Self::default();
@@ -32,7 +32,7 @@ impl DescendantUsage {
     usage
   }
 
-  /// Whether `root` is somewhere above `parent`, climbing at most `limit` links.
+  /// Returns whether `root` is an ancestor of a process whose parent is `parent`, following at most `limit` links.
   fn descends_from(
     parent: Option<Pid>,
     root: Pid,
@@ -71,7 +71,7 @@ mod tests {
   fn finds_a_root_several_links_above() {
     let parents: HashMap<Pid, Pid> = chain(&[(4, 3), (3, 2), (2, 1)]);
 
-    // A webview renderer sits exactly here: two levels under the application, below the browser process.
+    // A webview renderer has this position: two levels below the application, under the browser process.
     assert!(DescendantUsage::descends_from(
       Some(Pid::from(4)),
       Pid::from(1),
@@ -92,8 +92,7 @@ mod tests {
     ));
   }
 
-  /// The reason the climb is bounded: a table read while processes come and go can describe a loop, and an unbounded
-  /// walk over one would never answer.
+  /// A table read while processes come and go can contain a cycle.
   #[test]
   fn refuses_to_climb_a_cycle_forever() {
     let parents: HashMap<Pid, Pid> = chain(&[(2, 3), (3, 2)]);

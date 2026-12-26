@@ -4,21 +4,19 @@ import { AudioOutputChoice, AudioSpatialization } from "#/types/xrf-audio";
 import { AudioVolumes } from "#/types/xrf-audio-scene";
 
 /**
- * How the application plays sound, kept by the backend between runs so it holds before any page loads; stored
- * settings that no longer read fall back to the defaults.
+ * Audio settings of the application, stored by the backend so they apply before any page loads.
+ *
+ * Stored settings that can no longer be read fall back to the defaults.
  */
 export type AudioSettings = {
-  /** The device sound plays on. */
+  /** Device sound plays on. */
   output: AudioOutputChoice;
   volumes: AudioVolumes;
   /**
-   * Share of the master volume heard while no window of the application has the focus, from 0 (silent, the default) to
-   * 1 (as in the foreground).
+   * Share of the master volume heard while no window has the focus, from 0 (silent, the default) to 1 (as in the
+   * foreground).
    */
   background?: number | null;
-  /**
-   * Whether spatial sounds go through the HRTF for headphones or are panned for speakers; older settings without it
-   * take headphones.
-   */
+  /** Whether spatial sounds use the HRTF for headphones, the default, or are panned for speakers. */
   spatialization?: AudioSpatialization;
 };

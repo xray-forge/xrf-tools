@@ -1,4 +1,4 @@
-//! What the preview commands answer about an entry, beside the bytes the routes serve.
+//! Descriptions of previewed entries.
 
 mod audio_descriptor;
 mod audio_source_parameters;

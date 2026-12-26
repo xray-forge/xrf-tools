@@ -1,29 +1,29 @@
 use serde::Serialize;
 use xrf_level::{LevelLight, LevelLightsChunk};
 
-/// One chunk of a level's compiled light list, as the viewer reads it.
+/// One chunk of a level's compiled light list.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelLightsGroup {
-  /// The chunk id the compiler wrote the run under.
+  /// Id of the chunk.
   pub id: u32,
   pub lights: usize,
-  /// Lights the runtime would make a light source of, which are the point ones.
+  /// Number of point lights, the only ones the runtime turns into light sources.
   pub point: usize,
-  /// Whether the engine opens this chunk at all: `CLight_DB::LoadHemi` takes `fsL_HEADER` and ignores the rest.
+  /// Whether the engine reads this chunk: `CLight_DB::LoadHemi` takes `fsL_HEADER` and ignores the rest.
   pub is_read_by_engine: bool,
-  /// Whether the payload was a run of lights at all, rather than something kept verbatim.
+  /// Whether the payload holds lights, rather than bytes kept as they are.
   pub is_lights: bool,
 }
 
 impl ArchiveLevelLightsGroup {
-  /// Every chunk of a light list, in the order the file holds them.
+  /// Describes every chunk of a light list, in file order.
   pub fn of_all(chunks: &[LevelLightsChunk]) -> Vec<Self> {
     chunks.iter().map(Self::of).collect()
   }
 
-  /// One chunk, taken over the lights it holds.
+  /// Describes one chunk.
   fn of(chunk: &LevelLightsChunk) -> Self {
     let lights: &[LevelLight] = chunk.get_lights();
 

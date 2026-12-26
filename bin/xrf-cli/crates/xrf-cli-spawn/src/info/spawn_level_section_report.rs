@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_spawn::LevelSpawnFile;
 
-/// One config section a level spawns objects from, and how many.
+/// One config section and the number of objects a level spawns from it.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SpawnLevelSectionReport {
@@ -10,7 +10,7 @@ pub(crate) struct SpawnLevelSectionReport {
 }
 
 impl SpawnLevelSectionReport {
-  /// Every section the list spawns from, by name.
+  /// Lists every section the spawn list uses, by name.
   pub(crate) fn list(file: &LevelSpawnFile) -> Vec<Self> {
     file
       .count_sections()

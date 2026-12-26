@@ -5,28 +5,27 @@ use xrf_vfs::XrayAssetType;
 use crate::describe::description::ArchiveReference;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// One material of a level's baked decals, as the viewer reads it.
+/// One material of a level's baked decals.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelWallmarkSlot {
-  /// The blender the decals draw through, which names a definition inside `shaders.xr` rather than a file.
+  /// Blender of the decals, a definition in `shaders.xr`, so it is text and not a file reference.
   pub shader: String,
-  /// The texture they draw with, which does name a file. Absent for a slot holding nothing, because the exporter
-  /// writes no names for one.
+  /// Texture of the decals, absent for an empty slot, for which the exporter writes no names.
   pub texture: Option<ArchiveReference>,
   pub marks: usize,
-  /// Vertices across the slot's decals, which is what it costs to draw.
+  /// Number of vertices in the slot's decals.
   pub vertices: usize,
 }
 
 impl ArchiveLevelWallmarkSlot {
-  /// Every slot of a level, with the texture each names resolved.
+  /// Describes every slot of a level and resolves its texture.
   pub fn of_all(source: &ArchiveDescribeSource<'_>, slots: &[LevelWallmarkSlot]) -> Vec<Self> {
     slots.iter().map(|slot| Self::of(source, slot)).collect()
   }
 
-  /// One slot, taken over the decals it holds.
+  /// Describes one slot.
   fn of(source: &ArchiveDescribeSource<'_>, slot: &LevelWallmarkSlot) -> Self {
     Self {
       shader: slot.shader.clone(),

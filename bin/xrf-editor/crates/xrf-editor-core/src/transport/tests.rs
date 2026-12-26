@@ -12,7 +12,6 @@ use crate::transport::{
 
 const ORIGIN: &str = "http://tauri.localhost";
 
-/// What a test route is handed, beside its arguments.
 #[derive(Clone)]
 struct TestContext {
   prefix: &'static str,
@@ -34,7 +33,6 @@ async fn fail(_: TestContext, _: EchoRequest) -> TauriResult<TransportResponse> 
   Err(String::from("The level sector session has changed or is closed"))
 }
 
-/// One answer as the client read it.
 struct Answer {
   status: u16,
   headers: HashMap<String, String>,
@@ -47,7 +45,6 @@ impl Answer {
   }
 }
 
-/// A server on a real loopback port, serving the test routes, and the token it expects.
 fn serve() -> (SocketAddr, TransportToken) {
   let token: TransportToken = TransportToken::generate().unwrap();
   let routes: TransportRoutes<TestContext> = TransportRoutes::new(vec![
@@ -67,7 +64,6 @@ fn serve() -> (SocketAddr, TransportToken) {
   (address, token)
 }
 
-/// Sends one request on an open connection and reads its whole answer, leaving the connection open.
 fn send(stream: &mut TcpStream, method: &str, path: &str, headers: &[(&str, &str)], body: &str) -> Answer {
   let mut request: String = format!(
     "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: {}\r\n",
@@ -156,7 +152,7 @@ fn a_request_without_the_token_is_refused_readably() {
     let answer: Answer = post(address, "/assets/echo", authorization, r#"{"logicalPath":"a"}"#);
 
     assert_eq!(answer.status, 401);
-    // The page's own origin, so the page can read why rather than see a network error.
+    // The answer names the page's origin, so the page can read the refusal instead of a network error.
     assert_eq!(answer.header("access-control-allow-origin"), Some(ORIGIN));
   }
 }
@@ -316,7 +312,7 @@ fn a_development_build_allows_its_dev_server_beside_the_bundled_origins() {
 
   let origins: TransportOrigins = TransportOrigins::of_config(&config);
 
-  // Tests build without `custom-protocol`, which is what a development build is.
+  // Tests build without `custom-protocol`, as a development build does.
   assert!(origins.allows("http://localhost:1421"));
   assert!(!origins.allows("http://localhost:1420"));
 

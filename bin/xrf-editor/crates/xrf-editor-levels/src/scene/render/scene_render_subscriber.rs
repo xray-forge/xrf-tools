@@ -10,10 +10,11 @@ use crate::render::ShownSource;
 use crate::report::SceneReport;
 use crate::scene::{SceneRenderParts, SceneRenderSource, SelectedScene, SelectedScenes, ShownScenes};
 
-/// Moves the scene of each scene session shown through every commit, in the backend: a kept or derived value's scene
-/// goes on from the next snapshot under the same id, reading again only what its stale parts fed, everything it draws
-/// where the value was derived again; one being derived, left stale or failed stays as it is drawn, since its session
-/// kept the snapshot it was drawn from. A scene has no sectors, so nothing it draws needs streaming afresh.
+/// Moves each shown scene to its session's next snapshot after a commit, keeping the renderer scene's id.
+///
+/// - A kept scene reloads only what its stale parts feed.
+/// - A scene read again reloads everything it draws. It has no sectors, so nothing is streamed again.
+/// - A scene being read, left stale or failed stays as drawn, since its session kept that snapshot.
 pub(crate) struct SceneRenderSubscriber {
   pub scenes: SelectedScenes,
   pub shown: ShownScenes,
@@ -21,7 +22,7 @@ pub(crate) struct SceneRenderSubscriber {
 }
 
 impl SceneRenderSubscriber {
-  /// Moves one session's scene as `change` says; nothing where nothing shows the session, or nothing about it moved.
+  /// Moves one session's scene as `change` requires; does nothing when no viewport shows it.
   fn follow(&self, change: &SessionChange) {
     let Some(shown) = self.shown.find_source(change.session_id) else {
       return;
@@ -40,7 +41,7 @@ impl SceneRenderSubscriber {
         return;
       }
     };
-    // The snapshot the change left, or a later one where another commit moved the session on since.
+    // Another commit may already have moved the session past the snapshot of `change`.
     let Some(next) = self
       .scenes
       .require(change.session_id)
@@ -57,7 +58,7 @@ impl SceneRenderSubscriber {
 
     drop(world);
 
-    // Only a scene holds the next source; one nothing took leaves the source drawn before in place.
+    // Without a scene to take the new source, the drawn one stays.
     if scene.is_some() {
       self.shown.set_source(&source);
     }

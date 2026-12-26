@@ -1,11 +1,11 @@
 use tauri::Runtime;
 use tauri::plugin::TauriPlugin;
 
-/// The running-work surface: what is going on, and asking it to stop.
+/// Plugin that lists, watches and cancels the registry's jobs.
 pub struct JobsPlugin;
 
 impl JobsPlugin {
-  /// The plugin, listing, attaching to and cancelling the jobs the registry runs.
+  /// Creates the plugin.
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::jobs::builder().build()
   }

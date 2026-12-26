@@ -1,5 +1,4 @@
-//! What is asked of a viewport and answered: a pick, its frames, its load and textures, a spawned object's place, and
-//! what its level could not draw.
+//! Queries a viewport answers: picks, frame costs, loads, textures, object locations and level findings.
 
 pub(crate) mod describe_findings;
 pub(crate) mod describe_frame;

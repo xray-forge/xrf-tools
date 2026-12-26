@@ -34,7 +34,7 @@ impl GenericCommand for VerifyCommand {
     let selection: LevelSelection = LevelSelection::of(matches)?;
     let output: OutputOptions = context.get_output().clone();
 
-    // The mount outlives the assets that borrow from it, so it is taken before the level is opened.
+    // The assets borrow from the selection's mount, so it is opened first.
     let assets: LevelAssets = selection.open()?;
 
     xrf_output::info!(output, "Verifying compiled level {}", assets.describe());
@@ -57,7 +57,7 @@ impl GenericCommand for VerifyCommand {
     Self::print_ai_stats(&output, &ai);
     ReportVerdict::print_findings(&output, &report);
 
-    // Deposited before the verdict becomes an outcome, so a failing check still reports what explains it.
+    // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| LevelVerifyReport::new(&result.stats, ai.stats.as_ref(), &report))?;
 
     ReportVerdict::conclude(&output, &report, "Verification of the level")

@@ -6,8 +6,9 @@ use xrf_editor_core::TauriResult;
 
 use crate::preview::PreviewTransports;
 
-/// Move the preview to `position` milliseconds in, clamped to the sound: a playing preview plays on from there, any
-/// other holds there paused.
+/// Moves the preview to `position` in milliseconds, clamped to the sound.
+///
+/// A playing preview continues from there, and any other is paused there.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "seek_preview")]
 pub(crate) fn audio_seek_preview(

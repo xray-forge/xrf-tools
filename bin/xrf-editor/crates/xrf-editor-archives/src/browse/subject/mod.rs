@@ -1,4 +1,4 @@
-//! What the explorer holds open: the subject, its world listing and its name table.
+//! Subjects open in the explorer, with their world listing and name index.
 
 mod archive_name_index;
 mod archive_project_view;

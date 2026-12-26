@@ -1,5 +1,4 @@
-//! The `render` domain's commands, by what they address: a viewport's place, how it draws, the renderer as a whole,
-//! what is asked of it, its camera and the world it draws.
+//! Commands of the `render` domain, grouped by what they address.
 
 pub(crate) mod camera;
 pub(crate) mod queries;

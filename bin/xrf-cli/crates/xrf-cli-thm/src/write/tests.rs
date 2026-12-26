@@ -1,4 +1,4 @@
-//! What `thm write` gives a texture that has no descriptor, and when it refuses to.
+//! Tests what `thm write` gives a texture without a descriptor, and when it refuses.
 
 use std::path::{Path, PathBuf};
 

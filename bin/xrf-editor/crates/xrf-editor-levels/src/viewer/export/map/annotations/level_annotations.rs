@@ -9,8 +9,8 @@ use xrf_vfs::XraySearch;
 
 use crate::viewer::export::map::annotations::{AnnotationMarker, AnnotationPatrol, AnnotationVolume};
 
-/// A level's objects as map annotations, in engine space from above: volumes by outline, patrol paths by their links,
-/// and point objects by a dot.
+/// Level objects as map annotations, in engine space from above: volumes by outline, patrol paths by their links, and
+/// point objects by a dot.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct LevelAnnotations {
   pub volumes: Vec<AnnotationVolume>,
@@ -19,7 +19,7 @@ pub(crate) struct LevelAnnotations {
 }
 
 impl LevelAnnotations {
-  /// The open level's annotations, with its graph placing the levels its changers lead to.
+  /// Reads the open level's annotations, with the directions of its level changers from the level's graph.
   ///
   /// # Errors
   ///
@@ -34,7 +34,8 @@ impl LevelAnnotations {
     ))
   }
 
-  /// The annotations of `objects` on the level named `level`, with `graph` placing the levels its changers lead to.
+  /// Creates the annotations of `objects` on the level named `level`; `graph` gives the directions of its level
+  /// changers.
   pub(crate) fn of(objects: &LevelObjectsDescription, graph: &SpawnLevelGraph, level: &str) -> Self {
     Self {
       volumes: objects

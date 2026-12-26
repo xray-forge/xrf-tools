@@ -9,18 +9,19 @@ use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::albedo::albedo_texture::{AlbedoOutcome, AlbedoTexture};
 
-/// The base textures of a level's surfaces that write albedo, each measured as the renderer reads it.
+/// Survey of the base textures of a level's albedo-writing surfaces, each measured as the renderer reads it.
 pub(crate) struct LevelAlbedoSurvey {
-  /// Shader table entries naming a surface.
+  /// Number of shader table entries that name a surface.
   pub surfaces: usize,
-  /// Of those, the ones writing no albedo: blended, added, multiplied, water, invisible or self-lit.
+  /// Number of those left out of `textures`: blended, added, multiplied, water, invisible, self-lit or naming no
+  /// texture.
   pub unlit_surfaces: usize,
-  /// One a texture and alpha test, in name order.
+  /// One entry per texture and alpha test, in name order.
   pub textures: Vec<AlbedoTexture>,
 }
 
 impl LevelAlbedoSurvey {
-  /// Surveys the shader table of `level`, its textures found within `scope` as the renderer finds them.
+  /// Surveys the shader table of `level`, looking its textures up within `scope` as the renderer does.
   pub(crate) fn run(search: &XraySearch, scope: XrayTextureScope, level: &LevelFile) -> Self {
     let resolver: XraySurfaceResolver = XraySurfaceResolver::open(search, scope.clone());
     let references: Vec<&LevelShaderReference> = level
@@ -59,7 +60,7 @@ impl LevelAlbedoSurvey {
           shaders: BTreeSet::new(),
           alpha_reference,
           is_terrain: false,
-          // Until the measure below finds its file.
+          // Replaced once the measure below finds the file.
           outcome: AlbedoOutcome::Missing,
         });
 
@@ -69,7 +70,7 @@ impl LevelAlbedoSurvey {
 
     let mut textures: Vec<AlbedoTexture> = gathered.into_values().collect();
 
-    // Decoding is the survey's whole cost, and each texture's is its own.
+    // Decoding is the survey's whole cost, and each texture decodes independently.
     textures
       .par_iter_mut()
       .for_each(|texture| Self::measure(search, &scope, texture));
@@ -81,7 +82,7 @@ impl LevelAlbedoSurvey {
     }
   }
 
-  /// Finds and measures one texture, recording why it could not be.
+  /// Finds and measures one texture, or records why it could not.
   fn measure(search: &XraySearch, scope: &XrayTextureScope, texture: &mut AlbedoTexture) {
     let asset: Option<XrayAsset> = scope
       .resolve_texture(search, &texture.reference)

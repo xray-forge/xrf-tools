@@ -3,8 +3,9 @@ use xrf_renderer_contract::{RenderOverlay, RenderViewportId};
 
 use crate::renderer::Renderer;
 
-/// Set the helpers drawn over one viewport's frame: at once, or from the first frame showing `scene` (as a load report
-/// numbers it), so helpers sized to a model never stand over the one it replaces.
+/// Sets the helpers drawn over a viewport's frame, at once or from the first frame that shows `scene`.
+///
+/// `scene` is a scene number from a load report; it keeps helpers sized for a new model off the model before it.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "set_overlays")]
 pub(crate) fn render_set_overlays(

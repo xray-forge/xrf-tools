@@ -72,7 +72,7 @@ impl GenericCommand for PatchMotionRefsCommand {
 }
 
 impl PatchMotionRefsCommand {
-  /// Rewrite motion refs of single ogf file, preserving all other chunks byte for byte.
+  /// Rewrites the motion references of one OGF file, preserving all other chunks byte for byte.
   fn report_patch_file(
     output: &OutputOptions,
     path: &Path,

@@ -1,20 +1,20 @@
 use serde::Serialize;
 use xrf_skeleton::{SkeletonMotionBank, SkeletonMotionFlag};
 
-/// One part of a bank's partition, and what plays on it.
+/// One part of a bank's partition.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveOmfPart {
   pub name: String,
-  /// Bones the part drives, in the order it lists them.
+  /// Bones the part drives, in file order.
   pub bones: Vec<String>,
-  /// Cycles this bank routes to the part, which is what makes it more than a name.
+  /// Number of the bank's cycles that play on the part.
   pub cycles: usize,
 }
 
 impl ArchiveOmfPart {
-  /// Every part of a bank's partition, each counting the cycles that name it.
+  /// Describes every part of a bank and counts the cycles that play on it.
   pub fn of_all(bank: &SkeletonMotionBank) -> Vec<Self> {
     bank
       .parts
@@ -28,8 +28,7 @@ impl ArchiveOmfPart {
           .iter()
           .map(|motion| &motion.definition)
           .filter(|definition| {
-            // An effect's index is a bone rather than a part, so counting it here would credit the part sharing its
-            // number with animations that never play on it.
+            // An effect's index is a bone, so it must not count for the part with the same number.
             !SkeletonMotionFlag::Fx.is_set_in(definition.flags) && usize::from(definition.bone_or_part) == index
           })
           .count(),
@@ -88,7 +87,7 @@ mod tests {
         skeleton_motion(0, 0),
         skeleton_motion(0, 0),
         skeleton_motion(0, 1),
-        // An effect on bone 0, which is not a cycle on part 0.
+        // An effect on bone 0, not a cycle on part 0.
         skeleton_motion(1, 0),
         // The index that names nothing.
         skeleton_motion(0, u16::MAX),

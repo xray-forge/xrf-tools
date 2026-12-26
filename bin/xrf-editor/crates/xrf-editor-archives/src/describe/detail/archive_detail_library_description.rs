@@ -6,7 +6,7 @@ use crate::describe::detail::archive_detail_entry::ArchiveDetailEntry;
 use crate::describe::detail::archive_detail_model::ArchiveDetailModel;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about a level's detail layer.
+/// Description of a level's detail layer.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,24 +14,24 @@ pub struct ArchiveDetailLibraryDescription {
   pub version: u32,
   pub size_x: u32,
   pub size_z: u32,
-  /// Cells the grid holds, which is `size_x * size_z`.
+  /// Number of grid cells, `size_x * size_z`.
   pub slots: u64,
-  /// Cells planting at least one object, which is what says how much of the level is actually dressed.
+  /// Number of cells that plant at least one object.
   pub planted_slots: u64,
-  /// Ground the grid covers along each axis, in engine units, which are metres.
+  /// Extent of the grid along each axis, in metres.
   pub covers_x: f32,
   pub covers_z: f32,
-  /// The library, in the order the file numbers it.
+  /// Detail objects, in file order.
   pub entries: Vec<ArchiveDetailEntry>,
 }
 
 impl ArchiveDetailLibraryDescription {
-  /// Reads the detail layer an entry holds and resolves what it names against the subject being browsed.
+  /// Reads the detail layer of an entry and resolves its textures in the browsed subject.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or when they are not a detail library this reader can
-  /// walk - a version it does not implement, or a grid the header does not account for.
+  /// Returns an error when the entry cannot be read, has an unsupported version, or holds a grid that contradicts its
+  /// header.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: LevelDetailsFile = LevelDetailsFile::read_from_bytes(source.read_bytes(name)?)?;
     let (covers_x, covers_z): (f32, f32) = file.get_covered_meters();

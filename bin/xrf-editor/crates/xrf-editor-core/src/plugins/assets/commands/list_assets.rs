@@ -5,8 +5,7 @@ use crate::assets::AssetMountState;
 use crate::execution::ExecutionState;
 use crate::tauri_result::TauriResult;
 
-/// Every asset of one kind the roots hold, winner first and shadowed copies omitted; read on the pool, since a first
-/// listing plans and mounts the roots.
+/// Lists every asset of one kind in the roots, without shadowed copies. The first listing mounts the roots.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "list_assets")]
 pub(crate) async fn assets_list_assets(

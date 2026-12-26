@@ -1,13 +1,8 @@
 # xrf-cli-gamemtl
 
-The `gamemtl` commands of `xrf-cli`, over game material libraries (`gamemtl.xr`): `info` prints what a library holds.
-Reading the library is `xrf-gamemtl`'s work; this crate owns the argument and the report.
+The `gamemtl` command of `xrf-cli`, for game material libraries (`gamemtl.xr`). `info` prints a summary of a library.
 
-## Layout
-
-- `gamemtl_group.rs`: `GameMtlGroup`, the domain as the binary registers it.
-- `info/`: `command.rs` and `report.rs`.
-- `gamemtl_file_input.rs`: a `gamemtl.xr` as a command's input, and its opening.
+`xrf-gamemtl` reads the library. This crate owns the argument and the report.
 
 ## Checks
 

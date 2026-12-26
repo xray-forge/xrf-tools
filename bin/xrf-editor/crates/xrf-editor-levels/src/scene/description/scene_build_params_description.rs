@@ -1,14 +1,14 @@
 use serde::Serialize;
 use xrf_editable_level::EditableBuildParams;
 
-/// What the scene's `[build_params]` set the compilers to weld, smooth and bake with; the reserved fields left out.
+/// Weld, smooth and bake settings of the scene's `[build_params]`, without its reserved fields.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneBuildParamsDescription {
-  /// Degrees between faces' normals that still smooth into one.
+  /// Largest angle between two faces' normals that still smooths them, in degrees.
   pub smooth_angle: f32,
-  /// Metres within which the compiler welds vertices.
+  /// Distance within which the compiler welds vertices, in metres.
   pub weld_distance: f32,
   pub light_pixel_per_meter: f32,
   pub light_jitter_samples: u32,

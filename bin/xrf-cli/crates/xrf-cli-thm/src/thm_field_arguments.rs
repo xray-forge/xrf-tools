@@ -6,13 +6,13 @@ use xrf_thm::{
   ThmBumpMode, ThmFormat, ThmMaterial, ThmMipFilter, ThmTextureEdit, ThmTextureFlag, ThmTextureFlags, ThmTextureType,
 };
 
-/// The descriptor fields `thm write` and `thm set-field` take, one named flag each, declared and read once.
+/// Descriptor field flags shared by `thm write` and `thm set-field`.
 ///
-/// Every choice is declared to clap, so a misspelt value is a usage error and the readers below cannot meet one.
+/// clap knows every choice, so a misspelt value is a usage error.
 pub(crate) struct ThmFieldArguments;
 
 impl ThmFieldArguments {
-  /// The group every field flag belongs to, which `thm set-field` requires one member of.
+  /// Group of every field flag; `thm set-field` requires one member.
   pub(crate) const GROUP: &'static str = "fields";
 
   const TEXTURE_TYPE: &'static str = "texture-type";
@@ -33,7 +33,7 @@ impl ThmFieldArguments {
   const SET_FLAG: &'static str = "set-flag";
   const CLEAR_FLAG: &'static str = "clear-flag";
 
-  /// The types the SDK names, each by the name the command line spells it.
+  /// Texture types the SDK names, with their command-line names.
   const TEXTURE_TYPES: [ArgumentChoice<ThmTextureType>; 5] = [
     ArgumentChoice::new("image", ThmTextureType::Image),
     ArgumentChoice::new("cube-map", ThmTextureType::CubeMap),
@@ -42,7 +42,7 @@ impl ThmFieldArguments {
     ArgumentChoice::new("terrain", ThmTextureType::Terrain),
   ];
 
-  /// The formats the SDK names, in its declaration order.
+  /// Formats the SDK names, in its declaration order.
   const FORMATS: [ArgumentChoice<ThmFormat>; 14] = [
     ArgumentChoice::new("dxt1", ThmFormat::Dxt1),
     ArgumentChoice::new("dxt1-alpha", ThmFormat::Dxt1Alpha),
@@ -60,14 +60,14 @@ impl ThmFieldArguments {
     ArgumentChoice::new("a8l8", ThmFormat::A8L8),
   ];
 
-  /// The bump modes an editor offers.
+  /// Bump modes the SDK's editor offers.
   const BUMP_MODES: [ArgumentChoice<ThmBumpMode>; 3] = [
     ArgumentChoice::new("none", ThmBumpMode::None),
     ArgumentChoice::new("use", ThmBumpMode::Use),
     ArgumentChoice::new("use-parallax", ThmBumpMode::UseParallax),
   ];
 
-  /// The shading pairs the SDK names.
+  /// Shading pairs the SDK names.
   const MATERIALS: [ArgumentChoice<ThmMaterial>; 4] = [
     ArgumentChoice::new("oren-nayar-blin", ThmMaterial::OrenNayarBlin),
     ArgumentChoice::new("blin-phong", ThmMaterial::BlinPhong),
@@ -75,7 +75,7 @@ impl ThmFieldArguments {
     ArgumentChoice::new("metal-oren-nayar", ThmMaterial::MetalOrenNayar),
   ];
 
-  /// Declares every field flag on `command`, in the group [`Self::GROUP`], none of them required.
+  /// Declares every field flag on `command`, all optional, in the group [`Self::GROUP`].
   pub(crate) fn declare(command: Command) -> Command {
     command
       .arg(Self::choice(
@@ -190,11 +190,11 @@ impl ThmFieldArguments {
       )
   }
 
-  /// The fields a run names.
+  /// Reads the edit from the given field flags.
   ///
   /// # Errors
   ///
-  /// Returns an error when the run both sets and clears one flag, which says nothing about which it meant.
+  /// Returns an error when one texture flag is both set and cleared.
   pub(crate) fn of(matches: &ArgMatches) -> XrfResult<ThmTextureEdit> {
     let set_flags: Vec<ThmTextureFlag> = Self::flags_of(matches, Self::SET_FLAG);
     let cleared_flags: Vec<ThmTextureFlag> = Self::flags_of(matches, Self::CLEAR_FLAG);
@@ -228,14 +228,14 @@ impl ThmFieldArguments {
     })
   }
 
-  /// The flag word with exactly `flags` set.
+  /// Returns the flag word with exactly `flags` set.
   fn mask_of(flags: &[ThmTextureFlag]) -> ThmTextureFlags {
     flags
       .iter()
       .fold(ThmTextureFlags::none(), |mask, flag| mask.with(*flag, true))
   }
 
-  /// A flag taking one of `table`'s names, parsed into its value.
+  /// Creates a flag that takes one of the names in `table` and parses it into its value.
   fn choice<T: Copy + Send + Sync + 'static>(
     id: &'static str,
     help: &'static str,
@@ -244,7 +244,7 @@ impl ThmFieldArguments {
     Self::named(id, help).value_parser(ArgumentChoice::parser(table))
   }
 
-  /// A long flag of its own name.
+  /// Creates a flag whose long name is `id`.
   fn named(id: &'static str, help: &'static str) -> Arg {
     Arg::new(id).help(help).long(id)
   }
@@ -278,7 +278,7 @@ impl ThmFieldArguments {
       .unwrap_or_default()
   }
 
-  /// A colour as a descriptor stores it, `AARRGGBB`, written in hex with or without a `0x` or `#` before it.
+  /// Parses an `AARRGGBB` hex colour, with an optional `0x` or `#` prefix.
   fn parse_color(text: &str) -> Result<u32, String> {
     let digits: &str = text
       .strip_prefix("0x")

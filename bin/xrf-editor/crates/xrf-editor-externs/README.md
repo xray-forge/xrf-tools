@@ -1,19 +1,13 @@
 # xrf-editor-externs
 
-Script externs in XRF Editor: a scripts project opened as a session, each extern's source read back,
-and a manifest of them written. Reading the externs is `xrf-externs`; this crate holds the project open and answers the
-page.
+Script externs in XRF Editor. The plugin opens a scripts project as a session, reads the source that declares an extern,
+and writes a manifest of every extern in the project. `xrf-externs` reads the externs.
 
-## Layout
-
-- `project/`: `ExternsProjects`, the open externs projects, each held by the tool that opened it.
-- `commands/`: opening, restoring and closing a project; reading the source an extern is declared in; and writing a
-  manifest of every extern a project holds, in the format the output file's extension names.
-- `plugin` and `ipc`: `ExternsPlugin` and its command domain.
+The extension of the output file decides the format of the manifest.
 
 ## In the application
 
-`ExternsPlugin` manages `ExternsProjects` and answers the `externs` domain. It runs no jobs.
+`ExternsPlugin` manages `ExternsProjects` and serves the `externs` domain. It runs no jobs.
 
 ## Checks
 

@@ -6,33 +6,33 @@ use crate::describe::omf::archive_omf_mark::ArchiveOmfMark;
 use crate::describe::omf::archive_omf_quantized::ArchiveOmfQuantized;
 use crate::describe::omf::archive_omf_target::ArchiveOmfTarget;
 
-/// One motion of a bank: what it is called, how long it is, and how the engine plays it.
+/// One motion of a bank.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveOmfMotion {
-  /// The name the engine resolves the motion by, which is the definition's and never the payload's label.
+  /// Name the engine finds the motion by. It comes from the definition, not from the payload's label.
   pub name: String,
   pub frames: u32,
-  /// Seconds the frames span at the format's fixed 30 fps, before playback speed applies.
+  /// Duration in seconds at the format's fixed 30 fps, without playback speed.
   pub duration_seconds: f32,
-  /// Seconds playing it actually takes, or `None` when the engine reads a speed of zero and the division has no answer.
+  /// Duration in seconds at the playback speed, or `None` when the engine reads a speed of zero.
   pub playback_seconds: Option<f32>,
   pub speed: ArchiveOmfQuantized,
   pub power: ArchiveOmfQuantized,
   pub blend: ArchiveOmfBlend,
   pub target: ArchiveOmfTarget,
-  /// The named bits the definition's word carries, in bit order; only the set ones.
+  /// Names of the set flags, in bit order.
   pub flags: Vec<String>,
-  /// Bits of the word no name here claims.
+  /// Bits of the flag word without a known name.
   pub unnamed_flags: u32,
   pub marks: Vec<ArchiveOmfMark>,
-  /// Whether the payload still carries the name of the motion it holds.
+  /// Whether the payload's label differs from the motion's name.
   pub has_diverging_label: bool,
 }
 
 impl ArchiveOmfMotion {
-  /// One motion, read against the partition of the bank it belongs to.
+  /// Describes one motion, with its target named from the bank's `parts`.
   pub fn of(motion: &SkeletonMotion, parts: &[SkeletonPart]) -> Self {
     let definition = &motion.definition;
     let is_fx: bool = SkeletonMotionFlag::Fx.is_set_in(definition.flags);
@@ -43,8 +43,7 @@ impl ArchiveOmfMotion {
       name: definition.name.clone(),
       frames: motion.payload.count,
       duration_seconds,
-      // `CKinematicsAnimated::LL_MotionTime` divides the span by the speed it reads, so a bank declaring zero has no
-      // playback time rather than an infinite one.
+      // `CKinematicsAnimated::LL_MotionTime` divides by the speed, so a motion of speed zero has no playback time.
       playback_seconds: (speed.value > 0.0).then_some(duration_seconds / speed.value),
       speed,
       power: ArchiveOmfQuantized::of(definition.power),
@@ -57,7 +56,7 @@ impl ArchiveOmfMotion {
     }
   }
 
-  /// The seconds a motion's frames span, for a caller totalling a bank without joining its two lists again.
+  /// Returns the duration of `frames` in seconds at the format's fixed frame rate.
   pub fn get_duration_seconds(frames: u32) -> f32 {
     frames as f32 / SkeletonMotionPayload::SAMPLE_FPS
   }

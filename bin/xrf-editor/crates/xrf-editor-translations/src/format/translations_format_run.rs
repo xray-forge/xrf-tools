@@ -6,15 +6,15 @@ use xrf_job::JobHandle;
 use xrf_text::LineEndings;
 use xrf_translation::{TranslationFormatOptions, TranslationFormatResult, TranslationFormatter};
 
-/// Normalizing the JSON translation sources under a directory, or checking that they are.
+/// Normalizes the JSON translation sources under a directory, or checks that they are normalized.
 pub struct TranslationsFormatRun;
 
 impl TranslationsFormatRun {
-  /// Rewrites every source under `directory` that is not normalized, with `line_endings` where named.
+  /// Rewrites every source under `directory` that is not normalized; `line_endings` of `None` keeps each file's own.
   ///
   /// # Errors
   ///
-  /// Returns an error when the line endings are not ones the formatter knows, or the walk fails.
+  /// Returns an error when the line endings are unknown or the walk fails.
   pub fn format(
     job: JobHandle,
     directory: PathBuf,
@@ -27,7 +27,7 @@ impl TranslationsFormatRun {
   ///
   /// # Errors
   ///
-  /// As [`Self::format`].
+  /// Returns an error as [`Self::format`] does.
   pub fn check(
     job: JobHandle,
     directory: PathBuf,

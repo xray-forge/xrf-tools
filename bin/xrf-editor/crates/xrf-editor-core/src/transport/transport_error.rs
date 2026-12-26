@@ -1,17 +1,17 @@
 use hyper::StatusCode;
 
-/// Every answer the transport gives other than the route's own.
+/// Refusals and failures of the transport.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum TransportError {
-  /// No `Origin`, or one that is not the application's page.
+  /// `Origin` is missing or is not the application's page.
   Forbidden,
-  /// No bearer token, or not this launch's.
+  /// Bearer token is missing or is not this launch's.
   Unauthorized,
   NotFound,
   MethodNotAllowed,
-  /// A body that is not the route's arguments.
+  /// Body could not be read or is not the route's arguments.
   BadRequest(String),
-  /// The route ran and failed, with what an IPC command rejects with.
+  /// The route failed, with the message an IPC command would reject with.
   Failed(String),
 }
 
@@ -27,7 +27,7 @@ impl TransportError {
     }
   }
 
-  /// The message a caller reads, which for a failed route is exactly its error.
+  /// Returns the message sent to the caller; for a failed route, exactly its error.
   pub(crate) fn get_message(&self) -> String {
     match self {
       Self::Forbidden => String::from("The transport serves the application's own page only"),

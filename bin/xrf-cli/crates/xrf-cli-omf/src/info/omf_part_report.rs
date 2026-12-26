@@ -10,7 +10,7 @@ pub(crate) struct OmfPartReport {
 }
 
 impl OmfPartReport {
-  /// Every part the container's parameters declare, in their order.
+  /// Lists every part the container's parameters declare, in their order.
   pub(crate) fn list(file: &OmfFile) -> Vec<Self> {
     file
       .bank

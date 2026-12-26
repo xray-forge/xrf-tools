@@ -1,14 +1,14 @@
 use serde::Serialize;
 
-/// One part file a tool has beside its scene, whether the editor loads it or skips it.
+/// Part file of a scene's tool, including one the editor skips.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ScenePartFileDescription {
-  /// `<tool>.part`, or a numbered one after it.
+  /// File name: `<tool>.part`, or a numbered one after it.
   pub name: String,
-  /// Its size in bytes.
+  /// File size in bytes.
   pub size: u64,
-  /// The GUID of the scene it was saved for, `g0:g1`; none for a file that does not read as a part.
+  /// GUID of the scene the file was saved for, as `g0:g1`; absent for a file that does not read as a part.
   pub guid: Option<String>,
 }

@@ -1,5 +1,4 @@
-//! The commands every packed file shares, written once over [`PackedFileFormat`]: a particle library and a spawn file
-//! each register them for a format type of their own.
+//! Commands shared by every packed file, written over [`PackedFileFormat`].
 
 mod pack_command;
 mod packed_file_arguments;

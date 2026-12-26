@@ -11,7 +11,7 @@ export enum ETransportCommand {
 
 /** Commands */
 export const transportCommands = {
-  /** Where the transport listens and the token it expects, which the frontend asks once. */
+  /** Returns the transport's address and access token, which stay the same until the application exits. */
   getEndpoint: () => __TAURI_INVOKE<TransportEndpoint>(ETransportCommand.GET_ENDPOINT),
 };
 

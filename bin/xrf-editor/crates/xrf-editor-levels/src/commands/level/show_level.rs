@@ -14,10 +14,11 @@ use xrf_world::WorldLevelSource;
 use crate::level::SelectedLevels;
 use crate::render::ShownLevels;
 
-/// Draw the open level in a viewport, its sectors and textures read by the renderer, with its tree's shader overrides;
-/// no session draws none. Answers
-/// the scene drawn, which the viewport's load reports name, or none. The source may resolve the level's surfaces, so
-/// it is made on the pool, after the ticket that keeps a level asked for later from being replaced by this one.
+/// Draws the open level in a viewport, or nothing without a session, and returns the drawn scene's id, which the
+/// viewport's load reports carry, or none.
+///
+/// Its tree's shader overrides apply. The source may resolve the level's surfaces, so it is built on the pool. A later
+/// show on the same viewport wins over this one.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "show_level")]
 #[expect(

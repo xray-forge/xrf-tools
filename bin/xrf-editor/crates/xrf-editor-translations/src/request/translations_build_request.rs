@@ -4,19 +4,19 @@ use serde::{Deserialize, Serialize};
 use xrf_translation::TranslationLanguage;
 use xrf_vfs::XrayRoots;
 
-/// What a build was asked to do.
+/// Request to build string tables.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TranslationsBuildRequest {
-  /// Where the sources are read from, through the VFS.
+  /// Trees to read the sources from.
   pub roots: XrayRoots,
-  /// Where inside those roots to look, or nothing for the whole set.
+  /// Scope inside those trees, or null for all of them.
   pub prefix: Option<String>,
-  /// The language to build, or `all`.
+  /// Language to build, or `all`.
   pub language: TranslationLanguage,
-  /// Directory the string tables are written into, which is always a host path.
+  /// Host directory the string tables are written to.
   pub output_directory: PathBuf,
-  /// Whether to sort entries within each table.
+  /// Whether entries are sorted within each table.
   pub is_sorted: bool,
 }

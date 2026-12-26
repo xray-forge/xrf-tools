@@ -18,7 +18,7 @@ use crate::ipc::levels::LEVELS_JOB_CAPTURE_MAP;
 use crate::viewer::export::map::MapCaptureRequest;
 use crate::viewer::{LevelViewerDirectory, LevelViewerReport};
 
-/// A level map captured tile by tile as a job, into a PNG of the screenshots directory.
+/// Job that captures a level map tile by tile into a PNG of the screenshots directory.
 pub(crate) struct MapCaptureJob {
   pub request: MapCaptureRequest,
   pub job_id: Uuid,
@@ -26,17 +26,18 @@ pub(crate) struct MapCaptureJob {
 }
 
 impl MapCaptureJob {
-  /// How long it waits for the renderer's next word before it looks whether it was asked to stop.
+  /// Longest wait for the renderer before checking for a cancel.
   const CANCEL_POLL: Duration = Duration::from_millis(100);
 
-  /// How long the renderer may say nothing before the capture is taken as stalled.
+  /// Silence of the renderer after which the capture counts as stalled.
   const STALL: Duration = Duration::from_secs(60);
 
-  /// Captures the map and writes it, the renderer asked only once the job is admitted, so a refused job draws nothing.
+  /// Captures the map and writes it. Drawing starts only once the job is admitted, so a refused job draws nothing.
   ///
   /// # Errors
   ///
-  /// Returns an error where the path is not a screenshot's, the job is refused, or the capture fails or is not written.
+  /// Returns an error when the path is not a screenshot's, the job is refused, or the capture fails or cannot be
+  /// written.
   pub(crate) async fn run(
     self,
     renderer: &Renderer,
@@ -72,7 +73,7 @@ impl MapCaptureJob {
             return Ok(CaptureOutcome::cancelled());
           };
 
-          // Encoded whole first, so a failed write leaves no partial file.
+          // Encoded in full first, so a failed write leaves no partial file.
           CaptureFile::write_png(&map, &path, "level map")?;
           LevelViewerReport::captured_map(&path);
 
@@ -87,20 +88,20 @@ impl MapCaptureJob {
       .await
   }
 
-  /// Receives the tiles as they come back for `job` and puts them together; none where it was cancelled, after which
-  /// the caller lets `events` go and so stops the renderer.
+  /// Receives the tiles of `job` and assembles them, or returns `None` when it was cancelled. The caller then drops
+  /// `events`, which stops the renderer.
   ///
   /// # Errors
   ///
-  /// Returns an error where the renderer stops, stalls or goes, or a tile does not fit the map.
+  /// Returns an error when the renderer stops or stalls, or a tile does not fit the map.
   fn receive_map(
     job: &JobHandle,
     events: &Receiver<CaptureEvent>,
     capture: &RenderMapCapture,
   ) -> TauriResult<Option<RgbaImage>> {
-    // Entered once the renderer says how many tiles it planned.
+    // Entered once the renderer reports the number of tiles.
     let mut scope: Option<JobScope> = None;
-    // Made at the first tile, once the renderer has taken the capture, so one it refuses allocates nothing.
+    // Created at the first tile, so a capture the renderer refuses allocates nothing.
     let mut assembly: Option<MapAssembly> = None;
     let mut silent: Duration = Duration::ZERO;
     let mut drawn: u32 = 0;

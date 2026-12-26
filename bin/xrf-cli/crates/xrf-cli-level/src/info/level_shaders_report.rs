@@ -1,8 +1,7 @@
 use serde::Serialize;
 use xrf_level::{LevelFile, LevelShaderEntry};
 
-/// The shader table, counted by what each entry is rather than listed whole: every entry is a reference, empty or
-/// malformed, so the three add up to the table.
+/// Counts of the shader table's entries; `references`, `empty` and `malformed` add up to the whole table.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelShadersReport {

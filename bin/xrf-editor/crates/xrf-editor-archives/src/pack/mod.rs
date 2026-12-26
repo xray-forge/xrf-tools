@@ -1,4 +1,4 @@
-//! Writing a tree into archive volumes, and the configuration a run is authored in.
+//! Packing of a tree into archive volumes, and its configuration files.
 
 pub(crate) mod commands;
 mod request;

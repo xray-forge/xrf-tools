@@ -12,7 +12,7 @@ use xrf_translation::{TranslationVerifier, TranslationVerifyOptions, Translation
 use crate::ipc::translations::TRANSLATIONS_JOB_VERIFY;
 use crate::request::TranslationsVerifyRequest;
 
-/// Report which translations are missing from which languages, and what the game would refuse or mangle in them.
+/// Reports missing translations per language, and texts the game would refuse or show wrong.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "verify_project")]
 pub(crate) async fn translations_verify_project(

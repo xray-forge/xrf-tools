@@ -8,38 +8,34 @@ use crate::jobs::JobKind;
 #[cfg(feature = "typescript-bindings")]
 use crate::jobs::opaque_json::OpaqueJson;
 
-/// One job as the listing describes it, running or recently finished.
+/// Job in the listing, running or recently finished.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JobDescription {
   pub id: Uuid,
-  /// What kind of work this is, as the command that started it named itself.
+  /// Kind of work, named by the command that started the job.
   pub kind: JobKind,
-  /// What this job holds exclusively, so a refused start can be explained by pointing at the job that refused it.
+  /// Destinations and exclusion group the job holds exclusively, which explain a refused start.
   pub lease_keys: Vec<String>,
-  /// What the job was asked to do, as the command that started it described itself.
-  /// Absent for a job whose command described nothing.
+  /// Request as the starting command described it; absent when it described nothing.
   #[cfg_attr(feature = "typescript-bindings", specta(type = Option<OpaqueJson>))]
   pub request: Option<serde_json::Value>,
-  /// Whether stopping has been asked for. A job can carry this and still be running: cancellation lands at a boundary
-  /// the operation chooses, and the gap between asking and stopping is exactly what a reader wants to see.
+  /// Whether cancellation was requested. The job can still be running, because it stops only at its next safe boundary.
   pub is_cancel_requested: bool,
-  /// The job's own progress: live for a running job, as last seen for a finished one.
-  /// Absent for a job registered but not yet reporting — a run holding a lease while it validates its inputs, say.
+  /// Progress of a running job, or the last state of a finished one; absent while the job is in no phase.
   pub progress: Option<JobProgress>,
-  /// Absent while the job is running.
+  /// Outcome of the job; absent while it runs.
   pub outcome: Option<JobOutcome>,
-  /// Why it failed, where it did.
+  /// Reason of a failure, when the job gave one.
   pub error: Option<String>,
-  /// What the run answered, for a job that completed.
-  /// Absent while the job runs, and for a job that failed or was cancelled before it had an answer.
+  /// Answer of the run; absent while the job runs and when it failed.
   #[cfg_attr(feature = "typescript-bindings", specta(type = Option<OpaqueJson>))]
   pub result: Option<serde_json::Value>,
-  /// How long the job ran, measured by the registry rather than by the operation.
+  /// Run time of the job as the registry measured it, in milliseconds.
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
-  /// When the registry took it on, as milliseconds since the epoch.
+  /// Start time, in milliseconds since the Unix epoch.
   pub started_at: u64,
 }

@@ -16,7 +16,7 @@ pub(crate) struct ArchivesReadEntryRequest {
   name: String,
 }
 
-/// The stored bytes of one entry of the open subject, as a sound or a picture the webview plays or draws itself.
+/// Returns the stored bytes of a sound or picture of the open subject, which the webview plays or draws itself.
 pub(crate) async fn archives_read_entry(
   app: AppHandle,
   request: ArchivesReadEntryRequest,

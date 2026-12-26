@@ -4,7 +4,7 @@ use xrf_editor_core::TauriResult;
 
 use crate::preview::PreviewTransports;
 
-/// Hold the preview where it plays now.
+/// Pauses the preview at its current position.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "pause_preview")]
 pub(crate) fn audio_pause_preview(

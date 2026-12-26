@@ -1,12 +1,12 @@
 use serde::Serialize;
 use xrf_level::LevelGeomVertexBuffer;
 
-/// One vertex declaration and how much of a level's geometry is stored in it.
+/// One vertex declaration and the share of the level's geometry stored in it.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LevelVertexLayoutReport {
   declaration: String,
-  /// Bytes one vertex occupies, absent when the declaration names a type `D3DDECLTYPE` does not.
+  /// Bytes per vertex, absent when the declaration names a type `D3DDECLTYPE` does not define.
   stride: Option<u32>,
   buffers: usize,
   vertices: u64,
@@ -22,7 +22,7 @@ impl LevelVertexLayoutReport {
     }
   }
 
-  /// A declaration as one line, so two buffers sharing a layout collapse into one reported row.
+  /// Formats a declaration as one line, equal for buffers that share a layout.
   pub(crate) fn describe(buffer: &LevelGeomVertexBuffer) -> String {
     buffer
       .declaration

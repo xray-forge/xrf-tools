@@ -5,18 +5,19 @@ use xrf_job::parallel::ThreadPool;
 
 use crate::session::{SessionId, SessionScope};
 
-/// The scope each opening is bound to, and the pool what a closed one held is dropped on: what a domain's sessions ask
-/// of the scopes, apart from the registry of sessions a release closes openings in, so a session holds no registry that
-/// holds it. A clone answers for the same bindings.
+/// Scope of each opening, with the pool closed values are dropped on. Clones share the bindings.
+///
+/// It is separate from the registry of sessions in `SessionScopes`, so a session never holds the registry that holds
+/// it.
 #[derive(Clone, Default)]
 pub(crate) struct SessionBindings {
   bindings: Arc<Mutex<HashMap<SessionId, SessionScope>>>,
-  /// Where a closed document is dropped, none dropping it where it closes.
+  /// Pool closed values are dropped on; without one they are dropped in place.
   pool: Option<Arc<ThreadPool>>,
 }
 
 impl SessionBindings {
-  /// Bindings whose closed documents are dropped on `pool`.
+  /// Creates empty bindings that drop closed values on `pool`.
   pub(crate) fn new(pool: Arc<ThreadPool>) -> Self {
     Self {
       bindings: Arc::default(),
@@ -32,7 +33,7 @@ impl SessionBindings {
     self.lock().contains_key(&id)
   }
 
-  /// Forgets the bindings of openings closed one by one, so a later release does not name them again.
+  /// Removes the bindings of closed openings.
   pub(crate) fn unbind(&self, ids: &[SessionId]) {
     let mut bindings: MutexGuard<'_, HashMap<SessionId, SessionScope>> = self.lock();
 
@@ -41,7 +42,7 @@ impl SessionBindings {
     }
   }
 
-  /// The openings bound to `scope`, in no particular order.
+  /// Returns the openings bound to `scope`, in no particular order.
   pub(crate) fn list(&self, scope: &SessionScope) -> Vec<SessionId> {
     self
       .lock()
@@ -51,7 +52,7 @@ impl SessionBindings {
       .collect()
   }
 
-  /// Unbinds the openings bound to a scope `is_released` names, answering them.
+  /// Unbinds the openings whose scope matches `is_released` and returns them.
   pub(crate) fn take_where(&self, is_released: impl Fn(&SessionScope) -> bool) -> Vec<SessionId> {
     let mut ids: Vec<SessionId> = Vec::new();
 
@@ -68,7 +69,7 @@ impl SessionBindings {
     ids
   }
 
-  /// Drops what closed openings held on the pool, or here without one.
+  /// Drops `held` on the pool, or in place without one.
   pub(crate) fn dispose(&self, held: impl Send + 'static) {
     match &self.pool {
       Some(pool) => pool.spawn(move || drop(held)),
@@ -76,7 +77,7 @@ impl SessionBindings {
     }
   }
 
-  /// The bindings, whatever a panicking caller left: an entry is only ever added or removed whole.
+  /// Locks the bindings, ignoring poison: an entry is only added or removed whole.
   fn lock(&self) -> MutexGuard<'_, HashMap<SessionId, SessionScope>> {
     self.bindings.lock().unwrap_or_else(PoisonError::into_inner)
   }

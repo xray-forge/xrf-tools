@@ -3,9 +3,9 @@ use xrf_error::XrfResult;
 use xrf_level::LevelGeomFile;
 use xrf_spawn::LevelSpawnFile;
 
-/// A container an entry can be read as wherever it sits.
+/// Container that can be read from any chunk data source.
 pub trait ArchiveEntryContainer: Sized {
-  /// Reads the container out of a chunk reader over any data source.
+  /// Reads the container from a chunk reader.
   ///
   /// # Errors
   ///

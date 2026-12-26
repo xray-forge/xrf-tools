@@ -10,19 +10,20 @@ use xrf_vfs::{XrayChangeSet, XrayInputKind, XrayInputRecord, XrayLogicalPath, Xr
 use crate::project::TranslationProjects;
 use crate::save::TranslationSaveOutcome;
 
-/// The project one save was addressed to, taken as a single read before the filesystem work begins.
+/// Save addressed to one state of an open project, taken before any file is written.
 #[derive(Debug)]
 pub struct TranslationSavePlan {
   pub project: Arc<SessionSnapshot<TranslationProjectDescriptor>>,
 }
 
 impl TranslationSavePlan {
-  /// Writes `edits`, keyed by file and then language, into the project `id` holds, every file or none, and answers the
-  /// project as the commit left it while it still is.
+  /// Writes `edits`, keyed by file and then language, into the project `id`: every file or none.
+  ///
+  /// Returns the project as the commit left it, unless its tool closed it meanwhile.
   ///
   /// # Errors
   ///
-  /// As [`Self::begin`], [`Self::write`] and [`Self::settle`].
+  /// Returns an error as [`Self::begin`], [`Self::write`] and [`Self::settle`] do.
   pub fn save(
     projects: &TranslationProjects,
     assets: &AssetMountState,
@@ -35,25 +36,25 @@ impl TranslationSavePlan {
     plan.settle(projects, &changes)
   }
 
-  /// Resolves a save against the project `id` holds before touching any file.
+  /// Plans a save of the project `id`, touching no file.
   ///
   /// # Errors
   ///
-  /// Returns an error when `id` holds no project.
+  /// Returns an error when `id` has no open project.
   pub fn begin(projects: &TranslationProjects, id: SessionId) -> TauriResult<Self> {
     Ok(Self {
       project: projects.require(id)?,
     })
   }
 
-  /// Commits `edits` to the files the project holds as one transaction, touching no translations state: the commit
-  /// moves every open session along, this project's among them, which reads itself again.
+  /// Commits `edits` to the project's files as one transaction.
+  ///
+  /// The commit makes every open session that read a changed file read it again, this project's included.
   ///
   /// # Errors
   ///
-  /// Refused, with nothing written, when the project holds no file `edits` names, or a file it writes changed since
-  /// the plan's project read it, so a save never overwrites what it did not see; a change to any other file of the
-  /// project does not stand in its way.
+  /// Returns an error, with nothing written, when the project has no file `edits` names, or a file to write changed
+  /// since the plan's project read it; changes to other files do not matter.
   pub fn write(
     &self,
     assets: &AssetMountState,
@@ -76,13 +77,12 @@ impl TranslationSavePlan {
     assets.commit(&TranslationEditor::build_save_transaction(&sources, &self.project, edits)?.with_expected(&expected))
   }
 
-  /// How the save ended once its commit moved the session along: saved, as the project now reads, while the project it
-  /// began in is still open; stale when its tool closed it meanwhile.
+  /// Returns the save's outcome after its commit: saved while the project is still open, or stale once it was closed.
   ///
   /// # Errors
   ///
-  /// Returns an error when the open project did not reach what the commit left, which is a project that could not be
-  /// read again: the edits are on disk all the same.
+  /// Returns an error when the open project could not be read again after the commit; the edits are on disk all the
+  /// same.
   pub fn settle(&self, projects: &TranslationProjects, changes: &XrayChangeSet) -> TauriResult<TranslationSaveOutcome> {
     let Ok(project) = projects.require(self.project.session_id) else {
       return Ok(TranslationSaveOutcome::Stale);

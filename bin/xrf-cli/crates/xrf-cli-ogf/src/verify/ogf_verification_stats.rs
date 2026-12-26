@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_collections::BTreeMap;
 
-/// What a sweep counted, beside what it found.
+/// Counts collected by an `ogf verify` sweep.
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OgfVerificationStats {
@@ -25,9 +25,9 @@ pub(crate) struct OgfVerificationStats {
   pub visuals_without_root: usize,
   pub texture_references: usize,
   pub resolved_texture_references: usize,
-  /// References that resolved inside an archive, which the sweep locates without reading a header.
+  /// References found inside an archive, whose header is not read.
   pub located_texture_references: usize,
-  /// Which search path answered each resolved reference, so an overlay shows what it still takes from its base.
+  /// Resolved references by the search path that held them, so an overlay shows what it takes from its base.
   pub texture_search_paths: BTreeMap<String, usize>,
   pub missing_texture_references: usize,
   pub unreadable_textures: usize,
@@ -38,7 +38,7 @@ pub(crate) struct OgfVerificationStats {
 }
 
 impl OgfVerificationStats {
-  /// Counts one more `key` in `map`.
+  /// Adds one to the count of `key` in `map`.
   pub(crate) fn count(map: &mut BTreeMap<String, usize>, key: impl Into<String>) {
     *map.entry(key.into()).or_default() += 1;
   }

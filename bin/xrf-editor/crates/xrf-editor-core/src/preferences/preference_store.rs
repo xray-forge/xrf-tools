@@ -2,8 +2,7 @@ use serde_json::Value;
 use tauri::Runtime;
 use tauri_plugin_store::Store;
 
-/// The store preferences are kept in, whatever runtime opened it, so [`crate::preferences::Preferences`] is one type
-/// a plugin can hold as managed state.
+/// Preference store with its Tauri runtime erased, so [`crate::preferences::Preferences`] needs no type parameter.
 pub(crate) trait PreferenceStore: Send + Sync {
   fn get(&self, key: &str) -> Option<Value>;
 

@@ -8,10 +8,10 @@ use xrf_vfs::XrayLogicalPath;
 use crate::project::ConfigsProjects;
 use crate::request::ConfigsReadSectionsRequest;
 
-/// How many sections one request may ask for: a guard on the request's size, since the page pages by its own row count.
+/// Most sections of one request; it only bounds the request's size, since the page pages by its own row count.
 const MAXIMUM_SECTIONS_PER_READ: usize = 64;
 
-/// Reads the bodies of the named sections of one entry point.
+/// Reads the bodies of the named sections of an entry point.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "read_resolved_sections")]
 pub(crate) async fn configs_read_resolved_sections(

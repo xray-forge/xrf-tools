@@ -5,7 +5,7 @@ use crate::describe::description::ArchiveReferenceStatus;
 use crate::describe::particles::archive_particles_effect::ArchiveParticlesEffect;
 use crate::describe::particles::archive_particles_group::ArchiveParticlesGroup;
 
-/// What the library holds, taken over the whole of it.
+/// Totals of a particle library.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,19 +13,18 @@ pub struct ArchiveParticlesLibrary {
   pub version: u16,
   pub effects: usize,
   pub groups: usize,
-  /// Actions across every effect.
+  /// Number of actions in all effects.
   pub actions: usize,
-  /// Distinct textures the effects draw from, which is far fewer than the effects naming them - 125 against 921 in
-  /// vanilla.
+  /// Number of distinct textures of the effects. Many effects share one: vanilla has 125 for 921 effects.
   pub textures: usize,
-  /// Distinct textures the subject being browsed does not hold.
+  /// Number of distinct textures missing from the browsed subject.
   pub absent_textures: usize,
-  /// Effect names the groups use that this library does not define.
+  /// Number of distinct effect names the groups use but the library does not define.
   pub undefined_effects: usize,
 }
 
 impl ArchiveParticlesLibrary {
-  /// The totals of a library, taken off what was already described so the two cannot disagree.
+  /// Sums up a library from its described effects and groups.
   pub fn of(version: u16, effects: &[ArchiveParticlesEffect], groups: &[ArchiveParticlesGroup]) -> Self {
     let mut textures: HashSet<&str> = HashSet::new();
     let mut absent: HashSet<&str> = HashSet::new();
@@ -49,7 +48,7 @@ impl ArchiveParticlesLibrary {
     }
   }
 
-  /// Distinct effect names the groups reach for and the library does not define, child slots included.
+  /// Counts the distinct effect names, child slots included, that the groups use but the library does not define.
   fn count_undefined(groups: &[ArchiveParticlesGroup]) -> usize {
     let mut undefined: HashSet<&str> = HashSet::new();
 

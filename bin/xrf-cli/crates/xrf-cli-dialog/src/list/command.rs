@@ -79,7 +79,7 @@ impl GenericCommand for ListCommand {
 }
 
 impl ListCommand {
-  /// Every dialog the project read, file by file: the files `system.ltx` lists, or every dialog file without one.
+  /// Lists every dialog the project read, file by file.
   fn list_all(project: &DialogProject, text: Option<DialogTextLanguage<'_>>) -> DialogListReport {
     DialogListReport::new(
       text.map(|text| text.get_language().to_owned()),
@@ -99,12 +99,11 @@ impl ListCommand {
     )
   }
 
-  /// The dialogs reaching the actor from an NPC of one profile, each with every way it does.
+  /// Lists the dialogs an NPC of one profile offers the actor, each with every way it is offered.
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when no profile has the id, or when it resolves to no character: the engine refuses to
-  /// spawn an NPC of either.
+  /// Returns a not-found error when no profile has the id, or when it resolves to no character the engine can spawn.
   fn list_offered(
     project: &DialogProject,
     profile: &str,
@@ -149,7 +148,7 @@ impl ListCommand {
     for (id, offers) in offers {
       match Self::find_dialog(project, &id) {
         Some((file, dialog)) => dialogs.push(DialogListEntry::new(file, dialog, text, offers)),
-        // The engine asserts on loading a dialog no file declares, so this is a defect of the tree, not of the list.
+        // The engine asserts on loading a dialog no file declares, so the tree is defective.
         None => findings.push(DialogFinding::new(
           "dialog.offer-missing",
           Some(id.clone()),
@@ -172,9 +171,10 @@ impl ListCommand {
     ))
   }
 
-  /// Which partner files could not be read, since a missing profile or character is most often declared in one.
+  /// Describes the partner files that could not be read, since one of them may declare the missing profile or
+  /// character.
   ///
-  /// The list goes nowhere else: a refused profile deposits no report to carry its findings.
+  /// The error carries them because a refused profile sets no report.
   fn describe_unread(partners: &DialogPartners) -> String {
     let unread: Vec<String> = partners
       .get_findings()
@@ -194,14 +194,14 @@ impl ListCommand {
     }
   }
 
-  /// The first declaration of a dialog id, as the engine reads it.
+  /// Returns the first declaration of a dialog id, which is the one the engine reads.
   fn find_dialog<'a>(project: &'a DialogProject, id: &str) -> Option<(&'a DialogProjectFile, &'a Dialog)> {
     let file: &DialogProjectFile = project.list_files_declaring(id).into_iter().next()?;
 
     file.get_file().find_dialog(id).map(|dialog| (file, dialog))
   }
 
-  /// One dialog as a line: its id, where it is declared, how it opens, and how it reaches the actor.
+  /// Formats one dialog as a line: its id, file, phrase count, offers and caption.
   fn describe(entry: &DialogListEntry) -> String {
     let caption: &str = entry.caption.as_deref().or(entry.caption_key.as_deref()).unwrap_or("-");
     let offers: Vec<String> = entry

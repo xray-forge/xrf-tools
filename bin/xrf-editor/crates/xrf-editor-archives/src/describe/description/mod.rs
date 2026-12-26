@@ -1,4 +1,4 @@
-//! What a description answers: the entry, the format it was read as, why one was not, and what it resolves.
+//! Description of an entry: its format, the files it refers to, and the reason when it has none.
 
 mod archive_bounds;
 mod archive_describe_error;

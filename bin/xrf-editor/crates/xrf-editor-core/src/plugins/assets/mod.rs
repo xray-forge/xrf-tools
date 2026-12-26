@@ -1,4 +1,4 @@
-//! The mounted asset roots over IPC: listing, probing and reading them, and hearing what changes in them.
+//! Mounted asset roots over IPC: listing, probing, reading and change events.
 
 pub(crate) mod commands;
 mod plugin;

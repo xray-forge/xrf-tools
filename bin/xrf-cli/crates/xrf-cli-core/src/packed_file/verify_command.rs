@@ -13,7 +13,7 @@ use crate::command::{CommandContext, CommandInput, CommandResult, GenericCommand
 use crate::packed_file::{PackedFileFormat, PackedFileVerifyReport};
 use crate::report::ReportVerdict;
 
-/// Reads one packed file, or its unpacked directory, and judges whether it reads.
+/// Verifies that a packed file or its unpacked directory can be read.
 pub struct VerifyCommand<F>(PhantomData<F>);
 
 impl<F> Default for VerifyCommand<F> {
@@ -59,8 +59,8 @@ impl<F: PackedFileFormat> GenericCommand for VerifyCommand<F> {
     let read: XrfResult<F::File> = if is_unpacked { F::import(path) } else { F::read(path) };
     let findings: Vec<Finding> = match read {
       Ok(_) => Vec::new(),
-      // An unreadable file is an execution failure, which judged nothing and so deposits nothing; only judged content
-      // is a check failure.
+      // An IO failure judged nothing, so it is an execution failure without a report; only judged content fails the
+      // check.
       Err(error @ XrfError::Io { .. }) => return Err(error.into()),
       Err(error) => vec![Finding::failure(
         RuleId::of_static(F::READ_CHECK),
@@ -77,7 +77,7 @@ impl<F: PackedFileFormat> GenericCommand for VerifyCommand<F> {
 
     ReportVerdict::print_findings(&output, &report);
 
-    // Deposited before the verdict becomes an outcome, so a caller reading `result` alone still learns what was wrong.
+    // Deposited before the verdict is returned, so the report names what was wrong.
     context.set_result(|| PackedFileVerifyReport::new(path, report.clone()))?;
 
     ReportVerdict::conclude(&output, &report, &format!("Verification of {}", format_path(path)))

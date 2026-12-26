@@ -5,12 +5,12 @@ use xrf_editor_core::TauriResult;
 
 use crate::renderer::Renderer;
 
-/// The longest clock step: a capture steps by a frame's time, and far longer steps only run the scenes' clocks towards
-/// the platform clock's limit.
+/// Longest accepted clock step; a longer one only runs the scene clocks towards the platform clock's limit.
 const LONGEST_STEP: Duration = Duration::from_secs(3600);
 
-/// Draw every scene's frames `seconds` apart on its clock from the next on, however long each takes, so what moves
-/// moves alike at any frame rate; none draws them at the time each is drawn again.
+/// Advances every scene's clock by `seconds` per frame from the next frame on, regardless of the real frame time.
+///
+/// Null returns to real time.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "step_clock")]
 pub(crate) fn render_step_clock(renderer: State<'_, Renderer>, seconds: Option<f32>) -> TauriResult {

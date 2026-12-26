@@ -5,8 +5,8 @@ use xrf_editor_core::window::InvokingWindow;
 
 use crate::scene::{SelectedScene, SelectedSceneDescription, SelectedScenes};
 
-/// Restore the newest scene `tool` opened in the asking window without reading it again, for a page attaching to it or
-/// refreshing after a commit. Its parts have their own queries.
+/// Restores the newest scene `tool` opened in the calling window without reading it again, for a page attaching to it
+/// or refreshing after a commit. Its parts have their own queries.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "restore_scene")]
 pub(crate) async fn levels_restore_scene(

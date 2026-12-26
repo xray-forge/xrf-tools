@@ -26,7 +26,6 @@ use crate::renderer::Renderer;
 use crate::viewport::{RenderViewports, ViewportShows};
 use crate::world::WorldState;
 
-/// An application shipping no native library.
 struct NoLibraries;
 
 impl LibraryLocator for NoLibraries {
@@ -35,7 +34,6 @@ impl LibraryLocator for NoLibraries {
   }
 }
 
-/// A hidden window, which the render thread never draws into, so no GPU starts.
 struct HiddenWindow;
 
 // SAFETY: it names no window, and a thread that would present through it panics in `get_surface_target` instead.
@@ -57,7 +55,6 @@ unsafe impl RenderWindowHost for HiddenWindow {
   }
 }
 
-/// A level holding nothing, which a viewport can be asked to show.
 struct EmptyLevel;
 
 impl RenderAssetSource for EmptyLevel {
@@ -114,7 +111,6 @@ impl WorldLevelSource for EmptyLevel {
   }
 }
 
-/// The units a render plugin sets up, over a renderer that starts no GPU while no window is drawn.
 struct Units {
   viewports: RenderViewports,
   shows: ViewportShows,
@@ -137,8 +133,7 @@ fn create_units() -> Units {
   }
 }
 
-/// Viewports over a queue that records every command sent instead of starting a render thread, since a retain would
-/// start the GPU; and the commands it recorded.
+/// Records commands instead of starting a render thread, since a retain would start the GPU.
 fn create_recording_viewports() -> (RenderViewports, Receiver<RenderCommand>) {
   let pool = Arc::new(create_test_pool(2));
   let workers: LoadWorkers = LoadWorkers::new(pool);
@@ -150,7 +145,6 @@ fn create_recording_viewports() -> (RenderViewports, Receiver<RenderCommand>) {
   (RenderViewports::new(Renderer::new(queue), world, shows), commands)
 }
 
-/// The retains taken and released among the commands recorded since the last call, in the order they were sent.
 fn list_retain_commands(commands: &Receiver<RenderCommand>) -> Vec<(bool, RenderRetainId)> {
   commands
     .try_iter()
@@ -162,7 +156,6 @@ fn list_retain_commands(commands: &Receiver<RenderCommand>) -> Vec<(bool, Render
     .collect()
 }
 
-/// Attaches a viewport to `window` for a page that hears nothing.
 fn attach(viewports: &RenderViewports, window: &str) -> RenderViewportId {
   viewports
     .attach(window, Arc::new(HiddenWindow), Channel::new(|_| Ok(())))
@@ -190,7 +183,7 @@ fn shows_only_what_was_asked_last_of_a_viewport() {
   viewports.shut_down();
 }
 
-// The world would make the viewport again for a show reaching it after its detach, so the ticket is what refuses it.
+// The world would make the viewport again for a show arriving after its detach, so only the ticket refuses it.
 #[test]
 fn refuses_a_show_asked_before_its_viewport_was_detached() {
   let Units { viewports, shows } = create_units();
@@ -267,7 +260,7 @@ fn releases_the_retains_of_a_window_whose_page_went_and_no_other() {
   assert_eq!(list_retain_commands(&commands), [(false, kept)]);
 }
 
-// Held no longer once the renderer let go, whatever the destroy answers, so a window that failed to go still closes.
+// The window is released even when its destroy fails, so a second close still works.
 #[test]
 fn a_window_whose_viewports_drew_is_held_until_released_then_let_go() {
   let Units { viewports, .. } = create_units();

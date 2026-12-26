@@ -1,11 +1,12 @@
 use std::process::ExitCode;
 
-/// The application failing to start, before any window is up.
+/// Report of a failed start, before any window is open.
 pub(crate) struct ApplicationFailure;
 
 impl ApplicationFailure {
-  /// Logs why the application cannot start and tells the user, whom a release build on Windows has no console to tell,
-  /// only a log file they do not know to open; answers the failure the process ends with.
+  /// Logs why the application cannot start and returns the failure code of the process.
+  ///
+  /// A release build on Windows has no console, so it also shows the message in a message box.
   pub(crate) fn report(message: &str) -> ExitCode {
     log::error!("{message}");
 

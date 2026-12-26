@@ -2,26 +2,26 @@ use serde::Serialize;
 
 use crate::diagnostics::memory::{GpuMemoryUsage, ProcessMemory, WebviewProcess, WebviewProcessMemory};
 
-/// What the application and its webview hold in memory at one instant, and what the application holds on the GPU.
+/// Memory of the application, its webview and its GPU use at one instant.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MemoryUsage {
-  /// The backend process itself.
+  /// Memory of the backend process.
   pub application: ProcessMemory,
-  /// Every webview process still running, in the order the environment listed them.
+  /// Memory of every running webview process, in the order WebView2 lists them.
   pub webview: Vec<WebviewProcessMemory>,
-  /// The application's GPU memory, none while no renderer runs a GPU.
+  /// GPU memory of the application; absent while no renderer runs.
   pub gpu: Option<GpuMemoryUsage>,
 }
 
 impl MemoryUsage {
-  /// Read the backend and each listed webview process beside the GPU's reading, or nothing where this platform cannot
-  /// read a process.
+  /// Reads the memory of the backend `pid` and of each webview process, beside the given GPU reading. Returns `None` on
+  /// platforms where a process cannot be read.
   pub(crate) fn read(pid: u32, processes: &[WebviewProcess], gpu: Option<GpuMemoryUsage>) -> Option<Self> {
     Some(Self {
       application: ProcessMemory::read(pid)?,
-      // A process listed a moment ago may have exited since; it holds nothing now, so it is left out.
+      // A process that exited since the listing is left out.
       webview: processes
         .iter()
         .filter_map(|process| {

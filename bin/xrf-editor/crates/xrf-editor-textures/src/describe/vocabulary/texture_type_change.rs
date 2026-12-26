@@ -1,24 +1,23 @@
 use serde::Serialize;
 use xrf_thm::ThmTextureType;
 
-/// What the SDK's editor changes when a descriptor is given one texture type, `STextureParams::OnTypeChange`, so the
-/// form makes the same change when its type does.
+/// Changes the SDK's editor makes when a descriptor gets a texture type (`STextureParams::OnTypeChange`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureTypeChange {
   pub texture_type: u32,
-  /// Bits cleared from the flag word, before the set ones are set.
+  /// Bits cleared from the flag word before `set_flags` are set.
   pub cleared_flags: u32,
   pub set_flags: u32,
-  /// The format the type brings, or none where the descriptor keeps its own.
+  /// Format the type sets, or `None` to keep the descriptor's own.
   pub format: Option<u32>,
-  /// The mip filter the type brings, or none where the descriptor keeps its own.
+  /// Mip filter the type sets, or `None` to keep the descriptor's own.
   pub mip_filter: Option<u32>,
 }
 
 impl TextureTypeChange {
-  /// The change for every type the SDK names, in the order it lists them.
+  /// Returns the change for every type the SDK names, in SDK order.
   pub(crate) fn of_all() -> Vec<Self> {
     ThmTextureType::NAMED
       .into_iter()

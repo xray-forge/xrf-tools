@@ -2,48 +2,50 @@ use clap::Command;
 
 use crate::arguments::{InputArgument, XrayRootsArguments};
 
-/// What a command reads, declared as its one positional argument so its usage line leads with the object of the verb:
-/// `archive pack <path>`, never `archive pack --path <path>`. Selectors, modes and second inputs stay named flags the
-/// command declares itself.
+/// Input of a command, declared as its one positional argument: `archive pack <path>`, not
+/// `archive pack --path <path>`.
+///
+/// Selectors, modes and second inputs are named flags the command declares itself.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CommandInput {
-  /// Reads no path of its own, as `docs generate` writes from the command tree alone.
+  /// No path, as for `docs generate`.
   None,
-  /// One required path, the help saying what it names; read back with [`InputArgument::of`].
+  /// One required path with its help, read back with [`InputArgument::of`].
   Path(String),
-  /// One path the command may name its subject by instead of a named alternative, an `ArgGroup` the command declares
-  /// requiring one of the two; read back with [`InputArgument::optional_of`].
+  /// One path that a named flag can replace, read back with [`InputArgument::optional_of`].
+  ///
+  /// The command declares an `ArgGroup` that requires one of the two.
   OptionalPath(String),
-  /// One or more paths, each read on its own, as a formatter takes files and directories; read back with
+  /// One or more paths, each read separately, as a formatter takes files and directories; read back with
   /// [`InputArgument::list_of`].
   Paths(String),
-  /// One or more roots layered into one tree, earlier first, with `--source` and `--prefix` saying how they mount and
-  /// what they are limited to; read back with [`XrayRootsArguments::of`].
+  /// One or more roots layered into one tree, earlier first, with `--source` and `--prefix`; read back with
+  /// [`XrayRootsArguments::of`].
   Roots {
-    /// What a root holds.
+    /// Help saying what a root holds.
     help: String,
-    /// What a prefix limits the tree to.
+    /// Help saying what a prefix limits the tree to.
     prefix_help: String,
   },
 }
 
 impl CommandInput {
-  /// One required path, `help` saying what it names: fixed text, or text built per file format.
+  /// Creates an input of one required path; `help` says what it names.
   pub fn path(help: impl Into<String>) -> Self {
     Self::Path(help.into())
   }
 
-  /// One path a named alternative may stand in for, `help` saying what it names.
+  /// Creates an input of one path that a named flag can replace; `help` says what it names.
   pub fn optional_path(help: impl Into<String>) -> Self {
     Self::OptionalPath(help.into())
   }
 
-  /// One or more paths read one by one, `help` saying what they name.
+  /// Creates an input of one or more separate paths; `help` says what they name.
   pub fn paths(help: impl Into<String>) -> Self {
     Self::Paths(help.into())
   }
 
-  /// One or more layered roots, `help` saying what a root holds and `prefix_help` what a prefix limits it to.
+  /// Creates an input of layered roots; `help` says what a root holds and `prefix_help` what a prefix limits it to.
   pub fn roots(help: impl Into<String>, prefix_help: impl Into<String>) -> Self {
     Self::Roots {
       help: help.into(),
@@ -51,7 +53,7 @@ impl CommandInput {
     }
   }
 
-  /// Declares this input on `command`, before the command declares the rest of its arguments.
+  /// Declares this input on `command`; call it before declaring the other arguments.
   pub fn declare(self, command: Command) -> Command {
     match self {
       Self::None => command,

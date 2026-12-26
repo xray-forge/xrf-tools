@@ -5,7 +5,7 @@ use xrf_editor_core::TauriResult;
 
 use crate::preview::PreviewTransports;
 
-/// Send the preview's state to `states` now and whenever it changes, its position included, until it closes.
+/// Sends the preview's state, position included, to `states` now and on every change, until the preview closes.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "watch_preview")]
 pub(crate) fn audio_watch_preview(

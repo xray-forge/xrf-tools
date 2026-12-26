@@ -1,5 +1,4 @@
-//! What the encoding commands answer: a document opened, and each candidate weighed against the pixels read, who reads
-//! which.
+//! Results of the encoding commands.
 
 mod texture_document_opened;
 mod texture_encoding_comparison;

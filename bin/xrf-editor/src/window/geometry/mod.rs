@@ -1,5 +1,5 @@
-//! Where the main window opens: the rectangle the last run left, fitted to the monitors attached now, and followed so
-//! the next run can do the same.
+//! Geometry of the main window: restored from the last run, fitted to the attached monitors, and tracked for the next
+//! run.
 
 mod monitor_work_area;
 mod window_geometry;

@@ -7,21 +7,21 @@ use crate::describe::description::ArchiveReference;
 use crate::describe::source::ArchiveDescribeSource;
 use crate::describe::thm::texture::archive_thm_declared_size::ArchiveThmDeclaredSize;
 
-/// The texture a descriptor sits beside, and what that file actually is.
+/// Texture beside a descriptor.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveThmTexture {
-  /// The `.dds` this descriptor describes, which is the file beside it rather than a name it carries.
+  /// `.dds` file beside the descriptor, found by the descriptor's own path.
   pub reference: ArchiveReference,
-  /// What that file's header declares, when it was found and its header parsed.
+  /// Shape from the header of that file, absent when it was not found or its header does not parse.
   pub shape: Option<AssetTextureShape>,
-  /// The size the descriptor claims, carried only when the file beside it measures something else.
+  /// Size the descriptor declares, present only when it differs from the file's.
   pub declared: Option<ArchiveThmDeclaredSize>,
 }
 
 impl ArchiveThmTexture {
-  /// The texture an entry's descriptor describes, resolved against the subject being browsed.
+  /// Finds the texture a descriptor describes and compares its size with the declared one.
   pub fn of(
     source: &ArchiveDescribeSource<'_>,
     name: &str,
@@ -44,7 +44,7 @@ impl ArchiveThmTexture {
     }
   }
 
-  /// The `.dds` beside a descriptor, addressed by where it sits rather than by a name the descriptor carries.
+  /// Returns the path of the `.dds` beside a descriptor.
   fn find_sibling_path(name: &str) -> Option<String> {
     let path: XrayLogicalPath = XrayLogicalPath::new(name).ok()?;
 

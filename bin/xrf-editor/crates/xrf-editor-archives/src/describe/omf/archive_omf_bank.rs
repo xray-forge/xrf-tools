@@ -3,31 +3,31 @@ use xrf_skeleton::{SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionF
 
 use crate::describe::omf::archive_omf_motion::ArchiveOmfMotion;
 
-/// What a bank holds, taken over the whole of it.
+/// Totals of a motion bank.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveOmfBank {
   pub version: u16,
-  /// Whether the version carries motion marks at all, which version 3 does not.
+  /// Whether the version stores motion marks, which version 3 does not.
   pub carries_marks: bool,
   pub motions: usize,
-  /// Motions flagged `esmFX`, which play on a bone rather than on a part of the partition.
+  /// Number of motions flagged `esmFX`, which play on a bone rather than on a part.
   pub effects: usize,
   pub bones: usize,
   pub frames: u32,
-  /// Seconds every motion together spans at the format's fixed sample rate, before playback speed applies.
+  /// Total duration of the motions in seconds, at the format's fixed frame rate and without playback speed.
   pub duration_seconds: f32,
-  /// Motions whose payload still carries a name that is not theirs.
+  /// Number of motions whose payload has another name than the motion.
   pub diverging_labels: usize,
-  /// Motions carrying at least one mark.
+  /// Number of motions with at least one mark.
   pub marked_motions: usize,
-  /// Motions whose declared falloff the engine replaces on load.
+  /// Number of motions whose declared falloff the engine replaces on load.
   pub replaced_falloffs: usize,
 }
 
 impl ArchiveOmfBank {
-  /// The totals of a bank, taken off the motions already described so the two cannot disagree.
+  /// Sums up a bank from its described motions.
   pub fn of(bank: &SkeletonMotionBank, motions: &[ArchiveOmfMotion]) -> Self {
     let frames: u32 = motions.iter().map(|motion| motion.frames).sum();
 
@@ -35,8 +35,8 @@ impl ArchiveOmfBank {
       version: bank.version,
       carries_marks: bank.version >= SkeletonMotionDefinition::MARKS_VERSION,
       motions: motions.len(),
-      // Off the flag word rather than off the described target, which reads `BI_NONE` as naming nothing and so
-      // cannot tell the twelve vanilla effects that target no bone from a cycle that targets no part.
+      // Counted by the flag, because twelve vanilla effects target no bone and their described target does not show
+      // that they are effects.
       effects: bank
         .motions
         .iter()

@@ -1,4 +1,4 @@
-//! A sequence's frames and sound written as one video beside them.
+//! Video of a sequence's frames and sound, written beside them.
 
 mod sequence_video;
 mod sequence_video_outcome;

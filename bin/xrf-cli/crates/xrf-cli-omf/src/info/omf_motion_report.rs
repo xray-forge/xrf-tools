@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_omf::OmfFile;
 
-/// One motion, joining what the parameters declare to what the motion data holds.
+/// One motion, joining its parameters with its motion data.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OmfMotionReport {
@@ -16,7 +16,7 @@ pub(crate) struct OmfMotionReport {
 }
 
 impl OmfMotionReport {
-  /// Every motion the container holds, in its order.
+  /// Lists every motion of the container, in its order.
   pub(crate) fn list(file: &OmfFile) -> Vec<Self> {
     file
       .bank

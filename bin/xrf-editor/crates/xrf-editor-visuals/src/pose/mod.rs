@@ -1,4 +1,4 @@
-//! The motions viewers pose their models by, each baked for an open model and held as an opening of the viewer's own.
+//! Motions that viewers pose their models by, each baked for an open model under its own session.
 
 mod posed_visual_motion;
 mod visual_poses;

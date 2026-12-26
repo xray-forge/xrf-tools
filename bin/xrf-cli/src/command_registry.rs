@@ -19,11 +19,11 @@ use xrf_cli_translation::TranslationGroup;
 
 use crate::docs::DocsGroup;
 
-/// The domains the binary is assembled from.
+/// Every domain of the binary.
 pub(crate) struct CommandRegistry;
 
 impl CommandRegistry {
-  /// Every public CLI domain, each declaring its own operations, for dispatch and for `docs generate`.
+  /// Returns every CLI domain with its operations, in help order, for dispatch and `docs generate`.
   pub(crate) fn list_all() -> Vec<CommandGroup> {
     vec![
       ArchiveGroup::declare(),
@@ -57,8 +57,6 @@ mod tests {
 
   use crate::command_registry::CommandRegistry;
 
-  /// What a command reads is its one positional, present exactly when it states an input, and nothing names it
-  /// `-p/--path`.
   #[test]
   fn every_command_reads_its_input_positionally() {
     for group in CommandRegistry::list_all() {

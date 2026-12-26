@@ -1,4 +1,4 @@
-//! The dialogs projects open, and how one is read.
+//! Open dialogs projects.
 
 mod dialog_projects;
 mod opened_dialog_project;

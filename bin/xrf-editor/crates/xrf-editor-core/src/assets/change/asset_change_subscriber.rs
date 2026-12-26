@@ -1,9 +1,9 @@
 use crate::assets::{AssetChangeEvent, AssetMountState};
 
-/// What follows commits in the backend: told what each did once every followed session moved, and what a derivation
-/// landing after it did, before any page is.
+/// Backend subscriber to commits and to derivations that finish after them, notified once the sessions moved and before
+/// any page.
 pub trait AssetChangeSubscriber: Send + Sync {
-  /// Takes what one commit or landed derivation did, in the order they published, on the thread that did it or on one
-  /// telling of an earlier change; `assets` publishes the snapshot it left and the sessions moved to it.
+  /// Receives a change in publication order, on the thread that made it or on one delivering an earlier change.
+  /// `assets` already publishes the new snapshot.
   fn take_change(&self, assets: &AssetMountState, event: &AssetChangeEvent);
 }

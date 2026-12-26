@@ -1,5 +1,4 @@
-// What counts as a difference is pinned in `xrf-object-rawdata`; these cover refusals and how differences become
-// checks.
+// The differences themselves are tested in `xrf-object-rawdata`; these tests cover refusals and the checks.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;

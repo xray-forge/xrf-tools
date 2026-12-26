@@ -1,11 +1,10 @@
 use serde::Serialize;
 use xrf_collections::BTreeMap;
 
-/// What a sweep counted, beside what it found.
+/// Counts collected by a `dialog info` sweep.
 ///
-/// These are the numbers the reader's premises rest on: that phrases nearly always sit in a
-/// `phrase_list`, that a dialog may legitimately declare none, and that the element set is the one
-/// `DialogElementKind` classifies.
+/// They test what the reader assumes: phrases nearly always sit in a `phrase_list`, a dialog may declare none, and
+/// `DialogElementKind` covers every element.
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DialogSweepStats {
@@ -28,7 +27,7 @@ pub(crate) struct DialogSweepStats {
 }
 
 impl DialogSweepStats {
-  /// Counts one more `key` in `map`.
+  /// Adds one to the count of `key` in `map`.
   pub(crate) fn count(map: &mut BTreeMap<String, usize>, key: impl Into<String>) {
     *map.entry(key.into()).or_default() += 1;
   }

@@ -7,7 +7,7 @@ use xrf_vfs::XrayLogicalPath;
 use crate::project::{ConfigsDocument, ConfigsProjects};
 use crate::request::ConfigsReadDocumentRequest;
 
-/// Reads one config as the authored view renders it: its lines, and what only the parser knows about them.
+/// Reads one config for the authored view: its lines, structure and own findings.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "read_document")]
 pub(crate) async fn configs_read_document(
@@ -18,9 +18,8 @@ pub(crate) async fn configs_read_document(
   let ConfigsReadDocumentRequest { session_id, path } = request;
   let path: XrayLogicalPath = XrayLogicalPath::new(&path)?;
 
-  // Bounded by the include tree of whichever entry point the file belongs to, which on a game tree is `system.ltx` and
-  // most of the configs under it. Closing the project mid-read leaves this answering what it was asked for, which is
-  // sound because reading commits nothing back.
+  // The cost is bounded by the include tree of the config's entry point, on a game tree `system.ltx` with most configs
+  // under it. A project closed during the read still gets its answer, which is safe because reading commits nothing.
   projects
     .read_on_pool(&execution, session_id, "Configs document read", move |opened| {
       opened.read_document(&path)

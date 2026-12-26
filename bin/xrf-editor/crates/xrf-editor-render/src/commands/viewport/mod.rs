@@ -1,4 +1,4 @@
-//! A viewport's place in its window: attached, laid out, captured and detached.
+//! Commands that attach, lay out, capture and detach a viewport.
 
 pub(crate) mod attach_viewport;
 pub(crate) mod detach_viewport;

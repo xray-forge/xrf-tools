@@ -1,4 +1,4 @@
-//! Chooses which LTX files a set of paths means, and what cannot be formatted.
+//! Tests which LTX files a set of paths selects and which are declined.
 
 use std::path::PathBuf;
 

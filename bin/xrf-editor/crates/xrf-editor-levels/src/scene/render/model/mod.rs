@@ -1,5 +1,5 @@
-//! The models a scene object's library object compiles to: what the game draws of it, each kind of surface it never
-//! shows apart, and an occluder drawn as the Level Editor draws it.
+//! Models compiled from a scene object's library object: the surfaces the game draws, a separate model for each kind it
+//! never shows, and occluders drawn as the Level Editor draws them.
 
 mod scene_object_compiler;
 mod scene_object_models;

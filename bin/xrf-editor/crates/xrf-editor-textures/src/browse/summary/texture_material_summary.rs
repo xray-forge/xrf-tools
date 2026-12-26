@@ -7,20 +7,20 @@ use xrf_vfs::{XrayAsset, XrayAssetType, XrayRoots, XraySearch};
 
 use crate::browse::{TextureBadges, TextureBumpPair};
 
-/// One descriptor's contribution to the tree: its badges, and the pair it names so both halves fold under it.
+/// Badges and bump pair of one descriptor, for the texture tree.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureMaterialSummary {
-  /// The reference of the texture the descriptor describes.
+  /// Reference of the described texture.
   pub reference: String,
-  /// The pair the engine will try to bind, when the declaration is one it reads.
+  /// Pair the engine tries to bind, when it reads the declaration.
   pub bump: Option<TextureBumpPair>,
   pub badges: TextureBadges,
 }
 
 impl TextureMaterialSummary {
-  /// What a material's descriptor makes of the texture `reference` names.
+  /// Summarizes the material of the texture `reference`.
   pub(crate) fn of(reference: String, material: &XrayMaterialDescriptor) -> Self {
     Self {
       reference,
@@ -32,7 +32,7 @@ impl TextureMaterialSummary {
     }
   }
 
-  /// Summarizes every descriptor a root set holds, through the one snapshot they were listed from.
+  /// Summarizes every descriptor of a root set, listing and reading them from one snapshot.
   ///
   /// # Errors
   ///
@@ -43,7 +43,7 @@ impl TextureMaterialSummary {
     Ok(Self::sweep(&search, &search.list_assets(XrayAssetType::Thm)))
   }
 
-  /// Summarizes the given descriptors the way `LoadTHM` reads them, in the order given.
+  /// Summarizes the given descriptors as `LoadTHM` reads them, in the given order.
   pub(crate) fn sweep(search: &XraySearch, descriptors: &[XrayAsset]) -> Vec<Self> {
     descriptors
       .par_iter()

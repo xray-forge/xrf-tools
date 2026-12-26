@@ -2,21 +2,21 @@ use serde::Serialize;
 use xrf_collections::BTreeMap;
 use xrf_level::LevelGeomVertexBuffer;
 
-/// One vertex layout a level's geometry is built from, and how much is built with it.
+/// One vertex layout of a level's geometry, with the buffers and vertices that use it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelGeomLayout {
-  /// Bytes one vertex of this layout occupies.
+  /// Size of one vertex in bytes.
   pub stride: u32,
-  /// Elements the declaration names, which is what the stride is made of.
+  /// Number of elements in the vertex declaration.
   pub elements: usize,
   pub buffers: usize,
   pub vertices: u64,
 }
 
 impl ArchiveLevelGeomLayout {
-  /// Every layout the buffers use, grouped, widest first.
+  /// Groups the buffers by layout, widest vertex first.
   pub fn of_all(buffers: &[LevelGeomVertexBuffer]) -> Vec<Self> {
     let mut grouped: BTreeMap<(u32, usize), (usize, u64)> = BTreeMap::new();
 

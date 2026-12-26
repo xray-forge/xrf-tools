@@ -11,8 +11,6 @@ use crate::viewer::export::map::{
   MapDdsExport, MapExportAnnotations, MapExportFormat, MapExportOutcome, MapExportRequest, MapExporter,
 };
 
-/// A 30 by 20 map, its left half covered in red and its right clear, and beside it annotations drawing a white square
-/// over its right half, in a directory of its own.
 fn write_map(name: &str) -> TauriResult<(PathBuf, PathBuf)> {
   let directory: PathBuf = GeneratedResources::path(&format!("map_export/{name}"));
   let map: RgbaImage = RgbaImage::from_fn(30, 20, |x, _| {
@@ -86,7 +84,7 @@ fn writes_a_dds_of_whole_blocks_still_covering_the_map() -> TauriResult<()> {
     is_mipmapped: true,
   });
 
-  // 30 pixels across are seven blocks and a half, resampled to eight rather than padded.
+  // A width of 30 pixels is seven and a half blocks, resampled to eight rather than padded.
   assert_eq!(
     MapExporter::export(&new_request(path, target.clone(), format))?,
     MapExportOutcome { width: 32, height: 20 }
@@ -123,7 +121,7 @@ fn lays_the_annotations_over_the_map_or_alone() -> TauriResult<()> {
 
   assert_eq!(over.get_pixel(5, 10).0, [255, 0, 0, 255]);
   assert_eq!(over.get_pixel(25, 10).0, [255, 255, 255, 255]);
-  // Alone, the map's red is gone from under the backdrop.
+  // Without the map, its red is gone from under the backdrop.
   assert_eq!(alone.get_pixel(5, 10).0, [0, 0, 255, 255]);
   assert_eq!(alone.get_pixel(25, 10).0, [255, 255, 255, 255]);
 

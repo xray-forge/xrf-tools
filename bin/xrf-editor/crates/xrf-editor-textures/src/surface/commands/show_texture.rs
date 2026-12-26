@@ -11,8 +11,9 @@ use xrf_world::WorldLevelSource;
 use crate::describe::TextureDescription;
 use crate::surface::{TextureRenderSource, TexturesShowRequest};
 
-/// Draw a texture laid on a body in a viewport, its files read by the renderer; no request draws none. Answers the
-/// scene drawn, which the viewport's load reports name, or none.
+/// Shows a texture on a body in a viewport, or clears the viewport without a request.
+///
+/// Returns the id of the shown scene, which the viewport's load reports carry, or null when nothing was shown.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "show_texture")]
 pub(crate) async fn textures_show_texture(
@@ -22,7 +23,7 @@ pub(crate) async fn textures_show_texture(
   viewport: RenderViewportId,
   request: Option<TexturesShowRequest>,
 ) -> TauriResult<Option<u32>> {
-  // Taken before the description's hop, so a texture asked for later is never replaced by this one.
+  // Taken before the description is awaited, so a newer request is never replaced by this one.
   let ticket: u64 = shows.ask(viewport);
   let source: Option<Arc<dyn WorldLevelSource>> = match request {
     Some(request) => {

@@ -13,8 +13,8 @@ use xrf_level_rawdata::{LevelDecompileRequest, LevelSceneDecompiler};
 use crate::ipc::levels::LEVELS_JOB_DECOMPILE;
 use crate::rawdata::level_decompile_result::LevelDecompileResult;
 
-/// Decompile a compiled level's directory into a Level Editor scene on disk, as `level decompile` does, reporting each
-/// step and stopping between steps on request.
+/// Decompiles a compiled level's directory into a Level Editor scene on disk, as `level decompile` does, reporting each
+/// step. A cancel stops it between steps.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "decompile_level")]
 pub(crate) async fn levels_decompile_level(
@@ -27,7 +27,7 @@ pub(crate) async fn levels_decompile_level(
   let start: JobStart = JobStart::new(job_id, LEVELS_JOB_DECOMPILE)
     .with_request(&request)
     .with_kind_exclusion()
-    // Everything the decompile writes: the scene, its parts in the directory named after it, its objects and textures.
+    // Every path the decompile writes: the scene, its part directory, its objects and its textures.
     .with_resources(vec![
       JobResource::file(&request.destination),
       JobResource::tree(request.destination.with_extension("")),

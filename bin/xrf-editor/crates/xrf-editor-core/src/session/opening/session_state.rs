@@ -2,18 +2,17 @@ use std::sync::{Arc, Weak};
 
 use crate::session::{SessionId, SessionSnapshot};
 
-/// What a session holds under its lock: the opening that may publish, the committed snapshot, and what a commit's
-/// follow is doing with it.
+/// State a session keeps under its lock.
 pub(crate) struct SessionState<T> {
-  /// The opening that may publish, with the token its reservation was given: a commit matches the handle, a give-up
-  /// the reservation, so an open given up cannot release one begun after it.
+  /// Opening that may publish, with its reservation token. A commit matches the handle and a give-up matches the token,
+  /// so an abandoned open cannot release a later one.
   pub(crate) opening: Option<(SessionId, u64)>,
-  /// How many reservations the slot has handed out, which numbers the next one's token.
+  /// Number of reservations made so far, which numbers the next token.
   pub(crate) reservations: u64,
   pub(crate) opened: Option<Arc<SessionSnapshot<T>>>,
-  /// The snapshot a deferred derivation is reading again, so a commit landing meanwhile starts no second one.
+  /// Snapshot a deferred derivation is reading, so another commit does not start a second one.
   pub(crate) deriving: Option<Arc<SessionSnapshot<T>>>,
-  /// The snapshot reported stale, which no later revision makes current, so it is reported once rather than on every
-  /// commit until something replaces it; held weakly, so a replaced one is let go.
+  /// Snapshot already reported stale, so it is reported only once until it is replaced. The reference is weak, so a
+  /// replaced snapshot is freed.
   pub(crate) stale: Weak<SessionSnapshot<T>>,
 }

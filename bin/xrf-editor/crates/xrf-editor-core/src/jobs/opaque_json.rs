@@ -1,8 +1,7 @@
-/// The Typescript face of a value this application does not describe: `unknown`.
+/// TypeScript type of an undescribed JSON value: `unknown`.
 ///
-/// `serde_json::Value` cannot be mirrored directly - Specta inlines it, and a self-referential inline type has no
-/// finite Typescript expansion. Naming it `unknown` says the same thing the Rust side says, and better than a shape
-/// would: whoever reads the field is the one that knows what is in it, and a caller that guesses has to narrow first.
+/// `serde_json::Value` cannot be exported directly, because Specta inlines it and a self-referential inline type has no
+/// finite TypeScript form.
 #[cfg(feature = "typescript-bindings")]
 pub(super) struct OpaqueJson;
 

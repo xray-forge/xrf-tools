@@ -69,89 +69,88 @@ export enum EArchivesCommand {
 
 /** Commands */
 export const archivesCommands = {
-  /** Close the subjects `session_ids` name, committed or opening. */
+  /** Closes the subjects of `session_ids`, opened or still opening. */
   closeSubject: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(EArchivesCommand.CLOSE_SUBJECT, { sessionIds }),
-  /** Where the open subject looks for an engine path, in the order it looks. */
+  /** Lists the sources the open subject searches for an engine path, in search order. */
   describeResolution: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<ArchiveResolution>>(EArchivesCommand.DESCRIBE_RESOLUTION, { sessionId }),
-  /** What the open subject holds, broken down by extension, directory, size, and where its files come from. */
+  /** Breaks down the open subject by extension, directory, size and source. */
   describeStatistics: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<ArchiveStatistics>>(EArchivesCommand.DESCRIBE_STATISTICS, { sessionId }),
   /**
-   * Write every file the open subject holds under one directory into a destination root; refused before writing where
-   * a file it writes is already there, unless forced.
+   * Extracts every file under one directory of the open subject as a job. Refuses to overwrite existing files unless
+   * forced, before it writes anything.
    */
   extractDirectory: (request: ArchivesExtractRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<ArchiveExtractDirectoryResult>(EArchivesCommand.EXTRACT_DIRECTORY, { request, jobId, progress }),
-  /** Write one file of the open subject to a path the user chose. */
+  /** Writes one file of the open subject to a path the user chose. */
   extractFile: (sessionId: SessionId, name: string, destination: string) =>
     __TAURI_INVOKE<ArchiveExtractResult>(EArchivesCommand.EXTRACT_FILE, { sessionId, name, destination }),
-  /** What the open subject answers with more than one copy, and what it cannot reach at all. */
+  /** Lists the engine paths the open subject holds in several copies, and the copies no lookup reaches. */
   listOverrides: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<ArchiveOverrideReport>>(EArchivesCommand.LIST_OVERRIDES, { sessionId }),
-  /** Payloads that several entries of the open volume set locate at once. */
+  /** Lists the payloads that several entries of the open volume set share. */
   listSharedPayloads: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<Array<ArchiveSharedPayload>>>(EArchivesCommand.LIST_SHARED_PAYLOADS, { sessionId }),
-  /** Open one archive volume, or every volume beneath a directory, as a single name table. */
+  /** Opens one archive volume, or every volume under a directory, as a single name table. */
   openVolumes: (sessionId: SessionId, path: string) =>
     __TAURI_INVOKE<SessionSnapshot<ArchiveSubject>>(EArchivesCommand.OPEN_VOLUMES, { sessionId, path }),
   /**
-   * Open a game directory as the engine mounts it: its archives and the loose tree standing in front of them. The world
-   * follows commits: one that moves what its listing read lists it again, at the revision a page then refreshes to.
+   * Opens a game directory as the engine mounts it, with its archives and the loose files that override them.
+   *
+   * A commit that changes what the listing read lists the world again, at a new revision.
    */
   openWorld: (sessionId: SessionId, roots: XrayRoots) =>
     __TAURI_INVOKE<SessionSnapshot<ArchiveSubject>>(EArchivesCommand.OPEN_WORLD, { sessionId, roots }),
-  /** Read one file of the open subject as text, subject to the viewer's read policy, whose ceiling keeps it a short read. */
+  /** Reads one file of the open subject as text, within the size limit of the viewer's read policy. */
   readFile: (sessionId: SessionId, name: string) =>
     __TAURI_INVOKE<SessionSnapshot<ArchiveReadResult>>(EArchivesCommand.READ_FILE, { sessionId, name }),
-  /**
-   * What `tool`'s explorer has open in the asking window, the newest it opened, so a reloaded frontend adopts it
-   * instead of asking for it again.
-   */
+  /** Returns the newest subject `tool` opened in the calling window, so a reloaded page can attach to it. */
   restoreSubject: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<ArchiveSubject>>(EArchivesCommand.RESTORE_SUBJECT, { tool }),
   /**
-   * Describe one entry of the open subject in words, for a format the viewer cannot draw: on the pool, since a
-   * describer may parse a whole level bundle or walk a large file by seeking.
+   * Describes one entry of the open subject as text, for a format the viewer cannot draw.
+   *
+   * It runs on the pool, because a describer may parse a whole level bundle or seek through a large file.
    */
   describeFile: (sessionId: SessionId, name: string) =>
     __TAURI_INVOKE<SessionSnapshot<ArchiveFileDescription>>(EArchivesCommand.DESCRIBE_FILE, { sessionId, name }),
-  /** Report whatever the engine would read out of a sound of the open subject, without handing over the sound. */
+  /** Describes a sound of the open subject by its stream header and X-Ray parameters. */
   describeAudio: (sessionId: SessionId, name: string) =>
     __TAURI_INVOKE<SessionSnapshot<AudioDescriptor>>(EArchivesCommand.DESCRIBE_AUDIO, { sessionId, name }),
-  /** Report the shape of a texture of the open subject, without decoding it into a picture. */
+  /** Describes a texture of the open subject without decoding it into a picture. */
   describeTexture: (sessionId: SessionId, name: string) =>
     __TAURI_INVOKE<SessionSnapshot<AssetTextureDescriptor>>(EArchivesCommand.DESCRIBE_TEXTURE, { sessionId, name }),
   /**
-   * Report the shape of a picture of the open subject the webview draws as it stands.
+   * Describes a picture of the open subject that the webview draws from its stored bytes.
    *
    * # Errors
    *
-   * Returns an error when the subject holds no such file, its bytes cannot be read, or its extension is not one a
-   * webview draws - which the caller decided before asking, so reaching it means the two disagree.
+   * Returns an error when the subject has no such file, its bytes cannot be read, or the webview does not draw its
+   * extension.
    */
   describeImage: (sessionId: SessionId, name: string) =>
     __TAURI_INVOKE<SessionSnapshot<ImageDescriptor>>(EArchivesCommand.DESCRIBE_IMAGE, { sessionId, name }),
   /**
-   * Open a sound of the open subject as a preview the invoking window's page plays through the application's audio,
-   * stopped at its start.
+   * Opens a sound of the open subject as a preview, stopped at its start, that the calling window plays through the
+   * application's audio.
    */
   openAudioPreview: (sessionId: SessionId, name: string) =>
     __TAURI_INVOKE<AudioTransportId>(EArchivesCommand.OPEN_AUDIO_PREVIEW, { sessionId, name }),
-  /** Hand back a packing configuration with nothing chosen yet. */
+  /** Returns the default packing configuration, with nothing chosen yet. */
   defaultPackConfig: () => __TAURI_INVOKE<ArchivePackConfig>(EArchivesCommand.DEFAULT_PACK_CONFIG),
-  /** Write the selection rules of a configuration out as a packing configuration file. */
+  /** Writes the selection rules of a configuration to a packing configuration file. */
   exportPackConfig: (path: string, config: ArchivePackConfig) =>
     __TAURI_INVOKE<null>(EArchivesCommand.EXPORT_PACK_CONFIG, { path, config }),
-  /** Read a packing configuration file over the configuration the caller holds. */
+  /** Reads a packing configuration file over the caller's configuration. */
   importPackConfig: (path: string, config: ArchivePackConfig) =>
     __TAURI_INVOKE<ArchivePackConfig>(EArchivesCommand.IMPORT_PACK_CONFIG, { path, config }),
-  /** Volumes of this configuration's set the destination already holds. */
+  /** Lists the volumes of this configuration's set that the destination already holds. */
   listPackVolumes: (config: ArchivePackConfig) =>
     __TAURI_INVOKE<Array<string>>(EArchivesCommand.LIST_PACK_VOLUMES, { config }),
   /**
-   * Keys of the header a set written with these settings will not hold, for a pack's or a patch's confirmation to name:
-   * an `.xrfdb` volume keeps only where it mounts.
+   * Lists the header keys that a set written with these settings does not store, which a pack or patch confirmation
+   * names. An `.xrfdb` volume stores only its mount path.
    */
   listUnstoredHeaderKeys: (settings: ArchiveVolumeSettings) =>
     __TAURI_INVOKE<Array<string>>(EArchivesCommand.LIST_UNSTORED_HEADER_KEYS, { settings }),
@@ -163,21 +162,21 @@ export const archivesCommands = {
     __TAURI_INVOKE<ArchivePatchResult>(EArchivesCommand.COMPARE_ARCHIVES, { request, jobId, progress }),
   /** Returns the format defaults with empty paths and the volume name `patch`. */
   defaultPatchConfig: () => __TAURI_INVOKE<ArchivePatchConfig>(EArchivesCommand.DEFAULT_PATCH_CONFIG),
-  /** Write the comparison scope and header of a configuration out as a patching configuration file. */
+  /** Writes the comparison scope and header of a configuration to a patching configuration file. */
   exportPatchConfig: (path: string, config: ArchivePatchConfig) =>
     __TAURI_INVOKE<null>(EArchivesCommand.EXPORT_PATCH_CONFIG, { path, config }),
-  /** Read a patching configuration file over the configuration the caller holds. */
+  /** Reads a patching configuration file over the caller's configuration. */
   importPatchConfig: (path: string, config: ArchivePatchConfig) =>
     __TAURI_INVOKE<ArchivePatchConfig>(EArchivesCommand.IMPORT_PATCH_CONFIG, { path, config }),
-  /** Volumes of this configuration's set the output already holds. */
+  /** Lists the volumes of this configuration's set that the output already holds. */
   listPatchVolumes: (config: ArchivePatchConfig) =>
     __TAURI_INVOKE<Array<string>>(EArchivesCommand.LIST_PATCH_VOLUMES, { config }),
   /** Publishes added and modified entries as patch volumes. */
   patchArchives: (request: ArchivesPatchRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<ArchivePatchResult>(EArchivesCommand.PATCH_ARCHIVES, { request, jobId, progress }),
   /**
-   * Unpack every archive of a directory into a destination tree, reporting progress and stopping on request; refused
-   * before writing where a file it writes is already there, unless forced.
+   * Unpacks every archive of a directory into a destination tree as a cancellable job. Refuses to overwrite existing
+   * files unless forced, before it writes anything.
    */
   unpackDirectory: (request: ArchivesUnpackRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<ArchiveUnpackResult>(EArchivesCommand.UNPACK_DIRECTORY, { request, jobId, progress }),

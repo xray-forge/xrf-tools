@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_editor_core::session::SessionId;
 
-/// Identifies a dialog within one committed project.
+/// Request to read one dialog of an open project.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]

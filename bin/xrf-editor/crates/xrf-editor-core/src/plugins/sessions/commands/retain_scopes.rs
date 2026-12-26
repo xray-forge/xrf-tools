@@ -3,11 +3,10 @@ use tauri::State;
 use crate::session::{SessionScope, SessionScopes};
 use crate::window::InvokingWindow;
 
-/// Keep only the openings of the asking window's live tools, closing what any other tool of it left, as a page starts
-/// and knows which tools it runs: a page that reloaded could not release what it was leaving. Answers how many were
-/// closed.
+/// Closes every session of the invoking window that none of `tools` holds, and returns their number.
 ///
-/// Synchronous, as `release_scope` is, so it unbinds in the order the page sent its calls.
+/// A page calls it as it starts, because a reloaded page could not release the sessions it left. The command is
+/// synchronous, so it runs in the order the page sent its calls.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "retain_scopes")]
 pub(crate) fn sessions_retain_scopes(

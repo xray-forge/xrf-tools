@@ -9,7 +9,7 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 
 use crate::browse::{ArchiveSubject, ArchiveSubjects};
 
-/// Open one archive volume, or every volume beneath a directory, as a single name table.
+/// Opens one archive volume, or every volume under a directory, as a single name table.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_volumes")]
 pub(crate) async fn archives_open_volumes(

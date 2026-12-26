@@ -1,4 +1,4 @@
-//! What the backend remembers between runs, as opposed to what the document keeps in its own local storage.
+//! Preferences the backend keeps between runs, separate from the page's local storage.
 
 mod preference_key;
 mod preference_store;

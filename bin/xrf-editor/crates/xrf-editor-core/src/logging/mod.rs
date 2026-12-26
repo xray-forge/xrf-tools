@@ -1,5 +1,5 @@
-//! Application logging through `xrf-logging`: backend records go to the console and the run's log file, panics
-//! included; webview records go only to the run's UI log.
+//! Application logging through `xrf-logging`. Backend records and panics go to the console and the run's log file;
+//! webview records go only to the run's UI log.
 
 mod editor_log_setup;
 mod ui;

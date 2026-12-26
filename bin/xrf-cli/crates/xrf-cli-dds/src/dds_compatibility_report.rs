@@ -1,12 +1,12 @@
 use serde::Serialize;
 use xrf_dds::{DdsEncodeCandidate, DdsFormatSupport, DdsRenderer};
 
-/// One renderer's answer about a format.
+/// Support of a format by one renderer.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DdsCompatibilityReport {
   renderer: String,
-  /// `supported`, `unsupported`, or `unverified` - the third being a path nobody has read, not a refusal.
+  /// `supported`, `unsupported`, or `unverified` for a renderer whose support has not been checked.
   support: String,
 }
 
@@ -22,7 +22,7 @@ impl DdsCompatibilityReport {
     }
   }
 
-  /// Every renderer's answer about `candidate`, in [`DdsRenderer::ALL`] order.
+  /// Lists the support of `candidate` by every renderer, in [`DdsRenderer::ALL`] order.
   pub(crate) fn list_all(candidate: DdsEncodeCandidate) -> Vec<Self> {
     DdsRenderer::ALL
       .into_iter()

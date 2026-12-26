@@ -1,10 +1,10 @@
 use xrf_cli_core::command::{CommandGroup, GenericCommand};
 
-/// The `dds` domain and the operations it exposes.
+/// Command group of the `dds` domain.
 pub struct DdsGroup;
 
 impl DdsGroup {
-  /// The group, as dispatch and `docs generate` register it.
+  /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
       slug: "dds",

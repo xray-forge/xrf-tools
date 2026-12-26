@@ -76,141 +76,141 @@ export enum ERenderCommand {
 /** Commands */
 export const renderCommands = {
   /**
-   * Start drawing a native viewport into the calling window, telling the page what it costs and where its camera is
-   * through `events`.
+   * Starts drawing a native viewport into the calling window.
+   *
+   * Its frame costs and camera position are reported through `events`.
    */
   attachViewport: (events: Channel<ViewportEvent>) =>
     __TAURI_INVOKE<RenderViewportId>(ERenderCommand.ATTACH_VIEWPORT, { events }),
-  /** Ask a viewport's camera to reset or dolly. */
+  /** Resets or dollies a viewport's camera. */
   commandCamera: (viewport: RenderViewportId, command: WorldCameraCommand) =>
     __TAURI_INVOKE<void>(ERenderCommand.COMMAND_CAMERA, { viewport, command }),
-  /** Apply settings every native viewport draws with. */
+  /** Applies settings to every native viewport. */
   configure: (settings: RenderSettings) => __TAURI_INVOKE<void>(ERenderCommand.CONFIGURE, { settings }),
-  /**
-   * Say what a viewport's frames cost when it last reported them, as its `Frame` events do, for a caller polling rather
-   * than listening; none before its first report.
-   */
+  /** Returns the frame costs a viewport last reported in a `Frame` event, for polling; null before its first report. */
   describeFrame: (viewport: RenderViewportId) =>
     __TAURI_INVOKE<RenderFrameReport | null>(ERenderCommand.DESCRIBE_FRAME, { viewport }),
-  /** Report the versions of the graphics libraries the renderer ships with; currently only the DLSS runtime. */
+  /** Returns the versions of the graphics libraries shipped with the renderer; currently only the DLSS runtime. */
   describeLibraries: () => __TAURI_INVOKE<RenderLibraries>(ERenderCommand.DESCRIBE_LIBRARIES),
-  /**
-   * Say how far the level a viewport was last asked to show has loaded, for a caller polling rather than listening; none
-   * before its view is made.
-   */
+  /** Returns the load progress of the level a viewport was last asked to show, for polling; null before its view is made. */
   describeLoad: (viewport: RenderViewportId) =>
     __TAURI_INVOKE<RenderLoadReport | null>(ERenderCommand.DESCRIBE_LOAD, { viewport }),
   /**
-   * Say what the renderer holds on the GPU with its allocator walked for its reserve and its allocations by name, for a
-   * view showing them while it shows them: the walk costs the frame it runs in 0.3 ms, so frame reports carry the totals
-   * alone. None while the renderer runs no GPU.
+   * Returns the renderer's GPU memory with its allocator's reserve and named allocations; fails while no renderer runs.
+   *
+   * Null while the renderer runs without a GPU. Walking the allocator adds 0.3 ms to the frame it runs in, so frame
+   * reports carry only the totals.
    */
   describeMemory: () => __TAURI_INVOKE<RenderMemoryReport | null>(ERenderCommand.DESCRIBE_MEMORY),
-  /** Say what a viewport's level could not draw: drawables the packer left out, sectors and spawned models unread. */
+  /**
+   * Returns what a viewport's level could not draw: drawables the packer left out, and unread sectors and spawned
+   * models.
+   */
   describeFindings: (viewport: RenderViewportId) =>
     __TAURI_INVOKE<WorldLevelFindings>(ERenderCommand.DESCRIBE_FINDINGS, { viewport }),
-  /** Say what became of every texture a viewport's level samples. */
+  /** Returns the load result of every texture a viewport's level samples. */
   describeTextureLoads: (viewport: RenderViewportId) =>
     __TAURI_INVOKE<Array<RenderTextureReport>>(ERenderCommand.DESCRIBE_TEXTURE_LOADS, { viewport }),
-  /** Stop drawing a viewport; the GPU goes a few seconds after the last one. */
+  /** Stops drawing a viewport; the GPU stops a few seconds after the last viewport and retain are gone. */
   detachViewport: (viewport: RenderViewportId) => __TAURI_INVOKE<void>(ERenderCommand.DETACH_VIEWPORT, { viewport }),
   /**
-   * Start the renderer's GPU and keep it for the calling window's page, so a tool whose viewports come and go draws at
-   * once. Retained until released, the page reloads or the window closes.
+   * Starts the renderer's GPU and keeps it running for the calling window's page, so later viewports draw at once.
+   *
+   * The retain lasts until it is released, the page reloads or the window closes.
    */
   retain: () => __TAURI_INVOKE<RenderRetainId>(ERenderCommand.RETAIN),
   /**
-   * Say which graphics backends the renderer can draw with on this machine, and on which GPU, for the settings to offer
-   * only those; each is probed off the render thread.
+   * Lists the graphics backends the renderer can draw with on this machine, each with its GPU.
+   *
+   * Each backend is probed off the render thread.
    */
   listBackends: () => __TAURI_INVOKE<Array<RenderBackendAvailability>>(ERenderCommand.LIST_BACKENDS),
   /**
-   * Hear the scene a viewport shows from its camera, the viewport being the focused window's active pane; every other
-   * scene plays on silent.
+   * Plays the sound of the scene a viewport shows, heard from its camera; every other scene is silent.
+   *
+   * The page passes the active pane of the focused window.
    */
   listenViewport: (viewport: RenderViewportId) => __TAURI_INVOKE<void>(ERenderCommand.LISTEN_VIEWPORT, { viewport }),
   /**
-   * Find a spawned object's bounding sphere in a viewport's level, centre then radius in renderer space; none until
-   * its model is drawn.
+   * Returns a spawned object's bounding sphere in a viewport's level: centre, then radius, in renderer space.
+   *
+   * Null until the object's model is drawn.
    */
   locateSpawnObject: (viewport: RenderViewportId, object: number) =>
     __TAURI_INVOKE<[number | null, number | null, number | null, number | null] | null>(
       ERenderCommand.LOCATE_SPAWN_OBJECT,
       { viewport, object }
     ),
-  /** Put a message on a Tracy capture's timeline, as a driver marks each measured scene; nothing in a build without Tracy. */
+  /** Puts a message on a Tracy capture's timeline; does nothing in a build without Tracy. */
   markProfile: (text: string) => __TAURI_INVOKE<void>(ERenderCommand.MARK_PROFILE, { text }),
-  /** Count what each shader table entry of a viewport's level draws across the sectors resident. */
+  /** Counts what each shader table entry of a viewport's level draws across the resident sectors. */
   measureSurfaces: (viewport: RenderViewportId) =>
     __TAURI_INVOKE<Array<WorldSurfaceGeometry>>(ERenderCommand.MEASURE_SURFACES, { viewport }),
-  /**
-   * Name what a viewport's level draws under a point, or nothing; glass is the nearest thing a click meets unless the
-   * pick passes it by.
-   */
+  /** Returns what a viewport's level draws under a point, or null; glass counts as a hit unless the request skips it. */
   pick: (viewport: RenderViewportId, request: RenderPickRequest) =>
     __TAURI_INVOKE<RenderLevelHit | null>(ERenderCommand.PICK, { viewport, request }),
-  /** Stand one viewport's skinned models in a pose. */
+  /** Poses the skinned models of a viewport. */
   poseModel: (viewport: RenderViewportId, pose: WorldModelPose) =>
     __TAURI_INVOKE<void>(ERenderCommand.POSE_MODEL, { viewport, pose }),
-  /** Play a weather ambient effect near a viewport's camera at once, ending the one playing; none plays indoors. */
+  /** Plays a weather ambient effect near a viewport's camera at once, ending the current one; none plays indoors. */
   playAmbientEffect: (viewport: RenderViewportId) =>
     __TAURI_INVOKE<void>(ERenderCommand.PLAY_AMBIENT_EFFECT, { viewport }),
-  /** Play a weather in a viewport's level from now on: a cycle by name, a keyframe set by hand, or nothing. */
+  /** Plays a weather in a viewport's level: a cycle by name, a keyframe set by hand, or none. */
   playWeather: (viewport: RenderViewportId, play: WorldWeatherPlay, transition: EWorldWeatherTransition) =>
     __TAURI_INVOKE<void>(ERenderCommand.PLAY_WEATHER, { viewport, play, transition }),
-  /** Play a weather effect over a viewport's cycle from its clock's time, or end the one playing for none. */
+  /** Plays a weather effect over a viewport's cycle from its current time; null ends the current effect. */
   playWeatherEffect: (viewport: RenderViewportId, name: string | null) =>
     __TAURI_INVOKE<void>(ERenderCommand.PLAY_WEATHER_EFFECT, { viewport, name }),
   /**
-   * Release a retain the calling window's page took; another window's retain is left alone. The GPU stops a few seconds
-   * after the last retain and viewport go.
+   * Releases a retain taken by the calling window's page; another window's retain is left alone.
+   *
+   * The GPU stops a few seconds after the last retain and viewport are gone.
    */
   releaseRetain: (retain: RenderRetainId) => __TAURI_INVOKE<void>(ERenderCommand.RELEASE_RETAIN, { retain }),
-  /** Write a viewport's next presented frame to a PNG file, as the renderer drew it rather than as the screen shows it. */
+  /** Writes a viewport's next presented frame to a PNG file, as the renderer drew it, without what covers it on screen. */
   saveCapture: (viewport: RenderViewportId, path: string) =>
     __TAURI_INVOKE<null>(ERenderCommand.SAVE_CAPTURE, { viewport, path }),
-  /** Play a viewport's weather on from a time of day, in seconds since midnight, ending the effect playing. */
+  /** Moves a viewport's weather to a time of day, in seconds since midnight, ending the current effect. */
   seekWeather: (viewport: RenderViewportId, time: number | null) =>
     __TAURI_INVOKE<void>(ERenderCommand.SEEK_WEATHER, { viewport, time }),
-  /** Hand a viewport one gesture the page heard over it. */
+  /** Sends a viewport one input gesture the page received over it. */
   sendInput: (viewport: RenderViewportId, event: WorldInputEvent) =>
     __TAURI_INVOKE<void>(ERenderCommand.SEND_INPUT, { viewport, event }),
-  /** Describe a viewport's camera; described again from the same start, it keeps where it has been moved. */
+  /** Sets a viewport's camera; setting the same start again keeps the position the camera has moved to. */
   setCamera: (viewport: RenderViewportId, camera: WorldCamera) =>
     __TAURI_INVOKE<void>(ERenderCommand.SET_CAMERA, { viewport, camera }),
   /**
-   * Set the helpers drawn over one viewport's frame: at once, or from the first frame showing `scene` (as a load report
-   * numbers it), so helpers sized to a model never stand over the one it replaces.
+   * Sets the helpers drawn over a viewport's frame, at once or from the first frame that shows `scene`.
+   *
+   * `scene` is a scene number from a load report; it keeps helpers sized for a new model off the model before it.
    */
   setOverlays: (viewport: RenderViewportId, overlays: Array<RenderOverlay>, scene: number | null) =>
     __TAURI_INVOKE<void>(ERenderCommand.SET_OVERLAYS, { viewport, overlays, scene }),
-  /** Mark what of one viewport's level is selected, or nothing. */
+  /** Marks the selected part of a viewport's level, or clears the selection. */
   setSelection: (viewport: RenderViewportId, selection: RenderSelection | null) =>
     __TAURI_INVOKE<void>(ERenderCommand.SET_SELECTION, { viewport, selection }),
-  /** Set what one viewport draws its scene with. */
+  /** Sets the options a viewport draws its scene with. */
   setViewOptions: (viewport: RenderViewportId, options: RenderViewOptions) =>
     __TAURI_INVOKE<void>(ERenderCommand.SET_VIEW_OPTIONS, { viewport, options }),
-  /** Place a viewport where its element now is, and say what the page shows around it. */
+  /** Moves a viewport to its element's current place and sets what the page shows around it. */
   setViewportLayout: (viewport: RenderViewportId, layout: RenderViewportLayout) =>
     __TAURI_INVOKE<void>(ERenderCommand.SET_VIEWPORT_LAYOUT, { viewport, layout }),
-  /** Set how a viewport's weather clock runs. */
+  /** Sets how a viewport's weather clock runs. */
   setWeatherControl: (viewport: RenderViewportId, control: WorldWeatherControl) =>
     __TAURI_INVOKE<void>(ERenderCommand.SET_WEATHER_CONTROL, { viewport, control }),
-  /**
-   * Set what of one viewport's world plays: the weather's rain, bolts and wind, the campfires, the ambient effects, and
-   * which spawn groups stream in.
-   */
+  /** Sets which parts of a viewport's world play: rain, lightning, wind, campfires, ambient effects and spawn groups. */
   setWorldToggles: (viewport: RenderViewportId, toggles: WorldToggles) =>
     __TAURI_INVOKE<void>(ERenderCommand.SET_WORLD_TOGGLES, { viewport, toggles }),
   /**
-   * Draw every scene's frames `seconds` apart on its clock from the next on, however long each takes, so what moves
-   * moves alike at any frame rate; none draws them at the time each is drawn again.
+   * Advances every scene's clock by `seconds` per frame from the next frame on, regardless of the real frame time.
+   *
+   * Null returns to real time.
    */
   stepClock: (seconds: number | null) => __TAURI_INVOKE<null>(ERenderCommand.STEP_CLOCK, { seconds }),
   /**
-   * Be told the GPU the renderer draws every viewport on and what it can do, now and as that changes, or none while no
-   * GPU is started; replaces the calling window's page's earlier watch, and ends as the page reloads or the window
-   * closes.
+   * Reports the GPU every viewport is drawn on and its capabilities, now and on every change; null while no GPU runs.
+   *
+   * It replaces the earlier watch of the calling window's page, and ends when the page reloads or the window closes.
    */
   watchDevice: (device: Channel<RenderDeviceReport | null>) =>
     __TAURI_INVOKE<void>(ERenderCommand.WATCH_DEVICE, { device }),

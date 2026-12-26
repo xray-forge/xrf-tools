@@ -8,7 +8,7 @@ use xrf_vfs::XrayLogicalPath;
 use crate::project::ConfigsProjects;
 use crate::request::ConfigsReadSectionSchemeRequest;
 
-/// What one section is judged by, and how it measures against that.
+/// Returns the scheme of one section and how the section measures against it.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "read_section_scheme")]
 pub(crate) async fn configs_read_section_scheme(

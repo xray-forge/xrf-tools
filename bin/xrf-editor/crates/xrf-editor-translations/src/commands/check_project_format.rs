@@ -13,8 +13,9 @@ use crate::format::TranslationsFormatRun;
 use crate::ipc::translations::{TRANSLATIONS_JOB_CHECK_FORMAT, TRANSLATIONS_JOB_FORMAT};
 use crate::request::TranslationsFormatRequest;
 
-/// Report which JSON translation sources under a directory are not normalized, in the format's own lane so a check
-/// never reads half a rewrite.
+/// Reports which JSON translation sources of a directory are not normalized.
+///
+/// It never runs beside a format, so it reads no half-written file.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "check_project_format")]
 pub(crate) async fn translations_check_project_format(

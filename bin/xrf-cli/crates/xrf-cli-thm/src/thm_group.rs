@@ -1,10 +1,10 @@
 use xrf_cli_core::command::{CommandGroup, GenericCommand};
 
-/// The `thm` domain and the operations it exposes.
+/// Command group of the `thm` domain.
 pub struct ThmGroup;
 
 impl ThmGroup {
-  /// The group, as dispatch and `docs generate` register it.
+  /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
       slug: "thm",

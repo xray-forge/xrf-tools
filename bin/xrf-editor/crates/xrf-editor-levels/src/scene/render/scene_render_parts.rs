@@ -4,11 +4,11 @@ use xrf_renderer_contract::{LevelPart, LevelParts};
 use crate::scene::{SceneDrawnObjectsPart, SceneHelpersPart, SceneSpawnModelsPart, SceneSpawnVisualsPart};
 
 /// Mapping from a scene's session parts to the renderer parts [`SceneRenderSource`](crate::scene::SceneRenderSource)
-/// reads from them, which a commit moving those parts reloads.
+/// builds from them, used to reload after a commit.
 pub(crate) struct SceneRenderParts;
 
 impl SceneRenderParts {
-  /// Selects the renderer parts to reload for `stale_parts`, of a scene whose value was kept.
+  /// Selects the renderer parts to reload for `stale_parts` of a scene that was not read again.
   pub(crate) fn select_reload(stale_parts: &[&str]) -> LevelParts {
     LevelPart::ALL
       .into_iter()
@@ -20,8 +20,9 @@ impl SceneRenderParts {
       .collect()
   }
 
-  /// Selects every renderer part the source draws, for a scene whose value was derived again: each session part went
-  /// with it, those never built too, which a change does not name stale.
+  /// Selects every renderer part the source draws, for a scene that was read again.
+  ///
+  /// Every session part is then new, and the change does not list those that were never built.
   pub(crate) fn select_drawn() -> LevelParts {
     LevelPart::ALL
       .into_iter()
@@ -29,8 +30,8 @@ impl SceneRenderParts {
       .collect()
   }
 
-  /// Lists the session parts the source reads `part` from, the parts those read from included; none for a part it
-  /// draws nothing of, which no commit reloads.
+  /// Lists the session parts the source builds `part` from, with their dependencies; empty for a part a scene does not
+  /// draw.
   fn list_read_from(part: LevelPart) -> &'static [&'static str] {
     match part {
       LevelPart::Spawn => &[

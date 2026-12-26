@@ -5,27 +5,28 @@ use crate::scene::{
   SceneBuildParamsDescription, SceneCameraDescription, SceneFinding, SceneGameData, SceneSource, SceneToolDescription,
 };
 
-/// What the page shows of an open scene itself: its names, its `.level` settings, its tools' part files and their
-/// problems. The tools' objects are parts with queries of their own.
+/// Open scene without its objects: its names, `.level` settings, part files and findings.
+///
+/// The tools' objects have queries of their own.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SelectedSceneDescription {
   pub source: SceneSource,
-  /// The `.level`'s name, which names its part directory.
+  /// Name of the `.level`, which also names its part directory.
   pub name: String,
-  /// The scene's GUID, `g0:g1`, which each of its parts carries.
+  /// Scene GUID, as `g0:g1`, which each of its parts carries.
   pub guid: String,
-  /// Where its scene objects' library objects are looked for.
+  /// Roots searched for the library objects its scene objects place.
   pub objects_roots: XrayRoots,
-  /// The game data roots its textures and shaders are searched in, if it has any.
+  /// Game data its textures and shaders are searched in.
   pub game: SceneGameData,
-  /// What its `[build_params]` set, none where they do not read.
+  /// Settings of `[build_params]`; absent when they do not read.
   pub build_params: Option<SceneBuildParamsDescription>,
-  /// Where the editor's camera stood, none where `[camera]` does not read.
+  /// Editor camera; absent when `[camera]` does not read.
   pub camera: Option<SceneCameraDescription>,
-  /// Every tool it holds part files of, in the editor's order, then the tools the editor does not save, by name.
+  /// Tools with part files, in the editor's order, then the tools the editor does not save, by name.
   pub tools: Vec<SceneToolDescription>,
-  /// What the open found the editor would skip or refuse of its part files.
+  /// Findings of the part files the editor would skip or refuse.
   pub findings: Vec<SceneFinding>,
 }

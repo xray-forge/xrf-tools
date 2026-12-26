@@ -1,28 +1,17 @@
 # xrf-editor-spawn
 
-`all.spawn` files in XRF Editor: a spawn opened as a session, read chunk by chunk and saved; packing,
-unpacking and building a game spawn from a game's levels as jobs. The format is `xrf-spawn` and the build
-`xrf-spawn-builder`.
+`all.spawn` files in XRF Editor. The plugin opens a spawn as a session, reads it chunk by chunk and saves it, and runs
+packing, unpacking and building a game spawn as jobs. `xrf-spawn` reads the format and `xrf-spawn-builder` builds it.
 
-## Layout
+## Behaviour
 
-One type to a file, grouped by concern:
-
-- `file/`: the opened spawn.
-  - `SpawnFiles`: the spawns open in the editors, each held by the tool that opened it.
-  - `SpawnSession` and `SpawnSessionDescriptor`: one opened spawn, and its description without the large chunks, which
-    an open and a restore answer.
-  - `SpawnChunk` and `SpawnChunkKind`: one large chunk of an opened spawn, and which one to read.
-- `conversion/`: `SpawnConversion` and `SpawnConversionResult`, packing a directory of chunks into one file or
-  unpacking a file into one, as a job on one lane both share, and what reached disk. A conversion gives up only before
-  it starts writing, and refuses an existing output, in any letter case, unless forced.
-- `build/`: `SpawnBuild` and `SpawnBuildResult`, a game spawn built from a game's levels as `xrf-cli spawn build` builds
-  it, and how it ended. One build runs at a time, cancellable between stages but not once it writes.
-- `request/`: `SpawnConvertRequest`, a conversion's source and output paths and whether it may replace the output.
-- `commands/`: opening, restoring and closing a spawn; reading one chunk; saving a spawn packed or as a directory of
-  unpacked chunks; packing and unpacking; and listing the levels a spawn can be built from and building one.
-- `plugin` and `ipc`: `SpawnPlugin` and its command domain.
-- `tests`: the crate's tests and the synthetic spawn they share.
+- Opening or restoring a spawn returns its path and header. The page requests each large chunk separately.
+- A spawn is saved packed or as a directory of unpacked chunks.
+- Packing and unpacking share one lane, so one conversion runs at a time. A conversion can be cancelled only before it
+  starts writing.
+- Saves and conversions refuse an existing output, compared in any letter case, unless forced.
+- A game spawn is built from a game's levels as `xrf-cli spawn build` builds it. One build runs at a time and can be
+  cancelled between stages until it writes.
 
 ## In the application
 

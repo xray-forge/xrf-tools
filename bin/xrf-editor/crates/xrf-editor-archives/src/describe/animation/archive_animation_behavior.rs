@@ -1,29 +1,29 @@
 use serde::Serialize;
 use xrf_animation_envelope::AnimationBehavior;
 
-/// What a channel does outside its keys, `BEH_*` (`xrCore/Animation/Envelope.hpp`).
+/// Behaviour of a channel outside its keys, `BEH_*` (`xrCore/Animation/Envelope.hpp`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ArchiveAnimationBehavior {
-  /// `BEH_RESET`: falls back to nothing.
+  /// `BEH_RESET`: zero.
   Reset,
-  /// `BEH_CONSTANT`: holds the value of the nearest key, which is what everything shipped declares.
+  /// `BEH_CONSTANT`: holds the value of the nearest key, as every shipped channel does.
   Constant,
   /// `BEH_REPEAT`: plays the keyed range again from its start.
   Repeat,
-  /// `BEH_OSCILLATE`: plays the keyed range again backwards.
+  /// `BEH_OSCILLATE`: plays the keyed range forwards and back.
   Oscillate,
-  /// `BEH_OFFSET`: repeats, each pass starting where the last ended.
+  /// `BEH_OFFSET`: repeats, with each pass starting where the last one ended.
   Offset,
-  /// `BEH_LINEAR`: carries on along the slope the end key leaves.
+  /// `BEH_LINEAR`: continues along the slope at the end key.
   Linear,
-  /// A value the engine gives no name, kept as the number the file stores.
+  /// Value without an engine name, kept as the stored number.
   Unnamed { value: u8 },
 }
 
 impl ArchiveAnimationBehavior {
-  /// The behaviour an envelope declares.
+  /// Returns the described behaviour of `behavior`.
   pub const fn of(behavior: AnimationBehavior) -> Self {
     match behavior {
       AnimationBehavior::Reset => Self::Reset,

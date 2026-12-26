@@ -6,8 +6,9 @@ use xrf_editor_render::{CaptureFile, Renderer};
 
 use crate::viewer::{LevelViewerDirectory, ScreenshotSaveRequest};
 
-/// Write a viewport's next finished frame to a PNG file of the level viewer's screenshots directory: the whole viewport
-/// at its drawn size, without its overlays or its selection's outline, its level objects' helpers over it where asked.
+/// Writes a viewport's next finished frame, at its drawn size, to a PNG of the screenshots directory.
+///
+/// Overlays and the selection outline are left out; the level objects' helpers are drawn on request.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save_screenshot")]
 pub(crate) async fn levels_save_screenshot(

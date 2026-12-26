@@ -4,7 +4,7 @@ use xrf_cli_core::packed_file::PackedFileFormat;
 use xrf_error::XrfResult;
 use xrf_particles::ParticlesFile;
 
-/// A particle library as the shared packed-file commands read and write it.
+/// Particle library format of the shared packed-file commands.
 pub(crate) struct ParticlesFileFormat;
 
 impl PackedFileFormat for ParticlesFileFormat {

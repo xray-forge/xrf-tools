@@ -5,7 +5,7 @@ use xrf_level::LevelCformHeader;
 use crate::describe::description::ArchiveBounds;
 use crate::describe::source::{ArchiveDescribeSource, ArchiveEntryReader};
 
-/// What a level's collision mesh weighs, from the 36 bytes that say so.
+/// Description of a level's collision mesh, from its 36-byte header.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,11 +18,11 @@ pub struct ArchiveLevelCollisionDescription {
 }
 
 impl ArchiveLevelCollisionDescription {
-  /// Reads the header of the collision mesh an entry holds.
+  /// Reads the header of the collision mesh of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry cannot be opened, or holds fewer bytes than the header occupies.
+  /// Returns an error when the entry cannot be opened or is shorter than the header.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let mut reader: ArchiveEntryReader = source.open_entry(name)?;
     let size: u64 = reader.size();

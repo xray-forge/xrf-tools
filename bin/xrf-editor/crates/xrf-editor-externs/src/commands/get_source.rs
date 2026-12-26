@@ -5,7 +5,7 @@ use xrf_externs::ExternSourceContent;
 
 use crate::project::ExternsProjects;
 
-/// Read the source the extern `name` is declared in, from the project `session_id` holds.
+/// Reads the source that declares the extern `name`, from the project `session_id` holds.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "get_source")]
 pub(crate) async fn externs_get_source(

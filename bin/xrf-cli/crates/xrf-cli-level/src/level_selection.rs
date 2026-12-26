@@ -1,4 +1,4 @@
-//! The arguments that name one compiled level, shared by every command in the domain.
+//! Arguments that name one compiled level.
 
 use std::path::PathBuf;
 
@@ -10,7 +10,7 @@ use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch};
 
 use crate::level_assets::LevelAssets;
 
-/// A level named either as a directory on disk or as one of an installation's.
+/// Compiled level named by its directory, or by name among an installation's levels.
 pub(crate) struct LevelSelection {
   path: Option<PathBuf>,
   roots: Vec<PathBuf>,
@@ -19,13 +19,12 @@ pub(crate) struct LevelSelection {
 }
 
 impl LevelSelection {
-  /// The level directory a command may name its level by, its input, unless it names one through `--root`.
+  /// Returns the optional input: the level directory, left out when `--root` is given.
   pub(crate) fn input() -> CommandInput {
     CommandInput::optional_path("Path to a compiled level directory, the one holding `level` and `level.geom`")
   }
 
-  /// Declares the installation alternative to the input on a command of the domain, so every one of them names a level
-  /// the same way: the input or `--root`, exactly one.
+  /// Declares `--root`, `--level` and `--source` on `command`, which takes either the input or `--root`.
   pub(crate) fn declare(command: Command) -> Command {
     let command: Command = command
       .arg(
@@ -50,12 +49,11 @@ impl LevelSelection {
           .required(true),
       );
 
-    // A level's roots are read in auto mode by default, so an installation brings its archives and a bare tree is
-    // read as it is.
+    // Auto mode reads an installation with its archives and a bare tree as it is.
     XrayRootsArguments::declare_source(command, XrayMountMode::Auto)
   }
 
-  /// Takes the selection out of parsed arguments.
+  /// Reads the selection from parsed arguments.
   ///
   /// # Errors
   ///
@@ -72,7 +70,7 @@ impl LevelSelection {
     })
   }
 
-  /// Opens the level this selection names, mounting the roots it names where it names a level among them.
+  /// Opens the selected level, mounting the roots when it is named among them.
   ///
   /// # Errors
   ///
@@ -94,7 +92,7 @@ impl LevelSelection {
     LevelAssets::open_asset(search, name)
   }
 
-  /// The error for roots given without a level, which names what they hold so the next run can pick one.
+  /// Creates the error for roots given without `--level`, which lists the levels they hold.
   fn new_name_required_error(search: &XraySearch) -> XrfError {
     match LevelAssets::list_names(search) {
       Ok(names) if names.is_empty() => {

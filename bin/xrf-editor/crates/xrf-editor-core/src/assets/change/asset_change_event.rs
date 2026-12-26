@@ -3,8 +3,8 @@ use xrf_vfs::XrayRevision;
 
 use crate::session::SessionChange;
 
-/// What one commit changed, or a derivation landing after it, as every page subscribed to changes is told: the project
-/// revision it left, and what it did to each open session that moved or could not.
+/// Change reported to every subscribed page after a commit, or after a derivation that finished later. It carries the
+/// project revision and the open sessions that moved or could not.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

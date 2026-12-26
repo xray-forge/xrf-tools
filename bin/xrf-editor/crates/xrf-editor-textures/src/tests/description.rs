@@ -1,4 +1,4 @@
-//! Pins what describing one texture answers, through the roots that name it and from the path of one that no tree can.
+//! Texture descriptions through the roots and from the path of a standalone file.
 
 use std::path::PathBuf;
 
@@ -34,7 +34,7 @@ fn a_description_carries_the_texture_the_material_and_both_bound_halves() {
       .map(|asset| asset.get_logical_path().as_str()),
     Some("textures\\ston\\ston_beton05.dds")
   );
-  // Placeholders are not DDS files, so each shape is the byte count alone and no header.
+  // Placeholders are not DDS files, so only the byte count is known.
   assert_eq!(description.base.as_ref().map(|base| base.size), Some(BASE.len() as u64));
   assert!(description.base.as_ref().is_some_and(|base| base.shape.is_none()));
   assert_eq!(description.bump.as_ref().map(|bump| bump.size), Some(BUMP.len() as u64));
@@ -76,8 +76,7 @@ fn a_descriptor_without_a_texture_describes_with_no_base() {
 
 #[test]
 fn a_texture_outside_every_root_is_described_from_its_own_path() {
-  // The case the reference machinery cannot answer: no ancestor named `textures`, so no engine reference exists and
-  // nothing can be resolved against a tree that is not there. The file is still a texture somebody wants to open.
+  // No ancestor is named `textures`, so the file has no engine reference.
   let root: PathBuf = loose_directory("plain");
   let texture: PathBuf = root.join("wall.dds");
 
@@ -118,7 +117,7 @@ fn a_standalone_texture_reads_the_descriptor_beside_it_and_offers_to_author_one(
   let (vfs, id) = mount(&FixtureTree::new("textures_standalone_descriptor_roots"));
   let search: XraySearch = search_over(vfs, id);
 
-  // With no `.thm` beside it the editor authors one from the SDK's defaults; the target says so by expecting nothing.
+  // Without a `.thm` the form holds the SDK's defaults, and the target expects no file.
   let authoring: TextureDescription =
     TextureDescription::describe(&search, file_source(texture.clone()), XrayRoots::default()).expect("described");
 
@@ -144,7 +143,6 @@ fn a_standalone_texture_reads_the_descriptor_beside_it_and_offers_to_author_one(
     "expect the descriptor to be the sibling with the extension swapped, which is the engine's own rule"
   );
 
-  // The sibling `.thm` is read straight off disk, because no mount holds it either.
   xrf_fs::write(&descriptor, ThmFixture::image().to_bytes()).expect("descriptor is writable");
 
   let described: TextureDescription =
@@ -160,7 +158,6 @@ fn a_standalone_texture_reads_the_descriptor_beside_it_and_offers_to_author_one(
 
 #[test]
 fn a_descriptor_opened_on_its_own_outside_a_root_finds_its_texture() {
-  // Either half of the pair may be picked, exactly as inside a tree.
   let root: PathBuf = loose_directory("from_thm");
 
   xrf_fs::write(root.join("wall.dds"), encode_dds(8)).expect("texture is writable");
@@ -183,9 +180,8 @@ fn a_descriptor_opened_on_its_own_outside_a_root_finds_its_texture() {
 
 #[test]
 fn a_standalone_description_is_readable_back_by_its_own_path_with_nothing_mounted() {
-  // The description is not the end of the story: the preview decodes the texture and the lit surface uploads it. A
-  // file no tree can place is read back by its own path; mounting its directory instead would index everything below it
-  // for the life of the process, and every new directory a person opened a texture from would add another.
+  // A standalone file is read back by its own path; mounting its directory would index everything below it for the life
+  // of the process.
   let root: PathBuf = loose_directory("readable_back");
   let texture: PathBuf = root.join("wall.dds");
 
@@ -212,7 +208,6 @@ fn a_standalone_description_is_readable_back_by_its_own_path_with_nothing_mounte
     "expect the roots answered as asked, the file's directory added to none of them"
   );
 
-  // What the preview does, over the roots the description came back with.
   let assets: AssetMountState = AssetMountState::new();
 
   assert_eq!(

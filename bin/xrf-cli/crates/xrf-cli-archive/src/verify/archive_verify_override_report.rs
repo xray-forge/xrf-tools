@@ -2,19 +2,19 @@ use serde::Serialize;
 use xrf_fs::format_portable_path;
 use xrf_vfs::{XrayAssetContainer, XrayShadowingEntry};
 
-/// One engine path the set answers with more than one copy, as a report states it.
+/// One engine path the set holds more than once.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ArchiveVerifyOverrideReport {
   logical_path: String,
-  /// Where the copy a lookup reaches sits.
+  /// Location of the copy a lookup reaches.
   container: String,
-  /// The copies behind it, in precedence order.
+  /// Locations of the copies behind it, in precedence order.
   hidden: Vec<String>,
 }
 
 impl ArchiveVerifyOverrideReport {
-  /// Where a container sits, spelled the one way every report spells a path.
+  /// Formats the location of a container with a portable path.
   fn format_portable_container(container: &XrayAssetContainer) -> String {
     match container {
       XrayAssetContainer::Directory { root, relative_path } => format_portable_path(root.join(relative_path)),

@@ -3,32 +3,32 @@ use xrf_animation_envelope::{AnimationChannel, AnimationEnvelope, AnimationKey, 
 
 use crate::describe::animation::archive_animation_behavior::ArchiveAnimationBehavior;
 
-/// One animated channel: what it drives, and the keys that drive it.
+/// One animated channel, summed up from its keys.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveAnimationChannel {
-  /// What the channel animates, which is its position in the file rather than anything the file names.
+  /// Name of the animated value, which its position in the file decides; the file stores no name.
   pub name: String,
   pub keys: usize,
-  /// Seconds its first key sits at, absent for a channel carrying none.
+  /// Time of the first key in seconds, absent for a channel without keys.
   pub first_seconds: Option<f32>,
-  /// Seconds its last key sits at, absent for a channel carrying none.
+  /// Time of the last key in seconds, absent for a channel without keys.
   pub last_seconds: Option<f32>,
-  /// The smallest value any of its keys holds, absent for a channel carrying none.
+  /// Smallest value of any key, absent for a channel without keys.
   pub minimum: Option<f32>,
-  /// The largest value any of its keys holds, absent for a channel carrying none.
+  /// Largest value of any key, absent for a channel without keys.
   pub maximum: Option<f32>,
-  /// What it does before its first key.
+  /// Behaviour before the first key.
   pub behavior_before: ArchiveAnimationBehavior,
-  /// What it does after its last key.
+  /// Behaviour after the last key.
   pub behavior_after: ArchiveAnimationBehavior,
-  /// Curve shapes its keys use, named, each once.
+  /// Names of the curve shapes the keys use, each once.
   pub shapes: Vec<String>,
 }
 
 impl ArchiveAnimationChannel {
-  /// Every envelope of a format's fixed run, each under the name the format gives it.
+  /// Describes every envelope of a format's fixed sequence under the name the format gives it.
   pub fn of_all<'a>(channels: impl IntoIterator<Item = AnimationChannel<'a>>) -> Vec<Self> {
     channels
       .into_iter()
@@ -36,7 +36,7 @@ impl ArchiveAnimationChannel {
       .collect()
   }
 
-  /// One channel, taken over the keys it carries.
+  /// Describes one channel from its keys.
   pub fn of(name: &str, envelope: &AnimationEnvelope) -> Self {
     Self {
       name: name.to_owned(),
@@ -51,7 +51,7 @@ impl ArchiveAnimationChannel {
     }
   }
 
-  /// The one value a fold over a channel's keys leaves, or `None` for a channel carrying none.
+  /// Folds the values of a channel's keys into one, or returns `None` for a channel without keys.
   fn fold_values(envelope: &AnimationEnvelope, fold: fn(f32, f32) -> f32) -> Option<f32> {
     envelope
       .keys
@@ -61,9 +61,9 @@ impl ArchiveAnimationChannel {
       .filter(|value| value.is_finite())
   }
 
-  /// The shapes a channel's keys use, each once, in the order the engine numbers them and in the terms an author
-  /// would recognise. A shape the engine does not name keeps its number, so a file written by another tool does not
-  /// read as using no shape at all.
+  /// Lists the curve shapes the keys use, each once, in the engine's numeric order.
+  ///
+  /// A shape without an engine name keeps its number, so a file from another tool does not look as if it used no shape.
   fn label_shapes(envelope: &AnimationEnvelope) -> Vec<String> {
     let mut used: Vec<u8> = envelope.keys.iter().map(|key| u8::from(key.shape)).collect();
 
@@ -165,7 +165,7 @@ mod tests {
 
   #[test]
   fn a_channel_names_each_shape_its_keys_use_once_in_the_engine_s_order() {
-    // The mix of a vanilla camera effect: mostly tcb with a few linear segments.
+    // As in a vanilla camera effect: mostly tcb, with a few linear segments.
     let channel: ArchiveAnimationChannel = ArchiveAnimationChannel::of(
       "position x",
       &envelope(

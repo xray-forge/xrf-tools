@@ -16,7 +16,7 @@ use xrf_vfs::XrayRoots;
 
 use crate::level::{LevelOpenRequest, SelectedLevels};
 
-/// Select a compiled level and report what it is built out of, without reading any of its geometry.
+/// Opens a compiled level and describes its contents, without reading its geometry.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "open_level")]
 pub(crate) async fn levels_open_level(
@@ -56,7 +56,7 @@ pub(crate) async fn levels_open_level(
     )
     .await?;
 
-  // What the open came to: the level as read, then its surfaces and textures as it resolved and kept them.
+  // The open has resolved and kept the surfaces and textures, so logging them reads nothing.
   LevelReport::reading(&selected.value.source, &selected.value.engine);
   LevelReport::opened(
     &selected,
@@ -65,6 +65,6 @@ pub(crate) async fn levels_open_level(
     started,
   );
 
-  // The level itself reads nothing to describe; the page asks for each part it shows apart from it.
+  // The page queries each part of the level separately.
   Ok(selected.map(SelectedLevel::describe))
 }

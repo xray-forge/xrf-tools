@@ -6,16 +6,13 @@ use xrf_output::{OutputKind, OutputOptions};
 use crate::command::CommandResult;
 use crate::report::ReportingOptions;
 
-/// What a command is handed, beyond its own parsed arguments.
+/// Output, build and structured result of one command run.
 ///
-/// Commands neither read the reporting flags nor build an output sink: both are resolved once for
-/// the whole process, so every command answers to them identically and none can forget one. What a
-/// command adds is its structured result, deposited here rather than returned, so that a run which
-/// ends in a failed check still delivers the findings that explain the verdict.
+/// The reporting flags are resolved once for the process. A command deposits its result here rather than returning it,
+/// so a failed check still reports its findings.
 ///
-/// Parallel work never receives the context. Workers take [`OutputOptions`] clones or
-/// [`xrf_output::OutputSequence`] slots, which already order what they say; the thread coordinating
-/// them deposits the one result after joining.
+/// Parallel workers never receive the context: they take [`OutputOptions`] clones or [`xrf_output::OutputSequence`]
+/// slots, and the coordinating thread deposits one result after joining them.
 pub struct CommandContext {
   build: BuildInfo,
   is_result_requested: bool,
@@ -24,7 +21,7 @@ pub struct CommandContext {
 }
 
 impl CommandContext {
-  /// The context of a run of the binary `build` describes, started with `reporting`, holding no result yet.
+  /// Creates the context of a run of the binary `build` describes, with no result yet.
   pub fn new(reporting: &ReportingOptions, build: BuildInfo) -> Self {
     Self {
       build,
@@ -34,30 +31,29 @@ impl CommandContext {
     }
   }
 
-  /// The binary running the command, for a file the command stamps with its tool's version: `build_info!` expanded in a
-  /// command's own crate would describe that library instead.
+  /// Returns the running binary's build, for a file stamped with the tool's version.
+  ///
+  /// `build_info!` expanded in a command's own crate would describe that library instead.
   pub const fn get_build(&self) -> &BuildInfo {
     &self.build
   }
 
-  /// Where this run's human-facing messages go.
+  /// Returns the output for the run's human-facing messages.
   pub const fn get_output(&self) -> &OutputOptions {
     &self.output
   }
 
-  /// Whether the run asked for verbose output, for a command whose line itself changes shape when it did; a line that
-  /// only adds detail goes out through `xrf_output::verbose!` instead.
+  /// Returns whether the run is verbose, for a line whose shape changes with it.
+  ///
+  /// A line that only adds detail uses `xrf_output::verbose!` instead.
   pub fn is_verbose(&self) -> bool {
     self.output.is_visible(OutputKind::Verbose)
   }
 
-  /// Records what this command found, for whatever machine-readable report was requested.
+  /// Deposits the command's result for the report, if one was requested.
   ///
-  /// Takes a closure rather than a value so that neither building the payload nor serializing it
-  /// happens when nothing will read it: an ordinary human run never pays for a report nobody asked
-  /// for, and a caller never repeats that condition at the call site. Call it whenever the payload
-  /// can be built - before returning a check verdict as much as before returning success, since a
-  /// failed check is exactly when its findings are worth reporting.
+  /// `build` runs only when a report was requested. Call it before returning a failed check too, since its findings are
+  /// what the report is for.
   pub fn set_result<T: Serialize>(&mut self, build: impl FnOnce() -> T) -> CommandResult {
     if self.is_result_requested {
       self.result = Some(serde_json::to_value(build())?);
@@ -66,7 +62,7 @@ impl CommandContext {
     Ok(())
   }
 
-  /// Takes the deposited result for the envelope, leaving the context empty.
+  /// Takes the deposited result, leaving the context empty.
   pub fn take_result(&mut self) -> Option<Value> {
     self.result.take()
   }
@@ -102,8 +98,6 @@ mod tests {
     assert_eq!(context.take_result(), None, "a taken result does not come back");
   }
 
-  /// The payload is never even built when nothing will read it, which is why the deposit takes a
-  /// closure: a command that would pay to assemble one does not, and says so in one call.
   #[test]
   fn does_not_build_a_result_nobody_asked_for() {
     let mut context: CommandContext = context(&[]);

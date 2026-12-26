@@ -3,8 +3,7 @@ use xrf_particles::ParticleActionType;
 
 use crate::find::particle_find_match::ParticleFindMatch;
 
-/// What `particle find` answers: the queries, echoed back, and every effect or group matching one, effects first, each
-/// in the library's order.
+/// Report of `particle find`: the queries and every match, effects first, each in the library's order.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ParticleFindReport {

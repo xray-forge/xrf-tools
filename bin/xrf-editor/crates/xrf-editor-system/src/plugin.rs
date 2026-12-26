@@ -4,11 +4,11 @@ use tauri::{Manager, Runtime};
 use crate::diagnostics::MachineProbeState;
 use crate::diagnostics::memory::WebviewProcessProbe;
 
-/// Desktop integration that belongs to no editor in particular.
+/// Plugin of the desktop integration that belongs to no single editor.
 pub struct SystemPlugin;
 
 impl SystemPlugin {
-  /// The plugin, its probes managed as it sets up.
+  /// Creates the plugin, which manages its probes at setup.
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::system::builder()
       .setup(|application, _| {

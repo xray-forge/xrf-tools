@@ -1,4 +1,4 @@
-//! The retained reader of the machine the readings come from.
+//! Shared reader of the machine behind the usage readings.
 
 mod machine_probe_state;
 

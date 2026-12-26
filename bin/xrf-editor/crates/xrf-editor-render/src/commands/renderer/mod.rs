@@ -1,5 +1,5 @@
-//! The renderer as a whole, addressed by no viewport: its settings and clock, the backends, device and libraries it
-//! draws with, the GPU memory it holds, the retains keeping its GPU started between viewports, and the profiler's marks.
+//! Commands of the renderer as a whole: settings, clock, backends, device, libraries, GPU memory, retains and profiler
+//! marks.
 
 pub(crate) mod configure;
 pub(crate) mod describe_libraries;

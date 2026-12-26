@@ -1,4 +1,4 @@
-//! The flags that decide an icon's picture.
+//! Flags that decide an icon's picture.
 
 mod given_argument;
 mod icon_picture_arguments;

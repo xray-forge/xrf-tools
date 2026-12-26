@@ -1,13 +1,13 @@
 use serde::Serialize;
 use xrf_texture::ImageShape;
 
-/// What a picture the webview renders itself turns out to be.
+/// Shape and media type of a picture that the webview draws itself.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ImageDescriptor {
-  /// Absent when the bytes carry no header this reads, which is a picture worth neither drawing nor measuring.
+  /// Absent when the bytes have no header of a known picture format.
   pub shape: Option<ImageShape>,
-  /// What to hand the bytes over as, taken from the extension rather than from the content.
+  /// Media type to serve the bytes as, taken from the file extension.
   pub media_type: String,
 }

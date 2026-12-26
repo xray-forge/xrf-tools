@@ -1,20 +1,17 @@
 # xrf-cli-gamedata
 
-The `gamedata` commands of `xrf-cli`, over whole gamedata: a game's roots mounted as the engine mounts them. `list`
-lists the assets an installation or gamedata tree resolves, each with the container it comes from and, on request, the
-lower-priority copies it hides. `verify` runs the selected gamedata checks over a tree. `decompile` turns a
-gamedata into rawdata, `compile` builds it back, and `compare` holds one gamedata to another. Mounting is `xrf-vfs`'s
-work, the checks `xrf-gamedata`'s and the round trip `xrf-asset-pipeline`'s; this crate owns the arguments, the asset
-listing and the reports.
+The `gamedata` commands of `xrf-cli`, for whole gamedata trees and installations, mounted as the engine mounts them.
 
-## Layout
+| Command     | Purpose                                                                            |
+| ----------- | ---------------------------------------------------------------------------------- |
+| `list`      | Lists the resolved assets with their containers and, on request, the hidden copies |
+| `verify`    | Runs the selected gamedata checks                                                  |
+| `decompile` | Turns gamedata into rawdata                                                        |
+| `compile`   | Builds rawdata back into gamedata                                                  |
+| `compare`   | Compares one gamedata with another                                                 |
 
-- `gamedata_group.rs`: `GamedataGroup`, the domain as the binary registers it.
-- `list/`: `command.rs`, `report.rs` with its nested shapes, and `AssetLister`, which builds the mount and lists what it
-  resolves.
-- `verify/`: `command.rs` and `report.rs` with its nested shapes.
-- `decompile/`, `compile/`, `compare/`: one `command.rs` each, their reports being the pipeline's results. They share
-  `AssetPatternArgument` and `FindingsPrinter`.
+`xrf-vfs` mounts the roots, `xrf-gamedata` owns the checks, and `xrf-asset-pipeline` decompiles, compiles and compares.
+This crate owns the arguments, the asset listing and the reports.
 
 ## Checks
 

@@ -15,7 +15,7 @@ use xrf_testing::GeneratedResources;
 
 use crate::viewer::sequence::{SequenceSound, SequenceSoundChunk, SequenceSoundOutcome};
 
-// The viewer's defaults with fewer frames.
+// The viewer's defaults, with fewer frames.
 const SEQUENCE: RenderSequenceCapture = RenderSequenceCapture {
   at: 600.0,
   step: 1.0 / 120.0,
@@ -24,7 +24,7 @@ const SEQUENCE: RenderSequenceCapture = RenderSequenceCapture {
   temporal_samples: None,
 };
 
-// The sound clock began when the level opened, so it runs ahead of the picture clock `SEQUENCE.at` is given on.
+// The sound clock starts when the level opens, so it is ahead of the picture clock of `SEQUENCE.at`.
 const SOUND_AT: f64 = 601.9512;
 
 fn at(index: u32) -> Duration {
@@ -92,7 +92,7 @@ fn emitter(id: u64, sound: &str, position: [f32; 3]) -> AudioSceneEmitter {
     bus: AudioBus::Ambience,
     position,
     velocity: [0.0; 3],
-    // Started before the sequence, so the sequence joins it mid-sound.
+    // It starts before the sequence, so the sequence joins it midway.
     start: Duration::from_secs(590),
     offset: Duration::ZERO,
     stop: None,
@@ -107,7 +107,7 @@ fn emitter(id: u64, sound: &str, position: [f32; 3]) -> AudioSceneEmitter {
   }
 }
 
-// Frames go at sixty a second, as the world sends them. Also checks the video was sent exactly the file's sound.
+// Frames are sent at sixty a second, as the world sends them. The video must receive exactly the file's sound.
 fn record(name: &str, emitters: impl Fn(Duration) -> Vec<AudioSceneEmitter>) -> (SequenceSoundOutcome, Vec<u8>) {
   let directory: PathBuf = GeneratedResources::path(&format!("sequence_sound/{name}"));
   let AudioEngineParts { engine, .. } = AudioEngineParts::new(AudioEngineSettings::default());
@@ -172,7 +172,7 @@ fn lefts(bytes: &[u8]) -> Vec<f32> {
     .collect()
 }
 
-// Tones either side of a moving listener, two equally loud, and a click starting between frames.
+// Two equally loud tones on either side of a moving listener, and a click that starts between frames.
 #[test]
 fn writes_the_same_sound_for_two_sequences_from_one_time() {
   let emitters = |_: Duration| {
@@ -219,7 +219,7 @@ fn refuses_a_second_sequences_sound_while_one_records() {
   assert!(SequenceSound::start(&SEQUENCE, &server, &tee, None).is_ok());
 }
 
-// Only frames from `named` on carry the click.
+// Only frames from `named` on include the click.
 fn first_heard(name: &str, start: Duration, named: Duration) -> Option<usize> {
   let (_, bytes) = record(name, |time| {
     (time >= named)

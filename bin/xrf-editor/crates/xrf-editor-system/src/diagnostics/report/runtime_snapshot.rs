@@ -1,4 +1,4 @@
-//! What the application costs the machine at the moment it is asked.
+//! Current memory use and run time of the application.
 
 use serde::Serialize;
 use sysinfo::{Pid, System};
@@ -7,25 +7,25 @@ use xrf_units::duration_to_millis;
 
 use crate::diagnostics::report::{DescendantUsage, MachineUsage, ProcessUsage};
 
-/// One reading of what the application costs, and of how long it has been running.
+/// One reading of the application's memory use and run time.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RuntimeSnapshot {
-  /// Milliseconds since the epoch at which the process began, stamped in `main`.
+  /// Start time of the process, in milliseconds since the Unix epoch.
   pub started_at: u64,
-  /// Milliseconds it has been running, measured monotonically rather than by subtracting two wall-clock readings.
+  /// Run time in milliseconds, from a monotonic clock.
   pub uptime: u64,
-  /// What the backend process itself holds.
+  /// Use of the backend process.
   pub process: ProcessUsage,
-  /// What the processes below it hold, which on this stack is the webview.
+  /// Use of the processes below it, which are the webview's.
   pub descendants: DescendantUsage,
-  /// What the whole machine is using, for reading the two above against.
+  /// Use of the whole machine, for comparison.
   pub machine: MachineUsage,
 }
 
 impl RuntimeSnapshot {
-  /// Reads one snapshot off a refreshed view of the machine.
+  /// Reads a snapshot of the process `pid` from a refreshed `system`.
   pub(crate) fn read(system: &System, pid: Pid) -> Self {
     Self {
       started_at: ProcessStart::get_started_at(),

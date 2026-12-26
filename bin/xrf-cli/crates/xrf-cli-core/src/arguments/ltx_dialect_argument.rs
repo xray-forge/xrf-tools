@@ -6,7 +6,7 @@ use xrf_ltx::LtxDialect;
 
 use crate::arguments::OptionalArgument;
 
-/// `--dltx`, on a command that resolves game configs.
+/// `--dltx` flag of a command that resolves game configs.
 pub struct LtxDialectArgument;
 
 impl LtxDialectArgument {
@@ -23,13 +23,12 @@ impl LtxDialectArgument {
     )
   }
 
-  /// The dialect the command was asked to resolve configs under: standard LTX for a command that never declared the
-  /// flag, which is what it would have used anyway.
+  /// Returns the dialect to resolve configs with: standard LTX when the flag is absent or not declared.
   pub fn of(matches: &ArgMatches) -> Arc<dyn LtxDialect> {
     DltxDialect::select(Self::is_dltx(matches))
   }
 
-  /// Whether the command was asked for the patch dialect, false for a command that never declared the flag.
+  /// Returns whether the patch dialect was requested; false for a command without the flag.
   pub fn is_dltx(matches: &ArgMatches) -> bool {
     OptionalArgument::read::<bool>(matches, Self::NAME) == Some(&true)
   }

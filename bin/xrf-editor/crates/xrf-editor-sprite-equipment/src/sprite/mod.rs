@@ -1,4 +1,4 @@
-//! The equipment sprites open: one sheet with its metadata, where it was read from, and how to read it again.
+//! Open equipment sheets: their metadata and location, and reloading and saving them.
 
 mod equipment_sheet_location;
 mod equipment_sheet_source;

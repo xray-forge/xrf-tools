@@ -2,20 +2,21 @@ use clap::Command;
 
 use crate::command::GenericCommand;
 
-/// Named set of related commands; drives CLI registration and generated documentation. Each domain declares its own in
-/// its crate's `<domain>_group.rs`.
+/// Domain of related commands, registered in the CLI and in the generated reference.
+///
+/// Each domain declares its group in its crate's `<domain>_group.rs`.
 pub struct CommandGroup {
-  /// Lowercase command token used by the parser and command paths.
+  /// Lowercase name of the domain on the command line.
   pub slug: &'static str,
-  /// Human-facing domain label, preserving established acronym capitalization.
+  /// Display name of the domain, with acronyms in capitals.
   pub label: &'static str,
-  /// Concise description shown in root CLI help.
+  /// Description in the root help.
   pub about: &'static str,
   pub commands: Vec<Box<dyn GenericCommand>>,
 }
 
 impl CommandGroup {
-  /// Builds the domain node that owns this group's operation subcommands.
+  /// Builds the domain's clap command with its operations.
   pub fn init(&self) -> Command {
     self.commands.iter().fold(
       Command::new(self.slug).about(self.about).arg_required_else_help(true),

@@ -4,7 +4,7 @@ use xrf_world::{WorldEventSink, WorldViewportEvent};
 
 use crate::viewport::ViewportEvent;
 
-/// A viewport's events, the renderer's and the world's alike, sent down the channel its page attached it with.
+/// Sink that sends a viewport's renderer and world events to its page's channel.
 pub(crate) struct ChannelEventSink {
   channel: Channel<ViewportEvent>,
 }
@@ -15,7 +15,8 @@ impl ChannelEventSink {
   }
 
   fn send(&self, event: ViewportEvent) -> bool {
-    // A send to a page that went still succeeds, so the plugin detaches a window's viewports when a page loads over it.
+    // A send to a page that is gone still succeeds, so the plugin detaches a window's viewports when a page loads over
+    // it.
     self.channel.send(event).is_ok()
   }
 }

@@ -1,10 +1,10 @@
-//! Level Editor scenes as documents beside the compiled level. `document` reads a `.level` and its tools' part files
-//! through a search of its directory, so a commit to any of them reads it again; `description` is what the page shows;
-//! `objects` and `binary` hold the tools' typed objects and counts, each a session part with its own query; `problem`
-//! keeps what the editor would skip or refuse of a part on its tool instead of failing the open; `draw` places the
-//! scene objects; `spawn` draws spawn points as their entities' models; `helpers` marks what has no geometry; `render`
-//! draws the scene in the native renderer, each scene object a model compiled from its `.object`, with the id, space
-//! and camera framing every drawn object shares.
+//! Level Editor scenes as documents, each piece a session part with its own query.
+//!
+//! - `document` reads a `.level` and its tools' part files, and `description` is their summary for the page.
+//! - `objects` and `binary` hold the tools' typed objects and counts, and `finding` what the editor would skip or
+//!   refuse.
+//! - `draw`, `spawn` and `helpers` place the scene objects, the spawn points' models and the helpers of the rest.
+//! - `render` draws the scene in the native renderer.
 
 mod binary;
 mod description;

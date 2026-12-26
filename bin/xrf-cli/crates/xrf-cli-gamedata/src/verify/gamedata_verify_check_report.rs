@@ -5,8 +5,7 @@ use xrf_fs::format_portable_path;
 use xrf_gamedata::GamedataVerificationCheckReport;
 use xrf_report::{CheckReport, Finding};
 
-/// One check of a `gamedata verify` run: the shared check shape, its findings naming assets relative to the verified
-/// root, and the check's own one-line summary.
+/// One check of a `gamedata verify` run, with a one-line summary.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GamedataVerifyCheckReport {
@@ -16,7 +15,7 @@ pub(crate) struct GamedataVerifyCheckReport {
 }
 
 impl GamedataVerifyCheckReport {
-  /// `check` as reported, its asset paths relative to `root` where they lie beneath it.
+  /// Creates the report of `check`, with asset paths relative to `root` where they lie beneath it.
   pub(crate) fn new(root: &Path, check: &GamedataVerificationCheckReport) -> Self {
     let report: &CheckReport = check.get_report();
     let findings: Vec<Finding> = report

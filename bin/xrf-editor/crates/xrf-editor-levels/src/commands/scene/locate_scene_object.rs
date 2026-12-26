@@ -7,8 +7,8 @@ use xrf_math::Sphere;
 
 use crate::scene::{SceneObjectId, SceneObjectSphere, SelectedScenes};
 
-/// Locate one of the open scene's objects for a camera to frame, as a sphere in renderer space about its placed box or
-/// its helper; none for an object that draws nothing.
+/// Returns a sphere in renderer space around an object of the open scene, for a camera to frame, or none for an object
+/// that draws nothing.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "locate_scene_object")]
 pub(crate) async fn levels_locate_scene_object(

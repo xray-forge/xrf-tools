@@ -4,26 +4,26 @@ use xrf_spawn::SpawnHeaderChunk;
 use crate::describe::source::ArchiveEntryReader;
 use crate::describe::spawn::archive_spawn_section::ArchiveSpawnSection;
 
-/// What a spawn set holds, taken from its header and the weight of its sections.
+/// Description of a game spawn, from its header and the sizes of its sections.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveSpawnDescription {
   pub version: u32,
-  /// Identity of this build of the set, which a save game is pinned to.
+  /// Guid of this build of the spawn, which saved games are bound to.
   pub guid: String,
-  /// Identity of the game graph the set was built against.
+  /// Guid of the game graph the spawn was built against.
   pub graph_guid: String,
   pub objects: u32,
   pub levels: u32,
-  /// Top-level sections in the order the file frames them, with what each weighs.
+  /// Top-level sections with their sizes, in file order.
   pub sections: Vec<ArchiveSpawnSection>,
   pub size: u64,
 }
 
 impl ArchiveSpawnDescription {
-  /// The spawn set an opened entry holds, or `None` for a `.spawn` that is not one, read by the headers and the one
-  /// chunk that names the set.
+  /// Reads the game spawn of an opened entry, or returns `None` for another kind of `.spawn`. It reads only the chunk
+  /// headers and the header chunk.
   pub fn of_entry(entry: &mut ArchiveEntryReader) -> Option<Self> {
     let size: u64 = entry.size();
     let sections: Vec<(u32, u64)> = entry.read_sections().ok()?;

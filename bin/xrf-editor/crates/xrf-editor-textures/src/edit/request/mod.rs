@@ -1,4 +1,4 @@
-//! What the editing commands were asked to do.
+//! Requests of the editing commands.
 
 mod texture_bump_gloss;
 mod texture_content_save;

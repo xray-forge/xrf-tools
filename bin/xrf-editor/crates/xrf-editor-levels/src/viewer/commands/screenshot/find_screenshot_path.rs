@@ -7,8 +7,7 @@ use xrf_editor_core::execution::ExecutionState;
 
 use crate::viewer::LevelViewerDirectory;
 
-/// The first free path for a screenshot named `name` in the screenshots directory, `-2`, `-3` and on added for one
-/// taken within the same second.
+/// Returns the first free path for a screenshot named `name`, adding `-2`, `-3` and so on when the name is taken.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "find_screenshot_path")]
 pub(crate) async fn levels_find_screenshot_path(

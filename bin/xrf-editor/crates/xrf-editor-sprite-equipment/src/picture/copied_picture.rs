@@ -5,22 +5,22 @@ use image::{ImageFormat, RgbaImage, imageops};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_math::Rect;
 
-/// A picture to copy, as it is held.
+/// Picture to copy, in the form it is held.
 pub(crate) enum CopiedPicture {
-  /// Some pixels of a PNG.
+  /// Rectangle of a PNG, in pixels.
   Cut { png: Bytes, rect: Rect<u32> },
-  /// A whole PNG.
+  /// Whole PNG.
   Whole { png: Bytes },
-  /// Pixels already decoded.
+  /// Decoded pixels.
   Decoded { image: Arc<RgbaImage> },
 }
 
 impl CopiedPicture {
-  /// Its pixels.
+  /// Returns the picture's pixels.
   ///
   /// # Errors
   ///
-  /// Returns an error when a PNG cannot be decoded or the cells cut lie off it.
+  /// Returns an error when a PNG cannot be decoded, or the rectangle lies off it.
   pub(crate) fn decode(self) -> XrfResult<RgbaImage> {
     let read = |png: &[u8]| -> XrfResult<RgbaImage> {
       Ok(

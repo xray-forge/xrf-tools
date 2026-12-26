@@ -4,15 +4,14 @@ use xrf_editor_core::session::SessionId;
 
 use crate::encoding::TextureContent;
 
-/// The texture half of a save: what the texture is to hold, made of what its document keeps, written over the texture
-/// the document is of.
+/// New content of the texture in a save, taken from its open document.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureContentSave {
-  /// The document keeping the pixels and encodes the content is made of.
+  /// Open document holding the pixels and encodes.
   pub document_id: SessionId,
   pub content: TextureContent,
-  /// The stamp the editor read on the texture, or `None` where it saw none.
+  /// Stamp the editor read on the texture, or `None` when there was no file.
   pub expected: Option<FileStamp>,
 }

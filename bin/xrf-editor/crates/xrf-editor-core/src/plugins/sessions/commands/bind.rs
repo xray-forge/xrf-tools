@@ -3,8 +3,8 @@ use tauri::State;
 use crate::session::{SessionId, SessionScope, SessionScopes};
 use crate::window::InvokingWindow;
 
-/// Bind an opening to the tool that asks for it, in the window it asks from, before its open, so whatever releases the
-/// tool's scope closes it; an opening not bound is refused.
+/// Binds a session id to a tool of the invoking window, so the session closes with the tool. Bind it before opening it,
+/// because an unbound id is refused.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "bind")]
 pub(crate) fn sessions_bind(

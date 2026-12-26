@@ -1,4 +1,4 @@
-//! The models open: one opened model, and what the viewer shows of it.
+//! Open models and their descriptions for the viewer.
 
 mod object;
 mod selected_visual;

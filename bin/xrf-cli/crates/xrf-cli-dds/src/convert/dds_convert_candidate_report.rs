@@ -5,22 +5,22 @@ use xrf_dds::DdsEncodeAttempt;
 
 use crate::dds_compatibility_report::DdsCompatibilityReport;
 
-/// What one candidate format cost, whether it was written or only weighed.
+/// Cost of one candidate format, written or only compared.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DdsConvertCandidateReport {
   format: String,
-  /// Bytes on disk, header included.
+  /// File size in bytes, header included.
   file_bytes: u64,
-  /// Bytes once uploaded, which is the whole mip chain without the header.
+  /// Size in bytes once uploaded: the whole mip chain without the header.
   gpu_bytes: u64,
   #[serde(with = "xrf_units::duration_ms")]
   encode_duration: Duration,
-  /// Peak signal-to-noise ratio against the source's own pixels, absent where nothing was lost.
+  /// Peak signal-to-noise ratio against the source's pixels, absent when nothing was lost.
   psnr: Option<f64>,
-  /// Root mean square error per channel, in the eight-bit units the pixels are stored in.
+  /// Root mean square error per channel, in eight-bit units.
   channel_rmse: [f64; 4],
-  /// Which renderer path loads a texture in this format.
+  /// Support of the format by each renderer.
   compatibility: Vec<DdsCompatibilityReport>,
 }
 

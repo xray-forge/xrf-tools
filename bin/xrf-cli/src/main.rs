@@ -13,7 +13,7 @@ fn main() -> ExitCode {
   CpuCheck::report_to_console("xrf-cli").unwrap_or_else(run)
 }
 
-/// The program itself, kept out of `main` so nothing built for a newer processor runs before the check.
+/// Runs the program, outside `main` so nothing built for a newer processor runs before the check.
 #[inline(never)]
 fn run() -> ExitCode {
   xrf_profiler::start();

@@ -18,8 +18,7 @@ use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 
 use crate::verify::report::ObjectVerifyReport;
 
-/// Compiles an SDK editable object in memory and checks the OGF against one it should stand in for, by what the
-/// engine reads of it.
+/// Compiles an SDK editable object in memory and compares what the engine reads of the OGF with a reference OGF.
 #[derive(Default)]
 pub(crate) struct VerifyCommand;
 
@@ -84,7 +83,7 @@ impl GenericCommand for VerifyCommand {
 
     ReportVerdict::print_findings(&output, &report);
 
-    // Deposited before the verdict becomes an outcome, so a failing check still reports the findings that explain it.
+    // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| ObjectVerifyReport::new(stats, &report))?;
 
     ReportVerdict::conclude(&output, &report, "Verification of the object")
@@ -101,7 +100,7 @@ impl VerifyCommand {
     ObjectVerifier::verify(&object, &options, &reference)
   }
 
-  /// One check per area the engine reads, failed by any difference in it and timed by its own comparison.
+  /// Creates the report, with one timed check per area the engine reads, failed by any difference in it.
   pub(crate) fn report(verification: &ObjectVerification) -> Report {
     let check = |id: &'static str, differences: &[String], duration: Duration| {
       CheckReport::new(

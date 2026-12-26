@@ -1,10 +1,10 @@
 use xrf_cli_core::command::{CommandGroup, GenericCommand};
 
-/// The `archive` domain and the operations it exposes.
+/// Command group of the `archive` domain.
 pub struct ArchiveGroup;
 
 impl ArchiveGroup {
-  /// The group, as dispatch and `docs generate` register it.
+  /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
       slug: "archive",

@@ -5,26 +5,24 @@ use xrf_vfs::XraySearch;
 
 use crate::scene::{SceneObjectParts, SceneSurfaceKind};
 
-/// Tells each surface of a scene's library objects its [`SceneSurfaceKind`]: not drawn by its compiler shader, dressed
-/// in an editor marker texture, else drawn.
+/// Classifies the surfaces of a scene's library objects by [`SceneSurfaceKind`].
 pub(crate) struct SceneSurfaceKinds {
-  /// The game data's compiler shader library; none where it holds none that reads, so no surface is a collision one.
+  /// Compiler shader library of the game data. Without one that reads, no surface is a collision one.
   library: Option<ShaderCompilerFile>,
 }
 
 impl SceneSurfaceKinds {
-  /// The prefix of the SDK's marker textures, GSC's placeholders for what a player never sees (`prop_fake_nosun`,
-  /// `prop_fake_occ`, `prop_fake_sound`, `prop_fake_kollision`, `prop_fake_ladder`, `prop_fake_dead`,
-  /// `prop_fake_bed_fireplace`), which no real game surface uses.
+  /// Prefix of the SDK's marker textures, which no real game surface uses: `prop_fake_nosun`, `prop_fake_occ`,
+  /// `prop_fake_sound`, `prop_fake_kollision`, `prop_fake_ladder`, `prop_fake_dead` and `prop_fake_bed_fireplace`.
   const EDITOR_TEXTURE_PREFIX: &'static str = "prop\\prop_fake_";
 
-  /// Surfaces told apart by `library`'s compiler shaders.
+  /// Creates a classifier from a compiler shader `library`.
   pub(crate) fn new(library: Option<ShaderCompilerFile>) -> Self {
     Self { library }
   }
 
-  /// Surfaces told apart by the compiler shader library in `game`; with none, or one that does not read (logged), no
-  /// surface is a collision one.
+  /// Creates a classifier from the compiler shader library in `game`, logging one that does not read. Without a
+  /// library, no surface is a collision one.
   pub(crate) fn open(game: &XraySearch) -> Self {
     let library: Option<ShaderCompilerFile> = match game.find(ShaderCompilerFile::FILE_NAME) {
       Ok(Some(_)) => game
@@ -44,8 +42,8 @@ impl SceneSurfaceKinds {
     Self::new(library)
   }
 
-  /// The kind of `surface`: collision where its compiler shader, found in the library, renders nothing; else
-  /// editor-only where its texture is a marker; else drawn, as is anything that cannot be told.
+  /// Returns the kind of `surface`: collision when its compiler shader renders nothing, else editor-only when its
+  /// texture is a marker, else drawn.
   pub(crate) fn get_kind(&self, surface: &EditableSurface) -> SceneSurfaceKind {
     let is_collision: bool = self
       .library
@@ -66,10 +64,12 @@ impl SceneSurfaceKinds {
     }
   }
 
-  /// Splits `object` into a part per asked kind it has faces of, each the object without the other kinds' faces so it
-  /// compiles as the object would; an object of one kind alone is that part whole.
+  /// Splits `object` into a part for each of `kinds` it has faces of, each part being the object without the other
+  /// kinds' faces.
+  ///
+  /// An object of a single kind is kept whole, regardless of `kinds`.
   pub(crate) fn split(&self, object: EditableObjectFile, kinds: &[SceneSurfaceKind]) -> SceneObjectParts {
-    // Owned, since the last part takes the object they would borrow.
+    // Owned, because the last part takes the object.
     let surface_kinds: HashMap<String, SceneSurfaceKind> = object
       .surfaces
       .iter()
@@ -89,7 +89,7 @@ impl SceneSurfaceKinds {
       _ => {
         let asked: Vec<SceneSurfaceKind> = held.into_iter().filter(|kind| kinds.contains(kind)).collect();
 
-        // The last part takes the object itself, so a large shell is held at most twice while it is split.
+        // The last part takes the object itself, so at most one extra copy is held at a time.
         if let Some((last, rest)) = asked.split_last() {
           for kind in rest {
             parts.insert(*kind, Self::keep(object.clone(), |name| kind_of(name) == *kind));
@@ -103,7 +103,7 @@ impl SceneSurfaceKinds {
     parts
   }
 
-  /// `part` with only the faces of the surfaces `is_kept` names.
+  /// Returns `part` with only the faces of the surfaces for which `is_kept` holds.
   fn keep(mut part: EditableObjectFile, is_kept: impl Fn(&str) -> bool) -> EditableObjectFile {
     for mesh in part.meshes.iter_mut().flatten() {
       mesh
@@ -114,7 +114,7 @@ impl SceneSurfaceKinds {
     part
   }
 
-  /// Whether a mesh of `object` holds a face of a surface `is_counted` names.
+  /// Returns whether a mesh of `object` has a face of a surface for which `is_counted` holds.
   fn has_faces(object: &EditableObjectFile, is_counted: impl Fn(&str) -> bool) -> bool {
     object.meshes.iter().flatten().any(|mesh| {
       mesh

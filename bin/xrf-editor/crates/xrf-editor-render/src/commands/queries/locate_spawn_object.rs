@@ -4,8 +4,9 @@ use xrf_renderer_contract::RenderViewportId;
 
 use crate::renderer::Renderer;
 
-/// Find a spawned object's bounding sphere in a viewport's level, centre then radius in renderer space; none until
-/// its model is drawn.
+/// Returns a spawned object's bounding sphere in a viewport's level: centre, then radius, in renderer space.
+///
+/// Null until the object's model is drawn.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "locate_spawn_object")]
 pub(crate) async fn render_locate_spawn_object(

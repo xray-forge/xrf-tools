@@ -8,16 +8,16 @@ use crate::list::asset_listing::AssetListing;
 use crate::list::gamedata_asset_report::GamedataAssetReport;
 use crate::list::gamedata_mount_report::GamedataMountReport;
 
-/// What `gamedata list` resolved out of the roots it was given.
+/// Report of `gamedata list`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GamedataListReport {
-  /// Reported as the VFS records it, since one shape answers this wherever it is asked.
+  /// Files a mount holds but cannot reach, in the shape every report uses.
   collisions: Vec<XrayPathCollision>,
   #[serde(with = "xrf_units::duration_ms")]
   duration: Duration,
   entries: Vec<GamedataAssetReport>,
-  /// Whether shadowed entries were asked for, since an empty list otherwise cannot say which it means.
+  /// Whether shadowed entries were requested, which tells an empty list from one not collected.
   is_shadowed_included: bool,
   mounts: Vec<GamedataMountReport>,
   origin: String,

@@ -3,14 +3,13 @@ use std::path::PathBuf;
 use xrf_editor_core::assets::FileStamp;
 use xrf_thm::ThmFormat;
 
-/// The texture half a save writes: the bytes its document made of the content asked for, bound for the texture the
-/// document is of.
+/// Texture bytes a save writes, taken from the open document.
 pub(crate) struct TextureWrite {
-  /// The `.dds` the document read, which is the only file its pixels may replace.
+  /// Path of the document's own `.dds`, the only file its pixels may replace.
   pub path: PathBuf,
-  /// The stamp the editor read there.
+  /// Stamp the editor read on the file.
   pub expected: Option<FileStamp>,
   pub bytes: Vec<u8>,
-  /// The format the descriptor beside it names it by, or `None` where `ETFormat` has no member for it.
+  /// Format for the descriptor, or `None` when `ETFormat` cannot name it.
   pub descriptor_format: Option<ThmFormat>,
 }

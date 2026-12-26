@@ -1,3 +1,3 @@
-//! What the tests of every concern of this crate share.
+//! Fixtures shared by the crate's tests.
 
 pub(crate) mod fixtures;

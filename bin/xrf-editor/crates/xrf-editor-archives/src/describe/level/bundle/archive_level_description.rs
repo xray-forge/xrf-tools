@@ -8,7 +8,7 @@ use crate::describe::description::ArchiveReference;
 use crate::describe::level::bundle::{ArchiveLevelBundle, ArchiveLevelSurface};
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about a compiled level bundle.
+/// Description of a compiled level bundle.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,16 +18,16 @@ pub struct ArchiveLevelDescription {
 }
 
 impl ArchiveLevelDescription {
-  /// Reads the bundle an entry holds, resolving its textures and asking its shader names of the library beside it.
+  /// Reads the bundle of an entry, and resolves its textures and its shader names in the browsed subject.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or when they are not a level bundle - which a file named
-  /// `level` that is something else will be.
+  /// Returns an error when the entry cannot be read or is not a level bundle, as another file named `level` would not
+  /// be.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: LevelFile = LevelFile::read_from_bytes(source.read_bytes(name)?)?;
 
-    // The engine loads the blender library from the root of whatever tree is open.
+    // The engine loads the blender library from the root of the open tree.
     let entry: Option<String> = source.find_entry(XrayAssetType::SHADER_LIBRARY_PATH);
     let library: Option<ShaderLibraryFile> = entry.as_deref().and_then(|entry| Self::read_library(source, entry));
     let entries: &[LevelShaderEntry] = file.shaders.as_ref().map_or(&[], |shaders| shaders.entries.as_slice());
@@ -46,7 +46,7 @@ impl ArchiveLevelDescription {
     })
   }
 
-  /// The blender library of the subject being browsed, or `None` when it holds none or cannot read the one it holds.
+  /// Reads the blender library of the browsed subject, or returns `None` when it cannot be read.
   fn read_library(source: &ArchiveDescribeSource<'_>, entry: &str) -> Option<ShaderLibraryFile> {
     ShaderLibraryFile::read_from_bytes(source.read_bytes(entry).ok()?).ok()
   }

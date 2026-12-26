@@ -8,7 +8,7 @@ use xrf_item::ItemList;
 use xrf_ltx::LtxStandardDialect;
 use xrf_vfs::XrayRoots;
 
-/// Every item the configs of `roots` declare, read afresh from disk on the pool.
+/// Lists every item the configs of `roots` declare, read afresh from disk.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "list_items")]
 pub(crate) async fn items_list_items(

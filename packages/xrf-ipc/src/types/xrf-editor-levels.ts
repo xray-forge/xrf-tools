@@ -27,23 +27,24 @@ export const LEVELS_JOB_CAPTURE_MAP = "levels.capture-map" as const;
 /** Decompiling a compiled level into a Level Editor scene. */
 export const LEVELS_JOB_DECOMPILE = "levels.decompile" as const;
 
-/** The change event name for stale binary tool counts. */
+/** Change event name for stale binary tool counts. */
 export const SCENE_BINARY_TOOLS_PART = "sceneBinaryTools" as const;
 
-/** The change event name for stale drawn scene objects. */
+/** Change event name for stale drawn scene objects. */
 export const SCENE_DRAWN_OBJECTS_PART = "sceneDrawnObjects" as const;
 
-/** The change event name for a stale scene draw description. */
+/** Change event name for a stale scene draw description. */
 export const SCENE_DRAW_PART = "sceneDraw" as const;
 
-/** The change event name for stale scene helpers. */
+/** Change event name for stale scene helpers. */
 export const SCENE_HELPERS_PART = "sceneHelpers" as const;
 
 /**
- * Every tool whose objects the editor draws a helper for, in the editor's tool order. Each with a counterpart in the
- * level viewer's kind table looks as it does there: spawn points as its characters, ways as its patrols, shapes as its
- * restrictors, lights, sounds, particles and fog volumes as their own; glows are amber and portals pale green, which
- * nothing else is.
+ * Every tool whose objects the editor draws a helper for, in the editor's tool order.
+ *
+ * Colours follow the level viewer's kind table: spawn points as its characters, ways as its patrols, shapes as its
+ * restrictors, and lights, sounds, particles and fog volumes as their own. Glows are amber and portals pale green,
+ * which no other kind uses.
  */
 export const SCENE_HELPER_TOOLS: Array<SceneHelperToolEntry> = [
   { color: "#ffb74d", drawDistance: 150.0, icon: null, isHelpedByDefault: true, kind: 1, tool: "glow" },
@@ -58,30 +59,29 @@ export const SCENE_HELPER_TOOLS: Array<SceneHelperToolEntry> = [
   { color: "#9575cd", drawDistance: 150.0, icon: null, isHelpedByDefault: true, kind: 15, tool: "fog_volume" },
 ];
 
-/** The change event name for stale scene objects. */
+/** Change event name for stale scene objects. */
 export const SCENE_OBJECTS_PART = "sceneObjects" as const;
 
 /**
- * The scene render id bit, above the tool bits, naming the model of an object's collision surfaces apart from its
- * own: the renderer holds one model per spawn object, so each model needs an id.
+ * Bit of a scene render id, above the tool bits, that marks the model of an object's collision surfaces.
+ *
+ * The renderer holds one model per spawn object, so each model needs an id.
  */
 export const SCENE_RENDER_COLLISION_BIT: number = 2147483648;
 
-/**
- * The scene render id bit, above the tool bits, naming the model of an object's editor-only surfaces apart from its
- * own.
- */
+/** Bit of a scene render id, above the tool bits, that marks the model of an object's editor-only surfaces. */
 export const SCENE_RENDER_EDITOR_BIT: number = 1073741824;
 
 /**
- * The low bits of a scene render id, holding its object's index among its tool's objects; the bits above hold the
- * tool's place in the editor's tool order.
+ * Number of low bits of a scene render id that hold the object's index in its tool; the bits above hold the tool's
+ * position in the editor's order.
  */
 export const SCENE_RENDER_INDEX_BITS: number = 24;
 
 /**
- * Every tool in the editor's order, which a scene render id's tool bits index. Only the page reads it; the backend
- * takes a tool's place from its variant.
+ * Every tool in the editor's order, indexed by the tool bits of a scene render id.
+ *
+ * Only the page reads it; the backend takes a tool's position from its variant.
  */
 export const SCENE_RENDER_TOOLS: Array<SceneToolKind> = [
   "group",
@@ -102,42 +102,40 @@ export const SCENE_RENDER_TOOLS: Array<SceneToolKind> = [
   "fog_volume",
 ];
 
-/** The change event name for stale spawn models. */
+/** Change event name for stale spawn models. */
 export const SCENE_SPAWN_MODELS_PART = "sceneSpawnModels" as const;
 
-/** The change event name for stale spawn visuals. */
+/** Change event name for stale spawn visuals. */
 export const SCENE_SPAWN_VISUALS_PART = "sceneSpawnVisuals" as const;
 
-/**
- * How a scene's build, and the compile after it, ended: the build's report once it finished, and the compile's once
- * one was asked for and finished.
- */
+/** Outcome of a scene's build and optional compile, with the report of each that finished. */
 export type LevelBuildResult = {
   outcome: JobOutcome;
   report: LevelBuildReport | null;
   compile: LevelCompileReport | null;
 };
 
-/** How a level's decompile into a scene ended, with its report once it completed. */
+/** Outcome of decompiling a level into a scene, with its report once completed. */
 export type LevelDecompileResult = {
   outcome: JobOutcome;
   report: LevelDecompileReport | null;
 };
 
-/** What opening a level was asked to read, and how the game's configs beside it are read. */
+/** Request to open a compiled level. */
 export type LevelOpenRequest = {
   source: LevelSource;
-  /** Trees the level and its textures are searched in. */
+  /** Roots searched for the level and its textures. */
   roots: XrayRoots;
   /** Whether the game's configs resolve with the extended engine's DLTX patch dialect. */
   isDltx: boolean;
-  /** Which engine the game's configs, its weather among them, are read as; detected on `auto`. */
+  /** Engine the game's configs, weather included, are read as, detected on `auto`. */
   engine: XrayEngineChoice;
 };
 
 /**
- * Annotations asked of a level map: `path` is its PNG in the screenshots directory, the SVG is written beside it,
- * `area` is the ground it covers, `kinds` the object kinds drawn, and `is_labelled` names every object.
+ * Request to draw annotations over a level map's PNG at `path` and write them beside it as an SVG.
+ *
+ * `area` is the ground the map covers, `kinds` the object kinds drawn, and `is_labelled` names every object.
  */
 export type MapAnnotationsWriteRequest = {
   path: string;
@@ -146,26 +144,26 @@ export type MapAnnotationsWriteRequest = {
   isLabelled: boolean;
 };
 
-/** A level map capture asked of a viewport, written as a PNG to `path`. */
+/** Request to capture a level map in a viewport into a PNG at `path`. */
 export type MapCaptureRequest = {
   viewport: RenderViewportId;
   capture: RenderMapCapture;
   path: string;
 };
 
-/** A DDS a level map is exported as, as the game loads maps: its format, how hard it is encoded, and its mipmaps. */
+/** DDS settings of a level map's export: its format, encoding quality and mipmaps. */
 export type MapDdsExport = {
   format: TextureEncodingFormat;
   quality: TextureEncodingQuality;
-  /** Whether it carries its whole mip chain, reduced with the X-Ray converter's Kaiser kernel. */
+  /** Whether the DDS has its whole mip chain, reduced with the X-Ray converter's Kaiser kernel. */
   isMipmapped: boolean;
 };
 
-/** How a map export includes the annotations SVG written beside its capture. */
+/** Use of the annotations SVG beside a capture in the map's export. */
 export enum EMapExportAnnotations {
   /** Drawn over the map. */
   OVER = "over",
-  /** Alone, transparent where they draw nothing. */
+  /** Without the map, on a transparent background. */
   ALONE = "alone",
 }
 
@@ -181,8 +179,8 @@ export enum EMapExportFormat {
 }
 
 /**
- * A level map export format: a PNG, an uncompressed TGA as `CDemoRecord` writes, a DDS as the game loads maps, or SVG
- * for the annotations alone.
+ * Level map export format: a PNG, an uncompressed TGA as `CDemoRecord` writes, a DDS as the game loads maps, or an SVG
+ * of the annotations alone.
  */
 export type MapExportFormat =
   | { kind: "png" }
@@ -192,35 +190,35 @@ export type MapExportFormat =
       kind: "dds";
     } & MapDdsExport);
 
-/** An exported level map's size in pixels; the capture's size for an annotations-only SVG. */
+/** Size of an exported level map, in pixels; the capture's size for an SVG. */
 export type MapExportOutcome = {
   width: number;
   height: number;
 };
 
-/** A request to re-export a level map capture in another format or size. */
+/** Request to export a level map capture in another format or size. */
 export type MapExportRequest = {
-  /** The capture's PNG in the screenshots directory, with coverage in alpha. */
+  /** PNG of the capture in the screenshots directory, with coverage in alpha. */
   path: string;
   target: string;
   format: MapExportFormat;
-  /** The longer side in pixels, at most the capture's; the shorter keeps the capture's aspect. */
+  /** Longer side in pixels, limited to the capture's; the shorter keeps the capture's aspect. */
   longSide: number;
-  /** A colour to flatten the map onto, making it opaque; none keeps the coverage alpha. */
+  /** Colour the map is laid over, making it opaque; absent to keep the coverage in alpha. */
   backdrop: [number, number, number] | null;
-  /** How the annotations are included; none for the map alone. */
+  /** Use of the annotations; absent for the map alone. */
   annotations: MapExportAnnotations | null;
 };
 
-/** Whether this machine can record a viewport, and the reason when it cannot (no Media Foundation, or no audio). */
+/** Whether this machine can record a viewport, and the reason when it cannot, such as a missing Media Foundation. */
 export type RecordingAvailability = {
   isAvailable: boolean;
   reason: string | null;
 };
 
 /**
- * A written recording: its file, duration in seconds, frame count, dropped frames and sound blocks, size, and the
- * H.264 encoder's name.
+ * Summary of a written recording: its file, duration in seconds, frames, dropped frames and sound blocks, size, and
+ * the name of the H.264 encoder.
  */
 export type RecordingOutcome = {
   file: string;
@@ -234,8 +232,10 @@ export type RecordingOutcome = {
 };
 
 /**
- * A running recording's progress, sent a few times a second: seconds written since its first frame, frames, and the
- * frames and sound blocks dropped when the recorder fell behind. `ended` gives the reason when it ends by itself.
+ * Progress of a running recording, sent a few times a second.
+ *
+ * It has the seconds and frames written since the first frame, and the frames and sound blocks dropped when the
+ * recorder fell behind. `ended` is the reason when the recording ends by itself.
  */
 export type RecordingProgress = {
   elapsed: number | null;
@@ -247,110 +247,99 @@ export type RecordingProgress = {
 
 /** Every `tool` the `SceneBinaryToolDescription` union is told apart by, so a switch or a comparison names one. */
 export enum ESceneBinaryToolDescription {
-  /** `ai_map.part`: the nodes the AI walks. */
+  /** AI map nodes of `ai_map.part`. */
   AI_MAP = "ai_map",
-  /** `detail_object.part`: the detail objects it plants, and the grid slots planting them. */
+  /** Detail objects of `detail_object.part`, and the grid slots that plant them. */
   DETAIL_OBJECT = "detail_object",
-  /** `wallmark.part`: the decals, in slots of one shader and texture each. */
+  /** Wall marks of `wallmark.part`, in slots of one shader and texture each. */
   WALLMARK = "wallmark",
 }
 
-/**
- * Counts of what one binary tool of a scene holds; the payload stays in the backend. Tagged `tool` with the tool's
- * part file name.
- */
+/** Counts of one binary tool's contents, tagged `tool` with the tool's part file name. */
 export type SceneBinaryToolDescription =
-  /** `ai_map.part`: the nodes the AI walks. */
+  /** AI map nodes of `ai_map.part`. */
   | { tool: "ai_map"; nodes: number }
-  /** `detail_object.part`: the detail objects it plants, and the grid slots planting them. */
+  /** Detail objects of `detail_object.part`, and the grid slots that plant them. */
   | { tool: "detail_object"; objects: number; slots: number }
-  /** `wallmark.part`: the decals, in slots of one shader and texture each. */
+  /** Wall marks of `wallmark.part`, in slots of one shader and texture each. */
   | { tool: "wallmark"; slots: number; marks: number };
 
-/** What a scene's binary tools hold, counted, and why any of them did not read. */
+/** Counts of a scene's binary tools, and a finding for each that did not read. */
 export type SceneBinaryToolsDescription = {
-  /** The binary tools the scene holds a part of that read. */
+  /** Binary tools that read, in the editor's tool order. */
   tools: Array<SceneBinaryToolDescription>;
-  /** The binary tools whose parts did not read, each left out of [`Self::tools`]. */
+  /** Findings of the binary tools that did not read, which [`Self::tools`] leaves out. */
   findings: Array<SceneFinding>;
 };
 
-/** What the scene's `[build_params]` set the compilers to weld, smooth and bake with; the reserved fields left out. */
+/** Weld, smooth and bake settings of the scene's `[build_params]`, without its reserved fields. */
 export type SceneBuildParamsDescription = {
-  /** Degrees between faces' normals that still smooth into one. */
+  /** Largest angle between two faces' normals that still smooths them, in degrees. */
   smoothAngle: number | null;
-  /** Metres within which the compiler welds vertices. */
+  /** Distance within which the compiler welds vertices, in metres. */
   weldDistance: number | null;
   lightPixelPerMeter: number | null;
   lightJitterSamples: number;
   lightQuality: number;
 };
 
-/** Where the Level Editor's camera stood when the scene was saved, in the scene's own space. */
+/** Level Editor camera saved with the scene, in the scene's own space. */
 export type SceneCameraDescription = {
   position: Vector3d;
   /** Heading, pitch and bank, in radians. */
   rotation: Vector3d;
 };
 
-/**
- * What the page needs of a drawn scene beside its picture: the extent to frame a camera on, and each scene object it
- * does not draw.
- */
+/** Extent of a drawn scene, and a finding for each scene object not drawn. */
 export type SceneDrawDescription = {
-  /** The extent of the drawn objects' placed mesh boxes, in renderer space; none where the scene draws no object. */
+  /** Extent of the drawn objects' placed mesh boxes, in renderer space; absent when the scene draws no object. */
   bounds: VisualBounds | null;
-  /** Each scene object not drawn, in scene object order. */
+  /** Scene objects not drawn, in scene object order. */
   findings: Array<SceneDrawFinding>;
 };
 
-/** One scene object the scene does not draw, and why. */
+/** Scene object that is not drawn, and the reason. */
 export type SceneDrawFinding = {
-  /** The scene object, as the scene's objects name it. */
+  /** Id of the scene object. */
   object: SceneObjectId;
-  /** The library object it places, a path under the objects roots without its extension. */
+  /** Library object it places: a path under the objects roots, without its extension. */
   reference: string;
   kind: SceneDrawFindingKind;
   message: string;
 };
 
-/** Why a scene object is not drawn. */
+/** Reason a scene object is not drawn. */
 export enum ESceneDrawFindingKind {
-  /** Its reference names no `.object` in the scene's objects roots. */
+  /** Reference names no `.object` in the scene's objects roots. */
   MISSING = "missing",
-  /** Its `.object` was found and does not read. */
+  /** The `.object` was found but does not read. */
   UNREADABLE = "unreadable",
 }
 
 /** Every `ESceneDrawFindingKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type SceneDrawFindingKind = `${ESceneDrawFindingKind}`;
 
-/**
- * Something of a scene the Level Editor would skip or refuse, found by the open or a part's read and kept on its tool;
- * never a refused open.
- */
+/** Part or object the Level Editor would skip or refuse; it never stops the scene from opening. */
 export type SceneFinding = {
   kind: SceneFindingKind;
-  /** The tool it belongs to, by the name its part files carry: `scene_object`, `spawn`, `ai_map` and the rest. */
+  /** Tool it belongs to, by the name of its part files: `scene_object`, `spawn`, `ai_map` and the rest. */
   tool: string;
-  /**
-   * The part file it was found in, `<tool>.part` or a numbered one; none where the tool's objects do not read, its
-   * group members or its own part as a whole.
-   */
+  /** Part file it was found in, `<tool>.part` or a numbered one; absent when it is about the tool's objects as a whole. */
   file: string | null;
   message: string;
 };
 
 /**
- * Why the Level Editor would skip or refuse one of a scene's parts while still opening the scene. A part carrying
- * another scene's GUID is none of these: it refuses the scene.
+ * Reason the Level Editor would skip or refuse one part of a scene it still opens.
+ *
+ * A part carrying another scene's GUID is not listed here, because it refuses the whole scene.
  */
 export enum ESceneFindingKind {
-  /** The file does not read as a part, or its content does not read as its tool's. */
+  /** File does not read as a part, or its content does not read as its tool's. */
   UNREADABLE = "unreadable",
-  /** The part's `[main]` holds a tool version other than the one its tool reads. */
+  /** Tool version in the part's `[main]` is not the one its tool reads. */
   WRONG_VERSION = "wrongVersion",
-  /** The part is saved as another tool's class, or holds an object of another class than its tool's. */
+  /** Part is saved as another tool's class, or holds an object of another class. */
   FOREIGN_CLASS = "foreignClass",
 }
 
@@ -358,90 +347,84 @@ export enum ESceneFindingKind {
 export type SceneFindingKind = `${ESceneFindingKind}`;
 
 /**
- * The game data a scene's textures and shaders are found in, given as a compiled level's is. A scene with no game data
- * still opens and draws, its textures missing.
+ * Game data a scene's textures and shaders are found in; without any, the scene still draws, with its textures
+ * missing.
  */
 export type SceneGameData = {
-  /** Trees the scene's textures and shaders are searched in, in search order; none for a scene with no game data. */
+  /** Roots searched for textures and shaders, in search order; empty for a scene with no game data. */
   roots: XrayRoots;
   /** Whether the game's configs resolve with the extended engine's DLTX patch dialect. */
   isDltx: boolean;
-  /** Which engine the game's configs are read as; detected on `auto`. */
+  /** Engine the game's configs are read as, detected on `auto`. */
   engine: XrayEngineChoice;
 };
 
-/** How many of one helped tool's objects draw a helper in a scene. */
+/** Number of a tool's objects marked by a helper in a scene, including spawn points drawn only as their model. */
 export type SceneHelperToolCount = {
   tool: SceneToolKind;
   count: number;
 };
 
-/**
- * One helped tool's row of the scene's helper table: how the Show action names, colours, pictures and switches its
- * helpers.
- */
+/** Row of the scene's helper table: the colour, icon, draw distance and switch of one tool's helpers. */
 export type SceneHelperToolEntry = {
   tool: SceneToolKind;
   /**
-   * The bit of `RenderHelperOptions::kinds` switching its helpers: the tool's place in the editor's tool order, which
-   * also leads each of its helpers' ids.
+   * Bit of `RenderHelperOptions::kinds` that switches the tool's helpers: the tool's position in the editor's tool
+   * order, which also leads each helper's id.
    */
   kind: number;
-  /** Its helpers' colour, `#rrggbb` in sRGB. */
+  /** Colour of the helpers, as `#rrggbb` in sRGB. */
   color: string;
-  /** The icon its objects without a shape draw; none for a tool whose every object has a shape. */
+  /** Icon of the objects without a shape; absent for a tool whose every object has a shape. */
   icon: RenderHelperIcon | null;
-  /** Metres from the camera past which its helpers fade out. */
+  /** Distance from the camera past which the helpers fade out, in metres. */
   drawDistance: number | null;
-  /** Whether its helpers draw until switched off. */
+  /** Whether the helpers draw until switched off. */
   isHelpedByDefault: boolean;
 };
 
-/**
- * What the page needs of a scene's helpers beside their picture: their extent, to frame a scene that draws only
- * helpers, each helped tool's count, and the spawn points drawn as models in place of an icon.
- */
+/** Extent and counts of a scene's helpers, and the spawn points drawn as models. */
 export type SceneHelpersDescription = {
   /**
-   * The extent of every helper's shapes and icons and of each spawn model's position, in renderer space; none where
-   * the scene draws no helper.
+   * Extent of every helper's shapes and icons and of each spawn model's position, in renderer space; absent when the
+   * scene draws no helper and no spawn model.
    */
   bounds: VisualBounds | null;
-  /** Each helped tool helping at least one object, in the editor's tool order; spawn points drawn as models count. */
+  /** Tools helping at least one object, in the editor's tool order; spawn points drawn as models count. */
   tools: Array<SceneHelperToolCount>;
-  /** Each spawn point drawn as its entity's model, in spawn point order. */
+  /** Spawn points whose entity's model was found, in spawn point order. */
   spawnModels: Array<SceneSpawnModelDescription>;
 };
 
 /** Every `kind` the `SceneLightType` union is told apart by, so a switch or a comparison names one. */
 export enum ESceneLightType {
-  /** `ltPoint`, the only kind the build exports. */
+  /** `ltPoint`, the only type the build exports. */
   POINT = "point",
   /** `ltSpot`. */
   SPOT = "spot",
   /** `ltDirect`. */
   DIRECTIONAL = "directional",
-  /** A type the editor gives no name, kept as the number the part saves. */
+  /** Type the editor has no name for, kept as the saved number. */
   UNKNOWN = "unknown",
 }
 
-/** What kind of light a light is, `ELight::EType`. */
+/** Light type, `ELight::EType`. */
 export type SceneLightType =
-  /** `ltPoint`, the only kind the build exports. */
+  /** `ltPoint`, the only type the build exports. */
   | { kind: "point" }
   /** `ltSpot`. */
   | { kind: "spot" }
   /** `ltDirect`. */
   | { kind: "directional" }
-  /** A type the editor gives no name, kept as the number the part saves. */
+  /** Type the editor has no name for, kept as the saved number. */
   | { kind: "unknown"; value: number };
 
-/** One object of a scene's object tool, as the outliner lists it and an inspector shows it. */
+/** Object of a scene's object tool, with all its properties. */
 export type SceneObjectDescription = {
   id: SceneObjectId;
-  /** Unique within the scene. */
+  /** Name, unique within the scene. */
   name: string;
-  /** The name of the group it belongs to; none for an object of its tool's own part. */
+  /** Name of its group; absent for an object of its tool's own part. */
   group: string | null;
   /** `co_flags`: motion, grouping and the editor's other states. */
   flags: number;
@@ -450,8 +433,8 @@ export type SceneObjectDescription = {
 };
 
 /**
- * Names one scene object until its scene is read again: its tool, and its index in the tool's objects in editor load
- * order, group members first.
+ * Id of a scene object, valid until its scene is read again: its tool, and its index in the tool's objects in editor
+ * load order, group members first.
  */
 export type SceneObjectId = {
   tool: SceneToolKind;
@@ -459,172 +442,170 @@ export type SceneObjectId = {
 };
 
 /**
- * One object of a scene's object tool as the outliner lists it: what names it and what its filter searches. Its tool
- * and its place in the tool's objects are its `SceneObjectId`, by which the inspector asks for the rest
- * (`SceneObjectDescription`).
+ * Row of the outliner: an object's name, group and the text its filter searches.
+ *
+ * Its tool and its index in the tool's objects form its `SceneObjectId`, which queries the full
+ * `SceneObjectDescription`.
  */
 export type SceneObjectOutline = {
-  /** Unique within the scene. */
+  /** Name, unique within the scene. */
   name: string;
-  /** The name of the group it belongs to; none for an object of its tool's own part. */
+  /** Name of its group; absent for an object of its tool's own part. */
   group: string | null;
   /**
-   * What it places, searched beside its name: the library object of a scene object, the effect of a particle, the
-   * section of a spawned entity; none for any other kind.
+   * Library object of a scene object, effect of a particle or section of a spawned entity, searched beside the name;
+   * absent for any other kind.
    */
   placed: string | null;
 };
 
 /** Every `kind` the `SceneObjectProperties` union is told apart by, so a switch or a comparison names one. */
 export enum ESceneObjectProperties {
-  /** A library object placed, `scene_object.part`. */
+  /** Placed library object, `scene_object.part`. */
   SCENE_OBJECT = "sceneObject",
-  /** The meshes the renderer culls together, `sector.part`. */
+  /** Meshes the renderer culls together, `sector.part`. */
   SECTOR = "sector",
-  /** A polygon one sector is seen through from another, `portal.part`. */
+  /** Polygon through which one sector is seen from another, `portal.part`. */
   PORTAL = "portal",
-  /** A light, `light.part`. */
+  /** Light, `light.part`. */
   LIGHT = "light",
-  /** A light flare, `glow.part`. */
+  /** Light flare, `glow.part`. */
   GLOW = "glow",
-  /** A spawn point, `spawn.part`, with the shape attached where its entity needs a volume. */
+  /** Spawn point, `spawn.part`, with an attached shape when its entity needs a volume. */
   SPAWN = "spawn",
-  /** A shape the shape tool places, `shape.part`. */
+  /** Shape placed by the shape tool, `shape.part`. */
   SHAPE = "shape",
-  /** A patrol path, `way.part`. */
+  /** Patrol path, `way.part`. */
   WAY = "way",
-  /** A particle effect planted, `ps.part`. */
+  /** Placed particle effect, `ps.part`. */
   PARTICLE = "particle",
-  /** A sound planted, `sound_src.part`. */
+  /** Placed sound, `sound_src.part`. */
   SOUND_SOURCE = "soundSource",
-  /** A volume of reverb, `sound_env.part`: its first box splits the inner environment from the outer. */
+  /** Reverb volume, `sound_env.part`, whose first box splits the inner environment from the outer. */
   SOUND_ENVIRONMENT = "soundEnvironment",
-  /** A body of volumetric fog, `fog_volume.part`. */
+  /** Volumetric fog, `fog_volume.part`. */
   FOG_VOLUME = "fogVolume",
-  /** A group, `group.part`, whose members are described under their own tools. */
+  /** Group, `group.part`, whose members are described under their own tools. */
   GROUP = "group",
 }
 
-/**
- * What one scene object's kind keeps beyond its name and transform, as an inspector shows it; one variant per object
- * tool.
- */
+/** Properties of one kind of scene object, beyond its name and transform; one variant per object tool. */
 export type SceneObjectProperties =
-  /** A library object placed, `scene_object.part`. */
+  /** Placed library object, `scene_object.part`. */
   | {
       kind: "sceneObject";
-      /** The `.object` it places, a path below the objects roots without its extension. */
+      /** `.object` it places: a path below the objects roots, without its extension. */
       reference: string;
       flags: number;
-      /** Whether its `.object` was found in the objects roots the scene was opened with. */
+      /** Whether the `.object` was found in the scene's objects roots. */
       isFound: boolean;
     }
-  /** The meshes the renderer culls together, `sector.part`. */
+  /** Meshes the renderer culls together, `sector.part`. */
   | {
       kind: "sector";
-      /** The colour the editor draws it in: red, green, blue and alpha bytes. */
+      /** Colour in the editor: red, green, blue and alpha bytes. */
       color: [number, number, number, number];
-      /** Whether it is the sector everything no other sector holds falls into. */
+      /** Whether the sector takes everything no other sector holds. */
       isDefault: boolean;
-      /** The level map index it switches to; none for one switching to none. */
+      /** Level map index the sector switches to; absent when it switches to none. */
       mapIndex: number | null;
       items: Array<SceneSectorItem>;
     }
-  /** A polygon one sector is seen through from another, `portal.part`. */
+  /** Polygon through which one sector is seen from another, `portal.part`. */
   | {
       kind: "portal";
       sectorFront: string;
       sectorBack: string;
-      /** Its corners in world space, in order. */
+      /** Corners in world space, in order. */
       vertices: Array<Vector3d>;
     }
-  /** A light, `light.part`. */
+  /** Light, `light.part`. */
   | {
       kind: "light";
       lightType: SceneLightType;
-      /** Red, green, blue and alpha, which light at `brightness` times. */
+      /** Red, green, blue and alpha, before `brightness` multiplies them. */
       color: [number | null, number | null, number | null, number | null];
       brightness: number | null;
       range: number | null;
       attenuation: [number | null, number | null, number | null];
-      /** A spot's cone angle, in radians. */
+      /** Cone angle of a spot light, in radians. */
       cone: number | null;
       virtualSize: number | null;
       isUsedInD3d: boolean;
-      /** Whether it bakes, lights at run time, and the editor's other bits, the fuzzy one aside. */
+      /** Flags for baking, lighting at run time and the editor's other bits, without the fuzzy one. */
       flags: number;
-      /** The light control it answers to, by its index in the light tool's controls. */
+      /** Index of the light's control in the light tool's controls. */
       control: number;
-      /** The light animation it plays, empty for none. */
+      /** Light animation it plays, empty for none. */
       animation: string;
       falloffTexture: string;
-      /** The points a fuzzy point light spreads over, in its own space; empty for any other light. */
+      /** Points a fuzzy point light spreads over, in its own space; empty for any other light. */
       fuzzyPoints: Array<Vector3d>;
     }
-  /** A light flare, `glow.part`. */
+  /** Light flare, `glow.part`. */
   | { kind: "glow"; radius: number | null; shader: string; texture: string; flags: number }
-  /** A spawn point, `spawn.part`, with the shape attached where its entity needs a volume. */
+  /** Spawn point, `spawn.part`, with an attached shape when its entity needs a volume. */
   | { kind: "spawn"; spawn: SceneSpawnKind; attached: SceneShape | null }
-  /** A shape the shape tool places, `shape.part`. */
+  /** Shape placed by the shape tool, `shape.part`. */
   | { kind: "shape"; shape: SceneShape }
-  /** A patrol path, `way.part`. */
+  /** Patrol path, `way.part`. */
   | { kind: "way"; wayType: SceneWayType; points: Array<SceneWayPoint> }
-  /** A particle effect planted, `ps.part`. */
+  /** Placed particle effect, `ps.part`. */
   | {
       kind: "particle";
-      /** The effect it plays, a definition of `particles.xr`. */
+      /** Effect it plays, a definition of `particles.xr`. */
       reference: string;
-      /** The game modes it plays in, one bit each. */
+      /** Game modes it plays in, one bit each. */
       gameTypes: number;
     }
-  /** A sound planted, `sound_src.part`. */
+  /** Placed sound, `sound_src.part`. */
   | {
       kind: "soundSource";
-      /** The sound it plays, a path below the game's sounds without its extension. */
+      /** Sound it plays: a path below the game's sounds, without its extension. */
       sound: string;
       flags: number;
-      /** Where the sound stands, which its transform does not move. */
+      /** Position of the sound, which the object's transform does not move. */
       position: Vector3d;
       volume: number | null;
       frequency: number | null;
       minDistance: number | null;
       maxDistance: number | null;
       maxAiDistance: number | null;
-      /** The pause between playings, in seconds. */
+      /** Pause between playings, in seconds. */
       randomPause: Vector2d;
-      /** The window of the game's day it plays in, in seconds from midnight. */
+      /** Hours of the game's day it plays in, in seconds from midnight. */
       activeTime: Vector2d;
-      /** How long one playing lasts, in seconds. */
+      /** Duration of one playing, in seconds. */
       playTime: Vector2d;
     }
-  /** A volume of reverb, `sound_env.part`: its first box splits the inner environment from the outer. */
+  /** Reverb volume, `sound_env.part`, whose first box splits the inner environment from the outer. */
   | { kind: "soundEnvironment"; shape: SceneShape; inner: string; outer: string }
-  /** A body of volumetric fog, `fog_volume.part`. */
+  /** Volumetric fog, `fog_volume.part`. */
   | {
       kind: "fogVolume";
       shape: SceneShape;
-      /** The emitter's profile; none for an occlusion volume. */
+      /** Profile of an emitter; absent for an occlusion volume. */
       profile: string | null;
-      /** Which volumes export together; none for one never grouped. */
+      /** Number shared by the volumes that export together; absent for an ungrouped volume. */
       group: number | null;
     }
-  /** A group, `group.part`, whose members are described under their own tools. */
+  /** Group, `group.part`, whose members are described under their own tools. */
   | {
       kind: "group";
-      /** How many objects of the described tools name it as their group. */
+      /** Number of described objects that name this group. */
       members: number;
     };
 
 /**
- * One object tool of a scene and its objects as the outliner lists them, in editor load order: each at its index, so
- * an object's place is its `SceneObjectId::index`.
+ * Object tool of a scene and its outliner rows in editor load order, so a row's position is its
+ * `SceneObjectId::index`.
  */
 export type SceneObjectToolOutline = {
   tool: SceneToolKind;
   objects: Array<SceneObjectOutline>;
 };
 
-/** Where a scene object stands, as the editor keeps it, in the scene's own space. */
+/** Position, rotation and scale of a scene object as the editor stores them, in the scene's own space. */
 export type SceneObjectTransform = {
   position: Vector3d;
   /** Angles about `x`, `y` and `z`, in radians. */
@@ -632,57 +613,50 @@ export type SceneObjectTransform = {
   scale: Vector3d;
 };
 
-/**
- * A scene's object tools' objects as the outliner lists them, small enough for one answer however large the scene:
- * each object named, grouped and with what its filter searches, and why any tool's objects did not read. One object's
- * whole description is asked for by its id.
- */
+/** Outliner rows of a scene's object tools, small enough to send at once for a scene of any size. */
 export type SceneObjectsOutline = {
-  /** The tools whose objects read, in the editor's tool order. */
+  /** Tools whose objects read, in the editor's tool order. */
   tools: Array<SceneObjectToolOutline>;
-  /** The tools whose objects did not read, each left out of [`Self::tools`]. */
+  /** Findings of the tools whose objects, or whose own part alone, did not read. */
   findings: Array<SceneFinding>;
 };
 
-/**
- * A request to open a Level Editor scene: its `.level`, where its library objects are looked for, and the game data it
- * is drawn with.
- */
+/** Request to open a Level Editor scene. */
 export type SceneOpenRequest = {
   source: SceneSource;
   /**
-   * Directories the scene objects' `.object` files are looked for in, in search order; `objects` beside the directory
-   * holding the `.level` where none are given.
+   * Directories searched for the scene objects' `.object` files, in search order. By default, `objects` beside the
+   * directory holding the `.level`.
    */
   objectsRoots: Array<string> | null;
   /**
-   * Trees the scene's textures and shaders are searched in; where none are given, `gamedata` beside the `rawdata`
-   * holding the scene's `levels` where it exists, else no game data.
+   * Roots searched for textures and shaders. By default, `gamedata` beside the `rawdata` holding the scene's `levels`,
+   * or no game data when it does not exist.
    */
   gameRoots: XrayRoots | null;
   /** Whether the game's configs resolve with the extended engine's DLTX patch dialect. */
   isDltx: boolean;
-  /** Which engine the game's configs are read as; detected on `auto`. */
+  /** Engine the game's configs are read as, detected on `auto`. */
   engine: XrayEngineChoice;
 };
 
-/** One part file a tool has beside its scene, whether the editor loads it or skips it. */
+/** Part file of a scene's tool, including one the editor skips. */
 export type ScenePartFileDescription = {
-  /** `<tool>.part`, or a numbered one after it. */
+  /** File name: `<tool>.part`, or a numbered one after it. */
   name: string;
-  /** Its size in bytes. */
+  /** File size in bytes. */
   size: number;
-  /** The GUID of the scene it was saved for, `g0:g1`; none for a file that does not read as a part. */
+  /** GUID of the scene the file was saved for, as `g0:g1`; absent for a file that does not read as a part. */
   guid: string | null;
 };
 
-/** One mesh a sector holds: a scene object by name, and one of its object's meshes by name. */
+/** Mesh held by a sector: the scene object's name and the name of one of its meshes. */
 export type SceneSectorItem = {
   object: string;
   mesh: string;
 };
 
-/** The volume a shape encloses: its spheres and boxes, and what the shape is used for. */
+/** Volume of a shape, made of spheres and boxes, and its usage. */
 export type SceneShape = {
   usage: SceneShapeUsage;
   elements: Array<SceneShapeElement>;
@@ -691,131 +665,132 @@ export type SceneShape = {
 /** Every `kind` the `SceneShapeElement` union is told apart by, so a switch or a comparison names one. */
 export enum ESceneShapeElement {
   SPHERE = "sphere",
-  /** The unit box, `-0.5` to `0.5` on each axis, placed by its axes and translation. */
+  /** Unit box, `-0.5` to `0.5` on each axis, placed by its axes and translation. */
   BOX = "box",
 }
 
-/** One element of a shape, in its object's own space. */
+/** Element of a shape, in its object's own space. */
 export type SceneShapeElement =
   | { kind: "sphere"; center: Vector3d; radius: number | null }
-  /** The unit box, `-0.5` to `0.5` on each axis, placed by its axes and translation. */
+  /** Unit box, `-0.5` to `0.5` on each axis, placed by its axes and translation. */
   | { kind: "box"; xAxis: Vector3d; yAxis: Vector3d; zAxis: Vector3d; translation: Vector3d };
 
 /** Every `kind` the `SceneShapeUsage` union is told apart by, so a switch or a comparison names one. */
 export enum ESceneShapeUsage {
   /** `eShapeCommon`. */
   COMMON = "common",
-  /** `eShapeLevelBound`: the box the build takes for the level's map. */
+  /** `eShapeLevelBound`, the box the build takes for the level's map. */
   LEVEL_BOUND = "levelBound",
-  /** A usage the editor gives no name, kept as the number the part saves. */
+  /** Usage the editor has no name for, kept as the saved number. */
   UNKNOWN = "unknown",
 }
 
-/** What a shape is used for, `eShapeUsage`. */
+/** Usage of a shape, `eShapeUsage`. */
 export type SceneShapeUsage =
   /** `eShapeCommon`. */
   | { kind: "common" }
-  /** `eShapeLevelBound`: the box the build takes for the level's map. */
+  /** `eShapeLevelBound`, the box the build takes for the level's map. */
   | { kind: "levelBound" }
-  /** A usage the editor gives no name, kept as the number the part saves. */
+  /** Usage the editor has no name for, kept as the saved number. */
   | { kind: "unknown"; value: number };
 
 /**
- * A Level Editor scene's `.level` on disk. The scene is searched from the directory holding it, its parts in the
- * directory beside it named after it, so a scene opens wherever it lies.
+ * Level Editor scene's `.level` on disk, searched from the directory holding it, so a scene opens from any location.
+ *
+ * Its parts are in the directory beside it that has the same name.
  */
 export type SceneSource = {
-  /** The `.level` file's filesystem path. */
+  /** Filesystem path of the `.level` file. */
   path: string;
 };
 
 /**
- * One field of a spawned entity's data as the scene saves it in `[object_N_spawndata]`: the packet's values numbered
- * in write order, custom data among them.
+ * Field of a spawned entity's packet as saved in `[object_N_spawndata]`, where values, custom data included, are
+ * numbered in write order.
  */
 export type SceneSpawnField = {
   key: string;
-  /** The value as the scene stores it. */
+  /** Value as the scene stores it. */
   value: string;
 };
 
 /** Every `kind` the `SceneSpawnKind` union is told apart by, so a switch or a comparison names one. */
 export enum ESceneSpawnKind {
-  /** Where a multiplayer team, artefact or item respawns. */
+  /** Respawn position of a multiplayer team, artefact or item. */
   RESPAWN_POINT = "respawnPoint",
-  /** A local override of the weather. */
+  /** Local override of the weather. */
   ENVIRONMENT_MODIFIER = "environmentModifier",
-  /** A server entity. */
+  /** Server entity. */
   ENTITY = "entity",
 }
 
-/** What a spawn point places, with what its kind keeps. */
+/** Kind of a spawn point, with its properties. */
 export type SceneSpawnKind =
-  /** Where a multiplayer team, artefact or item respawns. */
+  /** Respawn position of a multiplayer team, artefact or item. */
   | {
       kind: "respawnPoint";
       team: number;
-      /** An actor, artefact or item spawn. */
+      /** Type of the respawn point: actor, artefact or item. */
       pointType: number;
-      /** The game modes it answers to, one bit each. */
+      /** Game modes it is used in, one bit each. */
       gameTypes: number;
-      /** The item preset an item spawn names. */
+      /** Item preset named by an item spawn. */
       profile: string;
     }
-  /** A local override of the weather. */
+  /** Local override of the weather. */
   | {
       kind: "environmentModifier";
       radius: number | null;
       power: number | null;
       viewDistance: number | null;
-      /** Colours as packed `0xAARRGGBB` words. */
+      /** Fog colour; every colour here is a packed `0xAARRGGBB` word. */
       fogColor: number;
       fogDensity: number | null;
       ambientColor: number;
       skyColor: number;
       hemiColor: number;
-      /** Which values the engine mixes in, one bit each. */
+      /** Values the engine mixes in, one bit each. */
       flags: number;
     }
-  /** A server entity. */
+  /** Server entity. */
   | {
       kind: "entity";
-      /** The section the entity is created from. */
+      /** Section the entity is created from. */
       section: string;
       /** Whether the entity respawns in multiplayer, `fl`. */
       flags: number;
-      /** Its packet's fields in the order the scene saves them. */
+      /** Fields of the entity's packet, in saved order. */
       data: Array<SceneSpawnField>;
     };
 
 /**
- * A spawn point drawn as its entity's model: the object, and the renderer's name for the model, under which a model
- * the renderer could not read is reported.
+ * Spawn point with its entity's model: the object, and the renderer's name for the model, which its load failures
+ * carry.
  */
 export type SceneSpawnModelDescription = {
   object: SceneObjectId;
   model: string;
 };
 
-/** One tool a scene holds part files of, as its open listed them. */
+/** Tool with part files beside the scene. */
 export type SceneToolDescription = {
-  /** The tool's name, which names its files: `scene_object`, `spawn`, `ai_map` and the rest. */
+  /** Tool name, which also names its files: `scene_object`, `spawn`, `ai_map` and the rest. */
   name: string;
-  /** The editor's tool of that name; none for a tool the editor does not save. */
+  /** Editor tool of that name; absent for a tool the editor does not save. */
   kind: SceneToolKind | null;
-  /** How the tool saves its part; none for a tool the editor does not know whose files do not read. */
+  /** Format of the tool's part; absent for an unknown tool whose files do not read. */
   format: SceneToolFormat | null;
-  /** Its files' sizes summed, in bytes. */
+  /** Total size of the tool's files, in bytes. */
   size: number;
-  /** Its files in the editor's read order, including those it skips. */
+  /** Files in the editor's read order, including those it skips. */
   files: Array<ScenePartFileDescription>;
 };
 
-/** How a tool saves its part: as text holding one section per object, or as chunks holding the tool's own stream. */
+/** Format of a tool's part: text with a section per object, or chunks with the tool's own stream. */
 export enum ESceneToolFormat {
-  /** An object tool's text part: scene objects, sectors, spawn points, groups and the rest. */
+  /** Text part of an object tool: scene objects, sectors, spawn points, groups and the rest. */
   OBJECT = "object",
-  /** A binary part: the AI map, the detail objects and the wall marks. */
+  /** Binary part: the AI map, the detail objects and the wall marks. */
   BINARY = "binary",
 }
 
@@ -823,23 +798,23 @@ export enum ESceneToolFormat {
 export type SceneToolFormat = `${ESceneToolFormat}`;
 
 /**
- * A Level Editor tool, by the name its part files carry, and what the editor requires of its part before loading it.
+ * Level Editor tool, named by its part files.
  *
- * Declared in the editor's class id order (`ObjClassID`), the order it keeps and lists its tools in. Each crosses IPC
- * as its part file name, written per variant because no case convention spells `ps` or `sound_src`.
+ * Variants follow the editor's class ids (`ObjClassID`), the order it lists its tools in. Each crosses IPC as its part
+ * file name, set per variant because no case convention spells `ps` or `sound_src`.
  */
 export enum ESceneToolKind {
   /** Groups of other tools' objects, `OBJCLASS_GROUP`. */
   GROUP = "group",
   /** Light flares, `OBJCLASS_GLOW`. */
   GLOW = "glow",
-  /** Library objects placed, `OBJCLASS_SCENEOBJECT`. */
+  /** Placed library objects, `OBJCLASS_SCENEOBJECT`. */
   SCENE_OBJECT = "scene_object",
   /** Lights, `OBJCLASS_LIGHT`. */
   LIGHT = "light",
   /** Shapes, `OBJCLASS_SHAPE`. */
   SHAPE = "shape",
-  /** Sounds planted, `OBJCLASS_SOUND_SRC`. */
+  /** Placed sounds, `OBJCLASS_SOUND_SRC`. */
   SOUND_SOURCE = "sound_src",
   /** Spawn points, `OBJCLASS_SPAWNPOINT`. */
   SPAWN = "spawn",
@@ -851,11 +826,11 @@ export enum ESceneToolKind {
   PORTAL = "portal",
   /** Reverb volumes, `OBJCLASS_SOUND_ENV`. */
   SOUND_ENVIRONMENT = "sound_env",
-  /** Particle effects planted, `OBJCLASS_PS`. */
+  /** Placed particle effects, `OBJCLASS_PS`. */
   PARTICLE = "ps",
   /** Detail objects, `OBJCLASS_DO`. */
   DETAIL_OBJECT = "detail_object",
-  /** The AI map, `OBJCLASS_AIMAP`. */
+  /** AI map, `OBJCLASS_AIMAP`. */
   AI_MAP = "ai_map",
   /** Wall marks, `OBJCLASS_WM`. */
   WALLMARK = "wallmark",
@@ -866,20 +841,20 @@ export enum ESceneToolKind {
 /** Every `ESceneToolKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type SceneToolKind = `${ESceneToolKind}`;
 
-/** A link from one way point to another of its way. */
+/** Link from one point of a way to another. */
 export type SceneWayLink = {
-  /** The point it leads to, by its place in the way's points. */
+  /** Index of the target in the way's points. */
   to: number;
   probability: number | null;
 };
 
-/** One point of a way, with the links leading from it. */
+/** Point of a way, with the links leading from it. */
 export type SceneWayPoint = {
   name: string;
   position: Vector3d;
-  /** Thirty-two flags the scripts give meaning to. */
+  /** Thirty-two flags whose meaning the scripts define. */
   flags: number;
-  /** Its links in the order the editor keeps them. */
+  /** Links in the editor's order. */
   links: Array<SceneWayLink>;
 };
 
@@ -887,21 +862,18 @@ export type SceneWayPoint = {
 export enum ESceneWayType {
   /** `wtPatrolPath`, every way the editor makes. */
   PATROL_PATH = "patrolPath",
-  /** A type the editor gives no name, kept as the number the part saves. */
+  /** Type the editor has no name for, kept as the saved number. */
   UNKNOWN = "unknown",
 }
 
-/** What a way is, `EWayType`. */
+/** Way type, `EWayType`. */
 export type SceneWayType =
   /** `wtPatrolPath`, every way the editor makes. */
   | { kind: "patrolPath" }
-  /** A type the editor gives no name, kept as the number the part saves. */
+  /** Type the editor has no name for, kept as the saved number. */
   | { kind: "unknown"; value: number };
 
-/**
- * A screenshot asked of a viewport, drawn as `screenshot` asks, and the PNG of the level viewer's screenshots
- * directory it is written to.
- */
+/** Request to capture a viewport as `screenshot` describes, into a PNG of the level viewer's screenshots directory. */
 export type ScreenshotSaveRequest = {
   viewport: RenderViewportId;
   path: string;
@@ -909,32 +881,35 @@ export type ScreenshotSaveRequest = {
 };
 
 /**
- * What the page shows of an open scene itself: its names, its `.level` settings, its tools' part files and their
- * problems. The tools' objects are parts with queries of their own.
+ * Open scene without its objects: its names, `.level` settings, part files and findings.
+ *
+ * The tools' objects have queries of their own.
  */
 export type SelectedSceneDescription = {
   source: SceneSource;
-  /** The `.level`'s name, which names its part directory. */
+  /** Name of the `.level`, which also names its part directory. */
   name: string;
-  /** The scene's GUID, `g0:g1`, which each of its parts carries. */
+  /** Scene GUID, as `g0:g1`, which each of its parts carries. */
   guid: string;
-  /** Where its scene objects' library objects are looked for. */
+  /** Roots searched for the library objects its scene objects place. */
   objectsRoots: XrayRoots;
-  /** The game data roots its textures and shaders are searched in, if it has any. */
+  /** Game data its textures and shaders are searched in. */
   game: SceneGameData;
-  /** What its `[build_params]` set, none where they do not read. */
+  /** Settings of `[build_params]`; absent when they do not read. */
   buildParams: SceneBuildParamsDescription | null;
-  /** Where the editor's camera stood, none where `[camera]` does not read. */
+  /** Editor camera; absent when `[camera]` does not read. */
   camera: SceneCameraDescription | null;
-  /** Every tool it holds part files of, in the editor's order, then the tools the editor does not save, by name. */
+  /** Tools with part files, in the editor's order, then the tools the editor does not save, by name. */
   tools: Array<SceneToolDescription>;
-  /** What the open found the editor would skip or refuse of its part files. */
+  /** Findings of the part files the editor would skip or refuse. */
   findings: Array<SceneFinding>;
 };
 
 /**
- * A sequence asked of a viewport: `name` is its directory among the level viewer's sequences, `has_sound` records what
- * the camera hears as `sound.wav`, and `has_video` writes the frames with that sound as `sequence.mp4`.
+ * Request to capture a sequence in a viewport into the directory `name` of the level viewer's sequences.
+ *
+ * `has_sound` records the camera's sound as `sound.wav`, and `has_video` writes the frames with that sound as
+ * `sequence.mp4`.
  */
 export type SequenceCaptureRequest = {
   viewport: RenderViewportId;
@@ -945,8 +920,8 @@ export type SequenceCaptureRequest = {
 };
 
 /**
- * A written sequence: its directory, each frame's scene time in seconds in write order, the frame and flags sizes, and
- * its sound and video when asked for.
+ * Summary of a written sequence: its directory, each frame's scene time in seconds in write order, the frame and flags
+ * sizes, and its sound and video, if requested.
  */
 export type SequenceOutcome = {
   directory: string;
@@ -960,8 +935,8 @@ export type SequenceOutcome = {
 };
 
 /**
- * A written sequence sound: its file, sample rate and channels, and the sound frame each sequence frame starts at, in
- * write order.
+ * Summary of a sequence's written sound: its file, sample rate and channels, and the sound frame at which each
+ * sequence frame starts, in write order.
  */
 export type SequenceSoundOutcome = {
   file: string;
@@ -970,7 +945,10 @@ export type SequenceSoundOutcome = {
   offsets: Array<number>;
 };
 
-/** A written sequence video: its file, frame count, duration in seconds, size, and the H.264 encoder's name. */
+/**
+ * Summary of a sequence's written video: its file, frames, duration in seconds, size, and the name of the H.264
+ * encoder.
+ */
 export type SequenceVideoOutcome = {
   file: string;
   frames: number;

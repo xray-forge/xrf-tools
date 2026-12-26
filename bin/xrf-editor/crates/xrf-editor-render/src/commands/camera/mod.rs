@@ -1,4 +1,4 @@
-//! A viewport's camera: where it stands, what moves it, and a model posed in its view.
+//! Commands of a viewport's camera, its input, and the pose of the models it views.
 
 pub(crate) mod command_camera;
 pub(crate) mod pose_model;

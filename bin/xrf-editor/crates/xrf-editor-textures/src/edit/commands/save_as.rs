@@ -16,8 +16,7 @@ use crate::edit::{TextureSaveAsOutcome, TextureSaveAsWriter, TextureWrite, Textu
 use crate::encoding::{TextureDocument, TextureDocuments};
 use crate::ipc::textures::TEXTURES_JOB_SAVE_AS;
 
-/// Save a texture, as edited, under a new name: its texture, descriptor and bump pair, the texture holding what was
-/// changed of it. The original is not changed.
+/// Saves a texture with its edits, descriptor and bump pair under a new name, leaving the original unchanged.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save_as")]
 #[expect(
@@ -51,7 +50,7 @@ pub(crate) async fn textures_save_as(
     document.require_paired(Path::new(&request.sources.descriptor.path))?;
   }
 
-  // Where the copy's files land is decided by the commit, so the job claims the original's files.
+  // The commit decides where the copy's files land, so the job claims the original's files.
   let start: JobStart = JobStart::new(job_id, TEXTURES_JOB_SAVE_AS)
     .with_request(&request)
     .with_resources(vec![
@@ -77,7 +76,7 @@ pub(crate) async fn textures_save_as(
     )
     .await?;
 
-  // Any viewport already showing one of the copy's names reloads it.
+  // Reloads any viewport already showing one of the copy's names.
   reloads.reload_written(&outcome.written);
 
   Ok(outcome)

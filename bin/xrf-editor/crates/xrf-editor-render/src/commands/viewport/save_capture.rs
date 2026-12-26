@@ -8,7 +8,7 @@ use xrf_renderer_contract::RenderViewportId;
 use crate::capture::CaptureFile;
 use crate::renderer::Renderer;
 
-/// Write a viewport's next presented frame to a PNG file, as the renderer drew it rather than as the screen shows it.
+/// Writes a viewport's next presented frame to a PNG file, as the renderer drew it, without what covers it on screen.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save_capture")]
 pub(crate) async fn render_save_capture(

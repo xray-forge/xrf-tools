@@ -6,7 +6,7 @@ use xrf_renderer_contract::{LevelParts, RenderSceneId, RenderViewportId};
 
 use crate::scene::{SceneSource, SelectedScene};
 
-/// Log messages for opening and showing scenes and following their commits; level messages are `LevelReport`'s.
+/// Log messages for opening, showing and following scenes; `LevelReport` has those of levels.
 pub(crate) struct SceneReport;
 
 impl SceneReport {
@@ -15,7 +15,7 @@ impl SceneReport {
     log::info!("Opening scene: {}", source.path);
   }
 
-  /// Logs what a scene open read, and each part file the editor would skip or refuse.
+  /// Logs the contents a scene open read, and each part file the editor would skip or refuse.
   pub(crate) fn opened(opened: &SessionSnapshot<SelectedScene>, started: Instant) {
     let scene: &SelectedScene = &opened.value;
 
@@ -39,7 +39,7 @@ impl SceneReport {
     }
   }
 
-  /// Logs that a scene is shown in a viewport, and its texture source.
+  /// Logs that a scene is shown in a viewport, with its texture source.
   pub(crate) fn showing(scene: &SelectedScene, viewport: RenderViewportId) {
     log::info!(
       "Showing scene {} in native viewport {viewport}, its textures from {}",
@@ -48,7 +48,7 @@ impl SceneReport {
     );
   }
 
-  /// Logs that a shown scene keeps its picture while its session reads it again.
+  /// Logs that a shown scene keeps its picture while its session reads the scene again.
   pub(crate) fn follow_deriving(scene: &SelectedScene) {
     log::info!(
       "Scene {} stays as drawn while its session reads it again",
@@ -56,7 +56,7 @@ impl SceneReport {
     );
   }
 
-  /// Logs that a shown scene keeps its picture since the session kept the snapshot at `revision`.
+  /// Logs that a shown scene keeps its picture because the session kept the snapshot at `revision`.
   pub(crate) fn follow_kept(scene: &SelectedScene, revision: impl Display) {
     log::info!(
       "Scene {} stays as drawn: its session kept revision {revision}",

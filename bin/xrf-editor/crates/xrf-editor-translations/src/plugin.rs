@@ -5,16 +5,16 @@ use xrf_editor_core::session::SessionScopes;
 
 use crate::project::{TranslationProjectRead, TranslationProjects};
 
-/// The `translations` plugin: translations projects edited and saved, followed through commits, and verified,
-/// formatted, built and imported as jobs.
+/// The `translations` plugin: edits and saves translation projects, following commits, and verifies, formats, builds
+/// and imports them as jobs.
 pub struct TranslationsPlugin;
 
 impl TranslationsPlugin {
-  /// The plugin, its projects managed as it sets up.
+  /// Builds the plugin, which manages its projects during setup.
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::translations::builder()
       .setup(|application, _| {
-        // An open project records every file it read and reads them again when a commit moved one: a save among them.
+        // An open project is read again when a commit, its own save included, changes a file it read.
         application.manage(
           TranslationProjects::new("translations project", &application.state::<SessionScopes>())
             .with_derivation(&application.state::<AssetMountState>(), TranslationProjectRead::derive),

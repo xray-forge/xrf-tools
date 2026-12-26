@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_editable_level::EditableObjectTransform;
 use xrf_math::Vector3d;
 
-/// Where a scene object stands, as the editor keeps it, in the scene's own space.
+/// Position, rotation and scale of a scene object as the editor stores them, in the scene's own space.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -2,24 +2,24 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use xrf_collections::HashSet;
 
-/// The windows whose page agreed to let them close, by label: what prepares a window for going acts only on these.
+/// Labels of the windows whose page agreed to close.
 #[derive(Default)]
 pub struct WindowCloseApprovals {
   approved: Mutex<HashSet<String>>,
 }
 
 impl WindowCloseApprovals {
-  /// Lets the next close asked of `window` go ahead.
+  /// Approves the next close request of `window`.
   pub fn approve(&self, window: &str) {
     self.lock().insert(window.to_owned());
   }
 
-  /// Answers whether a close asked of `window` was approved, using the approval up.
+  /// Consumes the approval of `window` and returns whether there was one.
   pub fn take(&self, window: &str) -> bool {
     self.lock().remove(window)
   }
 
-  /// The approvals, whatever a panicking caller left: an entry is only ever added or removed whole.
+  /// Locks the approvals, ignoring poison: an entry is only added or removed whole.
   fn lock(&self) -> MutexGuard<'_, HashSet<String>> {
     self.approved.lock().unwrap_or_else(PoisonError::into_inner)
   }

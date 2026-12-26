@@ -75,7 +75,7 @@ fn refuses_to_replace_an_ogf_without_force() -> XrfResult {
 fn compiles_a_decompiled_detail_model_back_to_its_bytes_through_the_sidecar() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir("object-compile/detail")?;
   let (model, object, compiled) = (root.join("leaf.dm"), root.join("leaf.object"), root.join("compiled.dm"));
-  // Flags and a scale range other than the editor's defaults, which only the sidecar carries across.
+  // Only the sidecar carries flags and a scale range other than the editor's defaults.
   let leaf: DetailModel = DetailModel {
     shader: String::from("details\\blend"),
     texture: String::from("det\\det_listya"),

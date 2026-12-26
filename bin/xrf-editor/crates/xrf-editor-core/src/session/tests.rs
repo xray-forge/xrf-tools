@@ -120,7 +120,6 @@ fn restoration_and_open_serialize_the_same_identity_revision_and_value() {
   );
 }
 
-/// A part each test builds, or keeps, by its own count, behind a plain lock.
 struct CountedPart;
 
 impl SessionPart for CountedPart {
@@ -131,7 +130,6 @@ impl SessionPart for CountedPart {
   const IS_POOLED: bool = false;
 }
 
-/// A pooled part asking for another as it builds.
 struct DependentPart;
 
 impl SessionPart for DependentPart {
@@ -142,7 +140,7 @@ impl SessionPart for DependentPart {
   const DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<CountedPart>()];
 }
 
-/// A part built over Rayon while the pool's workers wait on it, pooled as parts are by default.
+/// Part built over Rayon while the pool's workers wait on it.
 struct PooledPart;
 
 impl SessionPart for PooledPart {
@@ -206,7 +204,6 @@ fn a_pooled_part_built_over_rayon_does_not_deadlock_the_workers_waiting_on_it() 
   assert!(sums.iter().all(|sum| *sum == 49_995_000));
 }
 
-/// A loose tree of `files` mounted as the whole of a VFS.
 fn mounted(name: &str, files: &[&str]) -> XrayVfs {
   let root: PathBuf =
     GeneratedTree::fill_with(&format!("session_parts/{name}"), files, "payload").expect("the tree is written");
@@ -222,12 +219,10 @@ fn search_of(vfs: XrayVfs) -> XraySearch {
   XraySearch::new(vfs).with_search_path("root", XrayLookupScope::all())
 }
 
-/// Finds a file, as a build reading it would.
 fn read(search: &XraySearch, logical_path: &str) {
   search.find(logical_path).expect("the lookup succeeds");
 }
 
-/// The files a record holds, sorted, each with whether a source answered for it.
 fn list_files(inputs: &XrayInputRecord) -> Vec<(String, bool)> {
   let mut files: Vec<(String, bool)> = inputs
     .list()
@@ -384,14 +379,12 @@ fn a_snapshot_keeps_what_its_value_and_its_kept_parts_were_read_from() {
   );
 }
 
-/// A loose tree of `files` behind an asset state, with the search an open over it takes.
 fn opened_tree(name: &str, files: &[&str]) -> (AssetMountState, XraySearch) {
   let (assets, _, search) = opened_roots(name, files);
 
   (assets, search)
 }
 
-/// The same, with the tree's root.
 fn opened_roots(name: &str, files: &[&str]) -> (AssetMountState, PathBuf, XraySearch) {
   let root: PathBuf =
     GeneratedTree::fill_with(&format!("session_follow/{name}"), files, "payload").expect("the tree is written");
@@ -406,7 +399,6 @@ fn roots_at(root: &Path) -> XrayRoots {
   XrayRoots::one(root.to_path_buf(), XrayMountMode::Directory)
 }
 
-/// Parses a config through `search`, counting the parses that ran.
 fn parse_counted(search: &XraySearch, logical_path: &str, parses: &AtomicU32) -> String {
   let asset: XrayAsset = search
     .find(logical_path)
@@ -423,7 +415,6 @@ fn parse_counted(search: &XraySearch, logical_path: &str, parses: &AtomicU32) ->
     .to_string()
 }
 
-/// Opens `value` in `session` as an open reading `paths` through `search` would.
 fn open_reading(
   session: &Session<&'static str>,
   search: &XraySearch,
@@ -445,7 +436,6 @@ fn open_reading(
     .unwrap()
 }
 
-/// Commits new bytes for one file, as a save does.
 fn write(assets: &AssetMountState, search: &XraySearch, path: &str) {
   assets
     .commit(&XrayTransaction::new(search).with_write(path, "edited").unwrap())
@@ -471,8 +461,7 @@ fn a_commit_moves_a_session_along_sharing_its_value_and_the_parts_it_did_not_tou
 
     2
   });
-  // Asked for, never built: what it would read is not known, so it is not carried, and is named for whoever waits on
-  // it.
+  // Requested but never built, so its inputs are unknown: it is not carried, and is named as stale for its waiters.
   opened
     .parts
     .record::<DependentPart, _>(&search, |search| read(search, "configs\\weather.ltx"));
@@ -613,7 +602,7 @@ fn a_carried_part_records_nothing_its_old_snapshot_reads_afterwards() {
   write(&assets, &search, "configs\\game.ltx");
   session.follow(&assets).expect("the session moved");
 
-  // A reader still on the old snapshot reads on into its part.
+  // A reader of the old snapshot can still build its part.
   opened
     .parts
     .record::<CountedPart, _>(&search, |search| read(search, "configs\\system.ltx"));
@@ -643,7 +632,7 @@ fn an_open_published_after_a_commit_it_did_not_read_catches_up() {
   assets.add_session_subscriber(session.clone());
   assets.add_subscriber(log.clone());
 
-  // Read before the commit, published after its fan-out found nothing open.
+  // Read before the commit and published after its fan-out, which found nothing open.
   let inputs: XrayInputRecord = XrayInputRecord::new();
 
   read(&search.clone().with_recording(&inputs), "configs\\system.ltx");
@@ -684,8 +673,7 @@ fn an_open_published_after_a_commit_it_did_not_read_catches_up() {
   );
 }
 
-// Commits racing each other are heard in the order they were published, each event naming the sessions it moved at its
-// own revision.
+// Racing commits are delivered in publication order, each event with the sessions it moved at its own revision.
 #[test]
 fn concurrent_commits_are_heard_in_revision_order_with_their_own_sessions() {
   let files: Vec<String> = (0..8).map(|index| format!("configs/file_{index}.ltx")).collect();
@@ -800,7 +788,6 @@ fn a_commit_moves_every_followed_session_before_it_returns() {
   assert!(closed.get().is_none(), "a session with nothing open stays empty");
 }
 
-/// Each change event a subscriber took, with the revision its session stood at as it took it.
 struct RecordingSubscriber {
   session: Session<&'static str>,
   taken: Arc<Mutex<Vec<(AssetChangeEvent, XrayRevision)>>>,
@@ -814,14 +801,12 @@ impl AssetChangeSubscriber for RecordingSubscriber {
   }
 }
 
-/// Every change event a subscriber took, in order.
 #[derive(Clone, Default)]
 struct ChangeLog {
   taken: Arc<Mutex<Vec<AssetChangeEvent>>>,
 }
 
 impl ChangeLog {
-  /// Every session change taken, in order.
   fn list(&self) -> Vec<SessionChange> {
     self
       .taken
@@ -839,7 +824,7 @@ impl AssetChangeSubscriber for ChangeLog {
   }
 }
 
-/// A deferred derivation held until the test lets it go: it says when it starts, then waits.
+/// Deferred derivation that signals its start and then waits until the test releases it.
 struct HeldDerivation {
   pool: Arc<ThreadPool>,
   started: Receiver<()>,
@@ -848,7 +833,6 @@ struct HeldDerivation {
 }
 
 impl HeldDerivation {
-  /// A session deriving `"derived"`, read from nothing, on a pool of one thread, held as above.
   fn session() -> (Session<&'static str>, Self) {
     let pool: Arc<ThreadPool> = Arc::new(create_test_pool(1));
     let (started_sender, started) = mpsc::channel::<()>();
@@ -875,7 +859,6 @@ impl HeldDerivation {
     )
   }
 
-  /// Waits for the derivation to start reading.
   fn await_start(&self) {
     self
       .started
@@ -883,7 +866,6 @@ impl HeldDerivation {
       .expect("the derivation started");
   }
 
-  /// Lets the derivation land and waits until its pool has nothing left to run.
   fn land(&self) {
     self.release.send(()).unwrap();
     self.pool.install(|| ());
@@ -912,7 +894,7 @@ fn a_deferred_derivation_is_reported_at_once_and_published_once_it_lands() {
     "the commit does not wait for it"
   );
 
-  // A commit while it reads starts no second derivation, and is followed once it lands.
+  // A commit during the derivation starts no second one, and is applied once the first ends.
   write(&assets, &search, "configs\\system.ltx");
   held.land();
 
@@ -1058,7 +1040,6 @@ fn a_commit_moves_every_handle_of_a_registry_each_by_what_it_read() {
   assert_eq!(sessions.require(touched).unwrap().revision, revision);
 }
 
-/// A subscriber that panics on every change it hears.
 struct PanickingSubscriber;
 
 impl AssetChangeSubscriber for PanickingSubscriber {

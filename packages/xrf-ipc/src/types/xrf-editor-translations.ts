@@ -21,42 +21,42 @@ export const TRANSLATIONS_JOB_VERIFY = "translations.verify" as const;
 
 /** Every `kind` the `TranslationSaveOutcome` union is told apart by, so a switch or a comparison names one. */
 export enum ETranslationSaveOutcome {
-  /** The edits are on disk, and this is the project as it now reads. */
+  /** Edits saved, with the project as it reads now, shared rather than copied. */
   SAVED = "saved",
-  /** The edits are on disk, but the tool that asked for them closed the project while they were being written. */
+  /** Edits saved, but the tool closed the project while they were written. */
   STALE = "stale",
 }
 
-/** How a save ended, once its edits were on disk. */
+/** Outcome of a save whose edits are on disk. */
 export type TranslationSaveOutcome =
-  /** The edits are on disk, and this is the project as it now reads. */
+  /** Edits saved, with the project as it reads now, shared rather than copied. */
   | { kind: "saved"; project: SessionSnapshot<TranslationProjectDescriptor> }
-  /** The edits are on disk, but the tool that asked for them closed the project while they were being written. */
+  /** Edits saved, but the tool closed the project while they were written. */
   | { kind: "stale" };
 
-/** What a build was asked to do. */
+/** Request to build string tables. */
 export type TranslationsBuildRequest = {
-  /** Where the sources are read from, through the VFS. */
+  /** Trees to read the sources from. */
   roots: XrayRoots;
-  /** Where inside those roots to look, or nothing for the whole set. */
+  /** Scope inside those trees, or null for all of them. */
   prefix: string | null;
-  /** The language to build, or `all`. */
+  /** Language to build, or `all`. */
   language: TranslationLanguage;
-  /** Directory the string tables are written into, which is always a host path. */
+  /** Host directory the string tables are written to. */
   outputDirectory: string;
-  /** Whether to sort entries within each table. */
+  /** Whether entries are sorted within each table. */
   isSorted: boolean;
 };
 
-/** What a translation formatting run, or a check of one, was asked to do. */
+/** Request to format translation sources or check their format. */
 export type TranslationsFormatRequest = {
   /** Project directory to format. */
   directory: string;
-  /** Line endings to write, or nothing to keep what each file already uses. */
+  /** Line endings to write, or null to keep each file's own. */
   lineEndings: string | null;
 };
 
-/** Inputs and caller-owned identity of one translations opening. */
+/** Request to open a translation project under a session id the page chose. */
 export type TranslationsOpenRequest = {
   sessionId: SessionId;
   roots: XrayRoots;
@@ -64,30 +64,30 @@ export type TranslationsOpenRequest = {
   prefix: string | null;
 };
 
-/** What an import was asked to do. */
+/** Request to import XML string tables. */
 export type TranslationsParseRequest = {
-  /** Roots holding the raw XML, read through the VFS so an installation imports like a loose tree. */
+  /** Trees holding the XML tables, loose or archived. */
   roots: XrayRoots;
-  /** The language every entry this run reads is filed under. Never `all`. */
+  /** Language of every imported entry; `all` is refused. */
   language: TranslationLanguage;
-  /** Where inside those roots to look, or nothing to let the run resolve it. */
+  /** Scope inside those trees, or null to detect it. */
   prefix: string | null;
-  /** Directory the JSON sources are written to, which may already hold some. */
+  /** Directory the JSON sources are written to; existing ones are merged. */
   outputDirectory: string;
-  /** Restrict the run to one table, by the file name it has in the scope. */
+  /** File name of the only table to import, or null for every table in the scope. */
   file: string | null;
-  /** Let incoming text replace existing text that differs, instead of keeping what is there. */
+  /** Whether imported text replaces existing text that differs. */
   isOverwrite: boolean;
-  /** Do everything except write, so a caller can see what a run would change. */
+  /** Whether to report the changes without writing them. */
   isDryRun: boolean;
 };
 
-/** What a translation verification was asked to do. */
+/** Request to verify translations. */
 export type TranslationsVerifyRequest = {
-  /** Trees to search, and how each is read. */
+  /** Trees to search, each with its mount mode. */
   roots: XrayRoots;
-  /** Scope inside those trees, or nothing for all of them. */
+  /** Scope inside those trees, or null for all of them. */
   prefix: string | null;
-  /** Language the check is about, or `all`. */
+  /** Language to check, or `all`. */
   language: TranslationLanguage;
 };

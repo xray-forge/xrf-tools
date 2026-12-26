@@ -6,8 +6,10 @@ use xrf_world::WorldLevelSource;
 
 use crate::world::WorldState;
 
-/// What each viewport was asked to show last, so a show that took longer to prepare never replaces one asked after it,
-/// and none reaches a viewport detached since it was asked. A clone orders the same shows.
+/// Latest show requested of each viewport.
+///
+/// A show that took longer to prepare never replaces a later one, and none reaches a detached viewport. A clone shares
+/// the same state.
 #[derive(Clone)]
 pub struct ViewportShows {
   tickets: Arc<Mutex<HashMap<RenderViewportId, u64>>>,
@@ -15,7 +17,7 @@ pub struct ViewportShows {
 }
 
 impl ViewportShows {
-  /// The shows of the viewports drawing `world`.
+  /// Creates the shows of the viewports drawing `world`.
   pub fn new(world: WorldState) -> Self {
     Self {
       tickets: Arc::default(),
@@ -23,7 +25,7 @@ impl ViewportShows {
     }
   }
 
-  /// A ticket for what a viewport is asked to show next, which every earlier ticket of it gives way to.
+  /// Returns a ticket for the next show of a viewport, which invalidates every earlier ticket of that viewport.
   pub fn ask(&self, viewport: RenderViewportId) -> u64 {
     let mut tickets: MutexGuard<'_, HashMap<RenderViewportId, u64>> = self.lock();
     let ticket: &mut u64 = tickets.entry(viewport).or_default();
@@ -32,8 +34,9 @@ impl ViewportShows {
     *ticket
   }
 
-  /// Shows a source in a viewport, none for `None`, unless something was asked of it after `ticket` or it was detached
-  /// since; answers the scene shown.
+  /// Shows a source in a viewport, or clears it for `None`, and returns the scene shown.
+  ///
+  /// Does nothing when a later ticket was issued or the viewport was detached.
   pub fn show(
     &self,
     viewport: RenderViewportId,
@@ -51,7 +54,7 @@ impl ViewportShows {
     }
   }
 
-  /// Forgets a detached viewport, so no show asked before its detach reaches the world, which would make it again.
+  /// Forgets a detached viewport, so a pending show cannot make it again in the world.
   pub(crate) fn forget(&self, viewport: RenderViewportId) {
     self.lock().remove(&viewport);
   }

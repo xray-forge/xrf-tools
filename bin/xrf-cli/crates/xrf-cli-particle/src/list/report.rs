@@ -2,8 +2,7 @@ use serde::Serialize;
 
 use crate::list::particle_list_entry::ParticleListEntry;
 
-/// What `particle list` answers: the effects and groups of a library a filter keeps, effects first, each in the
-/// library's order.
+/// Report of `particle list`: the effects and groups that pass the filter, effects first, each in the library's order.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ParticleListReport {

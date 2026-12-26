@@ -10,27 +10,27 @@ use xrf_thm::ThmFile;
 use crate::describe::TextureFiles;
 use crate::edit::TextureDescriptorForm;
 
-/// What a texture rebuild was asked to do.
+/// Request to rebuild a texture from an image.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TexturesBuildRequest {
-  /// Path of the `.dds` to write, which is the file beside the descriptor.
+  /// Path of the `.dds` to write, beside the descriptor.
   pub destination: String,
-  /// Path of the image to encode, of whatever kind `image` decodes; for a bump descriptor, the height in its colour and
-  /// the gloss in its alpha.
+  /// Path of the image to encode. A bump descriptor reads the height from its colour and the gloss from its alpha.
   pub source: String,
-  /// The descriptor to read as a recipe, as the editor currently has it rather than as it is on disk.
+  /// Descriptor that configures the build, with the editor's unsaved edits.
   pub descriptor: TextureDescriptorForm,
-  /// Path of the texture a bump descriptor names as its external normal map, whose own `.thm` beside it says what it
-  /// is; absent for any other.
+  /// Path of the external normal map a bump descriptor names, with its own `.thm` beside it; absent for any other
+  /// descriptor.
   pub normal_map: Option<String>,
   pub quality: TextureEncodingQuality,
 }
 
 impl TexturesBuildRequest {
-  /// The files this build would write, as write claims: a bump descriptor's companion beside the texture. A descriptor
-  /// the build refuses claims the texture alone, since it writes nothing.
+  /// Returns the files this build writes, as write claims, including a bump descriptor's companion.
+  ///
+  /// A descriptor the build refuses claims only the texture.
   pub(crate) fn to_resources(&self) -> Vec<JobResource> {
     let destination: PathBuf = self.to_destination();
 
@@ -44,12 +44,12 @@ impl TexturesBuildRequest {
       .collect()
   }
 
-  /// The `.dds` this build writes.
+  /// Returns the path of the `.dds` this build writes.
   pub(crate) fn to_destination(&self) -> PathBuf {
     PathBuf::from(&self.destination)
   }
 
-  /// The external normal map the request names, its pixels and its descriptor read.
+  /// Reads the external normal map and its descriptor, if the request names one.
   ///
   /// # Errors
   ///

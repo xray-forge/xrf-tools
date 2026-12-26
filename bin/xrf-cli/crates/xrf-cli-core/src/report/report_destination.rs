@@ -1,23 +1,23 @@
 use std::path::PathBuf;
 
-/// Where a run's machine-readable account of itself goes.
+/// Destination of a run's JSON report.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ReportDestination {
-  /// Nothing machine-readable was asked for, so nothing is produced.
+  /// No report was requested.
   None,
-  /// One JSON document on stdout, for a caller that pipes it.
+  /// One JSON document on stdout.
   Stdout,
-  /// One JSON document at the caller's path, written after the run.
+  /// One JSON document at the given path, written after the run.
   File(PathBuf),
 }
 
 impl ReportDestination {
-  /// Whether a command's structured result is going to be read by anyone.
+  /// Returns whether a report was requested.
   pub const fn is_requested(&self) -> bool {
     !matches!(self, Self::None)
   }
 
-  /// Whether stdout is still free for human-facing results.
+  /// Returns whether stdout is free for human-facing results.
   pub const fn is_stdout_available(&self) -> bool {
     !matches!(self, Self::Stdout)
   }

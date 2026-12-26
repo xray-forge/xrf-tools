@@ -1,12 +1,12 @@
 use log::Level;
 
-/// One record the webview logged, as [`crate::logging::UiLog::write`] takes it.
+/// One webview record for [`crate::logging::UiLog::write`].
 pub struct UiLogEntry<'a> {
   pub level: Level,
-  /// The webview's scope, written under the target `xrf_ui::<scope>`; none writes under `xrf_ui` itself.
+  /// Scope in the webview, written under the target `xrf_ui::<scope>`; an empty one is written under `xrf_ui`.
   pub scope: &'a str,
-  /// Milliseconds since the Unix epoch at which the webview logged it, which its line is stamped with.
+  /// Time the webview logged the record, in milliseconds since the Unix epoch.
   pub time: u64,
-  /// The text, a stack's many lines included.
+  /// Text of the record, which may have several lines.
   pub message: &'a str,
 }

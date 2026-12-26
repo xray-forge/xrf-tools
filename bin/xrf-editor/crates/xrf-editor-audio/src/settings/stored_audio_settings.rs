@@ -2,19 +2,21 @@ use serde::Deserialize;
 
 use crate::settings::audio_settings::AudioSettings;
 
-/// The audio settings as the preferences hold them: as written now, or as written before the background share, with a
-/// flag muting the background in its place. Only ever read, so the flag is gone once the settings are next kept.
+/// Audio settings as read from the preferences, in the current form or the older one with a mute flag in place of the
+/// background share.
+///
+/// Only read, never written, so the flag disappears at the next save.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct StoredAudioSettings {
   #[serde(flatten)]
   settings: AudioSettings,
-  /// Never stored beside a share.
+  /// Older mute flag, never stored together with a share.
   is_muted_in_background: Option<bool>,
 }
 
 impl From<StoredAudioSettings> for AudioSettings {
-  /// A flag muting the background is none of the master, one that does not is all of it.
+  /// Converts the settings, reading a set mute flag as a share of 0 and a cleared one as 1.
   fn from(stored: StoredAudioSettings) -> Self {
     let StoredAudioSettings {
       settings,

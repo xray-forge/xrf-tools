@@ -1,6 +1,6 @@
-// This crate's command domain, as a token list: the application's build script includes this file to declare the inline
-// plugin and its permissions, and `ipc` expands it into the runtime parts, so it holds the macro alone. Keep each
-// wire name beside its Rust command path; `xrf_editor_core::ipc` describes the sections.
+// Command domain of this crate as a token list. The application's build script includes this file to declare the inline
+// plugin and its permissions, and `ipc` expands it into the runtime parts, so the file holds only the macro. Keep each
+// wire name beside its Rust command path. `xrf-editor-core/src/ipc/domains.rs` describes the sections.
 macro_rules! for_each_spawn_domain {
   ($consumer:ident) => {
     $consumer! {
@@ -17,11 +17,11 @@ macro_rules! for_each_spawn_domain {
         unpack_file => crate::commands::unpack_file::spawn_unpack_file,
       }
       @jobs {
-        /// Building a game spawn from a game's levels.
+        /// Job that builds a game spawn from a game's levels.
         SPAWN_JOB_BUILD => "build",
-        /// Packing a directory of spawn chunks into one file.
+        /// Job that packs a directory of spawn chunks into one file.
         SPAWN_JOB_PACK => "pack",
-        /// Unpacking a spawn file into a directory of chunks.
+        /// Job that unpacks a spawn file into a directory of chunks.
         SPAWN_JOB_UNPACK => "unpack",
       }
     }

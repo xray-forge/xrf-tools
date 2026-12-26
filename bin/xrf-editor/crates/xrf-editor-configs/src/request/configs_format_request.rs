@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 use xrf_vfs::XrayRoots;
 
-/// What a config formatting run, or a check of one, was asked to do.
+/// Request to format configs or check their format.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ConfigsFormatRequest {
-  /// Trees to search, and how each is read.
+  /// Trees to search, each with its mount mode.
   pub roots: XrayRoots,
-  /// Scope inside those trees, or nothing for all of them.
+  /// Scope inside those trees, or null for all of them.
   pub prefix: Option<String>,
 }

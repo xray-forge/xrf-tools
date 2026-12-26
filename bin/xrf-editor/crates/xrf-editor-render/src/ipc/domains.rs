@@ -1,10 +1,10 @@
-// This crate's command domain, as a token list: the application's build script includes this file to declare the inline
-// plugin and its permissions, and `ipc` expands it into the runtime parts, so it holds the macro alone. Keep each
-// wire name beside its Rust command path; `xrf_editor_core::ipc` describes the sections.
+// Command domain of this crate as a token list. The application's build script includes this file to declare the inline
+// plugin and its permissions, and `ipc` expands it into the runtime parts, so the file holds only the macro. Keep each
+// wire name beside its Rust command path. `xrf-editor-core/src/ipc/domains.rs` describes the sections.
 macro_rules! for_each_render_domain {
   ($consumer:ident) => {
     $consumer! {
-      // Native viewports drawn by the renderer into the window the page names, under its webview.
+      // Native viewports drawn into the window the page names, under its webview.
       render => "render" {
         attach_viewport => crate::commands::viewport::attach_viewport::render_attach_viewport,
         command_camera => crate::commands::camera::command_camera::render_command_camera,

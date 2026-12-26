@@ -14,7 +14,8 @@ use crate::ipc::gamedata::GAMEDATA_JOB_DECOMPILE;
 use crate::request::GamedataDecompileRequest;
 use crate::round_trip::GamedataDecompileSummary;
 
-/// Decompile a gamedata into a rawdata tree, as `gamedata decompile` does, one at a time and cancellable.
+/// Decompiles a gamedata into a rawdata tree as `xrf-cli gamedata decompile` does. One decompile runs at a time and can
+/// be cancelled.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "decompile")]
 pub(crate) async fn gamedata_decompile(

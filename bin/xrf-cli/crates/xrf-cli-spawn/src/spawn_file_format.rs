@@ -5,8 +5,9 @@ use xrf_error::XrfResult;
 use xrf_output::OutputOptions;
 use xrf_spawn::{AnySpawnFile, LevelSpawnExport};
 
-/// Either kind of `.spawn` as the shared packed-file commands read, verify, unpack and pack it, its file or its
-/// directory telling which kind it is.
+/// Spawn file format of the shared packed-file commands, for a game spawn or a level's spawn list.
+///
+/// The file or the unpacked directory decides the kind.
 pub(crate) struct SpawnFileFormat;
 
 impl PackedFileFormat for SpawnFileFormat {
@@ -15,7 +16,7 @@ impl PackedFileFormat for SpawnFileFormat {
   const READ_CHECK: &'static str = "spawn.read";
 
   type File = AnySpawnFile;
-  /// A level's spawn list says how many objects it wrote typed and how many verbatim, and why; a game spawn says nothing.
+  /// Number of objects written typed and verbatim, with the reasons, for a level's spawn list; `None` for a game spawn.
   type Unpacked = Option<LevelSpawnExport>;
 
   fn read(path: &Path) -> XrfResult<AnySpawnFile> {

@@ -8,8 +8,8 @@ use xrf_fs::StagedFile;
 
 use crate::viewer::LevelViewerDirectory;
 
-/// Copy a screenshot of the screenshots directory to where the page names, as Save as does; read whole first, so a
-/// failed copy leaves no partial file and keeps any file it would have replaced.
+/// Copies a screenshot to a path the user chose. A failed copy leaves no partial file and keeps the file it would have
+/// replaced.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "copy_screenshot")]
 pub(crate) async fn levels_copy_screenshot(

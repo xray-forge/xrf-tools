@@ -1,4 +1,4 @@
-//! The translation projects open, and how one is read over the shared roots.
+//! Open translation projects, read over the shared roots.
 
 mod translation_project_read;
 mod translation_projects;

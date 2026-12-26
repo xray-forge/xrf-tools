@@ -1,17 +1,19 @@
 # xrf-cli-translation
 
-The `translation` commands of `xrf-cli`, over translation sources and the XML string tables the game loads. `parse`
-turns XML translations into JSON sources, `initialize` gives each id a `null` placeholder for every language it has no
-text in, `format` normalizes JSON
-sources, `build` writes them into gamedata as string tables, and `verify` checks that sources build to tables the game
-loads as written and are translated into every language. Reading, writing and checking translations are
-`xrf-translation`'s work; this crate owns the arguments and the reports.
+The `translation` commands of `xrf-cli`, for JSON translation sources and the XML string tables the game loads.
 
-## Layout
+| Command      | Purpose                                                                             |
+| ------------ | ----------------------------------------------------------------------------------- |
+| `parse`      | Imports XML string tables into JSON sources                                         |
+| `initialize` | Adds a `null` placeholder to each id for every language without text                |
+| `format`     | Normalizes JSON sources                                                             |
+| `build`      | Writes the sources into gamedata as string tables                                   |
+| `verify`     | Checks that the game loads the built tables as written, and that no text is missing |
 
-- `translation_group.rs`: `TranslationGroup`, the domain as the binary registers it.
-- One directory per command (`build/`, `format/`, `initialize/`, `parse/`, `verify/`), each holding `command.rs`;
-  `verify/` also holds `report.rs`.
+A missing translation is a warning, which only `verify --strict` fails on. Text the game would refuse or mangle always
+fails the check.
+
+`xrf-translation` reads, writes and checks translations. This crate owns the arguments and the reports.
 
 ## Checks
 

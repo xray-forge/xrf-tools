@@ -54,7 +54,7 @@ impl GenericCommand for ListCommand {
 }
 
 impl ListCommand {
-  /// One config as a line: what it is called, what it is to the project, and whether an editor could ever write it.
+  /// Formats one config as a line: its path, its role, its includers and whether it is archived.
   fn describe(file: &LtxInventoryFile, is_verbose: bool) -> String {
     let role: String = match &file.role {
       LtxInventoryRole::EntryPoint => String::from("entry point"),
@@ -63,18 +63,15 @@ impl ListCommand {
       LtxInventoryRole::Included => String::from("included"),
     };
 
-    // The includers, said whatever the role is: the include graph is what decides which resolution judges a config,
-    // and a scheme declaration that another scheme file includes - every one of them in `xrf-engine` - is the case
-    // where the role alone says nothing about that. An included config's role is that fact and nothing else, so it is
-    // not said twice.
+    // Includers are shown for every role, because they decide which resolution judges a config. A scheme file included
+    // by another one would otherwise hide that; an included config's role already says it.
     let described: String = match (&file.role, file.included_by.as_slice()) {
       (_, []) => role,
       (LtxInventoryRole::Included, by) => format!("included by {}", by.join(", ")),
       (_, by) => format!("{role}, included by {}", by.join(", ")),
     };
 
-    // Said only where it is true, and said as a fact about writing rather than about storage: an archived config reads
-    // exactly like a loose one and differs only in that nothing can edit it in place.
+    // The mark means that the config cannot be edited in place; it reads like a loose one.
     let archived: &str = if file.is_physical { "" } else { " [archived]" };
 
     if is_verbose {
@@ -84,7 +81,7 @@ impl ListCommand {
     }
   }
 
-  /// The counts, so a large tree says what it is made of without being read line by line.
+  /// Formats the number of configs of each role.
   fn summarize(inventory: &LtxInventory) -> String {
     let mut entries: usize = 0;
     let mut included: usize = 0;

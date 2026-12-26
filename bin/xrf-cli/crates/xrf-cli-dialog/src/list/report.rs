@@ -4,16 +4,16 @@ use xrf_dialog::DialogFinding;
 use crate::list::dialog_list_entry::DialogListEntry;
 use crate::list::dialog_list_profile::DialogListProfile;
 
-/// What `dialog list` answers: the dialogs a tree holds, or the ones reaching the actor from one NPC profile.
+/// Report of `dialog list`: the dialogs a tree holds, or those an NPC of one profile offers the actor.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DialogListReport {
-  /// The language captions were resolved in, echoed back.
+  /// Language of the captions.
   language: Option<String>,
-  /// The profile the list was narrowed to, when it was.
+  /// Profile the list is limited to, if any.
   profile: Option<DialogListProfile>,
   dialogs: Vec<DialogListEntry>,
-  /// What opening the tree had to say about it, and offered dialogs no file declares.
+  /// Findings from opening the tree, and offered dialogs no file declares.
   findings: Vec<DialogFinding>,
 }
 

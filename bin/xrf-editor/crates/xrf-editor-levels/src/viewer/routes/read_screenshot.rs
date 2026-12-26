@@ -15,7 +15,7 @@ pub(crate) struct LevelsReadScreenshotRequest {
   path: PathBuf,
 }
 
-/// A screenshot of the screenshots directory as it is stored, for the page to show.
+/// Returns the stored bytes of a screenshot, for the page to show.
 pub(crate) async fn levels_read_screenshot(
   app: AppHandle,
   request: LevelsReadScreenshotRequest,

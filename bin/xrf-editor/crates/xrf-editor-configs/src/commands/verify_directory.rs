@@ -13,7 +13,7 @@ use xrf_ltx_project::{LtxProject, LtxProjectOptions, LtxProjectVerifyResult, Ltx
 use crate::ipc::configs::CONFIGS_JOB_VERIFY;
 use crate::request::ConfigsVerifyRequest;
 
-/// Verifies LTX configs through the VFS, including archived files, one verification at a time.
+/// Verifies the LTX configs of the roots, archived ones included; only one verification runs at a time.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "verify_directory")]
 pub(crate) async fn configs_verify_directory(
@@ -49,7 +49,7 @@ pub(crate) async fn configs_verify_directory(
             &roots,
             prefix.as_deref(),
             LtxProjectOptions {
-              // One sweep over a directory, then the project is dropped; nothing asks twice.
+              // The project is verified once and dropped, so nothing would read a cached resolution.
               is_caching_resolutions: false,
               dialect: DltxDialect::select(is_dltx),
               is_with_schemes_check: true,

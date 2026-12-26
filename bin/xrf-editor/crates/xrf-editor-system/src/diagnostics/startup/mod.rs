@@ -1,4 +1,4 @@
-//! The log's first lines.
+//! First lines of the log.
 
 mod startup_log;
 

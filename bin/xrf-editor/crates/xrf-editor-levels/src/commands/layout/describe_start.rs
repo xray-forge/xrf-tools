@@ -7,7 +7,9 @@ use xrf_level_source::{LevelStart, LevelStartPart};
 
 use crate::level::{LevelAnswer, SelectedLevels};
 
-/// Describe where the open level opens, or none for a viewer to decide; decided again where a commit let it go.
+/// Describes the open level's start position, or none when the viewer must choose one.
+///
+/// Call again after a commit that invalidates it.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_start")]
 pub(crate) async fn levels_describe_start(

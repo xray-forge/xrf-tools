@@ -4,20 +4,20 @@ import { DialogProjectMode } from "#/types/xrf-dialog";
 import { SessionId } from "#/types/xrf-session";
 import { XrayRoots } from "#/types/xrf-vfs";
 
-/** What opening a dialogs project was asked to do. */
+/** Request to open a dialogs project. */
 export type DialogsOpenRequest = {
   sessionId: SessionId;
-  /** Trees to search, and how each is read. */
+  /** Trees to search, with the way each is read. */
   roots: XrayRoots;
-  /** How much of the project to read. */
+  /** Dialogs layout to read the project with. */
   mode: DialogProjectMode;
-  /** Scope holding the dialog files, or nothing for all of them. */
+  /** Path prefix of the dialog files, or `None` for all of them. */
   dialogsPrefix: string | null;
-  /** Scope holding the string tables, or nothing for all of them. */
+  /** Path prefix of the string tables, or `None` for all of them. */
   translationsPrefix: string | null;
 };
 
-/** Identifies a dialog within one committed project. */
+/** Request to read one dialog of an open project. */
 export type DialogsReadRequest = {
   sessionId: SessionId;
   logicalPath: string;

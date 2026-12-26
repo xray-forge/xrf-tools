@@ -7,12 +7,12 @@ use xrf_vfs::XraySearch;
 
 use crate::scene::{SceneDrawnObject, SceneObjectProperties};
 
-/// An object tool's typed object as the page shows it: the fields every object saves first, and what its kind adds.
+/// Typed object of an object tool that can be described for the page.
 pub(crate) trait SceneToolObject: EditableToolObject {
-  /// Its flags, name and transform.
+  /// Returns the common fields: flags, name and transform.
   fn get_custom(&self) -> &EditableCustomObject;
 
-  /// What its kind keeps, its library object, if it places one, looked for through `objects`.
+  /// Describes the properties of the object's kind, looking for the library object it may place through `objects`.
   fn describe(&self, objects: &XraySearch) -> SceneObjectProperties;
 }
 
@@ -21,7 +21,7 @@ impl SceneToolObject for EditableSceneObject {
     &self.object
   }
 
-  /// Looks for its `.object` by reference below the objects roots; a failed lookup counts as not found.
+  /// Looks for the `.object` by reference below the objects roots; a failed lookup counts as not found.
   fn describe(&self, objects: &XraySearch) -> SceneObjectProperties {
     SceneObjectProperties::SceneObject {
       reference: self.reference.clone(),

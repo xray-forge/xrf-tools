@@ -8,24 +8,24 @@ use xrf_collections::HashMap;
 
 use crate::window::held_window::HeldWindow;
 
-/// The windows built hidden that wait for their page to put them on screen, by label. The first reveal of a window shows
-/// and focuses it; a later one, from a page reloaded over it, finds nothing left to do.
+/// Windows built hidden that wait for their page to show them, by label. Only the first reveal of a window acts, so a
+/// reloaded page does nothing.
 #[derive(Clone, Default)]
 pub struct WindowReveals {
   held: Arc<Mutex<HashMap<String, Box<dyn HeldWindow>>>>,
 }
 
 impl WindowReveals {
-  /// How long a window stays hidden waiting for its page's first screen.
+  /// Longest time a window stays hidden while waiting for its page.
   const TIMEOUT: Duration = Duration::from_secs(1);
 
-  /// Holds `window` hidden until its page reveals it, or until `Self::TIMEOUT`, so a slow page (a development build
-  /// loading its modules) or one that never boots still shows.
+  /// Keeps `window` hidden until its page reveals it or `Self::TIMEOUT` passes, so a page that is slow or never starts
+  /// still appears.
   pub fn hold<R: Runtime>(&self, window: WebviewWindow<R>) {
     self.hold_for(window.label().to_owned(), Box::new(window), Self::TIMEOUT);
   }
 
-  /// Shows and focuses the window labelled `label`; whether it was still waiting.
+  /// Shows and focuses the window `label`, and returns whether it was still waiting.
   pub fn reveal(&self, label: &str) -> bool {
     let Some(window) = self.take(label) else {
       return false;
@@ -36,7 +36,7 @@ impl WindowReveals {
     true
   }
 
-  /// [`Self::hold`] for any held window under `label`, revealed anyway once `timeout` has passed.
+  /// Keeps `window` hidden under `label` until it is revealed or `timeout` passes.
   pub(crate) fn hold_for(&self, label: String, window: Box<dyn HeldWindow>, timeout: Duration) {
     self.lock().insert(label.clone(), window);
 
@@ -63,7 +63,7 @@ impl WindowReveals {
     self.lock().remove(label)
   }
 
-  /// The held windows, whatever a panicking caller left: an entry is only ever added or removed whole.
+  /// Locks the hidden windows, ignoring poison: an entry is only added or removed whole.
   fn lock(&self) -> MutexGuard<'_, HashMap<String, Box<dyn HeldWindow>>> {
     self.held.lock().unwrap_or_else(PoisonError::into_inner)
   }

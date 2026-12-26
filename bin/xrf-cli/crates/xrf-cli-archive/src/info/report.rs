@@ -3,12 +3,9 @@ use xrf_archive::ArchiveProject;
 
 use crate::info::archive_volume_report::ArchiveVolumeReport;
 
-/// What `archive info` found.
+/// Report of `archive info`, with every volume regardless of verbosity.
 ///
-/// Every volume is reported whatever the verbosity: a machine consumer has no `--verbose` to raise,
-/// so the per-volume detail a human would have asked for belongs here unconditionally. Paths are
-/// portable display strings, since serializing a `PathBuf` fails outright on a host name that is not
-/// valid Unicode and a report describes a run rather than addressing one.
+/// Paths are portable display strings, because serializing a `PathBuf` fails on a name that is not valid Unicode.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ArchiveInfoReport {

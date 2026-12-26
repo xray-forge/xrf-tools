@@ -5,25 +5,25 @@ use xrf_level::LevelPsStaticFile;
 use crate::describe::level::ps_static::ArchiveLevelPsStaticEffect;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// Everything the viewer says about the particle effects a level plants.
+/// Description of the particle effects placed on a level.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelPsStaticDescription {
   pub version: u32,
   pub placements: usize,
-  /// Placements only some multiplayer modes load, which a single-player session never plays.
+  /// Number of placements that only some multiplayer modes load, never a single-player game.
   pub restricted: usize,
-  /// The effects planted, grouped by name.
+  /// Placed effects, grouped by name.
   pub effects: Vec<ArchiveLevelPsStaticEffect>,
 }
 
 impl ArchiveLevelPsStaticDescription {
-  /// Reads the placements an entry holds.
+  /// Reads the effect placements of an entry.
   ///
   /// # Errors
   ///
-  /// Returns an error when the entry's bytes cannot be read, or are not a placement list this reader can walk.
+  /// Returns an error when the entry cannot be read or is not a list of effect placements.
   pub fn read(source: &ArchiveDescribeSource<'_>, name: &str) -> XrfResult<Self> {
     let file: LevelPsStaticFile = LevelPsStaticFile::read_from_bytes(source.read_bytes(name)?)?;
 

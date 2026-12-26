@@ -1,39 +1,39 @@
 use serde::{Deserialize, Serialize};
 
-/// What the page decided when asked to leave what is open or to close the window, which only the page knows.
+/// Decision of the page when the user leaves a document or closes the window.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum LeaveDecision {
-  /// A leave refused while an operation runs.
+  /// Leaving was refused while an operation runs.
   RefusedWhileBusy,
-  /// A leave or exit ignored while another waits for an answer.
+  /// Leaving or closing was ignored while an earlier request waits for an answer.
   IgnoredWhilePending,
-  /// Asked before leaving unsaved edits.
+  /// The user was asked about unsaved edits before leaving.
   AskedAboutUnsaved,
-  /// Left, with nothing unsaved or once the person agreed.
+  /// The document was left, with nothing unsaved or with the user's consent.
   Left,
-  /// The window asked to close.
+  /// The window was requested to close.
   ExitAsked,
-  /// Asked before closing while an operation runs.
+  /// The user was asked before closing while an operation runs.
   AskedAboutRunningWork,
-  /// Closed anyway while an operation ran, as the person chose.
+  /// The user chose to close the window while an operation runs.
   ExitedWhileBusy,
-  /// Kept open, unsaved edits and all, as the person chose.
+  /// The user chose to stay with unsaved edits.
   KeptOpen,
-  /// Kept the window open while an operation runs, as the person chose.
+  /// The user chose to keep the window open while an operation runs.
   KeptOpenWhileBusy,
-  /// A stay refused while edits were being saved before leaving.
+  /// Staying was refused while edits were being saved before leaving.
   StayRefusedWhileSaving,
-  /// A discard refused while an operation runs.
+  /// Discarding was refused while an operation runs.
   DiscardRefusedWhileBusy,
-  /// Unsaved edits discarded before leaving.
+  /// Unsaved edits were discarded before leaving.
   Discarded,
-  /// A save before leaving refused, with nothing to save, no leave waiting, or an operation running.
+  /// Saving before leaving was refused: nothing to save, no leave waiting, or an operation running.
   SaveRefused,
-  /// Saving edits before leaving.
+  /// Edits are being saved before leaving.
   Saving,
-  /// Saved, then left.
+  /// Edits were saved and the document was left.
   Saved,
   /// The save wrote nothing, so the page stayed.
   SaveNotWritten,
@@ -42,7 +42,7 @@ pub(crate) enum LeaveDecision {
 }
 
 impl LeaveDecision {
-  /// How the log says it.
+  /// Returns the decision's text in the log.
   pub(crate) fn describe(self) -> &'static str {
     match self {
       Self::RefusedWhileBusy => "refused leaving while an operation runs",

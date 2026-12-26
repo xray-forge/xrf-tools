@@ -3,22 +3,22 @@ use xrf_editor_core::logging::UiLogEntry;
 
 use crate::ui_log::UiLogLevel;
 
-/// One record the webview logged, as it sends it in a batch.
+/// One webview log record.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct UiLogRecord {
   pub level: UiLogLevel,
-  /// The logger's scope, written under the target `xrf_ui::<scope>`; an empty one writes under `xrf_ui` itself.
+  /// Scope of the logger, written under the target `xrf_ui::<scope>`; an empty one is written under `xrf_ui`.
   pub scope: String,
-  /// Milliseconds since the Unix epoch at which the webview logged it, which its line is stamped with.
+  /// Time the webview logged the record, in milliseconds since the Unix epoch.
   pub time: u64,
-  /// The text, a stack's many lines included.
+  /// Text of the record, which may have several lines.
   pub message: String,
 }
 
 impl UiLogRecord {
-  /// The record as the UI log writes it.
+  /// Returns the record in the form the UI log writes.
   pub(crate) fn as_entry(&self) -> UiLogEntry<'_> {
     UiLogEntry {
       level: self.level.into(),

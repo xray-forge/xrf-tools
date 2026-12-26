@@ -22,8 +22,9 @@ use crate::render_sheet::report::IconRenderSheetReport;
 pub(crate) struct RenderSheetCommand;
 
 impl RenderSheetCommand {
-  /// How each of `items` that a model draws is drawn. All are read before anything is drawn, so a section that is wrong
-  /// stops the run at once.
+  /// Reads the settings of each of `items` that a model draws.
+  ///
+  /// All are read before anything is drawn, so an invalid section stops the run at once.
   fn read_renders<'a>(
     matches: &ArgMatches,
     tree: &'a ItemTree,
@@ -41,7 +42,7 @@ impl RenderSheetCommand {
     Ok(renders)
   }
 
-  /// Prints what of `sheet` is not as its items' configs would have it; answers how many pictures could not be had.
+  /// Warns about slots of `sheet` that differ from their items' configs, and returns the number of failed pictures.
   fn print_notices(sheet: &EquipmentSheet, output: &OutputOptions) -> usize {
     let mut failed: usize = 0;
 
@@ -77,7 +78,7 @@ impl RenderSheetCommand {
     failed
   }
 
-  /// Prints how many slots of `sheet` show what.
+  /// Prints the number of slots of `sheet` by the source of their picture.
   fn print_counts(sheet: &EquipmentSheet, output: &OutputOptions) {
     let print = |origin: &str, is_counted: &dyn Fn(&SheetSlotContent) -> bool| {
       let count: usize = sheet

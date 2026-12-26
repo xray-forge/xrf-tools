@@ -1,4 +1,4 @@
-//! Visuals in the shapes `ogf fix` meets, laid out the way `xrf-ogf`'s own residue fixtures are.
+//! Visuals in the shapes `ogf fix` meets.
 
 use std::path::PathBuf;
 
@@ -8,7 +8,7 @@ use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_ogf::{OgfHeaderChunk, OgfKinematicsChunk};
 use xrf_testing::GeneratedResources;
 
-/// The four references the extended tree's shipped zombied faces declare.
+/// Motion references declared by the extended tree's zombied faces.
 pub(super) const DECLARED_REFS: [&str; 4] = [
   "actors\\stalker_animation",
   "actors\\stalker_scripts_animation",
@@ -16,10 +16,10 @@ pub(super) const DECLARED_REFS: [&str; 4] = [
   "actors\\stalker_smart_cover_animation",
 ];
 
-/// The fifth reference those faces carry without counting it, which the engine therefore never loads.
+/// Fifth reference those faces carry without counting it, so the engine never loads it.
 pub(super) const SPLIT_REF: &str = "actors\\stalker_scenario_animation";
 
-/// Where the declared chunk size cuts that fifth reference, leaving `actors\st` inside the chunk.
+/// Offset at which the declared chunk size cuts the fifth reference, leaving `actors\st` inside the chunk.
 const SPLIT_AT: usize = 9;
 
 fn raw_chunk(id: u32, payload: &[u8]) -> Vec<u8> {
@@ -52,7 +52,7 @@ fn header_bytes() -> XrfResult<Vec<u8>> {
   writer.flush_chunk_into_buffer(OgfHeaderChunk::CHUNK_ID)
 }
 
-/// Count, then that many NUL-terminated paths.
+/// Builds a payload of a count and that many NUL-terminated paths.
 fn kinematics_payload(refs: &[&str]) -> Vec<u8> {
   let mut payload: Vec<u8> = (refs.len() as u32).to_le_bytes().to_vec();
 
@@ -75,7 +75,7 @@ pub(super) fn well_formed() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// The extended tree's zombied face shape: a fifth reference split across the declared bounds of chunk 24.
+/// Builds the extended tree's zombied face: a fifth reference split across the declared bounds of chunk 24.
 pub(super) fn split_motion_ref() -> XrfResult<Vec<u8>> {
   let mut full: Vec<u8> = SPLIT_REF.as_bytes().to_vec();
 
@@ -93,7 +93,9 @@ pub(super) fn split_motion_ref() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// Trailing bytes headed as a user data chunk, which the engine opens, cut short: the reader refuses them.
+/// Builds a visual with trailing bytes headed as a user data chunk and cut short.
+///
+/// The engine opens such a chunk, so the reader refuses them.
 pub(super) fn unexplained_residue() -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = well_formed()?;
 
@@ -104,7 +106,7 @@ pub(super) fn unexplained_residue() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// An empty directory of this test's own.
+/// Creates an empty directory for one test.
 pub(super) fn create_root(name: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("ogf-fix/{name}"))?;
 

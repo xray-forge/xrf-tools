@@ -4,7 +4,7 @@ use xrf_renderer_contract::{RenderTextureReport, RenderViewportId};
 
 use crate::renderer::Renderer;
 
-/// Say what became of every texture a viewport's level samples.
+/// Returns the load result of every texture a viewport's level samples.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_texture_loads")]
 pub(crate) async fn render_describe_texture_loads(

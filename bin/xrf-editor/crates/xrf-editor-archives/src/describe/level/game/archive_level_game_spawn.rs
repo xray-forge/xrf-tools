@@ -2,22 +2,22 @@ use serde::Serialize;
 use xrf_collections::BTreeMap;
 use xrf_level::LevelGameRPoint;
 
-/// One kind of respawn point a level declares, and how many of them there are.
+/// One kind of respawn point of a level, with its number of points.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveLevelGameSpawn {
-  /// What the points spawn, named where the engine names the kind.
+  /// Name of the kind, absent when the engine has none.
   pub label: Option<String>,
-  /// The stored kind, kept because a file may carry one the engine gives no name.
+  /// Kind as stored, since a file may hold one without a name.
   pub kind: u8,
   pub points: usize,
-  /// Points of this kind naming a spawn preset, which only item points do.
+  /// Number of points of this kind that name a spawn preset, which only item points do.
   pub profiled: usize,
 }
 
 impl ArchiveLevelGameSpawn {
-  /// Every kind of point a level declares, in the order the engine numbers them.
+  /// Counts the respawn points of a level by kind, in the engine's numeric order.
   pub fn of_all(rpoints: &[LevelGameRPoint]) -> Vec<Self> {
     let mut counted: BTreeMap<u8, (usize, usize)> = BTreeMap::new();
 

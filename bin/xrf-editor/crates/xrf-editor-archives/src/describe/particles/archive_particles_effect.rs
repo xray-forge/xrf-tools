@@ -5,30 +5,30 @@ use xrf_vfs::XrayAssetType;
 use crate::describe::description::ArchiveReference;
 use crate::describe::source::ArchiveDescribeSource;
 
-/// One emitter of the library: what it draws with, how much of it, and what moves it.
+/// One particle effect of the library.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveParticlesEffect {
   pub name: String,
-  /// Particles the emitter may hold at once, `max_particles`.
+  /// Maximum number of particles alive at once, `max_particles`.
   pub max_particles: u32,
-  /// Seconds the emitter runs for, absent where it declares no limit and runs until something stops it.
+  /// Duration of the effect in seconds, absent when it runs until stopped.
   pub time_limit: Option<f32>,
-  /// The blender the sprite is drawn with, which names a definition of `shaders.xr` rather than a file; absent for an
-  /// effect that draws no sprite.
+  /// Blender of the sprite, a definition in `shaders.xr`, so it is text and not a file reference; absent for an effect
+  /// without a sprite.
   pub shader: Option<String>,
-  /// The texture the sprite is drawn from, resolved against the subject being browsed; absent with the shader.
+  /// Texture of the sprite, absent for an effect without one.
   pub texture: Option<ArchiveReference>,
-  /// Every action kind the effect is built from, in the order it first uses each.
+  /// Kinds of the effect's actions, each once, in the order of first use.
   pub actions: Vec<String>,
-  /// Actions in total, which is more than the kinds above when one kind is used twice.
+  /// Number of actions, including repeated kinds.
   pub actions_count: usize,
   pub flags: u32,
 }
 
 impl ArchiveParticlesEffect {
-  /// Every effect of a library, each with its texture resolved.
+  /// Describes every effect of a library and resolves its texture.
   pub fn of_all(source: &ArchiveDescribeSource<'_>, effects: &[ParticleEffect]) -> Vec<Self> {
     effects
       .iter()
@@ -48,7 +48,7 @@ impl ArchiveParticlesEffect {
       .collect()
   }
 
-  /// The action kinds an effect holds, each named once, in first use order.
+  /// Lists the kinds of an effect's actions, each once, in the order of first use.
   fn list_action_kinds(effect: &ParticleEffect) -> Vec<String> {
     let mut kinds: Vec<String> = Vec::new();
 

@@ -6,12 +6,12 @@ use xrf_editor_core::session::SessionScopes;
 
 use crate::browse::{ArchiveSubject, ArchiveSubjects};
 
-/// The `archives` plugin: volume sets and game directories browsed, read, described and extracted, and trees packed,
-/// patched and unpacked as jobs.
+/// Plugin `archives`: browses, reads, describes and extracts volume sets and game directories, and packs, patches and
+/// unpacks trees as jobs.
 pub struct ArchivesPlugin;
 
 impl ArchivesPlugin {
-  /// The plugin, its subjects managed as it sets up: a world listed again on the pool once a commit moved what it read.
+  /// Creates the plugin, which manages the open subjects and lists a world again after a commit changes what it read.
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::archives::builder()
       .setup(|application, _| {

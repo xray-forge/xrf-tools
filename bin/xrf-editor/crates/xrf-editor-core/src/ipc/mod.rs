@@ -1,11 +1,11 @@
-//! Command registration, derived from token lists each plugin crate keeps.
+//! Command registration, generated from the command domains each plugin crate declares.
 //!
-//! A plugin crate declares its command domains once, in its `ipc/domains.rs`: a macro pairing every wire name with
-//! its Rust command path, for typed commands, raw commands answering bytes over IPC, and bulk routes answering bytes over
-//! the loopback transport, and naming the kinds of job the domain runs. The crate expands it through
-//! [`define_runtime_domains!`](crate::define_runtime_domains) into a module per domain, carrying its plugin builder, dispatch handler, plugin name,
-//! Specta collection, bindings surface, routes and job kinds; the application's build script expands every crate's list
-//! into the inline plugin and ACL declarations, so a domain's wire names and permissions come from one place.
+//! A crate lists its domains once in `ipc/domains.rs`: typed commands, raw commands returning bytes over IPC, bulk
+//! routes returning bytes over the loopback transport, and job kinds. It expands the list through
+//! [`define_runtime_domains!`](crate::define_runtime_domains) into one module per domain.
+//!
+//! The application's build script expands the same lists into the plugin and permission declarations, so wire names and
+//! permissions have one source.
 
 #[macro_use]
 mod domains;

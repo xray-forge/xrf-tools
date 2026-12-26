@@ -75,7 +75,7 @@ fn a_copy_writes_the_texture_its_pair_and_its_descriptor_under_the_new_name() {
   assert_eq!(outcome.outcome, JobOutcome::Completed);
   assert_eq!(outcome.reference, COPY);
 
-  // The texture first and its descriptor after it, then the pair: the order the plan names them in.
+  // Files are written in the plan's order: the texture, its descriptor, then the pair.
   for (written, name) in outcome.written.iter().zip([
     "ston_beton05_copy.dds",
     "ston_beton05_copy.thm",
@@ -142,7 +142,6 @@ fn a_copy_sharing_the_bump_map_keeps_its_names_and_copies_no_bump_files() {
 
   let outcome: TextureSaveAsOutcome = write(&AssetMountState::new(), &asked).expect("the copy is written");
 
-  // Bump map files nobody would read are not written.
   assert_eq!(outcome.written.len(), 2);
   assert!(!copied(&tree, "ston_beton05_copy_bump.dds").exists());
   assert!(!copied(&tree, "ston_beton05_copy_bump#.dds").exists());
@@ -158,7 +157,7 @@ fn a_name_that_is_not_a_reference_in_the_roots_is_refused() {
   let tree: FixtureTree = bumped_tree("save_as_outside");
   let form: TextureDescriptorForm = request(&tree, COPY).form;
 
-  // A free path on disk, or one climbing out of the roots, names nothing the roots hold.
+  // None of these is a texture name: two leave the roots and one is empty.
   for destination in ["..\\..\\escape", "c:\\escape\\wall", ""] {
     assert!(
       plan(&tree, destination, &form).is_err_and(|error| error.contains("not a valid texture name")),
@@ -214,10 +213,9 @@ fn a_copy_that_cannot_land_whole_writes_none_of_its_files() {
   let tree: FixtureTree = bumped_tree("save_as_atomic");
   let assets: AssetMountState = AssetMountState::new();
 
-  // Mounted first, so the snapshot is taken before the stray file below exists.
+  // Mounted first, so the snapshot predates the stray file below.
   assets.search(&roots_of(&tree)).expect("the tree mounts");
 
-  // Somebody else's descriptor appears where the copy's would go, after the roots were read.
   xrf_fs::write(copied(&tree, "ston_beton05_copy.thm"), b"theirs").expect("stray file is writable");
 
   assert!(
@@ -267,7 +265,7 @@ fn a_copy_over_an_existing_one_is_refused_until_forced() {
 
 #[test]
 fn a_copy_of_a_file_the_roots_do_not_answer_with_is_refused() {
-  // A file opened from outside every root is named by its stem, which the roots answer for with their own file.
+  // A file outside every root is named by its stem, which the roots may resolve to their own file.
   let tree: FixtureTree = bumped_tree("save_as_elsewhere");
   let elsewhere: PathBuf = GeneratedResources::path("textures_save_as/elsewhere/ston_beton05.dds");
 

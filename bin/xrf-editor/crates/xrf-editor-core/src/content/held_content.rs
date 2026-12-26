@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-/// One content the store holds, and when it was last put or read.
+/// Stored content with the time of its last use.
 pub(crate) struct HeldContent {
   pub bytes: Arc<[u8]>,
-  /// The store's count of puts and reads when this was last reached: the least is let go first.
+  /// Value of the store's use counter at the last put or read; the lowest is dropped first.
   pub reached: u64,
 }

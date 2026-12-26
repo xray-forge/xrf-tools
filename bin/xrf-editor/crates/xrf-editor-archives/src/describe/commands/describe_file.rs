@@ -6,8 +6,9 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use crate::browse::ArchiveSubjects;
 use crate::describe::ArchiveFileDescription;
 
-/// Describe one entry of the open subject in words, for a format the viewer cannot draw: on the pool, since a
-/// describer may parse a whole level bundle or walk a large file by seeking.
+/// Describes one entry of the open subject as text, for a format the viewer cannot draw.
+///
+/// It runs on the pool, because a describer may parse a whole level bundle or seek through a large file.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "describe_file")]
 pub(crate) async fn archives_describe_file(

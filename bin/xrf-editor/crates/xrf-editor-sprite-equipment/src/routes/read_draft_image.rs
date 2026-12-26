@@ -6,7 +6,7 @@ use xrf_editor_core::transport::TransportResponse;
 use crate::draft::EquipmentSheetDrafts;
 use crate::request::SpriteEquipmentReadDraftImageRequest;
 
-/// One image of the draft `session_id` holds, as a PNG, served as held.
+/// Serves one image of a draft as a PNG.
 pub(crate) async fn sprite_equipment_read_draft_image(
   app: AppHandle,
   request: SpriteEquipmentReadDraftImageRequest,

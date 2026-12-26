@@ -1,4 +1,4 @@
-//! Where a scene object stands and the volumes its shapes enclose.
+//! Transforms of scene objects, and the volumes of their shapes.
 
 mod scene_object_transform;
 mod scene_shape;

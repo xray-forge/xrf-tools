@@ -3,11 +3,11 @@ use xrf_cli_core::packed_file;
 
 use crate::spawn_file_format::SpawnFileFormat;
 
-/// The `spawn` domain and the operations it exposes.
+/// Command group of the `spawn` domain.
 pub struct SpawnGroup;
 
 impl SpawnGroup {
-  /// The group, as dispatch and `docs generate` register it.
+  /// Returns the group with its commands.
   pub fn declare() -> CommandGroup {
     CommandGroup {
       slug: "spawn",

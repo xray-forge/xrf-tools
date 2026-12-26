@@ -1,4 +1,4 @@
-//! Action exclusion for texture encoding.
+//! Exclusion of concurrent encode runs.
 
-/// Build, bump generation and comparison saturate the shared pool; one encode run is admitted at a time.
+/// Job exclusion group of builds, bump generation and comparisons, which each saturate the shared pool.
 pub(crate) const TEXTURE_ENCODE_GROUP: &str = "textures.encode";

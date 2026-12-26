@@ -12,8 +12,7 @@ use crate::picture::{
 };
 use crate::request::SpriteEquipmentPasteRequest;
 
-/// Hold the clipboard's picture as one pasted over a slot of the request's pixels, fitted whole and centred where its
-/// size is another; answers the size it had.
+/// Holds the clipboard's picture, fitted whole and centred in the requested slot size, and returns its original size.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "paste_picture")]
 pub(crate) async fn sprite_equipment_paste_picture(

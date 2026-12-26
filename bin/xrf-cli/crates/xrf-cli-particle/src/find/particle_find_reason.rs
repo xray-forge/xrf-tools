@@ -1,28 +1,28 @@
 use serde::Serialize;
 use xrf_particles::{ParticleActionType, ParticleGroupChild};
 
-/// One way an effect or group matched a query, with the query's value as the library spells it.
+/// One way an effect or group matched a query; names are spelled as in the library.
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", content = "value", rename_all = "camelCase")]
 pub(crate) enum ParticleFindReason {
-  /// An effect's sprite samples the texture.
+  /// Texture sampled by an effect's sprite.
   Texture(String),
-  /// An effect's sprite draws with the shader.
+  /// Shader of an effect's sprite.
   Shader(String),
-  /// An effect runs an action of the type.
+  /// Type of an action an effect runs.
   Action(ParticleActionType),
-  /// A group plays the effect.
+  /// Effect played by a group.
   Effect(String),
-  /// A group spawns the effect as an effect of it starts playing.
+  /// Effect spawned by a group when one of its effects starts playing.
   PlayChild(String),
-  /// A group spawns the effect at each birth of one of its effects' particles.
+  /// Effect spawned by a group at each particle birth in one of its effects.
   BirthChild(String),
-  /// A group spawns the effect at each death of one of its effects' particles.
+  /// Effect spawned by a group at each particle death in one of its effects.
   DeathChild(String),
 }
 
 impl ParticleFindReason {
-  /// A group spawning the effect as a child, by when it spawns it.
+  /// Returns the reason for a group that spawns `effect` as a child, by the moment of the spawn.
   pub(crate) fn of_child(child: ParticleGroupChild, effect: &str) -> Self {
     match child {
       ParticleGroupChild::Play => Self::PlayChild(effect.to_owned()),
@@ -31,7 +31,7 @@ impl ParticleFindReason {
     }
   }
 
-  /// The reason as text: its kind and value.
+  /// Formats the reason as its kind and value.
   pub(crate) fn describe(&self) -> String {
     match self {
       Self::Texture(texture) => format!("texture {texture}"),

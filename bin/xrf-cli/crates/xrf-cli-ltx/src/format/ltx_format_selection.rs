@@ -9,24 +9,24 @@ use xrf_vfs::{XrayAsset, XrayAssetContainer, XrayAssetType, XraySearch};
 
 use crate::ltx_installation::LtxInstallation;
 
-/// The files a formatting run will touch, and what it declined to.
+/// Files a formatting run rewrites, and the archived configs it declines.
 pub(crate) struct LtxFormatSelection {
-  /// De-duplicated physical paths of loose files to format.
+  /// Physical paths of loose files to format, without duplicates.
   pub files: Vec<PathBuf>,
-  /// Display descriptions of archived winning configs that cannot be formatted in place.
+  /// Descriptions of archived winning configs, which cannot be formatted in place.
   pub declined: Vec<String>,
 }
 
 impl LtxFormatSelection {
-  /// Selects LTX files from explicit paths or declared game installations.
+  /// Selects LTX files from paths or game installations.
   ///
-  /// A path directly holding an fsgame file resolves through the VFS, so loose winning configs are formatted and archived
-  /// winners are reported as declined. Other paths use a filesystem walk.
+  /// A path directly holding an fsgame file is an installation: its loose winning configs are selected and its archived
+  /// ones declined. Any other path is a file or a directory to walk.
   ///
   /// # Errors
   ///
-  /// Returns an error when a path does not exist, cannot be walked, or an installation's fsgame file cannot be read,
-  /// decoded, or parsed.
+  /// Returns an error when a path does not exist or cannot be walked, or an installation's fsgame file cannot be read,
+  /// decoded or parsed.
   pub(crate) fn select(paths: &[&PathBuf]) -> XrfResult<Self> {
     let mut files: Vec<PathBuf> = Vec::new();
     let mut declined: Vec<String> = Vec::new();
@@ -45,16 +45,13 @@ impl LtxFormatSelection {
     Ok(Self { files, declined })
   }
 
-  /// Returns `true` when neither loose nor archived configs were selected.
+  /// Returns whether the selection holds neither loose nor archived configs.
   #[cfg(test)]
   pub(crate) fn is_empty(&self) -> bool {
     self.files.is_empty() && self.declined.is_empty()
   }
 
-  /// Selects an installation's winning LTX entries.
-  ///
-  /// Loose winners are formatted through their physical paths. Archived winners are declined because archive volumes
-  /// cannot be rewritten in place.
+  /// Selects an installation's winning loose configs and declines its archived ones.
   fn select_installation(
     search: &XraySearch,
     files: &mut Vec<PathBuf>,
@@ -76,13 +73,11 @@ impl LtxFormatSelection {
     Ok(())
   }
 
-  /// Expands one path the way the command always has: a directory walked for `*.ltx`, a file taken as given.
-  ///
-  /// An explicitly named file is taken whatever its extension, so a caller can format an arbitrary subset.
+  /// Adds one path: every `*.ltx` under a directory, or a named file regardless of its extension.
   fn select_path(path: &Path, files: &mut Vec<PathBuf>, visited: &mut HashSet<PathBuf>) -> XrfResult<()> {
     if path.is_dir() {
       for entry in WalkDir::new(path) {
-        // A walk error without an io source (a filesystem loop) must fail cleanly, not panic.
+        // A walk error without an io source, such as a filesystem loop, must fail cleanly.
         let entry: DirEntry = entry.map_err(|error| {
           let message: String = error.to_string();
 

@@ -34,33 +34,33 @@ export enum ESpawnCommand {
 /** Commands */
 export const spawnCommands = {
   /**
-   * Build a game spawn from a game's levels, as `spawn build` does, as a job cancellable until it writes, and publish it
-   * as a commit when mounted. The game's configs are read with the DLTX patch dialect where `is_dltx` asks, as
-   * `spawn build --dltx` does.
+   * Builds a game spawn from a game's levels as a job and publishes it, as a commit when mounted.
+   *
+   * The job can be cancelled until it writes. `is_dltx` reads the game's configs with the DLTX patch dialect.
    */
   buildSpawn: (request: GameSpawnRequest, isDltx: boolean, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<SpawnBuildResult>(ESpawnCommand.BUILD_SPAWN, { request, isDltx, jobId, progress }),
-  /** Close the spawns `session_ids` name, committed or opening; a closed one answers no read. */
+  /** Closes the spawns of `session_ids`, opened or still opening. */
   closeFile: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(ESpawnCommand.CLOSE_FILE, { sessionIds }),
   /**
-   * The levels a spawn can be built from: every level `gamedata`'s `configs/game_levels.ltx` lists, in its order, each
-   * marked by whether its directory under `levels_root` holds `level.ai`, `level.spawn` and `level.game`.
+   * Lists the levels of `configs/game_levels.ltx` under `gamedata`, in its order, each marked by whether its directory
+   * under `levels_root` holds `level.ai`, `level.spawn` and `level.game`.
    */
   listLevels: (gamedata: string, levelsRoot: string) =>
     __TAURI_INVOKE<Array<SpawnListedLevel>>(ESpawnCommand.LIST_LEVELS, { gamedata, levelsRoot }),
-  /** Open the packed spawn at `path`, read on the pool, answering what describes it without its large chunks. */
+  /** Opens the packed spawn at `path` and returns its description without the large chunks. */
   openFile: (sessionId: SessionId, path: string) =>
     __TAURI_INVOKE<SessionSnapshot<SpawnSessionDescriptor>>(ESpawnCommand.OPEN_FILE, { sessionId, path }),
   /**
-   * Pack a directory of spawn chunks into one file, as a tracked job sharing one lane with unpacking; refused where the
-   * file is already there, unless forced.
+   * Packs a directory of spawn chunks into one file as a job, on the lane shared with unpacking. Refuses an existing
+   * file unless forced.
    */
   packFile: (request: SpawnConvertRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<SpawnConversionResult>(ESpawnCommand.PACK_FILE, { request, jobId, progress }),
-  /** One large chunk of the spawn `session_id` holds, copied on the pool. */
+  /** Returns a copy of one large chunk of the spawn `session_id` holds. */
   readChunk: (sessionId: SessionId, chunk: ESpawnChunkKind) =>
     __TAURI_INVOKE<SessionSnapshot<SpawnChunk>>(ESpawnCommand.READ_CHUNK, { sessionId, chunk }),
-  /** The spawn `tool` holds in the asking window, the newest it opened, described without its large chunks. */
+  /** Returns the newest spawn `tool` opened in the calling window, described without its large chunks. */
   restoreFile: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<SpawnSessionDescriptor>>(ESpawnCommand.RESTORE_FILE, { tool }),
   /**
@@ -76,8 +76,8 @@ export const spawnCommands = {
   saveUnpackedDirectory: (path: string, sessionId: SessionId, isForced: boolean) =>
     __TAURI_INVOKE<null>(ESpawnCommand.SAVE_UNPACKED_DIRECTORY, { path, sessionId, isForced }),
   /**
-   * Unpack a spawn file into a directory of chunks, as a tracked job sharing one lane with packing; refused where the
-   * directory is already there, unless forced.
+   * Unpacks a spawn file into a directory of chunks as a job, on the lane shared with packing. Refuses an existing
+   * directory unless forced.
    */
   unpackFile: (request: SpawnConvertRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<SpawnConversionResult>(ESpawnCommand.UNPACK_FILE, { request, jobId, progress }),

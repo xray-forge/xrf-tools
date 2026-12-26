@@ -2,7 +2,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
-/// One visual the command could not fix: unreadable, refused by the reader, or not written.
+/// Visual that `ogf fix` could not fix: unreadable, refused by the reader, or not written.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OgfFixFindingReport {

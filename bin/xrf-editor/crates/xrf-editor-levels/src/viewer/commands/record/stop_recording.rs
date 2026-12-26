@@ -5,8 +5,8 @@ use xrf_editor_render::WorldState;
 
 use crate::viewer::recording::{LevelRecordings, RecordingOutcome};
 
-/// Stop the recording, running or self-ended, and finish its video; answers what was written. The heard camera follows
-/// focus again.
+/// Stops the recording, finishes its video and returns a summary; one that already ended by itself is finished too. The
+/// heard camera follows focus again.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "stop_recording")]
 pub(crate) async fn levels_stop_recording(
@@ -17,7 +17,7 @@ pub(crate) async fn levels_stop_recording(
   let world: WorldState = world.inner().clone();
   let recordings: LevelRecordings = recordings.inner().clone();
 
-  // Taken on the pool: a start holds the slot while its recorder opens.
+  // Runs on the pool, because a start holds the slot while its recorder opens.
   execution
     .run_blocking("Finishing a recording", move || recordings.stop(&world))
     .await?

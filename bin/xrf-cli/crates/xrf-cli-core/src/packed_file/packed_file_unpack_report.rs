@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use crate::reports::FileConversionReport;
 
-/// What an `unpack` or `re-unpack` read and wrote, beside what its format says about the export
+/// Report of an `unpack` or `re-unpack`: the conversion and the format's extra data
 /// ([`PackedFileFormat::Unpacked`](crate::packed_file::PackedFileFormat::Unpacked)).
 #[derive(Debug, Serialize)]
 pub(crate) struct PackedFileUnpackReport<U> {

@@ -11,10 +11,11 @@ use xrf_world::WorldLevelSource;
 
 use crate::model::{SelectedVisual, VisualModels};
 
-/// Draw the open model in a viewport, `detail` down its collapse chain, its textures read by the renderer with its
-/// tree's shader overrides; no session
-/// draws none. Answers the scene drawn, which the viewport's load reports name, or none. Off the main thread, as every
-/// show is, its ticket taken first so a model asked for later is never replaced by this one.
+/// Shows the open model in a viewport, or clears the viewport for a null session, and returns the scene drawn.
+///
+/// `detail` runs from 0, the finest level, to 1, the coarsest. The viewport's load reports carry the returned scene
+/// number, which is null when nothing is shown. The model's tree supplies the shader overrides. A slower earlier
+/// request never replaces a later one.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "show_model")]
 #[expect(

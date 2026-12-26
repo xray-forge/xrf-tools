@@ -3,24 +3,24 @@ use xrf_extension::XrayExtension;
 
 use crate::scene::{SceneObjectId, SceneRenderSpace};
 
-/// One scene object the scene draws: the library object it places, found in the objects roots, and where it stands.
+/// Drawn scene object: its library object, found in the objects roots, and its transform.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SceneDrawnObject {
   pub id: SceneObjectId,
-  /// The library object it places, which names the model it draws as.
+  /// Library object it places, which names its model.
   pub reference: String,
   pub transform: EditableObjectTransform,
-  /// Where its `.object` was found below the objects roots.
+  /// Path of its `.object` below the objects roots.
   pub logical_path: String,
 }
 
 impl SceneDrawnObject {
-  /// The path a scene object's `.object` is looked for at below the objects roots: its reference plus the extension.
+  /// Returns the path of the `.object` below the objects roots: the reference plus the extension.
   pub(crate) fn format_object_path(object: &EditableSceneObject) -> String {
     format!("{}.{}", object.reference, XrayExtension::Object.as_str())
   }
 
-  /// Its transform in renderer space, where the model's vertices are, as sixteen column-major floats.
+  /// Returns the object's transform in renderer space, as sixteen column-major floats.
   pub(crate) fn get_render_transform(&self) -> [f32; 16] {
     SceneRenderSpace::place(&self.transform)
   }

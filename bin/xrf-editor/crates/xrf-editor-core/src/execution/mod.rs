@@ -1,4 +1,4 @@
-//! How much of the machine this application may use, and the one pool it uses it through.
+//! Worker pool of the application and the plan that sizes it.
 
 mod execution_state;
 

@@ -103,7 +103,7 @@ export enum ELevelsCommand {
 /** Commands */
 export const levelsCommands = {
   /**
-   * Build a Level Editor scene into a level directory, as `level build` does, then compile it when `compile` is given,
+   * Builds a Level Editor scene into a level directory, as `level build` does, then compiles it when `compile` is given,
    * as `level compile` does, in one job.
    *
    * A cancel stops the build between steps and the compile within its running step. The compile always works on the
@@ -115,62 +115,62 @@ export const levelsCommands = {
     jobId: string,
     progress: Channel<JobProgress>
   ) => __TAURI_INVOKE<LevelBuildResult>(ELevelsCommand.BUILD_LEVEL, { request, compile, jobId, progress }),
-  /** Capture a level map in a viewport tile by tile and write it to a PNG file with its coverage in alpha. */
+  /** Captures a level map in a viewport tile by tile and writes it to a PNG file, with its coverage in alpha. */
   captureMap: (request: MapCaptureRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<CaptureOutcome>(ELevelsCommand.CAPTURE_MAP, { request, jobId, progress }),
-  /** Close the levels `session_ids` name, each once, unbinding it from its scope. */
+  /** Closes each level named in `session_ids` once, unbinding it from its scope. */
   closeLevel: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(ELevelsCommand.CLOSE_LEVEL, { sessionIds }),
-  /** Close the scenes `session_ids` name, each once, unbinding it from its scope. */
+  /** Closes each scene named in `session_ids` once, unbinding it from its scope. */
   closeScene: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(ELevelsCommand.CLOSE_SCENE, { sessionIds }),
   /**
-   * Control the music of the level a viewport shows: the game's schedule, one chosen track, or a seek within the playing
-   * track.
+   * Controls the music of the level a viewport shows: the game's schedule, one chosen track, or a seek within the
+   * playing track.
    *
-   * Answers false for a viewport showing no level, a track the level lacks, or a seek across tracks.
+   * Returns false for a viewport showing no level, a track the level lacks, or a seek across tracks.
    */
   commandMusic: (viewport: RenderViewportId, command: WorldMusicCommand) =>
     __TAURI_INVOKE<boolean>(ELevelsCommand.COMMAND_MUSIC, { viewport, command }),
   /**
-   * Copy a screenshot of the screenshots directory to where the page names, as Save as does; read whole first, so a
-   * failed copy leaves no partial file and keeps any file it would have replaced.
+   * Copies a screenshot to a path the user chose. A failed copy leaves no partial file and keeps the file it would have
+   * replaced.
    */
   copyScreenshot: (path: string, target: string) =>
     __TAURI_INVOKE<null>(ELevelsCommand.COPY_SCREENSHOT, { path, target }),
   /**
-   * Decompile a compiled level's directory into a Level Editor scene on disk, as `level decompile` does, reporting each
-   * step and stopping between steps on request.
+   * Decompiles a compiled level's directory into a Level Editor scene on disk, as `level decompile` does, reporting each
+   * step. A cancel stops it between steps.
    */
   decompileLevel: (request: LevelDecompileRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<LevelDecompileResult>(ELevelsCommand.DECOMPILE_LEVEL, { request, jobId, progress }),
-  /** Permanently delete a video from the recordings directory. */
+  /** Permanently deletes a video from the recordings directory. */
   deleteRecording: (path: string) => __TAURI_INVOKE<null>(ELevelsCommand.DELETE_RECORDING, { path }),
-  /**
-   * Delete a screenshot of the screenshots directory for good, with what stands beside it: a screenshot's report, a
-   * level map's annotations.
-   */
+  /** Permanently deletes a screenshot and the files beside it: a screenshot's report and a level map's annotations. */
   deleteScreenshot: (path: string) => __TAURI_INVOKE<null>(ELevelsCommand.DELETE_SCREENSHOT, { path }),
   /**
-   * Describe what the open level's game runs its console with of how levels are lit and exposed: its `user.ltx` over
-   * its shipped defaults; read again where a commit let the shipped ones go.
+   * Describes the console settings that light and expose the open level: its game's `user.ltx` over the shipped
+   * defaults.
+   *
+   * Call again after a commit that invalidates them.
    */
   describeConsoleDefaults: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<LevelConsoleDefaults>>(ELevelsCommand.DESCRIBE_CONSOLE_DEFAULTS, { sessionId }),
   /**
-   * Describe where the open level's map lies over it, as its `level.ltx` places it, or none where it places none; read
-   * again where a commit let it go.
+   * Describes the area the open level's map covers, from its `level.ltx`, or none when it sets no map.
+   *
+   * Call again after a commit that invalidates it.
    */
   describeLevelMap: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<LevelMapDescription | null>>(ELevelsCommand.DESCRIBE_LEVEL_MAP, { sessionId }),
   /**
-   * Describe the open level's objects and the visuals they are drawn as, reading no visual; an error where the spawn
+   * Describes the open level's objects and the names of their visuals, without reading a visual. Fails when the spawn
    * cannot be read.
    */
   describeObjects: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<LevelObjectsDescription>>(ELevelsCommand.DESCRIBE_OBJECTS, { sessionId }),
-  /** Whether viewports can be recorded here, that is whether Media Foundation loads, and why not otherwise. */
+  /** Describes whether viewports can be recorded here, which needs Media Foundation, and the reason when they cannot. */
   describeRecording: () => __TAURI_INVOKE<RecordingAvailability>(ELevelsCommand.DESCRIBE_RECORDING),
   /**
-   * Describe the open scene's AI map, detail objects and wall marks by their counts alone.
+   * Describes the open scene's AI map, detail objects and wall marks by their counts.
    *
    * Call again after a commit that invalidates them.
    */
@@ -179,25 +179,22 @@ export const levelsCommands = {
       sessionId,
     }),
   /**
-   * Describe the open scene's drawing: the extent of the drawn objects, to frame a camera on, and each object not drawn
-   * because its library object is missing or unreadable.
+   * Describes the open scene's drawing: the extent of the drawn objects, and each object not drawn because its library
+   * object is missing or unreadable.
    *
-   * Call again after a commit that invalidates the library objects. Compile and texture failures are reported by the
-   * viewport, not here.
+   * Call again after a commit that invalidates the library objects. The viewport reports compile and texture failures.
    */
   describeSceneDraw: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<SceneDrawDescription>>(ELevelsCommand.DESCRIBE_SCENE_DRAW, { sessionId }),
   /**
-   * Describe the open scene's helpers: their extent, to frame a camera on a scene drawing only them, how many each
-   * helped tool draws, and which spawn points draw as their models.
+   * Describes the open scene's helpers: their extent, the number each tool draws, and the spawn points drawn as models.
    *
    * Call again after a commit that invalidates them.
    */
   describeSceneHelpers: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<SceneHelpersDescription>>(ELevelsCommand.DESCRIBE_SCENE_HELPERS, { sessionId }),
   /**
-   * Describe one object of the open scene's object tools whole, as the inspector shows it: its name, group, flags,
-   * transform and what its kind keeps; none where the scene holds no object `id`.
+   * Describes one object of the open scene with all its properties, or none when the scene has no object `id`.
    *
    * Call again after a commit that invalidates the scene's objects.
    */
@@ -207,145 +204,152 @@ export const levelsCommands = {
       id,
     }),
   /**
-   * Outline the objects of the open scene's object tools, as the outliner lists them, resolving each library object in
-   * the scene's objects roots; `describe_scene_object` describes one object whole.
+   * Lists the objects of the open scene's object tools for the outliner; `describe_scene_object` describes one with all
+   * its properties.
    *
    * Call again after a commit that invalidates them.
    */
   describeSceneObjects: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<SceneObjectsOutline>>(ELevelsCommand.DESCRIBE_SCENE_OBJECTS, { sessionId }),
   /**
-   * Describe what the level a viewport shows plays: each sound with its position and heard loudness, the music, the
-   * ambient channels, and every sound that could not play; none for a viewport showing no level.
+   * Describes the sound of the level a viewport shows, or none when it shows no level.
+   *
+   * It lists each sound with its position and heard loudness, the music, the ambient channels, and every sound that
+   * could not play.
    */
   describeSound: (viewport: RenderViewportId) =>
     __TAURI_INVOKE<WorldSoundReport | null>(ELevelsCommand.DESCRIBE_SOUND, { viewport }),
-  /** Describe one of the open level's spawned objects, by its index among them, as a level object's spawn id names it. */
+  /** Describes one spawned object of the open level, by the spawn id of a level object. */
   describeSpawnObject: (sessionId: SessionId, index: number) =>
     __TAURI_INVOKE<SessionSnapshot<LevelSpawnObjectDetails>>(ELevelsCommand.DESCRIBE_SPAWN_OBJECT, {
       sessionId,
       index,
     }),
-  /** Describe where the open level opens, or none for a viewer to decide; decided again where a commit let it go. */
+  /**
+   * Describes the open level's start position, or none when the viewer must choose one.
+   *
+   * Call again after a commit that invalidates it.
+   */
   describeStart: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<LevelStart | null>>(ELevelsCommand.DESCRIBE_START, { sessionId }),
   /**
-   * Describe how the renderer draws each entry of the open level's shader table, in its order, so the page names a
-   * surface by the shader id a packed surface carries; resolved again where a commit let it go.
+   * Describes how the renderer draws each entry of the open level's shader table, in order, so the shader id of a packed
+   * surface indexes the list.
+   *
+   * Call again after a commit that invalidates them.
    */
   describeSurfaces: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<Array<XraySurfaceDescriptor>>>(ELevelsCommand.DESCRIBE_SURFACES, { sessionId }),
-  /** Describe what every texture the open level's surfaces bind resolved to; resolved again where a commit let it go. */
+  /**
+   * Describes the files resolved for every texture the open level's surfaces bind.
+   *
+   * Call again after a commit that invalidates them.
+   */
   describeTextures: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<Array<LevelTextureReference>>>(ELevelsCommand.DESCRIBE_TEXTURES, { sessionId }),
   /**
-   * Describe the open level's weather as its engine loads it: the cycles it plays, the effects, what they strike with,
-   * the sun table and the level's own overrides.
+   * Describes the open level's weather as its engine loads it: its cycles, effects, thunderbolts, sun table and the
+   * level's own overrides.
    */
   describeWeather: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<LevelWeatherDescription>>(ELevelsCommand.DESCRIBE_WEATHER, { sessionId }),
-  /**
-   * Write a level map of the screenshots directory again as a PNG, a TGA or a DDS, or its annotations alone as an SVG;
-   * answers its size.
-   */
+  /** Exports a level map capture as a PNG, a TGA or a DDS, or its annotations alone as an SVG, and returns its size. */
   exportMap: (request: MapExportRequest) => __TAURI_INVOKE<MapExportOutcome>(ELevelsCommand.EXPORT_MAP, { request }),
-  /**
-   * The first free path for a screenshot named `name` in the screenshots directory, `-2`, `-3` and on added for one
-   * taken within the same second.
-   */
+  /** Returns the first free path for a screenshot named `name`, adding `-2`, `-3` and so on when the name is taken. */
   findScreenshotPath: (name: string) => __TAURI_INVOKE<string>(ELevelsCommand.FIND_SCREENSHOT_PATH, { name }),
-  /** The directory the level viewer's views are exported to and imported from by default, made where it is not yet. */
+  /** Returns the default directory for exporting and importing views, creating it when missing. */
   getViewDirectory: () => __TAURI_INVOKE<string>(ELevelsCommand.GET_VIEW_DIRECTORY),
-  /** Every compiled level the mounted roots hold, loose or archived alike, listed on the pool from a fresh search. */
+  /** Lists every compiled level in the mounted roots, loose or archived, from a new search. */
   listLevels: (roots: XrayRoots) => __TAURI_INVOKE<Array<LevelEntry>>(ELevelsCommand.LIST_LEVELS, { roots }),
   /**
-   * Locate one of the open scene's objects for a camera to frame, as a sphere in renderer space about its placed box or
-   * its helper; none for an object that draws nothing.
+   * Returns a sphere in renderer space around an object of the open scene, for a camera to frame, or none for an object
+   * that draws nothing.
    */
   locateSceneObject: (sessionId: SessionId, object: SceneObjectId) =>
     __TAURI_INVOKE<SessionSnapshot<Sphere | null>>(ELevelsCommand.LOCATE_SCENE_OBJECT, { sessionId, object }),
-  /** Select a compiled level and report what it is built out of, without reading any of its geometry. */
+  /** Opens a compiled level and describes its contents, without reading its geometry. */
   openLevel: (sessionId: SessionId, request: LevelOpenRequest) =>
     __TAURI_INVOKE<SessionSnapshot<SelectedLevelDescription>>(ELevelsCommand.OPEN_LEVEL, { sessionId, request }),
   /**
-   * Open a Level Editor scene from its `.level`, listing its tools' part files and what the editor would skip or refuse,
-   * without reading their objects.
+   * Opens a Level Editor scene from its `.level` and lists its tools' part files and what the editor would skip or
+   * refuse, without reading the objects.
    */
   openScene: (sessionId: SessionId, request: SceneOpenRequest) =>
     __TAURI_INVOKE<SessionSnapshot<SelectedSceneDescription>>(ELevelsCommand.OPEN_SCENE, { sessionId, request }),
   /**
-   * Read any cycle or effect of the game as the open level's engine loads it, for a viewer playing one the level does
-   * not offer itself.
+   * Reads any weather cycle or effect of the game as the open level's engine loads it, including one the level does not
+   * list.
    */
   readLevelCycle: (sessionId: SessionId, cycle: WeatherCycleId) =>
     __TAURI_INVOKE<SessionSnapshot<LevelWeatherCycle>>(ELevelsCommand.READ_LEVEL_CYCLE, { sessionId, cycle }),
-  /** Read a level view's JSON file as text, for the page to check and import. */
+  /** Reads a level view's JSON file as text; the page validates it. */
   readView: (path: string) => __TAURI_INVOKE<string>(ELevelsCommand.READ_VIEW, { path }),
   /**
-   * Restore the level `tool` holds in the asking window, the newest it opened, without reading the level again: as a
-   * page attaches to it, or reads it again after a commit derived it anew. Its parts are read by their own queries.
+   * Restores the newest level `tool` opened in the calling window without reading it again, for a page attaching to it
+   * or refreshing after a commit. Its parts have their own queries.
    */
   restoreLevel: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<SelectedLevelDescription>>(ELevelsCommand.RESTORE_LEVEL, { tool }),
   /**
-   * Restore the newest scene `tool` opened in the asking window without reading it again, for a page attaching to it or
-   * refreshing after a commit. Its parts have their own queries.
+   * Restores the newest scene `tool` opened in the calling window without reading it again, for a page attaching to it
+   * or refreshing after a commit. Its parts have their own queries.
    */
   restoreScene: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<SelectedSceneDescription>>(ELevelsCommand.RESTORE_SCENE, { tool }),
   /**
-   * Draw a sequence of consecutive frames in a viewport and write each with its G-buffer flags into a new sequences
-   * directory, plus the camera's sound and a video when asked; answers once the last is written.
+   * Draws a sequence of consecutive frames in a viewport and writes each, with its G-buffer flags, into a new sequences
+   * directory. Returns once the last is written.
    *
-   * A sequence with sound is refused up front when the viewport's level plays none; a sequence that fails once its
-   * directory is made removes the directory.
+   * The camera's sound and a video are written on request. Sound is refused up front when the viewport's level plays
+   * none. A sequence that fails removes its directory.
    */
   saveSequence: (request: SequenceCaptureRequest) =>
     __TAURI_INVOKE<SequenceOutcome>(ELevelsCommand.SAVE_SEQUENCE, { request }),
   /**
-   * Write a viewport's next finished frame to a PNG file of the level viewer's screenshots directory: the whole viewport
-   * at its drawn size, without its overlays or its selection's outline, its level objects' helpers over it where asked.
+   * Writes a viewport's next finished frame, at its drawn size, to a PNG of the screenshots directory.
+   *
+   * Overlays and the selection outline are left out; the level objects' helpers are drawn on request.
    */
   saveScreenshot: (request: ScreenshotSaveRequest) => __TAURI_INVOKE<null>(ELevelsCommand.SAVE_SCREENSHOT, { request }),
-  /** Write a level view as its JSON text to the JSON file the page names. */
+  /** Writes a level view's JSON text to the file `path`. */
   saveView: (path: string, text: string) => __TAURI_INVOKE<null>(ELevelsCommand.SAVE_VIEW, { path, text }),
   /**
-   * Draw the open level in a viewport, its sectors and textures read by the renderer, with its tree's shader overrides;
-   * no session draws none. Answers
-   * the scene drawn, which the viewport's load reports name, or none. The source may resolve the level's surfaces, so
-   * it is made on the pool, after the ticket that keeps a level asked for later from being replaced by this one.
+   * Draws the open level in a viewport, or nothing without a session, and returns the drawn scene's id, which the
+   * viewport's load reports carry, or none.
+   *
+   * Its tree's shader overrides apply. The source may resolve the level's surfaces, so it is built on the pool. A later
+   * show on the same viewport wins over this one.
    */
   showLevel: (viewport: RenderViewportId, sessionId: SessionId | null) =>
     __TAURI_INVOKE<number | null>(ELevelsCommand.SHOW_LEVEL, { viewport, sessionId }),
   /**
-   * Draw the open scene in a viewport, or nothing without a session; answers the drawn scene's id, which the viewport's
-   * load reports carry, or none.
+   * Draws the open scene in a viewport, or nothing without a session, and returns the drawn scene's id, which the
+   * viewport's load reports carry, or none.
    *
    * Each object's model is compiled from its `.object` on demand, with textures and shader overrides from the scene's
-   * game data. A later show
-   * on the same viewport wins over this one.
+   * game data. A later show on the same viewport wins over this one.
    */
   showScene: (viewport: RenderViewportId, sessionId: SessionId | null) =>
     __TAURI_INVOKE<number | null>(ELevelsCommand.SHOW_SCENE, { viewport, sessionId }),
   /**
-   * Record a viewport and what its camera hears into a new video in the recordings directory, at its current drawn size;
-   * answers the file.
+   * Records a viewport and its camera's sound into a new video of the recordings directory, at the viewport's drawn
+   * size, and returns the file.
    *
-   * Until it stops, the recorded camera is heard whichever window has focus. `progress` gets a few updates a second,
-   * and the reason when the recording ends by itself. The recording stops and finishes when the asking window's page
-   * reloads or the window closes.
+   * Until the recording stops, the recorded camera is heard regardless of window focus. `progress` receives a few
+   * updates a second, and the reason when the recording ends by itself. The recording also stops when the calling
+   * window's page reloads or the window closes.
    */
   startRecording: (viewport: RenderViewportId, name: string, progress: Channel<RecordingProgress>) =>
     __TAURI_INVOKE<string>(ELevelsCommand.START_RECORDING, { viewport, name, progress }),
   /**
-   * Stop the recording, running or self-ended, and finish its video; answers what was written. The heard camera follows
-   * focus again.
+   * Stops the recording, finishes its video and returns a summary; one that already ended by itself is finished too. The
+   * heard camera follows focus again.
    */
   stopRecording: () => __TAURI_INVOKE<RecordingOutcome>(ELevelsCommand.STOP_RECORDING),
-  /** Draw the open level's annotations over one of its level maps and write them beside it as an SVG; answers the SVG. */
+  /** Draws the open level's annotations over one of its level maps, writes them beside it as an SVG, and returns the SVG. */
   writeMapAnnotations: (sessionId: SessionId, request: MapAnnotationsWriteRequest) =>
     __TAURI_INVOKE<SessionSnapshot<string>>(ELevelsCommand.WRITE_MAP_ANNOTATIONS, { sessionId, request }),
-  /** Write a screenshot's report beside it in the screenshots directory, as its JSON text; answers where it was written. */
+  /** Writes a screenshot's report beside it as JSON and returns the report's path. */
   writeScreenshotReport: (path: string, text: string) =>
     __TAURI_INVOKE<string>(ELevelsCommand.WRITE_SCREENSHOT_REPORT, { path, text }),
 };

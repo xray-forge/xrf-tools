@@ -7,236 +7,236 @@ import { SessionId } from "#/types/xrf-session";
 import { ImageShape } from "#/types/xrf-texture";
 import { XrayAssetContainer, XrayPathCollision, XrayRoots, XraySourceKind } from "#/types/xrf-vfs";
 
-/** Comparing two trees without writing. */
+/** Job that compares two trees without writing. */
 export const ARCHIVES_JOB_COMPARE = "archives.compare" as const;
 
-/** Extracting a directory of the open subject. */
+/** Job that extracts a directory of the open subject. */
 export const ARCHIVES_JOB_EXTRACT = "archives.extract" as const;
 
-/** Packing a tree into volumes. */
+/** Job that packs a tree into volumes. */
 export const ARCHIVES_JOB_PACK = "archives.pack" as const;
 
-/** Publishing a tree's difference as patch volumes. */
+/** Job that publishes the difference between two trees as patch volumes. */
 export const ARCHIVES_JOB_PATCH = "archives.patch" as const;
 
-/** Unpacking a volume set whole. */
+/** Job that unpacks a whole volume set. */
 export const ARCHIVES_JOB_UNPACK = "archives.unpack" as const;
 
 /** Every `kind` the `ArchiveAnimationBehavior` union is told apart by, so a switch or a comparison names one. */
 export enum EArchiveAnimationBehavior {
-  /** `BEH_RESET`: falls back to nothing. */
+  /** `BEH_RESET`: zero. */
   RESET = "reset",
-  /** `BEH_CONSTANT`: holds the value of the nearest key, which is what everything shipped declares. */
+  /** `BEH_CONSTANT`: holds the value of the nearest key, as every shipped channel does. */
   CONSTANT = "constant",
   /** `BEH_REPEAT`: plays the keyed range again from its start. */
   REPEAT = "repeat",
-  /** `BEH_OSCILLATE`: plays the keyed range again backwards. */
+  /** `BEH_OSCILLATE`: plays the keyed range forwards and back. */
   OSCILLATE = "oscillate",
-  /** `BEH_OFFSET`: repeats, each pass starting where the last ended. */
+  /** `BEH_OFFSET`: repeats, with each pass starting where the last one ended. */
   OFFSET = "offset",
-  /** `BEH_LINEAR`: carries on along the slope the end key leaves. */
+  /** `BEH_LINEAR`: continues along the slope at the end key. */
   LINEAR = "linear",
-  /** A value the engine gives no name, kept as the number the file stores. */
+  /** Value without an engine name, kept as the stored number. */
   UNNAMED = "unnamed",
 }
 
-/** What a channel does outside its keys, `BEH_*` (`xrCore/Animation/Envelope.hpp`). */
+/** Behaviour of a channel outside its keys, `BEH_*` (`xrCore/Animation/Envelope.hpp`). */
 export type ArchiveAnimationBehavior =
-  /** `BEH_RESET`: falls back to nothing. */
+  /** `BEH_RESET`: zero. */
   | { kind: "reset" }
-  /** `BEH_CONSTANT`: holds the value of the nearest key, which is what everything shipped declares. */
+  /** `BEH_CONSTANT`: holds the value of the nearest key, as every shipped channel does. */
   | { kind: "constant" }
   /** `BEH_REPEAT`: plays the keyed range again from its start. */
   | { kind: "repeat" }
-  /** `BEH_OSCILLATE`: plays the keyed range again backwards. */
+  /** `BEH_OSCILLATE`: plays the keyed range forwards and back. */
   | { kind: "oscillate" }
-  /** `BEH_OFFSET`: repeats, each pass starting where the last ended. */
+  /** `BEH_OFFSET`: repeats, with each pass starting where the last one ended. */
   | { kind: "offset" }
-  /** `BEH_LINEAR`: carries on along the slope the end key leaves. */
+  /** `BEH_LINEAR`: continues along the slope at the end key. */
   | { kind: "linear" }
-  /** A value the engine gives no name, kept as the number the file stores. */
+  /** Value without an engine name, kept as the stored number. */
   | { kind: "unnamed"; value: number };
 
-/** One animated channel: what it drives, and the keys that drive it. */
+/** One animated channel, summed up from its keys. */
 export type ArchiveAnimationChannel = {
-  /** What the channel animates, which is its position in the file rather than anything the file names. */
+  /** Name of the animated value, which its position in the file decides; the file stores no name. */
   name: string;
   keys: number;
-  /** Seconds its first key sits at, absent for a channel carrying none. */
+  /** Time of the first key in seconds, absent for a channel without keys. */
   firstSeconds: number | null;
-  /** Seconds its last key sits at, absent for a channel carrying none. */
+  /** Time of the last key in seconds, absent for a channel without keys. */
   lastSeconds: number | null;
-  /** The smallest value any of its keys holds, absent for a channel carrying none. */
+  /** Smallest value of any key, absent for a channel without keys. */
   minimum: number | null;
-  /** The largest value any of its keys holds, absent for a channel carrying none. */
+  /** Largest value of any key, absent for a channel without keys. */
   maximum: number | null;
-  /** What it does before its first key. */
+  /** Behaviour before the first key. */
   behaviorBefore: ArchiveAnimationBehavior;
-  /** What it does after its last key. */
+  /** Behaviour after the last key. */
   behaviorAfter: ArchiveAnimationBehavior;
-  /** Curve shapes its keys use, named, each once. */
+  /** Names of the curve shapes the keys use, each once. */
   shapes: Array<string>;
 };
 
-/** Everything the viewer says about one object motion. */
+/** Description of one object motion. */
 export type ArchiveAnmDescription = {
-  /** The name the editor saved it under, absent for the 1,051 of 1,221 shipped animations carrying none. */
+  /** Name the editor saved the motion under, absent for 1,051 of the 1,221 shipped animations. */
   name: string | null;
   version: number;
   frameStart: number;
   frameEnd: number;
-  /** Frames the range spans, counting both ends, which is the engine's `Length`. */
+  /** Number of frames in the range, both ends included, as the engine's `Length` counts them. */
   frames: number;
   fps: number | null;
-  /** Seconds the engine plays it for, which is what a camera effect's lifetime is taken from. */
+  /** Duration the engine plays the motion for, in seconds. A camera effect takes its lifetime from it. */
   durationSeconds: number | null;
-  /** Keys across every channel. */
+  /** Number of keys in all channels. */
   keys: number;
-  /** Seconds the last key of any channel sits at, absent when nothing is keyed. */
+  /** Time of the last key of any channel in seconds, absent when nothing is keyed. */
   keyedSeconds: number | null;
-  /** One entry per channel, in the engine's channel order whatever order the file's version stores them in. */
+  /** One entry per channel, in the engine's channel order for every version of the file. */
   channels: Array<ArchiveAnimationChannel>;
 };
 
-/** How much space something covers, as the extent of the box it declares rather than where that box sits. */
+/** Extent of a bounding box along each axis, without its position. */
 export type ArchiveBounds = {
   width: number | null;
   height: number | null;
   depth: number | null;
 };
 
-/** One chunk of a container, and whatever its payload turned out to hold. */
+/** One chunk of a container, with the chunks nested in its payload. */
 export type ArchiveChunkNode = {
-  /** Chunk id with the compression flag masked off, which is what a format's own constants compare against. */
+  /** Chunk id without the compression flag, as a format's constants write it. */
   id: number;
-  /** Bytes of payload, which the children below account for in full when there are any. */
+  /** Size of the payload in bytes. Children, when present, fill it completely. */
   size: number;
-  /** Whether the id carried `CFS_CompressMark`, in which case the payload stands for data it is not and is not walked. */
+  /** Whether the id has `CFS_CompressMark`. The payload is then compressed data and is not walked. */
   isCompressed: boolean;
-  /** Chunks the payload is made of, empty for one holding data rather than a container. */
+  /** Chunks nested in the payload, empty when it holds data. */
   children: Array<ArchiveChunkNode>;
 };
 
-/** The container a file is, for a file nothing here reads. */
+/** Chunk tree of a file whose format has no describer. */
 export type ArchiveChunksDescription = {
-  /** Chunks in the order the file frames them. */
+  /** Chunks in file order. */
   chunks: Array<ArchiveChunkNode>;
-  /** Every chunk of the tree, the nested ones included. */
+  /** Number of chunks in the tree, nested ones included. */
   nodes: number;
-  /** How far the deepest branch descends. */
+  /** Depth of the deepest branch. */
   depth: number;
-  /** Bytes the file occupies unpacked, which the chunks account for in full. */
+  /** Unpacked size of the file in bytes, which the chunks fill completely. */
   size: number;
 };
 
 /** Every `kind` the `ArchiveDescribeError` union is told apart by, so a switch or a comparison names one. */
 export enum EArchiveDescribeError {
   /**
-   * Nothing describes this format yet, and the file is not a container whose shape could be shown instead. The
-   * extension is the authored spelling, empty for a name without one.
+   * Format without a describer, in a file that is not a chunked container either. The extension keeps its authored
+   * spelling and is empty for a name without one.
    */
   NO_DESCRIBER = "noDescriber",
-  /** The entry is larger than the policy admits for a read that holds the payload. */
+  /** Entry larger than the read policy allows for a read of the whole payload. */
   TOO_LARGE = "tooLarge",
 }
 
-/** Why an entry was not described. */
+/** Reason an entry was not described. */
 export type ArchiveDescribeError =
   /**
-   * Nothing describes this format yet, and the file is not a container whose shape could be shown instead. The
-   * extension is the authored spelling, empty for a name without one.
+   * Format without a describer, in a file that is not a chunked container either. The extension keeps its authored
+   * spelling and is empty for a name without one.
    */
   | { kind: "noDescriber"; extension: string }
-  /** The entry is larger than the policy admits for a read that holds the payload. */
+  /** Entry larger than the read policy allows for a read of the whole payload. */
   | { kind: "tooLarge"; size: number; maximum: number };
 
 /** Every `kind` the `ArchiveDescribeScope` union is told apart by, so a switch or a comparison names one. */
 export enum EArchiveDescribeScope {
-  /** The merged name table of the volumes the explorer has open. */
+  /** Merged name table of the open volumes. */
   VOLUMES = "volumes",
-  /** Every source a mounted world searches, which is what the engine would search. */
+  /** Every source of a mounted world, as the engine searches them. */
   WORLD = "world",
 }
 
-/** What a description's reference lookups searched. */
+/** Scope that a description's reference lookups searched. */
 export type ArchiveDescribeScope =
-  /** The merged name table of the volumes the explorer has open. */
+  /** Merged name table of the open volumes. */
   | { kind: "volumes"; volumes: number }
-  /** Every source a mounted world searches, which is what the engine would search. */
+  /** Every source of a mounted world, as the engine searches them. */
   | { kind: "world" };
 
-/** One object of a level's detail library, and how much of the level it is planted across. */
+/** One object of a level's detail library, with the amount planted. */
 export type ArchiveDetailEntry = {
-  /** Position in the library, which is what a slot's six bits address. */
+  /** Position in the library, stored in six bits of a slot. */
   index: number;
-  /** Slot corners planting this object across the whole grid. */
+  /** Number of slot corners in the whole grid that plant this object. */
   plantedCorners: number;
   model: ArchiveDetailModel;
 };
 
-/** Everything the viewer says about a level's detail layer. */
+/** Description of a level's detail layer. */
 export type ArchiveDetailLibraryDescription = {
   version: number;
   sizeX: number;
   sizeZ: number;
-  /** Cells the grid holds, which is `size_x * size_z`. */
+  /** Number of grid cells, `size_x * size_z`. */
   slots: number;
-  /** Cells planting at least one object, which is what says how much of the level is actually dressed. */
+  /** Number of cells that plant at least one object. */
   plantedSlots: number;
-  /** Ground the grid covers along each axis, in engine units, which are metres. */
+  /** Extent of the grid along each axis, in metres. */
   coversX: number | null;
   coversZ: number | null;
-  /** The library, in the order the file numbers it. */
+  /** Detail objects, in file order. */
   entries: Array<ArchiveDetailEntry>;
 };
 
-/** Everything the viewer says about one detail object. */
+/** Description of one detail object. */
 export type ArchiveDetailModel = {
-  /**
-   * The blender it draws through, which names a definition inside `shaders.xr` rather than a file, so it crosses as
-   * text and not as a reference.
-   */
+  /** Blender of the object, a definition in `shaders.xr`, so it is text and not a file reference. */
   shader: string;
-  /** The texture it draws with, absent when the object names none. */
+  /** Texture of the object, absent when it names none. */
   texture: ArchiveReference | null;
   minScale: number | null;
   maxScale: number | null;
-  /** Whether the renderer sways it in the wind, which is `DO_NO_WAVING` being clear rather than set. */
+  /** Whether the renderer sways the object in the wind, that is, `DO_NO_WAVING` is not set. */
   isWaving: boolean;
-  /** Bits of the flag word no name here claims. */
+  /** Bits of the flag word without a known name. */
   unnamedFlags: number;
   vertices: number;
   triangles: number;
-  /** The box the mesh occupies as authored, before a slot's own scale applies; absent for a model carrying no mesh. */
+  /** Extent of the mesh before a slot's scale applies, absent for a model without a mesh. */
   bounds: ArchiveBounds | null;
 };
 
-/** Everything the viewer says about one trained evaluation function. */
+/** Description of one trained evaluation function. */
 export type ArchiveEfdDescription = {
   builderVersion: number;
   dataFormat: number;
-  /** Which base function this one registers itself as. */
+  /** Slot of the base function table that this function registers in. */
   functionType: number;
   minimumResult: number | null;
   maximumResult: number | null;
-  /** Discrete buckets each input is divided into, in the order the function declares them. */
+  /** Number of discrete buckets of each input, in file order. */
   variableRanges: Array<number>;
-  /** The base function each input reads its value from. */
+  /** Base function each input reads its value from. */
   variableKinds: Array<number>;
   patterns: Array<ArchiveEfdPattern>;
-  /** Weights the table holds, which the file never stores and the patterns alone decide. */
+  /** Number of weights. The file stores no count, because the patterns determine it. */
   weights: number;
 };
 
-/** One term of an evaluation function, as the viewer reads it. */
+/** One term of an evaluation function. */
 export type ArchiveEfdPattern = {
-  /** Inputs the term reads, by their positions in the function's own variable list. */
+  /** Inputs the term reads, as positions in the function's variable list. */
   variables: Array<number>;
-  /** Weights the term claims, which is the product of its inputs' ranges and a number the file never stores. */
+  /**
+   * Number of weights of the term, the product of its inputs' ranges, which the file does not store. Absent when the
+   * term names an unknown input.
+   */
   weights: number | null;
 };
 
-/** One described entry, and what the lookups behind it searched. */
+/** Description of one entry, with the scope its references were looked up in. */
 export type ArchiveFileDescription = {
   scope: ArchiveDescribeScope;
   format: ArchiveFormatDescription;
@@ -276,7 +276,7 @@ export enum EArchiveFormatDescription {
   UNSUPPORTED = "unsupported",
 }
 
-/** What the explorer can say about one entry it cannot draw. */
+/** Description of an entry that the explorer cannot draw, by format. */
 export type ArchiveFormatDescription =
   | { kind: "chunks"; description: ArchiveChunksDescription }
   | { kind: "spawn"; description: ArchiveSpawnDescription }
@@ -309,82 +309,82 @@ export type ArchiveFormatDescription =
   | { kind: "thm"; description: ArchiveThmDescription }
   | { kind: "unsupported"; reason: ArchiveDescribeError };
 
-/** Everything the viewer says about the game material library. */
+/** Description of the game material library. */
 export type ArchiveGameMtlDescription = {
   version: number;
   materials: Array<ArchiveGameMtlMaterial>;
-  /** Pairings of two materials, which decide what is heard and seen where they meet. */
+  /** Number of material pairs, which decide the sounds and effects where two materials meet. */
   pairs: number;
-  /** Pairings naming a parent pairing the editor takes their unset properties from. */
+  /** Number of pairs with a parent pair, from which the editor takes their unset properties. */
   inheritingPairs: number;
-  /** What the pairings declare, counted per property rather than listed. */
+  /** Properties the pairs declare, with the number of pairs that declare each. */
   properties: Array<ArchiveGameMtlProperty>;
 };
 
-/** One game material, as the viewer reads it. */
+/** One game material. */
 export type ArchiveGameMtlMaterial = {
-  /** The library's own number, which is what a collision face stores rather than the name. */
+  /** Id of the material in the library, which collision faces store instead of the name. */
   id: number;
   name: string;
-  /** Absent where the material declares no description chunk at all. */
+  /** Description text, absent when the material has no description chunk. */
   description: string | null;
-  /** The flags it sets, named. */
+  /** Names of the set flags. */
   flags: Array<string>;
   friction: number | null;
   bouncing: number | null;
-  /** How freely a bullet passes, where 1 is straight through. */
+  /** Share of a bullet let through, where 1 is straight through. */
   shootFactor: number | null;
-  /** How freely it is walked through, where below 1 the engine slows the walker down. */
+  /** Ease of walking through the material; below 1 the engine slows the walker down. */
   flotationFactor: number | null;
-  /** How fast standing in it costs health, which is what makes a material injurious. */
+  /** Rate at which standing in the material costs health. */
   injuriousSpeed: number | null;
-  /** How much sound it stops, where 1 lets everything through. */
+  /** Share of sound let through, where 1 is fully heard. */
   soundOcclusionFactor: number | null;
 };
 
-/** One thing a material pairing can declare, and how many pairings declare it. */
+/** One property a material pair can declare, with the number of pairs that declare it. */
 export type ArchiveGameMtlProperty = {
   name: string;
   pairs: number;
 };
 
-/** What a level's navigation grid covers, from the 56 bytes that say so. */
+/** Description of a level's navigation grid, from its 56-byte header. */
 export type ArchiveLevelAiDescription = {
   version: number;
   nodes: number;
-  /** Spacing between nodes on the ground plane, in engine units. */
+  /** Distance between nodes on the ground plane, in metres. */
   nodeSize: number | null;
-  /** Height one node spans, which is what decides whether a step is walkable. */
+  /** Height one node spans, which decides whether a step is walkable. */
   nodeHeight: number | null;
   bounds: ArchiveBounds;
-  /** Identity the spawn set built against this grid carries as its graph guid. */
+  /** Guid of the grid, which a spawn set built against it stores as its graph guid. */
   guid: string;
   size: number;
 };
 
-/** What the bundle holds, taken over the whole of it. */
+/** Totals of a level bundle. */
 export type ArchiveLevelBundle = {
-  /** Compiler version the bundle was built by, `hdrLEVEL::XRLC_version`. */
+  /** Version of the compiler that built the bundle, `hdrLEVEL::XRLC_version`. */
   xrlcVersion: number;
-  /** Compiler quality the build ran at, `hdrLEVEL::XRLC_quality`. */
+  /** Quality of the compiler run, `hdrLEVEL::XRLC_quality`. */
   xrlcQuality: number;
-  /** Rows of the shader table, which is what a face addresses by position. */
+  /** Number of rows in the shader table, which faces refer to by position. */
   surfaces: number;
-  /** Distinct shader names the surfaces draw with. */
+  /** Number of distinct shader names the surfaces use. */
   shaders: number;
-  /** Distinct shader names no open library defines. Zero while there is no library to ask. */
+  /** Number of distinct shader names the library does not define; zero without a library. */
   undefinedShaders: number;
-  /** Distinct textures the surfaces bind. */
+  /** Number of distinct textures the surfaces bind. */
   textures: number;
-  /** Distinct textures the subject being browsed does not hold. */
+  /** Number of distinct textures missing from the browsed subject. */
   absentTextures: number;
-  /** The blender library the shader names were asked of, absent when the subject holds none. */
+  /** Blender library the shader names were looked up in, absent when the subject has none. */
   library: ArchiveReference | null;
-  /** Whether the file declares a shader table at all. */
+  /** Whether the file has a shader table. */
   hasShaderTable: boolean;
 };
 
-/** What a level's collision mesh weighs, from the 36 bytes that say so. */
+/** Description of a level's collision mesh, from its 36-byte header. */
 export type ArchiveLevelCollisionDescription = {
   version: number;
   vertices: number;
@@ -393,7 +393,7 @@ export type ArchiveLevelCollisionDescription = {
   size: number;
 };
 
-/** Everything the viewer says about a compiled level bundle. */
+/** Description of a compiled level bundle. */
 export type ArchiveLevelDescription = {
   bundle: ArchiveLevelBundle;
   surfaces: Array<ArchiveLevelSurface>;
@@ -406,213 +406,210 @@ export enum EArchiveLevelEntry {
   DRAWN = "drawn",
 }
 
-/** What one row of the table holds, in the three shapes the renderer distinguishes. */
+/** Content of one shader table row, in the three forms the renderer tells apart. */
 export type ArchiveLevelEntry =
   | { kind: "skipped" }
   | { kind: "unusable"; raw: string }
   | { kind: "drawn"; shader: ArchiveLevelShader; textures: Array<ArchiveReference> };
 
-/** Everything the viewer says about a level's local weather overrides. */
+/** Description of a level's local weather overrides. */
 export type ArchiveLevelEnvModDescription = {
   version: number;
   modifiers: Array<ArchiveLevelEnvModifier>;
 };
 
-/** One local weather override of a level, as the viewer reads it. */
+/** One local weather override of a level. */
 export type ArchiveLevelEnvModifier = {
-  /** How far the override reaches, falling off linearly to that edge. */
+  /** Radius of the override in metres, at which its linear falloff ends. */
   radius: number | null;
-  /** How much of itself it mixes in at the centre. */
+  /** Share of the override mixed in at its centre. */
   power: number | null;
   farPlane: number | null;
   fogDensity: number | null;
   /**
-   * Which of its values the engine mixes in, named. A file below version `0x0016` carries no flag word and the
-   * engine mixes in all of them, which is what `use_flags.one()` does before the read.
+   * Names of the values the engine mixes in. A file below version `0x0016` has no flag word, and the engine mixes in
+   * all of them (`use_flags.one()`).
    */
   usedParameters: Array<string>;
-  /** Whether the file said which values to use, rather than the reader assuming all of them. */
+  /** Whether the file states which values to use, rather than all of them being assumed. */
   declaresParameters: boolean;
 };
 
-/** Everything the viewer says about a level's volumetric fog. */
+/** Description of a level's volumetric fog. */
 export type ArchiveLevelFogVolDescription = {
   version: number;
   volumes: Array<ArchiveLevelFogVolume>;
-  /** Obstacles across every body. */
+  /** Number of obstacles in all fog volumes. */
   obstacles: number;
 };
 
-/** One volumetric fog body of a level, as the viewer reads it. */
+/** One volumetric fog volume of a level. */
 export type ArchiveLevelFogVolume = {
-  /**
-   * The config its simulation settings come from, which is an LTX under `$game_config$` rather than anything the
-   * file itself holds. Absent where the body names none.
-   */
+  /** Config with the simulation settings, an LTX under `$game_config$`; absent when the volume names none. */
   profile: ArchiveReference | null;
-  /** Bodies the simulation flows around. */
+  /** Number of obstacles the simulation flows around. */
   obstacles: number;
 };
 
-/** Everything the viewer says about a level's game data. */
+/** Description of a level's game data. */
 export type ArchiveLevelGameDescription = {
-  /** Respawn points, grouped by what they spawn. */
+  /** Respawn points, grouped by kind. */
   spawns: Array<ArchiveLevelGameSpawn>;
   rpoints: number;
   ways: number;
-  /** Nodes across every patrol path. */
+  /** Number of points in all patrol paths. */
   wayPoints: number;
-  /** Paths carrying no nodes at all, which are a path in name only. */
+  /** Number of patrol paths without points. */
   emptyWays: number;
 };
 
-/** One kind of respawn point a level declares, and how many of them there are. */
+/** One kind of respawn point of a level, with its number of points. */
 export type ArchiveLevelGameSpawn = {
-  /** What the points spawn, named where the engine names the kind. */
+  /** Name of the kind, absent when the engine has none. */
   label: string | null;
-  /** The stored kind, kept because a file may carry one the engine gives no name. */
+  /** Kind as stored, since a file may hold one without a name. */
   kind: number;
   points: number;
-  /** Points of this kind naming a spawn preset, which only item points do. */
+  /** Number of points of this kind that name a spawn preset, which only item points do. */
   profiled: number;
 };
 
-/** Everything the viewer says about a level's render geometry. */
+/** Description of a level's render geometry. */
 export type ArchiveLevelGeomDescription = {
-  /** Whether this is the detail twin, `level.geomX`, which the renderer draws distant geometry from. */
+  /** Whether this is `level.geomX`, the geometry the renderer draws at a distance. */
   isDetail: boolean;
   vertexBuffers: number;
   indexBuffers: number;
   vertices: number;
   indices: number;
-  /** Triangles the indices draw, taking them as triangle lists. */
+  /** Number of triangles in the index buffers, read as triangle lists. */
   triangles: number;
-  /** Meshes that drop detail with distance, which `level.geomX` carries none of. */
+  /** Number of progressive meshes, which lose detail with distance; `level.geomX` has none. */
   progressiveMeshes: number;
-  /** Detail levels across every progressive mesh. */
+  /** Number of detail levels of all progressive meshes. */
   detailLevels: number;
-  /** The vertex layouts the buffers are built from, grouped. */
+  /** Vertex layouts of the buffers, grouped. */
   layouts: Array<ArchiveLevelGeomLayout>;
   size: number;
 };
 
-/** One vertex layout a level's geometry is built from, and how much is built with it. */
+/** One vertex layout of a level's geometry, with the buffers and vertices that use it. */
 export type ArchiveLevelGeomLayout = {
-  /** Bytes one vertex of this layout occupies. */
+  /** Size of one vertex in bytes. */
   stride: number;
-  /** Elements the declaration names, which is what the stride is made of. */
+  /** Number of elements in the vertex declaration. */
   elements: number;
   buffers: number;
   vertices: number;
 };
 
-/** Everything the viewer says about a level's occlusion mesh. */
+/** Description of a level's occlusion mesh. */
 export type ArchiveLevelHomDescription = {
   version: number;
   triangles: number;
-  /** How much world the occluders span, absent for a mesh carrying none. */
+  /** Extent of the occluders, absent for an empty mesh. */
   bounds: ArchiveBounds | null;
 };
 
-/** Everything the viewer says about a level's compiled lights. */
+/** Description of a level's compiled lights. */
 export type ArchiveLevelLightsDescription = {
   lights: number;
-  /** Lights the runtime turns into light sources, which are the point ones of the chunk it opens. */
+  /** Number of lights the runtime turns into light sources: the point lights of the chunk it reads. */
   used: number;
-  /** Every chunk, including any the compiler wrote that is not a run of lights. */
+  /** Every chunk of the file, including those that hold no lights. */
   groups: Array<ArchiveLevelLightsGroup>;
-  /** How much world the lights stand in, absent for a file carrying none. */
+  /** Extent of the light positions, absent for a file without lights. */
   bounds: ArchiveBounds | null;
 };
 
-/** One chunk of a level's compiled light list, as the viewer reads it. */
+/** One chunk of a level's compiled light list. */
 export type ArchiveLevelLightsGroup = {
-  /** The chunk id the compiler wrote the run under. */
+  /** Id of the chunk. */
   id: number;
   lights: number;
-  /** Lights the runtime would make a light source of, which are the point ones. */
+  /** Number of point lights, the only ones the runtime turns into light sources. */
   point: number;
-  /** Whether the engine opens this chunk at all: `CLight_DB::LoadHemi` takes `fsL_HEADER` and ignores the rest. */
+  /** Whether the engine reads this chunk: `CLight_DB::LoadHemi` takes `fsL_HEADER` and ignores the rest. */
   isReadByEngine: boolean;
-  /** Whether the payload was a run of lights at all, rather than something kept verbatim. */
+  /** Whether the payload holds lights, rather than bytes kept as they are. */
   isLights: boolean;
 };
 
-/** Everything the viewer says about the particle effects a level plants. */
+/** Description of the particle effects placed on a level. */
 export type ArchiveLevelPsStaticDescription = {
   version: number;
   placements: number;
-  /** Placements only some multiplayer modes load, which a single-player session never plays. */
+  /** Number of placements that only some multiplayer modes load, never a single-player game. */
   restricted: number;
-  /** The effects planted, grouped by name. */
+  /** Placed effects, grouped by name. */
   effects: Array<ArchiveLevelPsStaticEffect>;
 };
 
-/** One particle effect a level plants, and how widely. */
+/** One particle effect placed on a level, with its number of placements. */
 export type ArchiveLevelPsStaticEffect = {
-  /** The effect played, which names a definition inside `particles.xr` rather than a file, so it crosses as text. */
+  /** Name of the effect, a definition in `particles.xr`, so it is text and not a file reference. */
   name: string;
   placements: number;
-  /** Placements of this effect that only some multiplayer modes load, which a single-player session never plays. */
+  /** Number of placements that only some multiplayer modes load, never a single-player game. */
   restricted: number;
 };
 
-/** The blender a surface draws with, and whether the subject being browsed defines it. */
+/** Blender a surface draws with, and whether the browsed subject defines it. */
 export type ArchiveLevelShader = {
   name: string;
   status: ArchiveReferenceStatus;
 };
 
-/** Everything the viewer says about the sounds a level plants. */
+/** Description of the sounds placed on a level. */
 export type ArchiveLevelSndStaticDescription = {
-  /** Sounds that only play inside a window of the day. */
+  /** Number of sounds that play only at certain hours of the day. */
   scheduled: number;
   sounds: Array<ArchiveLevelSndStaticSound>;
 };
 
-/** One sound a level plants, as the viewer reads it. */
+/** One sound placed on a level. */
 export type ArchiveLevelSndStaticSound = {
-  /** The sound played, which does name a file. Absent where the record names none. */
+  /** Sound file, absent when the record names none. */
   sound: ArchiveReference | null;
   volume: number | null;
   frequency: number | null;
   /**
-   * Whether the sound only plays inside a window of the day, which four of the 670 shipped ones do. A pair of
-   * zeroes is no window at all rather than a window of no length.
+   * Whether the sound plays only at certain hours of the day, as four of the 670 shipped ones do. Two zero bounds mean
+   * no limit.
    */
   isScheduled: boolean;
   activeFrom: number;
   activeTo: number;
 };
 
-/** Everything the viewer says about a level's sound occlusion mesh. */
+/** Description of a level's sound occlusion mesh. */
 export type ArchiveLevelSomDescription = {
   version: number;
   triangles: number;
-  /** Triangles that occlude from both sides, which the loader turns into a second, reversed face each. */
+  /** Number of triangles that occlude from both sides, for each of which the loader adds a second, reversed face. */
   twoSided: number;
-  /** Faces the sound renderer ends up with, which is more than the triangle count wherever one is two-sided. */
+  /** Number of faces the sound renderer uses, reversed ones included. */
   faces: number;
-  /** How much sound the quietest and loudest faces let through, absent for a mesh carrying none. */
+  /** Smallest and largest share of sound a face lets through, absent for an empty mesh. */
   minimumOcclusion: number | null;
   maximumOcclusion: number | null;
-  /** How much world the occluders span, absent for a mesh carrying none. */
+  /** Extent of the occluders, absent for an empty mesh. */
   bounds: ArchiveBounds | null;
 };
 
-/** Everything the viewer says about the objects a level spawns. */
+/** Description of a level's spawn list. */
 export type ArchiveLevelSpawnDescription = {
   objects: number;
-  /** What is spawned, grouped by the section each object is built from. */
+  /** Spawned objects, grouped by config section. */
   sections: Array<ArchiveLevelSpawnSection>;
-  /** How much of the level the objects stand in, absent for a list holding none. */
+  /** Extent of the object positions, absent for an empty list. */
   bounds: ArchiveBounds | null;
   size: number;
 };
 
-/** One config section a level spawns objects from, and how many of them. */
+/** One config section of a level's spawn list, with its number of objects. */
 export type ArchiveLevelSpawnSection = {
-  /** The config section the objects are built from, which names an LTX section rather than a file. */
+  /** Name of the LTX section the objects are created from. */
   name: string;
   objects: number;
 };
@@ -623,140 +620,137 @@ export type ArchiveLevelSurface = {
   entry: ArchiveLevelEntry;
 };
 
-/** One material of a level's baked decals, as the viewer reads it. */
+/** One material of a level's baked decals. */
 export type ArchiveLevelWallmarkSlot = {
-  /** The blender the decals draw through, which names a definition inside `shaders.xr` rather than a file. */
+  /** Blender of the decals, a definition in `shaders.xr`, so it is text and not a file reference. */
   shader: string;
-  /**
-   * The texture they draw with, which does name a file. Absent for a slot holding nothing, because the exporter
-   * writes no names for one.
-   */
+  /** Texture of the decals, absent for an empty slot, for which the exporter writes no names. */
   texture: ArchiveReference | null;
   marks: number;
-  /** Vertices across the slot's decals, which is what it costs to draw. */
+  /** Number of vertices in the slot's decals. */
   vertices: number;
 };
 
-/** Everything the viewer says about a level's baked decals. */
+/** Description of a level's baked decals. */
 export type ArchiveLevelWallmarksDescription = {
   slots: Array<ArchiveLevelWallmarkSlot>;
   marks: number;
-  /** Vertices across every decal, which is what the layer costs to draw. */
+  /** Number of vertices in all decals. */
   vertices: number;
 };
 
-/** Everything the viewer says about the colour animation library. */
+/** Description of the colour animation library. */
 export type ArchiveLightAnimDescription = {
   version: number;
-  /** Whether the colours are stored channel-swapped, which the engine corrects as it loads them. */
+  /** Whether the colours are stored with red and blue swapped, which the engine corrects on load. */
   isBgr: boolean;
   items: Array<ArchiveLightAnimItem>;
-  /** Keys across every animation. */
+  /** Number of keys in all animations. */
   keys: number;
 };
 
-/** One colour animation, as the viewer reads it. */
+/** One colour animation. */
 export type ArchiveLightAnimItem = {
-  /** The name a light, a glow or a particle effect reaches this animation by. */
+  /** Name that lights, glows and particle effects refer to the animation by. */
   name: string;
   fps: number | null;
   frames: number;
-  /** How long it runs, absent for an animation whose rate never advances it. */
+  /** Duration in seconds, absent for an animation whose frame rate is not positive. */
   durationSeconds: number | null;
   keys: number;
 };
 
-/** What a bank holds, taken over the whole of it. */
+/** Totals of a motion bank. */
 export type ArchiveOmfBank = {
   version: number;
-  /** Whether the version carries motion marks at all, which version 3 does not. */
+  /** Whether the version stores motion marks, which version 3 does not. */
   carriesMarks: boolean;
   motions: number;
-  /** Motions flagged `esmFX`, which play on a bone rather than on a part of the partition. */
+  /** Number of motions flagged `esmFX`, which play on a bone rather than on a part. */
   effects: number;
   bones: number;
   frames: number;
-  /** Seconds every motion together spans at the format's fixed sample rate, before playback speed applies. */
+  /** Total duration of the motions in seconds, at the format's fixed frame rate and without playback speed. */
   durationSeconds: number | null;
-  /** Motions whose payload still carries a name that is not theirs. */
+  /** Number of motions whose payload has another name than the motion. */
   divergingLabels: number;
-  /** Motions carrying at least one mark. */
+  /** Number of motions with at least one mark. */
   markedMotions: number;
-  /** Motions whose declared falloff the engine replaces on load. */
+  /** Number of motions whose declared falloff the engine replaces on load. */
   replacedFalloffs: number;
 };
 
-/** How a motion blends in and out, in the values the engine blends with. */
+/** Blending of a motion in and out, in the values the engine uses. */
 export type ArchiveOmfBlend = {
-  /** What the engine blends in over, `1.5 × Dequantize(accrue)`. */
+  /** Blend-in value of the engine, `1.5 × Dequantize(accrue)`. */
   accrue: number | null;
-  /** What the engine blends out over, after the rewrite. */
+  /** Blend-out value of the engine, after it replaces the declared one if needed. */
   falloff: number | null;
   declaredAccrue: number | null;
   declaredFalloff: number | null;
-  /** Whether the engine replaced the declared falloff rather than reading it. */
+  /** Whether the engine replaces the declared falloff. */
   isFalloffReplaced: boolean;
 };
 
-/** Everything the viewer says about one motion bank. */
+/** Description of one motion bank. */
 export type ArchiveOmfDescription = {
   bank: ArchiveOmfBank;
   parts: Array<ArchiveOmfPart>;
-  /** Every motion, in the order the bank declares them, which is also the order the engine pairs them by. */
+  /** Motions in file order, by which the engine pairs them too. */
   motions: Array<ArchiveOmfMotion>;
 };
 
-/** One named set of moments within a motion, `motion_marks`. */
+/** One named mark of a motion, `motion_marks`. */
 export type ArchiveOmfMark = {
   name: string;
-  /** The moments the mark covers, in the order the file lists them. */
+  /** Intervals the mark covers, in file order. */
   intervals: Array<ArchiveOmfMarkInterval>;
 };
 
-/** One stretch of a motion a mark covers, in seconds from its start. */
+/** One interval of a motion mark, in seconds from the start of the motion. */
 export type ArchiveOmfMarkInterval = {
   from: number | null;
   to: number | null;
 };
 
-/** One motion of a bank: what it is called, how long it is, and how the engine plays it. */
+/** One motion of a bank. */
 export type ArchiveOmfMotion = {
-  /** The name the engine resolves the motion by, which is the definition's and never the payload's label. */
+  /** Name the engine finds the motion by. It comes from the definition, not from the payload's label. */
   name: string;
   frames: number;
-  /** Seconds the frames span at the format's fixed 30 fps, before playback speed applies. */
+  /** Duration in seconds at the format's fixed 30 fps, without playback speed. */
   durationSeconds: number | null;
-  /** Seconds playing it actually takes, or `None` when the engine reads a speed of zero and the division has no answer. */
+  /** Duration in seconds at the playback speed, or `None` when the engine reads a speed of zero. */
   playbackSeconds: number | null;
   speed: ArchiveOmfQuantized;
   power: ArchiveOmfQuantized;
   blend: ArchiveOmfBlend;
   target: ArchiveOmfTarget;
-  /** The named bits the definition's word carries, in bit order; only the set ones. */
+  /** Names of the set flags, in bit order. */
   flags: Array<string>;
-  /** Bits of the word no name here claims. */
+  /** Bits of the flag word without a known name. */
   unnamedFlags: number;
   marks: Array<ArchiveOmfMark>;
-  /** Whether the payload still carries the name of the motion it holds. */
+  /** Whether the payload's label differs from the motion's name. */
   hasDivergingLabel: boolean;
 };
 
-/** One part of a bank's partition, and what plays on it. */
+/** One part of a bank's partition. */
 export type ArchiveOmfPart = {
   name: string;
-  /** Bones the part drives, in the order it lists them. */
+  /** Bones the part drives, in file order. */
   bones: Array<string>;
-  /** Cycles this bank routes to the part, which is what makes it more than a name. */
+  /** Number of the bank's cycles that play on the part. */
   cycles: number;
 };
 
-/** A playback value as the engine reads it, beside the one the file stores. */
+/** Playback value of a motion, as the engine reads it and as the file stores it. */
 export type ArchiveOmfQuantized = {
-  /** What the engine reads, after the quantizer. */
+  /** Value the engine reads, after quantization. */
   value: number | null;
-  /** The float the file stores. */
+  /** Value the file stores. */
   declared: number | null;
-  /** Whether the quantizer's range refused the declared value. */
+  /** Whether the declared value is outside the quantizer's range. */
   isClamped: boolean;
 };
 
@@ -767,173 +761,164 @@ export enum EArchiveOmfTarget {
   UNNAMED = "unnamed",
 }
 
-/** What a motion plays on. */
+/** Target a motion plays on. */
 export type ArchiveOmfTarget =
   | { kind: "part"; index: number; name: string | null }
   | { kind: "bone"; index: number; name: string | null }
   | { kind: "unnamed" };
 
-/** What one fold of a subject onto engine identities found: the copies a patch buried, and the copies nothing reaches. */
+/** Overridden and unreachable copies of a subject's engine paths. */
 export type ArchiveOverrideReport = {
-  /** Engine paths this subject answers with more than one copy, winner first, ordered by path. */
+  /** Engine paths held in more than one copy, winner first, ordered by path. */
   overridden: Array<ArchiveWorldEntry>;
-  /** Copies no lookup reaches, because another entry of the same source already claims their engine path. */
+  /** Copies no lookup reaches, because another entry of the same source already has their engine path. */
   unreachable: Array<XrayPathCollision>;
 };
 
-/** Everything the viewer says about the particle library. */
+/** Description of the particle library. */
 export type ArchiveParticlesDescription = {
   library: ArchiveParticlesLibrary;
   effects: Array<ArchiveParticlesEffect>;
   groups: Array<ArchiveParticlesGroup>;
 };
 
-/** One emitter of the library: what it draws with, how much of it, and what moves it. */
+/** One particle effect of the library. */
 export type ArchiveParticlesEffect = {
   name: string;
-  /** Particles the emitter may hold at once, `max_particles`. */
+  /** Maximum number of particles alive at once, `max_particles`. */
   maxParticles: number;
-  /** Seconds the emitter runs for, absent where it declares no limit and runs until something stops it. */
+  /** Duration of the effect in seconds, absent when it runs until stopped. */
   timeLimit: number | null;
   /**
-   * The blender the sprite is drawn with, which names a definition of `shaders.xr` rather than a file; absent for an
-   * effect that draws no sprite.
+   * Blender of the sprite, a definition in `shaders.xr`, so it is text and not a file reference; absent for an effect
+   * without a sprite.
    */
   shader: string | null;
-  /** The texture the sprite is drawn from, resolved against the subject being browsed; absent with the shader. */
+  /** Texture of the sprite, absent for an effect without one. */
   texture: ArchiveReference | null;
-  /** Every action kind the effect is built from, in the order it first uses each. */
+  /** Kinds of the effect's actions, each once, in the order of first use. */
   actions: Array<string>;
-  /** Actions in total, which is more than the kinds above when one kind is used twice. */
+  /** Number of actions, including repeated kinds. */
   actionsCount: number;
   flags: number;
 };
 
-/** An effect a group names, and whether this library is where it is defined. */
+/** Effect that a group names, and whether this library defines it. */
 export type ArchiveParticlesEffectName = {
   name: string;
   isDefined: boolean;
 };
 
-/** One sequence of the library: the effects it plays and what each one starts alongside itself. */
+/** One particle group of the library, with the effects it plays. */
 export type ArchiveParticlesGroup = {
   name: string;
-  /** Seconds the group runs for; zero where it declares no limit. */
+  /** Duration of the group in seconds; zero without a limit. */
   timeLimit: number | null;
   effects: Array<ArchiveParticlesGroupEffect>;
 };
 
-/** One slot of a group: the effect it plays, and the effects that effect starts with it. */
+/** One effect slot of a group, with the child effects it starts. */
 export type ArchiveParticlesGroupEffect = {
   effect: ArchiveParticlesEffectName;
   onBirth: ArchiveParticlesEffectName | null;
   onPlay: ArchiveParticlesEffectName | null;
   onDead: ArchiveParticlesEffectName | null;
-  /** Seconds into the group the slot starts and stops, `time_0` and `time_1`. */
+  /** Start and stop of the slot in seconds from the start of the group, `time_0` and `time_1`. */
   from: number | null;
   to: number | null;
   flags: number;
 };
 
-/** What the library holds, taken over the whole of it. */
+/** Totals of a particle library. */
 export type ArchiveParticlesLibrary = {
   version: number;
   effects: number;
   groups: number;
-  /** Actions across every effect. */
+  /** Number of actions in all effects. */
   actions: number;
-  /**
-   * Distinct textures the effects draw from, which is far fewer than the effects naming them - 125 against 921 in
-   * vanilla.
-   */
+  /** Number of distinct textures of the effects. Many effects share one: vanilla has 125 for 921 effects. */
   textures: number;
-  /** Distinct textures the subject being browsed does not hold. */
+  /** Number of distinct textures missing from the browsed subject. */
   absentTextures: number;
-  /** Effect names the groups use that this library does not define. */
+  /** Number of distinct effect names the groups use but the library does not define. */
   undefinedEffects: number;
 };
 
-/** One colour parameter of an effect, and the three channels it is assembled from. */
+/** One colour parameter of an effect, with its three channels. */
 export type ArchivePpeColor = {
   name: string;
   /**
-   * `m_fBase`, stored ahead of the envelopes and never read at runtime - `update` assembles the colour from the
-   * three channels alone.
+   * `m_fBase`, stored before the envelopes and never read at runtime: `update` builds the colour from the channels
+   * alone.
    */
   base: number | null;
-  /** Keys across all three channels. */
+  /** Number of keys in all three channels. */
   keys: number;
-  /** Seconds the longest of the three spans, which is what this parameter contributes to the effect's own length. */
+  /** Duration of the longest channel in seconds, which counts towards the effect's length. */
   lengthSeconds: number | null;
   channels: Array<ArchiveAnimationChannel>;
 };
 
-/** The colour grading an effect applies, which only version 2 carries. */
+/** Colour grading of an effect, stored only by version 2. */
 export type ArchivePpeColorMap = {
-  /** The gradient texture the grading samples, absent when the effect names none. */
+  /** Gradient texture of the grading, absent when the effect names none. */
   texture: ArchiveReference | null;
-  /** How much of the graded colour is mixed in over time. */
+  /** Share of the graded colour mixed in over time. */
   influence: ArchiveAnimationChannel;
-  /** Whether the effect grades at all, which is a name being present rather than an influence being non-zero. */
+  /** Whether the effect grades colours, which its texture name decides regardless of the influence. */
   isUsed: boolean;
 };
 
-/** Everything the viewer says about one post-process effect. */
+/** Description of one post-process effect. */
 export type ArchivePpeDescription = {
   version: number;
-  /** Seconds the effect runs for, which is its longest parameter and not where its last key sits. */
+  /** Duration of the effect in seconds: the longest span of a parameter, not the time of the last key. */
   lengthSeconds: number | null;
-  /** Keys across every parameter. */
+  /** Number of keys in all parameters. */
   keys: number;
-  /** The three colour parameters, in the order the file stores them. */
+  /** Three colour parameters, in file order. */
   colors: Array<ArchivePpeColor>;
-  /** The seven scalar parameters, in the order the file stores them. */
+  /** Seven scalar parameters, in file order. */
   values: Array<ArchiveAnimationChannel>;
-  /** The colour grading version 2 appends, absent below it. */
+  /** Colour grading, absent below version 2. */
   colorMap: ArchivePpeColorMap | null;
 };
 
 /**
- * One volume set at a caller-given path, merged into a single name table. Entries merge by their registered path, so
- * the same authored name under two entry points stays two entries ([`ArchiveDescriptor::join_entry_name`]).
+ * Serialized view of an [`ArchiveProject`], a volume set merged into a single name table. It borrows the project, so
+ * sending the subject copies none of its rows.
  *
- * The page's view of an [`ArchiveProject`], borrowed from it, so sending the subject copies none of its rows.
+ * Entries merge by their registered path, so one authored name under two entry points stays two entries
+ * ([`ArchiveDescriptor::join_entry_name`]).
  */
 export type ArchiveProject = {
-  /**
-   * Volumes in merge order: a later one wins the name table, so a caller searching them as separate sources must
-   * search them in reverse to resolve an entry to the bytes this project's table names.
-   */
+  /** Volumes in merge order. The later one wins, so searching them as separate sources needs the reverse order. */
   archives: Array<ArchiveDescriptor>;
-  /**
-   * Entries keyed by their name within the project, which is the same allocation each descriptor carries as its
-   * `name`.
-   */
+  /** Entries by their name within the project. */
   files: { [key in string]: ArchiveFileDescriptor };
-  /** Entries a later volume overwrote in the merge, in the order they were displaced. */
+  /** Entries that a later volume overwrote in the merge, in the order they were displaced. */
   shadowed: Array<ArchiveFileDescriptor>;
   /**
-   * The tightest path holding exactly these volumes: the volume itself when one file was read, the volumes' common
-   * parent when a directory was walked. Mounting it reaches this project's entries and no others, which is what a
-   * caller reading an entry's bytes back out of the filesystem needs.
+   * Path of the only volume when one file was read, or the common parent directory of the volumes. Mounting it reaches
+   * exactly the entries of this project.
    */
   root: string;
-  /** Bytes the merged name table's entries occupy once unpacked, summed when the set was read. */
+  /** Total size of the merged entries unpacked, in bytes. */
   sizeReal: number;
 };
 
-/** One file a description names, and what became of it. */
+/** One file that a description names, with its lookup result. */
 export type ArchiveReference = {
-  /** The name as the file authored it: engine style, and without the extension the loader implies. */
+  /** Name as authored, in engine style and without the extension the loader adds. */
   name: string;
-  /** The engine path the name was looked up as, or `None` for a name no logical path can be made of. */
+  /** Engine path the name was looked up as, or `None` when the name cannot form a logical path. */
   path: string | null;
-  /** The name the open subject lists the file under, which is what a surface selects in the tree. */
+  /** Name under which the open subject lists the file, used to select it in the tree. */
   entry: string | null;
   status: ArchiveReferenceStatus;
 };
 
-/** Whether the subject being browsed holds what a description named. */
+/** Whether the browsed subject holds a referenced file. */
 export enum EArchiveReferenceStatus {
   PRESENT = "present",
   ABSENT = "absent",
@@ -943,225 +928,224 @@ export enum EArchiveReferenceStatus {
 /** Every `EArchiveReferenceStatus` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type ArchiveReferenceStatus = `${EArchiveReferenceStatus}`;
 
-/** How the open subject answers an engine path: every source it searches, in the order it searches them. */
+/** Sources the open subject searches for an engine path. */
 export type ArchiveResolution = {
-  /** Sources searched, highest priority first: the first one holding an engine path is the one that answers for it. */
+  /** Searched sources, highest priority first; the first one that holds a path provides the file. */
   sources: Array<ArchiveResolutionSource>;
-  /** Sources named but never opened, which are absent from the search rather than empty within it. */
+  /** Named sources that could not be opened and are left out of the search. */
   unread: Array<ArchiveUnreadSource>;
 };
 
-/** One source the open subject searches, and everything that says why it is searched where it is. */
+/** One source the open subject searches. */
 export type ArchiveResolutionSource = {
-  /** Where the source lives: a loose tree's root, or the directory holding a volume set. */
+  /** Root of a loose tree, or the directory that holds a volume set. */
   path: string;
-  /** Short name for the source — the directory or volume-set name. */
+  /** Name of the directory or volume set. */
   label: string;
   /** Whether the source is a loose tree or a set of volumes. */
   kind: XraySourceKind;
   /**
-   * How the mount plan described it: an `fsgame.ltx` alias such as `$game_data$`, or `root` or `volumes` for a path
-   * named directly. Absent for a source no plan named.
+   * Origin in the mount plan: an `fsgame.ltx` alias such as `$game_data$`, or `root` or `volumes` for a path named
+   * directly. Absent when no plan named the source.
    */
   origin: string | null;
-  /** The root whose declaration reached this source, as the open named it. */
+  /** Opened root that led to this source. */
   searchPath: string;
-  /** Logical base the source mounts at; empty for a complete root. */
+  /** Logical path the source mounts at; empty for a complete root. */
   base: string;
-  /** Engine identities the source answers for, before anything searched ahead of it shadows one. */
+  /** Number of engine paths in the source, before a source ahead of it overrides any. */
   entries: number;
-  /** Volumes merged behind this source, in the order a lookup reaches them. Empty for a loose tree. */
+  /** Volumes merged into this source, in lookup order; empty for a loose tree. */
   volumes: Array<ArchiveResolutionVolume>;
 };
 
-/** One volume of a set, in the order a lookup reaches it. */
+/** One volume of a set, listed in lookup order. */
 export type ArchiveResolutionVolume = {
-  /** The volume file itself. */
+  /** Path of the volume file. */
   path: string;
-  /** How the volume file is laid out. */
+  /** Layout of the volume file. */
   format: ArchiveVolumeFormat;
-  /** Entries its name table holds, before the merge shadows one of them. */
+  /** Number of entries in the volume's name table, before the merge overrides any. */
   entries: number;
-  /** Bytes its entries occupy as stored. */
+  /** Total size of the entries as stored, in bytes. */
   sizeCompressed: number;
-  /** Bytes its entries occupy once unpacked. */
+  /** Total size of the entries unpacked, in bytes. */
   sizeReal: number;
   /**
-   * Root the volume unpacks under: a `.db` volume's `[header] entry_point` with its alias stripped, an `.xrfdb`
-   * volume's mount prefix.
+   * Root the volume unpacks under: the `[header] entry_point` of a `.db` volume without its alias, or the mount prefix
+   * of an `.xrfdb` volume.
    */
   outputRootPath: string;
 };
 
-/** Everything the viewer says about the compiler shader library. */
+/** Description of the compiler shader library. */
 export type ArchiveShaderCompilerDescription = {
   shaders: Array<ArchiveShaderCompilerShader>;
 };
 
-/** One compiler shader, as the viewer reads it. */
+/** One compiler shader. */
 export type ArchiveShaderCompilerShader = {
-  /** The name a surface declares, which the renderer's own blender library answers under too. */
+  /** Name that surfaces declare, which the renderer's blender library uses too. */
   name: string;
-  /** What the compiler is told to do with the surface, named. */
+  /** Names of the set compiler flags. */
   flags: Array<string>;
   vertexTranslucency: number | null;
   vertexAmbient: number | null;
-  /** Lightmap texels per unit, which is what a surface costs to bake. */
+  /** Lightmap texels per unit of length. */
   lightmapDensity: number | null;
 };
 
-/** One definition of the library: what a shader name resolves to. */
+/** One blender of the library, the definition behind a shader name. */
 export type ArchiveShadersBlender = {
-  /** The shader name a mesh, a level surface or a config declares to reach this definition. */
+  /** Shader name that meshes, level surfaces and configs refer to. */
   name: string;
-  /** The class tag, which decides which passes are compiled and how its properties are read. */
+  /** Class tag, which decides the compiled passes and the meaning of the properties. */
   class: string;
-  /** The class's own format version, which decides the order its `Load` reads properties in. */
+  /** Format version of the class, which decides the order in which its `Load` reads the properties. */
   version: number;
-  /** Machine the SDK last saved it on, the file's only provenance; empty where it carries none. */
+  /** Name of the machine the SDK last saved the blender on, empty when none is stored. */
   computer: string;
-  /** Save time as the SDK stored it, which is a `u32` of its own and not an instant this can date. */
+  /** Save time as the SDK stored it: a `u32` in an SDK format, not a known date. */
   time: number;
   properties: Array<ArchiveShadersProperty>;
 };
 
-/** Everything the viewer says about the blender library. */
+/** Description of the blender library. */
 export type ArchiveShadersDescription = {
   library: ArchiveShadersLibrary;
   blenders: Array<ArchiveShadersBlender>;
 };
 
-/** What the library holds, taken over the whole of it. */
+/** Totals of a blender library. */
 export type ArchiveShadersLibrary = {
   blenders: number;
-  /** Distinct class tags, of which the workspace libraries all use fifteen. */
+  /** Number of distinct class tags, fifteen in every checked library. */
   classes: number;
-  /** Distinct textures the blenders bind by name, slots the renderer fills excluded. */
+  /** Number of distinct textures the blenders name, without the slots the renderer fills. */
   textures: number;
-  /** Distinct named textures the subject being browsed does not hold. */
+  /** Number of distinct named textures missing from the browsed subject. */
   absentTextures: number;
 };
 
-/** One value an author left in a blender's property grid. */
+/** One property of a blender. */
 export type ArchiveShadersProperty = {
   name: string;
-  /** The type the file tags the payload with, as `xrEngine/Properties.h` names it. */
+  /** Type of the property, named as in `xrEngine/Properties.h`. */
   kind: string;
-  /** The value as a reader would compare it, empty for a marker, which carries none. */
+  /** Value as text, empty for a marker, which has none. */
   value: string;
-  /** The texture a texture property names, when it names a file rather than a slot the renderer binds. */
+  /** Texture file of a texture property, absent when it names a slot the renderer fills. */
   texture: ArchiveReference | null;
 };
 
-/** One copy of an engine path no lookup reaches, as the explorer lists it. */
+/** Copy of an engine path that no lookup reaches. */
 export type ArchiveShadowedCopy = {
-  /** Where this copy physically sits — a file on disk, or an entry of a volume. */
+  /** Location of this copy: a file on disk, or an entry of a volume. */
   container: XrayAssetContainer;
-  /** Payload bytes once unpacked, as the mount holding this copy records or measures them. */
+  /** Unpacked size in bytes, as recorded by the mount that holds this copy. */
   sizeReal: number;
 };
 
-/** One reverb preset, as the viewer reads it. */
+/** One reverb preset. */
 export type ArchiveSoundEnvironment = {
-  /** The name a level's sound environments reach this preset by. */
+  /** Name that a level's sound environments refer to the preset by. */
   name: string;
   version: number;
-  /** How long the reverb takes to fall away, in seconds. */
+  /** Decay time of the reverb, in seconds. */
   decayTime: number | null;
-  /** How much the room adds at low and at high frequencies, in hundredths of a decibel. */
+  /** Room effect level at low and at high frequencies, in hundredths of a decibel. */
   room: number | null;
   roomHf: number | null;
-  /** How big the space sounds, in metres. */
+  /** Apparent size of the space, in metres. */
   environmentSize: number | null;
-  /** The EAX preset it stands for, which only version 4 and above declares. */
+  /** EAX preset it was made from, stored only since version 4. */
   environment: number | null;
 };
 
-/** Everything the viewer says about the sound environment library. */
+/** Description of the sound environment library. */
 export type ArchiveSoundEnvironmentDescription = {
   environments: Array<ArchiveSoundEnvironment>;
 };
 
-/** What a spawn set holds, taken from its header and the weight of its sections. */
+/** Description of a game spawn, from its header and the sizes of its sections. */
 export type ArchiveSpawnDescription = {
   version: number;
-  /** Identity of this build of the set, which a save game is pinned to. */
+  /** Guid of this build of the spawn, which saved games are bound to. */
   guid: string;
-  /** Identity of the game graph the set was built against. */
+  /** Guid of the game graph the spawn was built against. */
   graphGuid: string;
   objects: number;
   levels: number;
-  /** Top-level sections in the order the file frames them, with what each weighs. */
+  /** Top-level sections with their sizes, in file order. */
   sections: Array<ArchiveSpawnSection>;
   size: number;
 };
 
-/** One top-level section of a spawn set, by id and weight. */
+/** One top-level section of a game spawn. */
 export type ArchiveSpawnSection = {
   id: number;
-  /** What the section holds, where the format names it. */
+  /** Name of the section, absent for an id the format does not know. */
   label: string | null;
   size: number;
 };
 
 /** Every `kind` the `ArchiveSubject` union is told apart by, so a switch or a comparison names one. */
 export enum EArchiveSubject {
-  /** The volumes at one path, merged into a single name table. */
+  /** Volumes at one path, merged into a single name table. */
   VOLUMES = "volumes",
-  /** A game directory read as the engine mounts it, archives and loose tree together. */
+  /** Game directory read as the engine mounts it, with its archives and loose files together. */
   WORLD = "world",
 }
 
 /**
- * What the explorer has open: a set of `.db` volumes, or a whole mounted world.
+ * Subject open in the explorer: a set of volumes, or a whole mounted world.
  *
- * Each carries the roots it reads through, so a reader that needs a whole search rather than this subject's own reads
- * (the visuals viewer, resolving a model's textures and shaders) mounts the same arrangement without the page knowing
- * which kind is open.
+ * Each variant keeps the roots it reads through, so a reader that needs a whole search, such as the visuals viewer,
+ * can mount the same arrangement for either kind.
  */
 export type ArchiveSubject =
-  /** The volumes at one path, merged into a single name table. */
+  /** Volumes at one path, merged into a single name table. */
   | {
       kind: "volumes";
       project: ArchiveProject;
-      /** Every volume beneath the project's root, as the project was read. */
+      /** Every volume under the project's root. */
       roots: XrayRoots;
     }
-  /** A game directory read as the engine mounts it, archives and loose tree together. */
+  /** Game directory read as the engine mounts it, with its archives and loose files together. */
   | {
       kind: "world";
       world: ArchiveWorld;
-      /** How the world was opened, so a commit's follow lists it again over the same mounts. */
+      /** Roots the world was opened over, used to list it again after a commit. */
       roots: XrayRoots;
     };
 
-/** The bump declaration of a descriptor, `THM_CHUNK_BUMP`. */
+/** Bump declaration of a texture descriptor, `THM_CHUNK_BUMP`. */
 export type ArchiveThmBump = {
   modeLabel: string;
   mode: number;
-  /** Height the generator builds the pair against, read at generation time and never at runtime. */
+  /** Height the bump generator uses; never read at runtime. */
   virtualHeight: number | null;
-  /** The bump texture named, absent when the chunk names none. */
+  /** Bump texture, absent when the chunk names none. */
   texture: ArchiveReference | null;
-  /** Whether the engine would try to resolve the name: a mode that uses one, and a name to use. */
+  /** Whether the engine resolves the texture: the mode uses a bump and the name is not empty. */
   isUsed: boolean;
 };
 
-/** A declared size the texture beside the descriptor does not match. */
+/** Declared texture size that differs from the size of the texture beside the descriptor. */
 export type ArchiveThmDeclaredSize = {
   width: number;
   height: number;
-  /** Whether the declaration is a cube map's source strip: six faces wide, one face tall. */
+  /** Whether the declared size is the source strip of a cube map: six faces wide, one face tall. */
   isCubeStrip: boolean;
 };
 
-/** Everything the viewer says about one texture descriptor. */
+/** Description of one texture descriptor. */
 export type ArchiveThmDescription = {
   texture: ArchiveThmTexture;
   textureType: ArchiveThmTextureType;
   bump: ArchiveThmBump | null;
   detail: ArchiveThmDetail | null;
-  /** The normal map replacing the one the generator would derive, when the file names one. */
+  /** Normal map that the bump generator uses instead of deriving one, absent when the file names none. */
   externalNormalMap: ArchiveReference | null;
   material: ArchiveThmMaterial | null;
   parameters: ArchiveThmParameters | null;
@@ -1170,46 +1154,46 @@ export type ArchiveThmDescription = {
   file: ArchiveThmFile;
 };
 
-/** The detail association of a descriptor, `THM_CHUNK_DETAIL_EXT`. */
+/** Detail texture of a texture descriptor, `THM_CHUNK_DETAIL_EXT`. */
 export type ArchiveThmDetail = {
   scale: number | null;
-  /** The detail texture named, absent when the chunk names none. */
+  /** Detail texture, absent when the chunk names none. */
   texture: ArchiveReference | null;
-  /** The flags that switch this association on, by the SDK's own spelling. */
+  /** SDK names of the flags that enable the detail texture. */
   enabledBy: Array<string>;
 };
 
-/** What the file is, apart from what it declares. */
+/** Technical facts of a descriptor file: its version, kind, thumbnail and unread chunks. */
 export type ArchiveThmFile = {
   version: number | null;
-  /** Whether the version is the one `ETextureThumbnail::Load` accepts. */
+  /** Whether `ETextureThumbnail::Load` accepts the version. */
   isSupportedVersion: boolean;
-  /** The kind of asset the thumbnail describes; `1` is a texture and the only kind this describer reads. */
+  /** Kind of asset the thumbnail belongs to; `1` is a texture, the only kind this describer reads. */
   thumbnailType: number | null;
   thumbnail: ArchiveThmThumbnail | null;
-  /** Chunk ids the reader could not fold into a field, in the order it read them. */
+  /** Ids of the chunks the reader did not take into a field, in reading order. */
   extraChunks: Array<number>;
-  /** Chunk ids holding bytes past their fields, which no engine reads, in the order the reader met them. */
+  /** Ids of the chunks with bytes past their fields, which no engine reads, in reading order. */
   trailingChunks: Array<number>;
 };
 
-/** One bit of the texture param flag word. */
+/** One flag of the texture parameters. */
 export type ArchiveThmFlag = {
-  /** SDK identifier, which is the name an author of a `.thm` would recognise. */
+  /** SDK name of the flag. */
   label: string;
   isSet: boolean;
 };
 
-/** The shading declaration of a descriptor, `THM_CHUNK_MATERIAL`. */
+/** Shading declaration of a texture descriptor, `THM_CHUNK_MATERIAL`. */
 export type ArchiveThmMaterial = {
-  /** The two lighting models the surface sits between. */
+  /** Names of the two lighting models the surface blends. */
   label: string;
   value: number;
-  /** Where between them it sits. */
+  /** Position between the two models. */
   weight: number | null;
 };
 
-/** The conversion parameters a descriptor carries, `THM_CHUNK_TEXTUREPARAM`. */
+/** Conversion parameters of a texture descriptor, `THM_CHUNK_TEXTUREPARAM`. */
 export type ArchiveThmParameters = {
   formatLabel: string;
   format: number;
@@ -1220,126 +1204,126 @@ export type ArchiveThmParameters = {
   fadeAmount: number;
   width: number;
   height: number;
-  /** Every bit the SDK names, in bit order, set or not. */
+  /** Every flag the SDK names, set or not, in bit order. */
   flags: Array<ArchiveThmFlag>;
-  /** Bits the word carries that the SDK has no name for. */
+  /** Bits of the flag word without an SDK name. */
   unnamedFlags: number;
 };
 
-/** The texture a descriptor sits beside, and what that file actually is. */
+/** Texture beside a descriptor. */
 export type ArchiveThmTexture = {
-  /** The `.dds` this descriptor describes, which is the file beside it rather than a name it carries. */
+  /** `.dds` file beside the descriptor, found by the descriptor's own path. */
   reference: ArchiveReference;
-  /** What that file's header declares, when it was found and its header parsed. */
+  /** Shape from the header of that file, absent when it was not found or its header does not parse. */
   shape: AssetTextureShape | null;
-  /** The size the descriptor claims, carried only when the file beside it measures something else. */
+  /** Size the descriptor declares, present only when it differs from the file's. */
   declared: ArchiveThmDeclaredSize | null;
 };
 
-/** The kind of texture a descriptor describes, `STextureParams::ETType`. */
+/** Kind of texture a descriptor describes, `STextureParams::ETType`. */
 export type ArchiveThmTextureType = {
-  /** Engine token for the type, or the raw number for one the SDK does not name. */
+  /** Engine token of the kind, or its number when the SDK does not name it. */
   label: string;
   value: number;
-  /** Whether `CTextureDescrMngr::LoadTHM` reads the bump, detail and material of a descriptor of this type at all. */
+  /** Whether `CTextureDescrMngr::LoadTHM` reads the bump, detail and material of this kind. */
   isReadByEngine: boolean;
-  /** Whether the file declares a type, or the engine's zeroed default is what applies. */
+  /** Whether the file declares the kind, rather than the engine's zero default applying. */
   isDeclared: boolean;
 };
 
-/** The preview picture a descriptor carries, `THM_CHUNK_DATA`. */
+/** Preview picture of a texture descriptor, `THM_CHUNK_DATA`. */
 export type ArchiveThmThumbnail = {
-  /** Whether the payload is the engine's own compressed stream, which is the only form seen in the wild. */
+  /** Whether the payload is the engine's own compressed stream, as in every known file. */
   isCompressed: boolean;
   size: number;
 };
 
-/** A source the plan named that could not be opened, so the search reaches nothing it holds. */
+/** Source of the mount plan that could not be opened, so the search does not cover it. */
 export type ArchiveUnreadSource = {
-  /** Where the source that failed to open lives. */
+  /** Path of the source. */
   path: string;
-  /** How the plan described it, such as an `fsgame.ltx` alias. */
+  /** Origin in the mount plan, such as an `fsgame.ltx` alias. */
   origin: string;
-  /** Why it could not be opened. */
+  /** Reason the source could not be opened. */
   reason: string;
 };
 
-/** One mounted world the explorer browses: an installation, or any tree read as the engine would read it. */
+/** Mounted world open in the explorer: an installation, or any tree read as the engine reads it. */
 export type ArchiveWorld = {
-  /** Sources searched, highest priority first, as each one names itself. */
+  /** Labels of the searched sources, highest priority first. */
   mounts: Array<string>;
   /** Winning entries, one per engine path, ordered by that path. */
   files: Array<ArchiveWorldEntry>;
-  /** Unpacked bytes of the winning entries. What is shadowed is not counted; it is not what the engine would load. */
+  /** Total size of the winning entries unpacked, in bytes. Overridden copies are not counted. */
   sizeReal: number;
-  /** Engine paths this world answers with more than one copy for. */
+  /** Number of engine paths this world holds in more than one copy. */
   shadowedCount: number;
-  /** Unpacked bytes held by the copies no lookup reaches. */
+  /** Total size of the overridden copies unpacked, in bytes. */
   shadowedSizeReal: number;
 };
 
-/** One file of a mounted world, as the explorer lists it. */
+/** One file of a mounted world. */
 export type ArchiveWorldEntry = {
-  /** Engine identity: lower-case and backslash separated, which is what every read of this world is addressed by. */
+  /** Engine path, in lower case with backslashes. Every read of this world uses it. */
   name: string;
-  /** Where the winning copy physically sits — a file on disk, or an entry of a volume. */
+  /** Location of the winning copy: a file on disk, or an entry of a volume. */
   container: XrayAssetContainer;
-  /** Payload bytes once unpacked. */
+  /** Unpacked size in bytes. */
   sizeReal: number;
-  /** Copies of this engine path no lookup reaches, in mount priority order behind the winner. */
+  /** Copies of this engine path that no lookup reaches, in mount priority order after the winner. */
   shadowed: Array<ArchiveShadowedCopy>;
 };
 
-/** Directory extraction request for whichever subject the explorer has open. */
+/** Request to extract a directory of the open subject. */
 export type ArchivesExtractRequest = {
   sessionId: SessionId;
-  /** Directory inside the opened tree to extract. An empty prefix means everything. */
+  /** Directory inside the opened tree to extract; an empty prefix extracts everything. */
   prefix: string;
   /** Directory to write the contents into. */
   destination: string;
-  /** Whether files the run writes may replace those already there; unforced, the run refuses before writing. */
+  /** Whether existing files may be replaced; otherwise the run refuses before writing. */
   isForced: boolean;
 };
 
-/** Archive packing request. */
+/** Request to pack a tree into archive volumes. */
 export type ArchivesPackRequest = {
-  /** What to pack and how. */
+  /** Packing configuration, with the source and the output. */
   config: ArchivePackConfig;
   /** Whether an existing output may be overwritten. */
   isForced: boolean;
 };
 
-/** Shared request for archive comparison and patch publication. */
+/** Request to compare two trees or to publish their difference as a patch. */
 export type ArchivesPatchRequest = {
-  /** What to compare and where to publish the difference. */
+  /** Patching configuration, with the compared trees and the output. */
   config: ArchivePatchConfig;
-  /** Whether an existing output may be overwritten. Ignored by a comparison, which writes nothing. */
+  /** Whether an existing output may be overwritten. A comparison ignores it, because it writes nothing. */
   isForced: boolean;
-  /** Whether a checksum match should be proven by comparing the payloads themselves. */
+  /** Whether to compare payloads byte by byte when their checksums match. */
   isVerifyingPayload: boolean;
 };
 
-/** Archive unpacking request. */
+/** Request to unpack archives into a directory. */
 export type ArchivesUnpackRequest = {
   /** Archive or directory of archives to read. */
   from: string;
   /** Directory to write the contents into. */
   destination: string;
-  /** Whether files the run writes may replace those already there; unforced, the run refuses before writing. */
+  /** Whether existing files may be replaced; otherwise the run refuses before writing. */
   isForced: boolean;
 };
 
-/** What a sound is, once it has been located. */
+/** Stream header and X-Ray parameters of a sound. */
 export type AudioDescriptor = {
-  /** Absent when the bytes carry no readable stream header. */
+  /** Number of channels, absent when the bytes have no readable stream header. */
   channels: number | null;
-  /** Absent when the bytes carry no readable stream header. */
+  /** Sample rate in hertz, absent when the bytes have no readable stream header. */
   sampleRate: number | null;
-  /** Absent for a sound carrying no recognized X-Ray comment, where the engine uses its own defaults. */
+  /** Absent for a sound without a recognized X-Ray comment, for which the engine uses its defaults. */
   parameters: AudioSourceParameters | null;
 };
 
-/** The X-Ray source parameters carried in a sound's first vorbis comment. */
+/** X-Ray source parameters from the first vorbis comment of a sound. */
 export type AudioSourceParameters = {
   minDistance: number | null;
   maxDistance: number | null;
@@ -1348,10 +1332,10 @@ export type AudioSourceParameters = {
   maxAiDistance: number | null;
 };
 
-/** What a picture the webview renders itself turns out to be. */
+/** Shape and media type of a picture that the webview draws itself. */
 export type ImageDescriptor = {
-  /** Absent when the bytes carry no header this reads, which is a picture worth neither drawing nor measuring. */
+  /** Absent when the bytes have no header of a known picture format. */
   shape: ImageShape | null;
-  /** What to hand the bytes over as, taken from the extension rather than from the content. */
+  /** Media type to serve the bytes as, taken from the file extension. */
   mediaType: string;
 };

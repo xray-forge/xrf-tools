@@ -13,9 +13,10 @@ use crate::picture::{EquipmentItemPaste, EquipmentPastedPictures};
 use crate::request::SpriteEquipmentSaveRequest;
 use crate::sprite::{EquipmentSpriteDocument, EquipmentSpriteDocuments};
 
-/// Write an open sheet as it is edited, all or none: how its items are drawn and where they lie into the configs of
-/// its trees, and the sheet itself where its pictures or slots change. Answers the files written and the items asked
-/// for as the files say once they are.
+/// Saves the edits of an open sheet in one commit: item renders and places into the configs, and the sheet when its
+/// pictures or slots change.
+///
+/// Returns the files written and the requested items, read again from the files.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save_items")]
 pub(crate) async fn sprite_equipment_save_items(

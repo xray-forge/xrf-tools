@@ -1,14 +1,13 @@
 # xrf-cli-externs
 
-The `externs` commands of `xrf-cli`: `export` reads a tree of TypeScript extern declarations and writes them as a JSON,
-XML or HTML artifact, or with `--check` verifies an existing artifact still describes them. Parsing the declarations and
-writing the artifact are `xrf-externs`'s work; this crate owns the arguments, the reports, and the `--check` verdict,
-which counts unparsable declarations and a stale artifact as findings and only an unreadable input as a failure.
+The `externs` command of `xrf-cli`. `export` reads a tree of TypeScript extern declarations and writes them as a JSON,
+XML or HTML artifact. With `--check` it verifies that an existing artifact still describes the declarations.
 
-## Layout
+The check reports malformed declarations and a stale artifact as findings. Only an input that cannot be read is an
+execution failure.
 
-- `externs_group.rs`: `ExternsGroup`, the domain as the binary registers it.
-- `export/`: `command.rs`, `report.rs` for a write, and `externs_check_report.rs` for a check.
+`xrf-externs` parses the declarations and writes the artifact. This crate owns the arguments, the reports and the
+verdict of `--check`.
 
 ## Checks
 

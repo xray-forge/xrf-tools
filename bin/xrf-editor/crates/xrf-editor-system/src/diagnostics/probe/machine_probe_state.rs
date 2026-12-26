@@ -3,10 +3,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use sysinfo::{MemoryRefreshKind, ProcessRefreshKind, ProcessesToUpdate, System};
 use xrf_editor_core::TauriResult;
 
-/// One retained reader of the machine, refreshed on the way into every call that borrows it.
+/// Shared reader of the machine's processes and memory, refreshed before every reading.
 pub struct MachineProbeState {
-  /// Opened by the first reading, so a machine that cannot be read fails that reading rather than the application's
-  /// start, and a later reading tries again.
+  /// Opened by the first reading, so a failure fails that reading rather than the application's start, and the next one
+  /// tries again.
   system: Arc<Mutex<Option<System>>>,
 }
 
@@ -17,19 +17,19 @@ impl Default for MachineProbeState {
 }
 
 impl MachineProbeState {
-  /// A reader that has read nothing yet.
+  /// Creates a reader that is not opened yet.
   pub fn new() -> Self {
     Self {
       system: Arc::new(Mutex::new(None)),
     }
   }
 
-  /// Refreshes what a usage reading needs and lends the reader to `read`, on a blocking thread: the refresh walks every
-  /// process of the machine, which no async worker should wait through.
+  /// Refreshes the processes and memory and passes the reader to `read`, on a blocking thread because the refresh walks
+  /// every process of the machine.
   ///
   /// # Errors
   ///
-  /// Returns an error when the machine cannot be read, or when the blocking thread cannot run the reading.
+  /// Returns an error when the machine cannot be read, or the blocking thread fails.
   pub async fn read<T: Send + 'static>(&self, read: impl FnOnce(&System) -> T + Send + 'static) -> TauriResult<T> {
     let system: Arc<Mutex<Option<System>>> = Arc::clone(&self.system);
 
@@ -50,7 +50,7 @@ impl MachineProbeState {
     .map_err(|error| format!("The machine could not be read: {error}"))?
   }
 
-  /// The retained reader, opened here by the first reading that finds none.
+  /// Returns the reader, opening it on first use.
   fn open(reader: &mut Option<System>) -> TauriResult<&mut System> {
     match reader {
       Some(system) => Ok(system),
@@ -58,7 +58,7 @@ impl MachineProbeState {
     }
   }
 
-  // Every reading refreshes the reader whole first, so one a panic left half refreshed is refreshed again.
+  // Ignores poison: every reading first refreshes the whole reader, so one left half refreshed is repaired.
   fn lock(system: &Mutex<Option<System>>) -> MutexGuard<'_, Option<System>> {
     system.lock().unwrap_or_else(PoisonError::into_inner)
   }

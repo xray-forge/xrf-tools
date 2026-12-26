@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_collections::HashSet;
 
-/// An effect a group names, and whether this library is where it is defined.
+/// Effect that a group names, and whether this library defines it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,7 +18,7 @@ impl ArchiveParticlesEffectName {
     }
   }
 
-  /// The same, for a slot that is free to name nothing - which most of the three child slots do.
+  /// Looks up the effect of an optional child slot, or returns `None` for an empty name, as most child slots have.
   pub(super) fn of_optional(name: &str, effects: &HashSet<&str>) -> Option<Self> {
     (!name.is_empty()).then(|| Self::of(name, effects))
   }

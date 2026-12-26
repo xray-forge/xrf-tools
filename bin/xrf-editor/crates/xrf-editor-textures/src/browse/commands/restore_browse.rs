@@ -5,7 +5,7 @@ use xrf_editor_core::window::InvokingWindow;
 
 use crate::browse::{TextureBrowses, TextureCatalog};
 
-/// The listing `tool` browses in the asking window, the newest it opened, or null when it holds none.
+/// Returns the newest catalog `tool` has open in the calling window, or null.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "restore_browse")]
 pub(crate) async fn textures_restore_browse(

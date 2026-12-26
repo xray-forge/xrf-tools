@@ -1,4 +1,4 @@
-//! Commands describing what stands where in the open level: its map, its objects and where it opens.
+//! Commands describing the open level's map, objects and start position.
 
 pub(crate) mod describe_level_map;
 pub(crate) mod describe_objects;

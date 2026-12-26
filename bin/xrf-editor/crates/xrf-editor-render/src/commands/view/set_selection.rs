@@ -3,7 +3,7 @@ use xrf_renderer_contract::{RenderSelection, RenderViewportId};
 
 use crate::renderer::Renderer;
 
-/// Mark what of one viewport's level is selected, or nothing.
+/// Marks the selected part of a viewport's level, or clears the selection.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "set_selection")]
 pub(crate) fn render_set_selection(

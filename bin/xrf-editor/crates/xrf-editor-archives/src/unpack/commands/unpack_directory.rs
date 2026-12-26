@@ -14,8 +14,8 @@ use xrf_job::JobProgress;
 use crate::ipc::archives::ARCHIVES_JOB_UNPACK;
 use crate::unpack::ArchivesUnpackRequest;
 
-/// Unpack every archive of a directory into a destination tree, reporting progress and stopping on request; refused
-/// before writing where a file it writes is already there, unless forced.
+/// Unpacks every archive of a directory into a destination tree as a cancellable job. Refuses to overwrite existing
+/// files unless forced, before it writes anything.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "unpack_directory")]
 pub(crate) async fn archives_unpack_directory(

@@ -5,24 +5,23 @@ use xrf_error::{XrfError, XrfResult};
 use crate::describe::chunks::archive_chunk_node::ArchiveChunkNode;
 use crate::describe::source::{ArchiveEntryContainer, ArchiveEntryReader};
 
-/// The container a file is, for a file nothing here reads.
+/// Chunk tree of a file whose format has no describer.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveChunksDescription {
-  /// Chunks in the order the file frames them.
+  /// Chunks in file order.
   pub chunks: Vec<ArchiveChunkNode>,
-  /// Every chunk of the tree, the nested ones included.
+  /// Number of chunks in the tree, nested ones included.
   pub nodes: usize,
-  /// How far the deepest branch descends.
+  /// Depth of the deepest branch.
   pub depth: usize,
-  /// Bytes the file occupies unpacked, which the chunks account for in full.
+  /// Unpacked size of the file in bytes, which the chunks fill completely.
   pub size: u64,
 }
 
 impl ArchiveChunksDescription {
-  /// The container an opened entry is, or `None` for one that is not a container at all, which is an answer rather
-  /// than a failure.
+  /// Reads the chunk tree of an opened entry, or returns `None` when the entry is not a container.
   pub fn of_entry(entry: &mut ArchiveEntryReader) -> Option<Self> {
     entry.read_container::<Self>().ok()
   }

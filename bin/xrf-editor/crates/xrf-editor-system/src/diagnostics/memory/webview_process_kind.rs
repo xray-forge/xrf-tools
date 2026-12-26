@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// What a webview process does, as WebView2 names it (`COREWEBVIEW2_PROCESS_KIND`).
+/// Role of a webview process, as WebView2 names it (`COREWEBVIEW2_PROCESS_KIND`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -12,21 +12,21 @@ use serde::Serialize;
   )
 )]
 pub(crate) enum WebviewProcessKind {
-  /// The browser process, which owns the others.
+  /// Browser process, which owns the others.
   Browser,
-  /// Runs the page and its workers: the script heaps and every array buffer.
+  /// Page and its workers, with the script heaps and array buffers.
   Renderer,
-  /// Runs the GPU driver on the page's behalf: its compositing and canvases.
+  /// GPU driver work of the page: compositing and canvases.
   Gpu,
-  /// A service process, such as the network or audio service.
+  /// Service process, such as the network or audio service.
   Utility,
-  /// Helps the sandbox start the others.
+  /// Sandbox helper, which starts the other processes.
   SandboxHelper,
-  /// Hosts a plugin, which nothing this application loads uses.
+  /// Plugin host, which this application never uses.
   PpapiPlugin,
-  /// Brokers a plugin, which nothing this application loads uses.
+  /// Plugin broker, which this application never uses.
   PpapiBroker,
-  /// A kind newer than this build knows.
+  /// Kind this build does not know.
   Other,
 }
 

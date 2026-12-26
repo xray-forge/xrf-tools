@@ -10,8 +10,7 @@ use xrf_vfs::XrayLogicalPath;
 use crate::project::ConfigsProjects;
 use crate::request::ConfigsListRequest;
 
-/// Everything wrong with one resolved root, anchored to the file and line a person has to open; verified once and
-/// answered as held.
+/// Lists the findings of one resolved root, each with its file and line; the root is verified once and the result kept.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "list_findings")]
 pub(crate) async fn configs_list_findings(

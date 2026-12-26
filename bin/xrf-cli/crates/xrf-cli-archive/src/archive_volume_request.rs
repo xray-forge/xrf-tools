@@ -4,28 +4,27 @@ use xrf_archive_pack::{ArchivePackHeader, ArchivePackMode, ArchiveVolumeExtensio
 use xrf_error::XrfResult;
 use xrf_output::OutputOptions;
 
-/// The volumes a pack or a patch was asked to write: where, under what name and header, how stored, how large, and
-/// whether a set already there may be replaced.
+/// Volumes that a pack or a patch writes, as the volume flags describe them.
 pub(crate) struct ArchiveVolumeRequest {
   pub dest: PathBuf,
   pub name: String,
-  /// The header entries named, merged over the default header, or none where none was named.
+  /// Named header entries merged over the default header, or `None` when none was named.
   pub header: Option<ArchivePackHeader>,
   pub is_stored: bool,
-  /// The extension named, or none for the default.
+  /// Named extension, or `None` for the default.
   pub extension: Option<ArchiveVolumeExtension>,
-  /// The volume cap in bytes, where one was named.
+  /// Volume cap in bytes, if one was named.
   pub max_volume_size: Option<u64>,
   pub is_oversized_allowed: bool,
   pub is_forced: bool,
 }
 
 impl ArchiveVolumeRequest {
-  /// `settings` with what this request names applied over them, the same for a pack and a patch.
+  /// Applies the request over `settings`.
   ///
   /// # Errors
   ///
-  /// Returns an error for a volume size the settings refuse.
+  /// Returns an error when the settings refuse the volume size.
   pub(crate) fn apply_to(&self, mut settings: ArchiveVolumeSettings) -> XrfResult<ArchiveVolumeSettings> {
     if let Some(header) = &self.header {
       settings.header = Some(header.clone());
@@ -35,7 +34,7 @@ impl ArchiveVolumeRequest {
       settings.mode = ArchivePackMode::Store;
     }
 
-    // Both before the size they decide the bounds of, which is the order `with_max_volume_size` reads them in.
+    // The extension and the oversized flag go first, because `with_max_volume_size` takes its bounds from them.
     if let Some(extension) = self.extension {
       settings.volume_extension = extension;
     }
@@ -48,7 +47,7 @@ impl ArchiveVolumeRequest {
     }
   }
 
-  /// Says which entries of the header the volumes will not hold, where there are any.
+  /// Warns about header entries the volumes will not store.
   pub(crate) fn warn_of_unstored_header(output: &OutputOptions, settings: &ArchiveVolumeSettings) {
     let keys: Vec<&str> = settings.list_unstored_header_keys();
 

@@ -5,8 +5,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_spawn::SpawnFile;
 use xrf_spawn_builder::SpawnFileWriter;
 
-/// Spawn plugin [`AssetWrites`] for a built game spawn, so publishing it moves the revision an open level and the
-/// shared cache read. Dropping it unpublished removes what it staged.
+/// Staged [`AssetWrites`] of a built game spawn, whose publish moves the revision that open levels and the shared cache
+/// read. Dropping the writer unpublished removes the staged file.
 #[derive(Debug, Default)]
 pub(crate) struct SpawnStagedWriter {
   writes: AssetWrites,
@@ -17,7 +17,7 @@ impl SpawnStagedWriter {
   ///
   /// # Errors
   ///
-  /// As [`AssetWrites::publish`].
+  /// Returns the error of [`AssetWrites::publish`].
   pub(crate) fn publish(self, assets: &AssetMountState) -> XrfResult {
     self.writes.publish(assets, None).map(drop).map_err(XrfError::invalid)
   }

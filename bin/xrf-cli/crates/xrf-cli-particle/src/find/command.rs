@@ -122,7 +122,7 @@ impl FindCommand {
       .unwrap_or_default()
   }
 
-  /// How an effect, as `particle list` describes it, matches the texture, shader and action queries.
+  /// Returns every way an effect matches the texture, shader and action queries.
   fn match_effect(report: &ParticleFindReport, entry: &ParticleListEntry) -> Vec<ParticleFindReason> {
     let mut reasons: Vec<ParticleFindReason> = Vec::new();
     let ParticleListEntry::Effect {
@@ -163,7 +163,7 @@ impl FindCommand {
     reasons
   }
 
-  /// How a group matches the effect queries: each of its effects named, and each child it spawns.
+  /// Returns every way a group matches the effect queries, by the effects it plays and the children it spawns.
   fn match_group(queries: &[String], group: &ParticleGroup) -> Vec<ParticleFindReason> {
     let is_queried = |name: &str| {
       queries

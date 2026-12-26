@@ -1,4 +1,4 @@
-//! What a packing run was asked to do.
+//! Request of the packing job.
 
 mod archives_pack_request;
 
