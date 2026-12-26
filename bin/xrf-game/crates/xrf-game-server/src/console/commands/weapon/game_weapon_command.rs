@@ -12,7 +12,7 @@ pub(crate) struct GameWeaponCommand;
 impl CommandDeclaration for GameWeaponCommand {
   const NAME: &'static str = GameWeaponCommands::WEAPON;
   const ABOUT: &'static str =
-    "shows the player's drawn firearm: its state and motion, rounds loaded and carried, ammo and fire mode";
+    "shows the player's drawn firearm: its state and motion, its loaded and carried rounds, its ammo and its fire mode";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

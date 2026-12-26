@@ -10,13 +10,13 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `inventory quick_slot`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryQuickSlotArguments {
-  /// The quick slot by its number, as its quick_use key numbers it
+  /// Number of the quick slot, as in its quick_use key
   #[argument(min = 1, max = QuickSlots::COUNT, usage = "<1-4>")]
   pub(crate) slot: u8,
-  /// The eatable item section the slot names; none empties it
+  /// Section of the eatable item; none empties the slot
   #[argument(usage = "<section|none>")]
   pub(crate) section: String,
-  /// The owner's id, as find shows it; the player unless given
+  /// Id of the owner, as `find` shows it; the player by default
   pub(crate) owner: Option<u64>,
 }
 
@@ -40,8 +40,8 @@ impl GameInventoryQuickSlotCommand {
 impl CommandDeclaration for GameInventoryQuickSlotCommand {
   const NAME: &'static str = "quick_slot";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "names an eatable item section in a quick slot, or empties it with none, as dropping an \
-    item on the actor menu's quick slot does; the slot keeps the section once none is carried";
+  const ABOUT: &'static str = "assigns an eatable item's section to a quick slot, as dropping an item on it in the \
+    inventory does, or empties the slot with none. The slot keeps its section when no such item is left";
 
   type Availability = Development;
   type Arguments = GameInventoryQuickSlotArguments;

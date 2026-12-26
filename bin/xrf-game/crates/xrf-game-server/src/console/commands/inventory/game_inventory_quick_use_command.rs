@@ -10,10 +10,10 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `inventory quick_use`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryQuickUseArguments {
-  /// The quick slot by its number, as its quick_use key numbers it
+  /// Number of the quick slot, as in its quick_use key
   #[argument(min = 1, max = QuickSlots::COUNT, usage = "<1-4>")]
   pub(crate) slot: u8,
-  /// The owner's id, as find shows it; the player unless given
+  /// Id of the owner, as `find` shows it; the player by default
   pub(crate) owner: Option<u64>,
 }
 
@@ -24,8 +24,8 @@ pub(crate) struct GameInventoryQuickUseCommand;
 impl CommandDeclaration for GameInventoryQuickUseCommand {
   const NAME: &'static str = "quick_use";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "uses what a quick slot names as its quick_use key does: the first of its section with \
-    a use left on the belt, then in the ruck, at the next tick";
+  const ABOUT: &'static str = "uses the item of a quick slot at the next tick, as its quick_use key does: the first \
+    one of the section with a use left, from the belt, then the ruck";
 
   type Availability = Development;
   type Arguments = GameInventoryQuickUseArguments;

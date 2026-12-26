@@ -12,7 +12,7 @@ pub(crate) struct GameWeaponModeNextCommand;
 impl CommandDeclaration for GameWeaponModeNextCommand {
   const NAME: &'static str = "mode_next";
   const GROUP: Option<&'static str> = Some(GameWeaponCommands::WEAPON);
-  const ABOUT: &'static str = "turns the fire mode forward, as its key does";
+  const ABOUT: &'static str = "selects the next fire mode, as its key does";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

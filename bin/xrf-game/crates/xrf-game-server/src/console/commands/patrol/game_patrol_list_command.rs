@@ -10,7 +10,7 @@ use crate::read::patrol::game_patrol_list_read::GamePatrolListRead;
 /// Arguments of `patrol list`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GamePatrolListArguments {
-  /// The patrols to list, nearest first; 50 unless given, 200 at most
+  /// Number of patrols to list, nearest first; 50 by default, at most 200
   #[argument(min = 1, max = GamePatrolListRead::MAX_ROWS)]
   pub(crate) count: Option<usize>,
 }
@@ -22,8 +22,8 @@ pub(crate) struct GamePatrolListCommand;
 impl CommandDeclaration for GamePatrolListCommand {
   const NAME: &'static str = "list";
   const GROUP: Option<&'static str> = Some(GamePatrolCommands::PATROL);
-  const ABOUT: &'static str = "lists the spawn patrols of the actor's level, the nearest first, with their points: 50 \
-    unless counted, 200 at most";
+  const ABOUT: &'static str = "lists the spawn patrols of the actor's level and their points, nearest first: 50 by \
+    default and at most 200";
 
   type Availability = Development;
   type Arguments = GamePatrolListArguments;

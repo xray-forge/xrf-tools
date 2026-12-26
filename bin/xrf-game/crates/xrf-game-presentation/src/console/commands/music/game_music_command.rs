@@ -12,8 +12,8 @@ pub(crate) struct GameMusicCommand;
 
 impl CommandDeclaration for GameMusicCommand {
   const NAME: &'static str = GameMusicCommands::MUSIC;
-  const ABOUT: &'static str =
-    "what music plays: its track and how far in, or the wait for the next; whether a pick or the schedule chose it";
+  const ABOUT: &'static str = "shows the current music track and its position, or the wait for the next one, and \
+    whether it was picked or came from the schedule";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

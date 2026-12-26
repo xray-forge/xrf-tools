@@ -13,7 +13,7 @@ use crate::timing::commands::game_timings_commands::GameTimingsCommands;
 /// Arguments of `timings frame`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameTimingsFrameArguments {
-  /// The seconds of frames to read back, above 0 and at most the 10 kept; 5 unless given
+  /// Seconds of frames to summarize, above 0 and at most 10; 5 by default
   #[argument(above = 0.0, max = GameFrameTimes::KEPT.as_secs_f32())]
   pub(crate) seconds: Option<f32>,
 }
@@ -45,8 +45,9 @@ impl GameTimingsFrameCommand {
 impl CommandDeclaration for GameTimingsFrameCommand {
   const NAME: &'static str = "frame";
   const GROUP: Option<&'static str> = Some(GameTimingsCommands::TIMINGS);
-  const ABOUT: &'static str = "the frames drawn over the last seconds, 5 unless given and at most 10: their count, \
-    median, p99 and worst, and what the tools draw into the view and the debug view it shows while either changes it";
+  const ABOUT: &'static str = "shows the frames drawn in the last seconds, 5 by default and at most 10: their count, \
+    median, p99 and worst times. Also shows what the tools draw into the view and the current debug view, while \
+    either changes the picture";
 
   type Availability = Development;
   type Arguments = GameTimingsFrameArguments;

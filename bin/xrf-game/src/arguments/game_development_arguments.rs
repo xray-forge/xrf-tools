@@ -3,13 +3,16 @@ use clap::Args;
 /// Level of a run: `--development` or `--no-development`, the last named winning, else the build's.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Args)]
 pub struct GameDevelopmentArguments {
-  /// Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the
-  /// development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug
-  /// assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins.
+  /// Makes this a development run, which takes the development commands and options (`--mode`, `--paused`).
+  ///
+  /// In other runs, `help` marks these commands. Without this flag or `--no-development`, a build with debug assertions
+  /// (`dev`, `dev-optimized`) makes a development run and a release build does not. When both flags are given, the last
+  /// one wins.
   #[arg(long, overrides_with = "no_development")]
   pub development: bool,
-  /// Runs as a release run, refusing the development commands and options, as a release build does unless
-  /// `--development` is named; of the two, the last named wins.
+  /// Makes this a release run, which refuses the development commands and options.
+  ///
+  /// A release build does so by default. When `--development` is given too, the last one wins.
   #[arg(long, overrides_with = "development")]
   pub no_development: bool,
 }

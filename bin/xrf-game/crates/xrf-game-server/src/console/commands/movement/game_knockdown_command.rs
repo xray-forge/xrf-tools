@@ -9,12 +9,12 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `knockdown`: the creature and the velocity its body is thrown at.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameKnockdownArguments {
-  /// The online creature's id, as find shows it
+  /// Id of the online creature, as `find` shows it
   pub(crate) creature: u64,
-  /// Metres a second the way it faces, back below 0; it drops where it stands unless given
+  /// Speed in the direction the creature faces, in metres a second, negative for backwards; 0 by default
   #[argument(min = -20.0, max = 20.0)]
   pub(crate) forward: Option<f32>,
-  /// Metres a second upwards, down below 0; level unless given
+  /// Upward speed in metres a second, negative for downwards; 0 by default
   #[argument(min = -20.0, max = 20.0)]
   pub(crate) up: Option<f32>,
 }
@@ -25,8 +25,8 @@ pub(crate) struct GameKnockdownCommand;
 
 impl CommandDeclaration for GameKnockdownCommand {
   const NAME: &'static str = "knockdown";
-  const ABOUT: &'static str = "knocks an online creature down: its body falls limp, thrown at a speed the way it faces \
-    and up, and the living get up again";
+  const ABOUT: &'static str = "knocks an online creature down. Its body falls limp, thrown forward and up at the \
+    given speeds, and a living creature gets up again";
 
   type Availability = Development;
   type Arguments = GameKnockdownArguments;

@@ -19,11 +19,11 @@ use crate::timing::commands::game_timings_frame_command::GameTimingsFrameCommand
 /// Arguments of `frame`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlFrameArguments {
-  /// The sections answered, all but `groups`, `graph` and `intervals` where none is named; `intervals` lists each
-  /// present interval of the seconds asked, oldest first
+  /// Sections to answer, by default all but `groups`, `graph` and `intervals`. `intervals` lists each present interval
+  /// of the requested seconds, oldest first
   #[argument(choice)]
   pub(crate) sections: Vec<GameFrameSection>,
-  /// How far back the frame times are summed and listed, 5 unless given
+  /// Seconds of frame times to summarize and list, 5 by default
   #[argument(above = 0.0, max = GameFrameTimes::KEPT.as_secs_f32())]
   pub(crate) seconds: Option<f32>,
 }
@@ -41,8 +41,7 @@ impl GameControlFrameRead {
 
 impl CommandDeclaration for GameControlFrameRead {
   const NAME: &'static str = "frame";
-  const ABOUT: &'static str = "frame times and the frame report's `sections`, the fields of a section not asked for \
-    `null`";
+  const ABOUT: &'static str = "frame times and the frame report by `sections`; the fields of other sections are `null`";
 
   type Availability = Release;
   type Arguments = GameControlFrameArguments;

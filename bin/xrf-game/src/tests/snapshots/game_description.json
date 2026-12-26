@@ -4,7 +4,7 @@
     "options": [
       {
         "name": "root",
-        "help": "X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the directory holding the executable",
+        "help": "Root of the X-Ray game tree: an installation with packed archives, or a loose `gamedata`. By default, the directory of the executable",
         "value_name": "ROOT",
         "possible_values": [],
         "default": null,
@@ -14,7 +14,7 @@
       },
       {
         "name": "no-cache",
-        "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+        "help": "Derives everything from the tree again. The game's caches are neither read nor written, whatever the settings say",
         "value_name": null,
         "possible_values": [],
         "default": null,
@@ -24,7 +24,7 @@
       },
       {
         "name": "mode",
-        "help": "Movement mode of every game the menu's run starts, walking by default",
+        "help": "Movement mode of every game started from the menu; walking by default",
         "value_name": "MODE",
         "possible_values": [
           "fly",
@@ -37,7 +37,7 @@
       },
       {
         "name": "mcp",
-        "help": "Serves control endpoint requests over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the game; input ending quits",
+        "help": "Serves the control endpoint over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the game. The game quits when the input ends",
         "value_name": null,
         "possible_values": [],
         "default": null,
@@ -47,7 +47,7 @@
       },
       {
         "name": "listen",
-        "help": "Listens on a loopback port for the MCP bridge's `game_attach`, writing `attach.json` to the game directory; a bridge leaving quits nothing. Ignored with `--mcp`",
+        "help": "Listens on a loopback port for the MCP bridge's `game_attach`, and writes `attach.json` to the game directory. The game keeps running when a bridge leaves. Ignored with `--mcp`",
         "value_name": null,
         "possible_values": [],
         "default": null,
@@ -57,7 +57,7 @@
       },
       {
         "name": "window-input",
-        "help": "Whether window keyboard, mouse and gamepads play from the start, `on` unless named. `off` leaves only control endpoint input, so an agent-driven run holds its pose until `window_input on`; close and resize work either way",
+        "help": "Whether the window's keyboard, mouse and gamepads control the game from the start; `on` by default.\n\nWith `off`, only the control endpoint does, so a run driven by an agent holds its pose until `window_input on`. Closing and resizing the window always work.",
         "value_name": "ON|OFF",
         "possible_values": [
           "on",
@@ -70,7 +70,7 @@
       },
       {
         "name": "draw-hidden",
-        "help": "Draws the window's frames while it is hidden, covered by others or minimised on macOS, as if it showed, so loads settle and captures answer wherever it is; nothing of them is presented, and they are drawn at the background frame rate. The MCP bridge starts the game with it; without it a hidden window draws nothing",
+        "help": "Keeps drawing frames while the window is hidden: covered by others, or minimised on macOS.\n\nLoads then settle and captures work wherever the window is. The frames are drawn at the background frame rate and never presented. The MCP bridge starts the game with this option. Without it, a hidden window draws nothing.",
         "value_name": null,
         "possible_values": [],
         "default": null,
@@ -80,7 +80,7 @@
       },
       {
         "name": "offscreen",
-        "help": "Opens no window: the game is drawn offscreen at the settings' window size and the background frame rate, seen only in captures, on a machine with a desktop or without one. The window's own input is off unless `--window-input` says otherwise",
+        "help": "Opens no window and draws the game offscreen, visible only in captures. Works with or without a desktop.\n\nFrames have the window size of the settings and the background frame rate. Window input is off unless `--window-input` says otherwise.",
         "value_name": null,
         "possible_values": [],
         "default": null,
@@ -90,7 +90,7 @@
       },
       {
         "name": "preset",
-        "help": "Preset used in place of the settings file's",
+        "help": "Preset to use instead of the one in the settings file",
         "value_name": "PRESET",
         "possible_values": [],
         "default": null,
@@ -100,7 +100,7 @@
       },
       {
         "name": "set",
-        "help": "Per-run setting as a dotted path and value (`view.shadows.resolution=4096`), repeatable, applied in order and never saved",
+        "help": "Setting for this run only, as a dotted path and value (`view.shadows.resolution=4096`). May be repeated; the settings apply in order and are never saved",
         "value_name": "PATH=VALUE",
         "possible_values": [],
         "default": null,
@@ -110,7 +110,7 @@
       },
       {
         "name": "development",
-        "help": "Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins",
+        "help": "Makes this a development run, which takes the development commands and options (`--mode`, `--paused`).\n\nIn other runs, `help` marks these commands. Without this flag or `--no-development`, a build with debug assertions (`dev`, `dev-optimized`) makes a development run and a release build does not. When both flags are given, the last one wins.",
         "value_name": null,
         "possible_values": [],
         "default": null,
@@ -120,7 +120,7 @@
       },
       {
         "name": "no-development",
-        "help": "Runs as a release run, refusing the development commands and options, as a release build does unless `--development` is named; of the two, the last named wins",
+        "help": "Makes this a release run, which refuses the development commands and options.\n\nA release build does so by default. When `--development` is given too, the last one wins.",
         "value_name": null,
         "possible_values": [],
         "default": null,
@@ -152,11 +152,11 @@
     "verbs": [
       {
         "name": "start",
-        "about": "Starts a new game from a spawn at once, as the console's `start` does",
+        "about": "Starts a new game from a spawn without opening the menu, as the console's `start` does",
         "arguments": [
           {
             "name": "spawn",
-            "help": "Spawn to start a new game from (`all` for `spawns\\all.spawn`), by name; the level is the one its actor stands on",
+            "help": "Name of the spawn to start from, such as `all` for `spawns\\all.spawn`. The game starts on the level of the spawn's actor",
             "value_name": "SPAWN",
             "possible_values": [],
             "default": null,
@@ -166,7 +166,7 @@
           },
           {
             "name": "seed",
-            "help": "Simulation seed, so the same seed starts the same game; without it a new one is made and logged",
+            "help": "Simulation seed. The same seed starts the same game; without one, a new seed is made and logged",
             "value_name": "SEED",
             "possible_values": [],
             "default": null,
@@ -176,7 +176,7 @@
           },
           {
             "name": "difficulty",
-            "help": "Difficulty the new game is played at, which its saves keep; stalker unless named",
+            "help": "Difficulty of the new game, kept in its saves; stalker by default",
             "value_name": "DIFFICULTY",
             "possible_values": [
               "novice",
@@ -193,7 +193,7 @@
         "options": [
           {
             "name": "root",
-            "help": "X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the directory holding the executable",
+            "help": "Root of the X-Ray game tree: an installation with packed archives, or a loose `gamedata`. By default, the directory of the executable",
             "value_name": "ROOT",
             "possible_values": [],
             "default": null,
@@ -203,7 +203,7 @@
           },
           {
             "name": "no-cache",
-            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "help": "Derives everything from the tree again. The game's caches are neither read nor written, whatever the settings say",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -213,7 +213,7 @@
           },
           {
             "name": "record",
-            "help": "Recording file of the game, created anew: every command with its tick and a state digest each simulated second, until that game ends",
+            "help": "Records the game to this file, created anew, until the game ends: every command with its tick, and a state digest each simulated second",
             "value_name": "FILE",
             "possible_values": [],
             "default": null,
@@ -223,7 +223,7 @@
           },
           {
             "name": "paused",
-            "help": "Starts the game paused at its first tick until `pause off`, the Pause key or `step`",
+            "help": "Starts the game paused at its first tick, until `pause off`, the Pause key or `step`",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -233,7 +233,7 @@
           },
           {
             "name": "mode",
-            "help": "Movement mode of every game the run starts, walking by default",
+            "help": "Movement mode of every game the run starts; walking by default",
             "value_name": "MODE",
             "possible_values": [
               "fly",
@@ -246,7 +246,7 @@
           },
           {
             "name": "mcp",
-            "help": "Serves control endpoint requests over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the game; input ending quits",
+            "help": "Serves the control endpoint over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the game. The game quits when the input ends",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -256,7 +256,7 @@
           },
           {
             "name": "listen",
-            "help": "Listens on a loopback port for the MCP bridge's `game_attach`, writing `attach.json` to the game directory; a bridge leaving quits nothing. Ignored with `--mcp`",
+            "help": "Listens on a loopback port for the MCP bridge's `game_attach`, and writes `attach.json` to the game directory. The game keeps running when a bridge leaves. Ignored with `--mcp`",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -266,7 +266,7 @@
           },
           {
             "name": "window-input",
-            "help": "Whether window keyboard, mouse and gamepads play from the start, `on` unless named. `off` leaves only control endpoint input, so an agent-driven run holds its pose until `window_input on`; close and resize work either way",
+            "help": "Whether the window's keyboard, mouse and gamepads control the game from the start; `on` by default.\n\nWith `off`, only the control endpoint does, so a run driven by an agent holds its pose until `window_input on`. Closing and resizing the window always work.",
             "value_name": "ON|OFF",
             "possible_values": [
               "on",
@@ -279,7 +279,7 @@
           },
           {
             "name": "draw-hidden",
-            "help": "Draws the window's frames while it is hidden, covered by others or minimised on macOS, as if it showed, so loads settle and captures answer wherever it is; nothing of them is presented, and they are drawn at the background frame rate. The MCP bridge starts the game with it; without it a hidden window draws nothing",
+            "help": "Keeps drawing frames while the window is hidden: covered by others, or minimised on macOS.\n\nLoads then settle and captures work wherever the window is. The frames are drawn at the background frame rate and never presented. The MCP bridge starts the game with this option. Without it, a hidden window draws nothing.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -289,7 +289,7 @@
           },
           {
             "name": "offscreen",
-            "help": "Opens no window: the game is drawn offscreen at the settings' window size and the background frame rate, seen only in captures, on a machine with a desktop or without one. The window's own input is off unless `--window-input` says otherwise",
+            "help": "Opens no window and draws the game offscreen, visible only in captures. Works with or without a desktop.\n\nFrames have the window size of the settings and the background frame rate. Window input is off unless `--window-input` says otherwise.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -299,7 +299,7 @@
           },
           {
             "name": "preset",
-            "help": "Preset used in place of the settings file's",
+            "help": "Preset to use instead of the one in the settings file",
             "value_name": "PRESET",
             "possible_values": [],
             "default": null,
@@ -309,7 +309,7 @@
           },
           {
             "name": "set",
-            "help": "Per-run setting as a dotted path and value (`view.shadows.resolution=4096`), repeatable, applied in order and never saved",
+            "help": "Setting for this run only, as a dotted path and value (`view.shadows.resolution=4096`). May be repeated; the settings apply in order and are never saved",
             "value_name": "PATH=VALUE",
             "possible_values": [],
             "default": null,
@@ -319,7 +319,7 @@
           },
           {
             "name": "development",
-            "help": "Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins",
+            "help": "Makes this a development run, which takes the development commands and options (`--mode`, `--paused`).\n\nIn other runs, `help` marks these commands. Without this flag or `--no-development`, a build with debug assertions (`dev`, `dev-optimized`) makes a development run and a release build does not. When both flags are given, the last one wins.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -329,7 +329,7 @@
           },
           {
             "name": "no-development",
-            "help": "Runs as a release run, refusing the development commands and options, as a release build does unless `--development` is named; of the two, the last named wins",
+            "help": "Makes this a release run, which refuses the development commands and options.\n\nA release build does so by default. When `--development` is given too, the last one wins.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -351,11 +351,11 @@
       },
       {
         "name": "load",
-        "about": "Opens a game from a save file at once, as the saves window opens one with no game running",
+        "about": "Opens a game from a save file without opening the menu",
         "arguments": [
           {
             "name": "file",
-            "help": "Save file to open the game from",
+            "help": "Save file to open",
             "value_name": "FILE",
             "possible_values": [],
             "default": null,
@@ -367,7 +367,7 @@
         "options": [
           {
             "name": "root",
-            "help": "X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the directory holding the executable",
+            "help": "Root of the X-Ray game tree: an installation with packed archives, or a loose `gamedata`. By default, the directory of the executable",
             "value_name": "ROOT",
             "possible_values": [],
             "default": null,
@@ -377,7 +377,7 @@
           },
           {
             "name": "no-cache",
-            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "help": "Derives everything from the tree again. The game's caches are neither read nor written, whatever the settings say",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -387,7 +387,7 @@
           },
           {
             "name": "record",
-            "help": "Recording file of the game, created anew from the save opened: every command with its tick and a state digest each simulated second, until that game ends",
+            "help": "Records the game to this file, created anew, until the game ends: every command with its tick, and a state digest each simulated second",
             "value_name": "FILE",
             "possible_values": [],
             "default": null,
@@ -397,7 +397,7 @@
           },
           {
             "name": "paused",
-            "help": "Opens the game paused at the save's tick until `pause off`, the Pause key or `step`",
+            "help": "Opens the game paused at the save's tick, until `pause off`, the Pause key or `step`",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -407,7 +407,7 @@
           },
           {
             "name": "mode",
-            "help": "Movement mode of every game the run starts, walking by default",
+            "help": "Movement mode of every game the run starts; walking by default",
             "value_name": "MODE",
             "possible_values": [
               "fly",
@@ -420,7 +420,7 @@
           },
           {
             "name": "mcp",
-            "help": "Serves control endpoint requests over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the game; input ending quits",
+            "help": "Serves the control endpoint over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the game. The game quits when the input ends",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -430,7 +430,7 @@
           },
           {
             "name": "listen",
-            "help": "Listens on a loopback port for the MCP bridge's `game_attach`, writing `attach.json` to the game directory; a bridge leaving quits nothing. Ignored with `--mcp`",
+            "help": "Listens on a loopback port for the MCP bridge's `game_attach`, and writes `attach.json` to the game directory. The game keeps running when a bridge leaves. Ignored with `--mcp`",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -440,7 +440,7 @@
           },
           {
             "name": "window-input",
-            "help": "Whether window keyboard, mouse and gamepads play from the start, `on` unless named. `off` leaves only control endpoint input, so an agent-driven run holds its pose until `window_input on`; close and resize work either way",
+            "help": "Whether the window's keyboard, mouse and gamepads control the game from the start; `on` by default.\n\nWith `off`, only the control endpoint does, so a run driven by an agent holds its pose until `window_input on`. Closing and resizing the window always work.",
             "value_name": "ON|OFF",
             "possible_values": [
               "on",
@@ -453,7 +453,7 @@
           },
           {
             "name": "draw-hidden",
-            "help": "Draws the window's frames while it is hidden, covered by others or minimised on macOS, as if it showed, so loads settle and captures answer wherever it is; nothing of them is presented, and they are drawn at the background frame rate. The MCP bridge starts the game with it; without it a hidden window draws nothing",
+            "help": "Keeps drawing frames while the window is hidden: covered by others, or minimised on macOS.\n\nLoads then settle and captures work wherever the window is. The frames are drawn at the background frame rate and never presented. The MCP bridge starts the game with this option. Without it, a hidden window draws nothing.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -463,7 +463,7 @@
           },
           {
             "name": "offscreen",
-            "help": "Opens no window: the game is drawn offscreen at the settings' window size and the background frame rate, seen only in captures, on a machine with a desktop or without one. The window's own input is off unless `--window-input` says otherwise",
+            "help": "Opens no window and draws the game offscreen, visible only in captures. Works with or without a desktop.\n\nFrames have the window size of the settings and the background frame rate. Window input is off unless `--window-input` says otherwise.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -473,7 +473,7 @@
           },
           {
             "name": "preset",
-            "help": "Preset used in place of the settings file's",
+            "help": "Preset to use instead of the one in the settings file",
             "value_name": "PRESET",
             "possible_values": [],
             "default": null,
@@ -483,7 +483,7 @@
           },
           {
             "name": "set",
-            "help": "Per-run setting as a dotted path and value (`view.shadows.resolution=4096`), repeatable, applied in order and never saved",
+            "help": "Setting for this run only, as a dotted path and value (`view.shadows.resolution=4096`). May be repeated; the settings apply in order and are never saved",
             "value_name": "PATH=VALUE",
             "possible_values": [],
             "default": null,
@@ -493,7 +493,7 @@
           },
           {
             "name": "development",
-            "help": "Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins",
+            "help": "Makes this a development run, which takes the development commands and options (`--mode`, `--paused`).\n\nIn other runs, `help` marks these commands. Without this flag or `--no-development`, a build with debug assertions (`dev`, `dev-optimized`) makes a development run and a release build does not. When both flags are given, the last one wins.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -503,7 +503,7 @@
           },
           {
             "name": "no-development",
-            "help": "Runs as a release run, refusing the development commands and options, as a release build does unless `--development` is named; of the two, the last named wins",
+            "help": "Makes this a release run, which refuses the development commands and options.\n\nA release build does so by default. When `--development` is given too, the last one wins.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -525,11 +525,11 @@
       },
       {
         "name": "replay",
-        "about": "Replays a recording in the window, then plays on unless told to end at its end",
+        "about": "Replays a recording in the window, then plays on unless `--exit-at-end` is given",
         "arguments": [
           {
             "name": "file",
-            "help": "Recording file to replay on the same tree, ignoring input until its end and logging digest mismatches",
+            "help": "Recording to replay, on the tree it was made with. Input is ignored until the replay ends, and digest mismatches are logged",
             "value_name": "FILE",
             "possible_values": [],
             "default": null,
@@ -541,7 +541,7 @@
         "options": [
           {
             "name": "root",
-            "help": "X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the directory holding the executable",
+            "help": "Root of the X-Ray game tree: an installation with packed archives, or a loose `gamedata`. By default, the directory of the executable",
             "value_name": "ROOT",
             "possible_values": [],
             "default": null,
@@ -551,7 +551,7 @@
           },
           {
             "name": "no-cache",
-            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "help": "Derives everything from the tree again. The game's caches are neither read nor written, whatever the settings say",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -561,7 +561,7 @@
           },
           {
             "name": "record",
-            "help": "Records the replay again to its end into this file, created anew, with this build's digests: the way to keep a recording whose digests a change to the state moved. Not the replayed file",
+            "help": "Records the replay again, to its end, into this file, created anew, with this build's digests.\n\nUse it to keep a recording whose digests changed with the state. The file must not be the replayed one.",
             "value_name": "FILE",
             "possible_values": [],
             "default": null,
@@ -571,7 +571,7 @@
           },
           {
             "name": "save-every",
-            "help": "Saves the replay's state and loads it back in place, in memory, every TICKS ticks to its end: a load that does not put back the state saved stops the game, its save kept beside the recording, and the replay's digests after each load tell whether the loaded game steps on as the saved one would. Not with `--record`",
+            "help": "Saves the replay's state in memory every TICKS ticks and loads it back in place.\n\nA load that does not restore the saved state stops the game and keeps the save beside the recording. The digests after each load show whether the loaded game continues as the saved one would. Cannot be used with `--record`.",
             "value_name": "TICKS",
             "possible_values": [],
             "default": null,
@@ -581,7 +581,7 @@
           },
           {
             "name": "fast-forward",
-            "help": "Steps the replay's ticks back to back instead of each at its instant, so reaching a recorded moment takes the time its steps take rather than the time it was played for; from the replay's end the game plays at its rate",
+            "help": "Steps the replay as fast as it can instead of at its recorded pace, without sounds or shot flashes. After the replay ends, the game plays at its normal rate",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -591,7 +591,7 @@
           },
           {
             "name": "exit-at-end",
-            "help": "Ends the run at the replay's end, its exit code the verdict: 0 when every digest matched or the replay was recorded again, 2 when it parted from its recording",
+            "help": "Ends the run when the replay ends, with the verdict as the exit code: 0 when every digest matched or the replay was recorded again, 2 when it differed from its recording",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -601,7 +601,7 @@
           },
           {
             "name": "paused",
-            "help": "Starts the replay paused at its first tick until `pause off`, the Pause key or `step`, then stepped from its start",
+            "help": "Starts the replay paused at its first tick, until `pause off`, the Pause key or `step`",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -611,7 +611,7 @@
           },
           {
             "name": "mcp",
-            "help": "Serves control endpoint requests over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the game; input ending quits",
+            "help": "Serves the control endpoint over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the game. The game quits when the input ends",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -621,7 +621,7 @@
           },
           {
             "name": "listen",
-            "help": "Listens on a loopback port for the MCP bridge's `game_attach`, writing `attach.json` to the game directory; a bridge leaving quits nothing. Ignored with `--mcp`",
+            "help": "Listens on a loopback port for the MCP bridge's `game_attach`, and writes `attach.json` to the game directory. The game keeps running when a bridge leaves. Ignored with `--mcp`",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -631,7 +631,7 @@
           },
           {
             "name": "window-input",
-            "help": "Whether window keyboard, mouse and gamepads play from the start, `on` unless named. `off` leaves only control endpoint input, so an agent-driven run holds its pose until `window_input on`; close and resize work either way",
+            "help": "Whether the window's keyboard, mouse and gamepads control the game from the start; `on` by default.\n\nWith `off`, only the control endpoint does, so a run driven by an agent holds its pose until `window_input on`. Closing and resizing the window always work.",
             "value_name": "ON|OFF",
             "possible_values": [
               "on",
@@ -644,7 +644,7 @@
           },
           {
             "name": "draw-hidden",
-            "help": "Draws the window's frames while it is hidden, covered by others or minimised on macOS, as if it showed, so loads settle and captures answer wherever it is; nothing of them is presented, and they are drawn at the background frame rate. The MCP bridge starts the game with it; without it a hidden window draws nothing",
+            "help": "Keeps drawing frames while the window is hidden: covered by others, or minimised on macOS.\n\nLoads then settle and captures work wherever the window is. The frames are drawn at the background frame rate and never presented. The MCP bridge starts the game with this option. Without it, a hidden window draws nothing.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -654,7 +654,7 @@
           },
           {
             "name": "offscreen",
-            "help": "Opens no window: the game is drawn offscreen at the settings' window size and the background frame rate, seen only in captures, on a machine with a desktop or without one. The window's own input is off unless `--window-input` says otherwise",
+            "help": "Opens no window and draws the game offscreen, visible only in captures. Works with or without a desktop.\n\nFrames have the window size of the settings and the background frame rate. Window input is off unless `--window-input` says otherwise.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -664,7 +664,7 @@
           },
           {
             "name": "preset",
-            "help": "Preset used in place of the settings file's",
+            "help": "Preset to use instead of the one in the settings file",
             "value_name": "PRESET",
             "possible_values": [],
             "default": null,
@@ -674,7 +674,7 @@
           },
           {
             "name": "set",
-            "help": "Per-run setting as a dotted path and value (`view.shadows.resolution=4096`), repeatable, applied in order and never saved",
+            "help": "Setting for this run only, as a dotted path and value (`view.shadows.resolution=4096`). May be repeated; the settings apply in order and are never saved",
             "value_name": "PATH=VALUE",
             "possible_values": [],
             "default": null,
@@ -684,7 +684,7 @@
           },
           {
             "name": "development",
-            "help": "Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins",
+            "help": "Makes this a development run, which takes the development commands and options (`--mode`, `--paused`).\n\nIn other runs, `help` marks these commands. Without this flag or `--no-development`, a build with debug assertions (`dev`, `dev-optimized`) makes a development run and a release build does not. When both flags are given, the last one wins.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -694,7 +694,7 @@
           },
           {
             "name": "no-development",
-            "help": "Runs as a release run, refusing the development commands and options, as a release build does unless `--development` is named; of the two, the last named wins",
+            "help": "Makes this a release run, which refuses the development commands and options.\n\nA release build does so by default. When `--development` is given too, the last one wins.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -716,11 +716,11 @@
       },
       {
         "name": "verify",
-        "about": "Replays a recording to its end with no window, renderer, audio, settings or control endpoint, fast-forwarded, the exit code its verdict",
+        "about": "Replays a recording without a window and gives the verdict as the exit code\n\nThe replay runs fast-forwarded to its end, with no renderer, audio, settings or control endpoint. Exits 0 when every digest matched or the replay was recorded again, 2 when the replay differed from its recording, and 1 when it could not be checked.",
         "arguments": [
           {
             "name": "file",
-            "help": "Recording file to replay on the same tree, ignoring input until its end and logging digest mismatches",
+            "help": "Recording to replay, on the tree it was made with. Input is ignored until the replay ends, and digest mismatches are logged",
             "value_name": "FILE",
             "possible_values": [],
             "default": null,
@@ -732,7 +732,7 @@
         "options": [
           {
             "name": "root",
-            "help": "X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the directory holding the executable",
+            "help": "Root of the X-Ray game tree: an installation with packed archives, or a loose `gamedata`. By default, the directory of the executable",
             "value_name": "ROOT",
             "possible_values": [],
             "default": null,
@@ -742,7 +742,7 @@
           },
           {
             "name": "no-cache",
-            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "help": "Derives everything from the tree again. The game's caches are neither read nor written, whatever the settings say",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -752,7 +752,7 @@
           },
           {
             "name": "record",
-            "help": "Records the replay again to its end into this file, created anew, with this build's digests: the way to keep a recording whose digests a change to the state moved. Not the replayed file",
+            "help": "Records the replay again, to its end, into this file, created anew, with this build's digests.\n\nUse it to keep a recording whose digests changed with the state. The file must not be the replayed one.",
             "value_name": "FILE",
             "possible_values": [],
             "default": null,
@@ -762,7 +762,7 @@
           },
           {
             "name": "save-every",
-            "help": "Saves the replay's state and loads it back in place, in memory, every TICKS ticks to its end: a load that does not put back the state saved stops the game, its save kept beside the recording, and the replay's digests after each load tell whether the loaded game steps on as the saved one would. Not with `--record`",
+            "help": "Saves the replay's state in memory every TICKS ticks and loads it back in place.\n\nA load that does not restore the saved state stops the game and keeps the save beside the recording. The digests after each load show whether the loaded game continues as the saved one would. Cannot be used with `--record`.",
             "value_name": "TICKS",
             "possible_values": [],
             "default": null,
@@ -772,7 +772,7 @@
           },
           {
             "name": "help",
-            "help": "Print help",
+            "help": "Print help (see a summary with '-h')",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -784,11 +784,11 @@
       },
       {
         "name": "console",
-        "about": "Runs console lines from a file or standard input against games with no window, answering on standard output\n\nRuns console lines from a file or standard input against games with no window, renderer, audio, settings or endpoint, each once the game settled, printing each line after `> ` and its answer on standard output, which carries nothing else. Exits 0 at `quit` or at the input's end, its game stopped, and 1 at the first line that fails, as a run that cannot run does: a line fails when its answer does, or when a game it started or moved does not load or settle. A command only the window runs answers that this run has none; the saves' commands, that it keeps none.",
+        "about": "Runs console lines from a file or standard input against games without a window\n\nEach line runs once the game has settled. Standard output carries only the lines, each after `> `, and their answers. The run has no renderer, audio, settings or control endpoint.\n\nExits 0 at `quit` or at the end of the input, after stopping its game. Exits 1 when the run cannot start and at the first line that fails: its answer is a failure, or a game it started or moved does not load or settle. Commands that need a window answer that this run has none.",
         "arguments": [
           {
             "name": "file",
-            "help": "File of console lines, one a line; standard input when absent or `-`",
+            "help": "File of console lines, one command on each; standard input when absent or `-`",
             "value_name": "FILE",
             "possible_values": [],
             "default": null,
@@ -800,7 +800,7 @@
         "options": [
           {
             "name": "root",
-            "help": "X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the directory holding the executable",
+            "help": "Root of the X-Ray game tree: an installation with packed archives, or a loose `gamedata`. By default, the directory of the executable",
             "value_name": "ROOT",
             "possible_values": [],
             "default": null,
@@ -810,7 +810,7 @@
           },
           {
             "name": "no-cache",
-            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "help": "Derives everything from the tree again. The game's caches are neither read nor written, whatever the settings say",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -820,7 +820,7 @@
           },
           {
             "name": "saves",
-            "help": "Directory the run's saves are kept in; with none, the run keeps no saves",
+            "help": "Directory for the run's saves. Without it, the run keeps no saves",
             "value_name": "DIR",
             "possible_values": [],
             "default": null,
@@ -830,7 +830,7 @@
           },
           {
             "name": "development",
-            "help": "Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins",
+            "help": "Makes this a development run, which takes the development commands and options (`--mode`, `--paused`).\n\nIn other runs, `help` marks these commands. Without this flag or `--no-development`, a build with debug assertions (`dev`, `dev-optimized`) makes a development run and a release build does not. When both flags are given, the last one wins.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -840,7 +840,7 @@
           },
           {
             "name": "no-development",
-            "help": "Runs as a release run, refusing the development commands and options, as a release build does unless `--development` is named; of the two, the last named wins",
+            "help": "Makes this a release run, which refuses the development commands and options.\n\nA release build does so by default. When `--development` is given too, the last one wins.",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -862,12 +862,12 @@
       },
       {
         "name": "validate-configs",
-        "about": "Checks the tree's configs with no game, exiting 3 when one fails\n\nReads the tree's configs as a new game reads them, with no game, window or settings, and prints every issue on standard output with the file and line that write the value. Exits 0 when nothing fails, warnings aside, 3 when something does, and 1 when the tree cannot be checked.",
+        "about": "Checks the tree's configs without starting a game, and exits 3 when one fails\n\nReads the configs as a new game does, and prints every issue on standard output with the file and line of the value. Exits 0 when nothing fails, even with warnings, 3 when something fails, and 1 when the tree cannot be checked.",
         "arguments": [],
         "options": [
           {
             "name": "json",
-            "help": "Prints the report as JSON in place of lines",
+            "help": "Prints the report as JSON instead of lines",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -877,7 +877,7 @@
           },
           {
             "name": "root",
-            "help": "X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the directory holding the executable",
+            "help": "Root of the X-Ray game tree: an installation with packed archives, or a loose `gamedata`. By default, the directory of the executable",
             "value_name": "ROOT",
             "possible_values": [],
             "default": null,
@@ -887,7 +887,7 @@
           },
           {
             "name": "no-cache",
-            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "help": "Derives everything from the tree again. The game's caches are neither read nor written, whatever the settings say",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -909,11 +909,11 @@
       },
       {
         "name": "import-definitions",
-        "about": "Writes the tree's definition files from its X-Ray configs\n\nReads the tree's configs with no game, window or settings, and writes a definition file for each sort of thing they say, telling on standard output what the definitions cannot hold. The files are what to edit from then on. Refuses, writing nothing, when a file is already there without `--force`, or when the configs give a value the game does not take.",
+        "about": "Writes the tree's definition files from its X-Ray configs\n\nWrites a definition file for each kind of object in the configs, and prints what the definitions cannot hold. Edit the definition files from then on. Fails and writes nothing when a file already exists without `--force`, or when the configs hold a value the game does not accept.",
         "arguments": [
           {
             "name": "directory",
-            "help": "Directory the definition files are written to, such as the tree's `definitions`, which the game reads",
+            "help": "Directory for the definition files, such as the tree's `definitions`, which the game reads",
             "value_name": "DIRECTORY",
             "possible_values": [],
             "default": null,
@@ -925,7 +925,7 @@
         "options": [
           {
             "name": "force",
-            "help": "Replaces definition files already there, with whatever was edited in them",
+            "help": "Replaces existing definition files, including any edits made to them",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -935,7 +935,7 @@
           },
           {
             "name": "root",
-            "help": "X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the directory holding the executable",
+            "help": "Root of the X-Ray game tree: an installation with packed archives, or a loose `gamedata`. By default, the directory of the executable",
             "value_name": "ROOT",
             "possible_values": [],
             "default": null,
@@ -945,7 +945,7 @@
           },
           {
             "name": "no-cache",
-            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "help": "Derives everything from the tree again. The game's caches are neither read nor written, whatever the settings say",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -971,7 +971,7 @@
         "arguments": [
           {
             "name": "directory",
-            "help": "Directory the `.wgsl` files are written to, `gamedata\\shaders\\xrf` under the tree without one: the sources a file of the same path under the tree's `shaders\\xrf` overrides",
+            "help": "Directory for the `.wgsl` files, by default `gamedata\\shaders\\xrf` under the tree. The game reads a file at the same path under the tree's `shaders\\xrf` in place of the compiled shader",
             "value_name": "DIRECTORY",
             "possible_values": [],
             "default": null,
@@ -983,7 +983,7 @@
         "options": [
           {
             "name": "root",
-            "help": "X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the directory holding the executable",
+            "help": "Root of the X-Ray game tree: an installation with packed archives, or a loose `gamedata`. By default, the directory of the executable",
             "value_name": "ROOT",
             "possible_values": [],
             "default": null,
@@ -993,7 +993,7 @@
           },
           {
             "name": "no-cache",
-            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "help": "Derives everything from the tree again. The game's caches are neither read nor written, whatever the settings say",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -1015,11 +1015,11 @@
       },
       {
         "name": "export-definition-docs",
-        "about": "Writes how to write definition files: a page and a commented template for each kind the game reads",
+        "about": "Writes the reference for definition files: a page and a commented template for each kind the game reads",
         "arguments": [
           {
             "name": "directory",
-            "help": "Directory the files are written to, over any of the same names: `index.md`, a page for each kind, and `templates` holding a template for each. Keep it out of a tree's `definitions`, where the game would read the templates as definitions",
+            "help": "Directory for the files, which replace any of the same names: `index.md`, a page for each kind, and a template for each kind in `templates`. Do not use a tree's `definitions`, where the game would read the templates as definitions",
             "value_name": "DIRECTORY",
             "possible_values": [],
             "default": null,
@@ -1043,7 +1043,7 @@
       },
       {
         "name": "help",
-        "about": "Prints this help; with `--json`, the game's description: its command line and console commands, their arguments and answers as JSON Schema",
+        "about": "Prints this help or, with `--json`, a description of the game\n\nThe description holds the command line and the console commands, with their arguments and answers as JSON Schema.",
         "arguments": [],
         "options": [
           {
@@ -1058,7 +1058,7 @@
           },
           {
             "name": "help",
-            "help": "Print help",
+            "help": "Print help (see a summary with '-h')",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -1074,7 +1074,7 @@
     "commands": [
       {
         "name": "alife",
-        "about": "where A-Life stands: its objects online and in squads, its distances, its last update",
+        "about": "shows the state of A-Life: its online objects and squads, its switch distances and its last update",
         "availability": "development",
         "usage": "",
         "input": {
@@ -1087,14 +1087,14 @@
       },
       {
         "name": "alife events",
-        "about": "what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps",
+        "about": "lists A-Life's events, newest first, each with its tick and the id of its object: 50 by default and at most 200, of the last 5000 kept",
         "availability": "development",
         "usage": "[count]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "count": {
-              "description": "The events to show, newest first; 50 unless given, 200 at most",
+              "description": "Number of events to list, newest first; 50 by default, at most 200",
               "maximum": 200,
               "minimum": 0,
               "type": "integer"
@@ -1107,7 +1107,7 @@
       },
       {
         "name": "alife status",
-        "about": "where A-Life stands: its objects online and in squads, its distances, its last update",
+        "about": "shows the state of A-Life: its online objects and squads, its switch distances and its last update",
         "availability": "development",
         "usage": "",
         "input": {
@@ -1120,20 +1120,20 @@
       },
       {
         "name": "attack",
-        "about": "has a creature aim from its eye at a target's chest, the player unless an id is given, and pull its trigger every half second with the firearm in its hands; off stops it",
+        "about": "makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. The target is the player by default, and off stops the attack",
         "availability": "development",
         "usage": "<creature> [target|off]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "creature": {
-              "description": "The attacking creature's id, as find shows it",
+              "description": "Id of the attacking creature, as `find` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "target": {
-              "description": "The target's id, as find shows it, or off to stop the attack; the player unless given",
+              "description": "Id of the target, as `find` shows it, or off to stop the attack; the player by default",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1149,26 +1149,26 @@
       },
       {
         "name": "bind",
-        "about": "binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's, its second key with second; with no key shows both of the action's",
+        "about": "binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action",
         "availability": "release",
         "usage": "<action> [key|none] [second]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "action": {
-              "description": "The action to bind, by its X-Ray name",
+              "description": "Action to bind, by its X-Ray name",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
             },
             "key": {
-              "description": "The key, one word by SDL's name or X-Ray's, none to restore the tree's; the action's keys shown with none",
+              "description": "Key, as one word, by its SDL or X-Ray name; none restores the tree's key. Without it, the action's keys are shown",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
             },
             "second": {
-              "description": "Bind the action's second key in place of its main one",
+              "description": "Binds the second key of the action instead of the main one",
               "type": "boolean"
             }
           },
@@ -1182,28 +1182,28 @@
       },
       {
         "name": "blast",
-        "about": "sets off the blast wave an exploding section makes at a place, as the player's own: it hurts and throws every creature it reaches",
+        "about": "sets off the explosion of a section at a place, as if the player caused it. It hurts and throws every creature in reach",
         "availability": "development",
         "usage": "<section> <x> <y> <z>",
         "input": {
           "additionalProperties": false,
           "properties": {
             "section": {
-              "description": "The exploding section, as grenade_f1",
+              "description": "Section that explodes, such as grenade_f1",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
             },
             "x": {
-              "description": "Metres in engine space",
+              "description": "X of the place, in metres in engine space",
               "type": "number"
             },
             "y": {
-              "description": "Metres in engine space, up",
+              "description": "Y of the place, upwards, in metres in engine space",
               "type": "number"
             },
             "z": {
-              "description": "Metres in engine space",
+              "description": "Z of the place, in metres in engine space",
               "type": "number"
             }
           },
@@ -1220,14 +1220,14 @@
       },
       {
         "name": "camera free",
-        "about": "flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none",
+        "about": "switches between a free camera, which leaves the actor in place, and the actor's view",
         "availability": "development",
         "usage": "[on|off]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "switch": {
-              "description": "Fly a camera of its own on or follow the actor off; switched with none",
+              "description": "Whether the free camera flies; switches by default",
               "type": "boolean"
             }
           },
@@ -1238,14 +1238,14 @@
       },
       {
         "name": "camera goto",
-        "about": "stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was",
+        "about": "places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move",
         "availability": "development",
         "usage": "<id>",
         "input": {
           "additionalProperties": false,
           "properties": {
             "id": {
-              "description": "The object's id, as find and the A-Life and inspector panels write it",
+              "description": "Id of the object, as `find` and the A-Life and inspector panels show it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -1261,22 +1261,22 @@
       },
       {
         "name": "camera pose",
-        "about": "stands the actor at x y z in metres in engine space, looking at the target or as the view faces, as a recorded command answered at the tick taking it, at once while paused (taken once the game steps) and refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s",
+        "about": "places the actor at x y z, in metres in engine space, facing the target or as the view faces. A walking actor stops there. The move is a recorded command: it answers at the tick that takes it, or at once while paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, at once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at most 1 s",
         "availability": "development",
         "usage": "<x> <y> <z> [<tx> <ty> <tz>] [free] [fade]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "fade": {
-              "description": "The view black across the jump until the renderer reports the place drawn whole, at most 1 s, then fading back; drawn as a cut however short. False unless given",
+              "description": "Keeps the view black until the renderer reports the place drawn whole, for at most 1 s, then fades back in. The jump is drawn as a cut even over a short distance. False by default",
               "type": "boolean"
             },
             "free": {
-              "description": "The free camera stands there instead of the actor, which stands where it was: started where none flies, as `camera free on` starts it, and taken at once, while paused and in a replay too, sending the loop nothing. Streaming, the sound's listener and a pick follow it; A-Life's switch stays with the actor, so objects beyond its offline distance from the actor are not drawn; `camera free off` puts the view back on the actor. False unless given",
+              "description": "Places the free camera instead of the actor, starting it as `camera free on` does if needed. It moves at once, even while paused or in a replay, and sends the loop nothing. Streaming, the sound's listener and picking follow the free camera. A-Life still switches objects by the actor, so objects beyond its offline distance from the actor are not drawn. `camera free off` returns the view to the actor. False by default",
               "type": "boolean"
             },
             "position": {
-              "description": "Where the camera stands, x y z in metres in engine space",
+              "description": "Position of the camera: x y z, in metres in engine space",
               "items": {
                 "maximum": 100000.0,
                 "minimum": -100000.0,
@@ -1287,7 +1287,7 @@
               "type": "array"
             },
             "target": {
-              "description": "The point it looks at, x y z in metres in engine space; as the view faces unless given",
+              "description": "Point the camera looks at: x y z, in metres in engine space; the view's direction is kept by default",
               "items": {
                 "maximum": 100000.0,
                 "minimum": -100000.0,
@@ -1308,11 +1308,11 @@
           "additionalProperties": false,
           "properties": {
             "free": {
-              "description": "Whether the free camera stands there rather than the actor",
+              "description": "Whether the free camera was placed instead of the actor",
               "type": "boolean"
             },
             "position": {
-              "description": "Where the camera stands, x y z in metres in engine space",
+              "description": "Position of the camera: x y z, in metres in engine space",
               "items": {
                 "type": "number"
               },
@@ -1321,7 +1321,7 @@
               "type": "array"
             },
             "taken": {
-              "description": "The tick that took the actor's pose, before that tick's step, to wait on with game_wait's `tick`; null for the free camera, taken at once, and while paused, where the next step takes it",
+              "description": "Tick that took the actor's pose, before its step; wait for it with game_wait's `tick`. Null for the free camera, which moves at once, and while paused, when the next step takes the pose",
               "minimum": 0,
               "type": [
                 "integer",
@@ -1329,7 +1329,7 @@
               ]
             },
             "target": {
-              "description": "The point it looks at, x y z in metres in engine space; null where it faces as the view faced",
+              "description": "Point the camera looks at: x y z, in metres in engine space; null when the view's direction was kept",
               "items": {
                 "type": "number"
               },
@@ -1341,7 +1341,7 @@
               ]
             },
             "view": {
-              "description": "What the view follows once stood: `actor` or `free`",
+              "description": "Camera the view now follows: `actor` or `free`",
               "type": "string"
             }
           },
@@ -1357,14 +1357,14 @@
       },
       {
         "name": "draw",
-        "about": "lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given",
+        "about": "lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default",
         "availability": "development",
         "usage": "[kind] [on|off]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "kind": {
-              "description": "What to draw; every kind listed with its colours with none",
+              "description": "Kind to draw; every kind is listed with its colours by default",
               "enum": [
                 "squads",
                 "smarts",
@@ -1378,7 +1378,7 @@
               "type": "string"
             },
             "switch": {
-              "description": "Draw it on or stop off; switched with none",
+              "description": "Whether to draw the kind; switches by default",
               "type": "boolean"
             }
           },
@@ -1389,14 +1389,14 @@
       },
       {
         "name": "export_configs",
-        "about": "writes every value the game read from its tree's configs and definitions to a text file, a line each, sorted: compare two builds' files to see what a change of a reader moved",
+        "about": "writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects",
         "availability": "development",
         "usage": "<file>",
         "input": {
           "additionalProperties": false,
           "properties": {
             "file": {
-              "description": "The text file to write, replacing one there",
+              "description": "Text file to write; an existing file is replaced",
               "maxLength": 32768,
               "type": "string"
             }
@@ -1411,20 +1411,20 @@
       },
       {
         "name": "find",
-        "about": "finds the objects whose name, section, class or story id holds the text, ignoring case, or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, 200 at most",
+        "about": "finds objects by id, or by part of their name, section, class or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200",
         "availability": "development",
         "usage": "<text> [count]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "count": {
-              "description": "The objects to show; 50 unless given, 200 at most",
+              "description": "Number of objects to list; 50 by default, at most 200",
               "maximum": 200,
               "minimum": 0,
               "type": "integer"
             },
             "text": {
-              "description": "Part of a name, section, class or story id, ignoring case, or an id",
+              "description": "Id, or part of a name, section, class or story id, ignoring case",
               "maxLength": 200,
               "minLength": 1,
               "type": "string"
@@ -1440,14 +1440,14 @@
       },
       {
         "name": "help",
-        "about": "the commands; with a command's or a variable's name, what it takes",
+        "about": "lists the commands. With the name of a command or variable, describes it",
         "availability": "release",
         "usage": "[name]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "name": {
-              "description": "A group's, a command's or a variable's name; every command with none",
+              "description": "Name of a group, command or variable; every command by default",
               "maxLength": 32768,
               "type": "string"
             }
@@ -1459,7 +1459,7 @@
       },
       {
         "name": "hooks",
-        "about": "every hook point the game registered, in name order, with its kind (event, guard, modifier, condition, effect) and whether it holds its default or was replaced",
+        "about": "lists every registered hook point by name, with its kind (event, guard, modifier, condition, effect) and whether it was replaced",
         "availability": "development",
         "usage": "",
         "input": {
@@ -1472,14 +1472,14 @@
       },
       {
         "name": "hud",
-        "about": "lists the HUD's parts and whether each shows; with a part shows or hides it, with on or off alone every part",
+        "about": "lists the parts of the HUD and whether each is shown. With a part, shows or hides it; with on or off alone, every part",
         "availability": "release",
         "usage": "[part] [on|off]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "part": {
-              "description": "The part to show or hide; every part with none",
+              "description": "Part to show or hide; every part by default",
               "enum": [
                 "indicators",
                 "crosshair",
@@ -1488,7 +1488,7 @@
               "type": "string"
             },
             "switch": {
-              "description": "Show it on or hide it off; a part named is switched with none",
+              "description": "Whether to show it; a named part switches by default",
               "type": "boolean"
             }
           },
@@ -1499,14 +1499,14 @@
       },
       {
         "name": "inspect",
-        "about": "shows an object of the running game in the inspector panel, opening it, and says who it is",
+        "about": "opens the inspector panel on an object of the running game, and names the object",
         "availability": "development",
         "usage": "<id>",
         "input": {
           "additionalProperties": false,
           "properties": {
             "id": {
-              "description": "The object's id, as the A-Life and inspector panels write it",
+              "description": "Id of the object, as the A-Life and inspector panels show it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -1522,14 +1522,14 @@
       },
       {
         "name": "inventory",
-        "about": "lists what an owner holds, the player unless an id is given: each item's id, section, place and weight, with the weight carried against the carry limit",
+        "about": "lists the items of an owner, the player by default: the id, section, place and weight of each, and the carried weight against the limit",
         "availability": "development",
         "usage": "[owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "owner": {
-              "description": "The owner's id, as find shows it; the player unless given",
+              "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -1542,20 +1542,20 @@
       },
       {
         "name": "inventory drop",
-        "about": "drops a held item, the player's half a metre ahead on the ground, a creature's at its feet; a quest item is refused",
+        "about": "drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused",
         "availability": "development",
         "usage": "<item> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "item": {
-              "description": "The held item's id, as inventory shows it",
+              "description": "Id of the held item, as `inventory` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "owner": {
-              "description": "The owner's id, as find shows it; the player unless given",
+              "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -1571,14 +1571,14 @@
       },
       {
         "name": "inventory drop_active",
-        "about": "drops the item in hand, landing as a dropped item does; refused with nothing in hand, for a quest item and in a slot that always keeps its item",
+        "about": "drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item",
         "availability": "development",
         "usage": "[owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "owner": {
-              "description": "The owner's id, as find shows it; the player unless given",
+              "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -1591,20 +1591,20 @@
       },
       {
         "name": "inventory give",
-        "about": "makes an item of the section in an owner's hands, placed as a take places it, an ammo box full",
+        "about": "creates an item of the section in an owner's inventory, placed as a taken item is. An ammo box is full",
         "availability": "development",
         "usage": "<section> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "owner": {
-              "description": "The owner's id, as find shows it; the player unless given",
+              "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "section": {
-              "description": "The item's section, as the items panel lists it",
+              "description": "Section of the item, as the items panel lists it",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1620,26 +1620,26 @@
       },
       {
         "name": "inventory move",
-        "about": "moves a held item to a slot by its number, the belt or the ruck, as dragging it in the inventory does, by the item's rules",
+        "about": "moves a held item to a numbered slot, the belt or the ruck, as dragging it in the inventory does. The item's own rules apply",
         "availability": "development",
         "usage": "<item> <slot|belt|ruck> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "item": {
-              "description": "The held item's id, as inventory shows it",
+              "description": "Id of the held item, as `inventory` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "owner": {
-              "description": "The owner's id, as find shows it; the player unless given",
+              "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "place": {
-              "description": "Where it goes: a slot by its number from 1, belt or ruck",
+              "description": "New place of the item: a slot number from 1, belt or ruck",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1656,26 +1656,26 @@
       },
       {
         "name": "inventory put",
-        "about": "has a living owner put a held item into an open inventory box or a dead stalker's body, a body's ruck; a box that takes nothing in and a quest item are refused",
+        "about": "moves a held item of a living owner into an open inventory box or the ruck of a dead stalker. A quest item is refused, and so is a box that accepts no items",
         "availability": "development",
         "usage": "<holder> <item> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "holder": {
-              "description": "The open inventory box's or dead stalker's id, as find shows it",
+              "description": "Id of the open inventory box or dead stalker, as `find` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "item": {
-              "description": "The held item's id, as inventory shows it",
+              "description": "Id of the held item, as `inventory` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "owner": {
-              "description": "The owner's id, as find shows it; the player unless given",
+              "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -1692,26 +1692,26 @@
       },
       {
         "name": "inventory quick_slot",
-        "about": "names an eatable item section in a quick slot, or empties it with none, as dropping an item on the actor menu's quick slot does; the slot keeps the section once none is carried",
+        "about": "assigns an eatable item's section to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its section when no such item is left",
         "availability": "development",
         "usage": "<1-4> <section|none> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "owner": {
-              "description": "The owner's id, as find shows it; the player unless given",
+              "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "section": {
-              "description": "The eatable item section the slot names; none empties it",
+              "description": "Section of the eatable item; none empties the slot",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
             },
             "slot": {
-              "description": "The quick slot by its number, as its quick_use key numbers it",
+              "description": "Number of the quick slot, as in its quick_use key",
               "maximum": 4,
               "minimum": 1,
               "type": "integer"
@@ -1728,20 +1728,20 @@
       },
       {
         "name": "inventory quick_use",
-        "about": "uses what a quick slot names as its quick_use key does: the first of its section with a use left on the belt, then in the ruck, at the next tick",
+        "about": "uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the section with a use left, from the belt, then the ruck",
         "availability": "development",
         "usage": "<1-4> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "owner": {
-              "description": "The owner's id, as find shows it; the player unless given",
+              "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "slot": {
-              "description": "The quick slot by its number, as its quick_use key numbers it",
+              "description": "Number of the quick slot, as in its quick_use key",
               "maximum": 4,
               "minimum": 1,
               "type": "integer"
@@ -1757,20 +1757,20 @@
       },
       {
         "name": "inventory take",
-        "about": "has an owner take an item, to its slot, the belt or the ruck by the item's rules: a free one, the player within 2 m, or one out of an open inventory box or a dead stalker's body it searches, the player within 3 m",
+        "about": "takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead stalker. The player reaches a free item within 2 m, and a box or body within 3 m",
         "availability": "development",
         "usage": "<item> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "item": {
-              "description": "The item's id, as find or inventory shows it",
+              "description": "Id of the item, as `find` or `inventory` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "owner": {
-              "description": "The owner's id, as find shows it; the player unless given",
+              "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -1786,20 +1786,20 @@
       },
       {
         "name": "inventory take_all",
-        "about": "has a living owner take every item out of an open inventory box or a dead stalker's body it searches, the player within 3 m, each placed as a take places it; one it may not take stays, refused where all of them do",
+        "about": "moves every item of an open inventory box or dead stalker to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them",
         "availability": "development",
         "usage": "<holder> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "holder": {
-              "description": "The open inventory box's or dead stalker's id, as find shows it",
+              "description": "Id of the open inventory box or dead stalker, as `find` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "owner": {
-              "description": "The owner's id, as find shows it; the player unless given",
+              "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -1815,20 +1815,20 @@
       },
       {
         "name": "inventory use",
-        "about": "has a living owner eat, drink or apply a held item at the next tick: one of its uses taken, its effects put on, an item spent released where its definition says so",
+        "about": "makes a living owner eat, drink or apply a held item at the next tick. The item loses one use and its effects start. A spent item is removed if its definition says so",
         "availability": "development",
         "usage": "<item> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "item": {
-              "description": "The held item's id, as inventory shows it",
+              "description": "Id of the held item, as `inventory` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "owner": {
-              "description": "The owner's id, as find shows it; the player unless given",
+              "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -1844,20 +1844,20 @@
       },
       {
         "name": "inventory wield",
-        "about": "takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away",
+        "about": "takes the item of a slot in hand, or puts it away if it is already there. Slot 0 puts everything away",
         "availability": "development",
         "usage": "<slot> [owner]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "owner": {
-              "description": "The owner's id, as find shows it; the player unless given",
+              "description": "Id of the owner, as `find` shows it; the player by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "slot": {
-              "description": "The slot to take in hand by its number, put away when in hand already; 0 puts everything away",
+              "description": "Number of the slot to take in hand, or to put away if it is already there; 0 puts everything away",
               "maximum": 255,
               "minimum": 0,
               "type": "integer"
@@ -1873,26 +1873,26 @@
       },
       {
         "name": "knockdown",
-        "about": "knocks an online creature down: its body falls limp, thrown at a speed the way it faces and up, and the living get up again",
+        "about": "knocks an online creature down. Its body falls limp, thrown forward and up at the given speeds, and a living creature gets up again",
         "availability": "development",
         "usage": "<creature> [forward] [up]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "creature": {
-              "description": "The online creature's id, as find shows it",
+              "description": "Id of the online creature, as `find` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "forward": {
-              "description": "Metres a second the way it faces, back below 0; it drops where it stands unless given",
+              "description": "Speed in the direction the creature faces, in metres a second, negative for backwards; 0 by default",
               "maximum": 20.0,
               "minimum": -20.0,
               "type": "number"
             },
             "up": {
-              "description": "Metres a second upwards, down below 0; level unless given",
+              "description": "Upward speed in metres a second, negative for downwards; 0 by default",
               "maximum": 20.0,
               "minimum": -20.0,
               "type": "number"
@@ -1908,26 +1908,26 @@
       },
       {
         "name": "launch",
-        "about": "throws an online creature off its feet at a speed up and the way it faces; it falls by the level's collision and walks on from where it lands",
+        "about": "throws an online creature off its feet at the given speeds. It falls by the level's collision and walks on from where it lands",
         "availability": "development",
         "usage": "<creature> <up> [forward]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "creature": {
-              "description": "The online creature's id, as find shows it",
+              "description": "Id of the online creature, as `find` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "forward": {
-              "description": "Metres a second the way it faces, back below 0; straight up unless given",
+              "description": "Speed in the direction the creature faces, in metres a second, negative for backwards; 0 by default",
               "maximum": 50.0,
               "minimum": -50.0,
               "type": "number"
             },
             "up": {
-              "description": "Metres a second upwards, down below 0",
+              "description": "Upward speed in metres a second, negative for downwards",
               "maximum": 50.0,
               "minimum": -50.0,
               "type": "number"
@@ -1944,14 +1944,14 @@
       },
       {
         "name": "load",
-        "about": "loads save name, or the last save written, as X-Ray's load_last_save: in place of the running game on its level, else from its spawn",
+        "about": "loads a save by name, or the last one written, as X-Ray's load_last_save. A running game on the save's level is replaced in place; otherwise the game starts from its spawn",
         "availability": "release",
         "usage": "[name]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "name": {
-              "description": "The save to load, spaces and all; the last save written with none",
+              "description": "Name of the save, which may contain spaces; the last save written by default",
               "maxLength": 32768,
               "type": "string"
             }
@@ -1963,14 +1963,14 @@
       },
       {
         "name": "log level",
-        "about": "the log's level, from RUST_LOG at the start: alone shows it, a level sets every target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file and the drawer; the drawer's own filter (Control and L) only hides what was logged",
+        "about": "shows or sets the log level, which starts from RUST_LOG. A level alone applies to every target; with a target prefix, only to that target. The level default restores the startup rule. It controls what the log file and the drawer receive, while the drawer's own filter (Control and L) only hides records",
         "availability": "development",
         "usage": "[target] [error|warn|info|debug|trace|off|default]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "level": {
-              "description": "The level to set, default taking the startup rule back; the target's shown with none",
+              "description": "Level to set, or default to restore the startup rule; shows the target's level by default",
               "enum": [
                 "error",
                 "warn",
@@ -1983,7 +1983,7 @@
               "type": "string"
             },
             "target": {
-              "description": "The start of a module path whose records it shows or sets, as xrf_world; a level alone sets every target's",
+              "description": "Start of a module path, such as xrf_world, whose level is shown or set; every target by default",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1996,14 +1996,14 @@
       },
       {
         "name": "menu",
-        "about": "opens the menu over the game played, holding it paused, or closes it; switches with none, as Escape does. With no game the menu always shows",
+        "about": "opens the menu over the game and pauses it, or closes the menu; switches by default, as Escape does. Without a game, the menu is always open",
         "availability": "release",
         "usage": "[on|off]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "switch": {
-              "description": "Open the menu on or close it off; switched with none",
+              "description": "Whether the menu is open; switches by default",
               "type": "boolean"
             }
           },
@@ -2014,7 +2014,7 @@
       },
       {
         "name": "music",
-        "about": "what music plays: its track and how far in, or the wait for the next; whether a pick or the schedule chose it",
+        "about": "shows the current music track and its position, or the wait for the next one, and whether it was picked or came from the schedule",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2027,7 +2027,7 @@
       },
       {
         "name": "music list",
-        "about": "the music tracks the level has",
+        "about": "lists the level's music tracks",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2040,14 +2040,14 @@
       },
       {
         "name": "music set",
-        "about": "plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule",
+        "about": "repeats one of the level's tracks, or returns to the level's schedule with auto",
         "availability": "development",
         "usage": "<track>|auto",
         "input": {
           "additionalProperties": false,
           "properties": {
             "track": {
-              "description": "The level's track to repeat, by its name in any case; auto hands the music back to the level's schedule",
+              "description": "Name of the level's track to repeat, in any case; auto returns to the level's schedule",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2076,14 +2076,14 @@
       },
       {
         "name": "panel",
-        "about": "lists the developer panels; with a name opens or shuts it, on or off as given",
+        "about": "lists the developer panels. With a name, opens or closes that panel; switches by default",
         "availability": "development",
         "usage": "[name] [on|off]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "name": {
-              "description": "The panel; every panel listed with none",
+              "description": "Name of the panel; every panel is listed by default",
               "enum": [
                 "graphics",
                 "alife",
@@ -2097,7 +2097,7 @@
               "type": "string"
             },
             "switch": {
-              "description": "Open the panel on or shut it off; switched with none",
+              "description": "Whether the panel is open; switches by default",
               "type": "boolean"
             }
           },
@@ -2108,14 +2108,14 @@
       },
       {
         "name": "patrol list",
-        "about": "lists the spawn patrols of the actor's level, the nearest first, with their points: 50 unless counted, 200 at most",
+        "about": "lists the spawn patrols of the actor's level and their points, nearest first: 50 by default and at most 200",
         "availability": "development",
         "usage": "[count]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "count": {
-              "description": "The patrols to list, nearest first; 50 unless given, 200 at most",
+              "description": "Number of patrols to list, nearest first; 50 by default, at most 200",
               "maximum": 200,
               "minimum": 1,
               "type": "integer"
@@ -2128,26 +2128,26 @@
       },
       {
         "name": "patrol walk",
-        "about": "walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands",
+        "about": "walks an online creature of the level along a spawn patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands",
         "availability": "development",
         "usage": "<id> [patrol] [continue|stop]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "id": {
-              "description": "The online creature's id, as find shows it",
+              "description": "Id of the online creature, as `find` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "patrol": {
-              "description": "The spawn patrol to walk, as patrol list names it; the creature's walk stopped where it stands with none",
+              "description": "Spawn patrol to walk, as `patrol list` names it; without it, the creature's walk stops where it stands",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
             },
             "route": {
-              "description": "At a dead end turning back (continue) or stopping; continue unless given",
+              "description": "Behaviour at a dead end: turn back (continue) or stop; continue by default",
               "enum": [
                 "stop",
                 "continue"
@@ -2165,14 +2165,14 @@
       },
       {
         "name": "pause",
-        "about": "pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step running stopped where it stands",
+        "about": "pauses the game's ticks or resumes them; switches by default, as Escape and Pause do. Drawing goes on while paused, and a running step stops where it is",
         "availability": "release",
         "usage": "[on|off]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "switch": {
-              "description": "Hold the game's ticks on or run them off; switched with none",
+              "description": "Whether the game is paused; switches by default",
               "type": "boolean"
             }
           },
@@ -2183,14 +2183,14 @@
       },
       {
         "name": "preload",
-        "about": "reads a level of the game graph while the game plays on and keeps it loaded beside the level played, in place of any level preloaded before",
+        "about": "loads another level of the game graph while the game goes on, and keeps it beside the current one. It replaces the level preloaded before",
         "availability": "development",
         "usage": "<level>",
         "input": {
           "additionalProperties": false,
           "properties": {
             "level": {
-              "description": "A level of the game graph of the game played, by its name in any case",
+              "description": "Name of a level in the running game's graph, in any case",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2219,7 +2219,7 @@
       },
       {
         "name": "rules",
-        "about": "lists the rules the running game plays by, which its saves keep",
+        "about": "lists the rules of the running game, which its saves keep",
         "availability": "release",
         "usage": "",
         "input": {
@@ -2232,14 +2232,14 @@
       },
       {
         "name": "rules difficulty",
-        "about": "shows or sets the running game's difficulty, which its saves keep, as X-Ray's g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops",
+        "about": "shows or sets the difficulty of the running game, as X-Ray's g_game_difficulty. It changes the hit power of the player's shots and the item counts of dead stalkers, and saves keep it",
         "availability": "release",
         "usage": "[difficulty]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "difficulty": {
-              "description": "The difficulty the running game plays at from the next tick; shown with none",
+              "description": "Difficulty of the running game from the next tick; shows the current one by default",
               "enum": [
                 "novice",
                 "stalker",
@@ -2256,14 +2256,14 @@
       },
       {
         "name": "save",
-        "about": "saves the running game as name, or as the next of three quick saves",
+        "about": "saves the running game under a name, or as the next of three quick saves",
         "availability": "release",
         "usage": "[name]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "name": {
-              "description": "The name to save as, spaces and all; the next of three quick saves with none",
+              "description": "Name of the save, which may contain spaces; the next of three quick saves by default",
               "maxLength": 32768,
               "type": "string"
             }
@@ -2275,7 +2275,7 @@
       },
       {
         "name": "saves",
-        "about": "lists the saves, newest first: each one's level, time of day, tick and age, or why it does not read",
+        "about": "lists the saves, newest first: the level, time of day, tick and age of each, or why it cannot be read",
         "availability": "release",
         "usage": "",
         "input": {
@@ -2288,14 +2288,14 @@
       },
       {
         "name": "saves delete",
-        "about": "deletes save name and its backup",
+        "about": "deletes a save and its backup",
         "availability": "release",
         "usage": "<name>",
         "input": {
           "additionalProperties": false,
           "properties": {
             "name": {
-              "description": "The save to delete, spaces and all",
+              "description": "Name of the save, which may contain spaces",
               "maxLength": 32768,
               "type": "string"
             }
@@ -2310,14 +2310,14 @@
       },
       {
         "name": "screenshot",
-        "about": "saves a screenshot to the screenshots directory: clean (the default) the world alone, tools the frame as the window shows it, the developer's tools and what they draw included",
+        "about": "saves a screenshot to the screenshots directory. By default it is clean: only the world. With tools, it shows the whole window, including the developer tools and what they draw",
         "availability": "release",
         "usage": "[clean|tools]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "kind": {
-              "description": "The world alone (clean) or the frame as the window shows it (tools); clean unless given",
+              "description": "Contents of the screenshot: only the world (clean) or the whole window (tools); clean by default",
               "enum": [
                 "clean",
                 "tools"
@@ -2332,14 +2332,14 @@
       },
       {
         "name": "settings list",
-        "about": "the variables, those whose name holds part",
+        "about": "lists the variables, or only those whose name contains the part",
         "availability": "release",
         "usage": "[part]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "part": {
-              "description": "Part of a setting's dotted path; every setting with none",
+              "description": "Part of a setting's dotted path; every setting by default",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2352,7 +2352,7 @@
       },
       {
         "name": "settings save",
-        "about": "saves the settings changed here to the settings file",
+        "about": "saves the settings changed in this run to the settings file",
         "availability": "release",
         "usage": "",
         "input": {
@@ -2365,14 +2365,14 @@
       },
       {
         "name": "spawn",
-        "about": "creates a monster or stalker of the section online 4 m ahead of the player, at full health, a stalker with a specific character and its supplies; recorded and replayed, so refused during a replay",
+        "about": "creates a monster or stalker of the section, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it",
         "availability": "development",
         "usage": "<section>",
         "input": {
           "additionalProperties": false,
           "properties": {
             "section": {
-              "description": "The monster's or stalker's section",
+              "description": "Section of the monster or stalker",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2388,14 +2388,14 @@
       },
       {
         "name": "stagger",
-        "about": "has an online creature stagger as from hits that wore it down, where its section names how; the player never staggers",
+        "about": "makes an online creature stagger as if hits wore it down, if its section defines how. The player never staggers",
         "availability": "development",
         "usage": "<creature>",
         "input": {
           "additionalProperties": false,
           "properties": {
             "creature": {
-              "description": "The online creature's id, as find shows it",
+              "description": "Id of the online creature, as `find` shows it",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
@@ -2411,14 +2411,14 @@
       },
       {
         "name": "start",
-        "about": "starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given, and the game plays at the difficulty given, stalker unless given",
+        "about": "starts a new game from a spawn in the tree's spawns directory, such as all, on the level of its actor. It stops any running game. The seed determines every random draw and comes from the clock by default. The difficulty is stalker by default",
         "availability": "release",
         "usage": "<spawn> [seed] [difficulty]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "difficulty": {
-              "description": "The difficulty the new game is played at, which its saves keep; stalker unless given",
+              "description": "Difficulty of the new game, kept in its saves; stalker by default",
               "enum": [
                 "novice",
                 "stalker",
@@ -2428,13 +2428,13 @@
               "type": "string"
             },
             "seed": {
-              "description": "The seed every random draw is keyed by; from the clock unless given",
+              "description": "Seed of every random draw; from the clock by default",
               "maximum": 9007199254740991,
               "minimum": 0,
               "type": "integer"
             },
             "spawn": {
-              "description": "A spawn of the tree's spawns directory, by its name",
+              "description": "Name of a spawn in the tree's spawns directory",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2450,7 +2450,7 @@
       },
       {
         "name": "state_check",
-        "about": "copies the world as a save's snapshot would and writes each archived part as a save, reading it back strictly: the copy's cost, each part's bytes and costs, and whether it came back the same",
+        "about": "copies the world as a save does, writes each part and reads it back strictly. Shows the cost of the copy, the size and costs of each part, and whether it came back the same",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2463,7 +2463,7 @@
       },
       {
         "name": "status",
-        "about": "where the game stands: its tick and day, the camera, the objects",
+        "about": "shows the state of the game: its tick and day, its camera and its objects",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2476,14 +2476,14 @@
       },
       {
         "name": "step",
-        "about": "runs the game a number of ticks, one unless given, at its rate, then pauses it",
+        "about": "runs the game for a number of ticks at its normal rate, one by default, then pauses it",
         "availability": "development",
         "usage": "[ticks]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "ticks": {
-              "description": "The ticks to run, one unless given",
+              "description": "Number of ticks to run; one by default",
               "maximum": 360000,
               "minimum": 1,
               "type": "integer"
@@ -2496,7 +2496,7 @@
       },
       {
         "name": "stop",
-        "about": "stops the game running or loading, freeing it and its level, back to no game",
+        "about": "stops the running or loading game and frees it and its level",
         "availability": "release",
         "usage": "",
         "input": {
@@ -2509,14 +2509,14 @@
       },
       {
         "name": "time",
-        "about": "shows the time of day, or moves the game's time forward to the next hh:mm, never back",
+        "about": "shows the time of day, or moves the game forward to the next hh:mm, never back",
         "availability": "development",
         "usage": "[hh:mm]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "time": {
-              "description": "The time of day to move forward to, hh:mm; shown with none",
+              "description": "Time of day to move forward to, as hh:mm; shows the current time by default",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2529,14 +2529,14 @@
       },
       {
         "name": "time factor",
-        "about": "shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor",
+        "about": "shows or sets the number of game seconds in a real second, as X-Ray's al_time_factor",
         "availability": "development",
         "usage": "[factor]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "factor": {
-              "description": "Game seconds a second, above 0; shown with none",
+              "description": "Game seconds in a real second, above 0; shows the current value by default",
               "exclusiveMinimum": 0.0,
               "type": "number"
             }
@@ -2548,14 +2548,14 @@
       },
       {
         "name": "timings frame",
-        "about": "the frames drawn over the last seconds, 5 unless given and at most 10: their count, median, p99 and worst, and what the tools draw into the view and the debug view it shows while either changes it",
+        "about": "shows the frames drawn in the last seconds, 5 by default and at most 10: their count, median, p99 and worst times. Also shows what the tools draw into the view and the current debug view, while either changes the picture",
         "availability": "development",
         "usage": "[seconds]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "seconds": {
-              "description": "The seconds of frames to read back, above 0 and at most the 10 kept; 5 unless given",
+              "description": "Seconds of frames to summarize, above 0 and at most 10; 5 by default",
               "exclusiveMinimum": 0.0,
               "maximum": 10.0,
               "type": "number"
@@ -2568,7 +2568,7 @@
       },
       {
         "name": "timings main",
-        "about": "what the main thread's work cost over the last second: each iteration with its wait for events left out and its events, flow, console, layers' update and draw, then each build of the overlay with its game side, egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations and builds came a second",
+        "about": "shows the cost of the main thread over the last second, as the latest, mean and worst milliseconds. Covers each iteration, without its wait for events (events, flow, console, layer update and draw), and each overlay build (game side, egui run, tessellation), with the count of both",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2581,7 +2581,7 @@
       },
       {
         "name": "timings tick",
-        "about": "what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began more than a tick late",
+        "about": "shows the cost of the game loop's ticks over the last second, as the latest, mean and worst milliseconds: the whole tick, the step, each system and the frame's assembly. Also shows how late the ticks began, and how many began more than a tick late",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2594,14 +2594,14 @@
       },
       {
         "name": "tools",
-        "about": "switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too",
+        "about": "switches tools mode, in which the menu bar and the panels take the mouse, as F10 does",
         "availability": "development",
         "usage": "[on|off]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "switch": {
-              "description": "Tools mode on, the menu bar and the panels taking the mouse, or off; switched with none",
+              "description": "Whether tools mode is on; switches by default",
               "type": "boolean"
             }
           },
@@ -2612,14 +2612,14 @@
       },
       {
         "name": "travel",
-        "about": "moves the game played to a level of its game graph, holding it while the level loads; the actor arrives where X-Ray's jump_to_level puts it, on the level's vertex nearest along the graph from where it stands",
+        "about": "moves the game to another level of its game graph, and holds it while the level loads. The actor arrives where X-Ray's jump_to_level puts it: at the level's vertex nearest to it along the graph",
         "availability": "development",
         "usage": "<level>",
         "input": {
           "additionalProperties": false,
           "properties": {
             "level": {
-              "description": "A level of the game graph of the game played, by its name in any case",
+              "description": "Name of a level in the running game's graph, in any case",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2635,14 +2635,14 @@
       },
       {
         "name": "view debug",
-        "about": "lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture",
+        "about": "lists the debug views, with the meaning of their colours. With a view, shows it instead of the normal picture; off returns to the normal picture",
         "availability": "development",
         "usage": "[view|off]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "view": {
-              "description": "The picture to show in place of the normal one, off going back to it; every view listed with none",
+              "description": "Debug view to show instead of the normal picture, or off; every view is listed by default",
               "enum": [
                 "off",
                 "ai_links",
@@ -2687,7 +2687,7 @@
       },
       {
         "name": "weapon",
-        "about": "shows the player's drawn firearm: its state and motion, rounds loaded and carried, ammo and fire mode",
+        "about": "shows the player's drawn firearm: its state and motion, its loaded and carried rounds, its ammo and its fire mode",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2700,7 +2700,7 @@
       },
       {
         "name": "weapon aim",
-        "about": "raises the sights as its key does, held until weapon lower",
+        "about": "raises the sights, as its key does, until `weapon lower`",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2726,7 +2726,7 @@
       },
       {
         "name": "weapon fire",
-        "about": "pulls the drawn firearm's trigger as its key does, held until weapon release",
+        "about": "holds the trigger of the drawn firearm, as its key does, until `weapon release`",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2739,7 +2739,7 @@
       },
       {
         "name": "weapon lower",
-        "about": "lowers the sights, as the aim key let up does",
+        "about": "lowers the sights, as releasing the aim key does",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2752,7 +2752,7 @@
       },
       {
         "name": "weapon mode_next",
-        "about": "turns the fire mode forward, as its key does",
+        "about": "selects the next fire mode, as its key does",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2765,7 +2765,7 @@
       },
       {
         "name": "weapon mode_prev",
-        "about": "turns the fire mode back, as its key does",
+        "about": "selects the previous fire mode, as its key does",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2778,7 +2778,7 @@
       },
       {
         "name": "weapon release",
-        "about": "lets the trigger go, as its key let up does",
+        "about": "releases the trigger, as releasing its key does",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2804,7 +2804,7 @@
       },
       {
         "name": "weather",
-        "about": "what weather plays: its cycle, the time it stands at, its keyframes, its effect",
+        "about": "shows the current weather: its cycle, time, keyframes and effect",
         "availability": "development",
         "usage": "",
         "input": {
@@ -2817,14 +2817,14 @@
       },
       {
         "name": "weather fx",
-        "about": "plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx",
+        "about": "plays a weather effect, or stops the current one, as X-Ray's level.set_weather_fx",
         "availability": "development",
         "usage": "[effect]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "effect": {
-              "description": "The weather effect to play, by its X-Ray name; the one playing stopped with none",
+              "description": "Weather effect to play, by its X-Ray name; without it, the current one stops",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2837,14 +2837,14 @@
       },
       {
         "name": "weather list",
-        "about": "the cycles the level offers, the first it starts in; all lists every cycle the game has",
+        "about": "lists the weather cycles of the level, starting with the one it begins in, or with all, every cycle of the game",
         "availability": "development",
         "usage": "[all]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "all": {
-              "description": "List every cycle the game has in place of the level's",
+              "description": "Lists every cycle of the game instead of the level's",
               "type": "boolean"
             }
           },
@@ -2855,18 +2855,18 @@
       },
       {
         "name": "weather set",
-        "about": "plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather",
+        "about": "plays a weather cycle, as X-Ray's level.set_weather. It fades in, or changes at once with cut",
         "availability": "development",
         "usage": "<cycle> [cut]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "cut": {
-              "description": "Cut to the cycle at once in place of fading over to it",
+              "description": "Changes to the cycle at once instead of fading",
               "type": "boolean"
             },
             "cycle": {
-              "description": "The weather cycle to play, by its X-Ray name; `weather list` names them",
+              "description": "Weather cycle to play, by its X-Ray name; `weather list` shows the names",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2882,14 +2882,14 @@
       },
       {
         "name": "window_input",
-        "about": "shows whether the window's keyboard and mouse play; off leaves only an agent's input, on gives them back",
+        "about": "shows or sets whether the window's keyboard and mouse control the game. With off, only an agent's input does",
         "availability": "release",
         "usage": "[on|off]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "switch": {
-              "description": "The window's keyboard and mouse play on, or only an agent's input off; shown with none",
+              "description": "Whether the window's keyboard and mouse control the game; shows the current value by default",
               "type": "boolean"
             }
           },
@@ -2903,7 +2903,7 @@
   "reads": [
     {
       "name": "status",
-      "about": "where the game stands: its flow (`menu`, `loading` or `playing`), tick, time, cameras, pace, movement, what is drawn, tools, recording, memory and what its loop and main thread cost; with no game loop, only its flow, menu, window and run fields. `simState.kind` is `running`, `paused` or `stepping`; `view` `actor` or `free`; `stance` `standing`, `crouching` or `crouchingLow`; `gait` `walk`, `run`, `sprint` or `crouch`. `camera` is the actor's even while a free camera flies, whose own is `freeCamera`. `meanUs` and `worstUs` cover the last whole second timed; `tick` leaves out its sleep, `iteration` its wait for events",
+      "about": "state of the game: its flow (`menu`, `loading` or `playing`), tick, time, cameras, pace, movement, drawn kinds, tools, recording, memory, and the cost of its loop and main thread. Without a game loop, only the flow, menu, window and run fields. `simState.kind` is `running`, `paused` or `stepping`; `view` is `actor` or `free`; `stance` is `standing`, `crouching` or `crouchingLow`; `gait` is `walk`, `run`, `sprint` or `crouch`. `camera` is always the actor's; a free camera is in `freeCamera`. `meanUs` and `worstUs` cover the last whole second timed; `tick` leaves out its sleep, and `iteration` its wait for events",
       "input": {
         "additionalProperties": false,
         "properties": {},
@@ -2912,12 +2912,12 @@
     },
     {
       "name": "alife",
-      "about": "A-Life's state and the online objects and squads nearest the player",
+      "about": "state of A-Life, with the online objects and squads nearest the player",
       "input": {
         "additionalProperties": false,
         "properties": {
           "rows": {
-            "description": "Rows of online objects and of squads, 50 unless given",
+            "description": "Most online objects and most squads to list, 50 by default",
             "maximum": 200,
             "minimum": 0,
             "type": "integer"
@@ -2928,18 +2928,18 @@
     },
     {
       "name": "events",
-      "about": "A-Life's events, newest first, from the last 5000 kept: to poll, pass the last `newestTick` as `after_tick`",
+      "about": "A-Life's events, newest first, from the last 5000 kept. To poll, pass the last `newestTick` as `after_tick`",
       "input": {
         "additionalProperties": false,
         "properties": {
           "after_tick": {
-            "description": "Only those told at a later tick, as a `newestTick` gave it, every one kept unless given",
+            "description": "Lists only events after this tick, such as the last `newestTick`. By default, lists every kept event",
             "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
           },
           "rows": {
-            "description": "Events listed, the newest first, 50 unless given",
+            "description": "Most events to list, newest first, 50 by default",
             "maximum": 200,
             "minimum": 0,
             "type": "integer"
@@ -2950,18 +2950,18 @@
     },
     {
       "name": "find",
-      "about": "objects by text or id on any level, those on the actor's level first, by distance",
+      "about": "objects by text or id on any level; those on the actor's level first, by distance",
       "input": {
         "additionalProperties": false,
         "properties": {
           "rows": {
-            "description": "Objects listed, 50 unless given",
+            "description": "Most objects to list, 50 by default",
             "maximum": 200,
             "minimum": 0,
             "type": "integer"
           },
           "text": {
-            "description": "Part of a name, section, class or story id, or an id, ignoring case, not blank",
+            "description": "Id, or part of a name, section, class or story id, ignoring case. Must not be blank",
             "maxLength": 200,
             "type": "string"
           }
@@ -2974,12 +2974,12 @@
     },
     {
       "name": "object",
-      "about": "one object's record, by the id `find` and `alife` give",
+      "about": "record of one object, by its id from `find` or `alife`",
       "input": {
         "additionalProperties": false,
         "properties": {
           "object_id": {
-            "description": "The object's id, as a `find` or `alife` row gives it and the console's `inspect` takes it",
+            "description": "Id of the object, as `find` and `alife` list it and the console's `inspect` takes it",
             "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
@@ -2993,12 +2993,12 @@
     },
     {
       "name": "paths",
-      "about": "how the creatures sent somewhere get on, and those nearest the player: who moves each, where to, and who is in its way",
+      "about": "creatures on their way somewhere, and those nearest the player: who moves each, its goal, its progress and who is in its way",
       "input": {
         "additionalProperties": false,
         "properties": {
           "rows": {
-            "description": "Rows of creatures sent somewhere, 50 unless given",
+            "description": "Most creatures to list, 50 by default",
             "maximum": 200,
             "minimum": 0,
             "type": "integer"
@@ -3009,12 +3009,12 @@
     },
     {
       "name": "falls",
-      "about": "the creatures knocked down, dead or worn down by hits, and those nearest the player: what each does, how fast it goes, by which motion it gets up and how near it is to staggering",
+      "about": "creatures that are knocked down, dead or worn down by hits, and those nearest the player: the state and speed of each, the motion it gets up with, and how near it is to staggering",
       "input": {
         "additionalProperties": false,
         "properties": {
           "rows": {
-            "description": "Rows of creatures down or worn, 50 unless given",
+            "description": "Most creatures to list, 50 by default",
             "maximum": 200,
             "minimum": 0,
             "type": "integer"
@@ -3025,18 +3025,18 @@
     },
     {
       "name": "frame",
-      "about": "frame times and the frame report's `sections`, the fields of a section not asked for `null`",
+      "about": "frame times and the frame report by `sections`; the fields of other sections are `null`",
       "input": {
         "additionalProperties": false,
         "properties": {
           "seconds": {
-            "description": "How far back the frame times are summed and listed, 5 unless given",
+            "description": "Seconds of frame times to summarize and list, 5 by default",
             "exclusiveMinimum": 0.0,
             "maximum": 10.0,
             "type": "number"
           },
           "sections": {
-            "description": "The sections answered, all but `groups`, `graph` and `intervals` where none is named; `intervals` lists each present interval of the seconds asked, oldest first",
+            "description": "Sections to answer, by default all but `groups`, `graph` and `intervals`. `intervals` lists each present interval of the requested seconds, oldest first",
             "items": {
               "enum": [
                 "times",
@@ -3059,7 +3059,7 @@
     },
     {
       "name": "weather",
-      "about": "the cycle, effect and current mix, which keeps keyframe names with no unit (`fog_distance`, `wind_speed`)",
+      "about": "cycle, effect and current mix. The mix keeps the keyframes' names, which carry no unit (`fog_distance`, `wind_speed`)",
       "input": {
         "additionalProperties": false,
         "properties": {},
@@ -3068,12 +3068,12 @@
     },
     {
       "name": "sound",
-      "about": "the listener, voices, music, mixer and acoustics, read at most four times a second (`ageMs`)",
+      "about": "listener, voices, music, mixer and acoustics, read at most four times a second (`ageMs`)",
       "input": {
         "additionalProperties": false,
         "properties": {
           "voices": {
-            "description": "Voices listed, the loudest first, 50 unless given",
+            "description": "Most voices to list, loudest first, 50 by default",
             "maximum": 200,
             "minimum": 0,
             "type": "integer"

@@ -10,9 +10,9 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `inventory give`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameInventoryGiveArguments {
-  /// The item's section, as the items panel lists it
+  /// Section of the item, as the items panel lists it
   pub section: String,
-  /// The owner's id, as find shows it; the player unless given
+  /// Id of the owner, as `find` shows it; the player by default
   pub owner: Option<u64>,
 }
 
@@ -24,7 +24,7 @@ impl CommandDeclaration for GameInventoryGiveCommand {
   const NAME: &'static str = "give";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str =
-    "makes an item of the section in an owner's hands, placed as a take places it, an ammo box full";
+    "creates an item of the section in an owner's inventory, placed as a taken item is. An ammo box is full";
 
   type Availability = Development;
   type Arguments = GameInventoryGiveArguments;

@@ -10,10 +10,10 @@ use crate::draw::game_draw_kind::GameDrawKind;
 /// Arguments of `draw`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameDrawArguments {
-  /// What to draw; every kind listed with its colours with none
+  /// Kind to draw; every kind is listed with its colours by default
   #[argument(choice)]
   pub(crate) kind: Option<GameDrawKind>,
-  /// Draw it on or stop off; switched with none
+  /// Whether to draw the kind; switches by default
   pub(crate) switch: Option<bool>,
 }
 
@@ -76,8 +76,8 @@ impl GameDrawCommand {
 
 impl CommandDeclaration for GameDrawCommand {
   const NAME: &'static str = "draw";
-  const ABOUT: &'static str = "lists what the view can draw of A-Life and the level, with its colours; with a kind \
-    draws it or stops, on or off as given";
+  const ABOUT: &'static str = "lists what the view can draw of A-Life and the level, with its colours. With a kind, \
+    starts or stops drawing it; switches by default";
 
   type Availability = Development;
   type Arguments = GameDrawArguments;

@@ -10,7 +10,7 @@ use crate::read::game_time_of_day_read::GameTimeOfDayRead;
 /// Arguments of `time`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameTimeOfDayArguments {
-  /// The time of day to move forward to, hh:mm; shown with none
+  /// Time of day to move forward to, as hh:mm; shows the current time by default
   #[argument(usage = "[hh:mm]")]
   pub time: Option<String>,
 }
@@ -32,7 +32,7 @@ impl GameTimeOfDayCommand {
 
 impl CommandDeclaration for GameTimeOfDayCommand {
   const NAME: &'static str = "time";
-  const ABOUT: &'static str = "shows the time of day, or moves the game's time forward to the next hh:mm, never back";
+  const ABOUT: &'static str = "shows the time of day, or moves the game forward to the next hh:mm, never back";
 
   type Availability = Development;
   type Arguments = GameTimeOfDayArguments;

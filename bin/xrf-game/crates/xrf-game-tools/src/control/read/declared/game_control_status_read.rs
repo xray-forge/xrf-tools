@@ -14,12 +14,12 @@ pub(crate) struct GameControlStatusRead;
 
 impl CommandDeclaration for GameControlStatusRead {
   const NAME: &'static str = "status";
-  const ABOUT: &'static str = "where the game stands: its flow (`menu`, `loading` or `playing`), tick, time, cameras, \
-    pace, movement, what is drawn, tools, recording, memory and what its loop and main thread cost; with no game loop, \
-    only its flow, menu, window and run fields. `simState.kind` is `running`, `paused` or `stepping`; `view` `actor` \
-    or `free`; `stance` `standing`, `crouching` or `crouchingLow`; `gait` `walk`, `run`, `sprint` or `crouch`. \
-    `camera` is the actor's even while a free camera flies, whose own is `freeCamera`. `meanUs` and `worstUs` cover \
-    the last whole second timed; `tick` leaves out its sleep, `iteration` its wait for events";
+  const ABOUT: &'static str = "state of the game: its flow (`menu`, `loading` or `playing`), tick, time, cameras, \
+    pace, movement, drawn kinds, tools, recording, memory, and the cost of its loop and main thread. Without a game \
+    loop, only the flow, menu, window and run fields. `simState.kind` is `running`, `paused` or `stepping`; `view` is \
+    `actor` or `free`; `stance` is `standing`, `crouching` or `crouchingLow`; `gait` is `walk`, `run`, `sprint` or \
+    `crouch`. `camera` is always the actor's; a free camera is in `freeCamera`. `meanUs` and `worstUs` cover the last \
+    whole second timed; `tick` leaves out its sleep, and `iteration` its wait for events";
 
   type Availability = Release;
   type Arguments = CommandNoArguments;

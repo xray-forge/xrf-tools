@@ -14,7 +14,7 @@ use crate::save::game_server_saves::GameServerSaves;
 /// Arguments of `saves delete`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameSavesDeleteArguments {
-  /// The save to delete, spaces and all
+  /// Name of the save, which may contain spaces
   #[argument(rest)]
   pub name: String,
 }
@@ -25,7 +25,7 @@ pub struct GameSavesDeleteCommand;
 impl CommandDeclaration for GameSavesDeleteCommand {
   const NAME: &'static str = "delete";
   const GROUP: Option<&'static str> = Some(GameSaveCommands::SAVES);
-  const ABOUT: &'static str = "deletes save name and its backup";
+  const ABOUT: &'static str = "deletes a save and its backup";
 
   type Availability = Release;
   type Arguments = GameSavesDeleteArguments;

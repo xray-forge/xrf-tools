@@ -259,10 +259,10 @@ fn states_the_kept_history_and_each_default_as_they_are() {
     ("sound", "voices", GameAudioPanel::VOICES),
   ] {
     assert!(
-      help(read, argument).contains(&format!("{default} unless given")),
+      help(read, argument).contains(&format!("{default} by default")),
       "{read} {argument}"
     );
   }
 
-  assert!(help("frame", "seconds").contains(&format!("{} unless given", GameTimingsFrameCommand::SPAN.as_secs())));
+  assert!(help("frame", "seconds").contains(&format!("{} by default", GameTimingsFrameCommand::SPAN.as_secs())));
 }

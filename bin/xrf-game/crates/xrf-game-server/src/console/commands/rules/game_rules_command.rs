@@ -10,7 +10,7 @@ pub(crate) struct GameRulesCommand;
 
 impl CommandDeclaration for GameRulesCommand {
   const NAME: &'static str = "rules";
-  const ABOUT: &'static str = "lists the rules the running game plays by, which its saves keep";
+  const ABOUT: &'static str = "lists the rules of the running game, which its saves keep";
 
   type Availability = Release;
   type Arguments = CommandNoArguments;

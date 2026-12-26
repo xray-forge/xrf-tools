@@ -12,7 +12,8 @@ pub(crate) struct GameAlifeStatusCommand;
 impl CommandDeclaration for GameAlifeStatusCommand {
   const NAME: &'static str = "status";
   const GROUP: Option<&'static str> = Some(GameAlifeCommands::ALIFE);
-  const ABOUT: &'static str = "where A-Life stands: its objects online and in squads, its distances, its last update";
+  const ABOUT: &'static str = "shows the state of A-Life: its online objects and squads, its switch distances and its \
+    last update";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

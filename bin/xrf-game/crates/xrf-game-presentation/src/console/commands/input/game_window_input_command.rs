@@ -9,7 +9,7 @@ use crate::input::game_window_input::GameWindowInput;
 /// Arguments of `window_input`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameWindowInputArguments {
-  /// The window's keyboard and mouse play on, or only an agent's input off; shown with none
+  /// Whether the window's keyboard and mouse control the game; shows the current value by default
   pub switch: Option<bool>,
 }
 
@@ -65,7 +65,7 @@ impl GameWindowInputCommand {
 impl CommandDeclaration for GameWindowInputCommand {
   const NAME: &'static str = "window_input";
   const ABOUT: &'static str =
-    "shows whether the window's keyboard and mouse play; off leaves only an agent's input, on gives them back";
+    "shows or sets whether the window's keyboard and mouse control the game. With off, only an agent's input does";
 
   type Availability = Release;
   type Arguments = GameWindowInputArguments;

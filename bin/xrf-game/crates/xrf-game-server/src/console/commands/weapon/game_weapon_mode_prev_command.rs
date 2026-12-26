@@ -12,7 +12,7 @@ pub(crate) struct GameWeaponModePrevCommand;
 impl CommandDeclaration for GameWeaponModePrevCommand {
   const NAME: &'static str = "mode_prev";
   const GROUP: Option<&'static str> = Some(GameWeaponCommands::WEAPON);
-  const ABOUT: &'static str = "turns the fire mode back, as its key does";
+  const ABOUT: &'static str = "selects the previous fire mode, as its key does";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

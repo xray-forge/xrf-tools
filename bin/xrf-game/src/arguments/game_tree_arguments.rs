@@ -5,12 +5,11 @@ use clap::Args;
 /// Arguments of every verb that reads a game tree: its root, and whether caches are used.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Args)]
 pub struct GameTreeArguments {
-  /// X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the
-  /// directory holding the executable.
+  /// Root of the X-Ray game tree: an installation with packed archives, or a loose `gamedata`. By default, the
+  /// directory of the executable.
   #[arg(long)]
   pub root: Option<PathBuf>,
-  /// Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the
-  /// settings say, as a test reading only the tree wants.
+  /// Derives everything from the tree again. The game's caches are neither read nor written, whatever the settings say.
   #[arg(long)]
   pub no_cache: bool,
 }

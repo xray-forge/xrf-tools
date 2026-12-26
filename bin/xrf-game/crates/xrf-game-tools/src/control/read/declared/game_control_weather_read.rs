@@ -12,7 +12,7 @@ pub(crate) struct GameControlWeatherRead;
 
 impl CommandDeclaration for GameControlWeatherRead {
   const NAME: &'static str = "weather";
-  const ABOUT: &'static str = "the cycle, effect and current mix, which keeps keyframe names with no unit \
+  const ABOUT: &'static str = "cycle, effect and current mix. The mix keeps the keyframes' names, which carry no unit \
     (`fog_distance`, `wind_speed`)";
 
   type Availability = Release;

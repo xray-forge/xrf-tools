@@ -9,7 +9,7 @@ use crate::control::read::game_read_reply::GameReadReply;
 /// Arguments of `paths`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlPathsArguments {
-  /// Rows of creatures sent somewhere, 50 unless given
+  /// Most creatures to list, 50 by default
   #[argument(max = GameAlifeRead::MOST_ROWS)]
   pub(crate) rows: Option<usize>,
 }
@@ -19,8 +19,8 @@ pub(crate) struct GameControlPathsRead;
 
 impl CommandDeclaration for GameControlPathsRead {
   const NAME: &'static str = "paths";
-  const ABOUT: &'static str = "how the creatures sent somewhere get on, and those nearest the player: who moves each, \
-    where to, and who is in its way";
+  const ABOUT: &'static str = "creatures on their way somewhere, and those nearest the player: who moves each, its \
+    goal, its progress and who is in its way";
 
   type Availability = Release;
   type Arguments = GameControlPathsArguments;

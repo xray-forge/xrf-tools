@@ -17,7 +17,7 @@ pub(crate) struct GameSavesCommand;
 impl CommandDeclaration for GameSavesCommand {
   const NAME: &'static str = GameSaveCommands::SAVES;
   const ABOUT: &'static str =
-    "lists the saves, newest first: each one's level, time of day, tick and age, or why it does not read";
+    "lists the saves, newest first: the level, time of day, tick and age of each, or why it cannot be read";
 
   type Availability = Release;
   type Arguments = CommandNoArguments;

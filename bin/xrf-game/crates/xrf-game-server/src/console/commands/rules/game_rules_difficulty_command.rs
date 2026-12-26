@@ -13,7 +13,7 @@ use crate::read::rules::game_rules_difficulty_read::GameRulesDifficultyRead;
 /// Arguments of `rules difficulty`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameRulesDifficultyArguments {
-  /// The difficulty the running game plays at from the next tick; shown with none
+  /// Difficulty of the running game from the next tick; shows the current one by default
   #[argument(choice)]
   pub(crate) difficulty: Option<Difficulty>,
 }
@@ -43,8 +43,8 @@ impl GameRulesDifficultyCommand {
 impl CommandDeclaration for GameRulesDifficultyCommand {
   const NAME: &'static str = "difficulty";
   const GROUP: Option<&'static str> = Some(GameRulesCommand::NAME);
-  const ABOUT: &'static str = "shows or sets the running game's difficulty, which its saves keep, as X-Ray's \
-    g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops";
+  const ABOUT: &'static str = "shows or sets the difficulty of the running game, as X-Ray's g_game_difficulty. It \
+    changes the hit power of the player's shots and the item counts of dead stalkers, and saves keep it";
 
   type Availability = Release;
   type Arguments = GameRulesDifficultyArguments;

@@ -12,7 +12,7 @@ pub(crate) struct GameWeaponLowerCommand;
 impl CommandDeclaration for GameWeaponLowerCommand {
   const NAME: &'static str = "lower";
   const GROUP: Option<&'static str> = Some(GameWeaponCommands::WEAPON);
-  const ABOUT: &'static str = "lowers the sights, as the aim key let up does";
+  const ABOUT: &'static str = "lowers the sights, as releasing the aim key does";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

@@ -9,7 +9,7 @@ use crate::console::game_console_state::GameConsoleState;
 /// Arguments of `camera free`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameCameraFreeArguments {
-  /// Fly a camera of its own on or follow the actor off; switched with none
+  /// Whether the free camera flies; switches by default
   pub switch: Option<bool>,
 }
 
@@ -21,8 +21,7 @@ pub struct GameCameraFreeCommand;
 impl CommandDeclaration for GameCameraFreeCommand {
   const NAME: &'static str = "free";
   const GROUP: Option<&'static str> = Some(GameCameraCommands::CAMERA);
-  const ABOUT: &'static str =
-    "flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none";
+  const ABOUT: &'static str = "switches between a free camera, which leaves the actor in place, and the actor's view";
 
   type Availability = Development;
   type Arguments = GameCameraFreeArguments;

@@ -10,11 +10,11 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `inventory put`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryPutArguments {
-  /// The open inventory box's or dead stalker's id, as find shows it
+  /// Id of the open inventory box or dead stalker, as `find` shows it
   pub(crate) holder: u64,
-  /// The held item's id, as inventory shows it
+  /// Id of the held item, as `inventory` shows it
   pub(crate) item: u64,
-  /// The owner's id, as find shows it; the player unless given
+  /// Id of the owner, as `find` shows it; the player by default
   pub(crate) owner: Option<u64>,
 }
 
@@ -25,8 +25,8 @@ pub(crate) struct GameInventoryPutCommand;
 impl CommandDeclaration for GameInventoryPutCommand {
   const NAME: &'static str = "put";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "has a living owner put a held item into an open inventory box or a dead stalker's \
-    body, a body's ruck; a box that takes nothing in and a quest item are refused";
+  const ABOUT: &'static str = "moves a held item of a living owner into an open inventory box or the ruck of a dead \
+    stalker. A quest item is refused, and so is a box that accepts no items";
 
   type Availability = Development;
   type Arguments = GameInventoryPutArguments;

@@ -13,13 +13,14 @@ use crate::arguments::game_window_arguments::GameWindowArguments;
 /// (`GameLaunchPlan::read`). A difficulty may therefore follow the spawn without a seed (`start all veteran`).
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameStartArguments {
-  /// Spawn to start a new game from (`all` for `spawns\all.spawn`), by name; the level is the one its actor stands on.
+  /// Name of the spawn to start from, such as `all` for `spawns\all.spawn`. The game starts on the level of the spawn's
+  /// actor.
   #[arg(value_name = "SPAWN")]
   pub spawn: String,
-  /// Simulation seed, so the same seed starts the same game; without it a new one is made and logged.
+  /// Simulation seed. The same seed starts the same game; without one, a new seed is made and logged.
   #[arg(value_name = "SEED")]
   pub seed: Option<String>,
-  /// Difficulty the new game is played at, which its saves keep; stalker unless named.
+  /// Difficulty of the new game, kept in its saves; stalker by default.
   #[arg(
     value_name = "DIFFICULTY",
     value_parser = PossibleValuesParser::new(CommandKind::of_choice::<Difficulty>().list_values()),
@@ -29,14 +30,14 @@ pub struct GameStartArguments {
   /// The game tree.
   #[command(flatten)]
   pub tree: GameTreeArguments,
-  /// Recording file of the game, created anew: every command with its tick and a state digest each simulated second,
-  /// until that game ends.
+  /// Records the game to this file, created anew, until the game ends: every command with its tick, and a state digest
+  /// each simulated second.
   #[arg(long, value_name = "FILE")]
   pub record: Option<PathBuf>,
-  /// Starts the game paused at its first tick until `pause off`, the Pause key or `step`.
+  /// Starts the game paused at its first tick, until `pause off`, the Pause key or `step`.
   #[arg(long)]
   pub paused: bool,
-  /// Movement mode of every game the run starts, walking by default.
+  /// Movement mode of every game the run starts; walking by default.
   #[arg(long, value_enum)]
   pub mode: Option<GameModeArgument>,
   /// The window, its control endpoint and its settings.

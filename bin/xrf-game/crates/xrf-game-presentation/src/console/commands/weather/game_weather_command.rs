@@ -10,7 +10,7 @@ pub(crate) struct GameWeatherCommand;
 
 impl CommandDeclaration for GameWeatherCommand {
   const NAME: &'static str = GameWeatherCommands::WEATHER;
-  const ABOUT: &'static str = "what weather plays: its cycle, the time it stands at, its keyframes, its effect";
+  const ABOUT: &'static str = "shows the current weather: its cycle, time, keyframes and effect";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

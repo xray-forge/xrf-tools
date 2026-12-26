@@ -9,7 +9,7 @@ use crate::console::game_console_state::GameConsoleState;
 /// Arguments of `settings list`.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameSettingsListArguments {
-  /// Part of a setting's dotted path; every setting with none
+  /// Part of a setting's dotted path; every setting by default
   pub(crate) part: Option<String>,
 }
 
@@ -19,7 +19,7 @@ pub(crate) struct GameSettingsListCommand;
 impl CommandDeclaration for GameSettingsListCommand {
   const NAME: &'static str = "list";
   const GROUP: Option<&'static str> = Some(GameSettingsCommands::SETTINGS);
-  const ABOUT: &'static str = "the variables, those whose name holds part";
+  const ABOUT: &'static str = "lists the variables, or only those whose name contains the part";
 
   type Availability = Release;
   type Arguments = GameSettingsListArguments;

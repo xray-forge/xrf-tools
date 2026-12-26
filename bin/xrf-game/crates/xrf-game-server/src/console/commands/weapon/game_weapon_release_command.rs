@@ -12,7 +12,7 @@ pub(crate) struct GameWeaponReleaseCommand;
 impl CommandDeclaration for GameWeaponReleaseCommand {
   const NAME: &'static str = "release";
   const GROUP: Option<&'static str> = Some(GameWeaponCommands::WEAPON);
-  const ABOUT: &'static str = "lets the trigger go, as its key let up does";
+  const ABOUT: &'static str = "releases the trigger, as releasing its key does";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

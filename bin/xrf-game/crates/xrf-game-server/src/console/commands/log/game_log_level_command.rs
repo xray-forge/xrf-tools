@@ -12,10 +12,10 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `log level`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameLogLevelArguments {
-  /// The start of a module path whose records it shows or sets, as xrf_world; a level alone sets every target's
+  /// Start of a module path, such as xrf_world, whose level is shown or set; every target by default
   #[argument(most = GameLogLevelCommand::LONGEST_TARGET)]
   pub(crate) target: Option<String>,
-  /// The level to set, default taking the startup rule back; the target's shown with none
+  /// Level to set, or default to restore the startup rule; shows the target's level by default
   #[argument(choice, usage = "[error|warn|info|debug|trace|off|default]")]
   pub(crate) level: Option<GameLogLevel>,
 }
@@ -104,9 +104,9 @@ impl GameLogLevelCommand {
 impl CommandDeclaration for GameLogLevelCommand {
   const NAME: &'static str = "level";
   const GROUP: Option<&'static str> = Some(GameLogCommands::LOG);
-  const ABOUT: &'static str = "the log's level, from RUST_LOG at the start: alone shows it, a level sets every \
-    target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file \
-    and the drawer; the drawer's own filter (Control and L) only hides what was logged";
+  const ABOUT: &'static str = "shows or sets the log level, which starts from RUST_LOG. A level alone applies to \
+    every target; with a target prefix, only to that target. The level default restores the startup rule. It controls \
+    what the log file and the drawer receive, while the drawer's own filter (Control and L) only hides records";
 
   type Availability = Development;
   type Arguments = GameLogLevelArguments;

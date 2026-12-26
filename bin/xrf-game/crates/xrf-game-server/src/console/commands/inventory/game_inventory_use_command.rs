@@ -10,9 +10,9 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `inventory use`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryUseArguments {
-  /// The held item's id, as inventory shows it
+  /// Id of the held item, as `inventory` shows it
   pub(crate) item: u64,
-  /// The owner's id, as find shows it; the player unless given
+  /// Id of the owner, as `find` shows it; the player by default
   pub(crate) owner: Option<u64>,
 }
 
@@ -23,8 +23,8 @@ pub(crate) struct GameInventoryUseCommand;
 impl CommandDeclaration for GameInventoryUseCommand {
   const NAME: &'static str = "use";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "has a living owner eat, drink or apply a held item at the next tick: one of its uses \
-    taken, its effects put on, an item spent released where its definition says so";
+  const ABOUT: &'static str = "makes a living owner eat, drink or apply a held item at the next tick. The item loses \
+    one use and its effects start. A spent item is removed if its definition says so";
 
   type Availability = Development;
   type Arguments = GameInventoryUseArguments;

@@ -10,7 +10,7 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `inventory drop_active`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryDropActiveArguments {
-  /// The owner's id, as find shows it; the player unless given
+  /// Id of the owner, as `find` shows it; the player by default
   pub(crate) owner: Option<u64>,
 }
 
@@ -21,8 +21,8 @@ pub(crate) struct GameInventoryDropActiveCommand;
 impl CommandDeclaration for GameInventoryDropActiveCommand {
   const NAME: &'static str = "drop_active";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "drops the item in hand, landing as a dropped item does; refused with nothing in hand, \
-    for a quest item and in a slot that always keeps its item";
+  const ABOUT: &'static str = "drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a \
+    quest item, and for a slot that always keeps its item";
 
   type Availability = Development;
   type Arguments = GameInventoryDropActiveArguments;

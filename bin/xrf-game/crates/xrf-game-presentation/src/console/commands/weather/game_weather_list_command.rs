@@ -9,7 +9,7 @@ use crate::console::game_console_state::GameConsoleState;
 /// Arguments of `weather list`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameWeatherListArguments {
-  /// List every cycle the game has in place of the level's
+  /// Lists every cycle of the game instead of the level's
   #[argument(keyword)]
   pub(crate) all: bool,
 }
@@ -22,7 +22,8 @@ pub(crate) struct GameWeatherListCommand;
 impl CommandDeclaration for GameWeatherListCommand {
   const NAME: &'static str = "list";
   const GROUP: Option<&'static str> = Some(GameWeatherCommands::WEATHER);
-  const ABOUT: &'static str = "the cycles the level offers, the first it starts in; all lists every cycle the game has";
+  const ABOUT: &'static str = "lists the weather cycles of the level, starting with the one it begins in, or with \
+    all, every cycle of the game";
 
   type Availability = Development;
   type Arguments = GameWeatherListArguments;

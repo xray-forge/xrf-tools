@@ -10,10 +10,10 @@ use crate::hud::game_hud_visibility::GameHudVisibility;
 /// Arguments of `hud`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameHudArguments {
-  /// The part to show or hide; every part with none
+  /// Part to show or hide; every part by default
   #[argument(choice)]
   pub(crate) part: Option<GameHudPart>,
-  /// Show it on or hide it off; a part named is switched with none
+  /// Whether to show it; a named part switches by default
   pub(crate) switch: Option<bool>,
 }
 
@@ -55,8 +55,8 @@ impl GameHudCommand {
 
 impl CommandDeclaration for GameHudCommand {
   const NAME: &'static str = "hud";
-  const ABOUT: &'static str = "lists the HUD's parts and whether each shows; with a part shows or hides it, with on \
-    or off alone every part";
+  const ABOUT: &'static str = "lists the parts of the HUD and whether each is shown. With a part, shows or hides it; \
+    with on or off alone, every part";
 
   type Availability = Release;
   type Arguments = GameHudArguments;

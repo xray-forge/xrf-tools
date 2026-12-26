@@ -10,7 +10,7 @@ use crate::devtools::game_panels::GamePanels;
 /// Arguments of `tools`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameToolsArguments {
-  /// Tools mode on, the menu bar and the panels taking the mouse, or off; switched with none
+  /// Whether tools mode is on; switches by default
   pub(crate) switch: Option<bool>,
 }
 
@@ -55,8 +55,7 @@ impl GameToolsCommand {
 
 impl CommandDeclaration for GameToolsCommand {
   const NAME: &'static str = "tools";
-  const ABOUT: &'static str =
-    "switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too";
+  const ABOUT: &'static str = "switches tools mode, in which the menu bar and the panels take the mouse, as F10 does";
 
   type Availability = Development;
   type Arguments = GameToolsArguments;

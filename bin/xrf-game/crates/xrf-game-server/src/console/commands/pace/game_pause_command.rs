@@ -8,7 +8,7 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `pause`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GamePauseArguments {
-  /// Hold the game's ticks on or run them off; switched with none
+  /// Whether the game is paused; switches by default
   pub switch: Option<bool>,
 }
 
@@ -18,8 +18,8 @@ pub struct GamePauseCommand;
 
 impl CommandDeclaration for GamePauseCommand {
   const NAME: &'static str = "pause";
-  const ABOUT: &'static str = "pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape \
-    and Pause do, a step running stopped where it stands";
+  const ABOUT: &'static str = "pauses the game's ticks or resumes them; switches by default, as Escape and Pause do. \
+    Drawing goes on while paused, and a running step stops where it is";
 
   type Availability = Release;
   type Arguments = GamePauseArguments;

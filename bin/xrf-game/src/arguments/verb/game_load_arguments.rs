@@ -9,20 +9,20 @@ use crate::arguments::game_window_arguments::GameWindowArguments;
 /// Arguments of `load <file>`. The save gives the spawn and the seed.
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameLoadArguments {
-  /// Save file to open the game from.
+  /// Save file to open.
   #[arg(value_name = "FILE")]
   pub file: PathBuf,
   /// The game tree.
   #[command(flatten)]
   pub tree: GameTreeArguments,
-  /// Recording file of the game, created anew from the save opened: every command with its tick and a state digest
-  /// each simulated second, until that game ends.
+  /// Records the game to this file, created anew, until the game ends: every command with its tick, and a state digest
+  /// each simulated second.
   #[arg(long, value_name = "FILE")]
   pub record: Option<PathBuf>,
-  /// Opens the game paused at the save's tick until `pause off`, the Pause key or `step`.
+  /// Opens the game paused at the save's tick, until `pause off`, the Pause key or `step`.
   #[arg(long)]
   pub paused: bool,
-  /// Movement mode of every game the run starts, walking by default.
+  /// Movement mode of every game the run starts; walking by default.
   #[arg(long, value_enum)]
   pub mode: Option<GameModeArgument>,
   /// The window, its control endpoint and its settings.

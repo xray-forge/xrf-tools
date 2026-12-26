@@ -9,10 +9,10 @@ use crate::control::read::game_read_reply::GameReadReply;
 /// Arguments of `find`.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlFindArguments {
-  /// Objects listed, 50 unless given
+  /// Most objects to list, 50 by default
   #[argument(max = GameFindRead::MOST_ROWS)]
   pub(crate) rows: Option<usize>,
-  /// Part of a name, section, class or story id, or an id, ignoring case, not blank
+  /// Id, or part of a name, section, class or story id, ignoring case. Must not be blank
   #[argument(rest, most = GameFindRead::MOST_TEXT_CHARS)]
   pub(crate) text: String,
 }
@@ -28,7 +28,7 @@ impl GameControlFindRead {
 
 impl CommandDeclaration for GameControlFindRead {
   const NAME: &'static str = "find";
-  const ABOUT: &'static str = "objects by text or id on any level, those on the actor's level first, by distance";
+  const ABOUT: &'static str = "objects by text or id on any level; those on the actor's level first, by distance";
 
   type Availability = Release;
   type Arguments = GameControlFindArguments;

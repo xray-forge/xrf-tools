@@ -12,10 +12,9 @@ pub(crate) struct GameTimingsMainCommand;
 impl CommandDeclaration for GameTimingsMainCommand {
   const NAME: &'static str = "main";
   const GROUP: Option<&'static str> = Some(GameTimingsCommands::TIMINGS);
-  const ABOUT: &'static str = "what the main thread's work cost over the last second: each iteration with its wait \
-    for events left out and its events, flow, console, layers' update and draw, then each build of the overlay with \
-    its game side, egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations \
-    and builds came a second";
+  const ABOUT: &'static str = "shows the cost of the main thread over the last second, as the latest, mean and worst \
+    milliseconds. Covers each iteration, without its wait for events (events, flow, console, layer update and draw), \
+    and each overlay build (game side, egui run, tessellation), with the count of both";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

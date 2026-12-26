@@ -10,7 +10,7 @@ pub(crate) struct GameStatusCommand;
 
 impl CommandDeclaration for GameStatusCommand {
   const NAME: &'static str = "status";
-  const ABOUT: &'static str = "where the game stands: its tick and day, the camera, the objects";
+  const ABOUT: &'static str = "shows the state of the game: its tick and day, its camera and its objects";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

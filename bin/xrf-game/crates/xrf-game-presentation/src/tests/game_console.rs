@@ -175,13 +175,17 @@ fn helps_with_completes_and_supplies_the_servers_commands_as_its_own() {
   assert!(
     help
       .iter()
-      .any(|line| line.starts_with("status - where the game stands"))
+      .any(|line| line.starts_with("status - shows the state of the game"))
   );
-  assert!(help.iter().any(|line| line.starts_with("alife - where A-Life stands")));
   assert!(
     help
       .iter()
-      .any(|line| line.starts_with("  alife status - where A-Life stands"))
+      .any(|line| line.starts_with("alife - shows the state of A-Life"))
+  );
+  assert!(
+    help
+      .iter()
+      .any(|line| line.starts_with("  alife status - shows the state of A-Life"))
   );
   assert_eq!(played.complete("alife s").line, "alife status ");
   assert_eq!(played.complete("travel HI").line, "travel hilltop ");

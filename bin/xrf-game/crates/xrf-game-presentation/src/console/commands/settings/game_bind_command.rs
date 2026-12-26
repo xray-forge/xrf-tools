@@ -8,13 +8,13 @@ use crate::console::game_console_state::GameConsoleState;
 /// Arguments of `bind`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameBindArguments {
-  /// The action to bind, by its X-Ray name
+  /// Action to bind, by its X-Ray name
   #[argument(supplied = GameBindCommand::ACTIONS)]
   pub(crate) action: String,
-  /// The key, one word by SDL's name or X-Ray's, none to restore the tree's; the action's keys shown with none
+  /// Key, as one word, by its SDL or X-Ray name; none restores the tree's key. Without it, the action's keys are shown
   #[argument(usage = "[key|none]")]
   pub(crate) key: Option<String>,
-  /// Bind the action's second key in place of its main one
+  /// Binds the second key of the action instead of the main one
   #[argument(keyword)]
   pub(crate) second: bool,
 }
@@ -33,8 +33,9 @@ impl GameBindCommand {
 
 impl CommandDeclaration for GameBindCommand {
   const NAME: &'static str = "bind";
-  const ABOUT: &'static str = "binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none \
-    to restore the tree's, its second key with second; with no key shows both of the action's";
+  const ABOUT: &'static str = "binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and \
+    none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the \
+    action";
 
   type Availability = Release;
   type Arguments = GameBindArguments;

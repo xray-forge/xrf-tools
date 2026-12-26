@@ -20,11 +20,11 @@ impl DefinitionValue for EffectDuration {
     DefinitionValueType::NumberOrChoice(&[
       DefinitionChoiceValue {
         name: "instant",
-        help: "It changes what it changes once and is gone",
+        help: "Makes its changes once, then ends",
       },
       DefinitionChoiceValue {
         name: "infinite",
-        help: "It lasts until what put it on takes it off",
+        help: "Lasts until its source takes it off",
       },
     ])
   }

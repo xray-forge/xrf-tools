@@ -9,7 +9,7 @@ use crate::console::game_console_state::GameConsoleState;
 /// Arguments of `camera goto`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameCameraGotoArguments {
-  /// The object's id, as find and the A-Life and inspector panels write it
+  /// Id of the object, as `find` and the A-Life and inspector panels show it
   pub(crate) id: u64,
 }
 
@@ -21,8 +21,8 @@ pub(crate) struct GameCameraGotoCommand;
 impl CommandDeclaration for GameCameraGotoCommand {
   const NAME: &'static str = "goto";
   const GROUP: Option<&'static str> = Some(GameCameraCommands::CAMERA);
-  const ABOUT: &'static str = "stands the free camera a few metres off an object of the actor's level, looking at it, \
-    at its holder's place where another holds it; the actor stands where it was";
+  const ABOUT: &'static str = "places the free camera a few metres from an object of the actor's level, looking at \
+    it. An object held by another is viewed at its holder. The actor does not move";
 
   type Availability = Development;
   type Arguments = GameCameraGotoArguments;

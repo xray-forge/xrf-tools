@@ -13,29 +13,28 @@ use crate::console::game_console_state::GameConsoleState;
 /// Arguments of `camera pose`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameCameraPoseArguments {
-  /// Where the camera stands, x y z in metres in engine space
+  /// Position of the camera: x y z, in metres in engine space
   #[argument(
     min = -GameCameraPoseCommand::MOST_COORDINATE,
     max = GameCameraPoseCommand::MOST_COORDINATE,
     usage = "<x> <y> <z>"
   )]
   pub(crate) position: [f32; 3],
-  /// The point it looks at, x y z in metres in engine space; as the view faces unless given
+  /// Point the camera looks at: x y z, in metres in engine space; the view's direction is kept by default
   #[argument(
     min = -GameCameraPoseCommand::MOST_COORDINATE,
     max = GameCameraPoseCommand::MOST_COORDINATE,
     usage = "[<tx> <ty> <tz>]"
   )]
   pub(crate) target: Option<[f32; 3]>,
-  /// The free camera stands there instead of the actor, which stands where it was: started where none flies, as
-  /// `camera free on` starts it, and taken at once, while paused and in a replay too, sending the loop nothing.
-  /// Streaming, the sound's listener and a pick follow it; A-Life's switch stays with the actor, so objects beyond its
-  /// offline distance from the actor are not drawn; `camera free off` puts the view back on the actor. False unless
-  /// given
+  /// Places the free camera instead of the actor, starting it as `camera free on` does if needed. It moves at once,
+  /// even while paused or in a replay, and sends the loop nothing. Streaming, the sound's listener and picking follow
+  /// the free camera. A-Life still switches objects by the actor, so objects beyond its offline distance from the actor
+  /// are not drawn. `camera free off` returns the view to the actor. False by default
   #[argument(keyword)]
   pub(crate) free: bool,
-  /// The view black across the jump until the renderer reports the place drawn whole, at most 1 s, then fading back;
-  /// drawn as a cut however short. False unless given
+  /// Keeps the view black until the renderer reports the place drawn whole, for at most 1 s, then fades back in. The
+  /// jump is drawn as a cut even over a short distance. False by default
   #[argument(keyword)]
   pub(crate) fade: bool,
 }
@@ -54,10 +53,11 @@ impl GameCameraPoseCommand {
 impl CommandDeclaration for GameCameraPoseCommand {
   const NAME: &'static str = "pose";
   const GROUP: Option<&'static str> = Some(GameCameraCommands::CAMERA);
-  const ABOUT: &'static str = "stands the actor at x y z in metres in engine space, looking at the target or as the \
-    view faces, as a recorded command answered at the tick taking it, at once while paused (taken once the game steps) \
-    and refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, the \
-    actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s";
+  const ABOUT: &'static str = "places the actor at x y z, in metres in engine space, facing the target or as the view \
+    faces. A walking actor stops there. The move is a recorded command: it answers at the tick that takes it, or at \
+    once while paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, \
+    at once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at most \
+    1 s";
   const EXPOSURE: Option<CommandExposure> = Some(CommandExposure { call: "pose" });
 
   type Availability = Development;

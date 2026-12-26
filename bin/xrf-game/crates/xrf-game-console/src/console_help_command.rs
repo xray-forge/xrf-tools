@@ -9,7 +9,7 @@ pub struct ConsoleHelpCommand;
 
 impl CommandDeclaration for ConsoleHelpCommand {
   const NAME: &'static str = "help";
-  const ABOUT: &'static str = "the commands; with a command's or a variable's name, what it takes";
+  const ABOUT: &'static str = "lists the commands. With the name of a command or variable, describes it";
 
   type Availability = Release;
   type Arguments = ConsoleHelpArguments;

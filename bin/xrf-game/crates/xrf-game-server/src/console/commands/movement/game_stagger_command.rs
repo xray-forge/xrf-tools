@@ -9,7 +9,7 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `stagger`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameStaggerArguments {
-  /// The online creature's id, as find shows it
+  /// Id of the online creature, as `find` shows it
   pub(crate) creature: u64,
 }
 
@@ -19,8 +19,8 @@ pub(crate) struct GameStaggerCommand;
 
 impl CommandDeclaration for GameStaggerCommand {
   const NAME: &'static str = "stagger";
-  const ABOUT: &'static str = "has an online creature stagger as from hits that wore it down, where its section names \
-    how; the player never staggers";
+  const ABOUT: &'static str = "makes an online creature stagger as if hits wore it down, if its section defines how. \
+    The player never staggers";
 
   type Availability = Development;
   type Arguments = GameStaggerArguments;

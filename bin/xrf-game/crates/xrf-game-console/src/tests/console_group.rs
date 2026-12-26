@@ -250,7 +250,7 @@ fn lists_a_group_once_with_its_verbs_under_it_and_helps_with_each_verb() {
   assert_eq!(
     run(&registry, &mut tallied, "help").lines,
     [
-      "help [name] - the commands; with a command's or a variable's name, what it takes",
+      "help [name] - lists the commands. With the name of a command or variable, describes it",
       "bump - counts up",
       "shelf - lists its commands: clear, list",
       "  shelf clear - clears the shelf",

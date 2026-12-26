@@ -14,12 +14,12 @@ use crate::session::game_load_source::GameLoadSource;
 /// Arguments of `start`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameStartArguments {
-  /// A spawn of the tree's spawns directory, by its name
+  /// Name of a spawn in the tree's spawns directory
   #[argument(supplied = GameStartCommand::SPAWNS)]
   pub spawn: String,
-  /// The seed every random draw is keyed by; from the clock unless given
+  /// Seed of every random draw; from the clock by default
   pub seed: Option<u64>,
-  /// The difficulty the new game is played at, which its saves keep; stalker unless given
+  /// Difficulty of the new game, kept in its saves; stalker by default
   #[argument(choice)]
   pub difficulty: Option<Difficulty>,
 }
@@ -59,9 +59,9 @@ impl GameStartCommand {
 
 impl CommandDeclaration for GameStartCommand {
   const NAME: &'static str = "start";
-  const ABOUT: &'static str = "starts a new game from a spawn of the tree's spawns directory, as all, on its actor's \
-    level, stopping any game before; the seed keys every random draw, from the clock unless given, and the game plays \
-    at the difficulty given, stalker unless given";
+  const ABOUT: &'static str = "starts a new game from a spawn in the tree's spawns directory, such as all, on the \
+    level of its actor. It stops any running game. The seed determines every random draw and comes from the clock by \
+    default. The difficulty is stalker by default";
 
   type Availability = Release;
   type Arguments = GameStartArguments;

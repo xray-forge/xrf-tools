@@ -1,411 +1,411 @@
 > help
-help [name] - the commands; with a command's or a variable's name, what it takes
-alife - where A-Life stands: its objects online and in squads, its distances, its last update
-  alife events [count] - what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps
-  alife status - where A-Life stands: its objects online and in squads, its distances, its last update
-attack <creature> [target|off] - has a creature aim from its eye at a target's chest, the player unless an id is given, and pull its trigger every half second with the firearm in its hands; off stops it
-bind <action> [key|none] [second] - binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's, its second key with second; with no key shows both of the action's
-blast <section> <x> <y> <z> - sets off the blast wave an exploding section makes at a place, as the player's own: it hurts and throws every creature it reaches
+help [name] - lists the commands. With the name of a command or variable, describes it
+alife - shows the state of A-Life: its online objects and squads, its switch distances and its last update
+  alife events [count] - lists A-Life's events, newest first, each with its tick and the id of its object: 50 by default and at most 200, of the last 5000 kept
+  alife status - shows the state of A-Life: its online objects and squads, its switch distances and its last update
+attack <creature> [target|off] - makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. The target is the player by default, and off stops the attack
+bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
+blast <section> <x> <y> <z> - sets off the explosion of a section at a place, as if the player caused it. It hurts and throws every creature in reach
 camera - lists its commands: free, goto, pose
-  camera free [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
-  camera goto <id> - stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was
-  camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y z in metres in engine space, looking at the target or as the view faces, as a recorded command answered at the tick taking it, at once while paused (taken once the game steps) and refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s
-draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given
-export_configs <file> - writes every value the game read from its tree's configs and definitions to a text file, a line each, sorted: compare two builds' files to see what a change of a reader moved
-find <text> [count] - finds the objects whose name, section, class or story id holds the text, ignoring case, or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, 200 at most
-hooks - every hook point the game registered, in name order, with its kind (event, guard, modifier, condition, effect) and whether it holds its default or was replaced
-hud [part] [on|off] - lists the HUD's parts and whether each shows; with a part shows or hides it, with on or off alone every part
-inspect <id> - shows an object of the running game in the inspector panel, opening it, and says who it is
-inventory [owner] - lists what an owner holds, the player unless an id is given: each item's id, section, place and weight, with the weight carried against the carry limit
-  inventory drop <item> [owner] - drops a held item, the player's half a metre ahead on the ground, a creature's at its feet; a quest item is refused
-  inventory drop_active [owner] - drops the item in hand, landing as a dropped item does; refused with nothing in hand, for a quest item and in a slot that always keeps its item
-  inventory give <section> [owner] - makes an item of the section in an owner's hands, placed as a take places it, an ammo box full
-  inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a slot by its number, the belt or the ruck, as dragging it in the inventory does, by the item's rules
-  inventory put <holder> <item> [owner] - has a living owner put a held item into an open inventory box or a dead stalker's body, a body's ruck; a box that takes nothing in and a quest item are refused
-  inventory quick_slot <1-4> <section|none> [owner] - names an eatable item section in a quick slot, or empties it with none, as dropping an item on the actor menu's quick slot does; the slot keeps the section once none is carried
-  inventory quick_use <1-4> [owner] - uses what a quick slot names as its quick_use key does: the first of its section with a use left on the belt, then in the ruck, at the next tick
-  inventory take <item> [owner] - has an owner take an item, to its slot, the belt or the ruck by the item's rules: a free one, the player within 2 m, or one out of an open inventory box or a dead stalker's body it searches, the player within 3 m
-  inventory take_all <holder> [owner] - has a living owner take every item out of an open inventory box or a dead stalker's body it searches, the player within 3 m, each placed as a take places it; one it may not take stays, refused where all of them do
-  inventory use <item> [owner] - has a living owner eat, drink or apply a held item at the next tick: one of its uses taken, its effects put on, an item spent released where its definition says so
-  inventory wield <slot> [owner] - takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away
-knockdown <creature> [forward] [up] - knocks an online creature down: its body falls limp, thrown at a speed the way it faces and up, and the living get up again
-launch <creature> <up> [forward] - throws an online creature off its feet at a speed up and the way it faces; it falls by the level's collision and walks on from where it lands
-load [name] - loads save name, or the last save written, as X-Ray's load_last_save: in place of the running game on its level, else from its spawn
+  camera free [on|off] - switches between a free camera, which leaves the actor in place, and the actor's view
+  camera goto <id> - places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move
+  camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - places the actor at x y z, in metres in engine space, facing the target or as the view faces. A walking actor stops there. The move is a recorded command: it answers at the tick that takes it, or at once while paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, at once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at most 1 s
+draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default
+export_configs <file> - writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects
+find <text> [count] - finds objects by id, or by part of their name, section, class or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200
+hooks - lists every registered hook point by name, with its kind (event, guard, modifier, condition, effect) and whether it was replaced
+hud [part] [on|off] - lists the parts of the HUD and whether each is shown. With a part, shows or hides it; with on or off alone, every part
+inspect <id> - opens the inspector panel on an object of the running game, and names the object
+inventory [owner] - lists the items of an owner, the player by default: the id, section, place and weight of each, and the carried weight against the limit
+  inventory drop <item> [owner] - drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused
+  inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
+  inventory give <section> [owner] - creates an item of the section in an owner's inventory, placed as a taken item is. An ammo box is full
+  inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a numbered slot, the belt or the ruck, as dragging it in the inventory does. The item's own rules apply
+  inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the ruck of a dead stalker. A quest item is refused, and so is a box that accepts no items
+  inventory quick_slot <1-4> <section|none> [owner] - assigns an eatable item's section to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its section when no such item is left
+  inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the section with a use left, from the belt, then the ruck
+  inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead stalker. The player reaches a free item within 2 m, and a box or body within 3 m
+  inventory take_all <holder> [owner] - moves every item of an open inventory box or dead stalker to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
+  inventory use <item> [owner] - makes a living owner eat, drink or apply a held item at the next tick. The item loses one use and its effects start. A spent item is removed if its definition says so
+  inventory wield <slot> [owner] - takes the item of a slot in hand, or puts it away if it is already there. Slot 0 puts everything away
+knockdown <creature> [forward] [up] - knocks an online creature down. Its body falls limp, thrown forward and up at the given speeds, and a living creature gets up again
+launch <creature> <up> [forward] - throws an online creature off its feet at the given speeds. It falls by the level's collision and walks on from where it lands
+load [name] - loads a save by name, or the last one written, as X-Ray's load_last_save. A running game on the save's level is replaced in place; otherwise the game starts from its spawn
 log - lists its commands: level
-  log level [target] [error|warn|info|debug|trace|off|default] - the log's level, from RUST_LOG at the start: alone shows it, a level sets every target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file and the drawer; the drawer's own filter (Control and L) only hides what was logged
-menu [on|off] - opens the menu over the game played, holding it paused, or closes it; switches with none, as Escape does. With no game the menu always shows
-music - what music plays: its track and how far in, or the wait for the next; whether a pick or the schedule chose it
-  music list - the music tracks the level has
-  music set <track>|auto - plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule
+  log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the log level, which starts from RUST_LOG. A level alone applies to every target; with a target prefix, only to that target. The level default restores the startup rule. It controls what the log file and the drawer receive, while the drawer's own filter (Control and L) only hides records
+menu [on|off] - opens the menu over the game and pauses it, or closes the menu; switches by default, as Escape does. Without a game, the menu is always open
+music - shows the current music track and its position, or the wait for the next one, and whether it was picked or came from the schedule
+  music list - lists the level's music tracks
+  music set <track>|auto - repeats one of the level's tracks, or returns to the level's schedule with auto
 noclip - switches between walking and flying through everything
-panel [name] [on|off] - lists the developer panels; with a name opens or shuts it, on or off as given
+panel [name] [on|off] - lists the developer panels. With a name, opens or closes that panel; switches by default
 patrol - lists its commands: list, walk
-  patrol list [count] - lists the spawn patrols of the actor's level, the nearest first, with their points: 50 unless counted, 200 at most
-  patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands
-pause [on|off] - pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step running stopped where it stands
-preload <level> - reads a level of the game graph while the game plays on and keeps it loaded beside the level played, in place of any level preloaded before
+  patrol list [count] - lists the spawn patrols of the actor's level and their points, nearest first: 50 by default and at most 200
+  patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands
+pause [on|off] - pauses the game's ticks or resumes them; switches by default, as Escape and Pause do. Drawing goes on while paused, and a running step stops where it is
+preload <level> - loads another level of the game graph while the game goes on, and keeps it beside the current one. It replaces the level preloaded before
 quit - quits the game
-rules - lists the rules the running game plays by, which its saves keep
-  rules difficulty [difficulty] - shows or sets the running game's difficulty, which its saves keep, as X-Ray's g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops
-save [name] - saves the running game as name, or as the next of three quick saves
-saves - lists the saves, newest first: each one's level, time of day, tick and age, or why it does not read
-  saves delete <name> - deletes save name and its backup
-screenshot [clean|tools] - saves a screenshot to the screenshots directory: clean (the default) the world alone, tools the frame as the window shows it, the developer's tools and what they draw included
+rules - lists the rules of the running game, which its saves keep
+  rules difficulty [difficulty] - shows or sets the difficulty of the running game, as X-Ray's g_game_difficulty. It changes the hit power of the player's shots and the item counts of dead stalkers, and saves keep it
+save [name] - saves the running game under a name, or as the next of three quick saves
+saves - lists the saves, newest first: the level, time of day, tick and age of each, or why it cannot be read
+  saves delete <name> - deletes a save and its backup
+screenshot [clean|tools] - saves a screenshot to the screenshots directory. By default it is clean: only the world. With tools, it shows the whole window, including the developer tools and what they draw
 settings - lists its commands: list, save
-  settings list [part] - the variables, those whose name holds part
-  settings save - saves the settings changed here to the settings file
-spawn <section> - creates a monster or stalker of the section online 4 m ahead of the player, at full health, a stalker with a specific character and its supplies; recorded and replayed, so refused during a replay
-stagger <creature> - has an online creature stagger as from hits that wore it down, where its section names how; the player never staggers
-start <spawn> [seed] [difficulty] - starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given, and the game plays at the difficulty given, stalker unless given
-state_check - copies the world as a save's snapshot would and writes each archived part as a save, reading it back strictly: the copy's cost, each part's bytes and costs, and whether it came back the same
-status - where the game stands: its tick and day, the camera, the objects
-step [ticks] - runs the game a number of ticks, one unless given, at its rate, then pauses it
-stop - stops the game running or loading, freeing it and its level, back to no game
-time [hh:mm] - shows the time of day, or moves the game's time forward to the next hh:mm, never back
-  time factor [factor] - shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor
+  settings list [part] - lists the variables, or only those whose name contains the part
+  settings save - saves the settings changed in this run to the settings file
+spawn <section> - creates a monster or stalker of the section, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it
+stagger <creature> - makes an online creature stagger as if hits wore it down, if its section defines how. The player never staggers
+start <spawn> [seed] [difficulty] - starts a new game from a spawn in the tree's spawns directory, such as all, on the level of its actor. It stops any running game. The seed determines every random draw and comes from the clock by default. The difficulty is stalker by default
+state_check - copies the world as a save does, writes each part and reads it back strictly. Shows the cost of the copy, the size and costs of each part, and whether it came back the same
+status - shows the state of the game: its tick and day, its camera and its objects
+step [ticks] - runs the game for a number of ticks at its normal rate, one by default, then pauses it
+stop - stops the running or loading game and frees it and its level
+time [hh:mm] - shows the time of day, or moves the game forward to the next hh:mm, never back
+  time factor [factor] - shows or sets the number of game seconds in a real second, as X-Ray's al_time_factor
 timings - lists its commands: frame, main, tick
-  timings frame [seconds] - the frames drawn over the last seconds, 5 unless given and at most 10: their count, median, p99 and worst, and what the tools draw into the view and the debug view it shows while either changes it
-  timings main - what the main thread's work cost over the last second: each iteration with its wait for events left out and its events, flow, console, layers' update and draw, then each build of the overlay with its game side, egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations and builds came a second
-  timings tick - what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began more than a tick late
-tools [on|off] - switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too
-travel <level> - moves the game played to a level of its game graph, holding it while the level loads; the actor arrives where X-Ray's jump_to_level puts it, on the level's vertex nearest along the graph from where it stands
+  timings frame [seconds] - shows the frames drawn in the last seconds, 5 by default and at most 10: their count, median, p99 and worst times. Also shows what the tools draw into the view and the current debug view, while either changes the picture
+  timings main - shows the cost of the main thread over the last second, as the latest, mean and worst milliseconds. Covers each iteration, without its wait for events (events, flow, console, layer update and draw), and each overlay build (game side, egui run, tessellation), with the count of both
+  timings tick - shows the cost of the game loop's ticks over the last second, as the latest, mean and worst milliseconds: the whole tick, the step, each system and the frame's assembly. Also shows how late the ticks began, and how many began more than a tick late
+tools [on|off] - switches tools mode, in which the menu bar and the panels take the mouse, as F10 does
+travel <level> - moves the game to another level of its game graph, and holds it while the level loads. The actor arrives where X-Ray's jump_to_level puts it: at the level's vertex nearest to it along the graph
 view - lists its commands: debug
-  view debug [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
-weapon - shows the player's drawn firearm: its state and motion, rounds loaded and carried, ammo and fire mode
-  weapon aim - raises the sights as its key does, held until weapon lower
+  view debug [view|off] - lists the debug views, with the meaning of their colours. With a view, shows it instead of the normal picture; off returns to the normal picture
+weapon - shows the player's drawn firearm: its state and motion, its loaded and carried rounds, its ammo and its fire mode
+  weapon aim - raises the sights, as its key does, until `weapon lower`
   weapon ammo - reloads the drawn firearm with the next ammo type it takes, as its key does
-  weapon fire - pulls the drawn firearm's trigger as its key does, held until weapon release
-  weapon lower - lowers the sights, as the aim key let up does
-  weapon mode_next - turns the fire mode forward, as its key does
-  weapon mode_prev - turns the fire mode back, as its key does
-  weapon release - lets the trigger go, as its key let up does
+  weapon fire - holds the trigger of the drawn firearm, as its key does, until `weapon release`
+  weapon lower - lowers the sights, as releasing the aim key does
+  weapon mode_next - selects the next fire mode, as its key does
+  weapon mode_prev - selects the previous fire mode, as its key does
+  weapon release - releases the trigger, as releasing its key does
   weapon reload - reloads the drawn firearm, as its key does
-weather - what weather plays: its cycle, the time it stands at, its keyframes, its effect
-  weather fx [effect] - plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx
-  weather list [all] - the cycles the level offers, the first it starts in; all lists every cycle the game has
-  weather set <cycle> [cut] - plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather
-window_input [on|off] - shows whether the window's keyboard and mouse play; off leaves only an agent's input, on gives them back
+weather - shows the current weather: its cycle, time, keyframes and effect
+  weather fx [effect] - plays a weather effect, or stops the current one, as X-Ray's level.set_weather_fx
+  weather list [all] - lists the weather cycles of the level, starting with the one it begins in, or with all, every cycle of the game
+  weather set <cycle> [cut] - plays a weather cycle, as X-Ray's level.set_weather. It fades in, or changes at once with cut
+window_input [on|off] - shows or sets whether the window's keyboard and mouse control the game. With off, only an agent's input does
 <variable> shows it, <variable> <value> sets it
 
 > help help
-help [name] - the commands; with a command's or a variable's name, what it takes
+help [name] - lists the commands. With the name of a command or variable, describes it
 
 > help alife
-alife - where A-Life stands: its objects online and in squads, its distances, its last update
-  alife events [count] - what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps
-  alife status - where A-Life stands: its objects online and in squads, its distances, its last update
+alife - shows the state of A-Life: its online objects and squads, its switch distances and its last update
+  alife events [count] - lists A-Life's events, newest first, each with its tick and the id of its object: 50 by default and at most 200, of the last 5000 kept
+  alife status - shows the state of A-Life: its online objects and squads, its switch distances and its last update
 
 > help alife events
-alife events [count] - what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps
+alife events [count] - lists A-Life's events, newest first, each with its tick and the id of its object: 50 by default and at most 200, of the last 5000 kept
 
 > help alife status
-alife status - where A-Life stands: its objects online and in squads, its distances, its last update
+alife status - shows the state of A-Life: its online objects and squads, its switch distances and its last update
 
 > help attack
-attack <creature> [target|off] - has a creature aim from its eye at a target's chest, the player unless an id is given, and pull its trigger every half second with the firearm in its hands; off stops it
+attack <creature> [target|off] - makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. The target is the player by default, and off stops the attack
 
 > help bind
-bind <action> [key|none] [second] - binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's, its second key with second; with no key shows both of the action's
+bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
 action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, pause, wpn_fire, wpn_zoom, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, wpn_1, wpn_2, wpn_3, wpn_4, wpn_5, wpn_6, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
 
 > help blast
-blast <section> <x> <y> <z> - sets off the blast wave an exploding section makes at a place, as the player's own: it hurts and throws every creature it reaches
+blast <section> <x> <y> <z> - sets off the explosion of a section at a place, as if the player caused it. It hurts and throws every creature in reach
 
 > help camera
 camera - lists its commands: free, goto, pose
-  camera free [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
-  camera goto <id> - stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was
-  camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y z in metres in engine space, looking at the target or as the view faces, as a recorded command answered at the tick taking it, at once while paused (taken once the game steps) and refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s
+  camera free [on|off] - switches between a free camera, which leaves the actor in place, and the actor's view
+  camera goto <id> - places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move
+  camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - places the actor at x y z, in metres in engine space, facing the target or as the view faces. A walking actor stops there. The move is a recorded command: it answers at the tick that takes it, or at once while paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, at once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at most 1 s
 
 > help camera free
-camera free [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
+camera free [on|off] - switches between a free camera, which leaves the actor in place, and the actor's view
 switch: on, off
 
 > help camera goto
-camera goto <id> - stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was
+camera goto <id> - places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move
 
 > help camera pose
-camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y z in metres in engine space, looking at the target or as the view faces, as a recorded command answered at the tick taking it, at once while paused (taken once the game steps) and refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s
+camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - places the actor at x y z, in metres in engine space, facing the target or as the view faces. A walking actor stops there. The move is a recorded command: it answers at the tick that takes it, or at once while paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, at once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at most 1 s
 
 > help draw
-draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given
+draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default
 kind: squads, smarts, switch, graph, volumes, ladders, paths, falls
 switch: on, off
 
 > help export_configs
-export_configs <file> - writes every value the game read from its tree's configs and definitions to a text file, a line each, sorted: compare two builds' files to see what a change of a reader moved
+export_configs <file> - writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects
 
 > help find
-find <text> [count] - finds the objects whose name, section, class or story id holds the text, ignoring case, or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, 200 at most
+find <text> [count] - finds objects by id, or by part of their name, section, class or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200
 
 > help hooks
-hooks - every hook point the game registered, in name order, with its kind (event, guard, modifier, condition, effect) and whether it holds its default or was replaced
+hooks - lists every registered hook point by name, with its kind (event, guard, modifier, condition, effect) and whether it was replaced
 
 > help hud
-hud [part] [on|off] - lists the HUD's parts and whether each shows; with a part shows or hides it, with on or off alone every part
+hud [part] [on|off] - lists the parts of the HUD and whether each is shown. With a part, shows or hides it; with on or off alone, every part
 part: indicators, crosshair, weapon
 switch: on, off
 
 > help inspect
-inspect <id> - shows an object of the running game in the inspector panel, opening it, and says who it is
+inspect <id> - opens the inspector panel on an object of the running game, and names the object
 
 > help inventory
-inventory [owner] - lists what an owner holds, the player unless an id is given: each item's id, section, place and weight, with the weight carried against the carry limit
-  inventory drop <item> [owner] - drops a held item, the player's half a metre ahead on the ground, a creature's at its feet; a quest item is refused
-  inventory drop_active [owner] - drops the item in hand, landing as a dropped item does; refused with nothing in hand, for a quest item and in a slot that always keeps its item
-  inventory give <section> [owner] - makes an item of the section in an owner's hands, placed as a take places it, an ammo box full
-  inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a slot by its number, the belt or the ruck, as dragging it in the inventory does, by the item's rules
-  inventory put <holder> <item> [owner] - has a living owner put a held item into an open inventory box or a dead stalker's body, a body's ruck; a box that takes nothing in and a quest item are refused
-  inventory quick_slot <1-4> <section|none> [owner] - names an eatable item section in a quick slot, or empties it with none, as dropping an item on the actor menu's quick slot does; the slot keeps the section once none is carried
-  inventory quick_use <1-4> [owner] - uses what a quick slot names as its quick_use key does: the first of its section with a use left on the belt, then in the ruck, at the next tick
-  inventory take <item> [owner] - has an owner take an item, to its slot, the belt or the ruck by the item's rules: a free one, the player within 2 m, or one out of an open inventory box or a dead stalker's body it searches, the player within 3 m
-  inventory take_all <holder> [owner] - has a living owner take every item out of an open inventory box or a dead stalker's body it searches, the player within 3 m, each placed as a take places it; one it may not take stays, refused where all of them do
-  inventory use <item> [owner] - has a living owner eat, drink or apply a held item at the next tick: one of its uses taken, its effects put on, an item spent released where its definition says so
-  inventory wield <slot> [owner] - takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away
+inventory [owner] - lists the items of an owner, the player by default: the id, section, place and weight of each, and the carried weight against the limit
+  inventory drop <item> [owner] - drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused
+  inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
+  inventory give <section> [owner] - creates an item of the section in an owner's inventory, placed as a taken item is. An ammo box is full
+  inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a numbered slot, the belt or the ruck, as dragging it in the inventory does. The item's own rules apply
+  inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the ruck of a dead stalker. A quest item is refused, and so is a box that accepts no items
+  inventory quick_slot <1-4> <section|none> [owner] - assigns an eatable item's section to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its section when no such item is left
+  inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the section with a use left, from the belt, then the ruck
+  inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead stalker. The player reaches a free item within 2 m, and a box or body within 3 m
+  inventory take_all <holder> [owner] - moves every item of an open inventory box or dead stalker to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
+  inventory use <item> [owner] - makes a living owner eat, drink or apply a held item at the next tick. The item loses one use and its effects start. A spent item is removed if its definition says so
+  inventory wield <slot> [owner] - takes the item of a slot in hand, or puts it away if it is already there. Slot 0 puts everything away
 
 > help inventory drop
-inventory drop <item> [owner] - drops a held item, the player's half a metre ahead on the ground, a creature's at its feet; a quest item is refused
+inventory drop <item> [owner] - drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused
 
 > help inventory drop_active
-inventory drop_active [owner] - drops the item in hand, landing as a dropped item does; refused with nothing in hand, for a quest item and in a slot that always keeps its item
+inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
 
 > help inventory give
-inventory give <section> [owner] - makes an item of the section in an owner's hands, placed as a take places it, an ammo box full
+inventory give <section> [owner] - creates an item of the section in an owner's inventory, placed as a taken item is. An ammo box is full
 
 > help inventory move
-inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a slot by its number, the belt or the ruck, as dragging it in the inventory does, by the item's rules
+inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a numbered slot, the belt or the ruck, as dragging it in the inventory does. The item's own rules apply
 
 > help inventory put
-inventory put <holder> <item> [owner] - has a living owner put a held item into an open inventory box or a dead stalker's body, a body's ruck; a box that takes nothing in and a quest item are refused
+inventory put <holder> <item> [owner] - moves a held item of a living owner into an open inventory box or the ruck of a dead stalker. A quest item is refused, and so is a box that accepts no items
 
 > help inventory quick_slot
-inventory quick_slot <1-4> <section|none> [owner] - names an eatable item section in a quick slot, or empties it with none, as dropping an item on the actor menu's quick slot does; the slot keeps the section once none is carried
+inventory quick_slot <1-4> <section|none> [owner] - assigns an eatable item's section to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its section when no such item is left
 
 > help inventory quick_use
-inventory quick_use <1-4> [owner] - uses what a quick slot names as its quick_use key does: the first of its section with a use left on the belt, then in the ruck, at the next tick
+inventory quick_use <1-4> [owner] - uses the item of a quick slot at the next tick, as its quick_use key does: the first one of the section with a use left, from the belt, then the ruck
 
 > help inventory take
-inventory take <item> [owner] - has an owner take an item, to its slot, the belt or the ruck by the item's rules: a free one, the player within 2 m, or one out of an open inventory box or a dead stalker's body it searches, the player within 3 m
+inventory take <item> [owner] - takes an item into an owner's slot, belt or ruck, by the item's rules. The item is free, or is in an open inventory box or a dead stalker. The player reaches a free item within 2 m, and a box or body within 3 m
 
 > help inventory take_all
-inventory take_all <holder> [owner] - has a living owner take every item out of an open inventory box or a dead stalker's body it searches, the player within 3 m, each placed as a take places it; one it may not take stays, refused where all of them do
+inventory take_all <holder> [owner] - moves every item of an open inventory box or dead stalker to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
 
 > help inventory use
-inventory use <item> [owner] - has a living owner eat, drink or apply a held item at the next tick: one of its uses taken, its effects put on, an item spent released where its definition says so
+inventory use <item> [owner] - makes a living owner eat, drink or apply a held item at the next tick. The item loses one use and its effects start. A spent item is removed if its definition says so
 
 > help inventory wield
-inventory wield <slot> [owner] - takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away
+inventory wield <slot> [owner] - takes the item of a slot in hand, or puts it away if it is already there. Slot 0 puts everything away
 
 > help knockdown
-knockdown <creature> [forward] [up] - knocks an online creature down: its body falls limp, thrown at a speed the way it faces and up, and the living get up again
+knockdown <creature> [forward] [up] - knocks an online creature down. Its body falls limp, thrown forward and up at the given speeds, and a living creature gets up again
 
 > help launch
-launch <creature> <up> [forward] - throws an online creature off its feet at a speed up and the way it faces; it falls by the level's collision and walks on from where it lands
+launch <creature> <up> [forward] - throws an online creature off its feet at the given speeds. It falls by the level's collision and walks on from where it lands
 
 > help load
-load [name] - loads save name, or the last save written, as X-Ray's load_last_save: in place of the running game on its level, else from its spawn
+load [name] - loads a save by name, or the last one written, as X-Ray's load_last_save. A running game on the save's level is replaced in place; otherwise the game starts from its spawn
 
 > help log
 log - lists its commands: level
-  log level [target] [error|warn|info|debug|trace|off|default] - the log's level, from RUST_LOG at the start: alone shows it, a level sets every target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file and the drawer; the drawer's own filter (Control and L) only hides what was logged
+  log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the log level, which starts from RUST_LOG. A level alone applies to every target; with a target prefix, only to that target. The level default restores the startup rule. It controls what the log file and the drawer receive, while the drawer's own filter (Control and L) only hides records
 
 > help log level
-log level [target] [error|warn|info|debug|trace|off|default] - the log's level, from RUST_LOG at the start: alone shows it, a level sets every target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file and the drawer; the drawer's own filter (Control and L) only hides what was logged
+log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the log level, which starts from RUST_LOG. A level alone applies to every target; with a target prefix, only to that target. The level default restores the startup rule. It controls what the log file and the drawer receive, while the drawer's own filter (Control and L) only hides records
 level: error, warn, info, debug, trace, off, default
 
 > help menu
-menu [on|off] - opens the menu over the game played, holding it paused, or closes it; switches with none, as Escape does. With no game the menu always shows
+menu [on|off] - opens the menu over the game and pauses it, or closes the menu; switches by default, as Escape does. Without a game, the menu is always open
 switch: on, off
 
 > help music
-music - what music plays: its track and how far in, or the wait for the next; whether a pick or the schedule chose it
-  music list - the music tracks the level has
-  music set <track>|auto - plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule
+music - shows the current music track and its position, or the wait for the next one, and whether it was picked or came from the schedule
+  music list - lists the level's music tracks
+  music set <track>|auto - repeats one of the level's tracks, or returns to the level's schedule with auto
 
 > help music list
-music list - the music tracks the level has
+music list - lists the level's music tracks
 
 > help music set
-music set <track>|auto - plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule
+music set <track>|auto - repeats one of the level's tracks, or returns to the level's schedule with auto
 
 > help noclip
 noclip - switches between walking and flying through everything
 
 > help panel
-panel [name] [on|off] - lists the developer panels; with a name opens or shuts it, on or off as given
+panel [name] [on|off] - lists the developer panels. With a name, opens or closes that panel; switches by default
 name: graphics, alife, weather, inspector, audio, items, paths, falls
 switch: on, off
 
 > help patrol
 patrol - lists its commands: list, walk
-  patrol list [count] - lists the spawn patrols of the actor's level, the nearest first, with their points: 50 unless counted, 200 at most
-  patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands
+  patrol list [count] - lists the spawn patrols of the actor's level and their points, nearest first: 50 by default and at most 200
+  patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands
 
 > help patrol list
-patrol list [count] - lists the spawn patrols of the actor's level, the nearest first, with their points: 50 unless counted, 200 at most
+patrol list [count] - lists the spawn patrols of the actor's level and their points, nearest first: 50 by default and at most 200
 
 > help patrol walk
-patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands
+patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands
 route: stop, continue
 
 > help pause
-pause [on|off] - pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step running stopped where it stands
+pause [on|off] - pauses the game's ticks or resumes them; switches by default, as Escape and Pause do. Drawing goes on while paused, and a running step stops where it is
 switch: on, off
 
 > help preload
-preload <level> - reads a level of the game graph while the game plays on and keeps it loaded beside the level played, in place of any level preloaded before
+preload <level> - loads another level of the game graph while the game goes on, and keeps it beside the current one. It replaces the level preloaded before
 level: one of the levels, none listed now
 
 > help quit
 quit - quits the game
 
 > help rules
-rules - lists the rules the running game plays by, which its saves keep
-  rules difficulty [difficulty] - shows or sets the running game's difficulty, which its saves keep, as X-Ray's g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops
+rules - lists the rules of the running game, which its saves keep
+  rules difficulty [difficulty] - shows or sets the difficulty of the running game, as X-Ray's g_game_difficulty. It changes the hit power of the player's shots and the item counts of dead stalkers, and saves keep it
 
 > help rules difficulty
-rules difficulty [difficulty] - shows or sets the running game's difficulty, which its saves keep, as X-Ray's g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops
+rules difficulty [difficulty] - shows or sets the difficulty of the running game, as X-Ray's g_game_difficulty. It changes the hit power of the player's shots and the item counts of dead stalkers, and saves keep it
 difficulty: novice, stalker, veteran, master
 
 > help save
-save [name] - saves the running game as name, or as the next of three quick saves
+save [name] - saves the running game under a name, or as the next of three quick saves
 
 > help saves
-saves - lists the saves, newest first: each one's level, time of day, tick and age, or why it does not read
-  saves delete <name> - deletes save name and its backup
+saves - lists the saves, newest first: the level, time of day, tick and age of each, or why it cannot be read
+  saves delete <name> - deletes a save and its backup
 
 > help saves delete
-saves delete <name> - deletes save name and its backup
+saves delete <name> - deletes a save and its backup
 
 > help screenshot
-screenshot [clean|tools] - saves a screenshot to the screenshots directory: clean (the default) the world alone, tools the frame as the window shows it, the developer's tools and what they draw included
+screenshot [clean|tools] - saves a screenshot to the screenshots directory. By default it is clean: only the world. With tools, it shows the whole window, including the developer tools and what they draw
 kind: clean, tools
 
 > help settings
 settings - lists its commands: list, save
-  settings list [part] - the variables, those whose name holds part
-  settings save - saves the settings changed here to the settings file
+  settings list [part] - lists the variables, or only those whose name contains the part
+  settings save - saves the settings changed in this run to the settings file
 
 > help settings list
-settings list [part] - the variables, those whose name holds part
+settings list [part] - lists the variables, or only those whose name contains the part
 
 > help settings save
-settings save - saves the settings changed here to the settings file
+settings save - saves the settings changed in this run to the settings file
 
 > help spawn
-spawn <section> - creates a monster or stalker of the section online 4 m ahead of the player, at full health, a stalker with a specific character and its supplies; recorded and replayed, so refused during a replay
+spawn <section> - creates a monster or stalker of the section, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it
 
 > help stagger
-stagger <creature> - has an online creature stagger as from hits that wore it down, where its section names how; the player never staggers
+stagger <creature> - makes an online creature stagger as if hits wore it down, if its section defines how. The player never staggers
 
 > help start
-start <spawn> [seed] [difficulty] - starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given, and the game plays at the difficulty given, stalker unless given
+start <spawn> [seed] [difficulty] - starts a new game from a spawn in the tree's spawns directory, such as all, on the level of its actor. It stops any running game. The seed determines every random draw and comes from the clock by default. The difficulty is stalker by default
 spawn: one of the spawns, none listed now
 difficulty: novice, stalker, veteran, master
 
 > help state_check
-state_check - copies the world as a save's snapshot would and writes each archived part as a save, reading it back strictly: the copy's cost, each part's bytes and costs, and whether it came back the same
+state_check - copies the world as a save does, writes each part and reads it back strictly. Shows the cost of the copy, the size and costs of each part, and whether it came back the same
 
 > help status
-status - where the game stands: its tick and day, the camera, the objects
+status - shows the state of the game: its tick and day, its camera and its objects
 
 > help step
-step [ticks] - runs the game a number of ticks, one unless given, at its rate, then pauses it
+step [ticks] - runs the game for a number of ticks at its normal rate, one by default, then pauses it
 
 > help stop
-stop - stops the game running or loading, freeing it and its level, back to no game
+stop - stops the running or loading game and frees it and its level
 
 > help time
-time [hh:mm] - shows the time of day, or moves the game's time forward to the next hh:mm, never back
-  time factor [factor] - shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor
+time [hh:mm] - shows the time of day, or moves the game forward to the next hh:mm, never back
+  time factor [factor] - shows or sets the number of game seconds in a real second, as X-Ray's al_time_factor
 
 > help time factor
-time factor [factor] - shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor
+time factor [factor] - shows or sets the number of game seconds in a real second, as X-Ray's al_time_factor
 
 > help timings
 timings - lists its commands: frame, main, tick
-  timings frame [seconds] - the frames drawn over the last seconds, 5 unless given and at most 10: their count, median, p99 and worst, and what the tools draw into the view and the debug view it shows while either changes it
-  timings main - what the main thread's work cost over the last second: each iteration with its wait for events left out and its events, flow, console, layers' update and draw, then each build of the overlay with its game side, egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations and builds came a second
-  timings tick - what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began more than a tick late
+  timings frame [seconds] - shows the frames drawn in the last seconds, 5 by default and at most 10: their count, median, p99 and worst times. Also shows what the tools draw into the view and the current debug view, while either changes the picture
+  timings main - shows the cost of the main thread over the last second, as the latest, mean and worst milliseconds. Covers each iteration, without its wait for events (events, flow, console, layer update and draw), and each overlay build (game side, egui run, tessellation), with the count of both
+  timings tick - shows the cost of the game loop's ticks over the last second, as the latest, mean and worst milliseconds: the whole tick, the step, each system and the frame's assembly. Also shows how late the ticks began, and how many began more than a tick late
 
 > help timings frame
-timings frame [seconds] - the frames drawn over the last seconds, 5 unless given and at most 10: their count, median, p99 and worst, and what the tools draw into the view and the debug view it shows while either changes it
+timings frame [seconds] - shows the frames drawn in the last seconds, 5 by default and at most 10: their count, median, p99 and worst times. Also shows what the tools draw into the view and the current debug view, while either changes the picture
 
 > help timings main
-timings main - what the main thread's work cost over the last second: each iteration with its wait for events left out and its events, flow, console, layers' update and draw, then each build of the overlay with its game side, egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations and builds came a second
+timings main - shows the cost of the main thread over the last second, as the latest, mean and worst milliseconds. Covers each iteration, without its wait for events (events, flow, console, layer update and draw), and each overlay build (game side, egui run, tessellation), with the count of both
 
 > help timings tick
-timings tick - what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began more than a tick late
+timings tick - shows the cost of the game loop's ticks over the last second, as the latest, mean and worst milliseconds: the whole tick, the step, each system and the frame's assembly. Also shows how late the ticks began, and how many began more than a tick late
 
 > help tools
-tools [on|off] - switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too
+tools [on|off] - switches tools mode, in which the menu bar and the panels take the mouse, as F10 does
 switch: on, off
 
 > help travel
-travel <level> - moves the game played to a level of its game graph, holding it while the level loads; the actor arrives where X-Ray's jump_to_level puts it, on the level's vertex nearest along the graph from where it stands
+travel <level> - moves the game to another level of its game graph, and holds it while the level loads. The actor arrives where X-Ray's jump_to_level puts it: at the level's vertex nearest to it along the graph
 level: one of the levels, none listed now
 
 > help view
 view - lists its commands: debug
-  view debug [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
+  view debug [view|off] - lists the debug views, with the meaning of their colours. With a view, shows it instead of the normal picture; off returns to the normal picture
 view. is a group of 206 variables; `settings list view.` lists them
 
 > help view debug
-view debug [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
+view debug [view|off] - lists the debug views, with the meaning of their colours. With a view, shows it instead of the normal picture; off returns to the normal picture
 view: off, ai_links, ai_high_cover, ai_low_cover, albedo, albedo_range, gloss, normals, normal_maps, parallax, height_maps, sampled_mip, material, gbuffer_flags, depth, hemi, sun, detail_sun, detail_hemi, detail_light, light, specular, cascades, lights_per_cluster, ambient_occlusion, indirect_light, reflections, reflection_ends, luminance, overdraw, quad_overdraw, motion_vectors
 
 > help weapon
-weapon - shows the player's drawn firearm: its state and motion, rounds loaded and carried, ammo and fire mode
-  weapon aim - raises the sights as its key does, held until weapon lower
+weapon - shows the player's drawn firearm: its state and motion, its loaded and carried rounds, its ammo and its fire mode
+  weapon aim - raises the sights, as its key does, until `weapon lower`
   weapon ammo - reloads the drawn firearm with the next ammo type it takes, as its key does
-  weapon fire - pulls the drawn firearm's trigger as its key does, held until weapon release
-  weapon lower - lowers the sights, as the aim key let up does
-  weapon mode_next - turns the fire mode forward, as its key does
-  weapon mode_prev - turns the fire mode back, as its key does
-  weapon release - lets the trigger go, as its key let up does
+  weapon fire - holds the trigger of the drawn firearm, as its key does, until `weapon release`
+  weapon lower - lowers the sights, as releasing the aim key does
+  weapon mode_next - selects the next fire mode, as its key does
+  weapon mode_prev - selects the previous fire mode, as its key does
+  weapon release - releases the trigger, as releasing its key does
   weapon reload - reloads the drawn firearm, as its key does
 
 > help weapon aim
-weapon aim - raises the sights as its key does, held until weapon lower
+weapon aim - raises the sights, as its key does, until `weapon lower`
 
 > help weapon ammo
 weapon ammo - reloads the drawn firearm with the next ammo type it takes, as its key does
 
 > help weapon fire
-weapon fire - pulls the drawn firearm's trigger as its key does, held until weapon release
+weapon fire - holds the trigger of the drawn firearm, as its key does, until `weapon release`
 
 > help weapon lower
-weapon lower - lowers the sights, as the aim key let up does
+weapon lower - lowers the sights, as releasing the aim key does
 
 > help weapon mode_next
-weapon mode_next - turns the fire mode forward, as its key does
+weapon mode_next - selects the next fire mode, as its key does
 
 > help weapon mode_prev
-weapon mode_prev - turns the fire mode back, as its key does
+weapon mode_prev - selects the previous fire mode, as its key does
 
 > help weapon release
-weapon release - lets the trigger go, as its key let up does
+weapon release - releases the trigger, as releasing its key does
 
 > help weapon reload
 weapon reload - reloads the drawn firearm, as its key does
 
 > help weather
-weather - what weather plays: its cycle, the time it stands at, its keyframes, its effect
-  weather fx [effect] - plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx
-  weather list [all] - the cycles the level offers, the first it starts in; all lists every cycle the game has
-  weather set <cycle> [cut] - plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather
+weather - shows the current weather: its cycle, time, keyframes and effect
+  weather fx [effect] - plays a weather effect, or stops the current one, as X-Ray's level.set_weather_fx
+  weather list [all] - lists the weather cycles of the level, starting with the one it begins in, or with all, every cycle of the game
+  weather set <cycle> [cut] - plays a weather cycle, as X-Ray's level.set_weather. It fades in, or changes at once with cut
 
 > help weather fx
-weather fx [effect] - plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx
+weather fx [effect] - plays a weather effect, or stops the current one, as X-Ray's level.set_weather_fx
 
 > help weather list
-weather list [all] - the cycles the level offers, the first it starts in; all lists every cycle the game has
+weather list [all] - lists the weather cycles of the level, starting with the one it begins in, or with all, every cycle of the game
 
 > help weather set
-weather set <cycle> [cut] - plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather
+weather set <cycle> [cut] - plays a weather cycle, as X-Ray's level.set_weather. It fades in, or changes at once with cut
 
 > help window_input
-window_input [on|off] - shows whether the window's keyboard and mouse play; off leaves only an agent's input, on gives them back
+window_input [on|off] - shows or sets whether the window's keyboard and mouse control the game. With off, only an agent's input does
 switch: on, off
 
 > help audio
@@ -431,7 +431,7 @@ upscaling. is a group of 5 variables; `settings list upscaling.` lists them
 
 > help view
 view - lists its commands: debug
-  view debug [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
+  view debug [view|off] - lists the debug views, with the meaning of their colours. With a view, shows it instead of the normal picture; off returns to the normal picture
 view. is a group of 206 variables; `settings list view.` lists them
 
 > help window

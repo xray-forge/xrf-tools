@@ -10,10 +10,10 @@ use crate::devtools::game_panels::GamePanels;
 /// Arguments of `panel`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GamePanelArguments {
-  /// The panel; every panel listed with none
+  /// Name of the panel; every panel is listed by default
   #[argument(choice)]
   pub(crate) name: Option<DevtoolsPanelKind>,
-  /// Open the panel on or shut it off; switched with none
+  /// Whether the panel is open; switches by default
   pub(crate) switch: Option<bool>,
 }
 
@@ -84,7 +84,8 @@ impl GamePanelCommand {
 
 impl CommandDeclaration for GamePanelCommand {
   const NAME: &'static str = "panel";
-  const ABOUT: &'static str = "lists the developer panels; with a name opens or shuts it, on or off as given";
+  const ABOUT: &'static str = "lists the developer panels. With a name, opens or closes that panel; switches by \
+    default";
 
   type Availability = Development;
   type Arguments = GamePanelArguments;

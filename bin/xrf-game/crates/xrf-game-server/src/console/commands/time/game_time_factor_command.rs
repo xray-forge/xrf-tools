@@ -11,7 +11,7 @@ use crate::read::game_time_factor_read::GameTimeFactorRead;
 /// Arguments of `time factor`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameTimeFactorArguments {
-  /// Game seconds a second, above 0; shown with none
+  /// Game seconds in a real second, above 0; shows the current value by default
   #[argument(above = 0.0)]
   pub factor: Option<f32>,
 }
@@ -23,7 +23,7 @@ pub struct GameTimeFactorCommand;
 impl CommandDeclaration for GameTimeFactorCommand {
   const NAME: &'static str = "factor";
   const GROUP: Option<&'static str> = Some(GameTimeOfDayCommand::NAME);
-  const ABOUT: &'static str = "shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor";
+  const ABOUT: &'static str = "shows or sets the number of game seconds in a real second, as X-Ray's al_time_factor";
 
   type Availability = Development;
   type Arguments = GameTimeFactorArguments;

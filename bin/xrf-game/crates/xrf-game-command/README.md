@@ -31,7 +31,7 @@ impl CommandDeclaration for Step {
 
 #[derive(Serialize, Deserialize, CommandArguments)]
 struct StepArguments {
-  /// The ticks to run, one unless given
+  /// Number of ticks to run; one by default
   #[argument(min = 1, max = 1_000)]
   ticks: Option<u32>,
 }
@@ -94,7 +94,7 @@ impl CommandDeclaration for Step {
 
 #[derive(Serialize, Deserialize, CommandArguments)]
 struct StepArguments {
-  /// The ticks to run, one unless given
+  /// Number of ticks to run; one by default
   ticks: Option<u32>,
 }
 

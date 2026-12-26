@@ -13,7 +13,7 @@ pub struct GameSettingsSaveCommand;
 impl CommandDeclaration for GameSettingsSaveCommand {
   const NAME: &'static str = "save";
   const GROUP: Option<&'static str> = Some(GameSettingsCommands::SETTINGS);
-  const ABOUT: &'static str = "saves the settings changed here to the settings file";
+  const ABOUT: &'static str = "saves the settings changed in this run to the settings file";
 
   type Availability = Release;
   type Arguments = CommandNoArguments;

@@ -14,7 +14,7 @@ use crate::save::game_server_saves::GameServerSaves;
 /// Arguments of `load`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameLoadArguments {
-  /// The save to load, spaces and all; the last save written with none
+  /// Name of the save, which may contain spaces; the last save written by default
   #[argument(rest)]
   pub name: Option<String>,
 }
@@ -25,8 +25,8 @@ pub struct GameLoadCommand;
 
 impl CommandDeclaration for GameLoadCommand {
   const NAME: &'static str = "load";
-  const ABOUT: &'static str = "loads save name, or the last save written, as X-Ray's load_last_save: in place of the \
-    running game on its level, else from its spawn";
+  const ABOUT: &'static str = "loads a save by name, or the last one written, as X-Ray's load_last_save. A running \
+    game on the save's level is replaced in place; otherwise the game starts from its spawn";
 
   type Availability = Release;
   type Arguments = GameLoadArguments;

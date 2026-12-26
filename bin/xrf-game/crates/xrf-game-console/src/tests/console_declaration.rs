@@ -484,7 +484,7 @@ fn lists_every_command_in_a_release_runs_help_marking_the_development_ones() {
   assert_eq!(
     read_now(registry.execute(&mut release, "help")).lines,
     [
-      "help [name] - the commands; with a command's or a variable's name, what it takes",
+      "help [name] - lists the commands. With the name of a command or variable, describes it",
       "aim <target> (development) - aims the counter",
       "nudge [on|off] [times] (development) - nudges the counter",
       "shove <distance> (development) - shoves the counter",

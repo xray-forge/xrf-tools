@@ -9,7 +9,7 @@ use crate::console::game_server_pace::GameServerPace;
 /// Arguments of `step`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameStepArguments {
-  /// The ticks to run, one unless given
+  /// Number of ticks to run; one by default
   #[argument(min = 1, max = GameServerPace::MOST_TICKS)]
   pub ticks: Option<u64>,
 }
@@ -25,7 +25,7 @@ impl GameStepCommand {
 
 impl CommandDeclaration for GameStepCommand {
   const NAME: &'static str = "step";
-  const ABOUT: &'static str = "runs the game a number of ticks, one unless given, at its rate, then pauses it";
+  const ABOUT: &'static str = "runs the game for a number of ticks at its normal rate, one by default, then pauses it";
 
   type Availability = Development;
   type Arguments = GameStepArguments;

@@ -10,7 +10,7 @@ pub struct GameStopCommand;
 
 impl CommandDeclaration for GameStopCommand {
   const NAME: &'static str = "stop";
-  const ABOUT: &'static str = "stops the game running or loading, freeing it and its level, back to no game";
+  const ABOUT: &'static str = "stops the running or loading game and frees it and its level";
 
   type Availability = Release;
   type Arguments = CommandNoArguments;

@@ -10,8 +10,8 @@ pub(crate) struct GameHooksCommand;
 
 impl CommandDeclaration for GameHooksCommand {
   const NAME: &'static str = "hooks";
-  const ABOUT: &'static str = "every hook point the game registered, in name order, with its kind (event, guard, \
-    modifier, condition, effect) and whether it holds its default or was replaced";
+  const ABOUT: &'static str = "lists every registered hook point by name, with its kind (event, guard, modifier, \
+    condition, effect) and whether it was replaced";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

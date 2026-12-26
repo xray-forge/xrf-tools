@@ -10,7 +10,7 @@ use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 /// Arguments of `alife events`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameAlifeEventsArguments {
-  /// The events to show, newest first; 50 unless given, 200 at most
+  /// Number of events to list, newest first; 50 by default, at most 200
   #[argument(max = GameAlifeEventsReading::MOST_ROWS)]
   pub(crate) count: Option<u64>,
 }
@@ -22,8 +22,8 @@ pub(crate) struct GameAlifeEventsCommand;
 impl CommandDeclaration for GameAlifeEventsCommand {
   const NAME: &'static str = "events";
   const GROUP: Option<&'static str> = Some(GameAlifeCommands::ALIFE);
-  const ABOUT: &'static str = "what A-Life told, the newest first, an event a line with the tick that told it and its \
-    object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps";
+  const ABOUT: &'static str = "lists A-Life's events, newest first, each with its tick and the id of its object: 50 \
+    by default and at most 200, of the last 5000 kept";
 
   type Availability = Development;
   type Arguments = GameAlifeEventsArguments;

@@ -62,10 +62,10 @@ impl ExitedProcess {
 pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
   let described: Value = json!({
     "name": "camera pose",
-    "about": "stands the actor at x y z in metres in engine space, looking at the target or as the view faces, as a \
-      recorded command answered at the tick taking it, at once while paused (taken once the game steps) and \
-      refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, \
-      the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at \
+    "about": "places the actor at x y z, in metres in engine space, facing the target or as the view faces. A walking \
+      actor stops there. The move is a recorded command: it answers at the tick that takes it, or at once while \
+      paused, before the next step takes it. A replay refuses it. With free, places the free camera instead, at \
+      once, and the actor does not move. With fade, the view stays black until the place is drawn whole, for at \
       most 1 s",
     "availability": "development",
     "usage": "<x> <y> <z> [<tx> <ty> <tz>] [free] [fade]",
@@ -73,20 +73,20 @@ pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
       "additionalProperties": false,
       "properties": {
         "fade": {
-          "description": "The view black across the jump until the renderer reports the place drawn whole, at most 1 s, then \
-            fading back; drawn as a cut however short. False unless given",
+          "description": "Keeps the view black until the renderer reports the place drawn whole, for at most 1 s, \
+            then fades back in. The jump is drawn as a cut even over a short distance. False by default",
           "type": "boolean"
         },
         "free": {
-          "description": "The free camera stands there instead of the actor, which stands where it was: started where none \
-            flies, as `camera free on` starts it, and taken at once, while paused and in a replay too, sending \
-            the loop nothing. Streaming, the sound's listener and a pick follow it; A-Life's switch stays with \
-            the actor, so objects beyond its offline distance from the actor are not drawn; `camera free off` \
-            puts the view back on the actor. False unless given",
+          "description": "Places the free camera instead of the actor, starting it as `camera free on` does if \
+            needed. It moves at once, even while paused or in a replay, and sends the loop nothing. Streaming, the \
+            sound's listener and picking follow the free camera. A-Life still switches objects by the actor, so \
+            objects beyond its offline distance from the actor are not drawn. `camera free off` returns the view to \
+            the actor. False by default",
           "type": "boolean"
         },
         "position": {
-          "description": "Where the camera stands, x y z in metres in engine space",
+          "description": "Position of the camera: x y z, in metres in engine space",
           "items": {
             "maximum": 100000.0,
             "minimum": -100000.0,
@@ -97,7 +97,8 @@ pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
           "type": "array"
         },
         "target": {
-          "description": "The point it looks at, x y z in metres in engine space; as the view faces unless given",
+          "description": "Point the camera looks at: x y z, in metres in engine space; the view's direction is kept \
+            by default",
           "items": {
             "maximum": 100000.0,
             "minimum": -100000.0,
@@ -116,11 +117,11 @@ pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
       "additionalProperties": false,
       "properties": {
         "free": {
-          "description": "Whether the free camera stands there rather than the actor",
+          "description": "Whether the free camera was placed instead of the actor",
           "type": "boolean"
         },
         "position": {
-          "description": "Where the camera stands, x y z in metres in engine space",
+          "description": "Position of the camera: x y z, in metres in engine space",
           "items": {
             "type": "number"
           },
@@ -129,13 +130,14 @@ pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
           "type": "array"
         },
         "taken": {
-          "description": "The tick that took the actor's pose, before that tick's step, to wait on with game_wait's `tick`; \
-            null for the free camera, taken at once, and while paused, where the next step takes it",
+          "description": "Tick that took the actor's pose, before its step; wait for it with game_wait's `tick`. Null \
+            for the free camera, which moves at once, and while paused, when the next step takes the pose",
           "minimum": 0,
           "type": ["integer", "null"]
         },
         "target": {
-          "description": "The point it looks at, x y z in metres in engine space; null where it faces as the view faced",
+          "description": "Point the camera looks at: x y z, in metres in engine space; null when the view's direction \
+            was kept",
           "items": {
             "type": "number"
           },
@@ -144,7 +146,7 @@ pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
           "type": ["array", "null"]
         },
         "view": {
-          "description": "What the view follows once stood: `actor` or `free`",
+          "description": "Camera the view now follows: `actor` or `free`",
           "type": "string"
         }
       },
@@ -160,12 +162,12 @@ pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
 pub(crate) fn describe_start() -> GameLaunchVerbDescription {
   let described: Value = json!({
     "name": "start",
-    "about": "Starts a new game from a spawn at once, as the console's `start` does",
+    "about": "Starts a new game from a spawn without opening the menu, as the console's `start` does",
     "arguments": [
       {
         "name": "spawn",
-        "help": "Spawn to start a new game from (`all` for `spawns\\all.spawn`), by name; the level is the one its actor \
-          stands on",
+        "help": "Name of the spawn to start from, such as `all` for `spawns\\all.spawn`. The game starts on the level \
+          of the spawn's actor",
         "value_name": "SPAWN",
         "possible_values": [],
         "default": null,
@@ -175,7 +177,7 @@ pub(crate) fn describe_start() -> GameLaunchVerbDescription {
       },
       {
         "name": "seed",
-        "help": "Simulation seed, so the same seed starts the same game; without it a new one is made and logged",
+        "help": "Simulation seed. The same seed starts the same game; without one, a new seed is made and logged",
         "value_name": "SEED",
         "possible_values": [],
         "default": null,
@@ -185,7 +187,7 @@ pub(crate) fn describe_start() -> GameLaunchVerbDescription {
       },
       {
         "name": "difficulty",
-        "help": "Difficulty the new game is played at, which its saves keep; stalker unless named",
+        "help": "Difficulty of the new game, kept in its saves; stalker by default",
         "value_name": "DIFFICULTY",
         "possible_values": ["novice", "stalker", "veteran", "master"],
         "default": null,

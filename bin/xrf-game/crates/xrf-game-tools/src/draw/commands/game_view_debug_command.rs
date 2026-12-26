@@ -11,7 +11,7 @@ use crate::draw::game_debug_view::GameDebugView;
 /// Arguments of `view debug`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameViewDebugArguments {
-  /// The picture to show in place of the normal one, off going back to it; every view listed with none
+  /// Debug view to show instead of the normal picture, or off; every view is listed by default
   #[argument(choice, usage = "[view|off]")]
   pub(crate) view: Option<GameDebugView>,
 }
@@ -65,8 +65,8 @@ impl GameViewDebugCommand {
 impl CommandDeclaration for GameViewDebugCommand {
   const NAME: &'static str = "debug";
   const GROUP: Option<&'static str> = Some(GameDrawCommands::VIEW);
-  const ABOUT: &'static str = "lists the pictures the view can show in place of its normal one, with how their \
-    colours read; with a view shows it, off going back to the normal picture";
+  const ABOUT: &'static str = "lists the debug views, with the meaning of their colours. With a view, shows it \
+    instead of the normal picture; off returns to the normal picture";
 
   type Availability = Development;
   type Arguments = GameViewDebugArguments;

@@ -10,9 +10,9 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `inventory take_all`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryTakeAllArguments {
-  /// The open inventory box's or dead stalker's id, as find shows it
+  /// Id of the open inventory box or dead stalker, as `find` shows it
   pub(crate) holder: u64,
-  /// The owner's id, as find shows it; the player unless given
+  /// Id of the owner, as `find` shows it; the player by default
   pub(crate) owner: Option<u64>,
 }
 
@@ -23,9 +23,9 @@ pub(crate) struct GameInventoryTakeAllCommand;
 impl CommandDeclaration for GameInventoryTakeAllCommand {
   const NAME: &'static str = "take_all";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "has a living owner take every item out of an open inventory box or a dead stalker's \
-    body it searches, the player within 3 m, each placed as a take places it; one it may not take stays, refused \
-    where all of them do";
+  const ABOUT: &'static str = "moves every item of an open inventory box or dead stalker to a living owner, each \
+    placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command \
+    is refused when that is all of them";
 
   type Availability = Development;
   type Arguments = GameInventoryTakeAllArguments;

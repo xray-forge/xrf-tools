@@ -10,7 +10,7 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `preload`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GamePreloadArguments {
-  /// A level of the game graph of the game played, by its name in any case
+  /// Name of a level in the running game's graph, in any case
   #[argument(supplied = GameTravelCommand::LEVELS)]
   pub(crate) level: String,
 }
@@ -21,8 +21,8 @@ pub(crate) struct GamePreloadCommand;
 
 impl CommandDeclaration for GamePreloadCommand {
   const NAME: &'static str = "preload";
-  const ABOUT: &'static str = "reads a level of the game graph while the game plays on and keeps it loaded beside the \
-    level played, in place of any level preloaded before";
+  const ABOUT: &'static str = "loads another level of the game graph while the game goes on, and keeps it beside the \
+    current one. It replaces the level preloaded before";
 
   type Availability = Development;
   type Arguments = GamePreloadArguments;

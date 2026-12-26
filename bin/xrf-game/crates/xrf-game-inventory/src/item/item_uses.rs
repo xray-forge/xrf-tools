@@ -15,7 +15,7 @@ impl DefinitionValue for ItemUses {
   fn describe() -> DefinitionValueType {
     DefinitionValueType::NumberOrChoice(&[DefinitionChoiceValue {
       name: "unlimited",
-      help: "No use takes any, so the item is never spent",
+      help: "Unlimited uses, so the item is never spent",
     }])
   }
 

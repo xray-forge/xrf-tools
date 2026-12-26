@@ -10,12 +10,12 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `inventory move`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryMoveArguments {
-  /// The held item's id, as inventory shows it
+  /// Id of the held item, as `inventory` shows it
   pub(crate) item: u64,
-  /// Where it goes: a slot by its number from 1, belt or ruck
+  /// New place of the item: a slot number from 1, belt or ruck
   #[argument(usage = "<slot|belt|ruck>")]
   pub(crate) place: String,
-  /// The owner's id, as find shows it; the player unless given
+  /// Id of the owner, as `find` shows it; the player by default
   pub(crate) owner: Option<u64>,
 }
 
@@ -48,8 +48,8 @@ impl GameInventoryMoveCommand {
 impl CommandDeclaration for GameInventoryMoveCommand {
   const NAME: &'static str = "move";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "moves a held item to a slot by its number, the belt or the ruck, as dragging it in \
-    the inventory does, by the item's rules";
+  const ABOUT: &'static str = "moves a held item to a numbered slot, the belt or the ruck, as dragging it in the \
+    inventory does. The item's own rules apply";
 
   type Availability = Development;
   type Arguments = GameInventoryMoveArguments;

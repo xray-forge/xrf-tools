@@ -15,7 +15,7 @@ use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 /// Arguments of `screenshot`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameScreenshotArguments {
-  /// The world alone (clean) or the frame as the window shows it (tools); clean unless given
+  /// Contents of the screenshot: only the world (clean) or the whole window (tools); clean by default
   #[argument(choice, usage = "[clean|tools]")]
   pub(crate) kind: Option<GameScreenshotKind>,
 }
@@ -48,8 +48,8 @@ impl GameScreenshotCommand {
 
 impl CommandDeclaration for GameScreenshotCommand {
   const NAME: &'static str = "screenshot";
-  const ABOUT: &'static str = "saves a screenshot to the screenshots directory: clean (the default) the world alone, \
-    tools the frame as the window shows it, the developer's tools and what they draw included";
+  const ABOUT: &'static str = "saves a screenshot to the screenshots directory. By default it is clean: only the \
+    world. With tools, it shows the whole window, including the developer tools and what they draw";
 
   type Availability = Release;
   type Arguments = GameScreenshotArguments;

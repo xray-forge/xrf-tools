@@ -9,12 +9,12 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `launch`: the creature and the velocity it is thrown at.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameLaunchArguments {
-  /// The online creature's id, as find shows it
+  /// Id of the online creature, as `find` shows it
   pub(crate) creature: u64,
-  /// Metres a second upwards, down below 0
+  /// Upward speed in metres a second, negative for downwards
   #[argument(min = -50.0, max = 50.0)]
   pub(crate) up: f32,
-  /// Metres a second the way it faces, back below 0; straight up unless given
+  /// Speed in the direction the creature faces, in metres a second, negative for backwards; 0 by default
   #[argument(min = -50.0, max = 50.0)]
   pub(crate) forward: Option<f32>,
 }
@@ -25,8 +25,8 @@ pub(crate) struct GameLaunchCommand;
 
 impl CommandDeclaration for GameLaunchCommand {
   const NAME: &'static str = "launch";
-  const ABOUT: &'static str = "throws an online creature off its feet at a speed up and the way it faces; it falls by \
-    the level's collision and walks on from where it lands";
+  const ABOUT: &'static str = "throws an online creature off its feet at the given speeds. It falls by the level's \
+    collision and walks on from where it lands";
 
   type Availability = Development;
   type Arguments = GameLaunchArguments;

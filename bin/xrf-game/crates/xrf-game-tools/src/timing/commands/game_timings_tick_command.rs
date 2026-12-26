@@ -13,9 +13,9 @@ pub(crate) struct GameTimingsTickCommand;
 impl CommandDeclaration for GameTimingsTickCommand {
   const NAME: &'static str = "tick";
   const GROUP: Option<&'static str> = Some(GameTimingsCommands::TIMINGS);
-  const ABOUT: &'static str = "what the game loop's ticks cost over the last second: the whole tick, the step, each \
-    system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and \
-    how many began more than a tick late";
+  const ABOUT: &'static str = "shows the cost of the game loop's ticks over the last second, as the latest, mean and \
+    worst milliseconds: the whole tick, the step, each system and the frame's assembly. Also shows how late the ticks \
+    began, and how many began more than a tick late";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

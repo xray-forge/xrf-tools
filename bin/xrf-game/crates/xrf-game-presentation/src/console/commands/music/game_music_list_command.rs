@@ -11,7 +11,7 @@ pub(crate) struct GameMusicListCommand;
 impl CommandDeclaration for GameMusicListCommand {
   const NAME: &'static str = "list";
   const GROUP: Option<&'static str> = Some(GameMusicCommands::MUSIC);
-  const ABOUT: &'static str = "the music tracks the level has";
+  const ABOUT: &'static str = "lists the level's music tracks";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

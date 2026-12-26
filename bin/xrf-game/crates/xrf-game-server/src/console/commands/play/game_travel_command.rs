@@ -10,7 +10,7 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `travel`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameTravelArguments {
-  /// A level of the game graph of the game played, by its name in any case
+  /// Name of a level in the running game's graph, in any case
   #[argument(supplied = GameTravelCommand::LEVELS)]
   pub(crate) level: String,
 }
@@ -26,9 +26,8 @@ impl GameTravelCommand {
 
 impl CommandDeclaration for GameTravelCommand {
   const NAME: &'static str = "travel";
-  const ABOUT: &'static str = "moves the game played to a level of its game graph, holding it while the level loads; \
-    the actor arrives where X-Ray's jump_to_level puts it, on the level's vertex nearest along the graph from where it \
-    stands";
+  const ABOUT: &'static str = "moves the game to another level of its game graph, and holds it while the level loads. \
+    The actor arrives where X-Ray's jump_to_level puts it: at the level's vertex nearest to it along the graph";
 
   type Availability = Development;
   type Arguments = GameTravelArguments;

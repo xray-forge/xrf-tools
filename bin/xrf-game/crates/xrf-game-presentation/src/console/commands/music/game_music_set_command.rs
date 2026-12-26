@@ -10,7 +10,7 @@ use crate::console::game_console_state::GameConsoleState;
 /// Arguments of `music set`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameMusicSetArguments {
-  /// The level's track to repeat, by its name in any case; auto hands the music back to the level's schedule
+  /// Name of the level's track to repeat, in any case; auto returns to the level's schedule
   #[argument(usage = "<track>|auto")]
   pub(crate) track: String,
 }
@@ -36,8 +36,7 @@ impl GameMusicSetCommand {
 impl CommandDeclaration for GameMusicSetCommand {
   const NAME: &'static str = "set";
   const GROUP: Option<&'static str> = Some(GameMusicCommands::MUSIC);
-  const ABOUT: &'static str =
-    "plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule";
+  const ABOUT: &'static str = "repeats one of the level's tracks, or returns to the level's schedule with auto";
 
   type Availability = Development;
   type Arguments = GameMusicSetArguments;

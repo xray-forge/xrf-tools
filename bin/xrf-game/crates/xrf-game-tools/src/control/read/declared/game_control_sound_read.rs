@@ -13,7 +13,7 @@ use crate::devtools::game_audio_panel::GameAudioPanel;
 /// Arguments of `sound`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlSoundArguments {
-  /// Voices listed, the loudest first, 50 unless given
+  /// Most voices to list, loudest first, 50 by default
   #[argument(max = GameControlSoundRead::MOST_VOICES)]
   pub(crate) voices: Option<usize>,
 }
@@ -34,7 +34,7 @@ impl GameControlSoundRead {
 
 impl CommandDeclaration for GameControlSoundRead {
   const NAME: &'static str = "sound";
-  const ABOUT: &'static str = "the listener, voices, music, mixer and acoustics, read at most four times a second \
+  const ABOUT: &'static str = "listener, voices, music, mixer and acoustics, read at most four times a second \
     (`ageMs`)";
 
   type Availability = Release;

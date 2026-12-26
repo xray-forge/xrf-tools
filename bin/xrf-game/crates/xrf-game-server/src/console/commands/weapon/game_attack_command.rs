@@ -9,9 +9,9 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `attack`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameAttackArguments {
-  /// The attacking creature's id, as find shows it
+  /// Id of the attacking creature, as `find` shows it
   pub(crate) creature: u64,
-  /// The target's id, as find shows it, or off to stop the attack; the player unless given
+  /// Id of the target, as `find` shows it, or off to stop the attack; the player by default
   #[argument(usage = "[target|off]")]
   pub(crate) target: Option<String>,
 }
@@ -52,8 +52,8 @@ impl GameAttackCommand {
 
 impl CommandDeclaration for GameAttackCommand {
   const NAME: &'static str = "attack";
-  const ABOUT: &'static str = "has a creature aim from its eye at a target's chest, the player unless an id is \
-    given, and pull its trigger every half second with the firearm in its hands; off stops it";
+  const ABOUT: &'static str = "makes a creature aim from its eye at the target's chest and pull the trigger of the \
+    firearm in its hands every half second. The target is the player by default, and off stops the attack";
 
   type Availability = Development;
   type Arguments = GameAttackArguments;

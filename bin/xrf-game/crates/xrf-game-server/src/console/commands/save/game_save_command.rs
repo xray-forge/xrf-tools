@@ -11,7 +11,7 @@ use crate::save::game_save_answer::GameSaveAnswer;
 /// Arguments of `save`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameSaveArguments {
-  /// The name to save as, spaces and all; the next of three quick saves with none
+  /// Name of the save, which may contain spaces; the next of three quick saves by default
   #[argument(rest)]
   pub name: Option<String>,
 }
@@ -36,7 +36,7 @@ impl GameSaveCommand {
 
 impl CommandDeclaration for GameSaveCommand {
   const NAME: &'static str = "save";
-  const ABOUT: &'static str = "saves the running game as name, or as the next of three quick saves";
+  const ABOUT: &'static str = "saves the running game under a name, or as the next of three quick saves";
 
   type Availability = Release;
   type Arguments = GameSaveArguments;

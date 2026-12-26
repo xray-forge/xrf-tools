@@ -10,13 +10,13 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `blast`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameBlastArguments {
-  /// The exploding section, as grenade_f1
+  /// Section that explodes, such as grenade_f1
   pub(crate) section: String,
-  /// Metres in engine space
+  /// X of the place, in metres in engine space
   pub(crate) x: f32,
-  /// Metres in engine space, up
+  /// Y of the place, upwards, in metres in engine space
   pub(crate) y: f32,
-  /// Metres in engine space
+  /// Z of the place, in metres in engine space
   pub(crate) z: f32,
 }
 
@@ -26,8 +26,8 @@ pub(crate) struct GameBlastCommand;
 
 impl CommandDeclaration for GameBlastCommand {
   const NAME: &'static str = "blast";
-  const ABOUT: &'static str = "sets off the blast wave an exploding section makes at a place, as the player's own: \
-    it hurts and throws every creature it reaches";
+  const ABOUT: &'static str = "sets off the explosion of a section at a place, as if the player caused it. It hurts \
+    and throws every creature in reach";
 
   type Availability = Development;
   type Arguments = GameBlastArguments;

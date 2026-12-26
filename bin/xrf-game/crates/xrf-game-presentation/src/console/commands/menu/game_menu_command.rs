@@ -9,7 +9,7 @@ use crate::console::game_console_state::GameConsoleState;
 /// Arguments of `menu`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameMenuArguments {
-  /// Open the menu on or close it off; switched with none
+  /// Whether the menu is open; switches by default
   pub(crate) switch: Option<bool>,
 }
 
@@ -21,8 +21,8 @@ pub(crate) struct GameMenuCommand;
 
 impl CommandDeclaration for GameMenuCommand {
   const NAME: &'static str = "menu";
-  const ABOUT: &'static str = "opens the menu over the game played, holding it paused, or closes it; switches with \
-    none, as Escape does. With no game the menu always shows";
+  const ABOUT: &'static str = "opens the menu over the game and pauses it, or closes the menu; switches by default, \
+    as Escape does. Without a game, the menu is always open";
 
   type Availability = Release;
   type Arguments = GameMenuArguments;

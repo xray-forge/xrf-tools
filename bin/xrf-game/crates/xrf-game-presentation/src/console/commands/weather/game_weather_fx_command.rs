@@ -9,7 +9,7 @@ use crate::console::game_console_state::GameConsoleState;
 /// Arguments of `weather fx`.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameWeatherFxArguments {
-  /// The weather effect to play, by its X-Ray name; the one playing stopped with none
+  /// Weather effect to play, by its X-Ray name; without it, the current one stops
   pub effect: Option<String>,
 }
 
@@ -21,7 +21,7 @@ pub struct GameWeatherFxCommand;
 impl CommandDeclaration for GameWeatherFxCommand {
   const NAME: &'static str = "fx";
   const GROUP: Option<&'static str> = Some(GameWeatherCommands::WEATHER);
-  const ABOUT: &'static str = "plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx";
+  const ABOUT: &'static str = "plays a weather effect, or stops the current one, as X-Ray's level.set_weather_fx";
 
   type Availability = Development;
   type Arguments = GameWeatherFxArguments;

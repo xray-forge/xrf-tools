@@ -11,11 +11,11 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `patrol walk`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GamePatrolWalkArguments {
-  /// The online creature's id, as find shows it
+  /// Id of the online creature, as `find` shows it
   pub(crate) id: u64,
-  /// The spawn patrol to walk, as patrol list names it; the creature's walk stopped where it stands with none
+  /// Spawn patrol to walk, as `patrol list` names it; without it, the creature's walk stops where it stands
   pub(crate) patrol: Option<String>,
-  /// At a dead end turning back (continue) or stopping; continue unless given
+  /// Behaviour at a dead end: turn back (continue) or stop; continue by default
   #[argument(choice, usage = "[continue|stop]")]
   pub(crate) route: Option<PatrolRouteType>,
 }
@@ -61,9 +61,9 @@ impl GamePatrolWalkCommand {
 impl CommandDeclaration for GamePatrolWalkCommand {
   const NAME: &'static str = "walk";
   const GROUP: Option<&'static str> = Some(GamePatrolCommands::PATROL);
-  const ABOUT: &'static str = "walks an online creature of the level along a spawn patrol from its nearest point, at a \
-    dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow \
-    in a file behind; with an id alone, stops its walk where it stands";
+  const ABOUT: &'static str = "walks an online creature of the level along a spawn patrol, from the nearest point. At \
+    a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a \
+    patrol, stops the creature's walk where it stands";
 
   type Availability = Development;
   type Arguments = GamePatrolWalkArguments;

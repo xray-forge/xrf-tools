@@ -10,7 +10,7 @@ use crate::console::game_tools_line::GameToolsLine;
 /// Arguments of `inspect`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInspectArguments {
-  /// The object's id, as the A-Life and inspector panels write it
+  /// Id of the object, as the A-Life and inspector panels show it
   pub(crate) id: u64,
 }
 
@@ -32,8 +32,7 @@ impl GameInspectCommand {
 
 impl CommandDeclaration for GameInspectCommand {
   const NAME: &'static str = "inspect";
-  const ABOUT: &'static str =
-    "shows an object of the running game in the inspector panel, opening it, and says who it is";
+  const ABOUT: &'static str = "opens the inspector panel on an object of the running game, and names the object";
 
   type Availability = Development;
   type Arguments = GameInspectArguments;

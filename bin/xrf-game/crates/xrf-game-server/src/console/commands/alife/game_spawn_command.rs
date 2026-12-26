@@ -9,7 +9,7 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `spawn`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameSpawnArguments {
-  /// The monster's or stalker's section
+  /// Section of the monster or stalker
   pub(crate) section: String,
 }
 
@@ -19,8 +19,8 @@ pub(crate) struct GameSpawnCommand;
 
 impl CommandDeclaration for GameSpawnCommand {
   const NAME: &'static str = "spawn";
-  const ABOUT: &'static str = "creates a monster or stalker of the section online 4 m ahead of the player, at full \
-    health, a stalker with a specific character and its supplies; recorded and replayed, so refused during a replay";
+  const ABOUT: &'static str = "creates a monster or stalker of the section, online and at full health, 4 m ahead of \
+    the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it";
 
   type Availability = Development;
   type Arguments = GameSpawnArguments;

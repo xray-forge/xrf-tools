@@ -9,7 +9,7 @@ use crate::control::read::game_read_reply::GameReadReply;
 /// Arguments of `alife`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlAlifeArguments {
-  /// Rows of online objects and of squads, 50 unless given
+  /// Most online objects and most squads to list, 50 by default
   #[argument(max = GameAlifeRead::MOST_ROWS)]
   pub(crate) rows: Option<usize>,
 }
@@ -19,7 +19,7 @@ pub(crate) struct GameControlAlifeRead;
 
 impl CommandDeclaration for GameControlAlifeRead {
   const NAME: &'static str = "alife";
-  const ABOUT: &'static str = "A-Life's state and the online objects and squads nearest the player";
+  const ABOUT: &'static str = "state of A-Life, with the online objects and squads nearest the player";
 
   type Availability = Release;
   type Arguments = GameControlAlifeArguments;

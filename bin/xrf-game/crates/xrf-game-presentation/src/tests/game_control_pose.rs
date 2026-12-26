@@ -331,14 +331,14 @@ fn writes_its_answer_as_its_schema_names_every_field_written_null_where_left_emp
   assert_eq!(
     schema["properties"]["position"],
     point(
-      "Where the camera stands, x y z in metres in engine space",
+      "Position of the camera: x y z, in metres in engine space",
       json!("array")
     )
   );
   assert_eq!(
     schema["properties"]["target"],
     point(
-      "The point it looks at, x y z in metres in engine space; null where it faces as the view faced",
+      "Point the camera looks at: x y z, in metres in engine space; null when the view's direction was kept",
       json!(["array", "null"])
     )
   );

@@ -10,7 +10,7 @@ use crate::control::read::game_read_reply::GameReadReply;
 /// Arguments of `object`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlObjectArguments {
-  /// The object's id, as a `find` or `alife` row gives it and the console's `inspect` takes it
+  /// Id of the object, as `find` and `alife` list it and the console's `inspect` takes it
   pub(crate) object_id: u64,
 }
 
@@ -19,7 +19,7 @@ pub(crate) struct GameControlObjectRead;
 
 impl CommandDeclaration for GameControlObjectRead {
   const NAME: &'static str = "object";
-  const ABOUT: &'static str = "one object's record, by the id `find` and `alife` give";
+  const ABOUT: &'static str = "record of one object, by its id from `find` or `alife`";
 
   type Availability = Release;
   type Arguments = GameControlObjectArguments;

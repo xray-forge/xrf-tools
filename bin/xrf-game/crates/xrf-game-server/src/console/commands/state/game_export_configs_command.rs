@@ -14,7 +14,7 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `export_configs`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameExportConfigsArguments {
-  /// The text file to write, replacing one there
+  /// Text file to write; an existing file is replaced
   #[argument(rest)]
   pub(crate) file: String,
 }
@@ -42,8 +42,8 @@ impl GameExportConfigsCommand {
 
 impl CommandDeclaration for GameExportConfigsCommand {
   const NAME: &'static str = "export_configs";
-  const ABOUT: &'static str = "writes every value the game read from its tree's configs and definitions to a text \
-    file, a line each, sorted: compare two builds' files to see what a change of a reader moved";
+  const ABOUT: &'static str = "writes every value the game read from the tree's configs and definitions to a text \
+    file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects";
 
   type Availability = Development;
   type Arguments = GameExportConfigsArguments;

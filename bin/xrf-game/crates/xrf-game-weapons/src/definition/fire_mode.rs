@@ -26,11 +26,11 @@ impl DefinitionValue for FireMode {
     DefinitionValueType::NumberOrChoice(&[
       DefinitionChoiceValue {
         name: "single",
-        help: "One shot a pull",
+        help: "One shot for each pull of the trigger",
       },
       DefinitionChoiceValue {
         name: "automatic",
-        help: "Shots for as long as the trigger is held",
+        help: "Shots while the trigger is held",
       },
     ])
   }

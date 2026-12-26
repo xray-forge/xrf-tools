@@ -412,7 +412,7 @@ fn helps_with_one_command_listing_the_values_its_words_take() {
   );
   assert_eq!(
     run(&registry, &mut counter, "help help").lines,
-    vec!["help [name] - the commands; with a command's or a variable's name, what it takes"]
+    vec!["help [name] - lists the commands. With the name of a command or variable, describes it"]
   );
   assert!(
     run(&registry, &mut counter, "help")

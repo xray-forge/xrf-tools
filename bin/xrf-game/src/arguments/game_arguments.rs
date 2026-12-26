@@ -20,7 +20,7 @@ pub struct GameArguments {
   /// The game tree.
   #[command(flatten)]
   pub tree: GameTreeArguments,
-  /// Movement mode of every game the menu's run starts, walking by default.
+  /// Movement mode of every game started from the menu; walking by default.
   #[arg(long, value_enum)]
   pub mode: Option<GameModeArgument>,
   /// The window, its control endpoint and its settings.

@@ -10,9 +10,9 @@ use crate::console::game_server_line::GameServerLine;
 /// Arguments of `inventory wield`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryWieldArguments {
-  /// The slot to take in hand by its number, put away when in hand already; 0 puts everything away
+  /// Number of the slot to take in hand, or to put away if it is already there; 0 puts everything away
   pub(crate) slot: u8,
-  /// The owner's id, as find shows it; the player unless given
+  /// Id of the owner, as `find` shows it; the player by default
   pub(crate) owner: Option<u64>,
 }
 
@@ -23,7 +23,8 @@ pub(crate) struct GameInventoryWieldCommand;
 impl CommandDeclaration for GameInventoryWieldCommand {
   const NAME: &'static str = "wield";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away";
+  const ABOUT: &'static str = "takes the item of a slot in hand, or puts it away if it is already there. Slot 0 puts \
+    everything away";
 
   type Availability = Development;
   type Arguments = GameInventoryWieldArguments;

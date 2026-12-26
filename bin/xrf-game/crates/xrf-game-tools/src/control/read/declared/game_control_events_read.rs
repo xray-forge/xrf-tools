@@ -9,9 +9,9 @@ use crate::control::read::game_read_reply::GameReadReply;
 /// Arguments of `events`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlEventsArguments {
-  /// Only those told at a later tick, as a `newestTick` gave it, every one kept unless given
+  /// Lists only events after this tick, such as the last `newestTick`. By default, lists every kept event
   pub(crate) after_tick: Option<u64>,
-  /// Events listed, the newest first, 50 unless given
+  /// Most events to list, newest first, 50 by default
   #[argument(max = GameAlifeEventsReading::MOST_ROWS)]
   pub(crate) rows: Option<usize>,
 }
@@ -21,7 +21,7 @@ pub(crate) struct GameControlEventsRead;
 
 impl CommandDeclaration for GameControlEventsRead {
   const NAME: &'static str = "events";
-  const ABOUT: &'static str = "A-Life's events, newest first, from the last 5000 kept: to poll, pass the last \
+  const ABOUT: &'static str = "A-Life's events, newest first, from the last 5000 kept. To poll, pass the last \
     `newestTick` as `after_tick`";
 
   type Availability = Release;

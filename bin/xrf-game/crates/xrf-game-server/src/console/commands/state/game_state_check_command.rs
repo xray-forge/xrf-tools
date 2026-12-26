@@ -11,8 +11,8 @@ pub(crate) struct GameStateCheckCommand;
 
 impl CommandDeclaration for GameStateCheckCommand {
   const NAME: &'static str = "state_check";
-  const ABOUT: &'static str = "copies the world as a save's snapshot would and writes each archived part as a save, \
-    reading it back strictly: the copy's cost, each part's bytes and costs, and whether it came back the same";
+  const ABOUT: &'static str = "copies the world as a save does, writes each part and reads it back strictly. Shows \
+    the cost of the copy, the size and costs of each part, and whether it came back the same";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

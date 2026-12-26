@@ -13,43 +13,46 @@ use crate::arguments::verb::game_verify_arguments::GameVerifyArguments;
 /// Verb of the command line, with only the arguments that its run uses.
 #[derive(Clone, Debug, PartialEq, Eq, Subcommand)]
 pub enum GameVerbArgument {
-  /// Starts a new game from a spawn at once, as the console's `start` does
+  /// Starts a new game from a spawn without opening the menu, as the console's `start` does
   Start(GameStartArguments),
-  /// Opens a game from a save file at once, as the saves window opens one with no game running
+  /// Opens a game from a save file without opening the menu
   Load(GameLoadArguments),
-  /// Replays a recording in the window, then plays on unless told to end at its end
+  /// Replays a recording in the window, then plays on unless `--exit-at-end` is given
   Replay(GameReplayArguments),
-  /// Replays a recording to its end with no window, renderer, audio, settings or control endpoint, fast-forwarded,
-  /// the exit code its verdict
+  /// Replays a recording without a window and gives the verdict as the exit code
+  ///
+  /// The replay runs fast-forwarded to its end, with no renderer, audio, settings or control endpoint. Exits 0 when
+  /// every digest matched or the replay was recorded again, 2 when the replay differed from its recording, and 1 when
+  /// it could not be checked.
   Verify(GameVerifyArguments),
-  /// Runs console lines from a file or standard input against games with no window, answering on standard output
+  /// Runs console lines from a file or standard input against games without a window
   ///
-  /// Runs console lines from a file or standard input against games with no window, renderer, audio, settings or
-  /// endpoint, each once the game settled, printing each line after `> ` and its answer on standard output, which
-  /// carries nothing else. Exits 0 at `quit` or at the input's end, its game stopped, and 1 at the first line that
-  /// fails, as a run that cannot run does: a line fails when its answer does, or when a game it started or moved does
-  /// not load or settle. A command only the window runs answers that this run has none; the saves' commands, that it
-  /// keeps none.
+  /// Each line runs once the game has settled. Standard output carries only the lines, each after `> `, and their
+  /// answers. The run has no renderer, audio, settings or control endpoint.
+  ///
+  /// Exits 0 at `quit` or at the end of the input, after stopping its game. Exits 1 when the run cannot start and at
+  /// the first line that fails: its answer is a failure, or a game it started or moved does not load or settle.
+  /// Commands that need a window answer that this run has none.
   Console(GameConsoleArguments),
-  /// Checks the tree's configs with no game, exiting 3 when one fails
+  /// Checks the tree's configs without starting a game, and exits 3 when one fails
   ///
-  /// Reads the tree's configs as a new game reads them, with no game, window or settings, and prints every issue on
-  /// standard output with the file and line that write the value. Exits 0 when nothing fails, warnings aside, 3
-  /// when something does, and 1 when the tree cannot be checked.
+  /// Reads the configs as a new game does, and prints every issue on standard output with the file and line of the
+  /// value. Exits 0 when nothing fails, even with warnings, 3 when something fails, and 1 when the tree cannot be
+  /// checked.
   ValidateConfigs(GameValidateConfigsArguments),
   /// Writes the tree's definition files from its X-Ray configs
   ///
-  /// Reads the tree's configs with no game, window or settings, and writes a definition file for each sort of thing
-  /// they say, telling on standard output what the definitions cannot hold. The files are what to edit from then on.
-  /// Refuses, writing nothing, when a file is already there without `--force`, or when the configs give a value the
-  /// game does not take.
+  /// Writes a definition file for each kind of object in the configs, and prints what the definitions cannot hold. Edit
+  /// the definition files from then on. Fails and writes nothing when a file already exists without `--force`, or when
+  /// the configs hold a value the game does not accept.
   ImportDefinitions(GameImportDefinitionsArguments),
   /// Writes the shaders compiled into the game as `.wgsl` files and quits
   ExportShaders(GameExportShadersArguments),
-  /// Writes how to write definition files: a page and a commented template for each kind the game reads
+  /// Writes the reference for definition files: a page and a commented template for each kind the game reads
   ExportDefinitionDocs(GameExportDefinitionDocsArguments),
-  /// Prints this help; with `--json`, the game's description: its command line and console commands, their arguments
-  /// and answers as JSON Schema
+  /// Prints this help or, with `--json`, a description of the game
+  ///
+  /// The description holds the command line and the console commands, with their arguments and answers as JSON Schema.
   Help {
     /// Prints the description as JSON in place of the help
     #[arg(long)]

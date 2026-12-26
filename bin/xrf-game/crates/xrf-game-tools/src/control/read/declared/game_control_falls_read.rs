@@ -9,7 +9,7 @@ use crate::control::read::game_read_reply::GameReadReply;
 /// Arguments of `falls`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlFallsArguments {
-  /// Rows of creatures down or worn, 50 unless given
+  /// Most creatures to list, 50 by default
   #[argument(max = GameAlifeRead::MOST_ROWS)]
   pub(crate) rows: Option<usize>,
 }
@@ -19,8 +19,8 @@ pub(crate) struct GameControlFallsRead;
 
 impl CommandDeclaration for GameControlFallsRead {
   const NAME: &'static str = "falls";
-  const ABOUT: &'static str = "the creatures knocked down, dead or worn down by hits, and those nearest the player: \
-    what each does, how fast it goes, by which motion it gets up and how near it is to staggering";
+  const ABOUT: &'static str = "creatures that are knocked down, dead or worn down by hits, and those nearest the \
+    player: the state and speed of each, the motion it gets up with, and how near it is to staggering";
 
   type Availability = Release;
   type Arguments = GameControlFallsArguments;

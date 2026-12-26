@@ -10,9 +10,9 @@ use crate::console::game_console_state::GameConsoleState;
 /// Arguments of `weather set`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameWeatherSetArguments {
-  /// The weather cycle to play, by its X-Ray name; `weather list` names them
+  /// Weather cycle to play, by its X-Ray name; `weather list` shows the names
   pub cycle: String,
-  /// Cut to the cycle at once in place of fading over to it
+  /// Changes to the cycle at once instead of fading
   #[argument(keyword)]
   pub cut: bool,
 }
@@ -25,7 +25,8 @@ pub struct GameWeatherSetCommand;
 impl CommandDeclaration for GameWeatherSetCommand {
   const NAME: &'static str = "set";
   const GROUP: Option<&'static str> = Some(GameWeatherCommands::WEATHER);
-  const ABOUT: &'static str = "plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather";
+  const ABOUT: &'static str = "plays a weather cycle, as X-Ray's level.set_weather. It fades in, or changes at once \
+    with cut";
 
   type Availability = Development;
   type Arguments = GameWeatherSetArguments;
