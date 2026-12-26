@@ -1,5 +1,5 @@
-import { Injectable, OnProvision } from "@wirestate/core";
-import { call, LeadingFlow, TFlow } from "@xrf/flow";
+import { Injectable } from "@wirestate/core";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { archivesCommands } from "@xrf/ipc/commands/archives";
 import { ArchivePatchConfig, ArchivePatchResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { ARCHIVES_JOB_COMPARE, ARCHIVES_JOB_PATCH, ArchivesPatchRequest } from "@xrf/ipc/types/xrf-editor-archives";
@@ -9,6 +9,7 @@ import { Logger } from "@xrf/logging";
 import { ArchiveConfigEditorService } from "@/core/archive/services/archive-config-editor.service";
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { describePatchOutcome } from "@/tools/archives-patcher/lib/describe-patch-outcome";
+import { FALLBACK_PATCH_CONFIG } from "@/tools/archives-patcher/lib/patch-config";
 
 /**
  * Sections of the patching configuration, in editing order.
@@ -36,20 +37,8 @@ export class ArchivesPatcherService extends ArchiveConfigEditorService<
       section: EPatcherSection.COMPARISON,
       noun: "patching configuration",
       savedKeys: ["include", "ignore", "excludeExtensions", "header"],
+      fallback: FALLBACK_PATCH_CONFIG,
     });
-  }
-
-  /**
-   * Opens the backend's patching defaults, unless a configuration is already open.
-   */
-  @OnProvision()
-  @LeadingFlow("isBusy")
-  public *load(): TFlow {
-    if (this.config) {
-      return;
-    }
-
-    this.open(yield* call(archivesCommands.defaultPatchConfig()));
   }
 
   /**
@@ -91,6 +80,10 @@ export class ArchivesPatcherService extends ArchiveConfigEditorService<
           : archivesCommands.compareArchives(request, id, progress),
       describe: (outcome: IJobOutcome<ArchivePatchResult>): IJobNotice => describePatchOutcome(config, outcome),
     });
+  }
+
+  protected override readDefaults(): Promise<ArchivePatchConfig> {
+    return archivesCommands.defaultPatchConfig();
   }
 
   protected override readConfig(path: string, current: ArchivePatchConfig): Promise<ArchivePatchConfig> {

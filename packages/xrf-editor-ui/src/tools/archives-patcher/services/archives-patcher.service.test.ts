@@ -8,6 +8,7 @@ import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 
 import { mockInjectedService } from "@/fixtures/utils/container";
 import { deferred } from "@/fixtures/utils/promise";
+import { FALLBACK_PATCH_CONFIG } from "@/tools/archives-patcher/lib/patch-config";
 import { ArchivesPatcherService, EPatcherSection } from "@/tools/archives-patcher/services/archives-patcher.service";
 
 const CONFIG: ArchivePatchConfig = {
@@ -51,6 +52,20 @@ describe("ArchivesPatcherService configuration", () => {
     await service.load();
 
     expect(service.config).toStrictEqual(defaults);
+  });
+
+  it("opens an editable configuration even when the backend cannot answer", async () => {
+    mockIpcCommands({
+      [EArchivesCommand.DEFAULT_PATCH_CONFIG]: () => {
+        throw new Error("backend is down");
+      },
+    });
+
+    const { service } = mockInjectedService(ArchivesPatcherService);
+
+    await service.load();
+
+    expect(service.config).toStrictEqual(FALLBACK_PATCH_CONFIG);
   });
 
   it("opens on the comparison section, which is the only field a run cannot infer", () => {

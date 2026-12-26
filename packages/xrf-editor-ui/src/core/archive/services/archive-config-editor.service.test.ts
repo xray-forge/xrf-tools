@@ -44,6 +44,7 @@ class TestConfigEditorService extends ArchiveConfigEditorService<ITestConfig, st
   public readonly files: Map<string, Partial<ITestConfig>> = new Map();
   public readonly exported: Array<string> = [];
   public listing: (config: ITestConfig) => Promise<Array<string>> = () => Promise.resolve([]);
+  public defaults: () => Promise<ITestConfig> = () => Promise.resolve({ ...CONFIG, name: "defaults" });
 
   public constructor() {
     super(new Logger(__MODULE_NAME__), {
@@ -51,11 +52,16 @@ class TestConfigEditorService extends ArchiveConfigEditorService<ITestConfig, st
       section: ETestSection.FIRST,
       noun: "test configuration",
       savedKeys: ["name", "header", "mode", "maxVolumeSize", "volumeExtension", "rule"],
+      fallback: { ...CONFIG, name: "fallback" },
     });
   }
 
   protected override onWritten(path: string): void {
     this.exported.push(path);
+  }
+
+  protected override readDefaults(): Promise<ITestConfig> {
+    return this.defaults();
   }
 
   protected override readConfig(path: string, current: ITestConfig): Promise<ITestConfig> {
@@ -94,6 +100,38 @@ function emitSettled(
 ): void {
   descriptor.container.get(EventBus).emit<IJobSettledPayload>(JOB_SETTLED_EVENT, payload);
 }
+
+describe("ArchiveConfigEditorService defaults", () => {
+  beforeEach(resetMockInvoke);
+
+  it("opens the defaults as the tool opens", async () => {
+    const { service, container } = mockInjectedService(TestConfigEditorService);
+
+    container.provision();
+    await flush();
+
+    expect(service.config?.name).toBe("defaults");
+  });
+
+  it("opens the fallback when the defaults cannot be read", async () => {
+    const { service } = mockInjectedService(TestConfigEditorService);
+
+    service.defaults = () => Promise.reject(new Error("no backend"));
+
+    await service.load();
+
+    expect(service.config?.name).toBe("fallback");
+    expect(service.error).toBeNull();
+  });
+
+  it("keeps a configuration that is already open", async () => {
+    const { service } = mockEditor();
+
+    await service.load();
+
+    expect(service.config?.name).toBe(CONFIG.name);
+  });
+});
 
 describe("ArchiveConfigEditorService sections", () => {
   it("opens on the section its subclass names, and opens another when asked", () => {
@@ -386,6 +424,7 @@ describe("ArchiveConfigEditorService runs", () => {
     const { service, container } = descriptor;
 
     container.provision();
+    await flush();
 
     emitSettled(descriptor, {
       id: "failed-pack",
@@ -407,6 +446,7 @@ describe("ArchiveConfigEditorService runs", () => {
     const { service, container } = descriptor;
 
     container.provision();
+    await flush();
 
     await service.importConfig("missing.ltx");
 
@@ -427,6 +467,7 @@ describe("ArchiveConfigEditorService runs", () => {
     const { service, container } = descriptor;
 
     container.provision();
+    await flush();
 
     await service.importConfig("missing.ltx");
 

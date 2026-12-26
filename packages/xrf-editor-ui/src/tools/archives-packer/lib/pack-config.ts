@@ -5,7 +5,7 @@ import {
   EArchiveVolumeExtension,
 } from "@xrf/ipc/types/xrf-archive-pack";
 
-import { DEFAULT_ENTRY_POINT, HEADER_AUTO_LOAD, HEADER_ENTRY_POINT } from "@/core/archive/lib/header";
+import { DEFAULT_HEADER } from "@/core/archive/lib/header";
 
 /**
  * Configuration the editor opens when the packer's own defaults cannot be read.
@@ -19,10 +19,7 @@ export const FALLBACK_PACK_CONFIG: ArchivePackConfig = {
   excludeDirectories: [],
   excludeExtensions: [],
   isWithSkipList: true,
-  header: [
-    { key: HEADER_AUTO_LOAD, value: "true" },
-    { key: HEADER_ENTRY_POINT, value: DEFAULT_ENTRY_POINT },
-  ],
+  header: DEFAULT_HEADER,
   mode: EArchivePackMode.COMPRESS,
   // With null the format decides, which for a `.db` set is the largest volume the engine opens.
   maxVolumeSize: null,

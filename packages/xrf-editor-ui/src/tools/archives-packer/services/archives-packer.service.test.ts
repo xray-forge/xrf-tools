@@ -34,7 +34,7 @@ describe("ArchivesPackerService defaults", () => {
 
     const { service } = mockInjectedService(ArchivesPackerService);
 
-    await service.onProvision();
+    await service.load();
 
     expect(service.config).toStrictEqual(defaults);
   });
@@ -48,7 +48,7 @@ describe("ArchivesPackerService defaults", () => {
 
     const { service } = mockInjectedService(ArchivesPackerService);
 
-    await service.onProvision();
+    await service.load();
 
     expect(service.config).toStrictEqual(FALLBACK_PACK_CONFIG);
   });

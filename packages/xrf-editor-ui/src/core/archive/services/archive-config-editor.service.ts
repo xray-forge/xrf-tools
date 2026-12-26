@@ -1,4 +1,4 @@
-import { OnDeactivation } from "@wirestate/core";
+import { OnDeactivation, OnProvision } from "@wirestate/core";
 import { BoundAction, Computed, Observable } from "@wirestate/mobx";
 import { transformError } from "@xrf/errors";
 import { call, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
@@ -44,6 +44,8 @@ export interface IArchiveConfigEditorOptions<TConfig extends IArchiveEditedConfi
   noun: string;
   /** Fields a configuration file holds. Only these are saved, undone and counted as unsaved. */
   savedKeys: ReadonlyArray<TEditKey<TConfig>>;
+  /** Configuration opened when the backend's defaults cannot be read. */
+  fallback: TConfig;
 }
 
 /**
@@ -133,9 +135,11 @@ export abstract class ArchiveConfigEditorService<
 
   private readonly savedKeys: ReadonlyArray<TEditKey<TConfig>>;
 
+  private readonly fallback: TConfig;
+
   /**
    * @param log - Logger of the subclass, whose own fields are not set yet when this runs.
-   * @param options - Job kinds, name and saved fields of the configuration.
+   * @param options - Job kinds, name, saved fields and fallback of the configuration.
    */
   protected constructor(
     public readonly log: Logger,
@@ -144,6 +148,7 @@ export abstract class ArchiveConfigEditorService<
     this.section = options.section;
     this.noun = options.noun;
     this.savedKeys = options.savedKeys;
+    this.fallback = options.fallback;
     this.operation = new JobOperation(log, {
       kinds: options.kinds,
       // An adopted run counts as this window's own, so it clears an earlier I/O error.
@@ -161,6 +166,27 @@ export abstract class ArchiveConfigEditorService<
       canWrite: () => !this.isBusy && !this.operation.isRunning,
       write: (source: IArchiveConfigSource<TConfig>) => this.save(source),
     });
+  }
+
+  /**
+   * Opens the backend's defaults, or the fallback when they cannot be read, unless a configuration is already open.
+   *
+   * It shares a leading lane with configuration files, so neither overwrites the state of the other.
+   */
+  @OnProvision()
+  @LeadingFlow("isBusy")
+  public *load(): TFlow {
+    if (this.config) {
+      return;
+    }
+
+    try {
+      this.open(yield* call(this.readDefaults()));
+    } catch (error: unknown) {
+      this.log.error(`Could not read the defaults of the ${this.noun}:`, error);
+
+      this.open(this.fallback);
+    }
   }
 
   /**
@@ -444,6 +470,11 @@ export abstract class ArchiveConfigEditorService<
    * Runs after a configuration file is written; does nothing unless overridden.
    */
   protected onWritten(_path: string): void {}
+
+  /**
+   * Reads the backend's defaults.
+   */
+  protected abstract readDefaults(): Promise<TConfig>;
 
   /**
    * Reads a configuration file.

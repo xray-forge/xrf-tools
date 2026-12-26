@@ -22,6 +22,14 @@ export const RESERVED_HEADER_KEYS: ReadonlyArray<string> = [HEADER_ENTRY_POINT, 
 export const DEFAULT_ENTRY_POINT: string = "$fs_root$\\gamedata\\";
 
 /**
+ * Header of an ordinary `gamedata` set, mirroring the default of `ArchivePackHeader`.
+ */
+export const DEFAULT_HEADER: ArchivePackHeader = [
+  { key: HEADER_AUTO_LOAD, value: "true" },
+  { key: HEADER_ENTRY_POINT, value: DEFAULT_ENTRY_POINT },
+];
+
+/**
  * Returns whether two header keys are the same to an editor, ignoring case and surrounding whitespace.
  *
  * The engine matches keys exactly. The editor is stricter, so it refuses a duplicate in another case, and a control

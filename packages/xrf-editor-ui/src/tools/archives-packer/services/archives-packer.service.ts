@@ -1,6 +1,5 @@
-import { EventBus, inject, Injectable, OnProvision } from "@wirestate/core";
-import { flowResult } from "@wirestate/mobx";
-import { call, LeadingFlow, TFlow } from "@xrf/flow";
+import { EventBus, inject, Injectable } from "@wirestate/core";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { archivesCommands } from "@xrf/ipc/commands/archives";
 import { ArchivePackConfig, ArchivePackResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { ARCHIVES_JOB_PACK } from "@xrf/ipc/types/xrf-editor-archives";
@@ -38,31 +37,8 @@ export class ArchivesPackerService extends ArchiveConfigEditorService<
       section: EPackerSection.OUTPUT,
       noun: "packing configuration",
       savedKeys: ["includeDirectories", "includeFiles", "excludeDirectories", "excludeExtensions", "header"],
+      fallback: FALLBACK_PACK_CONFIG,
     });
-  }
-
-  /**
-   * Opens the packer's own defaults.
-   */
-  @OnProvision()
-  public async onProvision(): Promise<void> {
-    await flowResult(this.restore());
-  }
-
-  /**
-   * Opens the backend's packing defaults, or {@link FALLBACK_PACK_CONFIG} when they cannot be read.
-   *
-   * It shares a leading lane with configuration files and packing, so none of them overwrites the state of another.
-   */
-  @LeadingFlow("isBusy")
-  private *restore(): TFlow {
-    try {
-      this.open(yield* call(archivesCommands.defaultPackConfig()));
-    } catch (error: unknown) {
-      this.log.error("Could not read packing defaults:", error);
-
-      this.open(FALLBACK_PACK_CONFIG);
-    }
   }
 
   /**
@@ -97,6 +73,10 @@ export class ArchivesPackerService extends ArchiveConfigEditorService<
       source: EToolId.ARCHIVES_PACKER,
       title: "Saved packing configuration",
     });
+  }
+
+  protected override readDefaults(): Promise<ArchivePackConfig> {
+    return archivesCommands.defaultPackConfig();
   }
 
   protected override readConfig(path: string, current: ArchivePackConfig): Promise<ArchivePackConfig> {

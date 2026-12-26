@@ -218,7 +218,7 @@ describe("ArchivesPackerService operation", () => {
     const { service, container } = mockPacker();
 
     container.provision();
-    await service.onProvision();
+    await service.load();
     await service.importConfig("pack.ltx");
 
     expect(service.error).toBe("Invalid configuration");
@@ -246,7 +246,7 @@ describe("ArchivesPackerService operation", () => {
     const { service, container } = mockPacker();
 
     container.provision();
-    await service.onProvision();
+    await service.load();
     await service.exportConfig("pack.ltx");
 
     container.get(EventBus).emit<IJobSettledPayload>(JOB_SETTLED_EVENT, {
