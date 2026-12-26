@@ -11,7 +11,7 @@ impl LtxInstallation {
   /// Returns the input shared by the LTX commands that read an installation.
   pub(crate) fn input() -> CommandInput {
     CommandInput::path(concat!(
-      "Path to a directory with ltx files, or to a game installation root holding fsgame.ltx ",
+      "Path to a directory with LTX files, or to a game installation root with fsgame.ltx ",
       "(fsgame_<game>.ltx in an Enhanced Edition)"
     ))
   }

@@ -30,8 +30,8 @@ impl IconPictureArguments {
       .arg(
         Arg::new(Self::LOOK)
           .help(
-            "How it is lit: neutral keeps a texture's own colours, warm adds an orange edge, dark-metal suits \
-             blackened guns",
+            "Lighting of the icon. neutral keeps the texture's own colours, warm adds an orange edge, dark-metal \
+              suits blackened guns",
           )
           .long(Self::LOOK)
           .default_value("neutral")
@@ -40,8 +40,8 @@ impl IconPictureArguments {
       .arg(
         Arg::new(Self::SET)
           .help(
-            "One thing the icon is drawn by, named as a render section of the configs names it, such as \
-             rim_intensity=3 or key_color=1,0.9,0.8; repeat for each, over every other flag",
+            "Render setting, by its name in a render section of the configs, such as rim_intensity=3 or \
+              key_color=1,0.9,0.8. Overrides every other flag. Repeatable",
           )
           .long(Self::SET)
           .value_name("key=value")
@@ -87,11 +87,11 @@ impl IconPictureArguments {
 
     match default {
       Some(default) => argument
-        .help("Pixels an inventory cell is drawn with on each side; the game's own sheet has 50")
+        .help("Width and height of an inventory cell in pixels. The game's own sheet uses 50")
         .default_value(default.to_string()),
       None => argument.help(
-        "Pixels an inventory cell spans on each side; as many as the configs say by default, and X-Ray engines read \
-         only 50",
+        "Width and height of an inventory cell in pixels. Taken from the configs by default. X-Ray engines read only \
+          50",
       ),
     }
   }

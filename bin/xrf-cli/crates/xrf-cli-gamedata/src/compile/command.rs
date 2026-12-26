@@ -24,19 +24,19 @@ impl GenericCommand for CompileCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to the rawdata, as gamedata decompile wrote it")
+    CommandInput::path("Path to the rawdata, as written by gamedata decompile")
   }
 
   fn declare(&self, command: Command) -> Command {
     JobsArgument::declare(
       command
         .about(
-          "Compile a whole rawdata into gamedata, with a build.xrf.json record of what each file was built from. Only \
-           files whose bytes change are written",
+          "Compile a whole rawdata into gamedata. Only files whose bytes change are written, and build.xrf.json \
+            records what each file was built from",
         )
         .arg(
           Arg::new("dest")
-            .help("Directory of the gamedata to write: a new one, or one an earlier compile wrote")
+            .help("Gamedata directory to write, either new or written by an earlier compile")
             .short('d')
             .long("dest")
             .required(true)
@@ -45,8 +45,9 @@ impl GenericCommand for CompileCommand {
         .arg(
           Arg::new("profile")
             .help(
-              "How finely levels are lit: release as their scenes ask, building everything, or dev by a quick estimate, \
-               leaving what is up to date since the last dev compile. A gamedata compiled with one takes no other",
+              "Quality of the levels' light. release lights them as their scenes ask and builds everything. dev uses \
+                a quick estimate and skips what is up to date since the last dev compile. A gamedata compiled with \
+                one refuses the other",
             )
             .long("profile")
             .default_value(GamedataProfile::default().as_str())
@@ -55,8 +56,8 @@ impl GenericCommand for CompileCommand {
         .arg(
           Arg::new("kinds")
             .help(
-              "Build only the files of these rules, and what a game spawn among them is built from where it is stale; \
-               comma-separated or repeated. The rest is left, and named stale where it is",
+              "Build only the files of these rules, comma-separated or repeated. A selected game spawn also builds \
+                the stale files it is made from. Other files are left as they are, and the stale ones are named",
             )
             .long("kinds")
             .value_name("RULE")
@@ -67,8 +68,8 @@ impl GenericCommand for CompileCommand {
         .arg(
           Arg::new("levels")
             .help(
-              "Build only these levels, by the names of their directories, each with every file in it; comma-separated \
-               or repeated. The rest is left, and named stale where it is",
+              "Build only these levels with every file in them, by directory name, comma-separated or repeated. Other \
+                files are left as they are, and the stale ones are named",
             )
             .long("levels")
             .value_name("NAME")
@@ -78,8 +79,8 @@ impl GenericCommand for CompileCommand {
         .arg(
           Arg::new("check")
             .help(
-              "Build and write nothing: name what is stale, orphaned or refused against the gamedata's record, and \
-               exit 3 where anything is",
+              "Write nothing, and name what is stale, orphaned or refused according to the gamedata's record. Exits \
+                with 3 if anything is",
             )
             .long("check")
             .action(ArgAction::SetTrue)
@@ -87,7 +88,7 @@ impl GenericCommand for CompileCommand {
         )
         .arg(
           Arg::new("clean")
-            .help("Delete the files of the gamedata no file of the rawdata gives, rather than name them")
+            .help("Delete the gamedata files that no rawdata file produces, instead of only naming them")
             .long("clean")
             .action(ArgAction::SetTrue),
         ),

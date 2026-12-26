@@ -23,7 +23,7 @@ impl GenericCommand for VerifyCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to an ogf file or a directory to sweep")
+    CommandInput::path("Path to an OGF file, or to a directory of them")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -31,7 +31,7 @@ impl GenericCommand for VerifyCommand {
       .about("Verify that OGF visuals can be packed for rendering")
       .arg(
         Arg::new("root")
-          .help("Additional root searched for textures after the visual's own tree, repeatable")
+          .help("Root to search for textures after the visual's own tree. Repeatable")
           .long("root")
           .action(ArgAction::Append)
           .value_parser(value_parser!(PathBuf)),

@@ -18,15 +18,15 @@ impl GenericCommand for FixCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to an ogf file or a directory to sweep")
+    CommandInput::path("Path to an OGF file, or to a directory of them")
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Rewrite OGF visuals into well-formed bytes, changing nothing the engine reads")
+      .about("Rewrite OGF visuals into well-formed bytes without changing anything the engine reads")
       .arg(
         Arg::new("dest")
-          .help("Path to the resulting ogf file, defaults to in place rewrite of the source file; not for a directory")
+          .help("Path of the OGF file to write. The source file by default. Not allowed for a directory")
           .short('d')
           .long("dest")
           .required(false)
@@ -34,7 +34,7 @@ impl GenericCommand for FixCommand {
       )
       .arg(
         Arg::new("dry-run")
-          .help("Report what would change and how many bytes would go without writing any file")
+          .help("Report the changes and the number of dropped bytes without writing any file")
           .long("dry-run")
           .action(ArgAction::SetTrue),
       );

@@ -19,8 +19,8 @@ impl GenericCommand for BumpAlignmentCommand {
 
   fn input(&self) -> CommandInput {
     CommandInput::roots(
-      "Root holding the textures and their descriptors. Give several to layer them, highest priority first",
-      "Limit to the descriptors of one logical subtree, such as textures\\wpn",
+      "Root with the textures and their descriptors. Repeat to layer roots, highest priority first",
+      "Logical subtree of the descriptors to limit the run to, such as textures\\wpn",
     )
   }
 

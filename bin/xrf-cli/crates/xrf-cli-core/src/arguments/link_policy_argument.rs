@@ -13,7 +13,7 @@ impl LinkPolicyArgument {
   pub fn declare(command: Command) -> Command {
     command.arg(
       Arg::new(Self::NAME)
-        .help("Refuse to write through links or junctions already below the destination, instead of following them")
+        .help("Refuse to write through links or junctions that exist below the destination, instead of following them")
         .long(Self::NAME)
         .required(false)
         .action(ArgAction::SetTrue),

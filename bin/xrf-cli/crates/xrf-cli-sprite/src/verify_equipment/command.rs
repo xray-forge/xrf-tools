@@ -44,11 +44,13 @@ impl GenericCommand for VerifyEquipmentCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("System ltx file, or a root directory of ltx files")
+    CommandInput::path("Path to the system LTX file, or to a root directory of LTX files")
   }
 
   fn declare(&self, command: Command) -> Command {
-    LtxDialectArgument::declare(command.about("Check an equipment sprite's inventory icon grid rects for overlaps"))
+    LtxDialectArgument::declare(
+      command.about("Check the inventory icon rectangles of an equipment sprite for overlaps"),
+    )
   }
 
   /// Reports inventory icon rectangles that overlap, and fails when there are any.

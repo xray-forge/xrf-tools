@@ -22,22 +22,22 @@ impl GenericCommand for UnpackEquipmentCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Equipment sprite dds file to read")
+    CommandInput::path("Path to the equipment sprite DDS file")
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Unpack separate icon files out of an equipment sprite")
+      .about("Unpack an equipment sprite into separate icon files")
       .arg(
         Arg::new("system-ltx")
-          .help("Path to system ltx file or root directory with ltx files")
+          .help("Path to the system LTX file, or to a root directory of LTX files")
           .long("system-ltx")
           .required(true)
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("dest")
-          .help("Directory the section icons are written to")
+          .help("Directory to write the icons into")
           .short('d')
           .long("dest")
           .required(true)

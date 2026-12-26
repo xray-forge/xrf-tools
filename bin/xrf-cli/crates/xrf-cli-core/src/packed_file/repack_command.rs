@@ -31,8 +31,9 @@ impl<F: PackedFileFormat> GenericCommand for RepackCommand<F> {
   }
 
   fn declare(&self, command: Command) -> Command {
-    let command: Command = command.about(format!("Read a {} and write it packed again", F::FILE_NAME));
-    let command: Command = PackedFileArguments::declare_dest(command, format!("Repacked {} written", F::FILE_NAME));
+    let command: Command = command.about(format!("Read a packed {} and write it packed again", F::FILE_NAME));
+    let command: Command =
+      PackedFileArguments::declare_dest(command, format!("Path of the repacked {} to write", F::FILE_NAME));
 
     PackedFileArguments::declare_force(command)
   }

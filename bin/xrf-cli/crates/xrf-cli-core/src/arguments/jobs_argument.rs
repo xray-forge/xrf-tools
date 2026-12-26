@@ -16,7 +16,7 @@ impl JobsArgument {
   pub fn declare(command: Command) -> Command {
     command.arg(
       Arg::new(Self::NAME)
-        .help("How much of the machine to use: 'auto', a worker count, or a share such as '50%'")
+        .help("Number of parallel workers: 'auto', a count, or a share of the machine such as '50%'")
         .short('j')
         .long(Self::NAME)
         .required(false)

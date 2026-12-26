@@ -95,7 +95,7 @@ impl GenericCommand for VerifyCommand {
 
   fn declare(&self, command: Command) -> Command {
     JobsArgument::declare(
-      command.about("Read every archive payload and check that it decompresses to the contents its CRC was taken of"),
+      command.about("Read every file of an archive and check that it decompresses to the contents its CRC describes"),
     )
   }
 

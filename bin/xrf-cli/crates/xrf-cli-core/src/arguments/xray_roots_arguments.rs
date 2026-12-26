@@ -16,10 +16,10 @@ impl XrayRootsArguments {
   const PREFIX: &'static str = "prefix";
 
   /// Help of `--source`, which describes each mount mode.
-  const SOURCE_HELP: &'static str = "How to read the path: auto treats it as an installation only when it declares \
-                                     one, directory ignores any declaration, volumes mounts every archive volume \
-                                     beneath it, installation requires one, containing-installation searches parent \
-                                     directories for one";
+  const SOURCE_HELP: &'static str = "How to read the path. auto reads an installation if the path declares one, or \
+                                     else a directory. directory ignores the declaration. volumes mounts every \
+                                     archive volume beneath the path. installation requires a declaration. \
+                                     containing-installation searches the parent directories for one";
 
   /// Declares the roots, `--source` and `--prefix` on `command`.
   ///

@@ -20,27 +20,27 @@ impl GenericCommand for BuildCommand {
 
   fn input(&self) -> CommandInput {
     CommandInput::path(
-      "Gamedata root holding configs/game_levels.ltx, and by default the levels' directories under levels/ and \
-             the spawn written under spawns/",
+      "Gamedata root with configs/game_levels.ltx. By default it also holds the levels, under levels/, and the \
+        written spawn, under spawns/",
     )
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Build a game spawn from a gamedata root's levels, as SDK 0.7's xrAI -s does: each level's level.ai, \
-         level.spawn and level.game into one spawn with the game graph, its cross tables, the entities, artefact \
-         points and patrols. The same levels give the same file",
+        "Build a game spawn from the levels of a gamedata root, as xrAI -s of SDK 0.7 does. It joins each level's \
+          level.ai, level.spawn and level.game into one spawn with the game graph, its cross tables, the entities, \
+          artefact points and patrols. The same levels always give the same file",
       )
       .arg(
         Arg::new("levels-root")
-          .help("Directory holding the levels' directories; by default levels/ under the gamedata root")
+          .help("Directory of the levels' directories. levels/ under the gamedata root by default")
           .long("levels-root")
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("dest")
-          .help("The .spawn file to write; by default spawns/all.spawn under the gamedata root, the game's own")
+          .help("Path of the .spawn file to write. The game's own spawns/all.spawn under the gamedata root by default")
           .short('d')
           .long("dest")
           .value_parser(value_parser!(PathBuf)),
@@ -48,8 +48,8 @@ impl GenericCommand for BuildCommand {
       .arg(
         Arg::new("levels")
           .help(
-            "Levels to build, by directory name, comma-separated or repeated; by default every level the game lists \
-             whose directory holds level.ai, level.spawn and level.game",
+            "Levels to build, by directory name, comma-separated or repeated. By default, every level the game lists \
+              whose directory has level.ai, level.spawn and level.game",
           )
           .long("levels")
           .action(ArgAction::Append)
@@ -58,24 +58,22 @@ impl GenericCommand for BuildCommand {
       )
       .arg(
         Arg::new("start")
-          .help(
-            "Level the actor starts on, where it is not the actor's own: it moves to that level's first game vertex",
-          )
+          .help("Level the actor starts on, if not their own. The actor moves to that level's first game vertex")
           .long("start")
           .value_parser(value_parser!(String)),
       )
       .arg(
         Arg::new("strict-separators")
           .help(
-            "Refuse the build where a restrictor flagged for the separator check cuts an AI map apart, rather than \
-             report it",
+            "Refuse the build if a restrictor flagged for the separator check cuts an AI map apart, instead of only \
+              reporting it",
           )
           .long("strict-separators")
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new("force")
-          .help("Overwrite the spawn where its directory already holds it, the name compared without case")
+          .help("Overwrite an existing spawn, matching its name in any case")
           .short('f')
           .long("force")
           .action(ArgAction::SetTrue),

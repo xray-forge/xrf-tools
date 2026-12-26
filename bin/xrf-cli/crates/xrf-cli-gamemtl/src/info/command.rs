@@ -21,7 +21,7 @@ impl GenericCommand for InfoCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command.about("Print what a game material library holds")
+    command.about("Print the contents of a game material library")
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {

@@ -16,7 +16,7 @@ impl LtxDialectArgument {
   pub fn declare(command: Command) -> Command {
     command.arg(
       Arg::new(Self::NAME)
-        .help("Resolve configs with the extended engine's DLTX patch dialect, applying mod_<base>_*.ltx files")
+        .help("Resolve configs with DLTX, the extended engine's patch dialect, which applies mod_<base>_*.ltx files")
         .long(Self::NAME)
         .required(false)
         .action(ArgAction::SetTrue),

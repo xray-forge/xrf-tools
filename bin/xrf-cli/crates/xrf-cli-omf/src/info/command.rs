@@ -22,7 +22,7 @@ impl GenericCommand for InfoCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command.about("Print what an OMF file holds")
+    command.about("Print the contents of an OMF file")
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {

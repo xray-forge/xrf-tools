@@ -35,15 +35,15 @@ impl GenericCommand for SetFieldCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to a thm file, or to a directory whose texture descriptors are all edited")
+    CommandInput::path("Path to a THM file, or to a directory whose texture descriptors are all edited")
   }
 
   fn declare(&self, command: Command) -> Command {
     ThmFieldArguments::declare(
       command
         .about(
-          "Set named fields on texture descriptors in place, every other byte of each left as it was; a directory sets \
-           them on every texture descriptor below it",
+          "Set the named fields of texture descriptors in place and keep every other byte. A directory sets them in \
+            every texture descriptor below it",
         )
         .arg(
           Arg::new("dry-run")

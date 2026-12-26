@@ -18,13 +18,13 @@ impl ItemSelection {
     command
       .arg(
         Arg::new(Self::SECTION)
-          .help("Section of an item to draw; repeat for each. Every item with a model by default")
+          .help("Section of an item to draw. Every item with a model by default. Repeatable")
           .long(Self::SECTION)
           .action(ArgAction::Append),
       )
       .arg(
         Arg::new(Self::CATEGORY)
-          .help("Sort of item to draw; repeat for each. With --section too, an item of either is drawn")
+          .help("Category of items to draw, in addition to those named by --section. Repeatable")
           .long(Self::CATEGORY)
           .action(ArgAction::Append)
           .value_parser(PossibleValuesParser::new(

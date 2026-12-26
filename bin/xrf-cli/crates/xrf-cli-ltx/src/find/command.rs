@@ -38,21 +38,21 @@ impl GenericCommand for FindCommand {
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Find where a section or field is written, declared or patched, across every config a project holds. A \
-         config that does not parse is reported as not searched, and the run fails, since it may hold the answer",
+        "Find where a section or field is written, declared or patched, in every config of a project. A config that \
+          does not parse may hold a match, so it is reported as not searched and the run fails",
       )
       .arg(
         Arg::new(SECTION_ARGUMENT)
           .help(
-            "Section to find, without brackets or operation prefix. Matches the whole name in any case, as the engine \
-             lowercases section names",
+            "Section to find, without brackets or an operation prefix. Matches the whole name in any case, as the \
+              engine lowercases section names",
           )
           .long(SECTION_ARGUMENT)
           .value_parser(Self::parse_section),
       )
       .arg(
         Arg::new(FIELD_ARGUMENT)
-          .help("Field to find, without operation prefix. Matches the whole name, case-sensitively")
+          .help("Field to find, without an operation prefix. Matches the whole name, case-sensitively")
           .long(FIELD_ARGUMENT)
           .value_parser(Self::parse_field),
       )

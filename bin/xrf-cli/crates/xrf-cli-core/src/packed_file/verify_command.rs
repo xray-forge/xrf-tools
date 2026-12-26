@@ -39,13 +39,15 @@ impl<F: PackedFileFormat> GenericCommand for VerifyCommand<F> {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command.about(format!("Verify that a {} reads", F::FILE_NAME)).arg(
-      Arg::new(Self::UNPACKED)
-        .help(format!("Read the path as an unpacked {} directory", F::NOUN))
-        .short('u')
-        .long(Self::UNPACKED)
-        .action(ArgAction::SetTrue),
-    )
+    command
+      .about(format!("Verify that a {} can be read", F::FILE_NAME))
+      .arg(
+        Arg::new(Self::UNPACKED)
+          .help(format!("Read the path as an unpacked {} directory", F::NOUN))
+          .short('u')
+          .long(Self::UNPACKED)
+          .action(ArgAction::SetTrue),
+      )
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {

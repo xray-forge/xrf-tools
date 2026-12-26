@@ -22,12 +22,12 @@ impl GenericCommand for DecompileCommand {
   fn declare(&self, command: Command) -> Command {
     command
       .about(
-        "Decompile a skeleton or static OGF, or a .dm detail model, into an SDK .object, with a .object.xrf.json \
-         provenance sidecar beside it",
+        "Decompile a skeleton or static OGF, or a .dm detail model, into an SDK .object with a .object.xrf.json \
+          provenance sidecar",
       )
       .arg(
         Arg::new("dest")
-          .help("Path of the .object to write; its sidecar is written beside it")
+          .help("Path of the .object to write. Its sidecar is written beside it")
           .short('d')
           .long("dest")
           .required(true)

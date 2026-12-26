@@ -23,7 +23,7 @@ impl GenericCommand for PackEquipmentCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Directory holding one icon per section")
+    CommandInput::path("Directory with one icon per section")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -31,14 +31,14 @@ impl GenericCommand for PackEquipmentCommand {
       .about("Pack an equipment sprite from separate icon files")
       .arg(
         Arg::new("system-ltx")
-          .help("Path to system ltx file or root directory with ltx files")
+          .help("Path to the system LTX file, or to a root directory of LTX files")
           .long("system-ltx")
           .required(true)
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("dest")
-          .help("Equipment sprite dds file to write")
+          .help("Path of the equipment sprite DDS file to write")
           .short('d')
           .long("dest")
           .required(true)
@@ -46,13 +46,13 @@ impl GenericCommand for PackEquipmentCommand {
       )
       .arg(
         Arg::new("gamedata")
-          .help("Path to gamedata directory for resources usage")
+          .help("Path to the gamedata directory to read resources from")
           .long("gamedata")
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("strict")
-          .help("Fail on an icon that cannot be read or placed instead of skipping it")
+          .help("Fail if an icon cannot be read or placed, instead of skipping it")
           .long("strict")
           .action(ArgAction::SetTrue),
       );

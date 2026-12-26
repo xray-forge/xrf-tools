@@ -26,7 +26,7 @@ impl GenericCommand for ExportCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Root directory containing TypeScript declaration sources")
+    CommandInput::path("Root directory of the TypeScript declaration sources")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -34,7 +34,7 @@ impl GenericCommand for ExportCommand {
       .about("Export TypeScript extern declarations as JSON, XML, or HTML")
       .arg(
         Arg::new("dest")
-          .help("Artifact to create or replace, or with --check to verify")
+          .help("File to create or replace, or to verify with --check")
           .short('d')
           .long("dest")
           .required(true)
@@ -42,20 +42,20 @@ impl GenericCommand for ExportCommand {
       )
       .arg(
         Arg::new("check")
-          .help("Verify the artifact against the declarations without writing")
+          .help("Verify the file against the declarations without writing it")
           .short('c')
           .long("check")
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new("format")
-          .help("Artifact format, inferred from the artifact's extension when omitted")
+          .help("Format of the file. Taken from its extension by default")
           .long("format")
           .value_parser(ExternFormat::NAMES),
       )
       .arg(
         Arg::new("line-endings")
-          .help("Override generated line endings")
+          .help("Line endings to write instead of the default")
           .long("line-endings")
           .value_parser(["lf", "crlf"]),
       )

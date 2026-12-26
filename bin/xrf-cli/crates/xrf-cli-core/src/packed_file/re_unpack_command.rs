@@ -32,11 +32,11 @@ impl<F: PackedFileFormat> GenericCommand for ReUnpackCommand<F> {
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command.about(format!(
-      "Read an unpacked {} directory and write it unpacked again",
+      "Read an unpacked {} directory and write it as another unpacked directory",
       F::NOUN
     ));
     let command: Command =
-      PackedFileArguments::declare_dest(command, format!("Directory the re-unpacked {} is written to", F::NOUN));
+      PackedFileArguments::declare_dest(command, format!("Directory to write the re-unpacked {} into", F::NOUN));
 
     PackedFileArguments::declare_force(command)
   }

@@ -27,11 +27,11 @@ impl GenericCommand for ListCommand {
 
   fn declare(&self, command: Command) -> Command {
     DialogProjectOpening::declare_language(
-      command.about("List the dialogs a tree holds, or the ones reaching the actor from an NPC of one profile"),
+      command.about("List the dialogs of a tree, or those the actor can have with NPCs of one profile"),
     )
     .arg(
       Arg::new("profile")
-        .help("NPC profile, as profile_name() answers it, to list only the dialogs the actor gets talking to one")
+        .help("NPC profile, as profile_name() returns it, to list only the dialogs the actor can have with it")
         .long("profile")
         .value_parser(value_parser!(String)),
     )

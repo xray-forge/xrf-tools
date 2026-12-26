@@ -24,9 +24,9 @@ impl GenericCommand for InfoCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command.about("Read dialog XML and report what it holds").arg(
+    command.about("Print the contents of dialog XML").arg(
       Arg::new("strict")
-        .help("Answer with a check failure when anything was unreadable or off schema")
+        .help("Exit with a check failure when anything is unreadable or breaks the schema")
         .long("strict")
         .action(ArgAction::SetTrue),
     )

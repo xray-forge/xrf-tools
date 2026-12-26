@@ -19,7 +19,7 @@ impl GenericCommand for FilterMotionsCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to omf file")
+    CommandInput::path("Path to the OMF file")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -27,7 +27,7 @@ impl GenericCommand for FilterMotionsCommand {
       .about("Keep only the selected motions of an OMF file")
       .arg(
         Arg::new("dest")
-          .help("Path to resulting omf file")
+          .help("Path of the OMF file to write")
           .short('d')
           .long("dest")
           .required(true)
@@ -35,7 +35,7 @@ impl GenericCommand for FilterMotionsCommand {
       )
       .arg(
         Arg::new("keep")
-          .help("Exact motion name to keep. Repeat to keep several")
+          .help("Motion to keep, matched exactly. Repeatable")
           .short('k')
           .long("keep")
           .action(ArgAction::Append)
@@ -43,7 +43,7 @@ impl GenericCommand for FilterMotionsCommand {
       )
       .arg(
         Arg::new("keep-prefix")
-          .help("Keep motions whose name starts with this prefix. Repeat to keep several")
+          .help("Prefix of the names of motions to keep. Repeatable")
           .long("keep-prefix")
           .action(ArgAction::Append)
           .value_parser(value_parser!(String)),

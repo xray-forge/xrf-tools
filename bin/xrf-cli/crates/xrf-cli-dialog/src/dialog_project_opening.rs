@@ -17,8 +17,8 @@ impl DialogProjectOpening {
   /// Returns the input shared by the dialog commands: the roots to read.
   pub(crate) fn input() -> CommandInput {
     CommandInput::roots(
-      "Root holding dialog xml. Give several to layer them, highest priority first",
-      "Limit to one logical subtree, such as configs\\gameplay",
+      "Root with dialog XML. Repeat to layer roots, highest priority first",
+      "Logical subtree to limit the run to, such as configs\\gameplay",
     )
   }
 
@@ -26,7 +26,7 @@ impl DialogProjectOpening {
   pub(crate) fn declare_language(command: Command) -> Command {
     command.arg(
       Arg::new(Self::LANGUAGE)
-        .help("Language to show phrase lines in, such as rus or eng. Defaults to the first the tree holds")
+        .help("Language of the shown phrases, such as rus or eng. The first language of the tree by default")
         .long(Self::LANGUAGE)
         .value_parser(value_parser!(String)),
     )

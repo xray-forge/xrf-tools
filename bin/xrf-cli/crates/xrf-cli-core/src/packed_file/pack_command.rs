@@ -36,7 +36,8 @@ impl<F: PackedFileFormat> GenericCommand for PackCommand<F> {
       F::NOUN,
       F::FILE_NAME
     ));
-    let command: Command = PackedFileArguments::declare_dest(command, format!("Packed {} written", F::FILE_NAME));
+    let command: Command =
+      PackedFileArguments::declare_dest(command, format!("Path of the packed {} to write", F::FILE_NAME));
 
     PackedFileArguments::declare_force(command)
   }

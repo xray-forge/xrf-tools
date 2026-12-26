@@ -21,29 +21,35 @@ impl GenericCommand for PackPatchCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("What to patch: an installation, a directory of volumes, or a gamedata tree")
+    CommandInput::path("Installation, directory of volumes or gamedata tree to patch")
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Pack what a gamedata tree changes about an installation into overriding archive volumes: *.db, *.xdb or *.xrfdb")
+      .about(
+        "Pack the changes a gamedata tree makes to an installation into overriding archive volumes: *.db, *.xdb \
+        or *.xrfdb",
+      )
       .arg(
         Arg::new("target")
-          .help("Tree the patch delivers; omit to use the loose gamedata of the input itself")
+          .help("Gamedata tree with the changes. The input's own loose gamedata by default")
           .long("target")
           .required(false)
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("dry-run")
-          .help("Report the difference and write no volumes")
+          .help("Report the difference without writing volumes")
           .long("dry-run")
           .required(false)
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new("config")
-          .help("Path to a patching configuration describing the comparison scope and header, as *.ltx or *.json")
+          .help(
+            "Path to the patching configuration (*.ltx or *.json), which describes the comparison scope and the \
+            header",
+          )
           .long("config")
           .required(false)
           .conflicts_with_all(SELECTION_ARGUMENTS)
@@ -51,7 +57,7 @@ impl GenericCommand for PackPatchCommand {
       )
       .arg(
         Arg::new("include")
-          .help("Logical prefix the comparison is restricted to, such as configs, repeatable")
+          .help("Logical prefix to limit the comparison to, such as configs. Repeatable")
           .long("include")
           .required(false)
           .action(ArgAction::Append)
@@ -59,7 +65,7 @@ impl GenericCommand for PackPatchCommand {
       )
       .arg(
         Arg::new("ignore")
-          .help("Logical prefix dropped from the comparison, repeatable")
+          .help("Logical prefix to leave out of the comparison. Repeatable")
           .long("ignore")
           .required(false)
           .action(ArgAction::Append)
@@ -67,7 +73,7 @@ impl GenericCommand for PackPatchCommand {
       )
       .arg(
         Arg::new("exclude-extension")
-          .help("Extension pattern that keeps a file out of the comparison, such as *.txt, repeatable")
+          .help("Extension pattern of files to leave out of the comparison, such as *.txt. Repeatable")
           .long("exclude-extension")
           .required(false)
           .action(ArgAction::Append)
@@ -75,7 +81,7 @@ impl GenericCommand for PackPatchCommand {
       )
       .arg(
         Arg::new("verify-payload")
-          .help("Confirm every checksum match by comparing the payloads themselves")
+          .help("Confirm every checksum match by comparing the contents")
           .long("verify-payload")
           .required(false)
           .action(ArgAction::SetTrue),

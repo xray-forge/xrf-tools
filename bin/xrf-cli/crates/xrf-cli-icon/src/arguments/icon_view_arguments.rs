@@ -24,31 +24,31 @@ impl IconViewArguments {
         Self::YAW,
         "yaw",
         read(|view| view.yaw),
-        "Degrees the viewer stands around the model",
+        "Angle of the viewer around the model in degrees",
       ))
       .arg(Self::create(
         Self::PITCH,
         "pitch",
         read(|view| view.pitch),
-        "Degrees the viewer stands above the model",
+        "Angle of the viewer above the model in degrees",
       ))
       .arg(Self::create(
         Self::ROLL,
         "roll",
         read(|view| view.roll),
-        "Degrees the model is turned counter-clockwise on the picture",
+        "Counter-clockwise turn of the model on the picture in degrees",
       ))
       .arg(Self::create(
         Self::FIELD_OF_VIEW,
         "fieldOfView",
         read(|view| view.field_of_view),
-        "Degrees of the lens, zero for parallel rays",
+        "Field of view in degrees, with 0 for a parallel projection",
       ))
       .arg(Self::create(
         Self::MARGIN,
         "margin",
         read(|view| view.margin),
-        "Share of the picture kept empty along each edge",
+        "Share of the picture left empty along each edge",
       ))
   }
 

@@ -18,11 +18,11 @@ impl GenericCommand for InfoCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to dds file")
+    CommandInput::path("Path to the DDS file")
   }
 
   fn declare(&self, command: Command) -> Command {
-    command.about("Print what a DDS file holds")
+    command.about("Print the contents of a DDS file")
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {

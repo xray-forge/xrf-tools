@@ -25,8 +25,8 @@ impl GenericCommand for VerifyCommand {
 
   fn declare(&self, command: Command) -> Command {
     LevelSelection::declare(command.about(
-      "Verify that a compiled level's geometry can be drawn the way the renderer addresses it, that its AI map is a \
-       graph the engine can walk, and that no space restrictor cuts that map apart",
+      "Verify that a compiled level's geometry can be drawn as the renderer addresses it, that the engine can walk \
+        its AI map, and that no space restrictor cuts that map apart",
     ))
   }
 

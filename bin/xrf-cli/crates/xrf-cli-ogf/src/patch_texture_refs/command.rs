@@ -17,7 +17,7 @@ impl GenericCommand for PatchTextureRefsCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to ogf file")
+    CommandInput::path("Path to the OGF file")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -25,7 +25,7 @@ impl GenericCommand for PatchTextureRefsCommand {
       .about("Rename a texture reference of an OGF visual")
       .arg(
         Arg::new("dest")
-          .help("Path to resulting ogf file, defaults to in place rewrite of the source file")
+          .help("Path of the OGF file to write. The source file by default")
           .short('d')
           .long("dest")
           .required(false)
@@ -37,12 +37,7 @@ impl GenericCommand for PatchTextureRefsCommand {
           .long("from")
           .required(true),
       )
-      .arg(
-        Arg::new("to")
-          .help("Texture reference to write in its place")
-          .long("to")
-          .required(true),
-      )
+      .arg(Arg::new("to").help("New texture reference").long("to").required(true))
       .arg(
         Arg::new("dry-run")
           .help("Validate the change and report the result without writing any file")

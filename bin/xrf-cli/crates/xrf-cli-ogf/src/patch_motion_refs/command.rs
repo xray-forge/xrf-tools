@@ -17,15 +17,15 @@ impl GenericCommand for PatchMotionRefsCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to ogf file")
+    CommandInput::path("Path to the OGF file")
   }
 
   fn declare(&self, command: Command) -> Command {
     command
-      .about("Rewrite the motion refs of an OGF visual")
+      .about("Rewrite the motion references of an OGF visual")
       .arg(
         Arg::new("dest")
-          .help("Path to resulting ogf file, defaults to in place rewrite of the source file")
+          .help("Path of the OGF file to write. The source file by default")
           .short('d')
           .long("dest")
           .required(false)
@@ -33,7 +33,7 @@ impl GenericCommand for PatchMotionRefsCommand {
       )
       .arg(
         Arg::new("refs")
-          .help("Motion ref to store in the ogf file. Repeat to store several, in order")
+          .help("Motion reference to store. Repeat to store several, in order")
           .long("refs")
           .required(true)
           .action(ArgAction::Append)
@@ -41,7 +41,7 @@ impl GenericCommand for PatchMotionRefsCommand {
       )
       .arg(
         Arg::new("dry-run")
-          .help("Validate the rewrite and report the result without writing any file")
+          .help("Validate the change and report the result without writing any file")
           .long("dry-run")
           .action(ArgAction::SetTrue),
       )

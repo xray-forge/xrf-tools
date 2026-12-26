@@ -41,7 +41,7 @@ impl ReportingArguments {
       )
       .arg(
         Arg::new(Self::JSON)
-          .help("Write the run's JSON report to stdout, moving human output to stderr")
+          .help("Write the run's JSON report to stdout and human output to stderr")
           .long(Self::JSON)
           .global(true)
           .conflicts_with(Self::REPORT)

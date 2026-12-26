@@ -34,7 +34,7 @@ impl DdsEncodeArguments {
     command
       .arg(
         Arg::new(Self::MIP_FILTER)
-          .help("Kernel the mip chain is reduced with, from the X-Ray converter's own family")
+          .help("Filter that reduces each mip level, one of the X-Ray converter's own")
           .long(Self::MIP_FILTER)
           .default_value(default_filter.label().to_lowercase())
           .value_parser(
@@ -45,7 +45,7 @@ impl DdsEncodeArguments {
       )
       .arg(
         Arg::new(Self::QUALITY)
-          .help("How hard the encoder works; `slow` costs seconds on BC7 and pennies on the rest")
+          .help("Encoder effort. `slow` adds seconds for BC7 and little for the other formats")
           .long(Self::QUALITY)
           .default_value("slow")
           .value_parser(ArgumentChoice::parser(&Self::QUALITIES)),

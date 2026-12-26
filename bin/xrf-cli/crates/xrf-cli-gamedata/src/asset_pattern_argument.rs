@@ -18,8 +18,8 @@ impl AssetPatternArgument {
     command.arg(
       Arg::new(self.name)
         .help(format!(
-          "{help}. Names a file, or a directory with all it holds, one * in its last name standing for any text, such as \
-           levels/mp_* or shaders/r3/*.ps; repeat for several"
+          "{help}. A pattern names a file, or a directory with everything in it. One * in its last name matches any \
+            text, such as levels/mp_* or shaders/r3/*.ps. Repeatable"
         ))
         .long(self.name)
         .value_name("PATTERN")

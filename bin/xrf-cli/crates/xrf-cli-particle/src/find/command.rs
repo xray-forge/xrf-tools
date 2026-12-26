@@ -28,24 +28,25 @@ impl GenericCommand for FindCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command.about("Find the effects drawing with a texture or shader or running an action, and the groups playing an effect")
+    command
+      .about("Find the effects that use a texture, shader or action, and the groups that play an effect")
       .arg(
         Arg::new(TEXTURE_ARGUMENT)
-          .help("Texture to find the effects sampling, with or without its extension. Repeat to find several")
+          .help("Texture the effects draw with, with or without its extension. Repeatable")
           .long(TEXTURE_ARGUMENT)
           .action(ArgAction::Append)
           .value_parser(value_parser!(String)),
       )
       .arg(
         Arg::new(SHADER_ARGUMENT)
-          .help("Shader to find the effects drawing with, such as particles\\add. Repeat to find several")
+          .help("Shader the effects draw with, such as particles\\add. Repeatable")
           .long(SHADER_ARGUMENT)
           .action(ArgAction::Append)
           .value_parser(value_parser!(String)),
       )
       .arg(
         Arg::new(ACTION_ARGUMENT)
-          .help("Action type to find the effects running, as the unpacked library names it, such as TargetColor. Repeat to find several")
+          .help("Action type the effects run, as the unpacked library names it, such as TargetColor. Repeatable")
           .long(ACTION_ARGUMENT)
           .action(ArgAction::Append)
           .value_parser(|value: &str| {
@@ -56,7 +57,7 @@ impl GenericCommand for FindCommand {
       )
       .arg(
         Arg::new(EFFECT_ARGUMENT)
-          .help("Effect to find the groups playing or spawning it. Repeat to find several")
+          .help("Effect the groups play or spawn. Repeatable")
           .long(EFFECT_ARGUMENT)
           .action(ArgAction::Append)
           .value_parser(value_parser!(String)),

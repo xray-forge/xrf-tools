@@ -33,7 +33,7 @@ impl<F: PackedFileFormat> GenericCommand for UnpackCommand<F> {
   fn declare(&self, command: Command) -> Command {
     let command: Command = command.about(format!("Unpack a {} into a directory of text files", F::FILE_NAME));
     let command: Command =
-      PackedFileArguments::declare_dest(command, format!("Directory the unpacked {} is written to", F::NOUN));
+      PackedFileArguments::declare_dest(command, format!("Directory to write the unpacked {} into", F::NOUN));
 
     PackedFileArguments::declare_force(command)
   }

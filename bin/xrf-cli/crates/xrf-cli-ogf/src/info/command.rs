@@ -23,7 +23,7 @@ impl GenericCommand for InfoCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command.about("Print what an OGF visual holds")
+    command.about("Print the contents of an OGF visual")
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {

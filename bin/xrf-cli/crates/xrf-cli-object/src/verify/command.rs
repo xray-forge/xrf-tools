@@ -33,10 +33,10 @@ impl GenericCommand for VerifyCommand {
 
   fn declare(&self, command: Command) -> Command {
     command
-      .about("Compile an SDK .object in memory and compare it with the OGF it should stand in for")
+      .about("Compile an SDK .object in memory and compare it with a reference OGF")
       .arg(
         Arg::new("ogf")
-          .help("Path to the OGF the compile should stand in for, such as the one the object was exported to")
+          .help("Path to the reference OGF, such as the one the object was exported to")
           .long("ogf")
           .required(true)
           .value_parser(value_parser!(PathBuf)),

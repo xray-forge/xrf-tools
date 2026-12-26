@@ -21,7 +21,7 @@ pub(crate) struct LevelSelection {
 impl LevelSelection {
   /// Returns the optional input: the level directory, left out when `--root` is given.
   pub(crate) fn input() -> CommandInput {
-    CommandInput::optional_path("Path to a compiled level directory, the one holding `level` and `level.geom`")
+    CommandInput::optional_path("Path to a compiled level directory, with `level` and `level.geom` in it")
   }
 
   /// Declares `--root`, `--level` and `--source` on `command`, which takes either the input or `--root`.
@@ -29,7 +29,7 @@ impl LevelSelection {
     let command: Command = command
       .arg(
         Arg::new("root")
-          .help("Root holding an installation's levels. Repeat to layer roots, highest priority first")
+          .help("Root with an installation's levels. Repeat to layer roots, highest priority first")
           .short('r')
           .long("root")
           .action(ArgAction::Append)
@@ -37,7 +37,7 @@ impl LevelSelection {
       )
       .arg(
         Arg::new("level")
-          .help("Name of the level to read from the mounted roots, as `levels` knows it")
+          .help("Name of the level to read from the roots, as its directory in `levels`")
           .short('l')
           .long("level")
           .requires("root")

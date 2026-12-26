@@ -22,11 +22,11 @@ impl GenericCommand for InfoCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to thm file")
+    CommandInput::path("Path to the THM file")
   }
 
   fn declare(&self, command: Command) -> Command {
-    command.about("Print what a THM file holds, every field of a texture descriptor by the SDK's own names")
+    command.about("Print the contents of a THM file, with the fields of a texture descriptor by their SDK names")
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {

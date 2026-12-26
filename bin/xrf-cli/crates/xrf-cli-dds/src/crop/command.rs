@@ -19,15 +19,15 @@ impl GenericCommand for CropCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to the dds file to read the region from")
+    CommandInput::path("Path to the DDS file to read")
   }
 
   fn declare(&self, command: Command) -> Command {
     command
-      .about("Crop a rectangular region out of a DDS file into a new DDS file")
+      .about("Crop a rectangular region of a DDS file into a new DDS file")
       .arg(
         Arg::new("dest")
-          .help("Path of the dds file to write")
+          .help("Path of the DDS file to write")
           .short('d')
           .long("dest")
           .required(true)
@@ -63,21 +63,21 @@ impl GenericCommand for CropCommand {
       )
       .arg(
         Arg::new("fit-width")
-          .help("Scale the cropped region to this width, preserving aspect and letterboxing")
+          .help("Width to scale the region to, letterboxed to keep its aspect ratio")
           .long("fit-width")
           .requires("fit-height")
           .value_parser(value_parser!(u32)),
       )
       .arg(
         Arg::new("fit-height")
-          .help("Scale the cropped region to this height, preserving aspect and letterboxing")
+          .help("Height to scale the region to, letterboxed to keep its aspect ratio")
           .long("fit-height")
           .requires("fit-width")
           .value_parser(value_parser!(u32)),
       )
       .arg(
         Arg::new("force")
-          .help("Overwrite the dds file where it already exists; without it, one there is refused before reading")
+          .help("Overwrite an existing DDS file. Without it, an existing file stops the run before the source is read")
           .short('f')
           .long("force")
           .action(ArgAction::SetTrue),

@@ -19,24 +19,23 @@ impl GenericCommand for BuildCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to the scene's .level; its parts are read from the directory beside it named after it")
+    CommandInput::path("Path to the scene's .level. Its parts are read from the directory of the same name beside it")
   }
 
   fn declare(&self, command: Command) -> Command {
     command
       .about(
-        "Build an SDK Level Editor scene into a level directory, as the editor's Build writes it. From the scene's \
-         parts it writes level.game, level.env_mod and level.fog_vol, and level.spawn, level_rs.spawn, \
-         level.ps_static, level.snd_static, level.snd_env and level.wallmarks where the scene holds them. Given \
-         --game-materials it also writes what level compile reads, from the scene's objects: build.prj with the scene's build \
-         options, level.ltx, level.hom and level.som where objects occlude, build.details and its atlas \
-         build_details.dds where the scene holds details, build.aimap where it holds an AI map, the impostor atlas \
-         level_lods.dds and level_lods_nm.dds where a multi-use object has an impostor, and each breakable part as \
-         meshes/brkbl#<n>.ogf",
+        "Build an SDK Level Editor scene into a level directory, as the editor's Build does. It writes level.game, \
+          level.env_mod and level.fog_vol, and, where the scene has the parts, level.spawn, level_rs.spawn, \
+          level.ps_static, level.snd_static, level.snd_env and level.wallmarks. With --game-materials it also writes \
+          the files level compile reads: build.prj with the scene's build options, level.ltx, level.hom and level.som \
+          for occluding objects, build.details and build_details.dds for details, build.aimap for an AI map, \
+          level_lods.dds and level_lods_nm.dds for impostors of multi-use objects, and meshes/brkbl#<n>.ogf for each \
+          breakable part",
       )
       .arg(
         Arg::new("dest")
-          .help("Path of the level directory to write the files into")
+          .help("Level directory to write the files into")
           .short('d')
           .long("dest")
           .required(true)
@@ -45,9 +44,9 @@ impl GenericCommand for BuildCommand {
       .arg(
         Arg::new("objects")
           .help(
-            "Objects root ($objects$) the scene's objects are read from, repeatable, each object from the first root \
-             holding it; by default the objects directory beside the scene's levels directory, where level \
-             decompile writes them",
+            "Objects root ($objects$) to read the scene's objects from. Each object comes from the first root that \
+              has it. By default, the objects directory beside the scene's levels directory, where level decompile \
+              writes them. Repeatable",
           )
           .long("objects")
           .action(ArgAction::Append)
@@ -57,11 +56,11 @@ impl GenericCommand for BuildCommand {
       .arg(
         Arg::new("textures")
           .help(
-            "Textures root ($game_textures$) the detail objects' textures are merged from into build_details.dds, and \
-             the multi-use objects' impostor strips (lod/lod_<object>.dds and _nm) into level_lods.dds and \
-             level_lods_nm.dds; by default gamedata/textures beside the scene's rawdata directory, where level \
-             decompile writes them. The breakables' engine shaders are checked against shaders.xr in the gamedata \
-             holding it, where that exists",
+            "Textures root ($game_textures$) with the textures of detail objects, merged into build_details.dds, and \
+              the impostor strips of multi-use objects (lod/lod_<object>.dds and _nm), merged into level_lods.dds and \
+              level_lods_nm.dds. By default, gamedata/textures beside the scene's rawdata directory, where level \
+              decompile writes them. The breakables' engine shaders are checked against shaders.xr of the same \
+              gamedata, if it exists",
           )
           .long("textures")
           .requires("game-materials")
@@ -70,8 +69,8 @@ impl GenericCommand for BuildCommand {
       .arg(
         Arg::new("game-materials")
           .help(
-            "Game material library, gamemtl.xr, the objects' surfaces name their game materials from; with it, the \
-             build writes build.prj, level.ltx and the occluders",
+            "Game material library, gamemtl.xr, with the materials the objects' surfaces name. Needed to write \
+              build.prj, level.ltx and the occluders",
           )
           .long("game-materials")
           .value_parser(value_parser!(PathBuf)),
@@ -79,8 +78,9 @@ impl GenericCommand for BuildCommand {
       .arg(
         Arg::new("sdk-impostor-atlas")
           .help(
-            "Keep the impostor atlas within SDK 0.7's 2048 by 2048, refusing a level of more than 128 impostors as that \
-             Level Editor does; by default it grows to 4096 a side, as the extended tree's largest levels ship it",
+            "Keep the impostor atlas within the 2048 by 2048 of SDK 0.7, and refuse a level of more than 128 \
+              impostors as that Level Editor does. By default the atlas grows to 4096 a side, as in the largest \
+              levels of the extended tree",
           )
           .long("sdk-impostor-atlas")
           .requires("game-materials")
@@ -89,9 +89,8 @@ impl GenericCommand for BuildCommand {
       .arg(
         Arg::new("force")
           .help(
-            "Overwrite the files the build writes where the directory already holds them, and remove those of its own \
-             an earlier build wrote that this one does not; without it, a directory holding one is refused before the \
-             scene is read",
+            "Overwrite existing files, and remove those that an earlier build wrote and this one does not. Without \
+              it, an existing file stops the run before the scene is read",
           )
           .short('f')
           .long("force")

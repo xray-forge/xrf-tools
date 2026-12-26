@@ -21,7 +21,7 @@ impl GenericCommand for InfoCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command.about("Print what a particle file holds")
+    command.about("Print the contents of a particle file")
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {

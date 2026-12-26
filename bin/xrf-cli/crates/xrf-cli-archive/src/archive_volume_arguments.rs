@@ -35,7 +35,7 @@ impl ArchiveVolumeArguments {
       )
       .arg(
         Arg::new(Self::NAME)
-          .help("Base name of the volumes: <name>.db for one, <name>.db0, <name>.db1 and so on for several")
+          .help("Base name of the volumes. One volume is <name>.db, several are <name>.db0, <name>.db1 and so on")
           .short('n')
           .long(Self::NAME)
           .default_value(default_name)
@@ -43,21 +43,21 @@ impl ArchiveVolumeArguments {
       )
       .arg(
         Arg::new(Self::HEADER)
-          .help("Header entry written into the archive as <key>=<value>, repeatable, merged over the default header")
+          .help("Header entry to write into the archive as <key>=<value>, merged over the default header. Repeatable")
           .long(Self::HEADER)
           .action(ArgAction::Append)
           .value_parser(value_parser!(String)),
       )
       .arg(
         Arg::new(Self::STORE)
-          .help("Store every file as it is, compressing none")
+          .help("Store every file uncompressed")
           .long(Self::STORE)
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new(Self::MAX_SIZE)
           .help(format!(
-            "Maximum volume size in megabytes, from {} to {}; --xrfdb volumes have no maximum unless given one here",
+            "Maximum volume size in megabytes, from {} to {}. Volumes written with --xrfdb have no maximum by default",
             ArchiveVolumeSettings::VOLUME_SIZE_MIN / xrf_units::BYTES_PER_MEGABYTE,
             ArchiveVolumeSettings::VOLUME_SIZE_MAX / xrf_units::BYTES_PER_MEGABYTE
           ))
@@ -67,7 +67,7 @@ impl ArchiveVolumeArguments {
       .arg(
         Arg::new(Self::OVERSIZED)
           .help(format!(
-            "Let --max-size exceed {} MB, which only an engine fork that raised XRP_MAX_SIZE can mount",
+            "Allow --max-size above {} MB. Only an engine fork with a raised XRP_MAX_SIZE can mount such volumes",
             ArchiveVolumeSettings::VOLUME_SIZE_MAX / xrf_units::BYTES_PER_MEGABYTE
           ))
           .long(Self::OVERSIZED)
@@ -81,14 +81,17 @@ impl ArchiveVolumeArguments {
       )
       .arg(
         Arg::new(Self::XRFDB)
-          .help("Write *.xrfdb volumes, compressed throughout, which the native game and these tools read and the engine does not")
+          .help(
+            "Write *.xrfdb volumes, which are always compressed. The native game and these tools read them, X-Ray \
+            engines do not",
+          )
           .long(Self::XRFDB)
           .conflicts_with_all([Self::XDB, Self::OVERSIZED])
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new(Self::FORCE)
-          .help("Replace volumes of the same set the destination already holds")
+          .help("Replace volumes of the same set that already exist in the destination")
           .short('f')
           .long(Self::FORCE)
           .action(ArgAction::SetTrue),

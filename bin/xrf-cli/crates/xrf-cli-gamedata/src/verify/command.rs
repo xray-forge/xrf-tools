@@ -34,7 +34,7 @@ impl GenericCommand for VerifyCommand {
       .about("Verify an assembled gamedata tree")
       .arg(
         Arg::new("ignore")
-          .help("Root entries to skip, replacing the defaults. Repeat to skip several")
+          .help("Root entry to skip. Replaces the default list. Repeatable")
           .short('i')
           .long("ignore")
           .action(ArgAction::Append)
@@ -43,7 +43,7 @@ impl GenericCommand for VerifyCommand {
       )
       .arg(
         Arg::new("checks")
-          .help("Checks to run, comma-separated or repeated; every check when omitted")
+          .help("Checks to run, comma-separated or repeated. Every check by default")
           .long("checks")
           .action(ArgAction::Append)
           .value_delimiter(',')
@@ -51,13 +51,13 @@ impl GenericCommand for VerifyCommand {
       )
       .arg(
         Arg::new("strict")
-          .help("Fully validate expensive asset payloads")
+          .help("Also validate the full contents of assets that are expensive to read")
           .long("strict")
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new("trace-reads")
-          .help("Account for every asset read, reporting redundancy against unique paths")
+          .help("Count every asset read, and report repeated reads against unique paths")
           .long("trace-reads")
           .action(ArgAction::SetTrue),
       );

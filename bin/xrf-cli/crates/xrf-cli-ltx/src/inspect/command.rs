@@ -41,14 +41,14 @@ impl GenericCommand for InspectCommand {
       .about("Explain one resolved section: its fields, and where each value is written")
       .arg(
         Arg::new("section")
-          .help("Name of the section to explain, without its brackets")
+          .help("Section to explain, without brackets")
           .long("section")
           .required(true)
           .value_parser(value_parser!(String)),
       )
       .arg(
         Arg::new("entry")
-          .help("Entry point to resolve, when more than one declares the section")
+          .help("Entry point to resolve, when several declare the section")
           .short('e')
           .long("entry")
           .value_parser(value_parser!(String)),

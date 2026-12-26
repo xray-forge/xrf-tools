@@ -24,7 +24,7 @@ pub(crate) fn run() -> ExitCode {
   let mut application: Command = groups.iter().fold(
     ReportingArguments::declare(
       Command::new("xrf-cli")
-        .about("XRF forge CLI tools application")
+        .about("Command-line tools of XRF")
         .version(get_short_version(&build))
         .long_version(build.to_string())
         .after_help(get_environment_help())

@@ -20,16 +20,17 @@ impl GenericCommand for ParseCommand {
 
   fn input(&self) -> CommandInput {
     CommandInput::roots(
-      "Root holding raw xml translations. Give several to layer them, highest priority first",
-      "Limit to one logical subtree, such as configs\\text\\eng",
+      "Root with raw XML translations. Repeat to layer roots, highest priority first",
+      "Logical subtree to limit the run to, such as configs\\text\\eng",
     )
   }
 
   fn declare(&self, command: Command) -> Command {
-    let command: Command = command.about("Parse XML translations into JSON sources")
-    .arg(
+    let command: Command = command
+      .about("Parse XML translations into JSON sources")
+      .arg(
         Arg::new("language")
-          .help("Language every entry read by this run is filed under. Raw xml carries no language, so it is declared rather than guessed")
+          .help("Language of every entry this run reads, because raw XML does not name one")
           .short('l')
           .long("language")
           .required(true)
@@ -37,7 +38,7 @@ impl GenericCommand for ParseCommand {
       )
       .arg(
         Arg::new("dest")
-          .help("Directory the json sources are written to, merging with any already there")
+          .help("Directory to write the JSON sources into, merged with any already there")
           .short('d')
           .long("dest")
           .required(true)
@@ -45,13 +46,13 @@ impl GenericCommand for ParseCommand {
       )
       .arg(
         Arg::new("file")
-          .help("Restrict the run to one string table, by file name")
+          .help("File name of the only string table to parse")
           .long("file")
           .value_parser(value_parser!(String)),
       )
       .arg(
         Arg::new("force")
-          .help("Replace existing text that differs, instead of keeping what is already there")
+          .help("Replace existing text that differs, instead of keeping it")
           .short('f')
           .long("force")
           .action(ArgAction::SetTrue),
@@ -64,7 +65,7 @@ impl GenericCommand for ParseCommand {
       )
       .arg(
         Arg::new("strict")
-          .help("Answer with a check failure when anything was unreadable or off schema")
+          .help("Exit with a check failure when anything is unreadable or breaks the schema")
           .long("strict")
           .action(ArgAction::SetTrue),
       );

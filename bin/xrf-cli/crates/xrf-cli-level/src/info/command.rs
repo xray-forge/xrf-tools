@@ -22,7 +22,7 @@ impl GenericCommand for InfoCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    LevelSelection::declare(command.about("Print what a compiled level holds"))
+    LevelSelection::declare(command.about("Print the contents of a compiled level"))
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {

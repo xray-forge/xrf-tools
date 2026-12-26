@@ -19,14 +19,15 @@ impl GenericCommand for PatchBumpCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to thm file")
+    CommandInput::path("Path to the THM file")
   }
 
   fn declare(&self, command: Command) -> Command {
-    command.about("Repoint the bump texture reference of a THM file")
+    command
+      .about("Change the bump texture reference of a THM file")
       .arg(
         Arg::new("dest")
-          .help("Path to resulting thm file, defaults to in place rewrite of the source file")
+          .help("Path of the THM file to write. The source file by default")
           .short('d')
           .long("dest")
           .required(false)
@@ -34,12 +35,15 @@ impl GenericCommand for PatchBumpCommand {
       )
       .arg(
         Arg::new("to")
-          .help("Bump texture reference to write, engine style without extension, for example 'wpn\\wpn_pm\\wpn_pm_bump'")
+          .help(
+            "Bump texture reference to write, as an engine path without extension, such as \
+            'wpn\\wpn_pm\\wpn_pm_bump'",
+          )
           .long("to"),
       )
       .arg(
         Arg::new("off")
-          .help("Declare no bump at all, clearing the mode and the name; use for a bump that does not exist and is not going to")
+          .help("Declare no bump, clearing the mode and the name, for a bump texture that does not exist")
           .long("off")
           .action(ArgAction::SetTrue),
       )

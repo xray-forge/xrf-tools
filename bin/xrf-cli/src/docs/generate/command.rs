@@ -26,10 +26,10 @@ impl GenericCommand for GenerateCommand {
 
   fn declare(&self, command: Command) -> Command {
     command
-      .about("Generate the markdown reference of every CLI command")
+      .about("Generate the Markdown reference of every CLI command")
       .arg(
         Arg::new("dest")
-          .help("Directory the reference is generated into, whole")
+          .help("Directory to generate the whole reference into")
           .short('d')
           .long("dest")
           .required(true)
@@ -37,7 +37,7 @@ impl GenericCommand for GenerateCommand {
       )
       .arg(
         Arg::new("check")
-          .help("Verify existing documentation is up to date instead of writing it")
+          .help("Check that the existing reference is up to date without writing it")
           .short('c')
           .long("check")
           .action(ArgAction::SetTrue),
@@ -45,8 +45,8 @@ impl GenericCommand for GenerateCommand {
       .arg(
         Arg::new("force")
           .help(
-            "Write where the directory holds Markdown pages this command did not generate, replacing those of the same \
-             name and leaving the others; without it, one there is refused before any is written",
+            "Write even if the directory holds Markdown pages this command did not generate, replacing those of the \
+              same name and leaving the others. Without it, such a page stops the run before anything is written",
           )
           .short('f')
           .long("force")

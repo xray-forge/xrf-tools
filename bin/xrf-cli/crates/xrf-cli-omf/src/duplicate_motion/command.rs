@@ -19,7 +19,7 @@ impl GenericCommand for DuplicateMotionCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to omf file")
+    CommandInput::path("Path to the OMF file")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -27,7 +27,7 @@ impl GenericCommand for DuplicateMotionCommand {
       .about("Copy a motion of an OMF file under a new name")
       .arg(
         Arg::new("dest")
-          .help("Path to resulting omf file, defaults to in place rewrite of the source file")
+          .help("Path of the OMF file to write. The source file by default")
           .short('d')
           .long("dest")
           .required(false)
@@ -39,10 +39,10 @@ impl GenericCommand for DuplicateMotionCommand {
           .long("from")
           .required(true),
       )
-      .arg(Arg::new("to").help("Name to give the copy").long("to").required(true))
+      .arg(Arg::new("to").help("Name of the copy").long("to").required(true))
       .arg(
         Arg::new("play-once")
-          .help("Clear looping on the copy so it plays once and ends")
+          .help("Turn off looping in the copy, so it plays once")
           .long("play-once")
           .action(ArgAction::SetTrue),
       )

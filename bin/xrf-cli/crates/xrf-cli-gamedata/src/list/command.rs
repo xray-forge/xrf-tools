@@ -23,17 +23,17 @@ impl GenericCommand for ListCommand {
 
   fn input(&self) -> CommandInput {
     CommandInput::roots(
-      "Path to a game installation or a gamedata tree. Give several to layer them, highest priority first",
-      "Limit to one logical subtree, such as configs or textures\\wpn",
+      "Path to a game installation or gamedata tree. Repeat to layer roots, highest priority first",
+      "Logical subtree to limit the run to, such as configs or textures\\wpn",
     )
   }
 
   fn declare(&self, command: Command) -> Command {
     command
-      .about("List assets resolved by an installation or gamedata tree")
+      .about("List the assets that an installation or gamedata tree resolves")
       .arg(
         Arg::new("ignore")
-          .help("Logical prefixes the directory mounts omit, such as textures\\wip. Repeat to omit several")
+          .help("Logical prefix to leave out of directory mounts, such as textures\\wip. Repeatable")
           .short('i')
           .long("ignore")
           .action(ArgAction::Append)
@@ -41,13 +41,13 @@ impl GenericCommand for ListCommand {
       )
       .arg(
         Arg::new("loose")
-          .help("List only loose files, ignoring archived entries")
+          .help("List loose files only, without archived entries")
           .long("loose")
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new("shadowed")
-          .help("Also report entries hidden by a higher-priority source, mount or volume")
+          .help("Also list the entries hidden by a source, mount or volume of higher priority")
           .long("shadowed")
           .action(ArgAction::SetTrue),
       )

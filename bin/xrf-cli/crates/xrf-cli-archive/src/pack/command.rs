@@ -42,7 +42,7 @@ impl GenericCommand for PackCommand {
       .about("Pack a directory into *.db, *.xdb or *.xrfdb archive volumes")
       .arg(
         Arg::new("config")
-          .help("Path to a packing configuration describing what to include, as *.ltx or *.json")
+          .help("Path to the packing configuration (*.ltx or *.json), which describes what to include")
           .long("config")
           .required(false)
           .conflicts_with_all(SELECTION_ARGUMENTS)
@@ -50,7 +50,7 @@ impl GenericCommand for PackCommand {
       )
       .arg(
         Arg::new("include-file")
-          .help("File to pack, named relative to the source, repeatable")
+          .help("File to pack, relative to the source. Repeatable")
           .long("include-file")
           .required(false)
           .action(ArgAction::Append)
@@ -58,7 +58,7 @@ impl GenericCommand for PackCommand {
       )
       .arg(
         Arg::new("include-directory")
-          .help("Directory to pack with everything below it, relative to the source, repeatable")
+          .help("Directory to pack with everything below it, relative to the source. Repeatable")
           .long("include-directory")
           .required(false)
           .action(ArgAction::Append)
@@ -66,7 +66,7 @@ impl GenericCommand for PackCommand {
       )
       .arg(
         Arg::new("include-directory-shallow")
-          .help("Directory whose own files are packed while its subdirectories only get listed, repeatable")
+          .help("Directory whose own files are packed and whose subdirectories are only listed. Repeatable")
           .long("include-directory-shallow")
           .required(false)
           .action(ArgAction::Append)
@@ -74,7 +74,7 @@ impl GenericCommand for PackCommand {
       )
       .arg(
         Arg::new("exclude-directory")
-          .help("Directory to leave out along with everything below it, repeatable")
+          .help("Directory to leave out with everything below it. Repeatable")
           .long("exclude-directory")
           .required(false)
           .action(ArgAction::Append)
@@ -82,7 +82,7 @@ impl GenericCommand for PackCommand {
       )
       .arg(
         Arg::new("exclude-directory-shallow")
-          .help("Directory to leave out while its contents still pack, repeatable")
+          .help("Directory to leave out while its contents are still packed. Repeatable")
           .long("exclude-directory-shallow")
           .required(false)
           .action(ArgAction::Append)
@@ -90,7 +90,7 @@ impl GenericCommand for PackCommand {
       )
       .arg(
         Arg::new("exclude-extension")
-          .help("Extension pattern that keeps a file out, such as *.txt, repeatable")
+          .help("Extension pattern of files to leave out, such as *.txt. Repeatable")
           .long("exclude-extension")
           .required(false)
           .action(ArgAction::Append)
@@ -98,7 +98,7 @@ impl GenericCommand for PackCommand {
       )
       .arg(
         Arg::new("no-skip-list")
-          .help("Keep editor and source leftovers the engine build normally drops")
+          .help("Keep the editor and source leftovers that the engine build normally drops")
           .long("no-skip-list")
           .required(false)
           .action(ArgAction::SetTrue),

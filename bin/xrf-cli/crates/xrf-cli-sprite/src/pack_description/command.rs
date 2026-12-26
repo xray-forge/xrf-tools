@@ -20,35 +20,35 @@ impl GenericCommand for PackDescriptionCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("XML file describing the sheets")
+    CommandInput::path("Path to the XML file that describes the sheets")
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Pack the sprites a texture description xml declares into its sheets")
+      .about("Pack the sprites that a texture description XML declares into its sheets")
       .arg(
         Arg::new("base")
-          .help("Directory the described sprites are read from")
+          .help("Directory to read the sprites from")
           .long("base")
           .required(true)
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("dest")
-          .help("Directory the packed sheets are written to, defaults to the base directory")
+          .help("Directory to write the sheets into. The base directory by default")
           .short('d')
           .long("dest")
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("file")
-          .help("Name of a described file to pack, repeatable; packs every described file if omitted")
+          .help("Name of a described file to pack. Every described file by default. Repeatable")
           .long("file")
           .action(ArgAction::Append),
       )
       .arg(
         Arg::new("strict")
-          .help("Fail on a sprite that cannot be read instead of leaving its place empty")
+          .help("Fail if a sprite cannot be read, instead of leaving its place empty")
           .long("strict")
           .action(ArgAction::SetTrue),
       );

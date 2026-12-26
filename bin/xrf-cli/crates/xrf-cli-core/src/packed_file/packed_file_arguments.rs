@@ -25,7 +25,7 @@ impl PackedFileArguments {
   pub(crate) fn declare_force(command: Command) -> Command {
     command.arg(
       Arg::new(Self::FORCE)
-        .help("Replace the destination when it is already there, once the new one is ready")
+        .help("Replace an existing destination once the new one is ready")
         .short('f')
         .long(Self::FORCE)
         .action(ArgAction::SetTrue),

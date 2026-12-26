@@ -26,15 +26,15 @@ impl GenericCommand for RepackCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Omf file to repack, or with --verify an omf file or a directory of them")
+    CommandInput::path("Path to the OMF file to repack, or with --verify to an OMF file or a directory of them")
   }
 
   fn declare(&self, command: Command) -> Command {
     command
-      .about("Repack an OMF file, or verify that OMF files repack into the bytes they were read from")
+      .about("Repack an OMF file, or verify that OMF files repack into the same bytes")
       .arg(
         Arg::new("dest")
-          .help("Repacked omf file written")
+          .help("Path of the repacked OMF file to write")
           .short('d')
           .long("dest")
           .required_unless_present("verify")
@@ -43,7 +43,7 @@ impl GenericCommand for RepackCommand {
       )
       .arg(
         Arg::new("verify")
-          .help("Verify that repacked bytes match the source instead of writing them")
+          .help("Compare the repacked bytes with the source instead of writing them")
           .long("verify")
           .action(ArgAction::SetTrue),
       )

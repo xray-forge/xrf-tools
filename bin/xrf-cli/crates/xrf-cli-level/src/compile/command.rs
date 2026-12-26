@@ -24,25 +24,25 @@ impl GenericCommand for CompileCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to the level directory, <levels>/<level>, that level build wrote into")
+    CommandInput::path("Path to the level directory, <levels>/<level>, written by level build")
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Compile a level directory that level build wrote into the files the game loads. The steps run in this \
-         process, in order: geometry (level, level.geom, level.geomx and level.cform, as xrLC builds them, and the \
-         build.cform and build.lights the later steps read), light (the light of the vertices, lightmaps and terrain, baked in \
-         the same pass as the geometry, so it runs only with geometry; without it the level gets flat neutral \
-         light), details (level.details lit from build.details, as xrDO_Light lights it) and ai (level.ai from \
-         build.aimap, as xrAI -f compiles it, then checked as a graph). Before any step runs, the compile checks \
-         that every input of the chosen steps is there, and a .thm for every texture build.prj names",
+        "Compile a level directory written by level build into the files the game loads. The steps run in this order. \
+          geometry writes level, level.geom, level.geomx and level.cform as xrLC does, and build.cform and \
+          build.lights for the later steps. light bakes the light of the vertices, lightmaps and terrain in the same \
+          pass, so it needs geometry. Without light the level gets flat neutral light. details lights build.details \
+          into level.details, as xrDO_Light does. ai compiles build.aimap into level.ai, as xrAI -f does, and checks \
+          its graph. The compile first checks that every input of the chosen steps exists, with a .thm for every \
+          texture that build.prj names",
       )
       .arg(
         Arg::new("steps")
           .help(
-            "Steps to run, comma-separated; they always run in the order geometry, light, details, ai. Every step by \
-             default; light runs only with geometry",
+            "Steps to run, comma-separated. They always run in the order geometry, light, details, ai, and light \
+              needs geometry. Every step by default",
           )
           .long("steps")
           .value_delimiter(',')
@@ -51,8 +51,8 @@ impl GenericCommand for CompileCommand {
       .arg(
         Arg::new("gamedata")
           .help(
-            "Game data directory to read gamemtl.xr, shaders_xrlc.xr and the textures from; by default the gamedata \
-             directory holding the level's levels directory",
+            "Game data directory with gamemtl.xr, shaders_xrlc.xr and the textures. By default, the gamedata \
+              directory that holds the level's levels directory",
           )
           .long("gamedata")
           .value_parser(value_parser!(PathBuf)),
@@ -60,9 +60,9 @@ impl GenericCommand for CompileCommand {
       .arg(
         Arg::new("textures")
           .help(
-            "Textures root searched for the .thm of every texture build.prj names, and the image of each texture \
-             with alpha, before the game data's textures directory, which is always read last; repeatable, each file \
-             taken from the first root holding it",
+            "Textures root to search for the .thm of every texture that build.prj names, and for the image of each \
+              texture with alpha. Each file comes from the first root that has it, and the game data's own textures \
+              are searched last. Repeatable",
           )
           .long("textures")
           .action(ArgAction::Append)
@@ -71,10 +71,10 @@ impl GenericCommand for CompileCommand {
       .arg(
         Arg::new("force")
           .help(
-            "Overwrite what the steps write where the level directory already holds it (the geometry's files and \
-             lightmap pages, level.details, level.ai), and remove the lightmap pages of an earlier compile past this \
-             one's; without it, a directory holding one is refused before any step runs. A replaced level.ai keeps its \
-             identity while its graph is unchanged, so the level's spawn still loads",
+            "Overwrite what the steps write (the geometry's files and lightmap pages, level.details, level.ai), and \
+              remove the leftover lightmap pages of an earlier compile. Without it, an existing file stops the run \
+              before any step. A replaced level.ai keeps its identity while its graph is unchanged, so the level's \
+              spawn still loads",
           )
           .short('f')
           .long("force")
@@ -83,9 +83,9 @@ impl GenericCommand for CompileCommand {
       .arg(
         Arg::new("backend")
           .help(
-            "What traces the rays of the light, details and ai steps: auto uses the GPU where it supports ray \
-             tracing, else the CPU; gpu uses the GPU only, on Metal on macOS, elsewhere on D3D12 where \
-             bin/dxcompiler.dll is beside the CLI, else on Vulkan; cpu uses the CPU, the reference result",
+            "Ray tracing backend of the light, details and ai steps. auto uses the GPU if it supports ray tracing, or \
+              else the CPU. gpu requires the GPU: Metal on macOS, elsewhere D3D12 if bin/dxcompiler.dll is beside the \
+              CLI, or else Vulkan. cpu gives the reference result",
           )
           .long("backend")
           .default_value(RayBackend::default().get_name())
@@ -94,9 +94,9 @@ impl GenericCommand for CompileCommand {
       .arg(
         Arg::new("ai-covers")
           .help(
-            "Covers the ai step computes: full traces them against build.cform, as xrAI -f does; none sets every \
-             cover to 0, as xrAI -draft does, and needs no build.cform, for a map to walk before the geometry is \
-             compiled",
+            "Covers computed by the ai step. full traces them against build.cform, as xrAI -f does. none sets every \
+              cover to 0, as xrAI -draft does, and needs no build.cform, so the map can be walked before the geometry \
+              is compiled",
           )
           .long("ai-covers")
           .default_value(AiMapCovers::default().get_name())
@@ -105,10 +105,10 @@ impl GenericCommand for CompileCommand {
       .arg(
         Arg::new("quality")
           .help(
-            "How finely the light step lights the level: scene uses build.prj's own sky, sun, lightmap density and \
-             samples; draft is a quick estimate, keeping build.prj's sky but regenerating the sun (also the one \
-             written to build.lights) at quality 1, lighting lightmaps at 3 texels a metre with one sample each, and each multi-use object, such \
-             as a tree, from one sample",
+            "Quality of the light step. scene uses the sky, sun, lightmap density and samples of build.prj. draft is \
+              a quick estimate that keeps the sky of build.prj, regenerates the sun at quality 1 (also in \
+              build.lights), lights lightmaps at 3 texels a metre with one sample each, and lights each multi-use \
+              object, such as a tree, from one sample",
           )
           .long("quality")
           .default_value(LightQuality::default().get_name())

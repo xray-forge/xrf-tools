@@ -20,7 +20,7 @@ impl GenericCommand for RenameMotionsCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to omf file")
+    CommandInput::path("Path to the OMF file")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -28,7 +28,7 @@ impl GenericCommand for RenameMotionsCommand {
       .about("Rename the motions of an OMF file")
       .arg(
         Arg::new("dest")
-          .help("Path to resulting omf file")
+          .help("Path of the OMF file to write")
           .short('d')
           .long("dest")
           .required(true)
@@ -36,7 +36,7 @@ impl GenericCommand for RenameMotionsCommand {
       )
       .arg(
         Arg::new("map")
-          .help("Path to JSON object mapping existing motion names to new ones")
+          .help("Path to a JSON object that maps motion names to new ones")
           .short('m')
           .long("map")
           .required(true)
@@ -44,7 +44,7 @@ impl GenericCommand for RenameMotionsCommand {
       )
       .arg(
         Arg::new("strict")
-          .help("Require every motion in the file to be covered by the map")
+          .help("Fail unless the map covers every motion of the file")
           .long("strict")
           .action(ArgAction::SetTrue),
       )

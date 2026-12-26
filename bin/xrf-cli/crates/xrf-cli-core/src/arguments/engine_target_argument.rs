@@ -14,8 +14,8 @@ impl EngineTargetArgument {
     command.arg(
       Arg::new(Self::NAME)
         .help(
-          "Read configs as this engine does: auto detects it from the tree, vanilla for the stock Call of \
-           Pripyat engine, extended for the extended engine and its trees",
+          "Engine whose rules configs are read by: vanilla for the stock Call of Pripyat engine, extended for the \
+            extended engine and its trees, auto to detect it from the tree",
         )
         .long(Self::NAME)
         .required(false)

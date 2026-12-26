@@ -25,15 +25,15 @@ impl GenericCommand for MakeBumpCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path of the height map the relief is read from, averaged across its colour channels")
+    CommandInput::path("Path to the height map, whose colour channels are averaged")
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Generate the `_bump` and `_bump#` pair a bumped surface binds, from a height map")
+      .about("Generate the `_bump` and `_bump#` textures of a bumped surface from a height map")
       .arg(
         Arg::new("dest")
-          .help("Path of the texture the pair belongs to, without the `_bump` suffix or an extension")
+          .help("Path of the texture the pair belongs to, without the `_bump` suffix and the extension")
           .short('d')
           .long("dest")
           .required(true)
@@ -41,27 +41,27 @@ impl GenericCommand for MakeBumpCommand {
       )
       .arg(
         Arg::new("gloss-alpha")
-          .help("Read the gloss from the height map's own alpha, where the SDK's bump source carries it")
+          .help("Read the gloss from the height map's alpha channel, where the SDK's bump sources store it")
           .long("gloss-alpha")
           .conflicts_with_all(["gloss", "gloss-constant"])
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new("gloss")
-          .help("Path of a gloss mask, averaged across its colour channels")
+          .help("Path to a gloss mask, whose colour channels are averaged")
           .long("gloss")
           .conflicts_with("gloss-constant")
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("gloss-constant")
-          .help("One gloss level for the whole surface, from 0 to 1, for a texture with no mask")
+          .help("Gloss of the whole surface from 0 to 1, for a texture without a mask")
           .long("gloss-constant")
           .value_parser(value_parser!(f32)),
       )
       .arg(
         Arg::new("normal-map")
-          .help("Path of a normal map to use instead of deriving one from the height, of the same size")
+          .help("Path to a normal map to use instead of deriving one from the height map. Both must have the same size")
           .long("normal-map")
           .value_parser(value_parser!(PathBuf)),
       );
@@ -69,7 +69,7 @@ impl GenericCommand for MakeBumpCommand {
     DdsEncodeArguments::declare(command, DdsEncodeArguments::BUMP_MIP_FILTER)
       .arg(
         Arg::new("virtual-height")
-          .help("Relief depth the normals are derived at, `bump_virtual_height` of the descriptor")
+          .help("Relief depth used to derive the normals, the descriptor's `bump_virtual_height`")
           .long("virtual-height")
           .default_value("0.05")
           .value_parser(value_parser!(f32)),
@@ -77,8 +77,8 @@ impl GenericCommand for MakeBumpCommand {
       .arg(
         Arg::new("format")
           .help(
-            "Format both halves are written in, the error plane measured against it; `bc7` loads on DX11 only, and a \
-             rebuild from the descriptor writes `bc3` again",
+            "Format of both textures. The error in `_bump#` is measured against it. `bc7` loads on DX11 only, and a \
+              rebuild from the descriptor writes `bc3` again",
           )
           .long("format")
           .default_value(GenerateBumpFormat::default().to_candidate().as_str())

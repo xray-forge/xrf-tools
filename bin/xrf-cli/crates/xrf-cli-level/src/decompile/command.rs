@@ -18,24 +18,24 @@ impl GenericCommand for DecompileCommand {
 
   fn input(&self) -> CommandInput {
     CommandInput::path(
-      "Path to the level's directory, holding level, build.lights, level.game, level.ps_static and the rest",
+      "Path to the level's directory, with level, build.lights, level.game, level.ps_static and the rest",
     )
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Decompile a compiled level's directory into an SDK Level Editor scene (.level and its parts), with a \
-         .level.xrf.json provenance sidecar beside it. The scene holds the parts the build passes through (particles, \
-         sounds, sound environments, fog volumes, wall marks, patrol paths, respawn points, environment modifiers and \
-         entity spawns), the level's glows and lights, and its static geometry as one .object per sector with the \
-         sectors and portals",
+        "Decompile a compiled level into an SDK Level Editor scene (.level and its parts), with a .level.xrf.json \
+          provenance sidecar. The scene has the parts the build passes through (particles, sounds, sound \
+          environments, fog volumes, wall marks, patrol paths, respawn points, environment modifiers and entity \
+          spawns), the level's glows and lights, its sectors and portals, and its static geometry as one .object per \
+          sector",
       )
       .arg(
         Arg::new("dest")
           .help(
-            "Path of the .level to write; its parts go in the directory beside it named after it, its sidecar beside \
-             it, and its name is the level's",
+            "Path of the .level to write, which also names the level. Its parts go into the directory of the same \
+              name beside it, and its sidecar beside it",
           )
           .short('d')
           .long("dest")
@@ -45,9 +45,9 @@ impl GenericCommand for DecompileCommand {
       .arg(
         Arg::new("objects")
           .help(
-            "Objects root ($objects$) the scene's .object files are written under, at levels/<level>/; by default the \
-             objects directory beside the destination's directory, as the SDK lays out rawdata/levels and \
-             rawdata/objects",
+            "Objects root ($objects$) to write the scene's .object files into, under levels/<level>/. By default, the \
+              objects directory beside the destination's directory, as the SDK lays out rawdata/levels and \
+              rawdata/objects",
           )
           .long("objects")
           .value_parser(value_parser!(PathBuf)),
@@ -55,9 +55,9 @@ impl GenericCommand for DecompileCommand {
       .arg(
         Arg::new("textures")
           .help(
-            "Game textures root ($game_textures$) the textures the objects need for the build, such as the tree \
-             models' impostor strips under lod/, are written under; by default gamedata/textures beside the \
-             destination's rawdata directory, as the SDK lays out editors/rawdata and editors/gamedata",
+            "Game textures root ($game_textures$) to write the textures the build needs into, such as the impostor \
+              strips of tree models under lod/. By default, gamedata/textures beside the destination's rawdata \
+              directory, as the SDK lays out editors/rawdata and editors/gamedata",
           )
           .long("textures")
           .value_parser(value_parser!(PathBuf)),
@@ -65,8 +65,9 @@ impl GenericCommand for DecompileCommand {
       .arg(
         Arg::new("surfaces")
           .help(
-            "How the geometry's surfaces are dressed: infer each game material from the collision face beneath and a \
-             compiler shader fitting what the level shows, or give every surface the editor's defaults",
+            "Materials and compiler shaders of the geometry's surfaces. infer takes each game material from the \
+              collision face beneath and picks a compiler shader that fits what the level shows. defaults gives every \
+              surface the editor's own",
           )
           .long("surfaces")
           .value_parser(["infer", "defaults"])
@@ -74,15 +75,18 @@ impl GenericCommand for DecompileCommand {
       )
       .arg(
         Arg::new("game-materials")
-          .help("Game material library naming the collision materials; gamemtl.xr in the level's gamedata by default")
+          .help(
+            "Game material library that names the collision materials. gamemtl.xr of the level's gamedata by \
+            default",
+          )
           .long("game-materials")
           .value_parser(value_parser!(PathBuf)),
       )
       .arg(
         Arg::new("compiler-shaders")
           .help(
-            "Compiler shader library inferred compiler shaders are chosen from; shaders_xrlc.xr in the level's gamedata \
-             by default",
+            "Compiler shader library to infer compiler shaders from. shaders_xrlc.xr of the level's gamedata by \
+              default",
           )
           .long("compiler-shaders")
           .value_parser(value_parser!(PathBuf)),
@@ -90,10 +94,10 @@ impl GenericCommand for DecompileCommand {
       .arg(
         Arg::new("library")
           .help(
-            "Object library root, such as an SDK's rawdata/objects: its objects found placed in the static geometry and \
-             its trees found as tree models are placed by reference and copied beside the objects, the level's detail \
-             models are looked up among its objects, and its surfaces' pairings of engine and compiler shaders break \
-             ties between compiler shaders that fit; repeatable",
+            "Object library root, such as an SDK's rawdata/objects. Its objects found in the static geometry, and its \
+              trees found as tree models, are placed by reference and copied beside the scene's objects. The level's \
+              detail models are looked up in it, and the shader pairs of its surfaces decide between compiler shaders \
+              that fit equally. Repeatable",
           )
           .long("library")
           .action(ArgAction::Append)
@@ -102,8 +106,8 @@ impl GenericCommand for DecompileCommand {
       .arg(
         Arg::new("spawn")
           .help(
-            "Game spawn whose objects on the level replace level.spawn's entities, read from spawns/<spawn>.spawn \
-             beside the level's levels directory; all.spawn by default where it exists",
+            "Name of the game spawn, spawns/<spawn>.spawn beside the level's levels directory, whose objects on the \
+              level replace the entities of level.spawn. all.spawn by default, if it exists",
           )
           .long("spawn")
           .value_parser(value_parser!(String)),
@@ -111,9 +115,9 @@ impl GenericCommand for DecompileCommand {
       .arg(
         Arg::new("force")
           .help(
-            "Overwrite an existing .level, its parts, its sidecar, its objects and textures, and remove the parts and \
-             objects of the level's own an earlier decompile wrote that this one does not; without it, the scene or \
-             the level's objects already there are refused before the level is read",
+            "Overwrite an existing .level with its parts, sidecar, objects and textures, and remove the level's parts \
+              and objects that an earlier decompile wrote and this one does not. Without it, an existing scene or \
+              object stops the run before the level is read",
           )
           .short('f')
           .long("force")

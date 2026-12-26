@@ -27,7 +27,8 @@ impl GenericCommand for ListCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command.about("List the effects and groups a particle library holds, with what each draws and plays")
+    command
+      .about("List the effects and groups of a particle library, with what each draws and plays")
       .arg(
         Arg::new(KIND_ARGUMENT)
           .help("List only effects or only groups")
@@ -36,7 +37,10 @@ impl GenericCommand for ListCommand {
       )
       .arg(
         Arg::new(NAME_ARGUMENT)
-          .help("List only names containing this text, in any case and with either slash, such as campfire or explosions\\effects")
+          .help(
+            "List only names that contain this text, in any case and with either slash, such as campfire or \
+            explosions\\effects",
+          )
           .long(NAME_ARGUMENT)
           .value_parser(value_parser!(String)),
       )

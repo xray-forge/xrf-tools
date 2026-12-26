@@ -36,15 +36,15 @@ impl GenericCommand for UnpackCommand {
       )
       .arg(
         Arg::new("dry-run")
-          .help("Report what would be unpacked without writing anything")
+          .help("List what would be unpacked without writing anything")
           .long("dry-run")
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new("force")
           .help(
-            "Overwrite files already in the directory, names compared without case; without it, one there is refused \
-             before any is written",
+            "Overwrite files that already exist in the directory, matching their names in any case. Without it, an \
+              existing file stops the run before anything is written",
           )
           .short('f')
           .long("force")

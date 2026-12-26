@@ -26,16 +26,16 @@ impl GenericCommand for VerifyCommand {
 
   fn input(&self) -> CommandInput {
     CommandInput::roots(
-      "Root holding translation sources, or one source file. Give several to layer them, highest priority first",
-      "Limit to one logical subtree, such as translations",
+      "Root with translation sources, or one source file. Repeat to layer roots, highest priority first",
+      "Logical subtree to limit the run to, such as translations",
     )
   }
 
   fn declare(&self, command: Command) -> Command {
     command
       .about(
-        "Verify that translation sources build to tables the game loads as written, and are translated into every \
-         language",
+        "Verify that translation sources build into tables the game loads as written, and that every language has \
+          every translation",
       )
       .arg(
         Arg::new("language")
@@ -48,7 +48,7 @@ impl GenericCommand for VerifyCommand {
       )
       .arg(
         Arg::new("strict")
-          .help("Also answer with a check failure when any translation is missing")
+          .help("Also exit with a check failure when any translation is missing")
           .long("strict")
           .required(false)
           .action(ArgAction::SetTrue),

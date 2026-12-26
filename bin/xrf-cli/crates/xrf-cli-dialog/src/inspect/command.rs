@@ -24,7 +24,7 @@ impl GenericCommand for InspectCommand {
 
   fn declare(&self, command: Command) -> Command {
     DialogProjectOpening::declare_language(
-      command.about("Explain one dialog: its conditions and every phrase, with what each says, gives and runs"),
+      command.about("Explain one dialog: its conditions, and what each phrase says, gives and runs"),
     )
     .arg(
       Arg::new("dialog")
@@ -35,7 +35,7 @@ impl GenericCommand for InspectCommand {
     )
     .arg(
       Arg::new("file")
-        .help("Logical path of the file to read the dialog from, when more than one declares it")
+        .help("Logical path of the file to read the dialog from, when several declare it")
         .long("file")
         .value_parser(value_parser!(String)),
     )

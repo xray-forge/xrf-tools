@@ -43,15 +43,15 @@ impl GenericCommand for RenderCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Model (.ogf) to draw")
+    CommandInput::path("Path to the model (.ogf) to draw")
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Draw a model as an inventory icon, alone on a transparent background")
+      .about("Draw a model as an inventory icon on a transparent background")
       .arg(
         Arg::new("dest")
-          .help("Picture to write: a BC7 texture where it is named .dds, else a .png")
+          .help("Path of the picture to write: a BC7 texture for .dds, or a .png")
           .short('d')
           .long("dest")
           .required(true)
@@ -59,21 +59,21 @@ impl GenericCommand for RenderCommand {
       )
       .arg(
         Arg::new("gamedata")
-          .help("Root the model's textures are read from; by default the installation holding the model")
+          .help("Root to read the model's textures from. The installation that holds the model by default")
           .long("gamedata")
           .value_parser(value_parser!(PathBuf)),
       )
-      .arg(Self::create_cells("columns", "Inventory cells the icon takes across"))
-      .arg(Self::create_cells("rows", "Inventory cells the icon takes down"))
+      .arg(Self::create_cells("columns", "Width of the icon in inventory cells"))
+      .arg(Self::create_cells("rows", "Height of the icon in inventory cells"))
       .arg(
         Arg::new("hide-bone")
-          .help("Bone of the model left out, with all that hangs from it; repeat for each")
+          .help("Bone of the model to hide with everything attached to it. Repeatable")
           .long("hide-bone")
           .action(ArgAction::Append),
       )
       .arg(
         Arg::new("force")
-          .help("Replace the picture where it exists")
+          .help("Overwrite an existing picture")
           .short('f')
           .long("force")
           .action(ArgAction::SetTrue),

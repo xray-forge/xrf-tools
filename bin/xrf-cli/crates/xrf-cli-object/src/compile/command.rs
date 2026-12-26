@@ -23,14 +23,14 @@ impl GenericCommand for CompileCommand {
   fn declare(&self, command: Command) -> Command {
     command
       .about(
-        "Compile an SDK .object into the OGF the engine loads (a skeleton with bones, else a static visual), or into a \
-         .dm detail model where the destination is one",
+        "Compile an SDK .object into the OGF the engine loads, a skeleton if it has bones and a static visual \
+          otherwise, or into a .dm detail model if the destination is one",
       )
       .arg(
         Arg::new("dest")
           .help(
-            "Path of the OGF to write, or of a .dm, whose flags and scale range come from the sidecar of an object \
-             decompiled from one and are the editor's defaults otherwise",
+            "Path of the OGF or .dm to write. The flags and scale range of a .dm come from the sidecar of an object \
+              decompiled from one, or else are the editor's defaults",
           )
           .short('d')
           .long("dest")
@@ -47,9 +47,9 @@ impl GenericCommand for CompileCommand {
       .arg(
         Arg::new("tangents")
           .help(
-            "Tangent method of a skeleton: auto follows the provenance sidecar beside a decompiled object \
-             (MikkTSpace for a model exported from Blender) and the Actor Editor's otherwise; actor-editor or \
-             mikktspace forces one. A static visual stores no tangents",
+            "Tangent method of a skeleton. auto follows the provenance sidecar of a decompiled object (MikkTSpace for \
+              a model exported from Blender), or else uses the Actor Editor's method. actor-editor and mikktspace \
+              force one. A static visual stores no tangents",
           )
           .long("tangents")
           .value_parser([Self::AUTO, Self::ACTOR_EDITOR, Self::MIKKTSPACE])

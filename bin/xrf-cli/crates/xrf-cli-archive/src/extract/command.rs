@@ -24,10 +24,10 @@ impl GenericCommand for ExtractCommand {
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Extract one archive file or directory without unpacking the complete set")
+      .about("Extract one file or directory from an archive without unpacking the whole set")
       .arg(
         Arg::new("file")
-          .help("Exact logical path of one archive file; --dest is the output file")
+          .help("Exact logical path of the file to extract. --dest is then the output file")
           .long("file")
           .required_unless_present("directory")
           .conflicts_with("directory")
@@ -35,7 +35,7 @@ impl GenericCommand for ExtractCommand {
       )
       .arg(
         Arg::new("directory")
-          .help("Logical directory to extract; --dest receives that directory's contents")
+          .help("Logical directory to extract. --dest then receives its contents")
           .long("directory")
           .required_unless_present("file")
           .conflicts_with("file")
@@ -52,8 +52,8 @@ impl GenericCommand for ExtractCommand {
       .arg(
         Arg::new("force")
           .help(
-            "Overwrite the output file, or files already in the output directory, names compared without case; \
-             without it, one there is refused before any is written",
+            "Overwrite files that already exist in the destination, matching their names in any case. Without it, an \
+              existing file stops the run before anything is written",
           )
           .short('f')
           .long("force")

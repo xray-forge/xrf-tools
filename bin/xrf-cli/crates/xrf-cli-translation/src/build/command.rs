@@ -23,8 +23,8 @@ impl GenericCommand for BuildCommand {
 
   fn input(&self) -> CommandInput {
     CommandInput::roots(
-      "Root holding translation sources, or one source file. Give several to layer them, highest priority first",
-      "Limit to one logical subtree, such as translations",
+      "Root with translation sources, or one source file. Repeat to layer roots, highest priority first",
+      "Logical subtree to limit the run to, such as translations",
     )
   }
 
@@ -33,7 +33,7 @@ impl GenericCommand for BuildCommand {
       .about("Build translation files into gamedata")
       .arg(
         Arg::new("dest")
-          .help("Directory the built string tables are written to")
+          .help("Directory to write the built string tables into")
           .short('d')
           .long("dest")
           .required(true)
@@ -50,7 +50,7 @@ impl GenericCommand for BuildCommand {
       )
       .arg(
         Arg::new("sort")
-          .help("Preserve source order instead of sorting dynamic translation files")
+          .help("Keep the source order instead of sorting dynamic translation files")
           .long("no-sort")
           .required(false)
           .action(ArgAction::SetFalse),

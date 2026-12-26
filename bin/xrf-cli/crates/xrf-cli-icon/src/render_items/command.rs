@@ -37,17 +37,15 @@ impl GenericCommand for RenderItemsCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::paths("Root whose items are drawn: a gamedata directory or an installation; repeat to layer roots")
+    CommandInput::paths("Gamedata directory or installation whose items are drawn. Repeat to layer roots")
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Draw the icons of a tree's items from their models, each into the file of its section's name")
+      .about("Draw the icons of a tree's items from their models, each into a file named after the item's section")
       .arg(
         Arg::new("dest")
-          .help(
-            "Directory the icons are written to; textures/ui/item_icons of a tree is where the native game reads them",
-          )
+          .help("Directory to write the icons into. The native game reads them from a tree's textures/ui/item_icons")
           .short('d')
           .long("dest")
           .required(true)
@@ -55,20 +53,20 @@ impl GenericCommand for RenderItemsCommand {
       )
       .arg(
         Arg::new("format")
-          .help("Files to write: dds textures, as the game reads, or png pictures")
+          .help("Format of the files: dds for the game, or png")
           .long("format")
           .default_value("dds")
           .value_parser(PossibleValuesParser::new(["dds", "png"])),
       )
       .arg(
         Arg::new("strict")
-          .help("Write nothing where an item cannot be drawn, rather than skip it")
+          .help("Write nothing if an item cannot be drawn, instead of skipping it")
           .long("strict")
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new("force")
-          .help("Replace the icons that exist")
+          .help("Overwrite existing icons")
           .short('f')
           .long("force")
           .action(ArgAction::SetTrue),

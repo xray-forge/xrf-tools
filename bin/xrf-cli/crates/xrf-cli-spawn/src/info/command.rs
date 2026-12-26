@@ -19,11 +19,11 @@ impl GenericCommand for InfoCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to a game spawn such as all.spawn, or to a level's level.spawn")
+    CommandInput::path("Path to a game spawn, such as all.spawn, or to a level's level.spawn")
   }
 
   fn declare(&self, command: Command) -> Command {
-    command.about("Print what a spawn file holds")
+    command.about("Print the contents of a spawn file")
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {

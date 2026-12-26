@@ -25,7 +25,7 @@ impl GenericCommand for ListCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    let command: Command = command.about("List the LTX configs a project holds, and the role each one plays");
+    let command: Command = command.about("List the LTX configs of a project and the role of each");
 
     LtxDialectArgument::declare(command)
   }

@@ -20,8 +20,8 @@ impl ItemRenderArguments {
         command.arg(
           Arg::new(Self::USE_CONFIG)
             .help(
-              "Draw each item as the section its configs name (inv_icon_render) says and leave out those saying none, \
-               as the native game does; the flags given still come first",
+              "Draw each item with the config section named by its inv_icon_render, and leave out items that name \
+                none, as the native game does. Given flags take priority",
             )
             .long(Self::USE_CONFIG)
             .action(ArgAction::SetTrue),

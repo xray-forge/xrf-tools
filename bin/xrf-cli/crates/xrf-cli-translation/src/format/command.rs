@@ -18,7 +18,7 @@ impl GenericCommand for FormatCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::paths("Json translation sources, or directories holding them")
+    CommandInput::paths("JSON translation sources, or directories with them")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -26,7 +26,7 @@ impl GenericCommand for FormatCommand {
       .about("Normalize JSON translation sources")
       .arg(
         Arg::new("check")
-          .help("Run formatter in check mode")
+          .help("Check the formatting without writing files")
           .short('c')
           .long("check")
           .required(false)
@@ -34,7 +34,7 @@ impl GenericCommand for FormatCommand {
       )
       .arg(
         Arg::new("line-endings")
-          .help("Write these line endings instead of preserving each file's own, and judge them in check mode")
+          .help("Line endings to write, and to expect in a check, instead of each file's own")
           .long("line-endings")
           .value_parser(["lf", "crlf"]),
       )

@@ -21,26 +21,29 @@ impl GenericCommand for WriteCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to the dds file to write a descriptor for")
+    CommandInput::path("Path to the DDS file to describe")
   }
 
   fn declare(&self, command: Command) -> Command {
     ThmFieldArguments::declare(
       command
         .about(
-          "Write a complete texture descriptor for a DDS file, at the SDK's new-file defaults with the size and format the \
-           file states, then the fields named",
+          "Write a complete texture descriptor for a DDS file. It takes the size and format of the file, the given \
+            fields, and the SDK's defaults of a new file for the rest",
         )
         .arg(
           Arg::new("dest")
-            .help("Path of the thm file to write, defaults to the one beside the dds file")
+            .help("Path of the THM file to write. The one beside the DDS file by default")
             .short('d')
             .long("dest")
             .value_parser(value_parser!(PathBuf)),
         )
         .arg(
           Arg::new("force")
-            .help("Replace the thm file where it already exists; without it, one there is refused before reading")
+            .help(
+              "Overwrite an existing THM file. Without it, an existing file stops the run before the DDS file is \
+              read",
+            )
             .short('f')
             .long("force")
             .action(ArgAction::SetTrue),

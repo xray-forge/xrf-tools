@@ -23,10 +23,10 @@ impl GenericCommand for FindCommand {
 
   fn declare(&self, command: Command) -> Command {
     command
-      .about("Find every dialog and phrase naming an info portion or a script function, and what each does with it")
+      .about("Find every dialog and phrase that names an info portion or a script function, and what each does with it")
       .arg(
         Arg::new(INFO_ARGUMENT)
-          .help("Info portion to find where dialogs check, give or take it. Repeat to find several")
+          .help("Info portion that dialogs check, give or take. Repeatable")
           .long(INFO_ARGUMENT)
           .action(ArgAction::Append)
           .value_parser(value_parser!(String)),
@@ -34,7 +34,8 @@ impl GenericCommand for FindCommand {
       .arg(
         Arg::new(FUNCTOR_ARGUMENT)
           .help(
-            "Script function to find where dialogs call it, as module.function or a bare function name in any module. Repeat to find several",
+            "Script function that dialogs call, as module.function, or as a function name to match in any module. \
+              Repeatable",
           )
           .long(FUNCTOR_ARGUMENT)
           .action(ArgAction::Append)

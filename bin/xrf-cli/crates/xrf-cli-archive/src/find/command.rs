@@ -26,10 +26,10 @@ impl GenericCommand for FindCommand {
 
   fn declare(&self, command: Command) -> Command {
     command
-      .about("Find archive entries whose logical path contains text")
+      .about("Find archive entries whose logical path contains a text")
       .arg(
         Arg::new("query")
-          .help("Case-insensitive text to find in an entry's logical path")
+          .help("Text to find in the logical path, in any case")
           .short('q')
           .long("query")
           .required(true)
@@ -37,13 +37,13 @@ impl GenericCommand for FindCommand {
       )
       .arg(
         Arg::new("files")
-          .help("Search files only, excluding directory records")
+          .help("Search files only, without directory records")
           .long("files")
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new("directories")
-          .help("Search directory records only, excluding files")
+          .help("Search directory records only, without files")
           .long("directories")
           .action(ArgAction::SetTrue),
       )

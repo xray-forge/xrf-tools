@@ -23,26 +23,26 @@ impl GenericCommand for CompareCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to a gamedata tree or a game installation, such as a compiled gamedata")
+    CommandInput::path("Path to the gamedata tree or game installation to compare, such as a compiled gamedata")
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Compare a gamedata with another: byte for byte, but for models, game spawns and levels' AI maps, collision \
-         and details, which are compared by what the engine reads, and levels' breakables, compared by where their \
-         glass stands. A reference's file its game never reads, such as a breakable part nothing places, is counted \
-         apart. Build records and a repository's own files are no part of either",
+        "Compare a gamedata tree with a reference, byte for byte. Models, game spawns and levels' AI maps, collision \
+          and details are compared by what the engine reads, and levels' breakables by where their glass stands. \
+          Reference files that the game never reads, such as a breakable part that nothing places, are counted \
+          separately. Build records and a repository's own files are ignored",
       )
       .arg(
         Arg::new("reference")
-          .help("Path to the gamedata tree or game installation it is to be the same as")
+          .help("Path to the reference gamedata tree or game installation")
           .long("reference")
           .required(true)
           .value_parser(value_parser!(PathBuf)),
       );
 
-    JobsArgument::declare(AssetPatternArgument::EXCLUDE.declare(command, "What to leave out of both"))
+    JobsArgument::declare(AssetPatternArgument::EXCLUDE.declare(command, "Files to leave out of both sides"))
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {

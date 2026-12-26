@@ -23,13 +23,13 @@ impl GenericCommand for FormatCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::paths("Ltx files, or directories holding them")
+    CommandInput::paths("LTX files, or directories with them")
   }
 
   fn declare(&self, command: Command) -> Command {
     command.about("Format LTX and INI files").arg(
       Arg::new("check")
-        .help("Run formatter in check mode")
+        .help("Check the formatting without writing files")
         .short('c')
         .long("check")
         .required(false)

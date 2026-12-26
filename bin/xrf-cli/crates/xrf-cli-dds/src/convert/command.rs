@@ -21,15 +21,15 @@ impl GenericCommand for ConvertCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path of the dds file to read")
+    CommandInput::path("Path to the DDS file to read")
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Re-encode a DDS file into another format, with its mip chain rebuilt")
+      .about("Re-encode a DDS file into another format and rebuild its mip chain")
       .arg(
         Arg::new("dest")
-          .help("Path of the dds file to write")
+          .help("Path of the DDS file to write")
           .short('d')
           .long("dest")
           .required(true)
@@ -37,7 +37,7 @@ impl GenericCommand for ConvertCommand {
       )
       .arg(
         Arg::new("format")
-          .help("Format to write, of the five worth offering for an X-Ray texture")
+          .help("Format to write, one of the five that suit X-Ray textures")
           .long("format")
           .required(true)
           .value_parser(DdsEncodeCandidate::NAMES),
@@ -52,7 +52,7 @@ impl GenericCommand for ConvertCommand {
       )
       .arg(
         Arg::new("compare")
-          .help("Also report what every other candidate format would have cost, which is four more encodes")
+          .help("Also report the cost of every other candidate format, which takes four more encodes")
           .long("compare")
           .action(ArgAction::SetTrue),
       )

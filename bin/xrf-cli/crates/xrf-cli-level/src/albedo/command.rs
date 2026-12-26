@@ -25,9 +25,10 @@ impl GenericCommand for AlbedoCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    LevelSelection::declare(command.about(
-      "Report how the base textures of a level's lit surfaces sit as albedo, against the range real materials span",
-    ))
+    LevelSelection::declare(
+      command
+        .about("Measure the albedo of the base textures of a level's lit surfaces against the range of real materials"),
+    )
   }
 
   /// Measures every base texture of the level's albedo-writing surfaces, decoded as the renderer decodes it.

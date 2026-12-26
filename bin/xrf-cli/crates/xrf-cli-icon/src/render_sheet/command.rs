@@ -114,16 +114,17 @@ impl GenericCommand for RenderSheetCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::paths("Root whose sheet is made: a gamedata directory or an installation; repeat to layer roots")
+    CommandInput::paths("Gamedata directory or installation whose sheet is made. Repeat to layer roots")
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Make the inventory sheet of a tree, its items drawn from their models in the cells its configs give them")
+      .about("Make a tree's inventory sheet, with each item drawn from its model in the cells its configs assign")
       .arg(
         Arg::new("dest")
           .help(
-            "Sheet to write, a .dds or a .png; textures/ui/ui_icon_equipment.dds of a tree is where engines read it",
+            "Path of the sheet to write, a .dds or a .png. Engines read it from a tree's \
+              textures/ui/ui_icon_equipment.dds",
           )
           .short('d')
           .long("dest")
@@ -132,13 +133,13 @@ impl GenericCommand for RenderSheetCommand {
       )
       .arg(
         Arg::new("strict")
-          .help("Write nothing where an item's picture cannot be had, rather than keep what its slot showed")
+          .help("Write nothing if an item's picture is unavailable, instead of keeping what its slot showed")
           .long("strict")
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new("force")
-          .help("Replace the sheet where it exists")
+          .help("Overwrite an existing sheet")
           .short('f')
           .long("force")
           .action(ArgAction::SetTrue),

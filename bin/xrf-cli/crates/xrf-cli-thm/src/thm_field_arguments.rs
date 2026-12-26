@@ -80,7 +80,7 @@ impl ThmFieldArguments {
     command
       .arg(Self::choice(
         Self::TEXTURE_TYPE,
-        "Texture type, the gate the engine reads first",
+        "Texture type, which decides whether the engine uses the descriptor",
         &Self::TEXTURE_TYPES,
       ))
       .arg(Self::choice(
@@ -91,7 +91,7 @@ impl ThmFieldArguments {
       .arg(
         Self::named(
           Self::MIP_FILTER,
-          "Filter the converter reduces each mip level with; 'advanced' selects the SDK's own chain",
+          "Filter the converter uses to reduce each mip level. 'advanced' is the SDK's own chain",
         )
         .value_parser(
           PossibleValuesParser::new(ThmMipFilter::NAMED.map(|filter| filter.label().to_lowercase())).map(
@@ -111,16 +111,16 @@ impl ThmFieldArguments {
       ))
       .arg(Self::text(
         Self::BUMP_NAME,
-        "Bump texture, engine style without extension, for example 'wpn\\wpn_pm\\wpn_pm_bump'",
+        "Bump texture, as an engine path without extension, such as 'wpn\\wpn_pm\\wpn_pm_bump'",
       ))
       .arg(Self::text(
         Self::DETAIL_NAME,
-        "Detail texture, engine style without extension; empty for none",
+        "Detail texture, as an engine path without extension. Empty for none",
       ))
       .arg(
         Self::named(
           Self::DETAIL_SCALE,
-          "How many times the detail texture repeats over the texture",
+          "Number of times the detail texture repeats across the texture",
         )
         .value_parser(value_parser!(f32)),
       )
@@ -130,40 +130,43 @@ impl ThmFieldArguments {
         &Self::MATERIALS,
       ))
       .arg(
-        Self::named(Self::MATERIAL_WEIGHT, "Where between the two shadings the texture sits")
-          .value_parser(value_parser!(f32)),
+        Self::named(
+          Self::MATERIAL_WEIGHT,
+          "Position of the texture between the two shadings of --material",
+        )
+        .value_parser(value_parser!(f32)),
       )
-      .arg(Self::color(Self::BORDER_COLOR, "Border colour, AARRGGBB in hex"))
+      .arg(Self::color(Self::BORDER_COLOR, "Border colour, as AARRGGBB in hex"))
       .arg(Self::color(
         Self::FADE_COLOR,
-        "Colour the mip chain fades towards, AARRGGBB in hex; its alpha is the alpha fade's target",
+        "Colour the mip chain fades towards, as AARRGGBB in hex. Its alpha is the target of the alpha fade",
       ))
       .arg(
         Self::named(
           Self::FADE_AMOUNT,
-          "Percent of the way each faded mip level moves towards the fade colour",
+          "How far each faded mip level moves towards the fade colour, in percent",
         )
         .value_parser(value_parser!(u32).range(0..=100)),
       )
-      .arg(Self::named(Self::FADE_DELAY, "First mip level the fade reaches").value_parser(value_parser!(u8)))
+      .arg(Self::named(Self::FADE_DELAY, "First mip level that fades").value_parser(value_parser!(u8)))
       .arg(Self::text(
         Self::EXT_NORMAL_MAP,
-        "Normal map the bump generator takes instead of deriving one, engine style; empty for none",
+        "Normal map the bump generator uses instead of deriving one, as an engine path. Empty for none",
       ))
       .arg(
         Self::named(
           Self::VIRTUAL_HEIGHT,
-          "Relief height the bump generator reads, and nothing at runtime",
+          "Relief height for the bump generator. The game does not read it",
         )
         .value_parser(value_parser!(f32)),
       )
       .arg(Self::flags(
         Self::SET_FLAG,
-        "Flag to set, by its SDK name; repeat or separate with commas",
+        "Flags to set, by SDK name, comma-separated or repeated",
       ))
       .arg(Self::flags(
         Self::CLEAR_FLAG,
-        "Flag to clear, by its SDK name; repeat or separate with commas",
+        "Flags to clear, by SDK name, comma-separated or repeated",
       ))
       .group(
         ArgGroup::new(Self::GROUP)

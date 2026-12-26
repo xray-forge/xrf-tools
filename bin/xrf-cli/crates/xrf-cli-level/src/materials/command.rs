@@ -27,7 +27,7 @@ impl GenericCommand for MaterialsCommand {
 
   fn declare(&self, command: Command) -> Command {
     LevelSelection::declare(
-      command.about("Report the game materials each of a level's render surfaces lies on, read off its collision form"),
+      command.about("Report the game materials beneath each render surface of a level, taken from its collision form"),
     )
   }
 

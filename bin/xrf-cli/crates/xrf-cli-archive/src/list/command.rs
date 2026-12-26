@@ -26,16 +26,16 @@ impl GenericCommand for ListCommand {
 
   fn declare(&self, command: Command) -> Command {
     command
-      .about("List the merged entries in an X-Ray archive volume or volume set")
+      .about("List the merged entries of an X-Ray archive volume or volume set")
       .arg(
         Arg::new("files")
-          .help("List files only, excluding directory records")
+          .help("List files only, without directory records")
           .long("files")
           .action(ArgAction::SetTrue),
       )
       .arg(
         Arg::new("directories")
-          .help("List directory records only, excluding files")
+          .help("List directory records only, without files")
           .long("directories")
           .action(ArgAction::SetTrue),
       )
